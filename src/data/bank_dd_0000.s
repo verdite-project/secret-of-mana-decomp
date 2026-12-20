@@ -6,5 +6,7 @@
 
 .segment "BANK_DD"
 
+.export data_DD0000
+
 data_DD0000:
     .incbin "assets/gfx/bg/DD0000.bin"

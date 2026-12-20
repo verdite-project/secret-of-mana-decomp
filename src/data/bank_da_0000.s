@@ -63,4 +63,3 @@ data_DAF74A:
 
 data_DAFE0A:
     .incbin "assets/gfx/packed/mh_DAFE0A.bin"
-    .res 94, $FF

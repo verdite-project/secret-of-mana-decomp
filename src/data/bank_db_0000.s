@@ -6,6 +6,9 @@
 
 .segment "BANK_DB"
 
+.export data_DBDE3F, data_DBE0A0, data_DBE38A, data_DBE617, data_DBE908, data_DBEA58, data_DBEB4D
+.export data_DBEE29, data_DBF042, data_DBF223, data_DBF423, data_DBF5E8
+
 data_DB0000:
     .incbin "assets/lz/lz_DB0000.lz"
 

@@ -159,7 +159,7 @@ Field_DrawBg3SceneColumn:
     lda #$0000
     tax
 @clearLoop:
-    sta f:$7FFF00,x
+    sta f:ram_7FFF00,x
     inx
     inx
     cpx #$24
@@ -178,14 +178,14 @@ Field_DrawBg3SceneColumn:
 @attributeSet0:
     lda #$00
 @drawColumn:
-    sta z:$04
+    sta z:ram_7E0004
     rep #$20
     .a16
     tya
     clc
     adc #$5D00
     sta z:bg3SceneVram
-    stx z:$02
+    stx z:ram_7E0002
     rep #$10
     .i16
     ldy #$0000
@@ -204,7 +204,7 @@ Field_DrawBg3SceneColumn:
     clc
     adc #$20
 @storeTile:
-    sta a:$FF00,y
+    sta a:.loword(ram_7FFF00),y
     iny
     iny
     rep #$20
@@ -219,15 +219,15 @@ Field_DrawBg3SceneColumn:
     bcc @tileLoop
     sep #$10
     .i8
-    stz z:$00
-    lda z:$02
+    stz z:ram_7E0000
+    lda z:ram_7E0002
     lsr a
-    ror z:$00
+    ror z:ram_7E0000
     tax
     ldy #$01
 @attributeLoop:
     lda f:data_C67520,x
-    bit z:$00
+    bit z:ram_7E0000
     bpl @lowNibble
     lsr a
     lsr a
@@ -235,20 +235,20 @@ Field_DrawBg3SceneColumn:
     lsr a
 @lowNibble:
     and #$0F
-    eor z:$04
-    sta z:$02
+    eor z:ram_7E0004
+    sta z:ram_7E0002
     and #$03
-    sta z:$03
-    lda z:$02
+    sta z:ram_7E0003
+    lda z:ram_7E0002
     and #$0C
     ora #$02
     asl a
     asl a
-    ora z:$03
+    ora z:ram_7E0003
     asl a
     sec
     rol a
-    sta a:$FF00,y
+    sta a:.loword(ram_7FFF00),y
     txa
     clc
     adc #$0C
@@ -286,18 +286,18 @@ Globe_Show:
     lsr a
     lsr a
     lsr a
-    sta z:$08
+    sta z:ram_7E0008
     lda z:flightY
     lsr a
     lsr a
     lsr a
-    sta z:$0A
-    stz z:$1E
+    sta z:ram_7E000A
+    stz z:ram_7E001E
     jsr Globe_InstallNmi
     rep #$20
     lda #$0001
-    stz z:$0E
-    sta z:$0C
+    stz z:ram_7E000E
+    sta z:ram_7E000C
     sep #$20
     .a8
     jsr Globe_ClearMap
@@ -310,7 +310,7 @@ Globe_ClearMap:
     sep #$30
     .a8
     .i8
-    inc z:$1E
+    inc z:ram_7E001E
     sep #$30
     lda #$01
     stz a:WMADDL
@@ -374,19 +374,19 @@ Globe_Nmi:
     jsl Globe_UploadMarkerOam
     sep #$20
     .a8
-    lda z:$0D
+    lda z:ram_7E000D
     beq @loc_C0A679
-    lda z:$0C
+    lda z:ram_7E000C
     beq @loc_C0A679
     jsr Globe_NmiFade
     bra @loc_C0A686
 @loc_C0A679:
-    lda z:$0E
+    lda z:ram_7E000E
     beq @loc_C0A686
     tay
     inc a
     and #$03
-    sta z:$0E
+    sta z:ram_7E000E
     jsr Globe_NmiUploadMap
 @loc_C0A686:
     jsr Globe_NmiSetMatrix
@@ -406,16 +406,16 @@ Globe_NmiSetMatrix:
     sep #$30
     .a8
     .i8
-    lda z:$0E
+    lda z:ram_7E000E
     beq @loc_C0A698
 @loc_C0A697:
     rts
 @loc_C0A698:
-    lda z:$0D
+    lda z:ram_7E000D
     beq @loc_C0A697
-    lda z:$1E
+    lda z:ram_7E001E
     bne @loc_C0A697
-    stz z:$1F
+    stz z:ram_7E001F
     lda z:m7Cos
     sta a:M7A
     lda z:m7Cos+1
@@ -447,11 +447,11 @@ Globe_NmiFade:
     inc a
     .a8
     and #$3F
-    sta z:$0C
+    sta z:ram_7E000C
     bra @loc_C0A6E4
 @loc_C0A6DE:
     inc a
-    sta z:$0C
+    sta z:ram_7E000C
     bne @loc_C0A6E4
     rts
 @loc_C0A6E4:
@@ -496,7 +496,7 @@ Globe_NmiUploadMap:
     ldx #$00
     stx a:HDMAEN
     ldx #$01
-    stx z:$0D
+    stx z:ram_7E000D
 @loc_C0A727:
     sta a:A1TL7
     sta a:VMADDL
@@ -525,9 +525,9 @@ Globe_Run:
     .a8
     .i8
 @loc_C0A748:
-    lda z:$0E
+    lda z:ram_7E000E
     bne @loc_C0A748
-    lda z:$0C
+    lda z:ram_7E000C
     bne @loc_C0A748
 @loc_C0A750:
     jsr Globe_HandleInput
@@ -601,9 +601,9 @@ Globe_HandleInput:
     lda z:joypadHeld+1
     and #$03
     beq @loc_C0A803
-    lda z:$1F
+    lda z:ram_7E001F
     bne @loc_C0A803
-    inc z:$1F
+    inc z:ram_7E001F
     jsr WorldMap_Turn
     jsr Globe_CalcMatrix
 @loc_C0A803:
@@ -623,24 +623,24 @@ Globe_HandleInput:
     rep #$20
     .a16
     beq @loc_C0A82E
-    lda z:$0A
+    lda z:ram_7E000A
     clc
     adc z:velocityY
-    sta z:$0A
-    lda z:$08
+    sta z:ram_7E000A
+    lda z:ram_7E0008
     clc
     adc z:velocityX
-    sta z:$08
+    sta z:ram_7E0008
     bra @loc_C0A83C
 @loc_C0A82E:
-    lda z:$0A
+    lda z:ram_7E000A
     sec
     sbc z:velocityY
-    sta z:$0A
-    lda z:$08
+    sta z:ram_7E000A
+    lda z:ram_7E0008
     sec
     sbc z:velocityX
-    sta z:$08
+    sta z:ram_7E0008
 @loc_C0A83C:
     lda #$0001
     clc
@@ -677,7 +677,7 @@ Globe_InitPpu:
     tay
     ldx #$CE
 @loc_C0A87E:
-    sta z:$00,x
+    sta z:ram_7E0000,x
     dex
     bne @loc_C0A87E
 @loc_C0A883:
@@ -730,8 +730,8 @@ Globe_InitPpu:
     asl a
     asl a
     asl a
-    sta a:$1180,x
-    sta a:$1100,y
+    sta a:ram_7E1180,x
+    sta a:ram_7E1100,y
     dey
     dey
     inx
@@ -741,9 +741,9 @@ Globe_InitPpu:
     ldx #$00
 @loc_C0A8FB:
     lda a:.loword(Globe_ColourHdmaTable),x
-    sta a:$1080,x
+    sta a:ram_7E1080,x
     lda a:.loword(Globe_ColourValues),x
-    sta a:$1200,x
+    sta a:ram_7E1200,x
     inx
     cpx #$30
     bcc @loc_C0A8FB
@@ -798,8 +798,8 @@ Globe_CalcMatrix:
     .a8
     .i8
     sep #$30
-    stz z:$00
-    stz z:$01
+    stz z:ram_7E0000
+    stz z:ram_7E0001
     lda #$00
     xba
     lda #$FF
@@ -827,8 +827,8 @@ Globe_CalcMatrix:
 Globe_DrawMap:
     rep #$20
     .a16
-    stz z:$10
-    stz z:$12
+    stz z:ram_7E0010
+    stz z:ram_7E0012
     sep #$20
     .a8
     lda #$01
@@ -836,7 +836,7 @@ Globe_DrawMap:
 @loc_C0AA21:
     sep #$30
     .i8
-    lda z:$10
+    lda z:ram_7E0010
     bpl @loc_C0AA29
     eor #$FE
 @loc_C0AA29:
@@ -848,13 +848,13 @@ Globe_DrawMap:
     rep #$20
     .a16
     and #$00FF
-    ldx z:$10
+    ldx z:ram_7E0010
     bmi @loc_C0AA3E
     eor #$FFFF
     inc a
 @loc_C0AA3E:
     clc
-    adc z:$0A
+    adc z:ram_7E000A
     and #$01FF
     rep #$30
     .i16
@@ -873,17 +873,17 @@ Globe_DrawMap:
     rep #$20
     .a16
     plx
-    lda a:$5000,x
-    sta z:$02
-    lda a:$5080,x
-    sta z:$00
-    lda z:$10
+    lda a:.loword(ram_7F5000),x
+    sta z:ram_7E0002
+    lda a:.loword(ram_7F5080),x
+    sta z:ram_7E0000
+    lda z:ram_7E0010
     xba
     lsr a
     lsr a
     adc #$0040
     sec
-    sbc z:$00
+    sbc z:ram_7E0000
     sta f:WMADDL
     sep #$20
     .a8
@@ -891,23 +891,23 @@ Globe_DrawMap:
     sta f:WMADDH
     rep #$20
     .a16
-    lda z:$00
+    lda z:ram_7E0000
     asl a
-    sta z:$04
+    sta z:ram_7E0004
     tay
     dey
     dey
     rep #$10
     .i16
 @loc_C0AA8A:
-    lda z:$08
+    lda z:ram_7E0008
     sec
-    sbc ($02),y
+    sbc (ram_7E0002),y
     and #$01FF
     tax
     sep #$20
     .a8
-    lda a:$FE00,x
+    lda a:.loword(ram_7FFE00),x
     sta f:WMDATA
     rep #$20
     .a16
@@ -917,20 +917,20 @@ Globe_DrawMap:
     iny
     iny
 @loc_C0AAA4:
-    lda ($02),y
+    lda (ram_7E0002),y
     clc
-    adc z:$08
+    adc z:ram_7E0008
     and #$01FF
     tax
     sep #$20
     .a8
-    lda a:$FE00,x
+    lda a:.loword(ram_7FFE00),x
     sta f:WMDATA
     rep #$20
     .a16
     iny
     iny
-    cpy z:$04
+    cpy z:ram_7E0004
     bcc @loc_C0AAA4
     sep #$30
     .a8
@@ -938,13 +938,13 @@ Globe_DrawMap:
     lda #$00
     pha
     plb
-    inc z:$10
-    inc z:$10
+    inc z:ram_7E0010
+    inc z:ram_7E0010
     beq @loc_C0AACD
     jmp @loc_C0AA21
 @loc_C0AACD:
-    inc z:$0E
-    stz z:$1E
+    inc z:ram_7E000E
+    stz z:ram_7E001E
     rts
 
 ; Builds the per-row lookup tables used by Globe_DrawMap.
@@ -954,13 +954,13 @@ Globe_BuildRowTables:
     .i8
     rep #$20
     .a16
-    stz z:$04
+    stz z:ram_7E0004
     lda #$5100
-    sta z:$08
+    sta z:ram_7E0008
 @loc_C0AADD:
     sep #$30
     .a8
-    lda z:$05
+    lda z:ram_7E0005
     eor #$7E
     lsr a
     tax
@@ -986,18 +986,18 @@ Globe_BuildRowTables:
     lsr a
     lsr a
 @loc_C0AB05:
-    sta z:$07
-    ldx z:$05
-    stz z:$06
+    sta z:ram_7E0007
+    ldx z:ram_7E0005
+    stz z:ram_7E0006
     ldy #$00
     rep #$20
     .a16
-    lda z:$08
-    sta f:$7F5000,x
-    lda z:$07
+    lda z:ram_7E0008
+    sta f:ram_7F5000,x
+    lda z:ram_7E0007
     and #$00FF
-    sta f:$7F5080,x
-    lda z:$08
+    sta f:ram_7F5080,x
+    lda z:ram_7E0008
     sta a:WMADDL
     ldx #$01
     stx a:WMADDH
@@ -1008,12 +1008,12 @@ Globe_BuildRowTables:
     lsr a
     lsr a
     sta a:WRDIVL
-    ldx z:$07
+    ldx z:ram_7E0007
     stx a:WRDIVB
     sep #$20
     .a8
     iny
-    cpy z:$07
+    cpy z:ram_7E0007
     bcs @loc_C0AB4F
     nop
     nop
@@ -1031,16 +1031,16 @@ Globe_BuildRowTables:
     stz a:WMDATA
     rep #$20
     .a16
-    lda z:$07
+    lda z:ram_7E0007
     and #$00FF
     asl a
     clc
-    adc z:$08
-    sta z:$08
+    adc z:ram_7E0008
+    sta z:ram_7E0008
     sep #$20
     .a8
-    inc z:$05
-    inc z:$05
+    inc z:ram_7E0005
+    inc z:ram_7E0005
     bmi @loc_C0AB72
     jmp @loc_C0AADD
 @loc_C0AB72:
@@ -1076,18 +1076,18 @@ FlatMap_Show:
     lsr a
     lsr a
     lsr a
-    sta z:$08
+    sta z:ram_7E0008
     lda z:flightY
     lsr a
     lsr a
     lsr a
-    sta z:$0A
-    stz z:$1E
+    sta z:ram_7E000A
+    stz z:ram_7E001E
     jsr FlatMap_InstallNmi
     rep #$20
     lda #$0F00
-    sta z:$0C
-    stz z:$0E
+    sta z:ram_7E000C
+    stz z:ram_7E000E
     sep #$20
     .a8
 @loc_C0ABF0:
@@ -1101,7 +1101,7 @@ FlatMap_Show:
     jsr FlatMap_Build
     rep #$20
     .a16
-    lda z:$0A
+    lda z:ram_7E000A
     and #$01FE
     cmp #$0180
     bcc @loc_C0AC11
@@ -1140,14 +1140,14 @@ FlatMap_Nmi:
     plb
     lda a:RDNMI
     inc a:frameCounter
-    lda a:$000E
-    and a:$000F
+    lda a:ram_7E000E
+    and a:ram_7E000F
     beq @loc_C0AC41
     bmi @loc_C0AC41
     jsr FlatMap_NmiFade
 @loc_C0AC41:
     lda #$00
-    sta a:$000E
+    sta a:ram_7E000E
     plb
     pla
     rti
@@ -1155,8 +1155,8 @@ FlatMap_Nmi:
 ; NMI part: brightness step towards the target.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_NmiFade:
-    lda a:$000C
-    cmp a:$000D
+    lda a:ram_7E000C
+    cmp a:ram_7E000D
     beq @loc_C0AC5A
     bcs @loc_C0AC56
     inc a
@@ -1164,7 +1164,7 @@ FlatMap_NmiFade:
 @loc_C0AC56:
     dec a
 @loc_C0AC57:
-    sta a:$000C
+    sta a:ram_7E000C
 @loc_C0AC5A:
     sta a:INIDISP
     rts
@@ -1176,9 +1176,9 @@ FlatMap_Run:
     .a8
     .i8
     lda #$01
-    sta z:$0E
+    sta z:ram_7E000E
 @loc_C0AC64:
-    bit z:$0E
+    bit z:ram_7E000E
     bne @loc_C0AC64
     jsl FlatMap_UploadMarkerOam
     jsr FlatMap_HandleInput
@@ -1231,17 +1231,17 @@ FlatMap_HandleInput:
     rep #$20
     .a16
     bcc @loc_C0ACC1
-    lda z:$08
+    lda z:ram_7E0008
     clc
     adc #$0004
     bra @loc_C0ACC7
 @loc_C0ACC1:
-    lda z:$08
+    lda z:ram_7E0008
     sec
     sbc #$0004
 @loc_C0ACC7:
     and #$01FC
-    sta z:$08
+    sta z:ram_7E0008
 @loc_C0ACCC:
     sep #$30
     .a8
@@ -1255,16 +1255,16 @@ FlatMap_HandleInput:
     rep #$20
     .a16
     bne @loc_C0ACFB
-    lda z:$0A
+    lda z:ram_7E000A
     sec
     sbc #$0004
     and #$01FC
-    sta z:$0A
+    sta z:ram_7E000A
     cmp #$01FC
     beq @loc_C0AD12
     cmp #$0080
     bne @loc_C0ACF9
-    lda z:$15
+    lda z:ram_7E0015
     lsr a
     bcc @loc_C0ACF9
 @loc_C0ACF6:
@@ -1273,15 +1273,15 @@ FlatMap_HandleInput:
     clc
     rts
 @loc_C0ACFB:
-    lda z:$0A
+    lda z:ram_7E000A
     clc
     adc #$0004
     and #$01FC
-    sta z:$0A
+    sta z:ram_7E000A
     beq @loc_C0ACF6
     cmp #$0180
     bne @loc_C0AD15
-    lda z:$15
+    lda z:ram_7E0015
     lsr a
     bcs @loc_C0ACF9
 @loc_C0AD12:
@@ -1301,7 +1301,7 @@ FlatMap_InitPpu:
     tay
     ldx #$CE
 @loc_C0AD21:
-    stz z:$00,x
+    stz z:ram_7E0000,x
     dex
     bne @loc_C0AD21
     stz a:BG1HOFS
@@ -1323,7 +1323,7 @@ FlatMap_InitPpu:
     stz a:A1B7
     rep #$20
     .a16
-    stz z:$00
+    stz z:ram_7E0000
     stz a:VMADDL
     stz a:A1TL7
     lda #$1809
@@ -1359,23 +1359,23 @@ FlatMap_InitPpu:
     lda f:data_C64780,x
     pha
     and #$07
-    sta f:$7FD800,x
+    sta f:ram_7FD800,x
     pla
     pha
     and #$38
-    sta f:$7FD900,x
+    sta f:ram_7FD900,x
     pla
     and #$C0
     lsr a
     lsr a
-    sta f:$7FDA00,x
+    sta f:ram_7FDA00,x
     inx
     cpx #$C0
     bne @loc_C0AD95
     lda #$00
-    sta f:$7FD800,x
-    sta f:$7FD900,x
-    sta f:$7FDA00,x
+    sta f:ram_7FD800,x
+    sta f:ram_7FD900,x
+    sta f:ram_7FDA00,x
     lda #$F1
     sta a:CGADD
     lda #$FF
@@ -1395,7 +1395,7 @@ FlatMap_ShowLowerHalf:
     sep #$20
     .a8
     lda #$01
-    sta z:$15
+    sta z:ram_7E0015
     rep #$20
     .a16
     lda #$2000
@@ -1406,7 +1406,7 @@ FlatMap_ShowLowerHalf:
 FlatMap_ShowUpperHalf:
     sep #$20
     .a8
-    stz z:$15
+    stz z:ram_7E0015
     rep #$20
     .a16
     lda #$1000
@@ -1425,9 +1425,9 @@ FlatMap_UploadHalf:
     lda #$7F
     sta a:A1B7
     lda #$80
-    sta z:$0E
+    sta z:ram_7E000E
 @loc_C0AE13:
-    bit z:$0E
+    bit z:ram_7E000E
     bne @loc_C0AE13
     lda #$80
     sta a:VMAIN
@@ -1435,7 +1435,7 @@ FlatMap_UploadHalf:
     stz a:VMADDH
     lda #$80
     sta a:MDMAEN
-    lda z:$15
+    lda z:ram_7E0015
     asl a
     asl a
     asl a
@@ -1451,10 +1451,10 @@ FlatMap_RenderAll:
     rep #$20
     .a16
     lda #$001E
-    sta z:$12
+    sta z:ram_7E0012
     lda #$0010
-    sta z:$14
-    stz z:$10
+    sta z:ram_7E0014
+    stz z:ram_7E0010
 
 ; Entry of FlatMap_RenderAll with the block row counter already set: renders the
 ; rows and uploads each through channel 7 from 7F:0040.
@@ -1479,7 +1479,7 @@ FlatMap_RenderRows:
     rep #$30
     .a16
     .i16
-    lda z:$10
+    lda z:ram_7E0010
     tay
     and #$000F
     xba
@@ -1494,15 +1494,15 @@ FlatMap_RenderRows:
     jsr WorldMap_UnpackRowAt
     plb
     rep #$30
-    lda z:$10
+    lda z:ram_7E0010
     inc a
-    sta z:$10
+    sta z:ram_7E0010
     and #$000F
     bne @loc_C0AE5D
     jsr FlatMap_RenderBlockRow
     sep #$20
     .a8
-    dec z:$12
+    dec z:ram_7E0012
     bne @loc_C0AE5D
     rts
 
@@ -1511,9 +1511,9 @@ FlatMap_RenderRows:
 FlatMap_RenderBlockRow:
     rep #$20
     .a16
-    lda z:$10
+    lda z:ram_7E0010
     sec
-    sbc z:$14
+    sbc z:ram_7E0014
     asl a
     asl a
     asl a
@@ -1534,90 +1534,90 @@ FlatMap_RenderBlockRow:
     sep #$20
     lda #$00
     xba
-    lda a:$E000,y
+    lda a:.loword(ram_7FE000),y
     tax
-    lda a:$D800,x
-    sta z:$00
-    lda a:$D900,x
-    sta z:$01
-    lda a:$DA00,x
-    sta z:$02
-    lda a:$E001,y
+    lda a:.loword(ram_7FD800),x
+    sta z:ram_7E0000
+    lda a:.loword(ram_7FD900),x
+    sta z:ram_7E0001
+    lda a:.loword(ram_7FDA00),x
+    sta z:ram_7E0002
+    lda a:.loword(ram_7FE001),y
     tax
-    lda a:$D800,x
+    lda a:.loword(ram_7FD800),x
     clc
-    adc z:$00
-    sta z:$00
-    lda a:$D900,x
+    adc z:ram_7E0000
+    sta z:ram_7E0000
+    lda a:.loword(ram_7FD900),x
     clc
-    adc z:$01
-    sta z:$01
-    lda a:$DA00,x
+    adc z:ram_7E0001
+    sta z:ram_7E0001
+    lda a:.loword(ram_7FDA00),x
     clc
-    adc z:$02
-    sta z:$02
-    lda a:$E200,y
+    adc z:ram_7E0002
+    sta z:ram_7E0002
+    lda a:.loword(ram_7FE200),y
     tax
-    lda a:$D800,x
+    lda a:.loword(ram_7FD800),x
     clc
-    adc z:$00
-    sta z:$00
-    lda a:$D900,x
+    adc z:ram_7E0000
+    sta z:ram_7E0000
+    lda a:.loword(ram_7FD900),x
     clc
-    adc z:$01
-    sta z:$01
-    lda a:$DA00,x
+    adc z:ram_7E0001
+    sta z:ram_7E0001
+    lda a:.loword(ram_7FDA00),x
     clc
-    adc z:$02
-    sta z:$02
-    lda a:$E201,y
+    adc z:ram_7E0002
+    sta z:ram_7E0002
+    lda a:.loword(ram_7FE201),y
     tax
-    lda a:$D800,x
+    lda a:.loword(ram_7FD800),x
     clc
-    adc z:$00
+    adc z:ram_7E0000
     lsr a
     lsr a
-    sta z:$00
-    lda a:$D900,x
+    sta z:ram_7E0000
+    lda a:.loword(ram_7FD900),x
     clc
-    adc z:$01
+    adc z:ram_7E0001
     lsr a
     lsr a
     and #$38
-    ora z:$00
-    sta z:$00
-    lda a:$DA00,x
+    ora z:ram_7E0000
+    sta z:ram_7E0000
+    lda a:.loword(ram_7FDA00),x
     clc
-    adc z:$02
+    adc z:ram_7E0002
     and #$C0
-    ora z:$00
-    sta z:$00
+    ora z:ram_7E0000
+    sta z:ram_7E0000
     rep #$20
     .a16
     tya
     and #$0030
     asl a
     asl a
-    sta z:$02
+    sta z:ram_7E0002
     tya
     xba
     lsr a
     and #$000E
-    ora z:$02
+    ora z:ram_7E0002
     tax
     sep #$20
     .a8
-    lda z:$00
+    lda z:ram_7E0000
     lsr a
-    rol a:$0000,x
+    rol a:.loword(ram_7F0000),x
     lsr a
-    rol a:$0001,x
+    rol a:.loword(ram_7F0001),x
     lsr a
-    rol a:$0010,x
+    rol a:.loword(ram_7F0010),x
     lsr a
-    rol a:$0011,x
+    rol a:.loword(ram_7F0011),x
     lsr a
-    rol a:$0020,x
+    rol a:.loword(ram_7F0020),x
     lsr a
     rol a:$0021,x
     lsr a
@@ -1666,9 +1666,9 @@ FlatMap_WaitNmi:
     sep #$20
     .a8
     lda #NMI_REQUEST_FRAME
-    sta z:$0E
+    sta z:ram_7E000E
 @loc_C0AFA9:
-    bit z:$0E
+    bit z:ram_7E000E
     bne @loc_C0AFA9
     rts
 
@@ -1699,9 +1699,9 @@ FlatMap_SaveVram:
     lda #$7F
     sta a:A1B7
     lda #$80
-    sta z:$0E
+    sta z:ram_7E000E
 @loc_C0AFDE:
-    bit z:$0E
+    bit z:ram_7E000E
     bne @loc_C0AFDE
     stz a:VMADDL
     stz a:VMADDH
@@ -1719,11 +1719,11 @@ FlatMap_RenderTopRows:
     rep #$20
     .a16
     lda #$0002
-    sta z:$12
+    sta z:ram_7E0012
     lda #$01F0
-    sta z:$14
+    sta z:ram_7E0014
     lda #$01E0
-    sta z:$10
+    sta z:ram_7E0010
     brl FlatMap_RenderRows
 
 ; Clears the VRAM area used by the flat map.
@@ -1732,14 +1732,14 @@ FlatMap_ClearVram:
     sep #$20
     .a8
     lda #$80
-    sta z:$0E
+    sta z:ram_7E000E
     sta a:VMAIN
 @loc_C0B016:
-    bit z:$0E
+    bit z:ram_7E000E
     bne @loc_C0B016
     rep #$20
     .a16
-    stz z:$00
+    stz z:ram_7E0000
     stz a:VMADDL
     stz a:A1TL7
     lda #$1809
@@ -1752,7 +1752,7 @@ FlatMap_ClearVram:
     lda #$80
     sta a:MDMAEN
     lda #$FF
-    sta z:$0F
+    sta z:ram_7E000F
     rts
 
 ; Field main loop (entered with jmp; never returns). S = $01FF, sei,
@@ -1787,7 +1787,7 @@ Field_RunMainLoop:
     bit z:nmiRequest
     bne @waitFirstNmi
     stz z:fieldFramePhase
-    stz z:$57
+    stz z:ram_7E0057
 @frameLoop:
     jsr Field_RunFrame
     sep #$20
@@ -1933,7 +1933,7 @@ Field_HandleMenuButtons:
     eor z:joypadHeld
     eor #$A0
     bne @loc_C0B151
-    inc z:$2B
+    inc z:ram_7E002B
 @loc_C0B151:
     lda z:screenEffects
     asl a
@@ -2083,7 +2083,7 @@ Character_ReleaseCharge:
 @loc_C0B247:
     rts
 @loc_C0B248:
-    stz z:$00
+    stz z:ram_7E0000
 
 ; Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all zero):
 ; animKey = $FF, actionKind = $80, +$36 = +$1D = 0, speeds 0, animId from C1:E40E
@@ -2107,7 +2107,7 @@ Actor_StartAttack:
     sta f:actors+29,x
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::ySpeed,x
-    asl z:$00
+    asl z:ram_7E0000
     jsl sub_C1E40E
     sep #$20
     sta f:actors+Actor::animId,x
@@ -2119,7 +2119,7 @@ Actor_StartAttack:
 Actor_StartAttackFar:
     .a8
     lda #$FF
-    sta z:$00
+    sta z:ram_7E0000
     phb
     lda #$00
     pha
@@ -2302,7 +2302,7 @@ Character_ChargeAttack:
 @done:
     rts
 @canCharge:
-    sta z:$01
+    sta z:ram_7E0001
     lda f:actors+Actor::status+1,x
     and #$02
     ora f:actors+Actor::actionKind,x
@@ -2316,10 +2316,10 @@ Character_ChargeAttack:
 @drawGauge:
     brl @setPalette
 @step:
-    stz z:$00
+    stz z:ram_7E0000
     lda #$01
     sta f:actors+31,x
-    lda z:$01
+    lda z:ram_7E0001
     xba
     lda #CHARGE_GAUGE_MAX
     rep #$20
@@ -2329,8 +2329,8 @@ Character_ChargeAttack:
 @stepLoop:
     lda f:actors+Actor::chargeGauge,x
     xba
-    sta z:$02
-    sta z:$03
+    sta z:ram_7E0002
+    sta z:ram_7E0003
     xba
     sep #$20
     .a8
@@ -2342,12 +2342,12 @@ Character_ChargeAttack:
     lda #$00
     xba
     inc a
-    sta z:$02
-    cmp z:$01
+    sta z:ram_7E0002
+    cmp z:ram_7E0001
     xba
     bcc @storeGauge
     lda #CHARGE_GAUGE_MAX
-    inc z:$00
+    inc z:ram_7E0000
 @storeGauge:
     rep #$20
     .a16
@@ -2360,7 +2360,7 @@ Character_ChargeAttack:
     lda #SFX_CHARGE_TICK
     jsr Field_QueueControlledActorSound
 @noTick:
-    lda z:$04
+    lda z:ram_7E0004
     sta a:WRDIVL
     stz a:WRDIVH
     lda #$09
@@ -2368,7 +2368,7 @@ Character_ChargeAttack:
     lda #$00
     xba
     sta f:actors+Actor::attackLevel,x
-    lda z:$02
+    lda z:ram_7E0002
     clc
     adc #$18
     sta a:hudCharacters+6,y
@@ -2381,12 +2381,12 @@ Character_ChargeAttack:
     adc a:RDDIVL
     phy
     tay
-    lda z:$03
+    lda z:ram_7E0003
     asl a
     asl a
     asl a
     clc
-    adc z:$03
+    adc z:ram_7E0003
     adc #$38
     adc a:RDMPYL
     sta a:hudCharacters,y
@@ -2411,7 +2411,7 @@ Character_ChargeAttack:
     xba
     cmp #$40
     bne @stepped
-    lda z:$01
+    lda z:ram_7E0001
     xba
     lda #CHARGE_GAUGE_MAX
     rep #$20
@@ -2422,7 +2422,7 @@ Character_ChargeAttack:
 @stepped:
     sep #$20
     .a8
-    lda z:$00
+    lda z:ram_7E0000
     beq @notFull
     rep #$20
     .a16
@@ -2434,10 +2434,10 @@ Character_ChargeAttack:
     sta a:hudCharacters+14,y
     bra @setPalette
 @notFull:
-    lda z:$02
+    lda z:ram_7E0002
     asl a
     asl a
-    lsr z:$02
+    lsr z:ram_7E0002
     rep #$20
     and #$003F
     tax

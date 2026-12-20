@@ -1,0 +1,17 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+7E:96A9 .loword(Gfx_TitlePictureStream)  # ptrarg X of the call at 7E:96AF
+7E:96AC ^Gfx_TitlePictureStream  # ptrarg bank of the call at 7E:96AF
+7E:96C0 .loword(Gfx_TitlePictureStream)  # ptrarg Y of the call at 7E:96CA
+7E:96C4 ^Gfx_TitlePictureStream  # ptrarg bank of the call at 7E:96CA
+7E:AD94 ^BootData_Lz  # ptrarg bank of the call at 7E:AD9A
+7E:AD97 .loword(BootData_Lz)  # ptrarg X of the call at 7E:AD9A
+7E:ADE6 ^data_DCF240  # ptrarg bank of the call at 7E:ADEC
+7E:ADE9 .loword(data_DCF240)  # ptrarg X of the call at 7E:ADEC
+7E:ADF7 ^data_DCE800  # ptrarg bank of the call at 7E:ADFD
+7E:ADFA .loword(data_DCE800)  # ptrarg X of the call at 7E:ADFD
+7E:AE08 ^data_C7C1C0  # ptrarg bank of the call at 7E:AE0E
+7E:AE0B .loword(data_C7C1C0)  # ptrarg X of the call at 7E:AE0E
+7E:C3F8 .loword(sub_7EC412-1)  # retaddr pushed for RTS/RTL, $C411+1 is a labelled instruction
+7E:C48C .loword(sub_7EC4A6-1)  # retaddr pushed for RTS/RTL, $C4A5+1 is a labelled instruction
+7E:C524 .loword(sub_7EC537-1)  # retaddr pushed for RTS/RTL, $C536+1 is a labelled instruction

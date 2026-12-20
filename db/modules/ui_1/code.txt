@@ -18,9 +18,9 @@ code C0:005D-C0:0060 m8 x16 t1
 code C0:0060-C0:0063 m8 x8 t1
 code C0:0063-C0:0066 m8 x16 t1
 code C0:0066-C0:0069 m16 x16 t1
-code C0:0069-C0:006F m8 x16 t2
-code C0:006F-C0:0072 m16 x16 t2
-code C0:0072-C0:0075 m16 x16 t1
+code C0:0069-C0:006C m8 x16 t2
+code C0:006C-C0:006F m8 x16 t1
+code C0:006F-C0:0075 m16 x16 t1
 code C0:0075-C0:0078 m8 x8 t1
 code C0:0078-C0:0079 m8 x8 t2
 code C0:0080-C0:008C m8 x16 t1

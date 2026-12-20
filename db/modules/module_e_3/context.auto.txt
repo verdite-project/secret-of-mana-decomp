@@ -1,0 +1,120 @@
+# Register contexts derived by tools/dis/reloc.py -- do not edit; generated from the code map.
+# Hand-written context.txt in this directory always wins over these lines.
+# D=frame-$0D: direct page is the routine's stack frame (D = S at routine entry - $0D).
+CF:FE00-CF:FE0A D=$0000
+CF:FE0A-CF:FE12 D=frame-$17
+CF:FE12-CF:FE47 D=frame-$17 DB=$00
+CF:FE47-CF:FE52 D=frame-$17
+CF:FE52-CF:FE53 D=$0000
+CF:FE70-CF:FED1 D=frame-$17 DB=$00
+CF:FF2A-CF:FFA0 D=frame-$17 DB=$00
+D3:EA00-D3:EA0E D=frame-$0D DB=$7E
+D3:EA0E-D3:EA58 D=frame-$0A DB=$7E
+D3:EA58-D3:EA88 D=frame-$0A
+D3:EA88-D3:EA92 D=frame-$0A DB=$7E
+D3:EA92-D3:EA93 D=frame-$0D DB=$7E
+D3:EA9D-D3:EB82 D=frame-$0E
+D3:EB83-D3:EB8E D=frame-$0A
+D3:EB8E-D3:EBC6 D=frame-$0B
+D3:EBFE-D3:EBFF D=frame-$0A
+D3:EC0D-D3:EC15 D=frame-$09
+D3:EC15-D3:EC3B D=frame-$09 DB=$7E
+D3:EC3B-D3:EC43 D=frame-$09
+D3:EC44-D3:EC4E D=frame-$0A DB=$7E
+D3:EC4E-D3:ED08 D=frame-$09 DB=$7E
+D3:ED08-D3:ED09 D=frame-$0A DB=$7E
+D3:ED17-D3:ED1F D=frame-$0A
+D3:ED1F-D3:ED51 D=frame-$0A DB=$7E
+D3:ED51-D3:ED5E D=frame-$0A
+D3:ED5F-D3:ED6A D=frame-$0B
+D3:ED6A-D3:EDCE D=frame-$0C
+D3:EE13-D3:EE14 D=frame-$0B
+D3:EE22-D3:EE2A D=frame-$09
+D3:EE2A-D3:EE53 D=frame-$09 DB=$7E
+D3:EE53-D3:EE5B D=frame-$09
+D3:EE5C-D3:EE6A D=frame-$0D DB=$7E
+D3:EE6A-D3:EEAF D=frame-$0B DB=$7E
+D3:EEAF-D3:EF69 D=frame-$0B
+D3:EF69-D3:EF73 D=frame-$0B DB=$7E
+D3:EF73-D3:EF74 D=frame-$0D DB=$7E
+D3:EF74-D3:EF7C D=frame-$0F DB=$7E
+D3:EF7C-D3:EFAD D=frame-$04 DB=$7E
+D3:EFAD-D3:EFC4 D=frame-$0F DB=$7E
+D3:EFC4-D3:EFCF D=frame-$09 DB=$7E
+D3:EFCF-D3:F0B0 D=frame-$0F DB=$7E
+D3:F0B0-D3:F0BB D=frame-$09 DB=$7E
+D3:F0BB-D3:F158 D=frame-$0F DB=$7E
+D3:F158-D3:F159 D=frame-$09 DB=$7E
+D3:F167-D3:F16F D=frame-$09
+D3:F16F-D3:F21A D=frame-$09 DB=$7E
+D3:F21A-D3:F227 D=frame-$09
+D3:F228-D3:F236 D=frame-$0D DB=$7E
+D3:F236-D3:F26B D=frame-$07 DB=$7E
+D3:F26B-D3:F27E D=frame-$07
+D3:F27E-D3:F286 D=frame-$07 DB=$7E
+D3:F286-D3:F287 D=frame-$0D DB=$7E
+D3:F287-D3:F292 D=frame-$07 DB=$7E
+D3:F292-D3:F2C8 D=frame-$0B DB=$7E
+D3:F2C8-D3:F305 D=frame-$0B
+D3:F305-D3:F306 D=frame-$07
+D3:F314-D3:F34E D=frame-$09
+D3:F34F-D3:F357 D=frame-$05
+D3:F357-D3:F397 D=frame-$06
+D3:F397-D3:F398 D=frame-$05
+D3:F398-D3:F3A2 D=frame-$07
+D3:F3A2-D3:F47B D=frame-$13
+D3:F47B-D3:F483 D=frame-$07
+D3:F483-D3:F4AE D=frame-$05
+D3:F4AE-D3:F4AF D=frame-$07
+D3:F4BD-D3:F4F0 D=frame-$07
+D3:F4F1-D3:F4FC D=$0000 DB=$7E
+D3:F4FC-D3:F529 D=frame-$09 DB=$7E
+D3:F55B-D3:F566 DB=$7E
+D3:F566-D3:F567 D=$0000 DB=$7E
+D3:F567-D3:F5C3 D=frame-$07 DB=$7E
+D3:F5C3-D3:F682 D=frame-$0D DB=$7E
+D3:F682-D3:F683 D=frame-$07 DB=$7E
+D3:F683-D3:F6D3 D=frame-$0B DB=$7E
+D3:F6D3-D3:F746 D=frame-$07 DB=$7E
+D3:F746-D3:F74F D=frame-$0B DB=$7E
+D3:F74F-D3:F79E D=frame-$06 DB=$7E
+D3:F79E-D3:F79F D=frame-$0B DB=$7E
+D3:F79F-D3:F7A9 D=$0000 DB=$7E
+D3:F7A9-D3:F830 D=frame-$0B DB=$7E
+D3:F830-D3:F831 D=$0000 DB=$7E
+D3:F831-D3:F882 D=frame-$0D DB=$7E
+D3:F882-D3:F8B7 D=frame-$0D
+D3:F8B7-D3:F8C2 D=frame-$0D DB=$7E
+D3:F8C2-D3:F8CD D=frame-$0D
+D3:F8CD-D3:F958 D=frame-$0C
+D3:F97E-D3:F97F D=frame-$0D
+D3:F98D-D3:F9B7 D=frame-$07
+D3:F9C2-D3:FA1C D=frame-$09
+D3:FA1D-D3:FA24 D=frame-$09
+D3:FA24-D3:FA6E D=frame-$05
+D3:FA6E-D3:FB3F D=frame-$09
+D3:FB3F-D3:FB49 D=frame-$05
+D3:FB49-D3:FBB5 D=frame-$09
+D3:FBB5-D3:FBC0 D=frame-$05
+D3:FBC0-D3:FC43 D=frame-$0B
+D3:FC43-D3:FC44 D=frame-$05
+D3:FC4B-D3:FCA6 D=frame-$05
+D3:FD3F-D3:FD87 D=frame-$0B DB=$7E
+D3:FD87-D3:FDB2 D=frame-$0B
+D3:FDB2-D3:FDBD D=frame-$0B DB=$7E
+D3:FDBD-D3:FDC8 D=frame-$0B
+D3:FDC8-D3:FE00 D=frame-$0A
+D3:FE38-D3:FE39 D=frame-$0B
+D3:FE47-D3:FE70 D=frame-$07
+D3:FE7B-D3:FEFA D=frame-$07
+D3:FF05-D3:FFB8 D=frame-$07
+DC:F927-DC:F935 D=frame-$0D DB=$7E
+DC:F935-DC:F97B D=frame-$0B DB=$7E
+DC:F97B-DC:F9A6 D=frame-$0B
+DC:F9A6-DC:F9B0 D=frame-$0B DB=$7E
+DC:F9B0-DC:F9B1 D=frame-$0D DB=$7E
+DC:F9B1-DC:F9BC D=frame-$0B
+DC:F9BC-DC:FA03 D=frame-$07
+DC:FA03-DC:FA04 D=frame-$0B
+DC:FA0F-DC:FA24 D=frame-$05
+DC:FA2D-DC:FA69 D=frame-$06

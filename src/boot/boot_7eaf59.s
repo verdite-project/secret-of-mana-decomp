@@ -373,11 +373,11 @@ Msg_InitPool:
     txa
     clc
     adc #$0008
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     tax
     dey
     bne @loc_7EB147
-    stz a:$0000,x
+    stz a:.loword(ram_7F0000),x
     plb
     plp
     pld
@@ -428,7 +428,7 @@ Msg_FreeHeldBy:
     ldy #$0100
     ldx a:.loword(msgPool)
 @loc_7EB18E:
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     cmp z:$01
     bne @loc_7EB198
     jsr Msg_Free
@@ -468,14 +468,14 @@ Msg_Alloc:
     php
     sei
     ldx a:.loword(msgFreeHead)
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     sta a:.loword(msgFreeHead)
-    stz a:$0000,x
+    stz a:.loword(ram_7F0000),x
     stx z:$01
     jsr Task_GetCurrentId
     ldx z:$01
-    sta a:$0002,x
-    stz a:$0003,x
+    sta a:.loword(ram_7F0002),x
+    stz a:.loword(ram_7F0003),x
     plp
     plb
     sep #$20
@@ -507,10 +507,10 @@ Msg_Free:
     php
     sei
     lda a:.loword(msgFreeHead)
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     sep #$20
     .a8
-    stz a:$0002,x
+    stz a:.loword(ram_7F0002),x
     rep #$20
     .a16
     stx a:.loword(msgFreeHead)
@@ -539,13 +539,13 @@ Msg_Take:
     beq @loc_7EB236
     cpx #$FFFF
     beq @loc_7EB232
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     pha
     phx
     jsr Task_GetCurrentId
     and #$00FF
     plx
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     pla
     bra @loc_7EB236
 @loc_7EB232:
@@ -608,29 +608,29 @@ Msg_Send:
     .a16
     php
     sei
-    stz a:$0000,x
+    stz a:.loword(ram_7F0000),x
     stx z:$01
     jsr Task_FindById
     txa
     beq @loc_7EB2A0
-    ldy a:$000A,x
+    ldy a:.loword(ram_7F000A),x
     beq @loc_7EB283
     cpy #$FFFF
     bne @loc_7EB290
 @loc_7EB283:
     lda z:$01
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     jsr Task_MakeReady
     lda #$FFFF
     bra @loc_7EB2A0
 @loc_7EB290:
-    ldx a:$0000,y
+    ldx a:.loword(ram_7F0000),y
     beq @loc_7EB298
     txy
     bra @loc_7EB290
 @loc_7EB298:
     lda z:$01
-    sta a:$0000,y
+    sta a:.loword(ram_7F0000),y
     lda #$FFFF
 @loc_7EB2A0:
     plp
@@ -667,27 +667,27 @@ Msg_SendFront:
     .a16
     php
     sei
-    stz a:$0000,x
+    stz a:.loword(ram_7F0000),x
     stx z:$01
     jsr Task_FindById
     txa
     beq @loc_7EB2F0
-    ldy a:$000A,x
+    ldy a:.loword(ram_7F000A),x
     beq @loc_7EB2D6
     cpy #$FFFF
     bne @loc_7EB2E3
 @loc_7EB2D6:
     lda z:$01
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     jsr Task_MakeReady
     lda #$FFFF
     bra @loc_7EB2F0
 @loc_7EB2E3:
     lda z:$01
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     tax
     tya
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     lda #$FFFF
 @loc_7EB2F0:
     plp
@@ -794,8 +794,8 @@ ShootStar_Create:
     jsr Spr_Alloc
     stx z:$03
     lda #$08
-    sta a:$0001,x
-    stz a:$0000,x
+    sta a:.loword(ram_7F0001),x
+    stz a:.loword(ram_7F0000),x
     lda #$30
     jsr Rng_Below
     rep #$20
@@ -803,23 +803,23 @@ ShootStar_Create:
     clc
     adc #$0038
     ldx z:$03
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda #$0070
     jsr Rng_Below
     clc
     adc #$0080
     ldx z:$03
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     lda #$0020
-    sta a:$0006,x
+    sta a:.loword(ram_7F0006),x
     txa
     ldx z:$01
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     lda #$0010
     jsr Rng_Below
     ldx z:$01
     inc a
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     sep #$20
     .a8
     pla
@@ -844,7 +844,7 @@ ShootStar_Run:
     .a8
     stx z:$01
 @loc_7EB3B3:
-    ldy a:$0000,x
+    ldy a:.loword(ram_7F0000),x
     tyx
     jsr Spr_Update
     ldx #$0001
@@ -852,7 +852,7 @@ ShootStar_Run:
     ldx z:$01
     jsr ShootStar_Step
     ldx z:$01
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     cmp #$0F
     bcc @loc_7EB3B3
     pla
@@ -871,32 +871,32 @@ ShootStar_Step:
     .i16
     sep #$20
     .a8
-    lda a:$0002,x
+    lda a:.loword(ram_7F0002),x
     cmp #$07
     bcc @loc_7EB3EE
     beq @loc_7EB400
-    inc a:$0002,x
+    inc a:.loword(ram_7F0002),x
     txy
-    ldx a:$0000,y
-    dec a:$0006,x
+    ldx a:.loword(ram_7F0000),y
+    dec a:.loword(ram_7F0006),x
     bra @loc_7EB413
 @loc_7EB3EE:
-    inc a:$0002,x
+    inc a:.loword(ram_7F0002),x
     txy
-    ldx a:$0000,y
-    inc a:$0002,x
-    dec a:$0004,x
-    inc a:$0006,x
+    ldx a:.loword(ram_7F0000),y
+    inc a:.loword(ram_7F0002),x
+    dec a:.loword(ram_7F0004),x
+    inc a:.loword(ram_7F0006),x
     bra @loc_7EB413
 @loc_7EB400:
     txy
-    ldx a:$0000,y
-    inc a:$0002,x
-    dec a:$0004,x
+    ldx a:.loword(ram_7F0000),y
+    inc a:.loword(ram_7F0002),x
+    dec a:.loword(ram_7F0004),x
     tyx
-    dec a:$0004,x
+    dec a:.loword(ram_7F0004),x
     bne @loc_7EB413
-    inc a:$0002,x
+    inc a:.loword(ram_7F0002),x
 @loc_7EB413:
     plp
     pld
@@ -912,7 +912,7 @@ ShootStar_Free:
     sep #$20
     .a8
     phx
-    ldy a:$0000,x
+    ldy a:.loword(ram_7F0000),x
     tyx
     jsr Spr_Free
     plx
@@ -971,19 +971,19 @@ Spr_Init:
     rep #$20
     .a16
     lda #$FFF0
-    sta a:$0002,x
-    stz a:$0004,x
+    sta a:.loword(ram_7F0002),x
+    stz a:.loword(ram_7F0004),x
     sep #$20
     .a8
     lda #$80
     sec
     sbc z:$01
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     lda z:$03
     lsr a
     lsr a
-    sta a:$000B,x
-    stz a:$0008,x
+    sta a:.loword(ram_7F000B),x
+    stz a:.loword(ram_7F0008),x
     jsr Spr_WriteOam
     plx
     clc
@@ -1004,31 +1004,31 @@ Spr_Init:
     sta z:$01
 @loc_7EB4BB:
     tya
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     tay
     txa
-    sta a:$000C,y
+    sta a:.loword(ram_7F000C),y
     clc
     tya
     adc #$0010
     tay
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     txa
-    sta a:$000C,y
+    sta a:.loword(ram_7F000C),y
     clc
     tya
     adc #$0010
     tay
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     txa
-    sta a:$000C,y
+    sta a:.loword(ram_7F000C),y
     clc
     tya
     adc #$0010
     tay
-    sta a:$0006,x
+    sta a:.loword(ram_7F0006),x
     txa
-    sta a:$000C,y
+    sta a:.loword(ram_7F000C),y
     clc
     tya
     adc #$0010
@@ -1040,11 +1040,11 @@ Spr_Init:
     sbc z:$01
     asl a
     asl a
-    sta a:$0009,x
+    sta a:.loword(ram_7F0009),x
     asl a
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     lda z:$03
-    sta a:$000B,x
+    sta a:.loword(ram_7F000B),x
     rep #$20
     .a16
     clc
@@ -1107,7 +1107,7 @@ Spr_WriteOam:
     sep #$20
     .a8
     txy
-    lda a:$000A,x
+    lda a:.loword(ram_7F000A),x
     sta z:$01
     rep #$20
     .a16
@@ -1117,15 +1117,15 @@ Spr_WriteOam:
     clc
     adc a:.loword(sprOamBuffer)
     tax
-    lda a:$0008,y
+    lda a:.loword(ram_7F0008),y
     and #$00FF
     beq @loc_7EB579
-    lda a:$0002,y
+    lda a:.loword(ram_7F0002),y
     clc
     adc #$0010
     cmp #$00F0
     bcs @loc_7EB579
-    lda a:$0004,y
+    lda a:.loword(ram_7F0004),y
     clc
     adc #$0010
     cmp #$0110
@@ -1134,41 +1134,41 @@ Spr_WriteOam:
     sep #$20
     .a8
     lda #$F0
-    sta a:$0001,x
+    sta a:.loword(ram_7F0001),x
     jmp @loc_7EB60C
 @loc_7EB583:
     sep #$20
-    lda a:$000B,y
+    lda a:.loword(ram_7F000B),y
     and #$03
     asl a
     asl a
     asl a
     pha
-    lda a:$0001,y
+    lda a:.loword(ram_7F0001),y
     and #$07
     ora $01,s
     asl a
     sta $01,s
-    lda a:$0007,y
+    lda a:.loword(ram_7F0007),y
     and #$01
     ora $01,s
     sta $01,s
-    lda a:$0000,y
+    lda a:.loword(ram_7F0000),y
     and #$C0
     ora $01,s
-    sta a:$0003,x
-    lda a:$0006,y
-    sta a:$0002,x
-    lda a:$0002,y
-    sta a:$0001,x
-    lda a:$0004,y
-    sta a:$0000,x
+    sta a:.loword(ram_7F0003),x
+    lda a:.loword(ram_7F0006),y
+    sta a:.loword(ram_7F0002),x
+    lda a:.loword(ram_7F0002),y
+    sta a:.loword(ram_7F0001),x
+    lda a:.loword(ram_7F0004),y
+    sta a:.loword(ram_7F0000),x
     lda a:.loword(sprKeepHighTable)
     bne @loc_7EB60B
-    lda a:$0000,y
+    lda a:.loword(ram_7F0000),y
     and #$02
     sta $01,s
-    lda a:$0005,y
+    lda a:.loword(ram_7F0005),y
     and #$01
     ora $01,s
     sta $01,s
@@ -1254,9 +1254,9 @@ Spr_FindFreeObject:
     tax
     sep #$20
     .a8
-    lda a:$0008,x
+    lda a:.loword(ram_7F0008),x
     bne @loc_7EB648
-    lda a:$000B,x
+    lda a:.loword(ram_7F000B),x
     cmp z:$01
     beq @loc_7EB66D
 @loc_7EB648:
@@ -1280,7 +1280,7 @@ Spr_FindFreeObject:
     tax
     sep #$20
     .a8
-    lda a:$0008,x
+    lda a:.loword(ram_7F0008),x
     beq @loc_7EB66D
     dey
     bne @loc_7EB658
@@ -1327,9 +1327,9 @@ Spr_FindFreeGroup:
     tax
     sep #$20
     .a8
-    lda a:$0008,x
+    lda a:.loword(ram_7F0008),x
     bne @loc_7EB6A7
-    lda a:$000B,x
+    lda a:.loword(ram_7F000B),x
     cmp z:$01
     beq @loc_7EB6CC
 @loc_7EB6A7:
@@ -1353,7 +1353,7 @@ Spr_FindFreeGroup:
     tax
     sep #$20
     .a8
-    lda a:$0008,x
+    lda a:.loword(ram_7F0008),x
     beq @loc_7EB6CC
     dey
     bne @loc_7EB6B7
@@ -1393,9 +1393,9 @@ Spr_Alloc:
     cpx #$0000
     beq @loc_7EB72B
     lda #$01
-    sta a:$0008,x
+    sta a:.loword(ram_7F0008),x
     lda z:$02
-    sta a:$000B,x
+    sta a:.loword(ram_7F000B),x
     bra @loc_7EB72B
 @loc_7EB6FF:
     lda z:$02
@@ -1403,17 +1403,17 @@ Spr_Alloc:
     cpx #$0000
     beq @loc_7EB72B
     lda #$01
-    sta a:$0008,x
+    sta a:.loword(ram_7F0008),x
     lda z:$02
-    sta a:$000B,x
+    sta a:.loword(ram_7F000B),x
     lda #$04
     sta z:$01
 @loc_7EB717:
-    ldy a:$0000,x
+    ldy a:.loword(ram_7F0000),x
     lda #$01
-    sta a:$0008,y
+    sta a:.loword(ram_7F0008),y
     lda z:$02
-    sta a:$000B,y
+    sta a:.loword(ram_7F000B),y
     inx
     inx
     dec z:$01
@@ -1443,9 +1443,9 @@ Spr_Hide:
     rep #$20
     .a16
     lda #$FFF0
-    sta a:$0002,x
-    stz a:$0004,x
-    lda a:$000A,x
+    sta a:.loword(ram_7F0002),x
+    stz a:.loword(ram_7F0004),x
+    lda a:.loword(ram_7F000A),x
     and #$00FF
     asl a
     asl a
@@ -1455,7 +1455,7 @@ Spr_Hide:
     sep #$20
     .a8
     lda #$F0
-    sta a:$0001,x
+    sta a:.loword(ram_7F0001),x
     plb
     plp
     pld
@@ -1469,10 +1469,10 @@ Spr_ReleaseObject:
     .a16
     .i16
     lda #$FFF0
-    sta a:$0002,x
-    stz a:$0004,x
-    stz a:$0008,x
-    lda a:$000A,x
+    sta a:.loword(ram_7F0002),x
+    stz a:.loword(ram_7F0004),x
+    stz a:.loword(ram_7F0008),x
+    lda a:.loword(ram_7F000A),x
     and #$00FF
     asl a
     asl a
@@ -1482,7 +1482,7 @@ Spr_ReleaseObject:
     sep #$20
     .a8
     lda #$F0
-    sta a:$0001,x
+    sta a:.loword(ram_7F0001),x
     plp
     pld
     rts
@@ -1508,13 +1508,13 @@ Spr_Free:
     jsr Spr_ReleaseObject
     bra @loc_7EB7B4
 @loc_7EB79E:
-    stz a:$0008,x
+    stz a:.loword(ram_7F0008),x
     txy
     lda #$04
     sta z:$01
 @loc_7EB7A6:
     phy
-    ldx a:$0000,y
+    ldx a:.loword(ram_7F0000),y
     jsr Spr_ReleaseObject
     ply
     iny
@@ -1569,9 +1569,9 @@ Spr_SetGroupOrder:
     pha
     plb
     pla
-    cmp a:$000B,x
+    cmp a:.loword(ram_7F000B),x
     beq @loc_7EB7FF
-    sta a:$000B,x
+    sta a:.loword(ram_7F000B),x
     xba
     lda #$04
     sta z:$01
@@ -1579,8 +1579,8 @@ Spr_SetGroupOrder:
     lsr a
     lsr a
 @loc_7EB7EE:
-    ldy a:$0000,x
-    sta a:$000B,y
+    ldy a:.loword(ram_7F0000),x
+    sta a:.loword(ram_7F000B),y
     inx
     inx
     dec z:$01
@@ -1615,14 +1615,14 @@ Spr_QueueOamUpload:
     cpx #$0000
     beq @loc_7EB83C
     lda #$7F
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     rep #$20
     .a16
     lda a:.loword(sprOamBuffer)
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda #$0220
-    sta a:$0005,x
-    stz a:$000A,x
+    sta a:.loword(ram_7F0005),x
+    stz a:.loword(ram_7F000A),x
     sep #$20
     .a8
     jsr Dma_Submit
@@ -1663,8 +1663,8 @@ Spr_RebuildOam:
     sta z:$01
 @loc_7EB86E:
     phx
-    ldy a:$0000,x
-    lda a:$000A,y
+    ldy a:.loword(ram_7F0000),x
+    lda a:.loword(ram_7F000A),y
     and #$007F
     pha
     asl a
@@ -1674,7 +1674,7 @@ Spr_RebuildOam:
     clc
     adc z:$05
     tay
-    lda a:$0009,x
+    lda a:.loword(ram_7F0009),x
     pha
     asl a
     asl a
@@ -1686,8 +1686,8 @@ Spr_RebuildOam:
     lda #$0008
     sta z:$03
 @loc_7EB893:
-    lda a:$0000,y
-    sta a:$0000,x
+    lda a:.loword(ram_7F0000),y
+    sta a:.loword(ram_7F0000),x
     inx
     inx
     iny
@@ -1760,14 +1760,14 @@ Spr_ApplyOrder:
     sta z:$01
     ldx a:.loword(sprObjects)
 @loc_7EB902:
-    lda a:$000A,x
+    lda a:.loword(ram_7F000A),x
     lsr a
     lsr a
     clc
     adc z:$03
     tay
     txa
-    sta a:$0000,y
+    sta a:.loword(ram_7F0000),y
     clc
     adc #$0010
     tax
@@ -1783,12 +1783,12 @@ Spr_ApplyOrder:
 @loc_7EB922:
     inx
     inx
-    ldy a:$0000,x
+    ldy a:.loword(ram_7F0000),x
     beq @loc_7EB922
     lda z:$01
     sec
     sbc #$04
-    sta a:$0009,y
+    sta a:.loword(ram_7F0009),y
     sta z:$01
     bne @loc_7EB922
     ldx z:$03
@@ -1899,15 +1899,15 @@ AltScene_Create:
     stx z:$09
     jsr Spr_Alloc
     lda z:$05
-    sta a:$0001,x
-    stz a:$0003,x
+    sta a:.loword(ram_7F0001),x
+    stz a:.loword(ram_7F0003),x
     txy
     ldx z:$07
     lda f:$7E6028,x
     inx
     clc
     adc #$86
-    sta a:$0002,y
+    sta a:.loword(ram_7F0002),y
     lda f:$7E6028,x
     rep #$20
     .a16
@@ -1915,11 +1915,11 @@ AltScene_Create:
     inx
     clc
     adc #$0060
-    sta a:$0004,y
+    sta a:.loword(ram_7F0004),y
     stx z:$07
     ldx z:$09
     tya
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     inx
     inx
     sep #$20
@@ -1954,7 +1954,7 @@ AltScene_Run:
     ldx z:$01
     jsr AltScene_Animate
     ldx z:$01
-    ldy a:$0014,x
+    ldy a:.loword(ram_7F0014),x
     tyx
     jsr Task_WaitMessage
     bra @loc_7EBA0C
@@ -1980,7 +1980,7 @@ AltScene_Animate:
     tcd
     tcs
     stx z:$03
-    lda a:$0012,x
+    lda a:.loword(ram_7F0012),x
     inc a
     cmp #$0004
     bcc @loc_7EBA4F
@@ -1993,10 +1993,10 @@ AltScene_Animate:
     clc
     adc #$0008
     ldx z:$03
-    sta a:$0014,x
+    sta a:.loword(ram_7F0014),x
     lda #$0000
 @loc_7EBA4F:
-    sta a:$0012,x
+    sta a:.loword(ram_7F0012),x
     tax
     lda #$0009
     sta z:$01
@@ -2004,8 +2004,8 @@ AltScene_Animate:
     and #$00FF
     ldx z:$03
 @loc_7EBA61:
-    ldy a:$0000,x
-    sta a:$0006,y
+    ldy a:.loword(ram_7F0000),x
+    sta a:.loword(ram_7F0006),y
     phx
     pha
     tyx
@@ -2049,15 +2049,15 @@ AltScene_LoadBackground:
     lda #$0001
     jsr Dma_AllocRequest
     lda z:$07
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     lda #$2000
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda #$1000
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     sep #$20
     .a8
     lda #$7E
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     rep #$20
     .a16
     jsr Dma_Submit
@@ -2066,15 +2066,15 @@ AltScene_LoadBackground:
     lda z:$07
     clc
     adc #$0800
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     lda #$3000
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda #$1000
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     sep #$20
     .a8
     lda #$7E
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     jsr Dma_Submit
     lda #$00
     jsr Pal_Alloc
@@ -2103,9 +2103,9 @@ AltScene_LoadBackground:
     ldy #$0010
     lda z:$05
 @loc_7EBB0F:
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     eor #$0100
-    sta a:$0020,x
+    sta a:.loword(ram_7F0020),x
     eor #$0100
     inx
     inx
@@ -2122,7 +2122,7 @@ AltScene_LoadBackground:
     ldy #$0640
     lda #$210F
 @loc_7EBB33:
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     inx
     inx
     dey
@@ -2132,12 +2132,12 @@ AltScene_LoadBackground:
     lda #$0012
     jsr Ppu_BeginWrite
     lda #$FFC8
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     jsr Ppu_QueueWrite
     lda #$0011
     jsr Ppu_BeginWrite
     lda #$0000
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     jsr Ppu_QueueWrite
     tsc
     clc
@@ -2168,7 +2168,7 @@ Pal_Init:
     ldy #$0010
 @loc_7EBB83:
     lda #$8000
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     clc
     txa
     adc #$0020
@@ -2227,7 +2227,7 @@ Pal_Alloc:
     ldy #$0008
 @loc_7EBBCA:
     lda #$8000
-    bit a:$0000,x
+    bit a:.loword(ram_7F0000),x
     bne @loc_7EBBE0
     clc
     txa
@@ -2238,7 +2238,7 @@ Pal_Alloc:
     ldx #$0000
     bra @loc_7EBBE3
 @loc_7EBBE0:
-    stz a:$0000,x
+    stz a:.loword(ram_7F0000),x
 @loc_7EBBE3:
     plb
     plp
@@ -2261,7 +2261,7 @@ Pal_Free:
     rep #$20
     .a16
     lda #$8000
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     plb
     plp
     pld
@@ -2288,9 +2288,9 @@ Pal_Upload:
     lda #$0002
     jsr Dma_AllocRequest
     lda #$0020
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     lda z:$01
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda z:$01
     sec
     sbc a:.loword(palBuffers)
@@ -2298,9 +2298,9 @@ Pal_Upload:
     sep #$20
     .a8
     pha
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     lda #$7F
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     jsr Dma_Submit
     pla
     lsr a
@@ -2338,9 +2338,9 @@ Pal_ReadBack:
     lda #$0002
     jsr Dma_AllocRequest
     lda #$0020
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     lda z:$01
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda z:$01
     sec
     sbc a:.loword(palBuffers)
@@ -2348,17 +2348,17 @@ Pal_ReadBack:
     sep #$20
     .a8
     pha
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     lda #$7F
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     lda #$80
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     lda #$3B
-    sta a:$0001,x
+    sta a:.loword(ram_7F0001),x
     jsr Dma_Submit
     ldx z:$01
-    stz a:$0000,x
-    stz a:$0001,x
+    stz a:.loword(ram_7F0000),x
+    stz a:.loword(ram_7F0001),x
     pla
     lsr a
     lsr a
@@ -2415,7 +2415,7 @@ Pal_Load:
     ldy #$0000
 @loc_7EBCD2:
     lda [$03],y
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     iny
     iny
     inx
@@ -2458,9 +2458,9 @@ Pal_UploadFixed:
     lda #$0002
     jsr Dma_AllocRequest
     lda #$0020
-    sta a:$0005,x
+    sta a:.loword(ram_7F0005),x
     lda #$BCE9
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     lda z:$01
     sec
     sbc a:.loword(palBuffers)
@@ -2468,9 +2468,9 @@ Pal_UploadFixed:
     sep #$20
     .a8
     pha
-    sta a:$000A,x
+    sta a:.loword(ram_7F000A),x
     lda #$7E
-    sta a:$0004,x
+    sta a:.loword(ram_7F0004),x
     jsr Dma_Submit
     pla
     lsr a
@@ -2527,17 +2527,17 @@ Pal_RotateDown:
     txa
     adc z:$03
     tax
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     sta z:$03
 @loc_7EBD8C:
-    lda a:$0002,x
-    sta a:$0000,x
+    lda a:.loword(ram_7F0002),x
+    sta a:.loword(ram_7F0000),x
     inx
     inx
     dec z:$05
     bne @loc_7EBD8C
     lda z:$03
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
 @loc_7EBD9D:
     plb
     tsc
@@ -2590,17 +2590,17 @@ Pal_RotateUp:
     txa
     adc z:$05
     tax
-    lda a:$0000,x
+    lda a:.loword(ram_7F0000),x
     sta z:$05
 @loc_7EBDE6:
     dex
     dex
-    lda a:$0000,x
-    sta a:$0002,x
+    lda a:.loword(ram_7F0000),x
+    sta a:.loword(ram_7F0002),x
     dec z:$03
     bne @loc_7EBDE6
     lda z:$05
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
 @loc_7EBDF7:
     plb
     tsc
@@ -2742,13 +2742,13 @@ Pic_InitOutput:
     stx z:$09
     lda z:$07
 @loc_7EBEA2:
-    sta a:$0000,x
+    sta a:.loword(ram_7F0000),x
     inc a
-    sta a:$0040,x
+    sta a:.loword(ram_7F0040),x
     inc a
-    sta a:$0042,x
+    sta a:.loword(ram_7F0042),x
     inc a
-    sta a:$0002,x
+    sta a:.loword(ram_7F0002),x
     inc a
     inx
     inx

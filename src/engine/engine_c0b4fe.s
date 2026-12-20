@@ -6,9 +6,9 @@
 
 .segment "BANK_00"
 
-.export Field_UpdateMapChange, Field_ApplyPads, Field_QueueActorSound
-.export Field_QueueControlledActorSound, Map_RequestLoad, Map_Load, Field_ClearDirectPage
-.export Oam_HideUnused, Oam_BeginFrame, Controller_SwitchCharacter, Controller_TakeCharacterFinish
+.export Field_UpdateMapChange, Field_ApplyPads, loc_C0B800, Field_QueueActorSound
+.export Field_QueueControlledActorSound, loc_C0BC00, Map_RequestLoad, Map_Load
+.export Field_ClearDirectPage, Oam_HideUnused, Oam_BeginFrame, Controller_SwitchCharacter
 .export Controller_ToggleCharacterFar, Controller_ToggleCharacter, Trigger_SetupForMap
 .export Field_OpenRingMenu, Field_ShiftPartyAndPanCamera, Map_ReloadTileGraphics
 
@@ -23,7 +23,7 @@ Field_UpdateMapChange:
     sep #$30
     .a8
     .i8
-    lda z:$2B
+    lda z:ram_7E002B
     cmp #$27
     bne @shake
     bit z:mapEntityMode
@@ -34,11 +34,11 @@ Field_UpdateMapChange:
     jsl Field_FlashMarkerTiles
     sep #$20
 @clearDebug:
-    stz z:$2B
+    stz z:ram_7E002B
 @shake:
     stz z:shakeOffsetX
     stz z:shakeOffsetY
-    lda z:$49
+    lda z:ram_7E0049
     beq @playQueuedSound
     bpl @shakeX
     bit #$40
@@ -49,7 +49,7 @@ Field_UpdateMapChange:
     sta z:shakeOffsetY
 @loc_C0B52D:
     lda #$20
-    bit z:$49
+    bit z:ram_7E0049
     beq @shakeTimer
     lda z:frameCounter
     and #$01
@@ -66,7 +66,7 @@ Field_UpdateMapChange:
     sta z:shakeOffsetX
 @loc_C0B548:
     lda #$20
-    bit z:$49
+    bit z:ram_7E0049
     beq @shakeTimer
     lda z:frameCounter
     and #$01
@@ -74,14 +74,14 @@ Field_UpdateMapChange:
     asl a
     tsb z:shakeOffsetX
 @shakeTimer:
-    lda z:$49
+    lda z:ram_7E0049
     bit #$1F
     beq @playQueuedSound
     dec a
-    sta z:$49
+    sta z:ram_7E0049
     and #$1F
     bne @playQueuedSound
-    stz z:$49
+    stz z:ram_7E0049
 @playQueuedSound:
     lda z:queuedSound
     bpl @checkMode7Scene
@@ -95,7 +95,7 @@ Field_UpdateMapChange:
     lda #$02
     sta a:soundCommand
     stz a:soundOperands+1
-    lda a:$0119
+    lda a:ram_7E0119
     sta a:soundOperands+2
     jsl Sound_Command
 @checkMode7Scene:
@@ -142,10 +142,10 @@ Field_UpdateMapChange:
 @loc_C0B5D9:
     lda #$7F
 @loc_C0B5DB:
-    sta z:$FE
+    sta z:ram_7E00FE
     stz z:mapChangeState
     lda #$44
-    sta z:$F8
+    sta z:ram_7E00F8
     jmp WorldMap_Run
 @checkDoor:
     bit z:mapChangeState
@@ -199,15 +199,15 @@ Field_UpdateMapChange:
     bcc @nextActor
     sbc z:firstTriggerTile
     asl a
-    sta z:$00
+    sta z:ram_7E0000
     lda z:mapHeaderFlags
     and #$04
     lsr a
-    adc z:$00
-    sta z:$00
+    adc z:ram_7E0000
+    sta z:ram_7E0000
     lda #$00
     sta f:actors+Actor::triggerTile,x
-    sta z:$01
+    sta z:ram_7E0001
     rep #$20
     .a16
     lda z:mapId
@@ -216,10 +216,10 @@ Field_UpdateMapChange:
     tax
     lda f:Map_TriggerPointers,x
     clc
-    adc z:$00
+    adc z:ram_7E0000
     tax
-    lda f:Map_ScrollPresets,x
-    sta z:$00
+    lda f:$C80000,x
+    sta z:ram_7E0000
     plx
     bra @loc_C0B683
 @nextActor:
@@ -235,7 +235,7 @@ Field_UpdateMapChange:
     lda #$0000
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::zSpeed,x
-    lda z:$00
+    lda z:ram_7E0000
     and #$0FFF
     stx z:eventTriggerActor
     jsl Event_TriggerFar
@@ -280,35 +280,35 @@ Field_ApplyPads:
     pha
     plb
     lda z:joypadHeld
-    sta z:$12
+    sta z:ram_7E0012
     lda z:joypadHeld+1
-    sta z:$10
+    sta z:ram_7E0010
     lda z:controllerCharMask
     beq @loc_C0B6E4
     bmi @loc_C0B6E4
-    sta z:$11
+    sta z:ram_7E0011
     jsr Field_PadToActor
 @loc_C0B6E4:
     sep #$30
     lda z:joypadHeld+2
-    sta z:$12
+    sta z:ram_7E0012
     lda z:joypadHeld+3
-    sta z:$10
+    sta z:ram_7E0010
     lda z:controllerCharMask+1
     beq @loc_C0B6F9
     bmi @loc_C0B6F9
-    sta z:$11
+    sta z:ram_7E0011
     jsr Field_PadToActor
 @loc_C0B6F9:
     sep #$30
     lda z:joypadHeld+4
-    sta z:$12
+    sta z:ram_7E0012
     lda z:joypadHeld+5
-    sta z:$10
+    sta z:ram_7E0010
     lda z:controllerCharMask+2
     beq @loc_C0B70E
     bmi @loc_C0B70E
-    sta z:$11
+    sta z:ram_7E0011
     jsr Field_PadToActor
 @loc_C0B70E:
     plb
@@ -320,7 +320,7 @@ Field_PadToActor:
     .i8
     ldx #$00
     txy
-    lda z:$10
+    lda z:ram_7E0010
     .a8
     and #$03
     beq @loc_C0B721
@@ -329,7 +329,7 @@ Field_PadToActor:
     bne @loc_C0B721
     ldx #$82
 @loc_C0B721:
-    lda z:$10
+    lda z:ram_7E0010
     and #$0C
     beq @loc_C0B72F
     ldy #$02
@@ -337,19 +337,19 @@ Field_PadToActor:
     bne @loc_C0B72F
     ldy #$82
 @loc_C0B72F:
-    bit z:$10
+    bit z:ram_7E0010
     bmi @loc_C0B737
     lda #$30
-    trb z:$12
+    trb z:ram_7E0012
 @loc_C0B737:
     tya
     xba
     txa
     rep #$10
     .i16
-    lsr z:$11
+    lsr z:ram_7E0011
     bcs @loc_C0B74E
-    lsr z:$11
+    lsr z:ram_7E0011
     bcs @loc_C0B749
     ldx #$0400
     bra @loc_C0B751
@@ -360,27 +360,27 @@ Field_PadToActor:
     ldx #$0000
 @loc_C0B751:
     tay
-    stz a:$E067,x
+    stz a:.loword(actors+103),x
     lda a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
-    ora a:$E00A,x
+    ora a:.loword(actors+10),x
     beq @loc_C0B761
     rts
 @loc_C0B761:
-    lda z:$12
+    lda z:ram_7E0012
     bpl @loc_C0B77B
-    sta a:$E01D,x
+    sta a:.loword(actors+29),x
     lda a:.loword(actors+Actor::animId),x
     cmp #$02
     beq @loc_C0B798
     lda #$80
-    trb z:$12
-    lda a:$E063,x
+    trb z:ram_7E0012
+    lda a:.loword(actors+99),x
     lsr a
     bcc @loc_C0B78D
     bcs @loc_C0B780
 @loc_C0B77B:
-    bit a:$E01D,x
+    bit a:.loword(actors+29),x
     bpl @loc_C0B78F
 @loc_C0B780:
     lda #$64
@@ -391,9 +391,9 @@ Field_PadToActor:
     adc #$32
     sta a:.loword(actors+Actor::attackRecoveryTimer),x
 @loc_C0B78D:
-    lda z:$12
+    lda z:ram_7E0012
 @loc_C0B78F:
-    sta a:$E01D,x
+    sta a:.loword(actors+29),x
     rep #$20
     .a16
     tya
@@ -458,26 +458,31 @@ Field_HandleActionButtons:
 @loc_C0B7F0:
     sep #$30
     lda z:controllerCharMask+2
-    beq @loc_C0B817
-    bmi @loc_C0B817
+    beq loc_C0B817
+    bmi loc_C0B817
     lda #$08
     trb z:controllerNewButtons+2
-    beq @loc_C0B805
+    beq loc_C0B805
     lda z:controllerCharMask+2
+
+loc_C0B800:
     jsr Field_TryTalk
-    bra @loc_C0B817
-@loc_C0B805:
+    bra loc_C0B817
+
+loc_C0B805:
     bit z:mapEntityMode
-    bpl @loc_C0B817
+    bpl loc_C0B817
     lda z:controllerCharMask+2
     bit z:joypadHeld+5
     bpl @loc_C0B814
     jsr Character_ChargeAttack
-    bra @loc_C0B817
+    bra loc_C0B817
 @loc_C0B814:
     jsr Character_ReleaseCharge
-@loc_C0B817:
+
+loc_C0B817:
     sep #$20
+    .a8
     bit z:mapEntityMode
     bpl @loc_C0B850
     lda f:actors+Actor::controllerMask
@@ -509,7 +514,7 @@ Field_HandleActionButtons:
 Field_TryTalk:
     rep #$10
     .i16
-    sta z:$12
+    sta z:ram_7E0012
     ldx #$0000
     lsr a
     bcs @loc_C0B864
@@ -523,7 +528,7 @@ Field_TryTalk:
     sep #$20
     .a8
     plx
-    stx z:$10
+    stx z:ram_7E0010
     ldy #$1600
     bit z:mapEntityMode
     bpl @loc_C0B87E
@@ -547,10 +552,10 @@ Field_TryTalk:
     lda a:.loword(actors+Actor::actionKind),y
     ora a:.loword(actors+Actor::effectState),y
     bne @loc_C0B88A
-    lda a:$E03D,y
+    lda a:.loword(actors+61),y
     bpl @loc_C0B88A
-    lda a:$E03F,y
-    sta z:$01
+    lda a:.loword(actors+63),y
+    sta z:ram_7E0001
     and #$70
     cmp #$40
     bne @loc_C0B8AB
@@ -564,46 +569,46 @@ Field_TryTalk:
 @loc_C0B8B3:
     lda #$1C
 @loc_C0B8B5:
-    sta z:$02
-    sta z:$03
+    sta z:ram_7E0002
+    sta z:ram_7E0003
     lda a:.loword(actors+Actor::facing),x
     cmp #$02
     bcs @loc_C0B8C6
     lda #$01
-    sta z:$02
+    sta z:ram_7E0002
     bra @loc_C0B8CA
 @loc_C0B8C6:
     lda #$03
-    sta z:$03
+    sta z:ram_7E0003
 @loc_C0B8CA:
     cpx #$0000
     beq @loc_C0B8EC
     cpx #$0200
     beq @loc_C0B8E0
-    lda a:$E058,y
-    sta z:$00
+    lda a:.loword(actors+88),y
+    sta z:ram_7E0000
     rep #$20
     .a16
-    lda a:$E056,y
+    lda a:.loword(actors+86),y
     bra @loc_C0B8F6
 @loc_C0B8E0:
-    lda a:$E055,y
-    sta z:$00
+    lda a:.loword(actors+85),y
+    sta z:ram_7E0000
     rep #$20
-    lda a:$E053,y
+    lda a:.loword(actors+83),y
     bra @loc_C0B8F6
 @loc_C0B8EC:
-    lda a:$E052,y
-    sta z:$00
+    lda a:.loword(actors+82),y
+    sta z:ram_7E0000
     rep #$20
-    lda a:$E050,y
+    lda a:.loword(actors+80),y
 @loc_C0B8F6:
     sep #$20
     .a8
-    cmp z:$02
+    cmp z:ram_7E0002
     bcs @loc_C0B959
     xba
-    cmp z:$03
+    cmp z:ram_7E0003
     bcs @loc_C0B959
     lda a:.loword(actors+Actor::layerFlags),x
     eor a:.loword(actors+Actor::layerFlags),y
@@ -616,7 +621,7 @@ Field_TryTalk:
     adc a:.loword(actors+Actor::height),y
     cmp #$04
     bcs @loc_C0B959
-    lda z:$01
+    lda z:ram_7E0001
     and #$70
     cmp #$60
     bcc @loc_C0B936
@@ -638,19 +643,19 @@ Field_TryTalk:
     beq @loc_C0B955
     cmp #$02
     beq @loc_C0B949
-    bit z:$00
+    bit z:ram_7E0000
     bvs @loc_C0B959
     bvc @loc_C0B976
 @loc_C0B949:
-    bit z:$00
+    bit z:ram_7E0000
     bvc @loc_C0B959
     bvs @loc_C0B976
 @loc_C0B94F:
-    bit z:$00
+    bit z:ram_7E0000
     bmi @loc_C0B959
     bpl @loc_C0B976
 @loc_C0B955:
-    bit z:$00
+    bit z:ram_7E0000
     bmi @loc_C0B976
 @loc_C0B959:
     rep #$20
@@ -670,13 +675,13 @@ Field_TryTalk:
     bmi @loc_C0B971
     rts
 @loc_C0B971:
-    lda z:$12
+    lda z:ram_7E0012
     brl Character_StartSwing
 @loc_C0B976:
     lda z:eventState
     bne @loc_C0B969
     lda #$00
-    sta a:$E00A,y
+    sta a:.loword(actors+10),y
     sta a:.loword(actors+Actor::actionKind),y
     sta a:.loword(actors+Actor::animId),y
     lda a:.loword(actors+Actor::facing),x
@@ -698,7 +703,7 @@ Field_TryTalk:
     sta a:.loword(actors+Actor::zSpeed),x
     sta a:.loword(actors+Actor::xSpeed),y
     sta a:.loword(actors+Actor::zSpeed),y
-    lda a:$E03E,y
+    lda a:.loword(actors+62),y
     and #$0FFF
     jsl Event_TriggerFar
     plb
@@ -757,7 +762,7 @@ Door_StartTransition:
     bcs @notWalk
     sta z:doorWalkMode
     dec a
-    sta z:$00
+    sta z:ram_7E0000
     lda #MAP_STATE_DOOR_WALK
     tsb z:mapChangeState
     lda f:actors+Actor::displayFlags,x
@@ -779,7 +784,7 @@ Door_StartTransition:
 @setWalk:
     sep #$20
     ldy #$8200
-    lda z:$00
+    lda z:ram_7E0000
     beq @startWalk
     ldy #$0200
     dec a
@@ -912,13 +917,13 @@ Field_QueueActorSound:
     lda f:actors+Actor::screenX,x
     .a8
     and #$F0
-    sta a:$0118
+    sta a:ram_7E0118
     lsr a
     lsr a
     lsr a
     lsr a
-    ora a:$0118
-    sta a:$0119
+    ora a:ram_7E0118
+    sta a:ram_7E0119
     rts
 
 ; Field_QueueActorSound, but only when actor X is driven by a controller
@@ -945,7 +950,7 @@ Door_ReplaceTilesAbove:
     pha
     plb
     lda #$7F
-    sta z:$02
+    sta z:ram_7E0002
     lda #$41
     sta z:pendingRowFlags
     lda a:.loword(actors+Actor::layerFlags),x
@@ -957,7 +962,7 @@ Door_ReplaceTilesAbove:
     sta z:pendingRowFlags
     ldy #$4000
 @loc_C0BB50:
-    sty z:$00
+    sty z:ram_7E0000
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),x
@@ -965,18 +970,18 @@ Door_ReplaceTilesAbove:
     lsr a
     lsr a
     lsr a
-    sta z:$04
+    sta z:ram_7E0004
     lda a:.loword(actors+Actor::yPos),x
     and #$0FF0
     asl a
     asl a
     asl a
-    ora z:$04
+    ora z:ram_7E0004
     clc
-    adc z:$00
+    adc z:ram_7E0000
     sec
     sbc #$0080
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
     pla
@@ -985,34 +990,34 @@ Door_ReplaceTilesAbove:
     beq @loc_C0BB98
     dec a
     beq @loc_C0BB81
-    ldy z:$00
+    ldy z:ram_7E0000
     dey
-    sty z:$00
+    sty z:ram_7E0000
 @loc_C0BB81:
     ldy #$0001
     lda #$B2
-    sta [$00]
+    sta [ram_7E0000]
     lda #$B6
-    sta [$00],y
+    sta [ram_7E0000],y
     ldy #$0080
     lda #$B3
-    sta [$00],y
+    sta [ram_7E0000],y
     iny
     lda #$B7
     bra @loc_C0BBAC
 @loc_C0BB98:
     lda #$B6
-    sta [$00]
+    sta [ram_7E0000]
     ldy #$0080
     lda #$B7
     bra @loc_C0BBAC
 @loc_C0BBA3:
     lda #$B2
-    sta [$00]
+    sta [ram_7E0000]
     ldy #$0080
     lda #$B3
 @loc_C0BBAC:
-    sta [$00],y
+    sta [ram_7E0000],y
     lda z:pendingRowFlags
     asl a
     rep #$20
@@ -1065,6 +1070,8 @@ Field_ReturnToSavedMap:
     sta z:mapChangeState
     lda #MAP_CHANGE_KEEP_CAMERA
     sta z:mapChangeFlags
+
+loc_C0BC00:
     rts
 
 ; Fade_OutFast, then mapChangeState = $81 (load the map in mapId).
@@ -1095,7 +1102,7 @@ Map_Load:
     rep #$10
     .i16
     ldx #$0200
-    stx a:$0120
+    stx a:ram_7E0120
     ldx #$0F00
     ldy #$0101
     jsr Fade_Start
@@ -1106,7 +1113,7 @@ Map_Load:
     sep #$30
     .i8
     lda #$0F
-    trb z:$E3
+    trb z:ram_7E00E3
     lda z:bg1ScrollX
     sta a:BG1HOFS
     stz a:BG1HOFS
@@ -1165,7 +1172,7 @@ Field_ClearDirectPage:
     .a16
     lda #$0000
 @loc_C0BCA4:
-    sta z:$00,x
+    sta z:ram_7E0000,x
     dex
     dex
     bne @loc_C0BCA4
@@ -1180,7 +1187,7 @@ Oam_HideUnused:
     ldx z:oamIndex
     lda #$E0FF
 @loc_C0BCB2:
-    cpx a:$0120
+    cpx a:ram_7E0120
     bcs @loc_C0BCC3
     sta a:oamBuffer,x
     inx
@@ -1192,7 +1199,7 @@ Oam_HideUnused:
 @loc_C0BCC3:
     sta a:oamBuffer,x
     lda z:oamIndex
-    sta a:$0120
+    sta a:ram_7E0120
     rts
 
 ; Starts the frame's sprite list: oamIndex = 0, clears oamHighBuffer, and runs
@@ -1229,9 +1236,9 @@ Controller_SwitchCharacter:
     .a8
     rep #$10
     .i16
-    stz z:$00
-    stz z:$02
-    stz z:$04
+    stz z:ram_7E0000
+    stz z:ram_7E0002
+    stz z:ram_7E0004
     phb
     lda #$7E
     pha
@@ -1242,30 +1249,30 @@ Controller_SwitchCharacter:
     lsr a
     bcs @loc_C0BD17
     lda #$00
-    sta z:$01
+    sta z:ram_7E0001
     lda #$02
-    sta z:$03
+    sta z:ram_7E0003
     lda #$04
     bra @loc_C0BD2D
 @loc_C0BD17:
     lda #$04
-    sta z:$01
+    sta z:ram_7E0001
     lda #$00
-    sta z:$03
+    sta z:ram_7E0003
     lda #$02
     bra @loc_C0BD2D
 @loc_C0BD23:
     lda #$02
-    sta z:$01
+    sta z:ram_7E0001
     lda #$04
-    sta z:$03
+    sta z:ram_7E0003
     lda #$00
 @loc_C0BD2D:
-    sta z:$05
-    ldx z:$00
+    sta z:ram_7E0005
+    ldx z:ram_7E0000
     jsr Controller_TakeCharacter
     bcs @loc_C0BD3B
-    ldx z:$02
+    ldx z:ram_7E0002
     jsr Controller_TakeCharacter
 @loc_C0BD3B:
     plb
@@ -1289,8 +1296,8 @@ Controller_TakeCharacter:
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::heldControllerMask),x
     bne loc_C0BD8F
-    stx z:$00
-    lda z:$01
+    stx z:ram_7E0000
+    lda z:ram_7E0001
     bne @loc_C0BD5F
     inc a
 @loc_C0BD5F:
@@ -1303,8 +1310,8 @@ Controller_TakeCharacter:
 @loc_C0BD6A:
     sta a:.loword(actors+Actor::controllerMask),x
     lda #$00
-    sta a:$E013,x
-    ldx z:$04
+    sta a:.loword(actors+19),x
+    ldx z:ram_7E0004
     stz a:.loword(actors+Actor::controllerMask),x
     lda a:.loword(actors+Actor::heldControllerMask),x
     stz a:.loword(actors+Actor::heldControllerMask),x
@@ -1402,7 +1409,7 @@ loc_C0BDCA:
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Controller_ReassignCharacter:
     beq @loc_C0BDF0
-    stx z:$00
+    stx z:ram_7E0000
     dec a
     .a8
     cmp #$03
@@ -1420,7 +1427,7 @@ Controller_ReassignCharacter:
     sep #$10
     .i8
     bne loc_C0BDC9
-    ldx z:$00
+    ldx z:ram_7E0000
 @loc_C0BDF0:
     ldy z:controllerCharMask,x
     beq @loc_C0BE2C
@@ -1464,7 +1471,7 @@ Controller_ReassignCharacter:
     bne @loc_C0BE34
     lda #$04
 @loc_C0BE34:
-    sta z:$00
+    sta z:ram_7E0000
     phb
     lda #$7E
     pha
@@ -1516,12 +1523,12 @@ Controller_ReassignCharacter:
     lda a:.loword(actors+Actor::status),x
     and #$60
     bne @loc_C0BEA0
-    lda z:$00
+    lda z:ram_7E0000
     sta a:.loword(actors+Actor::controllerMask),x
-    stz a:$E013,x
+    stz a:.loword(actors+19),x
     bra @loc_C0BEA5
 @loc_C0BEA0:
-    lda z:$00
+    lda z:ram_7E0000
     sta a:.loword(actors+Actor::heldControllerMask),x
 @loc_C0BEA5:
     sep #$10
@@ -1574,7 +1581,7 @@ Trigger_SetupForMap:
     tax
     lda f:Map_TriggerPointers,x
     tax
-    lda f:Map_ScrollPresets,x
+    lda f:$C80000,x
     and #$0FFF
     jsl Event_TriggerFar
     rts
@@ -1697,16 +1704,16 @@ RingMenu_ScrollCamera:
     .a8
     bcs @loc_C0C024
     lda f:actors+Actor::screenY,x
-    sta z:$1F
+    sta z:ram_7E001F
     lda f:actors+Actor::slotState
     beq @loc_C0BFC4
     bmi @loc_C0BFC4
     lda f:actors+Actor::controllerMask
     bne @loc_C0BFC4
     lda f:actors+Actor::screenY
-    cmp z:$1F
+    cmp z:ram_7E001F
     bcs @loc_C0BFC4
-    sta z:$1F
+    sta z:ram_7E001F
 @loc_C0BFC4:
     lda f:actors+1*.sizeof(Actor)+Actor::slotState
     beq @loc_C0BFDC
@@ -1714,9 +1721,9 @@ RingMenu_ScrollCamera:
     lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
     bne @loc_C0BFDC
     lda f:actors+1*.sizeof(Actor)+Actor::screenY
-    cmp z:$1F
+    cmp z:ram_7E001F
     bcs @loc_C0BFDC
-    sta z:$1F
+    sta z:ram_7E001F
 @loc_C0BFDC:
     lda f:actors+2*.sizeof(Actor)+Actor::slotState
     beq @loc_C0BFF4
@@ -1724,26 +1731,26 @@ RingMenu_ScrollCamera:
     lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
     bne @loc_C0BFF4
     lda f:actors+2*.sizeof(Actor)+Actor::screenY
-    cmp z:$1F
+    cmp z:ram_7E001F
     bcs @loc_C0BFF4
-    sta z:$1F
+    sta z:ram_7E001F
 @loc_C0BFF4:
-    lda z:$1F
+    lda z:ram_7E001F
     cmp #$64
     bcc @loc_C0C000
     lda #$00
-    sta z:$1F
+    sta z:ram_7E001F
     clc
     rts
 @loc_C0C000:
     lda #$64
     sec
-    sbc z:$1F
+    sbc z:ram_7E001F
     cmp #$1C
     bcc @loc_C0C00B
     lda #$1C
 @loc_C0C00B:
-    sta z:$1F
+    sta z:ram_7E001F
     cmp #$0F
     bcs @loc_C0C015
     ora #$80
@@ -1751,13 +1758,13 @@ RingMenu_ScrollCamera:
 @loc_C0C015:
     lda #$8E
     jsr Camera_StepAndRedraw
-    lda z:$1F
+    lda z:ram_7E001F
     sec
     sbc #$0E
     ora #$80
     brl Camera_StepAndRedraw
 @loc_C0C024:
-    lda z:$1F
+    lda z:ram_7E001F
     bne @loc_C0C029
     rts
 @loc_C0C029:
@@ -1765,7 +1772,7 @@ RingMenu_ScrollCamera:
     bcc Camera_StepAndRedraw
     lda #$0E
     jsr Camera_StepAndRedraw
-    lda z:$1F
+    lda z:ram_7E001F
     sec
     sbc #$0E
 
@@ -1810,7 +1817,7 @@ Field_ShiftPartyAndPanCamera:
     jsl Party_WrapX
     sep #$20
     lda #$80
-    sta z:$1F
+    sta z:ram_7E001F
 @loc_C0C074:
     lda #$88
     sta z:cameraStepX
@@ -1830,7 +1837,7 @@ Field_ShiftPartyAndPanCamera:
 @loc_C0C09D:
     bit z:nmiRequest
     bne @loc_C0C09D
-    dec z:$1F
+    dec z:ram_7E001F
     bne @loc_C0C074
     sep #$30
     .i8
@@ -1987,7 +1994,7 @@ Field_NmiSetScroll:
     stz a:BG2VOFS
     lda z:bg3ScrollX
     sta a:BG3HOFS
-    lda z:$3F
+    lda z:ram_7E003F
     sta a:BG3HOFS
     lda z:bg3ScrollY
     sta a:BG3VOFS
@@ -2186,7 +2193,7 @@ Field_NmiUploadHudAndTiles:
     sta a:VMAIN
     ldx #$00
 @loc_C0C359:
-    lda f:$7F8200,x
+    lda f:ram_7F8200,x
     bne @loc_C0C368
 @loc_C0C35F:
     txa
@@ -2197,7 +2204,7 @@ Field_NmiUploadHudAndTiles:
     bne @loc_C0C359
     rts
 @loc_C0C368:
-    lda f:$7F8201,x
+    lda f:ram_7F8201,x
     cmp #$08
     bcs @loc_C0C3C1
     cmp #$02
@@ -2206,13 +2213,13 @@ Field_NmiUploadHudAndTiles:
     bcs @loc_C0C39A
     rep #$20
     .a16
-    lda f:$7F8300,x
+    lda f:ram_7F8300,x
     sta a:VMADDL
-    lda f:$7F8302,x
+    lda f:ram_7F8302,x
     sta a:VMDATAL
-    lda f:$7F8304,x
+    lda f:ram_7F8304,x
     sta a:VMADDL
-    lda f:$7F8306,x
+    lda f:ram_7F8306,x
     sta a:VMDATAL
     sep #$20
     .a8
@@ -2224,9 +2231,9 @@ Field_NmiUploadHudAndTiles:
     beq @loc_C0C3CD
     rep #$20
     .a16
-    lda f:$7F820C,x
+    lda f:ram_7F820C,x
     sta a:VMADDL
-    lda f:$7F820A,x
+    lda f:ram_7F820A,x
     sta a:A1TL7
     lda #$0020
     sta a:DASL7
@@ -2245,9 +2252,9 @@ Field_NmiUploadHudAndTiles:
 @loc_C0C3CD:
     rep #$20
     .a16
-    lda f:$7F820A,x
+    lda f:ram_7F820A,x
     sta a:A1TL7
-    lda f:$7F820C,x
+    lda f:ram_7F820C,x
     sta a:VMADDL
     lda #$0040
     sta a:DASL7
@@ -2259,21 +2266,21 @@ Field_NmiUploadHudAndTiles:
 @loc_C0C3ED:
     rep #$20
     .a16
-    lda f:$7F8300,x
+    lda f:ram_7F8300,x
     sta a:VMADDL
-    lda f:$7F8302,x
+    lda f:ram_7F8302,x
     sta a:VMDATAL
-    lda f:$7F8304,x
+    lda f:ram_7F8304,x
     sta a:VMADDL
-    lda f:$7F8306,x
+    lda f:ram_7F8306,x
     sta a:VMDATAL
-    lda f:$7F8308,x
+    lda f:ram_7F8308,x
     sta a:VMADDL
-    lda f:$7F830A,x
+    lda f:ram_7F830A,x
     sta a:VMDATAL
-    lda f:$7F830C,x
+    lda f:ram_7F830C,x
     sta a:VMADDL
-    lda f:$7F830E,x
+    lda f:ram_7F830E,x
     sta a:VMDATAL
     sep #$20
     .a8
@@ -2287,19 +2294,19 @@ Field_NmiRestoreBgPalette:
     lda #$7E
     pha
     plb
-    ldx a:$DE02
+    ldx a:.loword(bgPaletteCopy+2)
     stx a:bgPaletteShadow+2
-    ldx a:$DE04
+    ldx a:.loword(bgPaletteCopy+4)
     stx a:bgPaletteShadow+4
-    ldx a:$DE06
+    ldx a:.loword(bgPaletteCopy+6)
     stx a:bgPaletteShadow+6
-    ldx a:$DE08
+    ldx a:.loword(bgPaletteCopy+8)
     stx a:bgPaletteShadow+8
-    ldx a:$DE0A
+    ldx a:.loword(bgPaletteCopy+10)
     stx a:bgPaletteShadow+10
-    ldx a:$DE0C
+    ldx a:.loword(bgPaletteCopy+12)
     stx a:bgPaletteShadow+12
-    ldx a:$DE0E
+    ldx a:.loword(bgPaletteCopy+14)
     stx a:bgPaletteShadow+14
     plb
     rts
@@ -2319,18 +2326,18 @@ Map_ReloadTileGraphics:
     asl a
     tax
     lda f:Map_ObjectPointers,x
-    sta z:$1D
+    sta z:ram_7E001D
     sep #$30
     .a8
     .i8
     lda #$C8
-    sta z:$1F
+    sta z:ram_7E001F
     ldy #$01
-    lda [$1D],y
-    sta z:$1B
+    lda [ram_7E001D],y
+    sta z:ram_7E001B
     ldy #$00
-    lda [$1D],y
-    sta z:$1C
+    lda [ram_7E001D],y
+    sta z:ram_7E001C
     jsl Map_LoadTileGraphics
     rtl
 
@@ -2345,69 +2352,69 @@ Map_LoadHeader:
     asl a
     tax
     lda f:Map_ObjectPointers,x
-    sta z:$1D
-    lda f:data_C87002,x
+    sta z:ram_7E001D
+    lda f:Map_ObjectPointers+2,x
     pha
     sep #$30
     .a8
     .i8
     lda #$C8
-    sta z:$1F
+    sta z:ram_7E001F
     ldy #$03
-    lda [$1D],y
+    lda [ram_7E001D],y
     sta z:mapHeaderFlags
     ldy #$01
-    lda [$1D],y
-    sta z:$1B
+    lda [ram_7E001D],y
+    sta z:ram_7E001B
     ldy #$00
-    lda [$1D],y
-    sta z:$1C
+    lda [ram_7E001D],y
+    sta z:ram_7E001C
     jsl Map_LoadTileGraphics
     jsl TileAnim_Setup
     jsl TileAnim2_Setup
     sep #$30
     ldy #$01
-    lda [$1D],y
-    sta z:$1C
+    lda [ram_7E001D],y
+    sta z:ram_7E001C
     jsl PaletteAnim_Setup
     sep #$30
     ldy #$02
-    lda [$1D],y
-    sta z:$1C
+    lda [ram_7E001D],y
+    sta z:ram_7E001C
     jsl Tileset_Load
     sep #$30
     ldy #$03
-    lda [$1D],y
+    lda [ram_7E001D],y
     jsr Map_HeaderByte3Stub
     sep #$30
     ldy #$04
-    lda [$1D],y
+    lda [ram_7E001D],y
     jsl Map_SetHeaderByte4
     sep #$30
     ldy #$05
-    lda [$1D],y
+    lda [ram_7E001D],y
     sta z:displaySettingByte
     and #$C0
     cmp #$40
     bne @loc_C0C4F3
     lda #$08
-    sta z:$99
+    sta z:ram_7E0099
 @loc_C0C4F3:
     sep #$30
     ldy #$06
-    lda [$1D],y
-    sta z:$94
+    lda [ram_7E001D],y
+    sta z:ram_7E0094
     sep #$30
     ldy #$07
-    lda [$1D],y
+    lda [ram_7E001D],y
     jsr Map_LoadNpcPalettes
     rep #$20
     .a16
-    lda z:$1D
+    lda z:ram_7E001D
     clc
     adc #$0008
     sta f:entityListPointer
-    lda z:$1F
+    lda z:ram_7E001F
     sta f:entityListPointer+2
     pla
     sec

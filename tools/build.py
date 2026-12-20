@@ -16,6 +16,17 @@
     --clean           delete the build directory first
     --map             also write som.map and som.labels (ld65 map file, VICE label file)
     -q                print only the result line
+    --shift SPEC      build a shifted test ROM instead (not compared with baserom.sfc): SPEC is a
+                      comma list of pad=N (N bytes of padding before the first routine of every
+                      file with code), data=N (N bytes before every data range that follows other
+                      data), rotate (the first file -- or the first piece of a single file -- of
+                      every memory area moves to the end of the area). Padding is taken from the
+                      free space at the end of the area, then from fill runs inside it; areas
+                      without room are reported and left unpadded. The build then checks the ROM
+                      against the original through the layout map (tools/dis/shiftcheck.py) and
+                      writes <build>/shift-report.txt and <build>/shift-map.tsv.
+                      areas=A+B limits the changes to the named memory areas (BANK_C1+BANK_C6);
+                      at=DF:6000+DF:67A0 limits padding to items starting at those addresses.
 
 Steps: load db/ -> analyse -> generate ca65 source under DIR/src -> cut the data slices from
 baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/som.sfc -> compare
@@ -44,6 +55,7 @@ import db as dbmod                 # noqa: E402
 import trace as tracemod           # noqa: E402
 import analysis                    # noqa: E402
 import gen                         # noqa: E402
+import shiftcheck                  # noqa: E402
 
 ROM_SHA1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
 INCBIN_RE = re.compile(r'^\s*\.incbin\s+"([^"]+)"', re.M)
@@ -176,7 +188,8 @@ def build(args):
     t1 = time.time()
 
     asset_files, asset_warns = resolve_assets(prog, build_dir, args, quiet)
-    g = gen.Generator(prog, asset_files)
+    shift = parse_shift(args.shift) if args.shift else None
+    g = gen.Generator(prog, asset_files, shift=shift)
     files = g.generate()
     g.unused()
     t2 = time.time()
@@ -212,61 +225,82 @@ def build(args):
             inc_digest.update(files[rel].encode("utf-8"))
     inc_digest.update((toolchain.installed_version() or "").encode())
     inc_digest = inc_digest.hexdigest()
-    asset_digest = {}
-    for (o, e), inc in asset_files.items():
-        asset_digest[inc] = hashlib.sha1(img[o:e]).hexdigest()      # content equals the ROM range (checked)
-    jobs = []
-    objs = []
-    for reg in prog.regions:
-        rel = "src/" + reg.path
-        text = files[rel]
-        src = os.path.join(build_dir, rel)
-        obj = os.path.join(build_dir, "obj", os.path.splitext(reg.path)[0] + ".o")
-        objs.append((reg, obj))
-        h = hashlib.sha1(text.encode("utf-8"))
-        h.update(inc_digest.encode())
-        for m in INCBIN_RE.finditer(text):
-            h.update(asset_digest.get(m.group(1), "").encode())
-        key = h.hexdigest()
-        keyfile = obj + ".key"
-        try:
-            with open(keyfile) as f:
-                fresh = f.read() == key and os.path.exists(obj)
-        except OSError:
-            fresh = False
-        if not fresh:
-            os.makedirs(os.path.dirname(obj), exist_ok=True)
-            jobs.append((ca65, src, obj, inc_dir, (build_dir, ROOT), key, keyfile))
-    errors = []
-    if jobs:
-        with ThreadPoolExecutor(max_workers=args.jobs) as ex:
-            for src, err in ex.map(assemble_one, jobs):
-                if err:
-                    errors.append((src, err))
-    t3 = time.time()
-    if errors:
-        for src, err in errors[:10]:
-            print("assembler error in %s:" % os.path.relpath(src, ROOT))
-            print("\n".join("    " + l for l in err.splitlines()[:12]))
-        print("BUILD FAILED: %d file(s) did not assemble" % len(errors))
-        return 2
-
-    # link (one run: the ROM and the RAM-resident programs)
     out_rom = os.path.join(build_dir, "som.sfc")
-    cmd = [ld65, "-C", os.path.join("src", "som.cfg"), "-o", "som.sfc"]
-    if args.map:
-        cmd += ["-m", "som.map", "-Ln", "som.labels"]
-    cmd += [os.path.relpath(o, build_dir) for (_r, o) in objs]
-    r = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True)
-    if r.returncode != 0:
-        print("\n".join((r.stderr or r.stdout).strip().splitlines()[:25]))
-        print("BUILD FAILED: link error")
-        return 2
+    st_ = {"jobs": 0, "t3": None}
+
+    def assemble_and_link():
+        asset_digest = {}
+        for (o, e), inc in asset_files.items():
+            try:
+                with open(os.path.join(build_dir, inc), "rb") as f:
+                    asset_digest[inc] = hashlib.sha1(f.read()).hexdigest()
+            except OSError:
+                asset_digest[inc] = hashlib.sha1(img[o:e]).hexdigest()
+        jobs = []
+        objs = []
+        for reg in prog.regions:
+            rel = "src/" + reg.path
+            text = files[rel]
+            src = os.path.join(build_dir, rel)
+            obj = os.path.join(build_dir, "obj", os.path.splitext(reg.path)[0] + ".o")
+            objs.append((reg, obj))
+            h = hashlib.sha1(text.encode("utf-8"))
+            h.update(inc_digest.encode())
+            for m in INCBIN_RE.finditer(text):
+                h.update(asset_digest.get(m.group(1), "").encode())
+                h.update(repr(g.slices.get(m.group(1))).encode())     # a ROM slice's extent
+            key = h.hexdigest()
+            keyfile = obj + ".key"
+            try:
+                with open(keyfile) as f:
+                    fresh = f.read() == key and os.path.exists(obj)
+            except OSError:
+                fresh = False
+            if not fresh:
+                os.makedirs(os.path.dirname(obj), exist_ok=True)
+                jobs.append((ca65, src, obj, inc_dir, (build_dir, ROOT), key, keyfile))
+        errors = []
+        if jobs:
+            with ThreadPoolExecutor(max_workers=args.jobs) as ex:
+                for src, err in ex.map(assemble_one, jobs):
+                    if err:
+                        errors.append((src, err))
+        st_["jobs"] += len(jobs)
+        st_["t3"] = t3 = time.time()
+        if errors:
+            for src, err in errors[:10]:
+                print("assembler error in %s:" % os.path.relpath(src, ROOT))
+                print("\n".join("    " + l for l in err.splitlines()[:12]))
+            print("BUILD FAILED: %d file(s) did not assemble" % len(errors))
+            return 2
+
+        # link (one run: the ROM and the RAM-resident programs)
+        cmd = [ld65, "-C", os.path.join("src", "som.cfg"), "-o", "som.sfc"]
+        if args.map or shift:
+            cmd += ["-m", "som.map", "-Ln", "som.labels"]
+        cmd += [os.path.relpath(o, build_dir) for (_r, o) in objs]
+        r = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True)
+        if r.returncode != 0:
+            print("\n".join((r.stderr or r.stdout).strip().splitlines()[:25]))
+            print("BUILD FAILED: link error")
+            return 2
+        return None
+
+    rc_ = assemble_and_link()
+    if rc_ is not None:
+        return rc_
+    boot_note, rc_ = boot_two_pass(prog, asset_files, build_dir, assemble_and_link)
+    if rc_ is not None:
+        return rc_
+    t3 = st_["t3"]
+    jobs = range(st_["jobs"])
     t4 = time.time()
 
     # compare
     with open(out_rom, "rb") as f:
         built = f.read()
+    if shift:
+        return shift_report(prog, g, built, build_dir, quiet)
     ok = True
     lines = []
     if built != img[:ROMSIZE]:
@@ -319,6 +353,8 @@ def build(args):
               "%d from codecs, %d incbin from the ROM" % (
                   code, st["table_bytes"], st["typed_bytes"] + st["inline_bytes"], st["fill_bytes"],
                   st["asset_bytes"], st["incbin_bytes"]))
+        if boot_note:
+            print(boot_note)
         if nerr or nwarn:
             print("database: %d error(s), %d warning(s) -- run: python tools/lint.py" % (nerr, nwarn))
         print("time: load+analyse %.1fs, generate %.1fs, assemble %.1fs, link %.1fs, total %.1fs" % (
@@ -373,6 +409,115 @@ def build(args):
     return 0 if ok else 1
 
 
+def boot_two_pass(prog, asset_files, build_dir, relink):
+    """The boot program (7E:8000, image `boot`) is linked with everything else; its compressed
+    form at C7:7C00 must come from those assembled bytes. Compress <build>/boot.bin, put the
+    result where the ROM includes it, relink until it is stable. -> (note, exit code or None)"""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "formats", "lz"))
+    import somlz
+    slot = None
+    for (o, e), inc in asset_files.items():
+        if canon(o) == BOOT_LZ:
+            slot = (o, e, inc)
+    if slot is None:
+        return "boot program: the compressed blob at C7:7C00 is not built (ROM slice used)", None
+    o, e, inc = slot
+    path = os.path.join(build_dir, inc)
+    for _ in range(4):
+        try:
+            with open(os.path.join(build_dir, "boot.bin"), "rb") as f:
+                prog_bytes = f.read()
+        except OSError:
+            return "boot program: no boot.bin from the link", None
+        z = somlz.compress(prog_bytes, False)
+        if len(z) > e - o:
+            print("BUILD FAILED: the boot program compresses to %d bytes; its slot at C7:7C00 holds %d" % (len(z), e - o))
+            return None, 2
+        z = z + b"\xFF" * (e - o - len(z))
+        with open(path, "rb") as f:
+            cur = f.read()
+        if cur == z:
+            return "boot program: %d bytes assembled, compressed into C7:7C00 (%d bytes)" % (len(prog_bytes), len(z)), None
+        with open(path, "wb") as f:
+            f.write(z)
+        rc = relink()
+        if rc is not None:
+            return None, rc
+    print("BUILD FAILED: the boot program did not settle after 4 links")
+    return None, 2
+
+
+BOOT_LZ = 0xC77C00
+
+
+def parse_shift(spec):
+    out = {}
+    for part in spec.split(","):
+        part = part.strip()
+        if part == "rotate":
+            out["rotate"] = True
+        elif part.startswith("at="):
+            out["at"] = set(c816.parse_addr(x) for x in part[3:].split("+"))
+        elif part.startswith("cdl="):
+            # free space for the padding may also come from fill runs this emulator CDL never saw read
+            with open(part[4:], "rb") as f:
+                out["cdl_bytes"] = f.read()
+        elif part.startswith("areas="):
+            out["areas"] = set(part[6:].split("+"))
+        elif part.startswith(("pad=", "data=")):
+            k, v = part.split("=", 1)
+            out[k] = int(v, 0)
+        elif part:
+            raise SystemExit("--shift: unknown part %r (want pad=N, data=N, rotate, areas=A+B, at=ADDR+ADDR, cdl=FILE)" % part)
+    return out
+
+
+def shift_report(prog, g, built, build_dir, quiet):
+    """Static check of a shifted build: layout-map diff and the scan for raw address-like values."""
+    res, bad = shiftcheck.diff(prog, g, built)
+    scan = shiftcheck.raw_scan(prog, g)
+    lines = []
+    lines.append("shifted build %s" % os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"))
+    for (area, what, n, need, room) in g.shift_report:
+        if what in ("padded", "no room"):
+            lines.append("  %-10s %-11s %d insertion(s), %d byte(s), room %d" % (area, what, n, need, room))
+        else:
+            lines.append("  %-10s %-11s %s" % (area, what, ("%d byte(s) moved to the end" % n) if n else ""))
+    lost = getattr(g, "pads_lost", [])
+    if lost:
+        lines.append("  padding planned at %d offset(s) where no item starts (left out): %s" % (
+            len(lost), " ".join(fa(canon(o)) for o in lost[:12])))
+    if g.auto_rejected:
+        lines.append("  generated operand expressions that did not evaluate to the ROM operand: %d (%s)" % (
+            len(g.auto_rejected), " ".join(fa(a) for a in g.auto_rejected[:10])))
+    lines.append("bytes moved: %d; compared through the layout map: %d unchanged, %d relocated operands/pointers, "
+                 "%d in codec ranges, %d unexpected, %d unmapped" % (
+                     res["moved"], res["same"], res["relocated"], res["codec"], res["unexpected"], res["unmapped"]))
+    for (o, why) in bad[:40]:
+        lines.append("    differs: %s (%s)" % (describe_offset(prog, o), why))
+    lines.append("raw values that look like ROM addresses (missing relocations or coincidences):")
+    for k in ("ctl", "long-rom", "abs-rom?", "abs-noctx", "imm-code", "imm-data", "imm-bank", "mvn-rom", "data-ptr"):
+        lst = scan.get(k, [])
+        lines.append("  %-10s %d" % (k, len(lst)))
+    detail = []
+    for k, lst in sorted(scan.items()):
+        for (o, t) in lst:
+            detail.append("%s\t%s\t%s" % (k, fa(canon(o)), t))
+    with open(os.path.join(build_dir, "shift-report.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n\n" + "\n".join(detail) + "\n")
+    with open(os.path.join(build_dir, "shift-map.tsv"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("# original start (canonical)\toriginal end\tnew run address\n")
+        for (a, b, cur) in sorted(g.pieces):
+            f.write("%s\t%s\t%06X\n" % (fa(canon(a)), fa(canon(b - 1) + 1), cur))
+    for l in lines if not quiet else lines[-11:]:
+        print(l)
+    ok = res["unexpected"] == 0
+    print("SHIFTED BUILD %s: %s (%d bytes moved; details in %s)" % (
+        "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"),
+        res["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build", "default"))
@@ -384,6 +529,7 @@ def main():
     ap.add_argument("--clean", action="store_true")
     ap.add_argument("--map", action="store_true")
     ap.add_argument("-q", action="store_true")
+    ap.add_argument("--shift", metavar="SPEC")
     args = ap.parse_args()
     return build(args)
 

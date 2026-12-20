@@ -36,9 +36,9 @@ CreditsDup_LoadFont:
     .a8
     lda #$7E
     xba
-    lda #$C7
+    lda #^data_C7C1C0
     .i16
-    ldx #$C1C0
+    ldx #.loword(data_C7C1C0)
     ldy #$9400
     jsl Lz_DecompressFar
     rep #$20
@@ -65,7 +65,7 @@ CreditsDup_ClearScreen:
     .i16
     ldx #$0800
 @loc_C9FDDF:
-    stz a:$93FF,x
+    stz a:.loword(ram_7E93FF),x
     dex
     bne @loc_C9FDDF
     phb
@@ -108,7 +108,7 @@ CreditsDup_PrintLine:
     .a8
     lda #$00
     xba
-    lda a:$9000,y
+    lda a:.loword(ram_7E9000),y
     sec
     sbc #$7C
     bcs @loc_C9FE30
@@ -132,7 +132,7 @@ CreditsDup_CharColumn:
     iny
     rep #$20
     .a16
-    lda a:$9000,y
+    lda a:.loword(ram_7E9000),y
     iny
     and #$00FF
     asl a
@@ -169,7 +169,7 @@ CreditsDup_CharEndRow:
 ; Dead duplicate of Credits_CharGlyph.
 CreditsDup_CharGlyph:
     ldx a:.loword(creditsPutOffset)
-    lda a:$9000,y
+    lda a:.loword(ram_7E9000),y
     iny
     .a8
     cmp #$20
@@ -335,13 +335,13 @@ CreditsDup_CopyBlock:
     ldx #$0000
 @loc_C9FF99:
     lda a:$0000,y
-    sta f:$7E9000,x
+    sta f:ram_7E9000,x
     inx
     iny
     cmp #$7E
     bne @loc_C9FF99
     lda #$00
-    sta f:$7E9000,x
+    sta f:ram_7E9000,x
     rep #$20
     .a16
     tya

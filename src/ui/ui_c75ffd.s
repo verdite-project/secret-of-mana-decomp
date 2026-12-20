@@ -113,7 +113,7 @@ WindowEdit_UpdateSliders:
     pha
     jsr WindowEdit_StoreComponent
     tay
-    sty a:$9C00
+    sty a:.loword(ram_7E9C00)
     pla
     lsr a
     lsr a
@@ -123,7 +123,7 @@ WindowEdit_UpdateSliders:
     pha
     jsr WindowEdit_StoreComponent
     tay
-    sty a:$9C04
+    sty a:.loword(ram_7E9C04)
     pla
     lsr a
     lsr a
@@ -132,7 +132,7 @@ WindowEdit_UpdateSliders:
     lsr a
     jsr WindowEdit_StoreComponent
     tay
-    sty a:$9C08
+    sty a:.loword(ram_7E9C08)
     sep #$20
     .a8
     rep #$10
@@ -293,7 +293,7 @@ WindowEdit_DrawPreview:
     sep #$20
     .a8
     lda #$07
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
 @loc_C7618F:
     lda f:data_C77169,x
     sec
@@ -313,10 +313,10 @@ WindowEdit_DrawPreview:
     inx
     iny
     iny
-    dec a:$A171
+    dec a:.loword(ram_7EA171)
     bne @loc_C7618F
     lda #$08
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
 @loc_C761BE:
     lda f:data_C77169,x
     sec
@@ -339,7 +339,7 @@ WindowEdit_DrawPreview:
     dex
     iny
     iny
-    dec a:$A171
+    dec a:.loword(ram_7EA171)
     bne @loc_C761BE
     lda #$00
     xba
@@ -376,13 +376,13 @@ WindowEdit_DrawPreview:
     sta a:.loword(uiLoopCount)
 @loc_C76235:
     lda #$000D
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
 @loc_C7623B:
     lda #$3C3E
     sta a:.loword(menuTilemap),x
     inx
     inx
-    dec a:$A171
+    dec a:.loword(ram_7EA171)
     bne @loc_C7623B
     txa
     clc
@@ -567,7 +567,7 @@ Status_DrawFlagSprites:
     .i16
     ldy #$0000
     lda #$90
-    sta a:$A15A
+    sta a:.loword(ram_7EA15A)
     lda #$10
     sta a:.loword(nameEntryCursor)
     ldx #$0100
@@ -728,7 +728,7 @@ WeaponLevels_ShowDetail:
     jsl Inventory_GetWeaponIdEntry
     asl a
     tax
-    lda f:data_CA0A9E,x
+    lda f:EventScripts_High+2718,x
     tay
     plx
     sep #$20
@@ -794,7 +794,7 @@ MagicLevels_ShowDetail:
     asl a
     phx
     tax
-    lda f:data_CA0B2E,x
+    lda f:EventScripts_High+2862,x
     tay
     sep #$20
     .a8
@@ -823,7 +823,7 @@ LevelsPage_RenderDetail:
     stx a:.loword(textRowVramStep)
     .a8
     lda #$06
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
     plx
     jsr MenuText_Render
     jsl Menu_RedrawLayoutFar
@@ -848,7 +848,7 @@ MagicLevels_DrawList:
     lda #$00
     sta a:.loword(uiLoopCount)
 @nextSpirit:
-    stx a:$A178
+    stx a:.loword(ram_7EA178)
     jsr MenuText_PutTwoSpaces
     jsr MenuText_PutTwoSpaces
     jsr MagicLevels_GetKnownSpells
@@ -871,8 +871,8 @@ MagicLevels_DrawList:
     inx
 @endRow:
     jsr MenuText_EndRow
-    stx a:$A178
-    ldx a:$A178
+    stx a:.loword(ram_7EA178)
+    ldx a:.loword(ram_7EA178)
     iny
     lda a:.loword(uiLoopCount)
     inc a
@@ -887,7 +887,7 @@ MagicLevels_DrawList:
     ldx #$01C0
     stx a:.loword(textRowVramStep)
     lda #$08
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
     plx
     jsr MenuText_Render
     rts
@@ -902,7 +902,7 @@ WeaponLevels_DrawList:
     lda #$00
     sta a:.loword(uiLoopCount)
 @nextType:
-    stx a:$A178
+    stx a:.loword(ram_7EA178)
     jsr MenuText_PutTwoSpaces
     jsr MenuText_PutTwoSpaces
     lda a:.loword(weaponGrades),y
@@ -923,7 +923,7 @@ WeaponLevels_DrawList:
     inx
 @endRow:
     jsr MenuText_EndRow
-    stx a:$A178
+    stx a:.loword(ram_7EA178)
     iny
     lda a:.loword(uiLoopCount)
     inc a
@@ -939,7 +939,7 @@ WeaponLevels_DrawList:
     stx a:.loword(textRowVramStep)
     plx
     lda #$08
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
     jsr MenuText_Render
     rts
 
@@ -948,7 +948,7 @@ WeaponLevels_PutExp:
     phx
     .i16
     ldx #$0050
-    stx a:$A171
+    stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
     lda a:.loword(actors+384),x
     pha
@@ -981,7 +981,7 @@ MagicLevels_PutExp:
     phx
     .i16
     ldx #$0058
-    stx a:$A171
+    stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
     lda a:.loword(actors+384),x
     tay
@@ -994,7 +994,7 @@ MagicLevels_GetKnownSpells:
     phx
     .i16
     ldx #$0048
-    stx a:$A171
+    stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
     lda a:.loword(actors+384),x
     plx
@@ -1005,7 +1005,7 @@ MagicLevels_PutLevel:
     phx
     .i16
     ldx #$0044
-    stx a:$A171
+    stx a:.loword(ram_7EA171)
     bra Menu_PutSkillNibble
 
 ; Appends the weapon level of type 7E:A175 (weaponLevels nibble) as a digit.
@@ -1013,7 +1013,7 @@ WeaponLevels_PutLevel:
     phx
     .i16
     ldx #$0040
-    stx a:$A171
+    stx a:.loword(ram_7EA171)
 
 ; Appends nibble 7E:A175 of the 4-byte nibble table at Actor offset 7E:A171 of menuCharacter
 ; (even index = high nibble) as a digit; the value is also left in 7E:A15A.
@@ -1031,7 +1031,7 @@ Menu_PutSkillNibble:
     php
     clc
     adc a:.loword(uiScratch)
-    adc a:$A171
+    adc a:.loword(ram_7EA171)
     tax
     plp
     sep #$20
@@ -1048,7 +1048,7 @@ Menu_PutSkillNibble:
     lsr a
     lsr a
 @loc_C766B3:
-    sta a:$A15A
+    sta a:.loword(ram_7EA15A)
     clc
     adc #$B5
     plx
@@ -1069,7 +1069,7 @@ Menu_GetCharacterFieldIndex:
     and #$00FF
     clc
     adc a:.loword(uiScratch)
-    adc a:$A171
+    adc a:.loword(ram_7EA171)
     tax
     lda #$0000
     sep #$20
@@ -1082,7 +1082,7 @@ Menu_GetCharacterFieldIndex:
 Status_DrawAttributes:
     .i16
     ldx #$5898
-    stx a:$A1C7
+    stx a:.loword(ram_7EA1C7)
     ldx #$0000
     jsr Menu_GetCharacterOffset
     rep #$20
@@ -1094,10 +1094,10 @@ Status_DrawAttributes:
     sep #$20
     .a8
     lda #$05
-    sta a:$A177
+    sta a:.loword(ram_7EA177)
 @loc_C766FC:
     jsr Status_CopyByteValue
-    dec a:$A177
+    dec a:.loword(ram_7EA177)
     bne @loc_C766FC
     rep #$20
     .a16
@@ -1122,15 +1122,15 @@ Status_DrawAttributes:
     ldx #$0000
     ldy #$0000
     lda #$03
-    sta a:$A178
+    sta a:.loword(ram_7EA178)
     stz a:.loword(uiLoopCount)
 @nextRow:
     lda #$05
-    sta a:$A177
+    sta a:.loword(ram_7EA177)
 @nextValue:
-    lda a:$A1E1,y
+    lda a:.loword(ram_7EA1E1),y
     xba
-    lda a:$A1E0,y
+    lda a:.loword(ram_7EA1E0),y
     iny
     iny
     phy
@@ -1150,22 +1150,22 @@ Status_DrawAttributes:
     cmp #$0002
     bne @loc_C7676B
     lda #$A8A9
-    sta a:$9BFC,x
+    sta a:.loword(ram_7E9BFC),x
     bra @loc_C76776
 @loc_C7676B:
     cmp #$0003
     bne @loc_C76776
     lda #$9F9D
-    sta a:$9BFC,x
+    sta a:.loword(ram_7E9BFC),x
 @loc_C76776:
     sep #$20
     .a8
     ply
     inc a:.loword(uiLoopCount)
-    dec a:$A177
+    dec a:.loword(ram_7EA177)
     bne @nextValue
     jsr MenuText_EndRow
-    dec a:$A178
+    dec a:.loword(ram_7EA178)
     bne @nextRow
     phx
     ldx #$68C0
@@ -1176,28 +1176,28 @@ Status_DrawAttributes:
     stx a:.loword(textRowVramStep)
     plx
     lda #$03
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
     jsr MenuText_Render
     rts
 
 ; Swaps value words 5/6 and 7/8 of the list at 7E:A1E0.
 Status_SwapAttributeValues:
-    ldx a:$A1EA
-    ldy a:$A1EC
-    stx a:$A1EC
-    sty a:$A1EA
-    ldx a:$A1EE
-    ldy a:$A1F0
-    stx a:$A1F0
-    sty a:$A1EE
+    ldx a:.loword(ram_7EA1EA)
+    ldy a:.loword(ram_7EA1EC)
+    stx a:.loword(ram_7EA1EC)
+    sty a:.loword(ram_7EA1EA)
+    ldx a:.loword(ram_7EA1EE)
+    ldy a:.loword(ram_7EA1F0)
+    stx a:.loword(ram_7EA1F0)
+    sty a:.loword(ram_7EA1EE)
     rts
 
 ; Copies Actor byte $180 + Y to the value list at X as a word (high byte 0).
 Status_CopyByteValue:
     lda a:.loword(actors+384),y
-    sta a:$A1E0,x
+    sta a:.loword(ram_7EA1E0),x
     inx
-    stz a:$A1E0,x
+    stz a:.loword(ram_7EA1E0),x
     inx
     iny
     rts
@@ -1209,7 +1209,7 @@ Status_CopyTwoBytes:
 ; Copies one Actor byte to the value list.
 Status_CopyByte:
     lda a:.loword(actors+384),y
-    sta a:$A1E0,x
+    sta a:.loword(ram_7EA1E0),x
     inx
     iny
     rts
@@ -1237,7 +1237,7 @@ Status_WriteAttributeBar:
     jsr Menu_Divide
     rep #$20
     .a16
-    lda f:$7EA1C7
+    lda f:ram_7EA1C7
     pha
     sta a:VMADDL
     lda a:menuCharacter
@@ -1255,7 +1255,7 @@ Status_WriteAttributeBar:
     pla
     clc
     adc #$0040
-    sta f:$7EA1C7
+    sta f:ram_7EA1C7
     sep #$20
     .a8
     plb
@@ -1373,7 +1373,7 @@ Status_DrawVitals:
     stx a:.loword(textRowVramStep)
     plx
     lda #$09
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
     rep #$20
     .a16
     jsr Status_GetAilments
@@ -1381,7 +1381,7 @@ Status_DrawVitals:
     .a8
     beq @loc_C768E3
     lda #$0A
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
 @loc_C768E3:
     jsr MenuText_Render
     rts
@@ -1466,7 +1466,7 @@ Status_PutExp:
 
 ; Below level 99: caption C7:7B41 and the experience still needed for the next level.
 Status_PutExpToNext:
-    lda a:$A16E
+    lda a:.loword(ram_7EA16E)
     .a8
     cmp #$63
     beq @loc_C76974
@@ -1607,7 +1607,7 @@ Status_PutLevel:
     xba
     lda a:.loword(actors)+Actor::level,y
     inc a
-    sta a:$A16E
+    sta a:.loword(ram_7EA16E)
     tay
     jsr MenuText_PutNumber
     jsr MenuText_EndRow
@@ -1631,7 +1631,7 @@ Status_PutName:
     lda #$0C
 @loc_C76A68:
     xba
-    lda a:$CC00,y
+    lda a:.loword(ram_7ECC00),y
     beq @loc_C76A77
     sta a:.loword(menuTextBuffer),x
     inx
@@ -1776,7 +1776,7 @@ Status_MapTextArea:
     ldy #$000A
 
 loc_C76B31:
-    sty a:$A171
+    sty a:.loword(ram_7EA171)
 @loc_C76B34:
     ldy a:.loword(uiScratch)
     phx
@@ -1798,7 +1798,7 @@ loc_C76B31:
     adc #$0080
     tax
     tya
-    dec a:$A171
+    dec a:.loword(ram_7EA171)
     bne @loc_C76B34
     rts
 
@@ -1811,19 +1811,19 @@ Status_BuildBarTiles:
     .i16
     ldx #$0000
     ldy #$0080
-    sty a:$A1C7
+    sty a:.loword(ram_7EA1C7)
 @loc_C76B63:
-    lda a:$A1C7
+    lda a:.loword(ram_7EA1C7)
     jsr Status_FillTileRows
     lda #$00
     jsr Status_FillTileRows
-    lda a:$A1C8
+    lda a:.loword(ram_7EA1C8)
     jsr Status_FillTileRows
     lda #$00
     jsr Status_FillTileRows
     sec
-    ror a:$A1C7
-    ror a:$A1C8
+    ror a:.loword(ram_7EA1C7)
+    ror a:.loword(ram_7EA1C8)
     dec a:.loword(uiLoopCount)
     bne @loc_C76B63
     ldx #$0200
@@ -1924,7 +1924,7 @@ ActionGrid_Init:
     jsl Menu_UploadTilemapFar
     jsl Menu_HideAllSpritesFar
     jsr Menu_LoadCharacterSprites
-    lda a:$A15A
+    lda a:.loword(ram_7EA15A)
     sta a:.loword(uiLoopCount)
     lda #$00
     xba
@@ -1942,7 +1942,7 @@ ActionGrid_Init:
     jsl Menu_UploadOamFar
     jsl Menu_ClearTimersFar
     lda #$0A
-    sta a:$A19F
+    sta a:.loword(ram_7EA19F)
     lda #$20
     trb a:.loword(menuModeFlags)
     rtl
@@ -1957,7 +1957,7 @@ ActionGrid_PlaceLevelCursor:
     clc
     .a8
     adc #$30
-    sta a:$A15A
+    sta a:.loword(ram_7EA15A)
     lda #$E3
     sta a:.loword(nameEntryCursor)
     rtl
@@ -2066,7 +2066,7 @@ ActionGrid_PlaceCharacterSprite:
     asl a
     clc
     adc #$06
-    sta a:$A15A
+    sta a:.loword(ram_7EA15A)
     pla
     and #$FC
     clc
@@ -2075,7 +2075,7 @@ ActionGrid_PlaceCharacterSprite:
     lda a:.loword(menuArgument)
     cmp #$02
     bne @done
-    dec a:$A15A
+    dec a:.loword(ram_7EA15A)
     inc a:.loword(nameEntryCursor)
 @done:
     rts
@@ -2083,19 +2083,19 @@ ActionGrid_PlaceCharacterSprite:
 ; Puts a 16x16 sprite (four Menu_PutSprite8x8) at column 7E:A15A, row 7E:A159.
 Menu_PutSprite16x16:
     jsr Menu_PutSprite8x8
-    inc a:$A15A
+    inc a:.loword(ram_7EA15A)
     jsr Menu_PutSprite8x8
-    dec a:$A15A
+    dec a:.loword(ram_7EA15A)
     inc a:.loword(nameEntryCursor)
     jsr Menu_PutSprite8x8
-    inc a:$A15A
+    inc a:.loword(ram_7EA15A)
     jsr Menu_PutSprite8x8
     rts
 
 ; Puts one 8x8 sprite at column 7E:A15A, row 7E:A159 (times 8) with the tile word at C7:X.
 ; X += 2, Y += 4.
 Menu_PutSprite8x8:
-    lda a:$A15A
+    lda a:.loword(ram_7EA15A)
     asl a
     asl a
     asl a
@@ -2107,11 +2107,11 @@ Menu_PutSprite8x8:
     asl a
     sta a:.loword(menuOam),y
     iny
-    lda f:WorldMap_Rows_C7,x
+    lda f:$C70000,x
     sta a:.loword(menuOam),y
     iny
     inx
-    lda f:WorldMap_Rows_C7,x
+    lda f:$C70000,x
     sta a:.loword(menuOam),y
     iny
     inx
@@ -2133,7 +2133,7 @@ ActionGrid_DrawCaption:
     rep #$20
     .a16
     lda #$001D
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
     phx
     .i16
     ldx #$0042
@@ -2147,7 +2147,7 @@ ActionGrid_DrawCaption:
     inx
     inc a
     inc a
-    dec a:$A171
+    dec a:.loword(ram_7EA171)
     bne @loc_C76D6C
     stz a:.loword(menuTilemap),x
     stz a:.loword(menuTilemap+64),x
@@ -2212,7 +2212,7 @@ ControllerEdit_BuildOrder:
     .i16
     ldx #$0004
 @loc_C76E01:
-    sta a:$9BFF,x
+    sta a:.loword(ram_7E9BFF),x
     dec a
     dex
     bne @loc_C76E01
@@ -2226,7 +2226,7 @@ ControllerEdit_BuildOrder:
 
 ; Redraws the option picture (widget C7:75D2) and mirrors it when the option is set. JSL.
 ControllerEdit_RedrawOption:
-    stz a:$A198
+    stz a:.loword(ram_7EA198)
     phb
     .a8
     lda #$C7
@@ -2250,9 +2250,9 @@ ControllerEdit_DrawButtons:
     rep #$20
     .a16
     lda #$0000
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
 @nextButton:
-    lda a:$A171
+    lda a:.loword(ram_7EA171)
     asl a
     asl a
     tax
@@ -2260,7 +2260,7 @@ ControllerEdit_DrawButtons:
     clc
     adc #$0042
     pha
-    lda a:$A171
+    lda a:.loword(ram_7EA171)
     tax
     lda a:.loword(controllerButtonOrder),x
     and #$00FF
@@ -2287,9 +2287,9 @@ ControllerEdit_DrawButtons:
     inx
     dey
     bne @loc_C76E6E
-    inc a:$A171
+    inc a:.loword(ram_7EA171)
     lda #$0004
-    cmp a:$A171
+    cmp a:.loword(ram_7EA171)
     bne @nextButton
     sep #$20
     .a8
@@ -2349,27 +2349,27 @@ ControllerEdit_Rotate:
 ControllerEdit_FindConfig:
     .i16
     ldx #$0000
-    stx a:$A1A2
+    stx a:.loword(ram_7EA1A2)
     .a8
     lda #$18
-    sta a:$A198
+    sta a:.loword(ram_7EA198)
 @tryNext:
-    lda a:$A198
+    lda a:.loword(ram_7EA198)
     beq @done
-    ldx a:$A1A2
+    ldx a:.loword(ram_7EA1A2)
     lda f:ControllerEdit_SwapMasks,x
-    sta a:$A1CB
+    sta a:.loword(ram_7EA1CB)
     inx
-    stx a:$A1A2
+    stx a:.loword(ram_7EA1A2)
     ldx a:.loword(menuCharacterController)
     lda a:.loword(textNameCopy),x
     and #$03
-    ora a:$A1CB
+    ora a:.loword(ram_7EA1CB)
     sta a:.loword(textNameCopy),x
     jsl ControllerEdit_BuildOrder
     jsr ControllerEdit_CompareOrders
     php
-    dec a:$A198
+    dec a:.loword(ram_7EA198)
     plp
     bne @tryNext
     jsl ControllerEdit_CopyOrder
@@ -2399,7 +2399,7 @@ ControllerEdit_CopyOrder:
     .i16
     ldx #$0004
 @loc_C76F2C:
-    lda a:$9BFF,x
+    lda a:.loword(ram_7E9BFF),x
     sta a:.loword(controllerButtonOrder+3),x
     sta a:.loword(controllerButtonOrder+7),x
     dex
@@ -2424,7 +2424,7 @@ ControllerEdit_ApplySwaps:
     tax
     lda f:ControllerEdit_SwapPairs,x
     tay
-    lda f:data_C76FD6,x
+    lda f:ControllerEdit_SwapPairs+1,x
     tax
     lda a:.loword(controllerButtonOrder),x
     pha
@@ -2456,7 +2456,7 @@ ControllerEdit_SwapOptionTiles:
     rep #$20
     .a16
     lda #$0003
-    sta a:$A171
+    sta a:.loword(ram_7EA171)
 @loc_C76F82:
     lda a:.loword(menuTilemap),x
     pha
@@ -2470,7 +2470,7 @@ ControllerEdit_SwapOptionTiles:
     inx
     dey
     dey
-    dec a:$A171
+    dec a:.loword(ram_7EA171)
     bne @loc_C76F82
     sep #$20
     .a8
@@ -2518,15 +2518,12 @@ Menu_BackupControllerConfig:
 
 ; Position pairs swapped by bits 0-5 of the swap mask.
 ControllerEdit_SwapPairs:
-    .byte $00
-
-data_C76FD6:
-    .byte $03, $01
-    .byte $02, $01
-    .byte $03, $00
-    .byte $02, $00
+    .byte $00, $03
     .byte $01, $02
-    .byte $03
+    .byte $01, $03
+    .byte $00, $02
+    .byte $00, $01
+    .byte $02, $03
 
 ; First tile of each of the 4 button pictures.
 ControllerEdit_ButtonTiles:
@@ -2567,8 +2564,8 @@ WeaponLevels_DrawSprites:
 LevelsPage_FinishSprites:
     .a8
     lda #$FF
-    ldx a:$A178
-    sta f:$000000,x
+    ldx a:.loword(ram_7EA178)
+    sta f:ram_7E0000,x
     .i16
     ldx #$4300
     jsl Icons_UploadListEntry
@@ -2580,20 +2577,20 @@ LevelsPage_InitSprites:
     lda #$04
     sta a:.loword(nameEntryCursor)
     lda #$01
-    sta a:$A15A
+    sta a:.loword(ram_7EA15A)
     lda #$00
-    sta a:$A15B
-    stz a:$A185
-    stz a:$A184
+    sta a:.loword(ram_7EA15B)
+    stz a:.loword(ram_7EA185)
+    stz a:.loword(ram_7EA184)
     rep #$20
     .a16
     lda f:data_C0640C
-    sta a:$A178
+    sta a:.loword(ram_7EA178)
     sep #$20
     .a8
     .i16
     ldx #$3030
-    stx a:$A1C7
+    stx a:.loword(ram_7EA1C7)
     rts
 
 ; For each owned weapon type: icon number C0:6426(type) + 8 into the list, sprite.
@@ -2610,10 +2607,10 @@ WeaponLevels_PutIcons:
     .a8
     adc #$08
     phx
-    ldx a:$A178
-    sta f:$000000,x
+    ldx a:.loword(ram_7EA178)
+    sta f:ram_7E0000,x
     inx
-    stx a:$A178
+    stx a:.loword(ram_7EA178)
     jsr LevelsPage_PutIcon
     plx
 @loc_C7708A:
@@ -2634,10 +2631,10 @@ MagicLevels_PutIcons:
     and #$3F
     beq @loc_C770B0
     lda a:.loword(uiLoopCount)
-    ldx a:$A178
-    sta f:$000000,x
+    ldx a:.loword(ram_7EA178)
+    sta f:ram_7E0000,x
     inx
-    stx a:$A178
+    stx a:.loword(ram_7EA178)
     jsr LevelsPage_PutIcon
 @loc_C770B0:
     jsr LevelsPage_NextIconPosition
@@ -2650,12 +2647,12 @@ MagicLevels_PutIcons:
 LevelsPage_NextIconPosition:
     .a8
     lda #$11
-    sta a:$A15A
-    lda a:$A185
+    sta a:.loword(ram_7EA15A)
+    lda a:.loword(ram_7EA185)
     bit #$01
     beq @loc_C770D5
     lda #$01
-    sta a:$A15A
+    sta a:.loword(ram_7EA15A)
     lda a:.loword(nameEntryCursor)
     inc a
     inc a
@@ -2663,13 +2660,13 @@ LevelsPage_NextIconPosition:
     inc a
     sta a:.loword(nameEntryCursor)
 @loc_C770D5:
-    inc a:$A185
+    inc a:.loword(ram_7EA185)
     rts
 
 ; Puts the next icon sprite (OAM entry 7E:A15B) with tile 7E:A1C7 (+2 per icon) and a palette
 ; that changes every three icons.
 LevelsPage_PutIcon:
-    lda a:$A184
+    lda a:.loword(ram_7EA184)
     sta f:WRDIVL
     .a8
     lda #$00
@@ -2677,11 +2674,11 @@ LevelsPage_PutIcon:
     xba
     lda #$03
     sta f:WRDIVB
-    lda a:$A15B
+    lda a:.loword(ram_7EA15B)
     asl a
     asl a
     tax
-    lda a:$A15A
+    lda a:.loword(ram_7EA15A)
     asl a
     asl a
     asl a
@@ -2699,14 +2696,14 @@ LevelsPage_PutIcon:
     xba
     asl a
     adc #$0800
-    ora a:$A1C7
+    ora a:.loword(ram_7EA1C7)
     sta a:.loword(menuOam),x
-    inc a:$A1C7
-    inc a:$A1C7
+    inc a:.loword(ram_7EA1C7)
+    inc a:.loword(ram_7EA1C7)
     inx
     inx
     sep #$20
     .a8
-    inc a:$A184
-    inc a:$A15B
+    inc a:.loword(ram_7EA184)
+    inc a:.loword(ram_7EA15B)
     rts

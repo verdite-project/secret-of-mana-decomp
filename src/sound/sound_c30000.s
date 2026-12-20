@@ -26,7 +26,6 @@ Sound_Command:
 
 Sound_UploadSources:
     ; ROM blocks uploaded at cold start (bank $C3), each a length word then data
-data_C30009 = * + 1
     .addr .loword(Sound_DriverBlock)
     .addr .loword(Sound_SfxSequenceBlock)
     .addr .loword(Sound_SfxSampleBlock)
@@ -36,10 +35,7 @@ data_C30009 = * + 1
 
 Sound_UploadTargets:
     ; ARAM address of each block in Sound_UploadSources
-    .byte $00
-
-data_C30015:
-    .byte $02, $00, $2C, $00, $48, $00, $19, $80, $18, $00, $18
+    .word $0200, $2C00, $4800, $1900, $1880, $1800
 
 Sound_TablePointers:
     ; addresses of the song tables; nothing reads this list
@@ -212,9 +208,9 @@ Sound_InitBody:
     sep #$20
     .a8
     lda #$00
-    sta z:$FA
+    sta z:<ram_7E1EFA
     lda #$C3
-    sta z:$FB
+    sta z:<ram_7E1EFB
     ; default echo delay 2; buffer start = end - delay * $800
     lda #$02
     sta z:<soundEchoDelay
@@ -448,7 +444,7 @@ Sound_PlaySong:
     cpx #$0020
     bne @clearLists
     ; build the list of instruments the new song wants
-    lda z:$04
+    lda z:<ram_7E1E04
     and #$FF00
     lsr a
     lsr a
@@ -952,7 +948,7 @@ sub_C305DF:
     lda z:<(soundSrcPtr+1)
     and #$FF80
     sec
-    sbc z:$FA
+    sbc z:<ram_7E1EFA
     clc
     adc z:<(soundSrcPtr+1)
     sta z:<(soundSrcPtr+1)

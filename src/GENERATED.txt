@@ -9,6 +9,7 @@ data/bank_c4_0000.s
 data/bank_c5_0000.s
 data/bank_c6_0000.s
 data/bank_c6_46ea.s
+data/bank_c6_7d80.s
 data/bank_c7_0000.s
 data/bank_c7_7129.s
 data/bank_c8_0000.s
@@ -104,7 +105,7 @@ object/object_c25fe0.s
 object/object_c26fe9.s
 object/object_c27802.s
 object/object_c28817.s
-object/object_c2d411.s
+object/object_c2d3f9.s
 object/object_c2efbe.s
 som.cfg
 sound/sound_c30000.s

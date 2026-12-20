@@ -34,9 +34,94 @@ tablelen C0:1A4E 3
 tablelen C0:2BB5 11
 tablelen C7:5437 4
 tablelen D0:CFE9 7
+tablelen C2:D3FE 3               # C2:D3F9 handler: JMP ($D401,X) over D407, D411, D431 (vm hand-off)
 
 # Bank $C2 object engine: the object fields $8E and $90 hold handler addresses in bank $C2
 # (read back at C2:0F89 and C2:121B: LDA $008E,X / STA $76 / JMP ($0276)). A 16-bit
 # immediate stored to one of them is the address of code entered with 16-bit A and index.
 immslot C2:0000-C2:A000 $008E m16 x16
 immslot C2:0000-C2:A000 $0090 m16 x16
+# Object_Allocate (C2:0D53) stores X into the new record's $008E (vm hand-off; STA $008E,X at C2:0D9x):
+# LDX #handler / JSR $0D53 passes a handler address.
+immarg C2:0D53 X slot=$008E m16 x16
+
+# Indirect jumps whose targets are known (register contexts flow from the jump into the targets).
+# The object handlers stored in the fields $8E / $90 (see immslot above) are entered here.
+ijump C2:0F8E slot=$008E C2:415D C2:41A0 C2:44A8 C2:56DB C2:7AF4 C2:8455 C2:8F33 C2:D3F9   # LDA $008E,X / STA $76 / JMP ($0276); listed targets: handlers in the set-up scripts (spawn / spawn_main)
+ijump C2:1222 slot=$0090         # LDA $0090,X / STA $76 / JMP ($0276)
+ijump C2:2461 C2:8F20            # set-up script opcode `run`: STA $33 / JMP ($0233)
+
+# Object handlers and a `run` routine named by the set-up scripts (bank C1 script data, decoded by
+# tools/formats/vm; `python tools/formats/vm/cli.py seeds` lists each with the script that uses it).
+seed C2:415D m16 x16 t1          # spawn at C1:621E, C1:623C
+seed C2:41A0 m16 x16 t1          # spawn at C1:6219
+seed C2:44A8 m16 x16 t1          # spawn_main at C1:6279, C1:629C
+seed C2:56DB m16 x16 t1          # spawn_main at C1:61F4, C1:6205
+seed C2:7AF4 m16 x16 t1          # spawn_main at C1:6351, C1:636F
+seed C2:8455 m16 x16 t1          # spawn_main at C1:643B, C1:645F
+seed C2:8F33 m16 x16 t1          # spawn_main at C1:64FA
+seed C2:8F20 m16 x16 t1          # run at C1:6500 (called through JMP ($0233), returns with RTS)
+seed C2:D3F9 m16 x16 t1          # spawn at C1:6237; JMP ($D401,X) over 3 words; entered from bank C2
+                                 # code through JMP ($0276) and calls bank C2 code ($D411-: JSR into $5xxx)
+
+# Data pointers passed in registers (tools/dis/ptrs.py writes the operand expressions):
+# LZ decompressor, docs/formats/lz.md: X = source address, A low byte = source bank.
+ptrarg C1:0014 X bank=A.lo
+ptrarg C1:4C30 X bank=A.lo
+
+# Tile pools addressed as pool start + tile number * tile size (Map_TileGraphicsLists at CC:E270
+# holds the pool starts; C1:F413 adds the offsets): each moves only as one piece.
+unit DF:6000-DF:E520
+unit DF:E7E0-DF:E800
+
+# Pointer words inside data and codec ranges (tools/dis/reloc.py copies them into data.auto.txt).
+# Sprite frame tables (docs/formats/graphics.md, parser C0:F645): 1,341 / 851 pointers to the
+# frame records that follow in the same bank.
+ptrfield D2:0000 ptr16 bank=D2 count=1341
+ptrfield D3:0000 ptr16 bank=D3 count=851
+# Object type records Ai_TypeTable (D0:0000, 16 bytes each): +2 = the type's part of the frame
+# pointer table, bank D3 below type $80, D2 from $80 (C0:DE83). Records $57-$7F are filler.
+ptrfield D0:0002 ptr16 bank=D3 stride=16 count=87
+ptrfield D0:0802 ptr16 bank=D2 stride=16 count=128
+# Object set-up scripts (C1:61BA, interpreter C2:21B7): handler addresses in bank C2
+# (python tools/formats/vm/cli.py seeds; the word follows the opcode and two bytes, `run` + 1).
+ptrfield C1:61F7 ptr16 bank=C2
+ptrfield C1:6208 ptr16 bank=C2
+ptrfield C1:621C ptr16 bank=C2
+ptrfield C1:6221 ptr16 bank=C2
+ptrfield C1:623A ptr16 bank=C2
+ptrfield C1:623F ptr16 bank=C2
+ptrfield C1:627C ptr16 bank=C2
+ptrfield C1:629F ptr16 bank=C2
+ptrfield C1:6354 ptr16 bank=C2
+ptrfield C1:6372 ptr16 bank=C2
+ptrfield C1:643E ptr16 bank=C2
+ptrfield C1:6462 ptr16 bank=C2
+ptrfield C1:64FD ptr16 bank=C2
+ptrfield C1:6501 ptr16 bank=C2
+# C1:F9E1 starts DMA channel 7 with X = source address; the bank was stored to A1B7 ($4374) before.
+ptrarg C1:F9E1 X bank=$4374
+
+# Code the emulator harness executed (build/emu/coverage/merged.cov.tsv, flags as observed) that the
+# static trace had as data or as other instructions.
+seed 01:CF61 m8 x16 t1 entry     # after jsr C1:D12C (C1:CF5E): executed as Mx, so the call returns
+seed 01:CFD0 m8 x16 t1 entry     # after the call at C1:CFCD, executed as Mx
+seed C2:0E21 m16 x16 t1 entry    # after jsr sub_C20F83 (C2:0E1E), executed 2,135 times as mx
+seed C2:7EC3 m16 x16 t1          # actor handler, executed as mx (the heuristic had m8)
+tablelen C2:7EC8 5               # observed targets C2:7ED5/7F3C/7F54; the code starts at C2:7ED5
+seed C2:89D1 m16 x16 t1          # actor handler, executed as mx
+tablelen C2:89D6 4               # observed targets C2:89E1/89F2/8A19/8A53; code starts at C2:89E1
+seed C2:8138 m16 x16 t1          # observed target of the handler jump at C2:0F8E (jmp ($0276))
+nobranch 01:CFD6                 # bne after rep #$20 would reach C1:D017 with 16-bit A; never taken in the harness runs (D017 only seen as Mx)
+# Pointer arguments found by the argument scan (an address immediate in X/Y and a ROM bank in A
+# right before the call; the callee dereferences X/Y under DB = A or stores them as a pointer):
+ptrarg 01:C599 Y bank=A.lo       # Gfx_ExpandTilesForActor: phb / pha / plb, then lda $0001,y ...
+ptrarg 7E:A090 X bank=A.lo       # title picture stream: sta $03 / stx $01, read as [$01],y
+ptrarg 7E:A12E Y bank=A.lo       # stores Y/A as a long pointer into a 7F record (caller: adc #$E536 / tay)
+# Sound_UploadSources (C3:0008): 6 words, loaded byte by byte at C3:00A4/00AA into soundSrcPtr, bank
+# C3 from C3:00B0, read as [soundSrcPtr],y (the SPC700 upload blocks). Found by the rotated build.
+ptrfield C3:0008 ptr16 bank=C3 count=6
+# Sound_SongPointers / Sound_SamplePointers: 24-bit pointers, read byte by byte at C3:0230 / C3:0304
+# into soundSrcPtr and followed as [soundSrcPtr],y (C3:031C, C3:0489). Found by the rotated build.
+ptrfield C3:3D39 ptr24 count=64
+ptrfield C3:3DF9 ptr24 count=33

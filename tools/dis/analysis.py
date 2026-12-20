@@ -12,6 +12,9 @@ used is recorded in `prog.problems` and the raw form is emitted instead.
 import bisect
 import re
 
+WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+import re
+
 import c816
 from c816 import OPS, OPLEN, TERMINATORS, COND_BRANCH, to_off, canon, fa, ROMSIZE
 from db import Problem, IDENT_RE
@@ -51,6 +54,7 @@ class Program:
         self.refs = {}                         # target off -> [(site off, kind)]
         self.table_at = {}                     # table start off -> Table (with .entries)
         self.immptr = {}                       # site off -> target off
+        self.immptr_slot = {}                  # site off -> slot operand the address is stored to (immarg)
         self._setup_regions()
         self._decode()
         self._contexts()
@@ -162,8 +166,9 @@ class Program:
     def _contexts(self):
         self.ctx = {"D": {}, "DB": {}, "X": {}, "Y": {}, "scope": {}}
         offs = self.insn_offs
-        # widest ranges first, so a narrower range overrides the range around it
-        for c in sorted(self.db.contexts, key=lambda c: -(c.end - c.start)):
+        # generated contexts (context.auto.txt) first, then the hand-written ones widest first,
+        # so a hand-written range always wins and a narrower range overrides the range around it
+        for c in sorted(self.db.contexts, key=lambda c: (not getattr(c, "auto", False), -(c.end - c.start))):
             o = to_off(c.start)
             if o is None:
                 self.problem("error", "context range %s is not in the image" % fa(c.start), c.file, c.line)
@@ -183,6 +188,13 @@ class Program:
             return ("unknown",)
         if key == "scope":
             return raw
+        if key == "D" and raw.startswith("frame"):
+            # D=frame / D=frame-$0D: the direct page is the routine's stack frame (D = S at entry + k)
+            try:
+                k = raw[5:]
+                return ("frame", -c816.parse_num(k[1:]) if k.startswith("-") else (c816.parse_num(k[1:]) if k else 0))
+            except ValueError:
+                pass
         if key in ("D", "DB"):
             try:
                 v = c816.parse_num(raw)
@@ -218,6 +230,7 @@ class Program:
         return key & 0xFFFF if key < 0x7E2000 else key
 
     def _ram_index(self):
+        self.auto_ram = set()         # RAM addresses written with an automatic name (gen.py)
         self.ram_by_scope = {}        # scope -> sorted [(start, end, RamSym)]
         self.ram_syms = []            # accepted symbols, for ram.inc
         seen_names = {}
@@ -241,6 +254,9 @@ class Program:
                 self.problem("error", "RAM %s already named %s (this line says %s)" % (fa(key), dup.name, r.name),
                              r.file, r.line)
                 continue
+            of = (r.args or {}).get("of")
+            if of is not None and of not in self.db.structs:
+                self.problem("error", "RAM symbol %s: of=%s is not a struct" % (r.name, of), r.file, r.line)
             r.addr = key
             seen_names[r.name] = r
             seen_addr.setdefault((key, r.scope), r)
@@ -250,6 +266,11 @@ class Program:
             lst.sort(key=lambda t: (t[0], -t[1]))
         self._ram_starts = {s: [t[0] for t in lst] for s, lst in self.ram_by_scope.items()}
         self.ram_syms.sort(key=lambda r: (r.addr, -r.size, r.name))
+
+    def auto_ram_name(self, key):
+        """Automatic symbol for a RAM address nobody named yet; recorded for ram.inc."""
+        self.auto_ram.add(key)
+        return "ram_%06X" % key
 
     def ram_lookup(self, key, scope):
         """-> (RamSym, offset inside it) for the innermost symbol containing `key`, or None."""
@@ -346,6 +367,10 @@ class Program:
                 if addr is not None:
                     t = to_off(addr)
                     kind = "data"
+                    if mode in ("ax", "ay", "alx") and not ins.x and (addr & 0xFFFF) < 0x10 and t is not None and t < ROMSIZE:
+                        # `lda $0000,x` / `lda f:$C20000,x`: X holds the whole address inside the
+                        # bank; the operand is the bank start, not a reference to what is there
+                        t = None
             if t is None or t >= n or self.region_of(t) is None:
                 continue
             if t >= ROMSIZE and off < ROMSIZE and (kind == "data" or self.kind[t] != 1):
@@ -410,6 +435,8 @@ class Program:
                 self.problem("error", "immptr %s does not match the instruction" % fa(ip.site))
                 continue
             self.immptr[s] = t
+            if getattr(ip, "slot", None) is not None:
+                self.immptr_slot[s] = ip.slot
             self._add_ref(t, s, "ptr")
             if self.kind[t] == 1:
                 self.table_targets.add(t)
@@ -510,6 +537,33 @@ class Program:
             taken.append((o, e))
             self.assets.append((o, e, a))
         self.assets.sort(key=lambda t: t[0])
+        # pointer fields (data.auto.txt): inside untyped data or codec ranges, not in code/typed data
+        self.ptr_fields = {}          # off -> (size, target off, run bank of the value)
+        for (s0, e0, size, bank, file, line) in self.db.ptrfields:
+            o0 = to_off(s0)
+            if o0 is None or o0 >= ROMSIZE or (e0 - s0) % size:
+                self.problem("error", "pointer field %s: bad range" % fa(s0), file, line)
+                continue
+            reg = self.region_of(o0)
+            for o in range(o0, o0 + (e0 - s0), size):
+                if reg is None or o + size > reg.offend or any(kind[i] for i in range(o, o + size)) or \
+                        any(d.args["_off"] <= o < d.args["_end"] for d in self.datadefs) or o in self.table_at:
+                    continue
+                im = self.img
+                v = im[o] | (im[o + 1] << 8) | ((im[o + 2] << 16) if size == 3 else 0)
+                a24 = v if size == 3 else (((bank if bank is not None else self.run_bank(o)) << 16) | v)
+                t = to_off(a24)
+                if t is None and size == 3:
+                    t = to_off(a24 | 0xC00000)      # a bank byte without the $C0 bit (the code ORs it in)
+                if t is None or t >= self.n or self.region_of(t) is None:
+                    continue
+                self.ptr_fields[o] = (size, t, a24)
+                self._add_ref(t, o, "data")
+        self.ptr_field_offs = sorted(self.ptr_fields)
+        # typed ranges and codec ranges: a reference into the middle is written as start+offset
+        self._ranges = sorted([(d.args["_off"], d.args["_end"]) for d in self.datadefs] +
+                              [(o, e) for (o, e, _a) in self.assets])
+        self._range_starts = [t[0] for t in self._ranges]
 
     # ------------------------------------------------------------------ routines
     def falls_into(self, off):
@@ -596,6 +650,13 @@ class Program:
         if k == 2:
             s = self.insn_start(off)
             return s, off - s
+        rs = getattr(self, "_range_starts", None)
+        if rs and k == 0:
+            i = bisect.bisect_right(rs, off) - 1
+            if i >= 0:
+                s, e = self._ranges[i]
+                if s < off < e and canon(off) not in self.db.labels:
+                    return s, off - s
         return off, 0
 
     def _assign_labels(self):
@@ -625,8 +686,9 @@ class Program:
         for o in self.table_starts:
             want.setdefault(o, "table")
         for o, pfx in self.override_labels.items():
-            if o not in want:
-                want[o] = ("routine" if o in rset else "local") if kind[o] == 1 else "data"
+            if o not in want or want[o] == "local":
+                # named from an operand expression: must be visible from anywhere
+                want[o] = ("routine" if o in rset else "entry") if kind[o] == 1 else "data"
         for (o, e, a) in self.assets:
             want.setdefault(o, "data")
         for o, lb in dbl.items():
@@ -727,6 +789,24 @@ class Program:
                     lab.exported = True
                     break
 
+        # labels named in operand overrides (by name or automatic name) from another file
+        for a, (text, _f, _l) in self.db.operands.items():
+            site = to_off(a)
+            if site is None or site >= self.n or self.region_of(site) is None:
+                continue
+            sreg = self.region_of(site)
+            for tok in WORD_RE.findall(text):
+                lab = self.label_by_name.get(tok)
+                if lab is None:
+                    m = AUTO_RE.match(tok)
+                    if m and m.group(1) != "ram":
+                        o = to_off(int(m.group(2), 16))
+                        lab = labs.get(o) if o is not None else None
+                if lab is None or lab.cheap or lab.exported:
+                    continue
+                if not (sreg.off <= lab.off < sreg.offend):
+                    lab.exported = True
+
     def scope_of(self, off):
         return bisect.bisect_right(self.scope_bounds, off)
 
@@ -746,6 +826,12 @@ class Program:
         v = self._ram_name.get(name)
         if v is not None:
             return v
+        m = AUTO_RE.match(name)
+        if m and m.group(1) == "ram":
+            key = self.ram_key(int(m.group(2), 16))
+            if key is not None and self.ram_lookup(key, None) is None:
+                self.auto_ram.add(key)
+                return self.ram_value(key)
         if name in hardware.BY_NAME:
             return hardware.BY_NAME[name]
         c = self.db.consts.get(name)

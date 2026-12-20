@@ -6,30 +6,31 @@
 
 .segment "BANK_DC"
 
-.export data_DCE000, data_DCE010, data_DCE020, data_DCE024, data_DCE028, data_DCE02A, data_DCE068
-.export data_DCE078, data_DCE080, data_DCE088, data_DCE090, data_DCE098, data_DCE0A0, data_DCE0A8
-.export data_DCE0D0, data_DCE103, data_DCE136, data_DCE146, data_DCE14E, data_DCE156, data_DCE15E
-.export data_DCE166, data_DCE16E, data_DCE176, data_DCE17E, data_DCE182, data_DCE18A, data_DCE1AA
-.export data_DCE1CA, data_DCE1EA, data_DCE21C, data_DCE24E, data_DCE256, data_DCE25E, data_DCE262
-.export data_DCE266, data_DCE26C, data_DCE270, data_DCE274, data_DCE27A, data_DCE282, data_DCE28A
-.export data_DCE292, data_DCE29A, data_DCE2A2, data_DCE2A9, data_DCE2AD, data_DCE2B1, data_DCE2B7
-.export data_DCE2BD, data_DCE2C3, data_DCE2C5, data_DCE2DB, data_DCE2E7, data_DCE314, data_DCE31C
-.export data_DCE324, data_DCE32E, data_DCE332, data_DCE338, data_DCE33E, data_DCE344, data_DCE34A
-.export data_DCE34E, data_DCE356, data_DCE366, data_DCE372, data_DCE37E, data_DCE386, data_DCE38A
-.export data_DCE398, data_DCE39A, data_DCE39C, data_DCE39E, data_DCE3A0, data_DCE3A2, data_DCE3B8
-.export data_DCE3BA, data_DCE3D0, data_DCE3D2, data_DCE3D8, data_DCE3DA, data_DCE3E0, data_DCE3E8
-.export data_DCE3EE, data_DCE3F4, data_DCE400, data_DCE402, data_DCE404, data_DCE406, data_DCE420
-.export data_DCE422, data_DCE440, data_DCE442, data_DCE461, data_DCE469, data_DCE471, data_DCE475
-.export data_DCE479, data_DCE481, data_DCE489, data_DCE497, data_DCE4A9, data_DCE4F9, data_DCE4FB
-.export data_DCE4FD, data_DCE4FF, data_DCE501, data_DCE507, data_DCE50D, data_DCE511, data_DCE515
-.export data_DCE519, data_DCE51D, data_DCE51F, data_DCE521, data_DCE523, data_DCE525, data_DCE535
-.export data_DCE567, data_DCE56F, data_DCE577, data_DCE57F, data_DCE585, data_DCE58D, data_DCE595
-.export data_DCE59D, data_DCE5A5, data_DCE5AD, data_DCE5B5, data_DCE5C5, data_DCE5CB, data_DCE5D1
-.export data_DCE5D7, data_DCE5FB, data_DCE62B, data_DCE633, data_DCE637, data_DCE63B, data_DCE643
-.export data_DCE645, data_DCE653, data_DCE655, data_DCE683, data_DCE6C1, data_DCE6FF, data_DCE73D
-.export data_DCE77B, data_DCE7B9, data_DCF800, data_DCF801, data_DCF802, data_DCF803, data_DCF804
-.export data_DCF806, data_DCF807, data_DCF808, data_DCF80A, data_DCF80B, data_DCF80C, data_DCF80E
-.export data_DCF838, data_DCF83D, data_DCF842, data_DCF88F, data_DCF899
+.export data_DC0000, data_DCE000, data_DCE010, data_DCE020, data_DCE024, data_DCE028, data_DCE02A
+.export data_DCE068, data_DCE078, data_DCE080, data_DCE088, data_DCE090, data_DCE098, data_DCE0A0
+.export data_DCE0A8, data_DCE0D0, data_DCE103, data_DCE136, data_DCE146, data_DCE14E, data_DCE156
+.export data_DCE15E, data_DCE166, data_DCE16E, data_DCE176, data_DCE17E, data_DCE182, data_DCE18A
+.export data_DCE1AA, data_DCE1CA, data_DCE1EA, data_DCE21C, data_DCE24E, data_DCE256, data_DCE25E
+.export data_DCE262, data_DCE266, data_DCE26C, data_DCE270, data_DCE274, data_DCE27A, data_DCE282
+.export data_DCE28A, data_DCE292, data_DCE29A, data_DCE2A2, data_DCE2A9, data_DCE2AD, data_DCE2B1
+.export data_DCE2B7, data_DCE2BD, data_DCE2C3, data_DCE2C5, data_DCE2DB, data_DCE2E7, data_DCE314
+.export data_DCE31C, data_DCE324, data_DCE32E, data_DCE332, data_DCE338, data_DCE33E, data_DCE344
+.export data_DCE34A, data_DCE34E, data_DCE356, data_DCE366, data_DCE372, data_DCE37E, data_DCE386
+.export data_DCE38A, data_DCE398, data_DCE39A, data_DCE39C, data_DCE39E, data_DCE3A0, data_DCE3A2
+.export data_DCE3B8, data_DCE3BA, data_DCE3D0, data_DCE3D2, data_DCE3D8, data_DCE3DA, data_DCE3E0
+.export data_DCE3E8, data_DCE3EE, data_DCE3F4, data_DCE400, data_DCE402, data_DCE404, data_DCE406
+.export data_DCE420, data_DCE422, data_DCE440, data_DCE442, data_DCE461, data_DCE469, data_DCE471
+.export data_DCE475, data_DCE479, data_DCE481, data_DCE489, data_DCE497, data_DCE4A9, data_DCE4F9
+.export data_DCE4FB, data_DCE4FD, data_DCE4FF, data_DCE501, data_DCE507, data_DCE50D, data_DCE511
+.export data_DCE515, data_DCE519, data_DCE51D, data_DCE51F, data_DCE521, data_DCE523, data_DCE525
+.export data_DCE535, data_DCE567, data_DCE56F, data_DCE577, data_DCE57F, data_DCE585, data_DCE58D
+.export data_DCE595, data_DCE59D, data_DCE5A5, data_DCE5AD, data_DCE5B5, data_DCE5C5, data_DCE5CB
+.export data_DCE5D1, data_DCE5D7, data_DCE5FB, data_DCE62B, data_DCE633, data_DCE637, data_DCE63B
+.export data_DCE643, data_DCE645, data_DCE653, data_DCE655, data_DCE683, data_DCE6C1, data_DCE6FF
+.export data_DCE73D, data_DCE77B, data_DCE7B9, data_DCE800, data_DCF240, data_DCF800, data_DCF801
+.export data_DCF802, data_DCF803, data_DCF804, data_DCF806, data_DCF807, data_DCF808, data_DCF80A
+.export data_DCF80B, data_DCF80C, data_DCF80E, data_DCF838, data_DCF83D, data_DCF842, data_DCF88F
+.export data_DCF899
 
 data_DC0000:
     .incbin "assets/gfx/sprites/DC0000.bin"

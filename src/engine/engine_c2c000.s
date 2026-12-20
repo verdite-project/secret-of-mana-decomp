@@ -1,5 +1,5 @@
 ; engine/engine_c2c000.s
-; C2:C000-C2:D411  (runs in bank $02)
+; C2:C000-C2:D3F9  (runs in bank $02)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
@@ -245,7 +245,7 @@ WeaponTrail_CheckTileTrigger:
     beq @loc_C2C19F
     lda z:eventState
     bne @loc_C2C19F
-    lda f:$7F0002,x
+    lda f:ram_7F0002,x
     and #$F0
     cmp #$F0
     beq @loc_C2C1AB
@@ -259,9 +259,9 @@ WeaponTrail_CheckTileTrigger:
 @loc_C2C1AA:
     rts
 @loc_C2C1AB:
-    lda f:$7F0003,x
+    lda f:ram_7F0003,x
     xba
-    lda f:$7F0002,x
+    lda f:ram_7F0002,x
     asl a
     asl a
     asl a
@@ -296,17 +296,17 @@ WeaponTrail_ReadTileProperty:
     sep #$20
     .a8
     .i16
-    ldx #$B800
-    stx z:$0A
+    ldx #.loword(loc_C0B800)
+    stx z:ram_7E000A
     ldx #$0000
     lda a:.loword(weaponTrails+1),y
     asl a
     bcc @loc_C2C1EF
-    ldx #$BC00
-    stx z:$0A
+    ldx #.loword(loc_C0BC00)
+    stx z:ram_7E000A
     ldx #$4000
 @loc_C2C1EF:
-    stx z:$0C
+    stx z:ram_7E000C
     rep #$20
     .a16
     lda a:.loword(weaponTrails+2),y
@@ -314,26 +314,26 @@ WeaponTrail_ReadTileProperty:
     lsr a
     lsr a
     lsr a
-    sta z:$0E
+    sta z:ram_7E000E
     lda a:.loword(weaponTrails+4),y
     and #$0FF0
     asl a
     asl a
     asl a
-    ora z:$0E
+    ora z:ram_7E000E
     clc
-    adc z:$0C
+    adc z:ram_7E000C
     tax
-    lda f:$7F0000,x
+    lda f:ram_7F0000,x
     and #$00FF
     asl a
     asl a
     clc
-    adc z:$0A
+    adc z:ram_7E000A
     tax
     sep #$20
     .a8
-    lda f:$7F0000,x
+    lda f:ram_7F0000,x
     and #$30
     rts
 
@@ -452,7 +452,7 @@ WeaponTrail_Update:
     lsr a
     lsr a
     lsr a
-    sta z:$00
+    sta z:ram_7E0000
     lda a:.loword(weaponTrails+8),y
     and #$00FF
     asl a
@@ -469,11 +469,11 @@ WeaponTrail_Update:
     eor #$FF
     sec
     adc #$08
-    sta z:$01
+    sta z:ram_7E0001
     lda #$04
     sec
-    sbc z:$00
-    sta z:$00
+    sbc z:ram_7E0000
+    sta z:ram_7E0000
     lda a:.loword(weaponTrails),y
     cmp #$03
     bcs @loc_C2C338
@@ -481,7 +481,7 @@ WeaponTrail_Update:
     bpl @loc_C2C321
     lda a:.loword(weaponTrails+6),y
     sec
-    sbc z:$00
+    sbc z:ram_7E0000
     bcs @loc_C2C32C
 @loc_C2C312:
     lda #$08
@@ -492,19 +492,19 @@ WeaponTrail_Update:
     sta a:.loword(weaponTrails+14),y
     rts
 @loc_C2C321:
-    lda z:$00
+    lda z:ram_7E0000
     lsr a
     clc
-    adc z:$00
-    sta z:$00
+    adc z:ram_7E0000
+    sta z:ram_7E0000
     adc a:.loword(weaponTrails+6),y
 @loc_C2C32C:
     sta a:.loword(weaponTrails+6),y
     bcs @loc_C2C338
-    lda z:$00
+    lda z:ram_7E0000
     eor #$FF
     inc a
-    sta z:$00
+    sta z:ram_7E0000
 @loc_C2C338:
     lda a:.loword(weaponTrails+1),y
     and #$03
@@ -512,7 +512,7 @@ WeaponTrail_Update:
     bcc @loc_C2C395
     lda a:.loword(weaponTrails),y
     cmp #$03
-    lda z:$00
+    lda z:ram_7E0000
     rep #$20
     .a16
     bcs @loc_C2C36B
@@ -536,7 +536,7 @@ WeaponTrail_Update:
     lda a:.loword(weaponTrails+1),y
     lsr a
     bcc @loc_C2C382
-    lda z:$01
+    lda z:ram_7E0001
     and #$00FF
     eor #$FFFF
     adc a:.loword(weaponTrails+2),y
@@ -544,7 +544,7 @@ WeaponTrail_Update:
     adc z:layer1PixelWidth
     bra @loc_C2C391
 @loc_C2C382:
-    lda z:$01
+    lda z:ram_7E0001
     and #$00FF
     clc
     adc a:.loword(weaponTrails+2),y
@@ -559,7 +559,7 @@ WeaponTrail_Update:
     lsr a
     rep #$20
     bcs @loc_C2C3AE
-    lda z:$01
+    lda z:ram_7E0001
     and #$00FF
     eor #$FFFF
     adc a:.loword(weaponTrails+4),y
@@ -567,7 +567,7 @@ WeaponTrail_Update:
     adc z:layer1PixelHeight
     bra @loc_C2C3BD
 @loc_C2C3AE:
-    lda z:$01
+    lda z:ram_7E0001
     and #$00FF
     clc
     adc a:.loword(weaponTrails+4),y
@@ -629,7 +629,7 @@ WeaponTrail_Draw:
     jsr WeaponTrail_ToScreen
     .a16
     lda #$0001
-    sta z:$02
+    sta z:ram_7E0002
     tya
     clc
     adc #$000C
@@ -640,17 +640,17 @@ WeaponTrail_Draw:
 @loc_C2C41B:
     jsr WeaponTrail_ToScreen
     lda #$0002
-    sta z:$02
+    sta z:ram_7E0002
     tya
     and #$03C0
     ora #$D038
     tax
     lda a:.loword(weaponTrails+12),y
-    sta a:$0000,x
-    sta a:$0004,x
+    sta a:ram_7E0000,x
+    sta a:ram_7E0004,x
     lda a:.loword(weaponTrails+14),y
-    sta a:$0002,x
-    sta a:$0006,x
+    sta a:ram_7E0002,x
+    sta a:ram_7E0006,x
     sep #$20
     .a8
     lda a:.loword(weaponTrails+1),y
@@ -660,34 +660,34 @@ WeaponTrail_Draw:
     beq @loc_C2C46F
     dec a
     beq @loc_C2C454
-    lda a:$0004,x
+    lda a:ram_7E0004,x
     sec
     sbc #$10
     bra @loc_C2C45A
 @loc_C2C454:
-    lda a:$0004,x
+    lda a:ram_7E0004,x
     clc
     adc #$10
 @loc_C2C45A:
-    sta a:$0004,x
-    lda a:$0007,x
+    sta a:ram_7E0004,x
+    lda a:ram_7E0007,x
     eor #$40
-    sta a:$0007,x
+    sta a:ram_7E0007,x
     bra @loc_C2C480
 @loc_C2C467:
-    lda a:$0005,x
+    lda a:ram_7E0005,x
     clc
     adc #$10
     bra @loc_C2C475
 @loc_C2C46F:
-    lda a:$0005,x
+    lda a:ram_7E0005,x
     sec
     sbc #$10
 @loc_C2C475:
-    sta a:$0005,x
-    lda a:$0007,x
+    sta a:ram_7E0005,x
+    lda a:ram_7E0007,x
     eor #$80
-    sta a:$0007,x
+    sta a:ram_7E0007,x
 @loc_C2C480:
     jsl Oam_AddPiecesFar
     rts
@@ -748,44 +748,44 @@ WeaponTrail_ToScreen:
     lda a:.loword(weaponTrails+2),y
     sec
     sbc z:cameraX2
-    sta z:$04
+    sta z:ram_7E0004
     bcs @loc_C2C4E8
     adc z:layer1PixelWidth
     cmp #$0180
     bcs @loc_C2C4E8
-    sta z:$04
+    sta z:ram_7E0004
 @loc_C2C4E8:
     lda a:.loword(weaponTrails+4),y
     sec
     sbc z:cameraY2
-    sta z:$06
+    sta z:ram_7E0006
     bcs @loc_C2C525
     adc z:layer1PixelHeight
     cmp #$0140
     bcs @loc_C2C525
-    sta z:$06
+    sta z:ram_7E0006
     bra @loc_C2C525
 @loc_C2C4FD:
     rep #$20
     lda a:.loword(weaponTrails+2),y
     sec
     sbc z:cameraX1
-    sta z:$04
+    sta z:ram_7E0004
     bcs @loc_C2C512
     adc z:layer1PixelWidth
     cmp #$0180
     bcs @loc_C2C512
-    sta z:$04
+    sta z:ram_7E0004
 @loc_C2C512:
     lda a:.loword(weaponTrails+4),y
     sec
     sbc z:cameraY1
-    sta z:$06
+    sta z:ram_7E0006
     bcs @loc_C2C525
     adc z:layer1PixelHeight
     cmp #$0140
     bcs @loc_C2C525
-    sta z:$06
+    sta z:ram_7E0006
 @loc_C2C525:
     rts
 
@@ -817,7 +817,7 @@ WeaponTrail_CheckHits:
 ; Tests the trail against the other side: objects test characters 0-2, characters test
 ; slots 3-5; hits are ORed into the target's pendingHits.
 WeaponTrail_HitTargets:
-    stx z:$00
+    stx z:ram_7E0000
     lda a:.loword(actors+46),x
     .i16
     cpx #$0600
@@ -844,11 +844,11 @@ WeaponTrail_HitTargets:
     jsr WeaponTrail_TestHit
     bcs @loc_C2C581
 @loc_C2C57D:
-    ldx z:$00
+    ldx z:ram_7E0000
     clc
     rts
 @loc_C2C581:
-    ldx z:$00
+    ldx z:ram_7E0000
     xba
     ora a:.loword(actors+46),x
     sta a:.loword(actors+46),x
@@ -876,7 +876,7 @@ WeaponTrail_HitTargets:
     jsr WeaponTrail_TestHit
     bcs @loc_C2C581
 @loc_C2C5B0:
-    ldx z:$00
+    ldx z:ram_7E0000
     clc
     rts
 
@@ -903,18 +903,18 @@ WeaponTrail_TestHit:
 @loc_C2C5D4:
     lda #$10
 @loc_C2C5D6:
-    sta z:$02
-    sta z:$03
+    sta z:ram_7E0002
+    sta z:ram_7E0003
     rep #$20
     .a16
     lda a:.loword(actors+202),x
     beq @loc_C2C5BD
     clc
-    adc z:$02
-    sta z:$02
+    adc z:ram_7E0002
+    sta z:ram_7E0002
     lda a:.loword(actors+Actor::screenX),x
     sec
-    sbc z:$04
+    sbc z:ram_7E0004
     bpl @loc_C2C5F2
     eor #$FFFF
     inc a
@@ -924,7 +924,7 @@ WeaponTrail_TestHit:
     sep #$20
     .a8
     asl a
-    cmp z:$02
+    cmp z:ram_7E0002
     bcs @loc_C2C5BD
     rep #$20
     .a16
@@ -936,7 +936,7 @@ WeaponTrail_TestHit:
     clc
     adc a:.loword(actors+Actor::screenY),x
     sec
-    sbc z:$06
+    sbc z:ram_7E0006
     bpl @loc_C2C61A
     eor #$FFFF
     inc a
@@ -946,7 +946,7 @@ WeaponTrail_TestHit:
     sep #$20
     .a8
     asl a
-    cmp z:$03
+    cmp z:ram_7E0003
     bcs @loc_C2C5BD
     sep #$20
     phx
@@ -961,7 +961,7 @@ WeaponTrail_TestHit:
     lda #$01
 @loc_C2C637:
     xba
-    lda z:$01
+    lda z:ram_7E0001
     cmp #$06
     bcc @loc_C2C640
     sbc #$06
@@ -981,7 +981,7 @@ WeaponTrail_IsNearTarget:
     .a16
     lda a:.loword(actors+Actor::screenX),x
     sec
-    sbc z:$04
+    sbc z:ram_7E0004
     bpl @loc_C2C65C
     eor #$FFFF
     inc a
@@ -996,7 +996,7 @@ WeaponTrail_IsNearTarget:
     clc
     adc a:.loword(actors+Actor::screenY),x
     sec
-    sbc z:$06
+    sbc z:ram_7E0006
     bpl @loc_C2C67B
     eor #$FFFF
     inc a
@@ -1030,24 +1030,24 @@ WeaponTrail_SteerToTarget:
     lsr a
     lsr a
     lsr a
-    sta z:$02
+    sta z:ram_7E0002
     plx
     lda a:.loword(actors+Actor::screenX),x
     sec
-    sbc z:$04
+    sbc z:ram_7E0004
     bpl @loc_C2C6B9
     cmp #$FFF8
     bcs @loc_C2C6C0
-    lda z:$02
+    lda z:ram_7E0002
     eor #$FFFF
     inc a
     bra @loc_C2C6C0
 @loc_C2C6B9:
     cmp #$0008
     bcc @loc_C2C6C0
-    lda z:$02
+    lda z:ram_7E0002
 @loc_C2C6C0:
-    sta z:$00
+    sta z:ram_7E0000
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
@@ -1056,20 +1056,20 @@ WeaponTrail_SteerToTarget:
     sec
     adc a:.loword(actors+Actor::screenY),x
     sec
-    sbc z:$06
+    sbc z:ram_7E0006
     bpl @loc_C2C6E5
     cmp #$FFF8
     bcs @loc_C2C6EC
-    lda z:$02
+    lda z:ram_7E0002
     eor #$FFFF
     inc a
     bra @loc_C2C6EC
 @loc_C2C6E5:
     cmp #$0008
     bcc @loc_C2C6EC
-    lda z:$02
+    lda z:ram_7E0002
 @loc_C2C6EC:
-    sta z:$02
+    sta z:ram_7E0002
     lda a:.loword(weaponTrails+1),y
     and #$0003
     beq @loc_C2C714
@@ -1077,34 +1077,34 @@ WeaponTrail_SteerToTarget:
     beq @loc_C2C720
     dec a
     beq @loc_C2C708
-    lda z:$00
+    lda z:ram_7E0000
     bpl @loc_C2C72A
     eor #$FFFF
     inc a
-    sta z:$00
+    sta z:ram_7E0000
     bra @loc_C2C72A
 @loc_C2C708:
-    lda z:$00
+    lda z:ram_7E0000
     bmi @loc_C2C72A
     eor #$FFFF
     inc a
-    sta z:$00
+    sta z:ram_7E0000
     bra @loc_C2C72A
 @loc_C2C714:
-    lda z:$02
+    lda z:ram_7E0002
     bpl @loc_C2C72A
     eor #$FFFF
     inc a
-    sta z:$02
+    sta z:ram_7E0002
     bra @loc_C2C72A
 @loc_C2C720:
-    lda z:$02
+    lda z:ram_7E0002
     bmi @loc_C2C72A
     eor #$FFFF
     inc a
-    sta z:$02
+    sta z:ram_7E0002
 @loc_C2C72A:
-    lda z:$02
+    lda z:ram_7E0002
     clc
     adc a:.loword(weaponTrails+4),y
     bpl @loc_C2C737
@@ -1117,7 +1117,7 @@ WeaponTrail_SteerToTarget:
     sbc z:layer1PixelHeight
 @loc_C2C73D:
     sta a:.loword(weaponTrails+4),y
-    lda z:$00
+    lda z:ram_7E0000
     clc
     adc a:.loword(weaponTrails+2),y
     bpl @loc_C2C74D
@@ -1144,21 +1144,21 @@ Object_CheckFlagCondition:
     tax
     lda a:.loword(eventFlags),x
     plx
-    sta z:$00
+    sta z:ram_7E0000
     lda a:.loword(entityTable+9),y
     pha
     and #$0F
-    sta z:$01
+    sta z:ram_7E0001
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$02
-    lda z:$00
-    cmp z:$02
+    sta z:ram_7E0002
+    lda z:ram_7E0000
+    cmp z:ram_7E0002
     bcc @loc_C2C784
-    cmp z:$01
+    cmp z:ram_7E0001
     beq @loc_C2C782
     bcs @loc_C2C784
 @loc_C2C782:
@@ -1297,13 +1297,13 @@ Palette_StepTint:
     .a16
     lda a:tintColour
     and #$001F
-    sta z:$00
+    sta z:ram_7E0000
     lda a:tintColour
     and #$03E0
-    sta z:$02
+    sta z:ram_7E0002
     lda a:tintColour
     and #$7C00
-    sta z:$04
+    sta z:ram_7E0004
     lda a:fadeTargetColour
     bpl @loc_C2C855
     brl @loc_C2C892
@@ -1314,7 +1314,7 @@ Palette_StepTint:
     .a8
     and #$1F
     clc
-    adc z:$00
+    adc z:ram_7E0000
     cmp #$20
     bcc @loc_C2C866
     lda #$1F
@@ -1322,23 +1322,23 @@ Palette_StepTint:
     xba
     and #$7C
     clc
-    adc z:$05
+    adc z:ram_7E0005
     bpl @loc_C2C870
     lda #$7C
 @loc_C2C870:
     xba
     rep #$20
     .a16
-    sta z:$06
+    sta z:ram_7E0006
     pla
     and #$03E0
     clc
-    adc z:$02
+    adc z:ram_7E0002
     cmp #$0400
     bcc @loc_C2C884
     lda #$03E0
 @loc_C2C884:
-    ora z:$06
+    ora z:ram_7E0006
     sta a:.loword(tintedPalette),x
     dex
     dex
@@ -1352,29 +1352,29 @@ Palette_StepTint:
     .a8
     and #$1F
     sec
-    sbc z:$00
+    sbc z:ram_7E0000
     bpl @loc_C2C8A1
     lda #$00
 @loc_C2C8A1:
     xba
     and #$7C
     sec
-    sbc z:$05
+    sbc z:ram_7E0005
     bpl @loc_C2C8AB
     lda #$00
 @loc_C2C8AB:
     xba
     rep #$20
     .a16
-    sta z:$06
+    sta z:ram_7E0006
     pla
     and #$03E0
     sec
-    sbc z:$02
+    sbc z:ram_7E0002
     bpl @loc_C2C8BC
     lda #$0000
 @loc_C2C8BC:
-    ora z:$06
+    ora z:ram_7E0006
     sta a:.loword(tintedPalette),x
     dex
     dex
@@ -1397,10 +1397,10 @@ Palette_StepTint:
     lda a:fadeTargetColour
     and #$03E0
     beq @loc_C2C8FE
-    sta z:$00
+    sta z:ram_7E0000
     lda a:tintColour
     and #$03E0
-    cmp z:$00
+    cmp z:ram_7E0000
     beq @loc_C2C8FE
     lda a:tintColour
     clc
@@ -1412,10 +1412,10 @@ Palette_StepTint:
     lda a:fadeTargetColour
     and #$1F
     beq @loc_C2C919
-    sta z:$00
+    sta z:ram_7E0000
     lda a:tintColour
     and #$1F
-    cmp z:$00
+    cmp z:ram_7E0000
     beq @loc_C2C919
     lda a:tintColour
     inc a
@@ -1424,10 +1424,10 @@ Palette_StepTint:
     lda a:fadeTargetColour+1
     and #$7C
     beq @loc_C2C934
-    sta z:$00
+    sta z:ram_7E0000
     lda a:tintColour+1
     and #$7C
-    cmp z:$00
+    cmp z:ram_7E0000
     beq @loc_C2C934
     lda a:tintColour+1
     clc
@@ -1492,27 +1492,27 @@ IrisEffect_Animate:
     rep #$30
     .a16
     .i16
-    stz z:$18
+    stz z:ram_7E0018
 @loc_C2C98F:
     jsr IrisEffect_Step
     sep #$20
     .a8
-    lda z:$18
+    lda z:ram_7E0018
     clc
     adc #$01
     bcs @loc_C2C99F
-    sta z:$18
+    sta z:ram_7E0018
     bra @loc_C2C98F
 @loc_C2C99F:
-    dec z:$19
+    dec z:ram_7E0019
 @loc_C2C9A1:
     jsr IrisEffect_Step
     sep #$20
-    lda z:$18
+    lda z:ram_7E0018
     sec
     sbc #$01
     bcc @loc_C2C9B1
-    sta z:$18
+    sta z:ram_7E0018
     bra @loc_C2C9A1
 @loc_C2C9B1:
     jsr IrisEffect_HideSparkles
@@ -1546,7 +1546,7 @@ IrisEffect_BuildWindowTable:
     sta f:WRDIVL
     lda #$FF
     sta f:WRDIVH
-    lda z:$18
+    lda z:ram_7E0018
     bne @loc_C2C9F4
     lda #$01
 @loc_C2C9F4:
@@ -1560,12 +1560,12 @@ IrisEffect_BuildWindowTable:
     nop
     nop
     lda f:RDDIVL
-    sta z:$06
-    sta z:$07
+    sta z:ram_7E0006
+    sta z:ram_7E0007
     lda f:RDDIVH
-    sta z:$08
-    stz z:$09
-    lda z:$18
+    sta z:ram_7E0008
+    stz z:ram_7E0009
+    lda z:ram_7E0018
     sta f:WRMPYA
     ldx #$00
     txy
@@ -1579,7 +1579,7 @@ IrisEffect_BuildWindowTable:
     sta a:.loword(actors+5376),x
     inx
     inx
-    ldy z:$08
+    ldy z:ram_7E0008
     rep #$10
     .i16
     lda #$00
@@ -1601,12 +1601,12 @@ IrisEffect_BuildWindowTable:
     inx
     cpx #$00E0
     bcs @loc_C2CA6E
-    lda z:$06
+    lda z:ram_7E0006
     clc
-    adc z:$07
-    sta z:$06
+    adc z:ram_7E0007
+    sta z:ram_7E0006
     tya
-    adc z:$08
+    adc z:ram_7E0008
     bcs @loc_C2CA64
     tay
     bra @loc_C2CA34
@@ -1620,7 +1620,7 @@ IrisEffect_BuildWindowTable:
 @loc_C2CA6E:
     rep #$30
     .a16
-    lda z:$1F
+    lda z:ram_7E001F
     and #$00FF
     asl a
     tay
@@ -1629,19 +1629,19 @@ IrisEffect_BuildWindowTable:
     sep #$20
     .a8
 @loc_C2CA7D:
-    lda z:$1E
+    lda z:ram_7E001E
     sec
     sbc a:.loword(actors+5376),x
     bcs @loc_C2CA87
     lda #$00
 @loc_C2CA87:
     sta a:.loword(actors+4640),y
-    cmp z:$1E
+    cmp z:ram_7E001E
     bne @loc_C2CA91
     dec a
     bra @loc_C2CA9B
 @loc_C2CA91:
-    lda z:$1E
+    lda z:ram_7E001E
     clc
     adc a:.loword(actors+5376),x
     bcc @loc_C2CA9B
@@ -1655,23 +1655,23 @@ IrisEffect_BuildWindowTable:
     ply
     lda #$E0
     sec
-    sbc z:$1F
-    sta z:$08
+    sbc z:ram_7E001F
+    sta z:ram_7E0008
     ldx #$0000
 @loc_C2CAAE:
-    lda z:$1E
+    lda z:ram_7E001E
     sec
     sbc a:.loword(actors+5376),x
     bcs @loc_C2CAB8
     lda #$00
 @loc_C2CAB8:
     sta a:.loword(actors+4640),y
-    cmp z:$1E
+    cmp z:ram_7E001E
     bne @loc_C2CAC2
     dec a
     bra @loc_C2CACC
 @loc_C2CAC2:
-    lda z:$1E
+    lda z:ram_7E001E
     clc
     adc a:.loword(actors+5376),x
     bcc @loc_C2CACC
@@ -1681,11 +1681,11 @@ IrisEffect_BuildWindowTable:
     iny
     iny
     inx
-    dec z:$08
+    dec z:ram_7E0008
     bne @loc_C2CAAE
     lda #$04
     sta z:hdmaenShadow
-    lda z:$18
+    lda z:ram_7E0018
     lsr a
     lsr a
     lsr a
@@ -1737,7 +1737,7 @@ IrisEffect_InitHdma:
     lda #$0000
     sta a:.loword(actors+4126)
     lda a:.loword(actors+Actor::screenX)
-    sta z:$1E
+    sta z:ram_7E001E
     lda a:.loword(actors+Actor::typeRecord+4)
     and #$007F
     clc
@@ -1747,7 +1747,7 @@ IrisEffect_InitHdma:
     adc a:.loword(actors+Actor::screenY)
     sep #$20
     .a8
-    sta z:$1F
+    sta z:ram_7E001F
     lda #$FF
     sta a:.loword(actors+4120)
     lda #$E0
@@ -1764,24 +1764,24 @@ IrisEffect_BuildCircleTable:
     rep #$20
     tyx
     lda f:SineQuarterTable,x
-    sta z:$08
+    sta z:ram_7E0008
     tya
     eor #$01FE
     inc a
     inc a
     tax
     lda f:SineQuarterTable,x
-    sta z:$0A
+    sta z:ram_7E000A
     sep #$20
     .a8
     lda #$FF
     sta f:WRMPYA
-    lda z:$09
+    lda z:ram_7E0009
     beq @loc_C2CB9A
     lda #$FF
     bra @loc_C2CBA8
 @loc_C2CB9A:
-    lda z:$08
+    lda z:ram_7E0008
     sta f:WRMPYB
     nop
     nop
@@ -1789,13 +1789,13 @@ IrisEffect_BuildCircleTable:
     nop
     lda f:RDMPYH
 @loc_C2CBA8:
-    sta z:$08
-    lda z:$0B
+    sta z:ram_7E0008
+    lda z:ram_7E000B
     beq @loc_C2CBB2
     lda #$FF
     bra @loc_C2CBC0
 @loc_C2CBB2:
-    lda z:$0A
+    lda z:ram_7E000A
     sta f:WRMPYB
     nop
     nop
@@ -1803,12 +1803,12 @@ IrisEffect_BuildCircleTable:
     nop
     lda f:RDMPYH
 @loc_C2CBC0:
-    sta z:$0A
+    sta z:ram_7E000A
     lda #$00
     xba
-    lda z:$08
+    lda z:ram_7E0008
     tax
-    lda z:$0A
+    lda z:ram_7E000A
     sta a:.loword(actors+5888),x
     iny
     iny
@@ -1817,14 +1817,14 @@ IrisEffect_BuildCircleTable:
     ldx #$0000
     ldy #$00D0
     lda #$FF
-    sta z:$08
+    sta z:ram_7E0008
 @loc_C2CBDE:
     lda a:.loword(actors+5888),x
     bne @loc_C2CBE8
-    lda z:$08
+    lda z:ram_7E0008
     sta a:.loword(actors+5888),x
 @loc_C2CBE8:
-    sta z:$08
+    sta z:ram_7E0008
     inx
     dey
     bne @loc_C2CBDE
@@ -1835,7 +1835,7 @@ IrisEffect_DrawSparkles:
     rep #$10
     .i16
     ldy #$0000
-    sty z:$08
+    sty z:ram_7E0008
 @loc_C2CBF6:
     jsr IrisEffect_DrawSparkle
     rep #$20
@@ -1852,7 +1852,7 @@ IrisEffect_DrawSparkles:
 IrisEffect_DrawSparkle:
     sep #$20
     .a8
-    lda z:$18
+    lda z:ram_7E0018
     bit #$03
     bne @loc_C2CC21
     tya
@@ -1876,9 +1876,9 @@ IrisEffect_DrawSparkle:
     eor #$10
     sta a:.loword(actors+5696),y
     lda #$00
-    bit z:$19
+    bit z:ram_7E0019
     bpl @loc_C2CC4C
-    bit z:$18
+    bit z:ram_7E0018
     bmi @loc_C2CC4C
     sta a:.loword(actors+5698),y
     lda #$FF
@@ -1910,7 +1910,7 @@ IrisEffect_DrawSparkle:
     nop
     lda f:RDMPYH
 @loc_C2CC80:
-    sta z:$00
+    sta z:ram_7E0000
     lda a:.loword(actors+5699),y
     and #$40
     cmp #$40
@@ -1930,7 +1930,7 @@ IrisEffect_DrawSparkle:
     bcc @loc_C2CCA6
     lda #$00FF
 @loc_C2CCA6:
-    sta z:$02
+    sta z:ram_7E0002
     txa
     eor #$01FE
     inc a
@@ -1941,80 +1941,80 @@ IrisEffect_DrawSparkle:
     bcc @loc_C2CCBB
     lda #$00FF
 @loc_C2CCBB:
-    sta z:$04
+    sta z:ram_7E0004
     sep #$20
     .a8
-    lda z:$00
+    lda z:ram_7E0000
     sta f:WRMPYA
-    lda z:$02
+    lda z:ram_7E0002
     sta f:WRMPYB
     nop
     nop
     nop
     nop
     lda f:RDMPYH
-    sta z:$02
-    lda z:$04
+    sta z:ram_7E0002
+    lda z:ram_7E0004
     sta f:WRMPYB
     nop
     nop
     nop
     nop
     lda f:RDMPYH
-    sta z:$04
+    sta z:ram_7E0004
     lda a:.loword(actors+5699),y
     bmi @loc_C2CCFC
     cmp #$40
     bcc @loc_C2CD18
-    lda z:$04
+    lda z:ram_7E0004
     eor #$FF
-    sta z:$04
-    lda z:$05
+    sta z:ram_7E0004
+    lda z:ram_7E0005
     eor #$FF
-    sta z:$05
+    sta z:ram_7E0005
     bra @loc_C2CD18
 @loc_C2CCFC:
     cmp #$C0
     bcs @loc_C2CD0C
-    lda z:$04
+    lda z:ram_7E0004
     eor #$FF
-    sta z:$04
-    lda z:$05
+    sta z:ram_7E0004
+    lda z:ram_7E0005
     eor #$FF
-    sta z:$05
+    sta z:ram_7E0005
 @loc_C2CD0C:
-    lda z:$02
+    lda z:ram_7E0002
     eor #$FF
-    sta z:$02
-    lda z:$03
+    sta z:ram_7E0002
+    lda z:ram_7E0003
     eor #$FF
-    sta z:$03
+    sta z:ram_7E0003
 @loc_C2CD18:
     rep #$20
     .a16
-    lda z:$1E
+    lda z:ram_7E001E
     and #$00FF
     sec
     sbc #$0004
     clc
-    adc z:$02
+    adc z:ram_7E0002
     cmp #$0100
     bcs @loc_C2CD3E
-    sta z:$02
-    lda z:$1F
+    sta z:ram_7E0002
+    lda z:ram_7E001F
     sec
     sbc #$0004
     and #$00FF
     clc
-    adc z:$04
+    adc z:ram_7E0004
     cmp #$0100
     bcc @loc_C2CD3F
 @loc_C2CD3E:
     rts
 @loc_C2CD3F:
-    sta z:$03
-    ldx z:$08
-    lda z:$02
+    sta z:ram_7E0003
+    ldx z:ram_7E0008
+    lda z:ram_7E0002
     sta a:oamBuffer+256,x
     lda a:.loword(actors+5702),y
     sta a:oamBuffer+258,x
@@ -2022,7 +2022,7 @@ IrisEffect_DrawSparkle:
     inx
     inx
     inx
-    stx z:$08
+    stx z:ram_7E0008
     rts
 
 ; Hides OAM sprites 64-83.
@@ -2053,7 +2053,7 @@ IrisEffect_Init:
 IrisEffect_LoadSparkleGraphics:
     .i16
     ldy #$0200
-    sty z:$14
+    sty z:ram_7E0014
     sep #$20
     .a8
     lda #$83
@@ -2175,9 +2175,9 @@ SplitScreen_Setup:
     sta z:bg2ScrollY
     sep #$10
     .i8
-    lda #$0380
+    lda #.loword(data_C80380)
     sta a:A1TL7
-    ldx #$C8
+    ldx #^data_C80380
     stx a:A1B7
     lda #$1801
     sta a:DMAP7
@@ -2320,9 +2320,9 @@ Field_UploadMarkerTiles:
     bcs @loc_C2D029
     ldy #$40B8
     sty a:VMADDL
-    ldy #$7FF0
+    ldy #.loword(data_D27FF0)
     sty a:A1TL7
-    lda #$D2
+    lda #^data_D27FF0
     sta a:A1B7
     ldy #$0010
     sty a:DASL7
@@ -2330,7 +2330,7 @@ Field_UploadMarkerTiles:
     sta a:MDMAEN
     ldy #$4140
     sty a:VMADDL
-    ldy #$8100
+    ldy #.loword(data_D28100)
     sty a:A1TL7
     ldy #$0010
     sty a:DASL7
@@ -2340,9 +2340,9 @@ Field_UploadMarkerTiles:
 @loc_C2D029:
     ldy #$40B8
     sty a:VMADDL
-    ldy #$D057
+    ldy #.loword(Field_FlashTileGraphics)
     sty a:A1TL7
-    lda #$02
+    lda #^Field_FlashTileGraphics
     sta a:A1B7
     ldy #$0010
     sty a:DASL7

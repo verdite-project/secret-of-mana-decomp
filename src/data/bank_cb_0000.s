@@ -6,19 +6,7 @@
 
 .segment "BANK_CB"
 
-.export Tilesets_PropertiesAndData, data_CB0002, data_CB0400, data_CB4000, data_CB4002
+.export Tilesets_PropertiesAndData
 
 Tilesets_PropertiesAndData:
-    .incbin "assets/maps/tilesets_CB.bin", $0, $2
-
-data_CB0002:
-    .incbin "assets/maps/tilesets_CB.bin", $2, $3FE
-
-data_CB0400:
-    .incbin "assets/maps/tilesets_CB.bin", $400, $3C00
-
-data_CB4000:
-    .incbin "assets/maps/tilesets_CB.bin", $4000, $2
-
-data_CB4002:
-    .incbin "assets/maps/tilesets_CB.bin", $4002, $BFFE
+    .incbin "assets/maps/tilesets_CB.bin"

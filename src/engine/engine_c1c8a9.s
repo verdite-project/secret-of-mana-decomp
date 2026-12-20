@@ -13,102 +13,102 @@
 
 ; Tile expander for colour set 2.
 Gfx_ExpandTilesColorSet2:
-    lda a:$0001,y
-    and a:$0002,y
+    lda a:ram_7E0001,y
+    and a:ram_7E0002,y
     .a8
     eor #$FF
     sta f:effectTileBuffer+17,x
-    and a:$0000,y
+    and a:ram_7E0000,y
     sta f:effectTileBuffer,x
-    lda a:$0001,y
+    lda a:ram_7E0001,y
     eor #$FF
     sta f:effectTileBuffer+1,x
-    lda a:$0001,y
-    eor a:$0002,y
+    lda a:ram_7E0001,y
+    eor a:ram_7E0002,y
     sta f:effectTileBuffer+16,x
-    lda a:$0004,y
-    and a:$0005,y
+    lda a:ram_7E0004,y
+    and a:ram_7E0005,y
     eor #$FF
     sta f:effectTileBuffer+19,x
-    and a:$0003,y
+    and a:ram_7E0003,y
     sta f:effectTileBuffer+2,x
-    lda a:$0004,y
+    lda a:ram_7E0004,y
     eor #$FF
     sta f:effectTileBuffer+3,x
-    lda a:$0004,y
-    eor a:$0005,y
+    lda a:ram_7E0004,y
+    eor a:ram_7E0005,y
     sta f:effectTileBuffer+18,x
-    lda a:$0007,y
-    and a:$0008,y
+    lda a:ram_7E0007,y
+    and a:ram_7E0008,y
     eor #$FF
     sta f:effectTileBuffer+21,x
-    and a:$0006,y
+    and a:ram_7E0006,y
     sta f:effectTileBuffer+4,x
-    lda a:$0007,y
+    lda a:ram_7E0007,y
     eor #$FF
     sta f:effectTileBuffer+5,x
-    lda a:$0007,y
-    eor a:$0008,y
+    lda a:ram_7E0007,y
+    eor a:ram_7E0008,y
     sta f:effectTileBuffer+20,x
-    lda a:$000A,y
-    and a:$000B,y
+    lda a:ram_7E000A,y
+    and a:ram_7E000B,y
     eor #$FF
     sta f:effectTileBuffer+23,x
-    and a:$0009,y
+    and a:ram_7E0009,y
     sta f:effectTileBuffer+6,x
-    lda a:$000A,y
+    lda a:ram_7E000A,y
     eor #$FF
     sta f:effectTileBuffer+7,x
-    lda a:$000A,y
-    eor a:$000B,y
+    lda a:ram_7E000A,y
+    eor a:ram_7E000B,y
     sta f:effectTileBuffer+22,x
-    lda a:$000D,y
-    and a:$000E,y
+    lda a:ram_7E000D,y
+    and a:ram_7E000E,y
     eor #$FF
     sta f:effectTileBuffer+25,x
-    and a:$000C,y
+    and a:ram_7E000C,y
     sta f:effectTileBuffer+8,x
-    lda a:$000D,y
+    lda a:ram_7E000D,y
     eor #$FF
     sta f:effectTileBuffer+9,x
-    lda a:$000D,y
-    eor a:$000E,y
+    lda a:ram_7E000D,y
+    eor a:ram_7E000E,y
     sta f:effectTileBuffer+24,x
-    lda a:$0010,y
-    and a:$0011,y
+    lda a:ram_7E0010,y
+    and a:ram_7E0011,y
     eor #$FF
     sta f:effectTileBuffer+27,x
-    and a:$000F,y
+    and a:ram_7E000F,y
     sta f:effectTileBuffer+10,x
-    lda a:$0010,y
+    lda a:ram_7E0010,y
     eor #$FF
     sta f:effectTileBuffer+11,x
-    lda a:$0010,y
-    eor a:$0011,y
+    lda a:ram_7E0010,y
+    eor a:ram_7E0011,y
     sta f:effectTileBuffer+26,x
-    lda a:$0013,y
-    and a:$0014,y
+    lda a:ram_7E0013,y
+    and a:ram_7E0014,y
     eor #$FF
     sta f:effectTileBuffer+29,x
-    and a:$0012,y
+    and a:ram_7E0012,y
     sta f:effectTileBuffer+12,x
-    lda a:$0013,y
+    lda a:ram_7E0013,y
     eor #$FF
     sta f:effectTileBuffer+13,x
-    lda a:$0013,y
-    eor a:$0014,y
+    lda a:ram_7E0013,y
+    eor a:ram_7E0014,y
     sta f:effectTileBuffer+28,x
-    lda a:$0016,y
-    and a:$0017,y
+    lda a:ram_7E0016,y
+    and a:ram_7E0017,y
     eor #$FF
     sta f:effectTileBuffer+31,x
-    and a:$0015,y
+    and a:ram_7E0015,y
     sta f:effectTileBuffer+14,x
-    lda a:$0016,y
+    lda a:ram_7E0016,y
     eor #$FF
     sta f:effectTileBuffer+15,x
-    lda a:$0016,y
-    eor a:$0017,y
+    lda a:ram_7E0016,y
+    eor a:ram_7E0017,y
     sta f:effectTileBuffer+30,x
     rep #$20
     .a16
@@ -122,7 +122,7 @@ Gfx_ExpandTilesColorSet2:
     tay
     sep #$20
     .a8
-    dec z:$08
+    dec z:ram_7E0008
     beq @loc_C1C9F0
     brl Gfx_ExpandTilesColorSet2
 @loc_C1C9F0:
@@ -131,16 +131,16 @@ Gfx_ExpandTilesColorSet2:
 ; If palette cycle flag $100 bit 3 is set: loads palette $8D (z:$0C) and sets
 ; $100 = 8 (continues in Character_SetPaletteCycle). Purpose not known; no name.
 sub_C1C9F1:
-    lda a:$E100,x
+    lda a:.loword(actors+256),x
     .a8
     bit #$08
     bne @loc_C1C9F9
     rtl
 @loc_C1C9F9:
     lda #$8D
-    sta z:$0C
+    sta z:ram_7E000C
     lda #$08
-    sta a:$E100,x
+    sta a:.loword(actors+256),x
     bra loc_C1CA49
 
 ; Starts or stops a character's palette cycle. In: carry clear = start (palette
@@ -151,7 +151,7 @@ Character_SetPaletteCycle:
     .i16
     cpx #$0600
     bcs @loc_C1CA17
-    lda a:$E100,x
+    lda a:.loword(actors+256),x
     .a8
     bit #$08
     beq @loc_C1CA15
@@ -169,24 +169,24 @@ Character_SetPaletteCycle:
     beq @loc_C1CA28
     lda #$5D
 @loc_C1CA28:
-    sta z:$0C
+    sta z:ram_7E000C
     lda #$CD
     pha
     and #$03
     inc a
     clc
-    adc z:$0C
-    sta a:$E102,x
-    lda z:$0C
-    sta a:$E101,x
+    adc z:ram_7E000C
+    sta a:.loword(actors+258),x
+    lda z:ram_7E000C
+    sta a:.loword(actors+257),x
     inc a
-    sta a:$E103,x
+    sta a:.loword(actors+259),x
     pla
     and #$04
     lsr a
     lsr a
     ora #$88
-    sta a:$E100,x
+    sta a:.loword(actors+256),x
 
 loc_C1CA49:
     jsr Actor_LoadPaletteById
@@ -215,7 +215,7 @@ Actor_ResetAttackIfActive:
     cpx #$0600
     bcs @loc_C1CA6B
 @loc_C1CA63:
-    lda a:$E01C,x
+    lda a:.loword(actors+28),x
     bpl @loc_C1CA6B
     jsr Actor_ResetAttackState
 @loc_C1CA6B:
@@ -232,28 +232,28 @@ Actor_StopMotion:
     .i16
     cpx #$0600
     bcc @loc_C1CA7E
-    stz a:$E104,x
-    stz a:$E100,x
+    stz a:.loword(actors+260),x
+    stz a:.loword(actors+256),x
     rts
 @loc_C1CA7E:
-    lda a:$E01C,x
+    lda a:.loword(actors+28),x
     bpl @loc_C1CA86
     jsr Actor_ResetAttackState
 @loc_C1CA86:
-    lda a:$E01A,x
-    ora a:$E01B,x
+    lda a:.loword(actors+26),x
+    ora a:.loword(actors+27),x
     beq @loc_C1CA91
     jsr Actor_ResetAttackState
 @loc_C1CA91:
     jsr Actor_RestorePalettes
     stz a:.loword(actors+Actor::zSpeed),x
-    stz a:$E041,x
+    stz a:.loword(actors+65),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
-    stz a:$E013,x
-    stz a:$E067,x
+    stz a:.loword(actors+19),x
+    stz a:.loword(actors+103),x
     lda #$FF
-    sta a:$E030,x
+    sta a:.loword(actors+48),x
     rts
 
 ; Restores the actor's palette when $100 bit 7 is set and reloads its base colour
@@ -265,13 +265,13 @@ Actor_RestorePalettes:
     cpx #$0600
     bcs @loc_C1CABF
 @loc_C1CAB5:
-    lda a:$E100,x
+    lda a:.loword(actors+256),x
     bpl @loc_C1CABF
     jsr Actor_RestorePalette
     sep #$20
     .a8
 @loc_C1CABF:
-    lda a:$E104,x
+    lda a:.loword(actors+260),x
     bpl @loc_C1CACC
     lda a:.loword(actors+Actor::baseColorSet),x
     jsr Actor_LoadColorSet
@@ -281,8 +281,8 @@ Actor_RestorePalettes:
 
 ; Clears $1A/$1B and attackLevel, sets $1ED = (100 - agility) / 2 + 50, clears $63.
 Actor_ResetAttackState:
-    stz a:$E01A,x
-    stz a:$E01B,x
+    stz a:.loword(actors+26),x
+    stz a:.loword(actors+27),x
     stz a:.loword(actors+Actor::attackLevel),x
     .a8
     lda #$64
@@ -291,8 +291,8 @@ Actor_ResetAttackState:
     lsr a
     clc
     adc #$32
-    sta a:$E1ED,x
-    stz a:$E063,x
+    sta a:.loword(actors+493),x
+    stz a:.loword(actors+99),x
     rts
 
 ; Not referenced: redraws objects for the menu, waits for NMI, runs a spell
@@ -345,7 +345,7 @@ AnimScript_ExecCmdFar:
     pha
     plb
     pla
-    sta z:$0C
+    sta z:ram_7E000C
     pla
     cmp #$B0
     bcs @loc_C1CB30
@@ -365,8 +365,8 @@ AnimScript_ExecCmdFar:
 Menu_CallAndApply:
     rep #$20
     .a16
-    stx z:$10
-    sty z:$12
+    stx z:ram_7E0010
+    sty z:ram_7E0012
     phb
     jsr Menu_RemapSpritePalettes
     sep #$20
@@ -382,11 +382,11 @@ Menu_CallAndApply:
     stz z:paletteAltSource
     rep #$10
     .i16
-    ldx z:$10
-    ldy z:$12
+    ldx z:ram_7E0010
+    ldy z:ram_7E0012
     lda #$00
     xba
-    lda z:$99
+    lda z:ram_7E0099
     jsl sub_C00015
     sep #$20
     stz z:nmiRequest
@@ -419,16 +419,16 @@ Oam_RemapSpritePalettes:
     .a16
     .i16
     ldy #$0100
-    lda z:$98
+    lda z:ram_7E0098
     asl a
     asl a
     asl a
     asl a
-    sta z:$00
+    sta z:ram_7E0000
 @loc_C1CB99:
     lda a:oamBuffer+2,y
     and #$0E00
-    bit z:$00
+    bit z:ram_7E0000
     bpl @loc_C1CBB3
     cmp #$0800
     bcs @loc_C1CBC1
@@ -496,36 +496,36 @@ Camera_BuildSavedState:
     lda a:.loword(actors+Actor::screenX),x
     sec
     sbc #$0080
-    sta z:$00
-    sta z:$04
+    sta z:ram_7E0000
+    sta z:ram_7E0004
     lda a:.loword(actors+Actor::screenY),x
     sec
     sbc #$0070
-    sta z:$02
-    sta z:$06
+    sta z:ram_7E0002
+    sta z:ram_7E0006
     lda a:layerScrollState
     and #$000F
     bne @loc_C1CC17
-    stz z:$00
+    stz z:ram_7E0000
 @loc_C1CC17:
     lda a:layerScrollState+16
     and #$000F
     bne @loc_C1CC21
-    stz z:$02
+    stz z:ram_7E0002
 @loc_C1CC21:
     lda a:layerScrollState+32
     and #$000F
     bne @loc_C1CC2B
-    stz z:$04
+    stz z:ram_7E0004
 @loc_C1CC2B:
     lda a:layerScrollState+48
     and #$000F
     bne @loc_C1CC35
-    stz z:$06
+    stz z:ram_7E0006
 @loc_C1CC35:
     lda z:cameraX1
     clc
-    adc z:$00
+    adc z:ram_7E0000
     bpl @loc_C1CC3F
     clc
     adc z:layer1PixelWidth
@@ -537,7 +537,7 @@ Camera_BuildSavedState:
     sta a:.loword(cameraSaveState)
     lda z:cameraY1
     clc
-    adc z:$02
+    adc z:ram_7E0002
     bpl @loc_C1CC52
     clc
     adc z:layer1PixelHeight
@@ -549,7 +549,7 @@ Camera_BuildSavedState:
     sta a:.loword(cameraSaveState+2)
     lda z:cameraX2
     clc
-    adc z:$04
+    adc z:ram_7E0004
     bpl @loc_C1CC65
     clc
     adc z:layer2PixelWidth
@@ -561,7 +561,7 @@ Camera_BuildSavedState:
     sta a:.loword(cameraSaveState+4)
     lda z:cameraY2
     clc
-    adc z:$06
+    adc z:ram_7E0006
     bpl @loc_C1CC78
     clc
     adc z:layer2PixelHeight
@@ -606,7 +606,7 @@ Camera_BuildSavedState:
 ; Stores an entity's tile position ($C80A,x) and facing from its actor ($C802,x).
 Entity_StorePosition:
     phy
-    ldy a:$C802,x
+    ldy a:.loword(entityTable+2),x
     rep #$20
     .a16
     lda a:.loword(actors+Actor::xPos),y
@@ -615,7 +615,7 @@ Entity_StorePosition:
     lsr a
     lsr a
     and #$007F
-    sta z:$00
+    sta z:ram_7E0000
     lda a:.loword(actors+Actor::yPos),y
     lsr a
     lsr a
@@ -623,21 +623,21 @@ Entity_StorePosition:
     lsr a
     xba
     and #$7F00
-    ora z:$00
-    sta a:$C80A,x
+    ora z:ram_7E0000
+    sta a:.loword(entityTable+10),x
     sep #$20
     .a8
-    lda a:$E00B,y
+    lda a:.loword(actors+11),y
     and #$80
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$00
-    lda a:$C80C,x
+    sta z:ram_7E0000
+    lda a:.loword(entityTable+12),x
     and #$F7
-    ora z:$00
-    sta a:$C80C,x
+    ora z:ram_7E0000
+    sta a:.loword(entityTable+12),x
     ply
     rts
 
@@ -708,11 +708,11 @@ Party_UpdateObjectContacts:
     .a16
     lda z:layer1PixelWidth
     lsr a
-    sta z:$18
+    sta z:ram_7E0018
     lda z:layer1PixelHeight
     lsr a
-    sta z:$1A
-    stz z:$0E
+    sta z:ram_7E001A
+    stz z:ram_7E000E
     rep #$10
     .i16
     sep #$20
@@ -728,11 +728,11 @@ Party_UpdateObjectContacts:
 @loc_C1CD72:
     rtl
 @loc_C1CD73:
-    lda a:$CF01
+    lda a:.loword(eventFlags+1)
     lsr a
     bcs @loc_C1CD72
     lda #$11
-    sta z:$51
+    sta z:ram_7E0051
     ldx #$0000
     jsr Party_CheckCharacterContacts
     ldx #$0200
@@ -742,11 +742,11 @@ Party_UpdateObjectContacts:
     sep #$20
     lda z:eventState
     bne @loc_C1CDCC
-    ldy z:$0E
+    ldy z:ram_7E000E
     beq @loc_C1CDCC
     cpy #$8000
-    ldx z:$1C
-    ldy z:$1E
+    ldx z:ram_7E001C
+    ldy z:ram_7E001E
     stx z:eventTriggerActor
     sty z:eventOtherActor
     bcs @loc_C1CDC1
@@ -766,7 +766,7 @@ Party_UpdateObjectContacts:
     sta a:.loword(actors+Actor::zSpeed),y
 @loc_C1CDC1:
     rep #$20
-    lda z:$0E
+    lda z:ram_7E000E
     and #$0FFF
     jsl Event_TriggerFar
 @loc_C1CDCC:
@@ -776,13 +776,13 @@ Party_UpdateObjectContacts:
 Party_CheckCharacterContacts:
     sep #$20
     .a8
-    lda a:$E000,x
+    lda a:.loword(actors),x
     bne @loc_C1CDD5
 @loc_C1CDD4:
     rts
 @loc_C1CDD5:
     bmi @loc_C1CDD4
-    lda a:$E00E,x
+    lda a:.loword(actors+14),x
     ora a:.loword(actors+Actor::status+1),x
     bmi @loc_C1CDD4
     bit z:mapEntityMode
@@ -795,11 +795,11 @@ Party_CheckCharacterContacts:
     ldy #$0600
 @loc_C1CDEC:
     sep #$20
-    lda a:$E000,y
+    lda a:.loword(actors),y
     beq @loc_C1CE06
     bmi @loc_C1CE06
-    lda a:$E00B,x
-    eor a:$E00B,y
+    lda a:.loword(actors+11),x
+    eor a:.loword(actors+11),y
     bmi @loc_C1CE06
     and #$03
     cmp #$03
@@ -818,22 +818,22 @@ Party_CheckCharacterContacts:
 @battleMap:
     lda z:pendingRowFlags
     bne @loc_C1CE20
-    lda a:$E0C2,x
+    lda a:.loword(actors+194),x
     beq @loc_C1CE20
     jsr Party_StrikeMapTile
 @loc_C1CE20:
     sep #$20
     .a8
     lda #$11
-    sta z:$50
+    sta z:ram_7E0050
     ldy #$0600
 @loc_C1CE29:
     sep #$20
-    lda a:$E000,y
+    lda a:.loword(actors),y
     beq @loc_C1CE43
     bmi @loc_C1CE43
-    lda a:$E00B,x
-    eor a:$E00B,y
+    lda a:.loword(actors+11),x
+    eor a:.loword(actors+11),y
     bmi @loc_C1CE43
     and #$03
     cmp #$03
@@ -841,7 +841,7 @@ Party_CheckCharacterContacts:
     jsr Party_TestObjectContact
 @loc_C1CE43:
     sep #$20
-    asl z:$50
+    asl z:ram_7E0050
     rep #$20
     .a16
     tya
@@ -852,7 +852,7 @@ Party_CheckCharacterContacts:
     bcc @loc_C1CE29
     sep #$20
     .a8
-    asl z:$51
+    asl z:ram_7E0051
     rts
 
 ; Tests a contact only when the actors are near each other. Falls into
@@ -861,7 +861,7 @@ Party_TestObjectContactNear:
     rep #$20
     .a16
     lda #$000A
-    sta z:$04
+    sta z:ram_7E0004
     bra Party_TestObjectContactInRange
 
 ; Tests the contact between a character and an object: distance, facing,
@@ -869,63 +869,63 @@ Party_TestObjectContactNear:
 Party_TestObjectContact:
     sep #$20
     .a8
-    lda a:$E089,y
+    lda a:.loword(actors+137),y
     and #$03
     asl a
     asl a
     clc
     adc #$0A
-    sta z:$04
-    stz z:$05
+    sta z:ram_7E0004
+    stz z:ram_7E0005
 
 ; Entry with the range already checked.
 Party_TestObjectContactInRange:
     rep #$20
     .a16
-    stz z:$06
+    stz z:ram_7E0006
     lda a:.loword(actors+Actor::xPos),x
     sec
     sbc a:.loword(actors+Actor::xPos),y
     bpl @loc_C1CE85
     eor #$FFFF
     inc a
-    inc z:$06
+    inc z:ram_7E0006
 @loc_C1CE85:
-    cmp z:$18
+    cmp z:ram_7E0018
     bcc @loc_C1CE91
     eor #$FFFF
     sec
     adc z:layer1PixelWidth
-    inc z:$06
+    inc z:ram_7E0006
 @loc_C1CE91:
-    sta z:$0A
-    cmp z:$04
+    sta z:ram_7E000A
+    cmp z:ram_7E0004
     bcs @loc_C1CE9C
     lda #$0000
     bra @loc_C1CEA6
 @loc_C1CE9C:
-    sbc z:$04
+    sbc z:ram_7E0004
     cmp #$0080
     bcc @loc_C1CEA6
     lda #$0080
 @loc_C1CEA6:
-    sta z:$08
+    sta z:ram_7E0008
     lda a:.loword(actors+Actor::yPos),x
     sec
     sbc a:.loword(actors+Actor::yPos),y
     bpl @loc_C1CEB7
     eor #$FFFF
     inc a
-    inc z:$07
+    inc z:ram_7E0007
 @loc_C1CEB7:
-    cmp z:$1A
+    cmp z:ram_7E001A
     bcc @loc_C1CEC3
     eor #$FFFF
     sec
     adc z:layer1PixelHeight
-    inc z:$07
+    inc z:ram_7E0007
 @loc_C1CEC3:
-    sta z:$0B
+    sta z:ram_7E000B
     cmp #$0008
     bcs @loc_C1CECF
     lda #$0000
@@ -938,43 +938,43 @@ Party_TestObjectContactInRange:
 @loc_C1CEDA:
     sep #$20
     .a8
-    sta z:$09
-    lsr z:$07
-    ror z:$07
-    lda z:$06
+    sta z:ram_7E0009
+    lsr z:ram_7E0007
+    ror z:ram_7E0007
+    lda z:ram_7E0006
     lsr a
     ror a
-    sta z:$06
+    sta z:ram_7E0006
     lsr a
-    ora z:$07
+    ora z:ram_7E0007
     and #$C0
     .i16
     cpx #$0000
     bne @loc_C1CEFE
-    sta a:$E052,y
+    sta a:.loword(actors+82),y
     rep #$20
     .a16
-    lda z:$08
-    sta a:$E050,y
+    lda z:ram_7E0008
+    sta a:.loword(actors+80),y
     bra @loc_C1CF19
 @loc_C1CEFE:
     cpx #$0200
     bne @loc_C1CF0F
-    sta a:$E055,y
+    sta a:.loword(actors+85),y
     rep #$20
-    lda z:$08
-    sta a:$E053,y
+    lda z:ram_7E0008
+    sta a:.loword(actors+83),y
     bra @loc_C1CF19
 @loc_C1CF0F:
-    sta a:$E058,y
+    sta a:.loword(actors+88),y
     rep #$20
-    lda z:$08
-    sta a:$E056,y
+    lda z:ram_7E0008
+    sta a:.loword(actors+86),y
 @loc_C1CF19:
     sep #$20
     .a8
-    lda z:$08
-    ora z:$09
+    lda z:ram_7E0008
+    ora z:ram_7E0009
     bpl @loc_C1CF38
 @loc_C1CF21:
     phx
@@ -983,14 +983,14 @@ Party_TestObjectContactInRange:
     bne @loc_C1CF28
     lda #$01
 @loc_C1CF28:
-    sta z:$00
+    sta z:ram_7E0000
     asl a
     asl a
     asl a
-    ora z:$00
+    ora z:ram_7E0000
     eor #$FF
-    and a:$E04E,y
-    sta a:$E04E,y
+    and a:.loword(actors+78),y
+    sta a:.loword(actors+78),y
     rts
 @loc_C1CF38:
     bit z:mapEntityMode
@@ -998,14 +998,14 @@ Party_TestObjectContactInRange:
     jsr Combat_TestWeaponBoxes
 @loc_C1CF3F:
     sep #$20
-    lda z:$08
+    lda z:ram_7E0008
     cmp #$18
     bcs @loc_C1CF21
-    lda z:$09
+    lda z:ram_7E0009
     cmp #$18
     bcs @loc_C1CF21
-    lda a:$E03F,y
-    sta z:$02
+    lda a:.loword(actors+63),y
+    sta z:ram_7E0002
     and #$70
     cmp #$10
     bne @loc_C1CF65
@@ -1013,12 +1013,13 @@ Party_TestObjectContactInRange:
     beq @loc_C1CF65
     clc
     jsr Party_LatchContactBit
-    .byte $D0, $02, $80, $6D
+    bne @loc_C1CF65
+    bra @loc_C1CFD2
 @loc_C1CF65:
-    lda z:$08
+    lda z:ram_7E0008
     cmp #$08
     bcs @loc_C1CF71
-    lda z:$09
+    lda z:ram_7E0009
     cmp #$08
     bcc @loc_C1CF84
 @loc_C1CF71:
@@ -1032,25 +1033,25 @@ Party_TestObjectContactInRange:
     asl a
     asl a
     eor #$FF
-    and a:$E04E,y
-    sta a:$E04E,y
+    and a:.loword(actors+78),y
+    sta a:.loword(actors+78),y
     rts
 @loc_C1CF84:
     lda a:.loword(actors+Actor::facing),x
     cmp #$02
     bcs @loc_C1CF93
-    lda z:$08
+    lda z:ram_7E0008
     bne @loc_C1CFE4
-    lda z:$09
+    lda z:ram_7E0009
     bra @loc_C1CF99
 @loc_C1CF93:
-    lda z:$09
+    lda z:ram_7E0009
     bne @loc_C1CFE4
-    lda z:$08
+    lda z:ram_7E0008
 @loc_C1CF99:
     cmp #$03
     bcs @loc_C1CFE4
-    lda z:$02
+    lda z:ram_7E0002
     and #$70
     cmp #$20
     beq @loc_C1CFC7
@@ -1069,17 +1070,29 @@ Party_TestObjectContactInRange:
     lda a:.loword(actors+Actor::controllerMask),x
     beq @loc_C1CFE5
     jsr Party_TestFacingContact
-    .byte $D0, $20, $F0, $0B
+    bne @loc_C1CFE5
+    beq @loc_C1CFD2
 @loc_C1CFC7:
     lda a:.loword(actors+Actor::controllerMask),x
     beq @loc_C1CFE5
     sec
     jsr Party_LatchContactBit
-    .incbin "rom/C1CFD0.bin"
+    bne @loc_C1CFE5
+@loc_C1CFD2:
+    rep #$20
+    .a16
+    lda z:ram_7E000E
+    bne @loc_C1D017
+    lda a:.loword(actors+62),y
+    and #$0FFF
+    sta z:ram_7E000E
+    sty z:ram_7E001E
+    stx z:ram_7E001C
 @loc_C1CFE4:
     rts
 @loc_C1CFE5:
     sep #$20
+    .a8
     lda a:.loword(actors+Actor::typeRecord+4),y
     bpl @loc_C1CFE4
     lda a:.loword(actors+Actor::height),x
@@ -1088,7 +1101,7 @@ Party_TestObjectContactInRange:
     lda a:.loword(actors+Actor::height),y
     cmp #$18
     bcs @loc_C1CFE4
-    bit z:$02
+    bit z:ram_7E0002
     bpl @loc_C1D00B
     cpy z:eventOtherActor
     beq @loc_C1D007
@@ -1096,125 +1109,125 @@ Party_TestObjectContactInRange:
     bpl @loc_C1D00B
 @loc_C1D007:
     lda #$80
-    trb z:$02
+    trb z:ram_7E0002
 @loc_C1D00B:
-    lda z:$08
-    ora z:$09
+    lda z:ram_7E0008
+    ora z:ram_7E0009
     beq @loc_C1D017
-    lda z:$02
+    lda z:ram_7E0002
     bpl @loc_C1CFE4
     bmi @loc_C1D090
 @loc_C1D017:
     lda a:.loword(actors+Actor::xSpeed),x
     beq @loc_C1D042
-    eor z:$06
+    eor z:ram_7E0006
     bpl @loc_C1D042
-    lda z:$02
+    lda z:ram_7E0002
     and #$80
     ora #$01
-    ora a:$E029,x
-    sta a:$E029,x
-    bit z:$02
+    ora a:.loword(actors+41),x
+    sta a:.loword(actors+41),x
+    bit z:ram_7E0002
     bpl @loc_C1D042
     lda a:.loword(actors+Actor::xSpeed),x
     and #$80
     ora #$01
-    sta a:$E03A,y
+    sta a:.loword(actors+58),y
     lda #$04
-    ora a:$E029,y
-    sta a:$E029,y
+    ora a:.loword(actors+41),y
+    sta a:.loword(actors+41),y
 @loc_C1D042:
     lda a:.loword(actors+Actor::ySpeed),x
     beq @loc_C1D06D
-    eor z:$07
+    eor z:ram_7E0007
     bpl @loc_C1D06D
-    lda z:$02
+    lda z:ram_7E0002
     and #$80
     ora #$02
-    ora a:$E029,x
-    sta a:$E029,x
-    bit z:$02
+    ora a:.loword(actors+41),x
+    sta a:.loword(actors+41),x
+    bit z:ram_7E0002
     bpl @loc_C1D06D
     lda a:.loword(actors+Actor::ySpeed),x
     and #$80
     ora #$01
-    sta a:$E03B,y
+    sta a:.loword(actors+59),y
     lda #$08
-    ora a:$E029,y
-    sta a:$E029,y
+    ora a:.loword(actors+41),y
+    sta a:.loword(actors+41),y
 @loc_C1D06D:
     lda a:.loword(actors+Actor::xSpeed),y
     beq @loc_C1D07E
-    eor z:$06
+    eor z:ram_7E0006
     bmi @loc_C1D07E
     lda #$01
-    ora a:$E029,y
-    sta a:$E029,y
+    ora a:.loword(actors+41),y
+    sta a:.loword(actors+41),y
 @loc_C1D07E:
     lda a:.loword(actors+Actor::ySpeed),y
     beq @loc_C1D08F
-    eor z:$07
+    eor z:ram_7E0007
     bmi @loc_C1D08F
     lda #$02
-    ora a:$E029,y
-    sta a:$E029,y
+    ora a:.loword(actors+41),y
+    sta a:.loword(actors+41),y
 @loc_C1D08F:
     rts
 @loc_C1D090:
     lda a:.loword(actors+Actor::xSpeed),x
     beq @loc_C1D0B7
-    eor z:$06
+    eor z:ram_7E0006
     bpl @loc_C1D0B7
-    eor z:$06
+    eor z:ram_7E0006
     and #$80
     ora #$01
-    sta a:$E03A,y
-    sta a:$E03A,x
+    sta a:.loword(actors+58),y
+    sta a:.loword(actors+58),x
     lda #$84
-    ora a:$E029,x
-    sta a:$E029,x
+    ora a:.loword(actors+41),x
+    sta a:.loword(actors+41),x
     lda #$04
-    ora a:$E029,y
-    sta a:$E029,y
+    ora a:.loword(actors+41),y
+    sta a:.loword(actors+41),y
     bra @loc_C1D0C8
 @loc_C1D0B7:
     lda a:.loword(actors+Actor::xSpeed),y
     beq @loc_C1D0C8
-    eor z:$06
+    eor z:ram_7E0006
     bmi @loc_C1D0C8
     lda #$01
-    ora a:$E029,y
-    sta a:$E029,y
+    ora a:.loword(actors+41),y
+    sta a:.loword(actors+41),y
 @loc_C1D0C8:
     lda a:.loword(actors+Actor::ySpeed),x
     beq @loc_C1D0EF
-    eor z:$07
+    eor z:ram_7E0007
     bpl @loc_C1D0EF
-    eor z:$07
+    eor z:ram_7E0007
     and #$80
     ora #$01
-    sta a:$E03B,y
-    sta a:$E03B,x
+    sta a:.loword(actors+59),y
+    sta a:.loword(actors+59),x
     lda #$88
-    ora a:$E029,x
-    sta a:$E029,x
+    ora a:.loword(actors+41),x
+    sta a:.loword(actors+41),x
     lda #$08
-    ora a:$E029,y
-    sta a:$E029,y
+    ora a:.loword(actors+41),y
+    sta a:.loword(actors+41),y
     bra @loc_C1D100
 @loc_C1D0EF:
     lda a:.loword(actors+Actor::ySpeed),y
     beq @loc_C1D100
-    eor z:$07
+    eor z:ram_7E0007
     bmi @loc_C1D100
     lda #$02
-    ora a:$E029,y
-    sta a:$E029,y
+    ora a:.loword(actors+41),y
+    sta a:.loword(actors+41),y
 @loc_C1D100:
     rep #$20
     .a16
     txa
-    sta a:$E05B,y
+    sta a:.loword(actors+91),y
     rts
 
 ; Tests whether the actors face each other; falls into Party_LatchContactBit.
@@ -1222,23 +1235,23 @@ Party_TestObjectContactInRange:
 Party_TestFacingContact:
     lda a:.loword(actors+Actor::facing),x
     bne @loc_C1D112
-    bit z:$07
+    bit z:ram_7E0007
     bmi @loc_C1D128
     bpl @loc_C1D12B
 @loc_C1D112:
     .a8
     cmp #$02
     bcs @loc_C1D11C
-    bit z:$07
+    bit z:ram_7E0007
     bpl @loc_C1D128
     bmi @loc_C1D12B
 @loc_C1D11C:
     bne @loc_C1D124
-    bit z:$06
+    bit z:ram_7E0006
     bpl @loc_C1D128
     bmi @loc_C1D12B
 @loc_C1D124:
-    bit z:$06
+    bit z:ram_7E0006
     bpl @loc_C1D12B
 @loc_C1D128:
     lda #$01
@@ -1262,12 +1275,12 @@ Party_LatchContactBit:
     asl a
     asl a
 @loc_C1D138:
-    sta z:$00
-    and a:$E04E,y
+    sta z:ram_7E0000
+    and a:.loword(actors+78),y
     bne @loc_C1D149
-    lda z:$00
-    ora a:$E04E,y
-    sta a:$E04E,y
+    lda z:ram_7E0000
+    ora a:.loword(actors+78),y
+    sta a:.loword(actors+78),y
     lda #$00
 @loc_C1D149:
     rts
@@ -1277,49 +1290,49 @@ Party_LatchContactBit:
 Combat_TestWeaponBoxes:
     rep #$20
     .a16
-    lda a:$E0C2,x
+    lda a:.loword(actors+194),x
     bne @loc_C1D154
     brl @loc_C1D1F8
 @loc_C1D154:
-    sta z:$16
-    lda a:$E0C0,x
-    sta z:$14
+    sta z:ram_7E0016
+    lda a:.loword(actors+192),x
+    sta z:ram_7E0014
     sep #$20
     .a8
-    lda z:$50
+    lda z:ram_7E0050
     and #$F0
-    and a:$E05A,x
+    and a:.loword(actors+90),x
     bne @loc_C1D18A
     rep #$20
     .a16
-    lda a:$E0C2,y
+    lda a:.loword(actors+194),y
     beq @loc_C1D18A
-    sta z:$12
-    lda a:$E0C0,y
-    sta z:$10
+    sta z:ram_7E0012
+    lda a:.loword(actors+192),y
+    sta z:ram_7E0010
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D18A
     sep #$20
     .a8
     lda #$80
     jsr Field_QueueActorSoundIfIdle
-    lda z:$50
+    lda z:ram_7E0050
     and #$F0
-    ora a:$E05A,x
-    sta a:$E05A,x
+    ora a:.loword(actors+90),x
+    sta a:.loword(actors+90),x
 @loc_C1D18A:
     sep #$20
-    lda z:$50
+    lda z:ram_7E0050
     and #$0F
-    and a:$E05A,x
+    and a:.loword(actors+90),x
     bne @loc_C1D1C9
     rep #$20
     .a16
-    lda a:$E0CA,y
+    lda a:.loword(actors+202),y
     beq @loc_C1D1C9
-    sta z:$12
-    lda a:$E0C8,y
-    sta z:$10
+    sta z:ram_7E0012
+    lda a:.loword(actors+200),y
+    sta z:ram_7E0010
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D1C9
     sep #$20
@@ -1335,57 +1348,57 @@ Combat_TestWeaponBoxes:
 @loc_C1D1B9:
     ora a:.loword(actors+Actor::pendingHits),y
     sta a:.loword(actors+Actor::pendingHits),y
-    lda z:$50
+    lda z:ram_7E0050
     and #$0F
-    ora a:$E05A,x
-    sta a:$E05A,x
+    ora a:.loword(actors+90),x
+    sta a:.loword(actors+90),x
 @loc_C1D1C9:
     sep #$20
-    lda z:$50
+    lda z:ram_7E0050
     and #$F0
-    and a:$E05A,x
+    and a:.loword(actors+90),x
     bne @loc_C1D1F8
     rep #$20
     .a16
-    lda a:$E0CE,y
+    lda a:.loword(actors+206),y
     beq @loc_C1D1F8
-    sta z:$12
-    lda a:$E0CC,y
-    sta z:$10
+    sta z:ram_7E0012
+    lda a:.loword(actors+204),y
+    sta z:ram_7E0010
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D1F8
     sep #$20
     .a8
     lda #$81
     jsr Field_QueueActorSoundIfIdle
-    lda z:$50
+    lda z:ram_7E0050
     and #$F0
-    ora a:$E05A,x
-    sta a:$E05A,x
+    ora a:.loword(actors+90),x
+    sta a:.loword(actors+90),x
 @loc_C1D1F8:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     eor #$8080
-    sta z:$06
-    lda a:$E0C2,y
+    sta z:ram_7E0006
+    lda a:.loword(actors+194),y
     beq @loc_C1D27B
-    sta z:$16
-    lda a:$E0C0,y
-    sta z:$14
+    sta z:ram_7E0016
+    lda a:.loword(actors+192),y
+    sta z:ram_7E0014
     sep #$20
     .a8
-    lda z:$51
+    lda z:ram_7E0051
     and #$0F
-    and a:$E05A,y
+    and a:.loword(actors+90),y
     bne @loc_C1D24C
     rep #$20
     .a16
-    lda a:$E0CA,x
+    lda a:.loword(actors+202),x
     beq @loc_C1D24C
-    sta z:$12
-    lda a:$E0C8,x
-    sta z:$10
+    sta z:ram_7E0012
+    lda a:.loword(actors+200),x
+    sta z:ram_7E0010
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D24C
     sep #$20
@@ -1400,39 +1413,39 @@ Combat_TestWeaponBoxes:
 @loc_C1D23C:
     ora a:.loword(actors+Actor::pendingHits),x
     sta a:.loword(actors+Actor::pendingHits),x
-    lda z:$51
+    lda z:ram_7E0051
     and #$0F
-    ora a:$E05A,y
-    sta a:$E05A,y
+    ora a:.loword(actors+90),y
+    sta a:.loword(actors+90),y
 @loc_C1D24C:
     sep #$20
-    lda z:$51
+    lda z:ram_7E0051
     and #$F0
-    and a:$E05A,y
+    and a:.loword(actors+90),y
     bne @loc_C1D27B
     rep #$20
     .a16
-    lda a:$E0CE,x
+    lda a:.loword(actors+206),x
     beq @loc_C1D27B
-    sta z:$12
-    lda a:$E0CC,x
-    sta z:$10
+    sta z:ram_7E0012
+    lda a:.loword(actors+204),x
+    sta z:ram_7E0010
     jsr Collision_TestBoxOverlap
     bcs @loc_C1D27B
     sep #$20
     .a8
     lda #$81
     jsr Field_QueueActorSoundIfIdle
-    lda z:$51
+    lda z:ram_7E0051
     and #$F0
-    ora a:$E05A,y
-    sta a:$E05A,y
+    ora a:.loword(actors+90),y
+    sta a:.loword(actors+90),y
 @loc_C1D27B:
     rep #$20
     .a16
-    lda z:$06
+    lda z:ram_7E0006
     eor #$8080
-    sta z:$06
+    sta z:ram_7E0006
     rts
 
 ; Queues sound A for the actor's screen position unless a sound is queued
@@ -1456,10 +1469,10 @@ Party_StrikeMapTile:
     rep #$30
     .a16
     .i16
-    lda a:$E0C0,x
-    sta z:$04
+    lda a:.loword(actors+192),x
+    sta z:ram_7E0004
     lda #$1010
-    sta z:$06
+    sta z:ram_7E0006
     lda z:fieldFramePhase
     and #$000F
     beq @loc_C1D2B9
@@ -1469,7 +1482,7 @@ Party_StrikeMapTile:
     beq @loc_C1D2D4
     dec a
     beq @loc_C1D2B8
-    lda z:$06
+    lda z:ram_7E0006
     sep #$20
     .a8
     lsr a
@@ -1479,7 +1492,7 @@ Party_StrikeMapTile:
 @loc_C1D2B8:
     rts
 @loc_C1D2B9:
-    lda z:$06
+    lda z:ram_7E0006
     sep #$20
     lsr a
     eor #$FF
@@ -1490,7 +1503,7 @@ Party_StrikeMapTile:
     inc a
     bra @loc_C1D2DE
 @loc_C1D2C8:
-    lda z:$06
+    lda z:ram_7E0006
     sep #$20
     lsr a
     xba
@@ -1499,7 +1512,7 @@ Party_StrikeMapTile:
     inc a
     bra @loc_C1D2DE
 @loc_C1D2D4:
-    lda z:$06
+    lda z:ram_7E0006
     sep #$20
     lsr a
     eor #$FF
@@ -1508,31 +1521,31 @@ Party_StrikeMapTile:
     lsr a
 @loc_C1D2DE:
     clc
-    adc z:$05
-    sta z:$05
+    adc z:ram_7E0005
+    sta z:ram_7E0005
     xba
     clc
-    adc z:$04
-    sta z:$04
+    adc z:ram_7E0004
+    sta z:ram_7E0004
     lda #$7F
-    sta z:$02
-    sta z:$08
+    sta z:ram_7E0002
+    sta z:ram_7E0008
     lda #$01
     sta z:pendingRowFlags
-    lda a:$E00B,x
+    lda a:.loword(actors+11),x
     ldy #$B800
-    sty z:$06
+    sty z:ram_7E0006
     ldy #$0000
     asl a
     bcc @loc_C1D30D
     lda #$80
     sta z:pendingRowFlags
     ldy #$BC00
-    sty z:$06
+    sty z:ram_7E0006
     ldy #$4000
 @loc_C1D30D:
-    sty z:$00
-    lda z:$04
+    sty z:ram_7E0000
+    lda z:ram_7E0004
     bmi @loc_C1D324
     rep #$20
     .a16
@@ -1556,10 +1569,10 @@ Party_StrikeMapTile:
     lsr a
     lsr a
     lsr a
-    sta z:$0A
+    sta z:ram_7E000A
     sep #$20
     .a8
-    lda z:$05
+    lda z:ram_7E0005
     bmi @loc_C1D34F
     rep #$20
     .a16
@@ -1579,26 +1592,26 @@ Party_StrikeMapTile:
     clc
     adc z:layer1PixelHeight
 @loc_C1D35D:
-    sta z:$04
+    sta z:ram_7E0004
     and #$0FF0
     asl a
     asl a
     asl a
-    ora z:$0A
+    ora z:ram_7E000A
     clc
-    adc z:$00
-    sta z:$00
-    lda [$00]
+    adc z:ram_7E0000
+    sta z:ram_7E0000
+    lda [ram_7E0000]
     and #$00FF
     asl a
     asl a
     tay
     iny
     iny
-    lda [$06],y
+    lda [ram_7E0006],y
     sep #$20
     .a8
-    sta z:$0A
+    sta z:ram_7E000A
     and #$F0
     cmp #$C0
     beq @loc_C1D3AB
@@ -1609,10 +1622,10 @@ Party_StrikeMapTile:
 @loc_C1D389:
     lda a:.loword(actors+Actor::controllerMask),x
     beq @loc_C1D386
-    lda z:$0E
-    ora z:$0F
+    lda z:ram_7E000E
+    ora z:ram_7E000F
     bne @loc_C1D386
-    lda z:$0A
+    lda z:ram_7E000A
     asl a
     asl a
     asl a
@@ -1624,12 +1637,12 @@ Party_StrikeMapTile:
     lsr a
     lsr a
     ora #$8000
-    sta z:$0E
-    stx z:$1C
-    stz z:$1E
+    sta z:ram_7E000E
+    stx z:ram_7E001C
+    stz z:ram_7E001E
     bra @loc_C1D425
 @loc_C1D3AB:
-    lda z:$0A
+    lda z:ram_7E000A
     .a8
     and #$0F
     cmp #$08
@@ -1643,41 +1656,41 @@ Party_StrikeMapTile:
     beq @loc_C1D3E6
     bra @loc_C1D425
 @loc_C1D3C3:
-    lda a:$E068,x
+    lda a:.loword(actors+104),x
     cmp #$01
     beq @loc_C1D3F4
     cmp #$02
     beq @loc_C1D3F4
     bne @loc_C1D425
 @loc_C1D3D0:
-    lda a:$E068,x
+    lda a:.loword(actors+104),x
     cmp #$03
     beq @loc_C1D3F4
     cmp #$04
     beq @loc_C1D3F4
     bne @loc_C1D425
 @loc_C1D3DD:
-    lda a:$E068,x
+    lda a:.loword(actors+104),x
     cmp #$05
     bcs @loc_C1D3F4
     bcc @loc_C1D425
 @loc_C1D3E6:
-    lda a:$E068,x
+    lda a:.loword(actors+104),x
     cmp #$03
     bcc @loc_C1D3F4
     bcs @loc_C1D425
 @loc_C1D3EF:
-    cmp a:$E068,x
+    cmp a:.loword(actors+104),x
     bne @loc_C1D425
 @loc_C1D3F4:
     xba
-    sta [$00]
+    sta [ram_7E0000]
     pha
     lda z:pendingRowFlags
     asl a
     rep #$20
     .a16
-    lda z:$04
+    lda z:ram_7E0004
     bcc @loc_C1D40A
     sec
     sbc z:cameraY2
@@ -1696,7 +1709,7 @@ Party_StrikeMapTile:
     pla
     cmp #$C1
     beq @loc_C1D424
-    lda z:$0A
+    lda z:ram_7E000A
     and #$0F
     clc
     adc #$D8

@@ -79,7 +79,7 @@ Spell_HitTarget:
     ldx #$0600
 @loc_D04CF5:
     lda #$03
-    sta z:$B2
+    sta z:<ram_7E03B2
     jsl Random_NextLong
     rep #$20
     .a16
@@ -88,17 +88,17 @@ Spell_HitTarget:
     asl a
     asl a
     asl a
-    sta z:$D4
+    sta z:<ram_7E03D4
     lda a:.loword(actors+Actor::xPos),y
-    sta z:$AC
+    sta z:<ram_7E03AC
     lda a:.loword(actors+Actor::yPos),y
-    sta z:$AE
+    sta z:<ram_7E03AE
     sep #$20
     .a8
 @nextCandidate:
     rep #$20
     .a16
-    lda z:$D4
+    lda z:<ram_7E03D4
     tax
     lda f:Spell_ReflectSlotOffsets,x
     clc
@@ -120,22 +120,22 @@ Spell_HitTarget:
     .a16
     lda a:.loword(actors+Actor::xPos),x
     sec
-    sbc z:$AC
+    sbc z:<ram_7E03AC
     bpl @loc_D04D4A
     eor #$FFFF
     inc a
 @loc_D04D4A:
-    sta z:$A8
+    sta z:<ram_7E03A8
     lda a:.loword(actors+Actor::yPos),x
     sec
-    sbc z:$AE
+    sbc z:<ram_7E03AE
     bpl @loc_D04D58
     eor #$FFFF
     inc a
 @loc_D04D58:
-    sta z:$AA
+    sta z:<ram_7E03AA
     clc
-    adc z:$A8
+    adc z:<ram_7E03A8
     cmp #$00F0
     sep #$20
     .a8
@@ -146,11 +146,11 @@ Spell_HitTarget:
     lda #$FF
     jmp @return
 @skipCandidate:
-    inc z:$CD
-    inc z:$CD
-    inc z:$D4
-    inc z:$D4
-    dec z:$B2
+    inc z:<ram_7E03CD
+    inc z:<ram_7E03CD
+    inc z:<ram_7E03D4
+    inc z:<ram_7E03D4
+    dec z:<ram_7E03B2
     bne @nextCandidate
     jmp @apply
 
@@ -199,48 +199,48 @@ Spell_GainMagicExp:
     bne @loc_D04DDE
     inc a
 @loc_D04DDE:
-    sta z:$A6
+    sta z:<ram_7E03A6
     lda z:<skillLevel
-    cmp z:$A6
+    cmp z:<ram_7E03A6
     bcc @loc_D04DEC
     lda z:<skillExp
-    sta z:$A8
+    sta z:<ram_7E03A8
     bra @storeExp
 @loc_D04DEC:
     lda #$09
     sec
     sbc z:<skillLevel
-    sta z:$AC
+    sta z:<ram_7E03AC
     lda a:mapEntityMode
     bmi @loc_D04DFA
-    lsr z:$AC
+    lsr z:<ram_7E03AC
 @loc_D04DFA:
     lda a:.loword(actors+Actor::spellSpirit),y
-    sta z:$CC
-    ldy z:$CC
+    sta z:<ram_7E03CC
+    ldy z:<ram_7E03CC
     lda a:.loword(actors+Actor::magicExp),y
     sta z:<skillExp
     clc
-    adc z:$AC
-    sta z:$A8
+    adc z:<ram_7E03AC
+    sta z:<ram_7E03A8
     cmp #$64
     bcc @storeExp
     lda #$08
     cmp z:<skillLevel
     bne @levelUp
     lda #$63
-    sta z:$A8
+    sta z:<ram_7E03A8
     jmp @storeExp
 @levelUp:
-    stz z:$A8
+    stz z:<ram_7E03A8
     inc z:<skillLevel
     ldy z:<sourceActor
     lda a:.loword(actors+Actor::spellSpirit),y
     bit #$01
     bne @loc_D04E39
     lsr a
-    sta z:$CC
-    ldy z:$CC
+    sta z:<ram_7E03CC
+    ldy z:<ram_7E03CC
     lda a:.loword(actors+Actor::magicLevels),y
     clc
     adc #$10
@@ -248,13 +248,13 @@ Spell_GainMagicExp:
     bra @loc_D04E45
 @loc_D04E39:
     lsr a
-    sta z:$CC
-    ldy z:$CC
+    sta z:<ram_7E03CC
+    ldy z:<ram_7E03CC
     lda a:.loword(actors+Actor::magicLevels),y
     inc a
     sta a:.loword(actors+Actor::magicLevels),y
 @loc_D04E45:
-    lda z:$A8
+    lda z:<ram_7E03A8
     pha
     phx
     phy
@@ -263,16 +263,16 @@ Spell_GainMagicExp:
     lda #$CF
     jsl Combat_PlaySoundFar
     ply
-    sty z:$CC
+    sty z:<ram_7E03CC
     plx
     pla
-    sta z:$A8
+    sta z:<ram_7E03A8
 @storeExp:
     ldy z:<sourceActor
     lda a:.loword(actors+Actor::spellSpirit),y
-    sta z:$CC
-    ldy z:$CC
-    lda z:$A8
+    sta z:<ram_7E03CC
+    ldy z:<ram_7E03CC
+    lda z:<ram_7E03A8
     sta a:.loword(actors+Actor::magicExp),y
     ldy z:<sourceActor
     rtl
@@ -289,15 +289,15 @@ Spell_GetMagicLevel:
     rts
 @loc_D04E7E:
     ldy z:<sourceActor
-    sty z:$CC
+    sty z:<ram_7E03CC
     lda a:.loword(actors+Actor::spellSpirit),y
-    sta z:$CC
-    ldy z:$CC
+    sta z:<ram_7E03CC
+    ldy z:<ram_7E03CC
     lda a:.loword(actors+Actor::magicExp),y
     sta z:<skillExp
-    lsr z:$CC
+    lsr z:<ram_7E03CC
     php
-    ldy z:$CC
+    ldy z:<ram_7E03CC
     lda a:.loword(actors+Actor::magicLevels),y
     sta z:<goldWork
     plp

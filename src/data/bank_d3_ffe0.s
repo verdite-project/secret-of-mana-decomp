@@ -5,5 +5,3 @@
 .include "common.inc"
 
 .segment "BANK_D3"
-
-    .res 32, $FF

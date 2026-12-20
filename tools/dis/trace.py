@@ -97,6 +97,13 @@ def run_trace(img, database, verbose=False, immslots=True):
             print("round %d: code bytes %d, tables %d" % (r, sum(1 for k in t.kind[:ROMSIZE] if k), len(t.tables)))
     bad_seeds = []
     for (a, m, x, tier, func, mod, path, line, _seq) in later:
+        off = to_off(a)
+        if off is not None and (t.kind[off] == 2 or (t.kind[off] == 0 and any(
+                t.kind[off + q] for q in range(1, oplen(img[off], m, x))))):
+            # the seed points into the operand of an instruction traced from a better seed: drop it
+            # (a discovered seed that runtime evidence has since disproved, e.g. C2:7F00)
+            bad_seeds.append((a, path, line))
+            continue
         d0 = len(t.badlog) + sum(len(t.diag[k]) for k in DAMAGE_KEYS)
         t.cur_tier = tier
         t.seed(a, m, x, as_func=func)
@@ -147,14 +154,74 @@ def immslot_scan(t, img, database):
     return out
 
 
+REG_WRITERS = {"A": ("LDA", "PLA", "TXA", "TYA", "TDC", "TSC", "XBA", "ADC", "SBC", "AND", "ORA", "EOR"),
+               "X": ("LDX", "PLX", "TAX", "TSX", "TYX", "INX", "DEX"),
+               "Y": ("LDY", "PLY", "TAY", "TXY", "INY", "DEY")}
+REG_LOAD = {"A": 0xA9, "X": 0xA2, "Y": 0xA0}
+
+
+def immarg_scan(t, img, database):
+    """16-bit immediates loaded into a register that still holds them at a call to a routine
+    declared with `immarg` (the routine stores the register into a code-pointer slot).
+    -> [(site offset, target address, m, x, slot)]"""
+    out = []
+    if not getattr(database, "immargs", None):
+        return out
+    want = {}
+    for (rt, reg, slot, m, x) in database.immargs:
+        o = to_off(rt)
+        if o is not None:
+            want[o] = (reg, slot, m, x)
+    for o in sorted(k for k in t.iflags if k < ROMSIZE):
+        op = img[o]
+        if op not in (0x20, 0x22) or t.kind[o] != 1:
+            continue
+        if op == 0x20:
+            bank = t.ibank.get(o, 0xC0 | (o >> 16))
+            tg = to_off((bank << 16) | img[o + 1] | (img[o + 2] << 8))
+        else:
+            tg = to_off(img[o + 1] | (img[o + 2] << 8) | (img[o + 3] << 16))
+        if tg not in want:
+            continue
+        reg, slot, m, x = want[tg]
+        # walk back over straight-line code that leaves the register alone
+        j = o
+        for _ in range(12):
+            k = None
+            for back in range(1, 5):
+                if j - back >= 0 and t.kind[j - back] == 1:
+                    k = j - back
+                    break
+                if j - back < 0 or t.kind[j - back] == 0:
+                    break
+            if k is None:
+                break
+            fl = t.iflags[k]
+            st = min(fl)
+            if k + c816.oplen(img[k], st[0], st[1]) != j:
+                break
+            mn = c816.OPS[img[k]][0]
+            if img[k] == REG_LOAD[reg]:
+                wide = all(not f[0 if reg == "A" else 1] for f in fl)
+                if wide:
+                    bank = t.ibank.get(k, 0xC0 | (k >> 16))
+                    out.append((k, (bank << 16) | img[k + 1] | (img[k + 2] << 8), m, x, slot))
+                break
+            if mn in REG_WRITERS[reg] or img[k] in c816.TERMINATORS or mn in ("JSR", "JSL", "MVN", "MVP") or \
+                    img[k] in (0x10, 0x30, 0x50, 0x70, 0x90, 0xB0, 0xD0, 0xF0):
+                break
+            j = k
+    return out
+
+
 def apply_immslots(t, img, database, log=None):
     """Seed the code addresses found by immslot_scan (tier of the storing instruction) until
     nothing new turns up. Returns the final list for the code map. `log` collects the seeds
     that were applied, as (address, m, x, tier, 0)."""
     while True:
-        found = immslot_scan(t, img, database)
+        found = [f + (None,) for f in immslot_scan(t, img, database)] + immarg_scan(t, img, database)
         new = False
-        for (site, target, m, x) in found:
+        for (site, target, m, x, _slot) in found:
             to = to_off(target)
             if to is None or to >= ROMSIZE or t.kind[to] == 2 or to in t.forbid:
                 continue
@@ -178,7 +245,7 @@ def apply_immslots(t, img, database, log=None):
             t.cur_tier = save
             new = True
         if not new:
-            return [(s, tg) for (s, tg, m, x) in found
+            return [(s, tg, slot) for (s, tg, m, x, slot) in found
                     if to_off(tg) is not None and t.kind[to_off(tg)] == 1 and (m, x) in t.iflags[to_off(tg)]]
 
 
@@ -263,11 +330,12 @@ def render(t, img, database):
         lines.setdefault(reg.module, []).append((cs, "jumptable %s-%s site=%s bank=%02X m%d x%d%s" % (
             fa(cs), fa(cs + 2 * len(ents)), fa(canon(site)), tab >> 16, 8 if sm else 16, 8 if sx else 16,
             " call" if is_call else "")))
-    for (site, target) in getattr(t, "immptrs", ()):
+    for (site, target, slot) in getattr(t, "immptrs", ()):
         cs = canon(site)
         reg = database.region_at(cs)
         if reg is not None:
-            lines.setdefault(reg.module, []).append((cs, "immptr %s %s" % (fa(cs), fa(canon(to_off(target))))))
+            lines.setdefault(reg.module, []).append((cs, "immptr %s %s%s" % (
+                fa(cs), fa(canon(to_off(target))), "" if slot is None else " slot=$%04X" % slot)))
     for mod in database.module_names():
         body = [l for (_, l) in sorted(lines.get(mod, []))]
         per[mod] = head + "\n".join(body) + ("\n" if body else "")

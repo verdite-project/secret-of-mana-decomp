@@ -31,7 +31,7 @@ Vram_UploadTileBlocks:
 @loc_DBF920:
     lda f:$7E0000+tileStreamList+853,x
     bmi @loc_DBF92E
-    sta z:$68
+    sta z:<ram_7E0268
     txa
     phx
     jsr Vram_UploadTileBlock
@@ -49,19 +49,19 @@ Vram_UploadTileBlocks:
 ; $800, sheet rows of 8 cells, $2000-$3FFF skipped), destination VRAM word address $6000 +
 ; 16 * D9:7F35[index A]; the two 64-byte rows go to dest and dest + $100. Uses 7E:0E7D/0E7F.
 Vram_UploadTileBlock:
-    sta z:$6A
+    sta z:<ram_7E026A
     rep #$20
     .a16
-    lda z:$68
+    lda z:<ram_7E0268
     and #$00F8
     asl a
     asl a
-    sta z:$6C
-    lda z:$68
+    sta z:<ram_7E026C
+    lda z:<ram_7E0268
     and #$0007
     asl a
     clc
-    adc z:$6C
+    adc z:<ram_7E026C
     asl a
     asl a
     asl a
@@ -75,7 +75,7 @@ Vram_UploadTileBlock:
     clc
     adc #$2000
     sta f:$7E0000+tileStreamList+637
-    lda z:$6A
+    lda z:<ram_7E026A
     asl a
     tax
     lda f:data_D97F35,x

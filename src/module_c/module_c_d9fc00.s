@@ -123,7 +123,7 @@ Inventory_HasEntries:
 @loc_D9FCA5:
     ldx #$0024
 @loc_D9FCA8:
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     cmp #$FE
     bcc @loc_D9FCBA
     inx
@@ -224,7 +224,7 @@ RingMenu_DisableSpellsByState:
     tax
     sep #$20
     .a8
-    lda f:$7E0060,x
+    lda f:$7E0000+ram_7E0060,x
     plx
     cmp #$40
     beq RingMenu_DisableByStatus

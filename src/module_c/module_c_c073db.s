@@ -23,11 +23,11 @@ RingMenu_SelectSetting:
     .i16
     ldx #$19FD
     lda a:ringController
-    sta z:$00,x
+    sta z:ram_7E0000,x
     lda a:ringCharacter
-    sta z:$01,x
+    sta z:ram_7E0001,x
     lda a:ringFlags
-    sta z:$02,x
+    sta z:ram_7E0002,x
     lda #MENU_RESULT_SCREEN
     sta a:menuResultKind
     lda a:ringCursors+3
@@ -111,8 +111,8 @@ RingMenu_SelectEquipment:
     rep #$30
     .a16
     .i16
-    stx a:$186A
-    sty a:$186C
+    stx a:ram_7E186A
+    sty a:ram_7E186C
     sta a:ringArgY
     phy
     lda a:ringCharacter
@@ -216,7 +216,7 @@ RingMenu_EquipPicked:
     .a16
     .i16
     ldx a:inventoryEntry
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     and #$003F
     ldy a:ringCharacter
     jsl Equip_CanCharacterUse
@@ -228,9 +228,9 @@ RingMenu_EquipPicked:
     .a8
     pha
     ldx a:inventoryEntry
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     ora $01,s
-    sta f:$7ECC00,x
+    sta f:ram_7ECC00,x
     jsl RingMenu_GetEntryItemId
     ldx a:equipSlotPtr
     jsr Equip_SetSlotItem
@@ -312,10 +312,10 @@ RingMenu_Discard:
     ldx a:inventoryEntry
     rep #$20
     .a16
-    lda a:$186A
+    lda a:ram_7E186A
     clc
     adc #$000B
-    sta a:$1851
+    sta a:ram_7E1851
     jsr Inventory_RemoveEntry
     bra RingMenu_FinishEquip
 
@@ -405,9 +405,9 @@ RingMenu_GetInventoryEntry:
     txy
     rep #$10
     .i16
-    ldx a:$186A
+    ldx a:ram_7E186A
 @loc_C07661:
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     inx
     cmp #$FF
     beq @loc_C07661
@@ -506,7 +506,7 @@ loc_C076D5:
     sep #$20
     .a8
     pha
-    ldx a:$186A
+    ldx a:ram_7E186A
     .i8
     ldy #$0B
     lda a:ringIndex
@@ -514,7 +514,7 @@ loc_C076D5:
     bne @loc_C076EF
     ldy #$08
 @loc_C076EF:
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     cmp #$FF
     beq @loc_C076FD
     and #$C0
@@ -528,9 +528,9 @@ loc_C076D5:
 @loc_C07703:
     lda a:ringTemp
     beq @loc_C07712
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     and #$3F
-    sta f:$7ECC00,x
+    sta f:ram_7ECC00,x
 @loc_C07712:
     pla
     plp
@@ -577,16 +577,16 @@ RingMenu_SwapBetweenCharacters:
     rep #$30
     .a16
     .i16
-    sty a:$1853
+    sty a:ram_7E1853
     stz a:ringTemp
     lda a:pickedCursor
     jsr RingMenu_FindOwnerEntry
-    stx a:$184F
-    sty a:$1855
+    stx a:ram_7E184F
+    sty a:ram_7E1855
     lda a:ringCursor
     jsr RingMenu_FindOwnerEntry
-    stx a:$1851
-    sty a:$1857
+    stx a:ram_7E1851
+    sty a:ram_7E1857
     sep #$20
     .a8
     lda a:menuResultKind
@@ -594,7 +594,7 @@ RingMenu_SwapBetweenCharacters:
     bne loc_C0777F
     lda f:actors+28,x
     bne loc_C0777D
-    ldx a:$184F
+    ldx a:ram_7E184F
     lda f:actors+28,x
     beq loc_C0777F
 
@@ -610,40 +610,40 @@ loc_C0777F:
     jsr RingMenu_FindOwnerEntry
     lda a:ringCursor
     jsr RingMenu_FindOwnerEntry
-    lda a:$184F
+    lda a:ram_7E184F
     clc
-    adc a:$1853
+    adc a:ram_7E1853
     tax
     jsr Equip_GetSlotItem
     pha
     phx
-    lda a:$1851
+    lda a:ram_7E1851
     clc
-    adc a:$1853
+    adc a:ram_7E1853
     tax
     jsr Equip_GetSlotItem
     plx
     jsr Equip_StoreForCharacter
-    lda a:$1851
+    lda a:ram_7E1851
     clc
-    adc a:$1853
+    adc a:ram_7E1853
     tax
     pla
     jsr Equip_StoreForCharacter
-    lda a:$184F
-    ldy a:$1857
+    lda a:ram_7E184F
+    ldy a:ram_7E1857
     jsr Inventory_SetOwner
-    lda a:$1851
-    ldy a:$1855
+    lda a:ram_7E1851
+    ldy a:ram_7E1855
     jsr Inventory_SetOwner
     sep #$20
     .a8
-    lda a:$1850
+    lda a:ram_7E1850
     bne @loc_C077D2
     inc a
 @loc_C077D2:
     sta a:menuResultCharacters
-    lda a:$1852
+    lda a:ram_7E1852
     bne @loc_C077DB
     inc a
 @loc_C077DB:
@@ -659,7 +659,7 @@ Inventory_SetOwner:
     .i16
     pha
     clc
-    adc a:$1853
+    adc a:ram_7E1853
     tax
     sep #$20
     .a8
@@ -672,7 +672,7 @@ Inventory_SetOwner:
     cmp #$03
     bne @loc_C0781B
 @loc_C07801:
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     pha
     rep #$20
     .a16
@@ -687,7 +687,7 @@ Inventory_SetOwner:
     ora $01,s
     sta $01,s
     pla
-    sta f:$7ECC00,x
+    sta f:ram_7ECC00,x
 @loc_C0781B:
     rep #$30
     .a16
@@ -770,8 +770,8 @@ RingMenu_GetTargetResult:
     rep #$30
     .a16
     .i16
-    ldx a:$1822
-    lda z:$00,x
+    ldx a:ram_7E1822
+    lda z:ram_7E0000,x
     cmp #$FFFF
     beq @loc_C07897
     and #$0E00
@@ -938,9 +938,9 @@ RingMenu_RefreshOwners:
     .i16
     lda a:equipSlotPtr
     pha
-    lda a:$186A
+    lda a:ram_7E186A
     sta a:inventoryEntry
-    lda a:$186C
+    lda a:ram_7E186C
     sta a:equipSlotPtr
     ldx a:inventoryEntry
     lda a:ringIndex
@@ -953,7 +953,7 @@ RingMenu_RefreshOwners:
     dec a
 @loc_C07999:
     pha
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     jsl RingMenu_SetEntryOwnerFar
     inx
     pla
@@ -1080,11 +1080,11 @@ Equip_RecalculateStats:
     tay
     sep #$20
     .a8
-    lda a:$CC7D,y
+    lda a:.loword(aiChargeLevel),y
     cmp f:actors+Actor::weaponLevel,x
     bcc @loc_C07A51
     lda f:actors+Actor::weaponLevel,x
-    sta a:$CC7D,y
+    sta a:.loword(aiChargeLevel),y
 @loc_C07A51:
     plb
     plp
@@ -1194,7 +1194,7 @@ Shop_Buy:
     clc
     adc a:shopListPtr
     tax
-    lda f:data_D80000,x
+    lda f:$D80000,x
     jsr Shop_CheckItemPrice
     cpx #$0000
     bne Shop_RefuseNoGold
@@ -1242,7 +1242,7 @@ Shop_Sell:
     ldx #$0048
 @loc_C07B2A:
     stx a:ringArgY
-    sty a:$184F
+    sty a:ram_7E184F
     phx
     jsl RingMenu_GetSelectedIndex
     rep #$20
@@ -1254,13 +1254,13 @@ Shop_Sell:
     stx a:ringArgX
     sep #$20
     .a8
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     and #$3F
     clc
     adc #$7B
     cpx #$0048
     bcc @loc_C07B5B
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     and #$1F
     clc
     adc #$BA
@@ -1335,8 +1335,8 @@ Shop_Forge:
     clc
     adc f:Shop_Data+2
     tax
-    lda f:data_D80000,x
-    sta a:$1822
+    lda f:$D80000,x
+    sta a:ram_7E1822
     jsr Shop_CheckGold
     cpx #$0000
     bne Shop_RefuseForgeNoGold
@@ -1354,9 +1354,9 @@ Shop_Forge:
     rep #$10
     .i16
     ldx a:ringArgX
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     inc a
-    sta f:$7ECC00,x
+    sta f:ram_7ECC00,x
     bit #$C0
     beq @loc_C07C28
     rep #$20
@@ -1412,7 +1412,7 @@ Shop_GetForgeWeapon:
     sep #$20
     .a8
 @loc_C07C5B:
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     inx
     cmp #$FF
     beq @loc_C07C5B
@@ -1473,9 +1473,9 @@ Shop_GetPrice:
     .a16
     .i16
     and #$00FF
-    ldx #$FB84
+    ldx #.loword(Shop_Data+4)
 @loc_C07CAD:
-    cmp f:data_D80000,x
+    cmp f:$D80000,x
     bcs @loc_C07CBB
     inx
     inx
@@ -1486,22 +1486,22 @@ Shop_GetPrice:
     bra @loc_C07CAD
 @loc_C07CBB:
     sec
-    sbc f:data_D80000,x
+    sbc f:$D80000,x
     asl a
     pha
-    lda f:data_D80004,x
+    lda f:$D80004,x
     clc
     adc $01,s
     tax
     pla
-    lda f:data_D80000,x
+    lda f:$D80000,x
     jsl Shop_AdjustPrice
     rts
 
 ; Adjusts a price A ($FFFF kept): buying doubles it when shopkeeperType is $99; selling
 ; gives price / 3 * 2. Out: A and 7E:1822. Far (RTL).
 Shop_AdjustPrice:
-    sta a:$1822
+    sta a:ram_7E1822
     tay
     .a16
     cmp #$FFFF
@@ -1516,7 +1516,7 @@ Shop_AdjustPrice:
     bne @loc_C07D07
     rep #$20
     .a16
-    asl a:$1822
+    asl a:ram_7E1822
     bra @loc_C07D07
 @loc_C07CF3:
     sep #$20
@@ -1529,10 +1529,10 @@ Shop_AdjustPrice:
     .a16
     lda a:RDDIVL
     asl a
-    sta a:$1822
+    sta a:ram_7E1822
 @loc_C07D07:
     rep #$20
-    lda a:$1822
+    lda a:ram_7E1822
     rtl
 
 ; gold -= 7E:1822 (24-bit, no check).
@@ -1540,7 +1540,7 @@ Gold_SubtractPrice:
     rep #$30
     .a16
     .i16
-    lda a:$1822
+    lda a:ram_7E1822
     pha
     ldx #$0000
     lda f:gold
@@ -1566,7 +1566,7 @@ Gold_AddPrice:
     rep #$30
     .a16
     .i16
-    lda a:$1822
+    lda a:ram_7E1822
     pha
     ldx #$0000
     lda f:gold
@@ -1643,14 +1643,14 @@ Shop_RemoveSoldItem:
     .i16
     ldy #$000B
     ldx a:ringArgX
-    lda f:$7ECC00,x
+    lda f:ram_7ECC00,x
     cpx #$0048
     bcc @loc_C07DD4
     sep #$20
     .a8
     sec
     sbc #$20
-    sta f:$7ECC00,x
+    sta f:ram_7ECC00,x
     and #$F0
     bne Inventory_ReturnZero
     ldy #$000C
@@ -1670,7 +1670,7 @@ Shop_RemoveSoldItem:
     asl a
     asl a
     clc
-    adc a:$184F
+    adc a:ram_7E184F
     tax
     sep #$20
     .a8
@@ -1694,15 +1694,15 @@ Shop_RemoveSoldItem:
     tya
     clc
     adc a:ringArgY
-    sta a:$1851
+    sta a:ram_7E1851
 
 ; Removes the inventory byte at X by moving the following ones up to 7E:1851, $FF last.
 Inventory_RemoveEntry:
     sep #$20
     .a8
     inx
-    lda f:$7ECC00,x
-    cpx a:$1851
+    lda f:ram_7ECC00,x
+    cpx a:ram_7E1851
     beq @loc_C07E24
     sta f:spritePieceBuffers+3071,x
     bra Inventory_RemoveEntry

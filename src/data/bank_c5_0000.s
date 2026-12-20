@@ -6,5 +6,7 @@
 
 .segment "BANK_C5"
 
+.export Sound_SongData_C5
+
 Sound_SongData_C5:
     .incbin "assets/sound/bulk_C5.bin"

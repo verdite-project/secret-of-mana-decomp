@@ -56,22 +56,22 @@ SetupObj_ScrollBgToObject:
     sta a:bg1ScrollX,x
 @loc_C21079:
     lda a:cameraY1
-    sta z:$95
+    sta z:<ram_7E0295
     lda a:layer1PixelHeight
     sec
     sbc #$00E0
-    cmp z:$95
+    cmp z:<ram_7E0295
     bcs @loc_C21092
     lda a:cameraY1
     sec
     sbc a:layer1PixelHeight
-    sta z:$95
+    sta z:<ram_7E0295
 @loc_C21092:
     lda a:setupBgOriginY
     clc
     adc a:setupBgFrameY
     sec
-    sbc z:$95
+    sbc z:<ram_7E0295
     sta a:setupBgScreenY
     eor #$FFFF
     inc a
@@ -161,7 +161,7 @@ SetupObj_DoColorCommand:
 @loc_C2111C:
     phy
     xba
-    sta z:$46
+    sta z:<ram_7E0246
 @loc_C21120:
     lda a:SetupObject::paletteRows,x
     beq @loc_C2112E
@@ -179,13 +179,13 @@ SetupObj_DoColorCommand:
 ; Copies 7 colours (colours 1-7) of colour set z:$46 from C8:1000 + 30 * set to palette row A.
 SetupObj_LoadColorSet:
     phx
-    sta z:$4E
+    sta z:<ram_7E024E
     .a8
     lda #$C8
     sta z:<(setupWorkPtr+2)
     rep #$20
     .a16
-    lda z:$4E
+    lda z:<ram_7E024E
     and #$00FF
     asl a
     asl a
@@ -193,15 +193,15 @@ SetupObj_LoadColorSet:
     asl a
     asl a
     tax
-    lda z:$46
+    lda z:<ram_7E0246
     and #$00FF
     asl a
-    sta z:$4E
+    sta z:<ram_7E024E
     asl a
     asl a
     asl a
     asl a
-    sbc z:$4E
+    sbc z:<ram_7E024E
     adc #$1000
     sta z:<setupWorkPtr
     .i16
@@ -223,7 +223,7 @@ SetupObj_LoadColorSet:
 ; Rotates the colour range z:$46 (high nibble = first, low = last colour) in each paletteRows row.
 SetupObj_RotateRowColors:
     xba
-    sta z:$46
+    sta z:<ram_7E0246
 @loc_C21174:
     lda a:SetupObject::paletteRows,x
     beq @loc_C21184
@@ -249,33 +249,33 @@ SetupObj_RotateColorRange:
     asl a
     asl a
     asl a
-    sta z:$56
-    lda z:$46
+    sta z:<ram_7E0256
+    lda z:<ram_7E0246
     and #$00F0
     lsr a
     lsr a
     lsr a
-    adc z:$56
-    sta z:$5E
-    lda z:$46
+    adc z:<ram_7E0256
+    sta z:<ram_7E025E
+    lda z:<ram_7E0246
     and #$000F
     asl a
-    adc z:$56
+    adc z:<ram_7E0256
     tay
     sec
     sbc #$0002
     tax
     lda a:bgPaletteShadow,y
-    sta z:$95
+    sta z:<ram_7E0295
 @loc_C211B2:
     lda a:bgPaletteShadow,x
     sta a:bgPaletteShadow,y
     txy
     dex
     dex
-    cpy z:$5E
+    cpy z:<ram_7E025E
     bne @loc_C211B2
-    lda z:$95
+    lda z:<ram_7E0295
     sta a:bgPaletteShadow,y
     sep #$20
     .a8
@@ -377,21 +377,21 @@ SetupObj_MarkCharacterContacts:
     cmp #$0040
     bcs @loc_C212A0
     lda a:SetupObject::mapX,x
-    sta z:$46
+    sta z:<ram_7E0246
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::groundOffset,x
-    sta z:$4E
+    sta z:<ram_7E024E
     lda a:SetupObject::sizeIndex,x
     beq @loc_C212A0
     asl a
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:$48
+    sta z:<ram_7E0248
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:$50
+    sta z:<ram_7E0250
     .i16
     ldy #$0000
 @loc_C21295:
@@ -412,17 +412,17 @@ SetupObj_TestCharacterContact:
     clc
     .a16
     adc #$E000
-    sta z:$95
+    sta z:<ram_7E0295
     tax
     lda a:Actor::slotState,x
     cmp #$0001
     bne @loc_C212E1
     lda a:Actor::xPos,x
-    sta z:$56
+    sta z:<ram_7E0256
     lda a:Actor::yPos,x
-    sta z:$5E
+    sta z:<ram_7E025E
     lda a:Actor::xSpeed,x
-    sta z:$5A
+    sta z:<ram_7E025A
     lda a:Actor::shadowSize,x
     and #$0003
     inc a
@@ -430,10 +430,10 @@ SetupObj_TestCharacterContact:
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:$58
+    sta z:<ram_7E0258
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:$60
+    sta z:<ram_7E0260
     jsr SetupObj_SetCharacterBlockBits
 @loc_C212E1:
     rts
@@ -441,56 +441,56 @@ SetupObj_TestCharacterContact:
 ; If the boxes overlap, sets bit 0 (x) / bit 1 (y) in the character's byte +$29 when it moves
 ; toward the object, so the character's movement code blocks that axis. In: z:$95 = character.
 SetupObj_SetCharacterBlockBits:
-    stz z:$4A
-    lda z:$46
+    stz z:<ram_7E024A
+    lda z:<ram_7E0246
     sec
-    sbc z:$56
+    sbc z:<ram_7E0256
     bpl @loc_C212EF
     .a16
     eor #$FFFF
     inc a
 @loc_C212EF:
-    sta z:$52
-    lda z:$48
+    sta z:<ram_7E0252
+    lda z:<ram_7E0248
     clc
-    adc z:$58
-    cmp z:$52
+    adc z:<ram_7E0258
+    cmp z:<ram_7E0252
     bcc @loc_C21330
-    lda z:$4E
+    lda z:<ram_7E024E
     sec
-    sbc z:$5E
+    sbc z:<ram_7E025E
     bpl @loc_C21305
     eor #$FFFF
     inc a
 @loc_C21305:
-    sta z:$52
-    lda z:$50
+    sta z:<ram_7E0252
+    lda z:<ram_7E0250
     clc
-    adc z:$60
-    cmp z:$52
+    adc z:<ram_7E0260
+    cmp z:<ram_7E0252
     bcc @loc_C21330
-    lda z:$46
+    lda z:<ram_7E0246
     sec
-    sbc z:$56
-    eor z:$59
+    sbc z:<ram_7E0256
+    eor z:<ram_7E0259
     bmi @loc_C21320
     lda #$0001
-    ora z:$4A
-    sta z:$4A
+    ora z:<ram_7E024A
+    sta z:<ram_7E024A
 @loc_C21320:
-    lda z:$4E
+    lda z:<ram_7E024E
     sec
-    sbc z:$5E
-    eor z:$5A
+    sbc z:<ram_7E025E
+    eor z:<ram_7E025A
     bmi @loc_C21330
     lda #$0002
-    ora z:$4A
-    sta z:$4A
+    ora z:<ram_7E024A
+    sta z:<ram_7E024A
 @loc_C21330:
     sep #$20
     .a8
-    ldx z:$95
-    lda z:$4A
+    ldx z:<ram_7E0295
+    lda z:<ram_7E024A
     ora a:bgModeShadow,x
     sta a:bgModeShadow,x
     rep #$20
@@ -505,10 +505,10 @@ SetupObj_DrawSelfDrawn:
     lsr a
     sta z:<setupOamSlot
     lda a:oamHighBit
-    sta z:$81
+    sta z:<ram_7E0281
     .a16
     lda #$0080
-    sta z:$83
+    sta z:<ram_7E0283
     .i16
     ldy #$0000
 @loc_C21353:
@@ -616,7 +616,7 @@ SetupObj_StepAnimScript:
     ldy a:SetupObject::animPos,x
 @loc_C213FF:
     lda [<setupWorkPtr],y
-    sta z:$66
+    sta z:<ram_7E0266
     iny
     bit #$01
     beq @loc_C2140F
@@ -734,45 +734,45 @@ ObjAnim_SetVFlip:
 ObjAnim_Move:
     sep #$20
     .a8
-    stz z:$69
-    stz z:$6B
+    stz z:<ram_7E0269
+    stz z:<ram_7E026B
     ldx z:<setupCurObject
     lda [<setupWorkPtr],y
-    sta z:$68
+    sta z:<ram_7E0268
     lda a:SetupObject::flags,x
     bit #$40
     beq @loc_C214C4
-    lda z:$68
+    lda z:<ram_7E0268
     eor #$FF
     inc a
-    sta z:$68
+    sta z:<ram_7E0268
 @loc_C214C4:
     iny
     lda [<setupWorkPtr],y
-    sta z:$6A
+    sta z:<ram_7E026A
     lda a:SetupObject::flags,x
     bit #$80
     beq @loc_C214D7
-    lda z:$6A
+    lda z:<ram_7E026A
     eor #$FF
     inc a
-    sta z:$6A
+    sta z:<ram_7E026A
 @loc_C214D7:
-    lda z:$68
+    lda z:<ram_7E0268
     bpl @loc_C214DF
     lda #$FF
-    sta z:$69
+    sta z:<ram_7E0269
 @loc_C214DF:
-    lda z:$6A
+    lda z:<ram_7E026A
     bpl @loc_C214E7
     lda #$FF
-    sta z:$6B
+    sta z:<ram_7E026B
 @loc_C214E7:
     iny
     phy
     rep #$20
     .a16
-    lda z:$68
+    lda z:<ram_7E0268
     clc
     adc a:SetupObject::mapX,x
     sta a:SetupObject::mapX,x
@@ -783,11 +783,11 @@ ObjAnim_Move:
 @loc_C214FE:
     lda a:SetupObject::mapX,x
     sec
-    sbc z:$68
+    sbc z:<ram_7E0268
     sta a:SetupObject::mapX,x
     jsr SetupObj_NudgeVertical
 @loc_C2150A:
-    lda z:$6A
+    lda z:<ram_7E026A
     clc
     adc a:SetupObject::mapY,x
     sta a:SetupObject::mapY,x
@@ -798,7 +798,7 @@ ObjAnim_Move:
 @loc_C2151D:
     lda a:SetupObject::mapY,x
     sec
-    sbc z:$6A
+    sbc z:<ram_7E026A
     sta a:SetupObject::mapY,x
     jsr SetupObj_NudgeHorizontal
 @loc_C21529:
@@ -890,7 +890,7 @@ SetupObj_TestMapCollision:
     lda a:SetupObject::mapX,x
     cmp a:layer1PixelWidth
     bcs @loc_C215D2
-    sta z:$3C
+    sta z:<ram_7E023C
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::groundOffset,x
@@ -899,17 +899,17 @@ SetupObj_TestMapCollision:
 @loc_C215D2:
     rts
 @loc_C215D3:
-    sta z:$3E
+    sta z:<ram_7E023E
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
     lda f:data_D97EE5,x
     .a16
     and #$00FF
-    sta z:$40
+    sta z:<ram_7E0240
     lda f:data_D97EE6,x
     and #$00FF
-    sta z:$42
+    sta z:<ram_7E0242
     lda #$7F00
     sta z:<(setupSrcPtr+1)
     sta z:<(setupDestPtr+1)
@@ -947,39 +947,39 @@ SetupObj_TestMapCollision:
     bit #SETUPOBJ_MAP_COLLISION
     beq @loc_C21680
     lda #$0001
-    sta z:$70
-    lda z:$3C
+    sta z:<ram_7E0270
+    lda z:<ram_7E023C
     clc
-    adc z:$40
-    sta z:$6C
-    lda z:$3E
-    sta z:$6E
+    adc z:<ram_7E0240
+    sta z:<ram_7E026C
+    lda z:<ram_7E023E
+    sta z:<ram_7E026E
     jsr SetupObj_TestTileAt
     bcs @loc_C21680
     lda #$0004
-    sta z:$70
-    lda z:$3C
+    sta z:<ram_7E0270
+    lda z:<ram_7E023C
     sec
-    sbc z:$40
-    sta z:$6C
+    sbc z:<ram_7E0240
+    sta z:<ram_7E026C
     jsr SetupObj_TestTileAt
     bcs @loc_C21680
     lda #$0002
-    sta z:$70
-    lda z:$3C
-    sta z:$6C
-    lda z:$3E
+    sta z:<ram_7E0270
+    lda z:<ram_7E023C
+    sta z:<ram_7E026C
+    lda z:<ram_7E023E
     clc
-    adc z:$42
-    sta z:$6E
+    adc z:<ram_7E0242
+    sta z:<ram_7E026E
     jsr SetupObj_TestTileAt
     bcs @loc_C21680
     lda #$0008
-    sta z:$70
-    lda z:$3E
+    sta z:<ram_7E0270
+    lda z:<ram_7E023E
     sec
-    sbc z:$42
-    sta z:$6E
+    sbc z:<ram_7E0242
+    sta z:<ram_7E026E
     jsr SetupObj_TestTileAt
 @loc_C21680:
     ldx z:<setupCurObject
@@ -987,27 +987,27 @@ SetupObj_TestMapCollision:
 
 ; Stores the layer bits (0-1) of the tile under ($3C, $3E) in the object's layerFlags.
 SetupObj_ReadGroundLayer:
-    lda z:$3E
+    lda z:<ram_7E023E
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$46
+    sta z:<ram_7E0246
     .a16
     lda #$0080
-    sta z:$4E
+    sta z:<ram_7E024E
     sep #$20
     .a8
     jsr sub_C22AA6
     rep #$20
     .a16
-    lda z:$3C
+    lda z:<ram_7E023C
     lsr a
     lsr a
     lsr a
     lsr a
     clc
-    adc z:$56
+    adc z:<ram_7E0256
     tay
     lda [<setupSrcPtr],y
     and #$00FF
@@ -1027,27 +1027,27 @@ SetupObj_ReadGroundLayer:
 ; with layerFlags = 3, or high nibble 1); then contactBits |= z:$70 and the direction is
 ; blocked (SetupObj_SetBlockedDir).
 SetupObj_TestTileAt:
-    lda z:$6E
+    lda z:<ram_7E026E
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$46
+    sta z:<ram_7E0246
     .a16
     lda #$0080
-    sta z:$4E
+    sta z:<ram_7E024E
     sep #$20
     .a8
     jsr sub_C22AA6
     rep #$20
     .a16
-    lda z:$6C
+    lda z:<ram_7E026C
     lsr a
     lsr a
     lsr a
     lsr a
     clc
-    adc z:$56
+    adc z:<ram_7E0256
     tay
     lda [<setupSrcPtr],y
     and #$00FF
@@ -1068,7 +1068,7 @@ SetupObj_TestTileAt:
     clc
     rts
 @loc_C216F7:
-    lda z:$70
+    lda z:<ram_7E0270
     ora a:SetupObject::contactBits,x
     sta a:SetupObject::contactBits,x
     jsr SetupObj_SetBlockedDir
@@ -1081,7 +1081,7 @@ SetupObj_TestTileAt:
 SetupObj_SetBlockedDir:
     sep #$20
     .a8
-    lda z:$70
+    lda z:<ram_7E0270
     lsr a
     tax
     lda f:data_D97EE0,x
@@ -1090,7 +1090,7 @@ SetupObj_SetBlockedDir:
     sta a:SetupObject::blockedDirs,x
     rep #$20
     .a16
-    lda z:$70
+    lda z:<ram_7E0270
     ora a:SetupObject::blockedDirs,x
     sta a:SetupObject::blockedDirs,x
     rts
@@ -1105,20 +1105,20 @@ SetupObj_TestCharacterCollision:
     cmp #$0040
     bcs @loc_C217A7
     lda a:SetupObject::mapX,x
-    sta z:$46
+    sta z:<ram_7E0246
     lda a:SetupObject::mapY,x
     clc
     adc a:SetupObject::groundOffset,x
-    sta z:$4E
+    sta z:<ram_7E024E
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:$48
+    sta z:<ram_7E0248
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:$50
+    sta z:<ram_7E0250
     .i16
     ldy #$0000
 @loc_C2175B:
@@ -1135,9 +1135,9 @@ SetupObj_TestCharacterCollision:
     bit #$8000
     bne @loc_C2179F
     lda a:Actor::xPos,x
-    sta z:$56
+    sta z:<ram_7E0256
     lda a:Actor::yPos,x
-    sta z:$5E
+    sta z:<ram_7E025E
     lda a:Actor::shadowSize,x
     and #$0003
     inc a
@@ -1145,10 +1145,10 @@ SetupObj_TestCharacterCollision:
     tax
     lda f:data_D97F09,x
     and #$00FF
-    sta z:$58
+    sta z:<ram_7E0258
     lda f:data_D97F0A,x
     and #$00FF
-    sta z:$60
+    sta z:<ram_7E0260
     jsr SetupObj_TestCharacterOverlap
     bcc @loc_C2179F
     sec
@@ -1165,32 +1165,32 @@ SetupObj_TestCharacterCollision:
 ; Out: carry set if box $46/$48, $4E/$50 overlaps box $56/$58, $5E/$60; sets bit 4+Y of
 ; contactBits for character Y.
 SetupObj_TestCharacterOverlap:
-    lda z:$46
+    lda z:<ram_7E0246
     sec
-    sbc z:$56
+    sbc z:<ram_7E0256
     bpl @loc_C217B4
     .a16
     eor #$FFFF
     inc a
 @loc_C217B4:
-    sta z:$52
-    lda z:$48
+    sta z:<ram_7E0252
+    lda z:<ram_7E0248
     clc
-    adc z:$58
-    cmp z:$52
+    adc z:<ram_7E0258
+    cmp z:<ram_7E0252
     bcc @loc_C217E3
-    lda z:$4E
+    lda z:<ram_7E024E
     sec
-    sbc z:$5E
+    sbc z:<ram_7E025E
     bpl @loc_C217CA
     eor #$FFFF
     inc a
 @loc_C217CA:
-    sta z:$52
-    lda z:$50
+    sta z:<ram_7E0252
+    lda z:<ram_7E0250
     clc
-    adc z:$60
-    cmp z:$52
+    adc z:<ram_7E0260
+    cmp z:<ram_7E0252
     bcc @loc_C217E3
     ldx z:<setupCurObject
     tya
@@ -1316,25 +1316,25 @@ ObjAnim_SetLinkedByte:
 ObjAnim_PlaceLinked:
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:$95
+    sta z:<ram_7E0295
     lda a:SetupObject::mapY,x
-    sta z:$97
+    sta z:<ram_7E0297
     sep #$20
     .a8
-    stz z:$9A
-    stz z:$9C
+    stz z:<ram_7E029A
+    stz z:<ram_7E029C
     lda [<setupWorkPtr],y
-    sta z:$99
+    sta z:<ram_7E0299
     bpl @loc_C21888
     lda #$FF
-    sta z:$9A
+    sta z:<ram_7E029A
 @loc_C21888:
     iny
     lda [<setupWorkPtr],y
-    sta z:$9B
+    sta z:<ram_7E029B
     bpl @loc_C21893
     lda #$FF
-    sta z:$9C
+    sta z:<ram_7E029C
 @loc_C21893:
     iny
     rep #$20
@@ -1342,18 +1342,18 @@ ObjAnim_PlaceLinked:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_HFLIP
     beq @loc_C218A6
-    lda z:$99
+    lda z:<ram_7E0299
     eor #$FFFF
     inc a
-    sta z:$99
+    sta z:<ram_7E0299
 @loc_C218A6:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_VFLIP
     beq @loc_C218B6
-    lda z:$9B
+    lda z:<ram_7E029B
     eor #$FFFF
     inc a
-    sta z:$9B
+    sta z:<ram_7E029B
 @loc_C218B6:
     lda a:SetupObject::linkedSlot,x
     and #$00FF
@@ -1362,13 +1362,13 @@ ObjAnim_PlaceLinked:
     clc
     adc #$E000
     tax
-    lda z:$95
+    lda z:<ram_7E0295
     clc
-    adc z:$99
+    adc z:<ram_7E0299
     sta a:Actor::xPos,x
-    lda z:$97
+    lda z:<ram_7E0297
     clc
-    adc z:$9B
+    adc z:<ram_7E029B
     sta a:Actor::yPos,x
     ldx z:<setupCurObject
     rts
@@ -1397,7 +1397,7 @@ ObjAnim_SetLinkedAnimStep:
     clc
     adc [<setupWorkPtr],y
     iny
-    sta a:$000A,x
+    sta a:ram_7E000A,x
     stz a:Actor::xSpeed,x
     stz a:Actor::ySpeed,x
     rep #$20
@@ -1430,7 +1430,7 @@ ObjAnim_SetLinkedSpeed:
     clc
     adc [<setupWorkPtr],y
     iny
-    sta a:$000A,x
+    sta a:ram_7E000A,x
     rep #$20
     .a16
     ldx z:<setupCurObject
@@ -1439,12 +1439,12 @@ ObjAnim_SetLinkedSpeed:
 ; Script command (script word, dx, dy): spawns child object $31D4 (object_2) at the offset with
 ; sprite script n; params = parent record, dx, dy.
 ObjAnim_SpawnChild:
-    stz z:$9A
-    stz z:$9C
+    stz z:<ram_7E029A
+    stz z:<ram_7E029C
     lda [<setupWorkPtr],y
     iny
     iny
-    sta z:$97
+    sta z:<ram_7E0297
     jsr SetupObj_GetChildPosition
     phy
     lda a:SetupObject::flags,x
@@ -1453,21 +1453,21 @@ ObjAnim_SpawnChild:
     ora #$0220
     tay
     .i16
-    ldx #$31D4
+    ldx #.loword(sub_C231D4)
     jsr SetupObj_Allocate
-    lda z:$97
+    lda z:<ram_7E0297
     sta a:SetupObject::animScript,x
-    lda z:$9F
+    lda z:<ram_7E029F
     sta a:SetupObject::mapX,x
-    lda z:$A1
+    lda z:<ram_7E02A1
     sta a:SetupObject::mapY,x
-    lda z:$9D
+    lda z:<ram_7E029D
     sta a:SetupObject::z,x
-    lda z:$A3
+    lda z:<ram_7E02A3
     sta a:SetupObject::params,x
-    lda z:$99
+    lda z:<ram_7E0299
     sta a:SetupObject::params+2,x
-    lda z:$9B
+    lda z:<ram_7E029B
     sta a:SetupObject::params+4,x
     ldx z:<setupCurObject
     ply
@@ -1479,17 +1479,17 @@ SetupObj_GetChildPosition:
     sep #$20
     .a8
     lda [<setupWorkPtr],y
-    sta z:$99
+    sta z:<ram_7E0299
     bpl @loc_C21984
     lda #$FF
-    sta z:$9A
+    sta z:<ram_7E029A
 @loc_C21984:
     iny
     lda [<setupWorkPtr],y
-    sta z:$9B
+    sta z:<ram_7E029B
     bpl @loc_C2198F
     lda #$FF
-    sta z:$9C
+    sta z:<ram_7E029C
 @loc_C2198F:
     iny
     phy
@@ -1499,30 +1499,30 @@ SetupObj_GetChildPosition:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_HFLIP
     beq @loc_C219A5
-    lda z:$99
+    lda z:<ram_7E0299
     eor #$FFFF
     inc a
-    sta z:$99
+    sta z:<ram_7E0299
 @loc_C219A5:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_VFLIP
     beq @loc_C219B5
-    lda z:$9B
+    lda z:<ram_7E029B
     eor #$FFFF
     inc a
-    sta z:$9B
+    sta z:<ram_7E029B
 @loc_C219B5:
     lda a:SetupObject::mapX,x
     clc
-    adc z:$99
-    sta z:$9F
+    adc z:<ram_7E0299
+    sta z:<ram_7E029F
     lda a:SetupObject::mapY,x
     clc
-    adc z:$9B
-    sta z:$A1
+    adc z:<ram_7E029B
+    sta z:<ram_7E02A1
     lda a:SetupObject::z,x
-    sta z:$9D
-    stx z:$A3
+    sta z:<ram_7E029D
+    stx z:<ram_7E02A3
     ply
     rts
 
@@ -1600,35 +1600,35 @@ ObjAnim_SetPieceOffset:
 
 ; Script command (script word, flags word, dx, dy): ObjAnim_SpawnChild with explicit flags.
 ObjAnim_SpawnChildWithFlags:
-    stz z:$9A
-    stz z:$9C
+    stz z:<ram_7E029A
+    stz z:<ram_7E029C
     lda [<setupWorkPtr],y
     iny
     iny
-    sta z:$97
+    sta z:<ram_7E0297
     lda [<setupWorkPtr],y
     iny
     iny
-    sta z:$A5
+    sta z:<ram_7E02A5
     jsr SetupObj_GetChildPosition
     phy
-    ldy z:$A5
+    ldy z:<ram_7E02A5
     .i16
-    ldx #$31D4
+    ldx #.loword(sub_C231D4)
     jsr SetupObj_Allocate
-    lda z:$97
+    lda z:<ram_7E0297
     sta a:SetupObject::animScript,x
-    lda z:$9F
+    lda z:<ram_7E029F
     sta a:SetupObject::mapX,x
-    lda z:$A1
+    lda z:<ram_7E02A1
     sta a:SetupObject::mapY,x
-    lda z:$9D
+    lda z:<ram_7E029D
     sta a:SetupObject::z,x
-    lda z:$A3
+    lda z:<ram_7E02A3
     sta a:SetupObject::params,x
-    lda z:$99
+    lda z:<ram_7E0299
     sta a:SetupObject::params+2,x
-    lda z:$9B
+    lda z:<ram_7E029B
     sta a:SetupObject::params+4,x
     ldx z:<setupCurObject
     ply
@@ -1651,23 +1651,23 @@ SetupObj_AllocateFrameCells:
 ; the cell in the low slots. Out: carry set if the upload queue is full.
 SetupObj_AllocateCellsLow:
     lda a:SetupObject::framePtr,x
-    sta z:$6E
+    sta z:<ram_7E026E
     sep #$20
     .a8
     lda a:SetupObject::framePtr+2,x
-    sta z:$70
-    lda [$6E]
+    sta z:<ram_7E0270
+    lda [<ram_7E026E]
     beq @loc_C21AC4
-    sta z:$66
+    sta z:<ram_7E0266
     rep #$20
     .a16
     sep #$10
     .i8
-    inc z:$6E
+    inc z:<ram_7E026E
     ldy #$03
     ldx #$00
 @loc_C21AAD:
-    lda [$6E],y
+    lda [<ram_7E026E],y
     and #$01FF
     phx
     jsr SetupObj_AllocateCellLow
@@ -1678,7 +1678,7 @@ SetupObj_AllocateCellsLow:
     adc #$0004
     tay
     inx
-    cpx z:$66
+    cpx z:<ram_7E0266
     bne @loc_C21AAD
 @loc_C21AC4:
     clc
@@ -1691,23 +1691,23 @@ SetupObj_AllocateCellsLow:
 ; As SetupObj_AllocateCellsLow for the high slots ($30-$4C).
 SetupObj_AllocateCellsHigh:
     lda a:SetupObject::framePtr,x
-    sta z:$6E
+    sta z:<ram_7E026E
     sep #$20
     .a8
     lda a:SetupObject::framePtr+2,x
-    sta z:$70
-    lda [$6E]
+    sta z:<ram_7E0270
+    lda [<ram_7E026E]
     beq @loc_C21AFD
-    sta z:$66
+    sta z:<ram_7E0266
     rep #$20
     .a16
     sep #$10
     .i8
-    inc z:$6E
+    inc z:<ram_7E026E
     ldy #$03
     ldx #$00
 @loc_C21AE6:
-    lda [$6E],y
+    lda [<ram_7E026E],y
     and #$01FF
     phx
     jsr SetupObj_AllocateCellHigh
@@ -1718,7 +1718,7 @@ SetupObj_AllocateCellsHigh:
     adc #$0004
     tay
     inx
-    cpx z:$66
+    cpx z:<ram_7E0266
     bne @loc_C21AE6
 @loc_C21AFD:
     clc
@@ -1760,24 +1760,24 @@ SetupObj_AllocateCellHigh:
 
 ; z:$68 = the 16x16 cell key of tile A ((A & $1E0) / 4 | (A & $0F) / 2); z:$6C = A.
 SetupObj_GetCellKey:
-    sta z:$6C
+    sta z:<ram_7E026C
     .a16
     and #$000F
     lsr a
-    sta z:$6A
-    lda z:$6C
+    sta z:<ram_7E026A
+    lda z:<ram_7E026C
     and #$01E0
     lsr a
     lsr a
-    ora z:$6A
-    sta z:$68
+    ora z:<ram_7E026A
+    sta z:<ram_7E0268
     rts
 
 ; Out: carry clear if cell z:$68 is in a low slot (0 to cellLowNext - 1). 8-bit A.
 SetupObj_FindCellLow:
     .i8
     ldx #$00
-    lda z:$68
+    lda z:<ram_7E0268
 @loc_C21B45:
     cmp a:cellSlotTiles,x
     beq @loc_C21B51
@@ -1793,7 +1793,7 @@ SetupObj_FindCellLow:
 SetupObj_FindCellHigh:
     .i8
     ldx #$30
-    lda z:$68
+    lda z:<ram_7E0268
 @loc_C21B57:
     cmp a:cellSlotTiles,x
     beq @loc_C21B63
@@ -1851,12 +1851,12 @@ SetupObj_FindFreeSlotHigh:
 ; (cellUploadQueue: source 7F:2000+, VRAM address from D9:7F35); at most 22 uploads a frame
 ; (carry set when full).
 SetupObj_RegisterCellLow:
-    ldx z:$68
+    ldx z:<ram_7E0268
     sta a:cellSlotOfTile,x
     tax
-    lda z:$68
+    lda z:<ram_7E0268
     sta a:cellSlotTiles,x
-    stx z:$6A
+    stx z:<ram_7E026A
     lda z:<cellUploadCount
     .a8
     cmp #$16
@@ -1864,14 +1864,14 @@ SetupObj_RegisterCellLow:
     asl a
     asl a
     tax
-    stx z:$68
+    stx z:<ram_7E0268
     inc z:<cellUploadCount
-    lda z:$6A
+    lda z:<ram_7E026A
     inc a
     sta a:cellLowNext
     rep #$20
     .a16
-    lda z:$6C
+    lda z:<ram_7E026C
     asl a
     asl a
     asl a
@@ -1885,7 +1885,7 @@ SetupObj_RegisterCellLow:
     clc
     adc #$2000
     sta a:cellUploadQueue,x
-    lda z:$6A
+    lda z:<ram_7E026A
     asl a
     tax
     lda f:data_D97F35,x
@@ -1895,7 +1895,7 @@ SetupObj_RegisterCellLow:
     asl a
     clc
     adc #$6000
-    ldx z:$68
+    ldx z:<ram_7E0268
     sta a:cellUploadQueue+2,x
     clc
     rts
@@ -1905,12 +1905,12 @@ SetupObj_RegisterCellLow:
 
 ; As SetupObj_RegisterCellLow, for a high slot (advances cellHighNext).
 SetupObj_RegisterCellHigh:
-    ldx z:$68
+    ldx z:<ram_7E0268
     sta a:cellSlotOfTile,x
     tax
-    lda z:$68
+    lda z:<ram_7E0268
     sta a:cellSlotTiles,x
-    stx z:$6A
+    stx z:<ram_7E026A
     lda z:<cellUploadCount
     .a8
     cmp #$16
@@ -1918,14 +1918,14 @@ SetupObj_RegisterCellHigh:
     asl a
     asl a
     tax
-    stx z:$68
+    stx z:<ram_7E0268
     inc z:<cellUploadCount
-    lda z:$6A
+    lda z:<ram_7E026A
     inc a
     sta a:cellHighNext
     rep #$20
     .a16
-    lda z:$6C
+    lda z:<ram_7E026C
     asl a
     asl a
     asl a
@@ -1939,7 +1939,7 @@ SetupObj_RegisterCellHigh:
     clc
     adc #$2000
     sta a:cellUploadQueue,x
-    lda z:$6A
+    lda z:<ram_7E026A
     asl a
     tax
     lda f:data_D97F35,x
@@ -1949,7 +1949,7 @@ SetupObj_RegisterCellHigh:
     asl a
     clc
     adc #$6000
-    ldx z:$68
+    ldx z:<ram_7E0268
     sta a:cellUploadQueue+2,x
     clc
     rts
@@ -1980,7 +1980,7 @@ SetupObj_BuildFrame:
     inc z:<setupSrcPtr
     inc z:<setupSrcPtr
     inc z:<setupDestPtr
-    stz z:$66
+    stz z:<ram_7E0266
     lda a:SetupObject::flags,x
     sta z:<setupCurFlags
     jsr SetupObj_BuildPieceList
@@ -1995,7 +1995,7 @@ SetupObj_BuildFrame:
     .i8
     lda [<setupSrcPtr]
     and #$00FF
-    sta z:$66
+    sta z:<ram_7E0266
     ldy #$02
     lda [<setupSrcPtr],y
     sta a:setupBgFrameX
@@ -2024,14 +2024,14 @@ SetupObj_DrawBgFrameBlocks:
     ldy #$00
 @loc_C21CA8:
     lda [<setupSrcPtr],y
-    sta z:$6C
+    sta z:<ram_7E026C
     iny
     iny
     lda [<setupSrcPtr],y
-    sta z:$6E
+    sta z:<ram_7E026E
     iny
     iny
-    lda z:$6F
+    lda z:<ram_7E026F
     .a16
     and #$00FF
     sta a:setupBgBlockRow
@@ -2045,7 +2045,7 @@ SetupObj_DrawBgFrameBlocks:
     ply
     plx
     inx
-    cpx z:$66
+    cpx z:<ram_7E0266
     bne @loc_C21CA8
     rts
 
@@ -2053,16 +2053,16 @@ SetupObj_DrawBgFrameBlocks:
 ; unpacked with the mask-and-history scheme; Mode 7 objects use 1-byte cells (upload mode 2),
 ; others 2-byte (mode 1). Also sets the BG scroll and screen position like SetupObj_ScrollBgToObject.
 SetupObj_DrawBgBlock:
-    lda z:$6C
+    lda z:<ram_7E026C
     .a16
     and #$FF00
     lsr a
     lsr a
-    sta z:$72
-    lda z:$6C
+    sta z:<ram_7E0272
+    lda z:<ram_7E026C
     and #$00FF
     asl a
-    adc z:$72
+    adc z:<ram_7E0272
     adc #$BC00
     sta z:<setupDestPtr
     sep #$20
@@ -2071,10 +2071,10 @@ SetupObj_DrawBgBlock:
     sta z:<(setupWorkPtr+2)
     lda #$7F
     sta z:<(setupDestPtr+2)
-    lda z:$6E
-    sta z:$46
-    lda z:$6F
-    sta z:$4E
+    lda z:<ram_7E026E
+    sta z:<ram_7E0246
+    lda z:<ram_7E026F
+    sta z:<ram_7E024E
     jsr sub_C22AA6
     rep #$30
     .a16
@@ -2083,21 +2083,21 @@ SetupObj_DrawBgBlock:
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_MODE7
     bne @loc_C21D18
-    lda z:$6E
+    lda z:<ram_7E026E
     and #$00FF
     asl a
-    sta z:$72
-    lda z:$56
+    sta z:<ram_7E0272
+    lda z:<ram_7E0256
     asl a
-    sta z:$74
+    sta z:<ram_7E0274
     lda #$0001
     bra @loc_C21D26
 @loc_C21D18:
-    lda z:$6E
+    lda z:<ram_7E026E
     and #$00FF
-    sta z:$72
-    lda z:$56
-    sta z:$74
+    sta z:<ram_7E0272
+    lda z:<ram_7E0256
+    sta z:<ram_7E0274
     lda #$0002
 @loc_C21D26:
     sta a:setupBgUploadMode
@@ -2115,29 +2115,29 @@ SetupObj_DrawBgBlock:
     sta a:bg1ScrollX,x
     sta a:setupBgScreenX
     lda a:cameraY1
-    sta z:$95
+    sta z:<ram_7E0295
     lda a:layer1PixelHeight
     sec
     sbc #$00E0
-    cmp z:$95
+    cmp z:<ram_7E0295
     bcs @loc_C21D61
     lda a:cameraY1
     sec
     sbc a:layer1PixelHeight
-    sta z:$95
+    sta z:<ram_7E0295
 @loc_C21D61:
     lda a:setupBgOriginY
     clc
     adc a:setupBgFrameY
     sec
-    sbc z:$95
+    sbc z:<ram_7E0295
     sta a:setupBgScreenY
     eor #$FFFF
     inc a
     sta a:bg1ScrollY,x
     ldx z:<setupCurObject
     jsr SetupObj_UpdateScreenPos
-    stz z:$95
+    stz z:<ram_7E0295
     sep #$30
     .a8
     .i8
@@ -2158,12 +2158,12 @@ SetupObj_DrawBgBlock:
     sta [<setupDestPtr],y
     rep #$20
     .a16
-    dec z:$74
+    dec z:<ram_7E0274
     sep #$20
     .a8
     beq @loc_C21DB0
     iny
-    cpy z:$72
+    cpy z:<ram_7E0272
     bne @loc_C21D8A
     lda z:<setupDestPtr
     clc
@@ -2185,15 +2185,15 @@ SetupObj_DrawBgBlock:
     ldy #$00
 @loc_C21DBB:
     lda [<setupWorkPtr]
-    sta z:$97
+    sta z:<ram_7E0297
     inc z:<setupWorkPtr
     bne @loc_C21DC5
     inc z:<(setupWorkPtr+1)
 @loc_C21DC5:
     ldx #$08
-    stx z:$98
+    stx z:<ram_7E0298
 @loc_C21DC9:
-    asl z:$97
+    asl z:<ram_7E0297
     bcc @loc_C21DD7
     lda [<setupWorkPtr]
     inc z:<setupWorkPtr
@@ -2201,19 +2201,19 @@ SetupObj_DrawBgBlock:
     inc z:<(setupWorkPtr+1)
     bra @loc_C21DD9
 @loc_C21DD7:
-    lda z:$96
+    lda z:<ram_7E0296
 @loc_C21DD9:
-    ldx z:$95
-    stx z:$96
-    sta z:$95
+    ldx z:<ram_7E0295
+    stx z:<ram_7E0296
+    sta z:<ram_7E0295
     sta [<setupDestPtr],y
     rep #$20
-    dec z:$74
+    dec z:<ram_7E0274
     sep #$20
     .a8
     beq @loc_C21E03
     iny
-    cpy z:$72
+    cpy z:<ram_7E0272
     bne @loc_C21DFD
     ldy #$00
     lda z:<setupDestPtr
@@ -2224,7 +2224,7 @@ SetupObj_DrawBgBlock:
     adc #$00
     sta z:<(setupDestPtr+1)
 @loc_C21DFD:
-    dec z:$98
+    dec z:<ram_7E0298
     bne @loc_C21DC9
     bra @loc_C21DBB
 @loc_C21E03:
@@ -2323,7 +2323,7 @@ SetupObj_BuildPieceList:
     and #$01
     tax
     lda f:SetupObj_PieceSizes,x
-    sta z:$70
+    sta z:<ram_7E0270
     jsr SetupObj_SetPieceX
     jsr SetupObj_SetPieceY
     jsr SetupObj_SetPieceAttr
@@ -2338,14 +2338,14 @@ SetupObj_BuildPieceList:
     clc
     adc #$0004
     sta z:<setupDestPtr
-    inc z:$66
-    lda z:$66
+    inc z:<ram_7E0266
+    lda z:<ram_7E0266
     cmp z:<setupPieceCount
     bcc @nextPiece
     rts
 @fixedSize:
     lda #$0010
-    sta z:$70
+    sta z:<ram_7E0270
 @loc_C21EC3:
     sep #$30
     .a8
@@ -2364,8 +2364,8 @@ SetupObj_BuildPieceList:
     clc
     adc #$0004
     sta z:<setupDestPtr
-    inc z:$66
-    lda z:$66
+    inc z:<ram_7E0266
+    lda z:<ram_7E0266
     cmp z:<setupPieceCount
     bcc @loc_C21EC3
     rts
@@ -2378,19 +2378,19 @@ SetupObj_SetPieceX:
     lda [<setupSrcPtr]
     clc
     adc z:<setupPieceOffset
-    sta z:$6C
+    sta z:<ram_7E026C
     lda z:<setupCurFlags
     .a8
     bit #$40
     beq @loc_C21F02
-    lda z:$70
+    lda z:<ram_7E0270
     clc
-    adc z:$6C
+    adc z:<ram_7E026C
     eor #$FF
     inc a
-    sta z:$6C
+    sta z:<ram_7E026C
 @loc_C21F02:
-    lda z:$6C
+    lda z:<ram_7E026C
     sta (<setupDestPtr)
     rts
 
@@ -2401,19 +2401,19 @@ SetupObj_SetPieceY:
     lda [<setupSrcPtr],y
     clc
     adc z:<(setupPieceOffset+1)
-    sta z:$6C
+    sta z:<ram_7E026C
     lda z:<setupCurFlags
     .a8
     bit #$80
     beq @loc_C21F20
-    lda z:$70
+    lda z:<ram_7E0270
     clc
-    adc z:$6C
+    adc z:<ram_7E026C
     eor #$FF
     inc a
-    sta z:$6C
+    sta z:<ram_7E026C
 @loc_C21F20:
-    lda z:$6C
+    lda z:<ram_7E026C
     sta (<setupDestPtr),y
     rts
 
@@ -2430,31 +2430,31 @@ SetupObj_SetPieceAttr:
     .i8
     ldy #$02
     lda [<setupSrcPtr],y
-    sta z:$6C
+    sta z:<ram_7E026C
     bra @loc_C21F61
 @loc_C21F35:
     rep #$20
     ldy #$02
     lda [<setupSrcPtr],y
-    sta z:$6E
+    sta z:<ram_7E026E
     and #$000F
     lsr a
-    sta z:$6A
-    lda z:$6E
+    sta z:<ram_7E026A
+    lda z:<ram_7E026E
     and #$01E0
     lsr a
     lsr a
-    ora z:$6A
+    ora z:<ram_7E026A
     tax
     lda a:cellSlotOfTile,x
     asl a
     tax
-    lda z:$6E
+    lda z:<ram_7E026E
     and #$FE00
-    sta z:$6E
+    sta z:<ram_7E026E
     lda f:data_D97F35,x
-    ora z:$6E
-    sta z:$6C
+    ora z:<ram_7E026E
+    sta z:<ram_7E026C
 @loc_C21F61:
     rep #$10
     .i16
@@ -2465,12 +2465,12 @@ SetupObj_SetPieceAttr:
     xba
     asl a
     clc
-    adc z:$6C
-    sta z:$6C
+    adc z:<ram_7E026C
+    sta z:<ram_7E026C
     lda z:<setupCurFlags
     xba
     and #$C000
-    eor z:$6C
+    eor z:<ram_7E026C
     ldy #$02
     sta (<setupDestPtr),y
     sep #$20
@@ -2496,11 +2496,11 @@ SetupObj_DrawPieces:
     beq @loc_C21FB4
     sta z:<setupPieceCount
     inc z:<setupSrcPtr
-    stz z:$66
+    stz z:<ram_7E0266
     lda a:SetupObject::flags,x
     sta z:<setupCurFlags
     lda z:<setupOamSlot
-    sta z:$95
+    sta z:<ram_7E0295
     jsr SetupObj_EmitPieces
     lda z:<setupOamSlot
     clc
@@ -2522,7 +2522,7 @@ SetupObj_EmitPieces:
     sta z:<setupScreenY
     lda z:<setupPieceCount
     dec a
-    sta z:$97
+    sta z:<ram_7E0297
     asl a
     asl a
     clc
@@ -2534,28 +2534,28 @@ SetupObj_EmitPieces:
 @loc_C21FD5:
     jsr SetupObj_EmitPiece
     bcs @loc_C21FDE
-    inc z:$95
-    inc z:$66
+    inc z:<ram_7E0295
+    inc z:<ram_7E0266
 @loc_C21FDE:
     lda z:<setupSrcPtr
     sec
     sbc #$0004
     sta z:<setupSrcPtr
-    lda z:$66
+    lda z:<ram_7E0266
     cmp z:<setupPieceCount
     bcc @loc_C21FD5
     rts
 @loc_C21FED:
     jsr SetupObj_EmitPieceLowPriority
     bcs @loc_C21FF6
-    inc z:$95
-    inc z:$66
+    inc z:<ram_7E0295
+    inc z:<ram_7E0266
 @loc_C21FF6:
     lda z:<setupSrcPtr
     sec
     sbc #$0004
     sta z:<setupSrcPtr
-    lda z:$66
+    lda z:<ram_7E0266
     cmp z:<setupPieceCount
     bcc @loc_C21FED
     rts
@@ -2623,7 +2623,7 @@ SetupObj_UpdateScreenPos:
 
 ; Writes one piece to OAM slot z:$95. Out: carry set if it is off screen (not written).
 SetupObj_EmitPiece:
-    lda z:$95
+    lda z:<ram_7E0295
     asl a
     asl a
     tax
@@ -2638,7 +2638,7 @@ SetupObj_EmitPiece:
 
 ; As SetupObj_EmitPiece with priority bit 13 cleared.
 SetupObj_EmitPieceLowPriority:
-    lda z:$95
+    lda z:<ram_7E0295
     asl a
     asl a
     tax
@@ -2663,16 +2663,16 @@ SetupObj_SetOamX:
 @loc_C220A2:
     clc
     adc z:<setupScreenX
-    sta z:$97
+    sta z:<ram_7E0297
     clc
     adc #$0020
     bmi @loc_C220BC
     sec
     sbc #$0120
     bpl @loc_C220BC
-    lda z:$97
+    lda z:<ram_7E0297
     sta a:oamBuffer,x
-    sta z:$99
+    sta z:<ram_7E0299
     clc
     rts
 @loc_C220BC:
@@ -2691,14 +2691,14 @@ SetupObj_SetOamY:
     xba
     clc
     adc z:<setupScreenY
-    sta z:$97
+    sta z:<ram_7E0297
     clc
     adc #$0020
     bmi @loc_C220E3
     sec
     sbc #$0100
     bpl @loc_C220E3
-    lda z:$97
+    lda z:<ram_7E0297
     sta a:oamBuffer+1,x
     clc
     rts
@@ -2715,36 +2715,36 @@ SetupObj_SetOamAttr:
     .i16
     ldy #$0002
     lda (<setupSrcPtr),y
-    sta z:$9B
+    sta z:<ram_7E029B
     .a16
     ora #$2000
-    sta z:$97
-    lda z:$97
+    sta z:<ram_7E0297
+    lda z:<ram_7E0297
     sta a:oamBuffer+2,x
     sep #$30
     .a8
     .i8
-    lda z:$95
+    lda z:<ram_7E0295
     and #$03
     tax
     lda f:SetupObj_OamHighMasks,x
     tay
-    lda z:$95
+    lda z:<ram_7E0295
     lsr a
     lsr a
     tax
     tya
     and a:oamHighBuffer,x
     sta a:oamHighBuffer,x
-    lda z:$9A
+    lda z:<ram_7E029A
     asl a
     bcc @loc_C22131
-    lda z:$95
+    lda z:<ram_7E0295
     and #$03
     tax
     lda f:data_D97F2D,x
     tay
-    lda z:$95
+    lda z:<ram_7E0295
     lsr a
     lsr a
     tax
@@ -2752,15 +2752,15 @@ SetupObj_SetOamAttr:
     ora a:oamHighBuffer,x
     sta a:oamHighBuffer,x
 @loc_C22131:
-    lda z:$9C
+    lda z:<ram_7E029C
     bit #$20
     beq @loc_C2214D
-    lda z:$95
+    lda z:<ram_7E0295
     and #$03
     tax
     lda f:data_D97F31,x
     tay
-    lda z:$95
+    lda z:<ram_7E0295
     lsr a
     lsr a
     tax
@@ -2778,36 +2778,36 @@ SetupObj_SetOamAttrLowPriority:
     .i16
     ldy #$0002
     lda (<setupSrcPtr),y
-    sta z:$9B
+    sta z:<ram_7E029B
     .a16
     and #$DFFF
-    sta z:$97
-    lda z:$97
+    sta z:<ram_7E0297
+    lda z:<ram_7E0297
     sta a:oamBuffer+2,x
     sep #$30
     .a8
     .i8
-    lda z:$95
+    lda z:<ram_7E0295
     and #$03
     tax
     lda f:SetupObj_OamHighMasks,x
     tay
-    lda z:$95
+    lda z:<ram_7E0295
     lsr a
     lsr a
     tax
     tya
     and a:oamHighBuffer,x
     sta a:oamHighBuffer,x
-    lda z:$9A
+    lda z:<ram_7E029A
     asl a
     bcc @loc_C22194
-    lda z:$95
+    lda z:<ram_7E0295
     and #$03
     tax
     lda f:data_D97F2D,x
     tay
-    lda z:$95
+    lda z:<ram_7E0295
     lsr a
     lsr a
     tax
@@ -2815,15 +2815,15 @@ SetupObj_SetOamAttrLowPriority:
     ora a:oamHighBuffer,x
     sta a:oamHighBuffer,x
 @loc_C22194:
-    lda z:$9C
+    lda z:<ram_7E029C
     bit #$20
     beq @loc_C221B0
-    lda z:$95
+    lda z:<ram_7E0295
     and #$03
     tax
     lda f:data_D97F31,x
     tay
-    lda z:$95
+    lda z:<ram_7E0295
     lsr a
     lsr a
     tax
@@ -3074,7 +3074,7 @@ Setup_LoadPaletteList:
     ldx z:<setupCurObject
     lda a:setupPaletteBase
     sta a:SetupObject::paletteBase,x
-    sta z:$24
+    sta z:<ram_7E0224
 @loc_C22324:
     lda [<setupScriptArg]
     inc z:<setupScriptArg
@@ -3084,7 +3084,7 @@ Setup_LoadPaletteList:
     sep #$20
     .a8
     clc
-    adc z:$24
+    adc z:<ram_7E0224
     sta a:SetupObject::paletteRows,x
     rep #$20
     .a16
@@ -3262,9 +3262,9 @@ Setup_UnpackSetListToRam:
     and #$00FF
     asl a
     asl a
-    sta z:$46
+    sta z:<ram_7E0246
 @loc_C22482:
-    ldx z:$46
+    ldx z:<ram_7E0246
     lda f:data_D0BADF,x
     and #$00FF
     cmp #$00FF
@@ -3274,8 +3274,8 @@ Setup_UnpackSetListToRam:
     lda f:data_D0BB0C,x
     sta z:<setupSrcPtr
     lda #$0400
-    sta z:$68
-    lda z:$46
+    sta z:<ram_7E0268
+    lda z:<ram_7E0246
     and #$0003
     xba
     asl a
@@ -3291,10 +3291,10 @@ Setup_UnpackSetListToRam:
     sta z:<(setupDestPtr+2)
     rep #$20
     .a16
-    stz z:$6A
-    stz z:$6C
+    stz z:<ram_7E026A
+    stz z:<ram_7E026C
     jsr MaskHist_UnpackToRam
-    inc z:$46
+    inc z:<ram_7E0246
     bra @loc_C22482
 @loc_C224C2:
     rts
@@ -3319,9 +3319,9 @@ Setup_UnpackEntryToRam:
     lda f:data_D0BC56,x
     sta z:<setupDestPtr
     lda f:data_D0BC58,x
-    sta z:$68
-    stz z:$6A
-    stz z:$6C
+    sta z:<ram_7E0268
+    stz z:<ram_7E026A
+    stz z:<ram_7E026C
     jsr MaskHist_UnpackToRam
     rts
 
@@ -3332,31 +3332,31 @@ MaskHist_UnpackToRam:
     sep #$10
     .i8
     clc
-    lda z:$68
+    lda z:<ram_7E0268
     .a16
     adc #$0007
     lsr a
     lsr a
     lsr a
-    sta z:$68
+    sta z:<ram_7E0268
 @loc_C224FE:
     lda [<setupSrcPtr]
     xba
-    sta z:$6E
+    sta z:<ram_7E026E
     inc z:<setupSrcPtr
     ldx #$08
 @loc_C22507:
-    asl z:$6E
+    asl z:<ram_7E026E
     bcc @loc_C22511
     lda [<setupSrcPtr]
     inc z:<setupSrcPtr
     bra @loc_C22513
 @loc_C22511:
-    lda z:$6C
+    lda z:<ram_7E026C
 @loc_C22513:
-    ldy z:$6A
-    sty z:$6C
-    sta z:$6A
+    ldy z:<ram_7E026A
+    sty z:<ram_7E026C
+    sta z:<ram_7E026A
     sta [<setupDestPtr]
     inc z:<setupDestPtr
     dex
@@ -3368,7 +3368,7 @@ MaskHist_UnpackToRam:
     adc #$2000
     sta z:<setupDestPtr
 @loc_C2252D:
-    dec z:$68
+    dec z:<ram_7E0268
     bne @loc_C224FE
     rep #$10
     .i16
@@ -3391,9 +3391,9 @@ Setup_UnpackEntryToVram:
     lda f:data_D0BC56,x
     sta f:VMADDL
     lda f:data_D0BC58,x
-    sta z:$68
-    stz z:$6A
-    stz z:$6C
+    sta z:<ram_7E0268
+    stz z:<ram_7E026A
+    stz z:<ram_7E026C
     jsr MaskHist_UnpackToVram
     rts
 
@@ -3405,47 +3405,47 @@ MaskHist_UnpackToVram:
     ldx #$00
     phx
     plb
-    stz z:$70
+    stz z:<ram_7E0270
     clc
-    lda z:$68
+    lda z:<ram_7E0268
     .a16
     adc #$0007
     lsr a
     lsr a
     lsr a
-    sta z:$68
+    sta z:<ram_7E0268
 @loc_C22572:
     lda [<setupSrcPtr]
     xba
-    sta z:$6E
+    sta z:<ram_7E026E
     inc z:<setupSrcPtr
     ldx #$08
 @loc_C2257B:
-    asl z:$6E
+    asl z:<ram_7E026E
     bcc @loc_C22585
     lda [<setupSrcPtr]
     inc z:<setupSrcPtr
     bra @loc_C22587
 @loc_C22585:
-    lda z:$6C
+    lda z:<ram_7E026C
 @loc_C22587:
-    ldy z:$6A
-    sty z:$6C
-    sta z:$6A
-    lda z:$70
+    ldy z:<ram_7E026A
+    sty z:<ram_7E026C
+    sta z:<ram_7E026A
+    lda z:<ram_7E0270
     eor #$0001
-    sta z:$70
+    sta z:<ram_7E0270
     beq @loc_C2259D
-    ldy z:$6A
+    ldy z:<ram_7E026A
     sty a:VMDATAL
     bra @loc_C225A2
 @loc_C2259D:
-    ldy z:$6A
+    ldy z:<ram_7E026A
     sty a:VMDATAH
 @loc_C225A2:
     dex
     bne @loc_C2257B
-    dec z:$68
+    dec z:<ram_7E0268
     bne @loc_C22572
     plb
     rep #$10
@@ -3463,9 +3463,9 @@ Setup_UnpackEntryToVramHigh:
     lda f:data_D0BC54,x
     sta z:<setupSrcPtr
     lda f:data_D0BC58,x
-    sta z:$68
-    stz z:$6A
-    stz z:$6C
+    sta z:<ram_7E0268
+    stz z:<ram_7E026A
+    stz z:<ram_7E026C
     sep #$20
     .a8
     lda f:data_D0BC52,x
@@ -3484,36 +3484,36 @@ MaskHist_UnpackToVramHigh:
     phx
     plb
     clc
-    lda z:$68
+    lda z:<ram_7E0268
     .a16
     adc #$0007
     lsr a
     lsr a
     lsr a
-    sta z:$68
+    sta z:<ram_7E0268
 @loc_C225E9:
     lda [<setupSrcPtr]
     xba
-    sta z:$6E
+    sta z:<ram_7E026E
     inc z:<setupSrcPtr
     ldx #$08
 @loc_C225F2:
-    asl z:$6E
+    asl z:<ram_7E026E
     bcc @loc_C225FC
     lda [<setupSrcPtr]
     inc z:<setupSrcPtr
     bra @loc_C225FE
 @loc_C225FC:
-    lda z:$6C
+    lda z:<ram_7E026C
 @loc_C225FE:
-    ldy z:$6A
-    sty z:$6C
-    sta z:$6A
-    ldy z:$6A
+    ldy z:<ram_7E026A
+    sty z:<ram_7E026C
+    sta z:<ram_7E026A
+    ldy z:<ram_7E026A
     sty a:VMDATAH
     dex
     bne @loc_C225F2
-    dec z:$68
+    dec z:<ram_7E0268
     bne @loc_C225E9
     plb
     rep #$10
@@ -3527,21 +3527,21 @@ Setup_UnpackLzEntryToVram:
     asl a
     tax
     lda f:data_D0BC52,x
-    sta z:$95
-    sta z:$9D
+    sta z:<ram_7E0295
+    sta z:<ram_7E029D
     lda f:data_D0BC54,x
-    sta z:$97
+    sta z:<ram_7E0297
     lda f:data_D0BC56,x
-    sta z:$99
+    sta z:<ram_7E0299
     lda f:data_D0BC58,x
-    sta z:$9B
+    sta z:<ram_7E029B
     .i16
     ldy #$6000
-    ldx z:$97
+    ldx z:<ram_7E0297
     .a16
     lda #$007F
-    sta z:$9E
-    lda z:$9D
+    sta z:<ram_7E029E
+    lda z:<ram_7E029D
     jsl Lz_DecompressFar
     sep #$20
     .a8
@@ -3551,12 +3551,12 @@ Setup_UnpackLzEntryToVram:
     .a16
     lda #$6000
     sta z:<setupSrcPtr
-    lda z:$99
+    lda z:<ram_7E0299
     sta f:VMADDL
-    lda z:$9B
-    sta z:$68
-    stz z:$6A
-    stz z:$6C
+    lda z:<ram_7E029B
+    sta z:<ram_7E0268
+    stz z:<ram_7E026A
+    stz z:<ram_7E026C
     jmp MaskHist_UnpackToVram
 
 ; LZ-decompresses entry A to 7F:6000, then MaskHist_UnpackToVramHigh.
@@ -3566,21 +3566,21 @@ Setup_UnpackLzEntryToVramHigh:
     asl a
     tax
     lda f:data_D0BC52,x
-    sta z:$95
-    sta z:$9D
+    sta z:<ram_7E0295
+    sta z:<ram_7E029D
     lda f:data_D0BC54,x
-    sta z:$97
+    sta z:<ram_7E0297
     lda f:data_D0BC56,x
-    sta z:$99
+    sta z:<ram_7E0299
     lda f:data_D0BC58,x
-    sta z:$9B
+    sta z:<ram_7E029B
     .i16
     ldy #$6000
-    ldx z:$97
+    ldx z:<ram_7E0297
     .a16
     lda #$007F
-    sta z:$9E
-    lda z:$9D
+    sta z:<ram_7E029E
+    lda z:<ram_7E029D
     jsl Lz_DecompressFar
     sep #$20
     .a8
@@ -3590,12 +3590,12 @@ Setup_UnpackLzEntryToVramHigh:
     .a16
     lda #$6000
     sta z:<setupSrcPtr
-    lda z:$99
+    lda z:<ram_7E0299
     sta f:VMADDL
-    lda z:$9B
-    sta z:$68
-    stz z:$6A
-    stz z:$6C
+    lda z:<ram_7E029B
+    sta z:<ram_7E0268
+    stz z:<ram_7E026A
+    stz z:<ram_7E026C
     jmp MaskHist_UnpackToVramHigh
 
 ; Loads palette id A (D0:BB24 pointer table, 32 bytes in bank C2) into palette row X of
@@ -3689,7 +3689,7 @@ SetupObj_SpawnPaletteTask:
     phx
     phy
     .i16
-    ldx #$274C
+    ldx #.loword(SetupObj_PaletteTaskHandler)
     ldy #$6000
     jsr SetupObj_Allocate
     bcs @loc_C22748
@@ -3720,11 +3720,11 @@ SetupObj_PaletteTaskHandler:
     and #$0F00
     xba
     asl a
-    sta z:$66
+    sta z:<ram_7E0266
     lda a:SetupObject::animPos,x
     asl a
     tax
-    lda z:$66
+    lda z:<ram_7E0266
     clc
     adc f:data_D0BB24,x
     sta z:<setupWorkPtr
@@ -3737,7 +3737,7 @@ SetupObj_PaletteTaskHandler:
     lsr a
     clc
     adc #$0600
-    adc z:$66
+    adc z:<ram_7E0266
     sta z:<setupSrcPtr
     sep #$20
     .a8

@@ -37,13 +37,13 @@ Map_LoadNpcPalettes:
     lda f:Map_NpcPaletteSets,x
     ldy #$0082
     jsr Map_CopySpritePalette
-    lda f:data_C82E01,x
+    lda f:Map_NpcPaletteSets+1,x
     ldy #$00A2
     jsr Map_CopySpritePalette
-    lda f:data_C82E02,x
+    lda f:Map_NpcPaletteSets+2,x
     ldy #$00C2
     jsr Map_CopySpritePalette
-    lda f:data_C82E03,x
+    lda f:Map_NpcPaletteSets+3,x
     ldy #$00E2
     jsr Map_CopySpritePalette
     plb
@@ -60,11 +60,11 @@ Map_CopySpritePalette:
     lda #$1E
     sta f:WRMPYB
     lda #$0F
-    sta z:$00
-    stz z:$01
+    sta z:ram_7E0000
+    stz z:ram_7E0001
     rep #$20
     .a16
-    lda z:$98
+    lda z:ram_7E0098
     beq @loc_C0C586
     tya
     eor #$0080
@@ -75,12 +75,12 @@ Map_CopySpritePalette:
 @loc_C0C58B:
     lda f:Pal_Sprites,x
     sta a:spritePaletteShadow,y
-    sta a:$DF00,y
+    sta a:.loword(spritePaletteCopy),y
     iny
     iny
     inx
     inx
-    dec z:$00
+    dec z:ram_7E0000
     bne @loc_C0C58B
     plx
     rts
@@ -425,7 +425,7 @@ Map_BuildRows:
     bcs @loc_C0C7F3
     lda #$00F0
 @loc_C0C7F3:
-    sta z:$00
+    sta z:ram_7E0000
     jsr Map_BuildRowLayer1
     sep #$20
     .a8
@@ -446,7 +446,7 @@ Map_BuildRows:
     bcs @loc_C0C814
     lda #$00F0
 @loc_C0C814:
-    sta z:$00
+    sta z:ram_7E0000
     jsr Map_BuildRowLayer2
     sep #$20
     .a8
@@ -466,7 +466,7 @@ Map_BuildPendingRow:
     .a16
     lda z:pendingRowOffset
     and #$00FF
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
     sec
@@ -504,7 +504,7 @@ Map_BuildRowLayer1:
     .a16
     lda z:cameraY1
     clc
-    adc z:$00
+    adc z:ram_7E0000
     cmp z:layer1PixelHeight
     bcc @rowWrapped
     sbc z:layer1PixelHeight
@@ -514,7 +514,7 @@ Map_BuildRowLayer1:
     asl a
     asl a
     adc z:layer1Origin
-    sta z:$10
+    sta z:ram_7E0010
     lda z:cameraX1
     lsr a
     lsr a
@@ -522,10 +522,10 @@ Map_BuildRowLayer1:
     lsr a
     sep #$20
     .a8
-    sta z:$04
+    sta z:ram_7E0004
     rep #$20
     .a16
-    lda z:$00
+    lda z:ram_7E0000
     clc
     adc z:bg1ScrollY
     and #$00F0
@@ -560,16 +560,16 @@ Map_BuildRowLayer1:
     ldx #$00
 @cellLoop:
     sep #$30
-    ldy z:$04
+    ldy z:ram_7E0004
     tya
     inc a
-    sta z:$04
+    sta z:ram_7E0004
     cmp z:layer1Width
     bcc @columnWrapped
     sbc z:layer1Width
-    sta z:$04
+    sta z:ram_7E0004
 @columnWrapped:
-    lda ($10),y
+    lda (ram_7E0010),y
     rep #$30
     .a16
     .i16
@@ -578,16 +578,16 @@ Map_BuildRowLayer1:
     asl a
     asl a
     tay
-    lda a:$C000,y
-    sta a:$D000,x
-    lda a:$C004,y
-    sta a:$D044,x
+    lda a:.loword(ram_7FC000),y
+    sta a:.loword(ram_7FD000),x
+    lda a:.loword(ram_7FC004),y
+    sta a:.loword(ram_7FD044),x
     inx
     inx
-    lda a:$C002,y
-    sta a:$D000,x
-    lda a:$C006,y
-    sta a:$D044,x
+    lda a:.loword(ram_7FC002),y
+    sta a:.loword(ram_7FD000),x
+    lda a:.loword(ram_7FC006),y
+    sta a:.loword(ram_7FD044),x
     inx
     inx
     cpx #$0044
@@ -635,7 +635,7 @@ Map_BuildColumns:
     bcs @loc_C0C918
     lda #$0100
 @loc_C0C918:
-    sta z:$00
+    sta z:ram_7E0000
     jsr Map_BuildColumnLayer1
     sep #$20
     .a8
@@ -656,7 +656,7 @@ Map_BuildColumns:
     bcs @loc_C0C939
     lda #$0100
 @loc_C0C939:
-    sta z:$00
+    sta z:ram_7E0000
     jsr Map_BuildColumnLayer2
     sep #$20
     .a8
@@ -674,23 +674,23 @@ Map_BuildColumnLayer1:
     .a16
     lda z:cameraY1
     and #$07F0
-    sta z:$04
+    sta z:ram_7E0004
     asl a
     asl a
     asl a
     adc z:layer1Origin
-    sta z:$10
+    sta z:ram_7E0010
     lda z:layer1PixelHeight
     sec
-    sbc z:$04
+    sbc z:ram_7E0004
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$04
+    sta z:ram_7E0004
     lda z:cameraX1
     clc
-    adc z:$00
+    adc z:ram_7E0000
     cmp z:layer1PixelWidth
     bcc @loc_C0C96D
     sbc z:layer1PixelWidth
@@ -699,16 +699,16 @@ Map_BuildColumnLayer1:
     lsr a
     lsr a
     lsr a
-    sta z:$1A
+    sta z:ram_7E001A
     sep #$20
     .a8
-    ora z:$10
-    sta z:$10
+    ora z:ram_7E0010
+    sta z:ram_7E0010
     rep #$20
     .a16
     lda z:bg1ScrollX
     clc
-    adc z:$00
+    adc z:ram_7E0000
     sep #$20
     .a8
     lsr a
@@ -724,8 +724,8 @@ Map_BuildColumnLayer1:
 @loc_C0C991:
     sta z:column1Vram+1
     lda #$10
-    sta z:$00
-    stz z:$01
+    sta z:ram_7E0000
+    stz z:ram_7E0001
     lda z:bg1ScrollY
     lsr a
     lsr a
@@ -735,39 +735,39 @@ Map_BuildColumnLayer1:
     .a16
     .i16
 @loc_C0C9A2:
-    lda ($10)
+    lda (ram_7E0010)
     and #$00FF
     asl a
     asl a
     asl a
     tay
-    lda z:$10
+    lda z:ram_7E0010
     clc
     adc #$0080
-    sta z:$10
-    dec z:$04
+    sta z:ram_7E0010
+    dec z:ram_7E0004
     bne @loc_C0C9BD
     lda z:layer1Origin
-    ora z:$1A
-    sta z:$10
+    ora z:ram_7E001A
+    sta z:ram_7E0010
 @loc_C0C9BD:
-    lda a:$C000,y
-    sta a:$D200,x
-    lda a:$C002,y
-    sta a:$D240,x
+    lda a:.loword(ram_7FC000),y
+    sta a:.loword(ram_7FD200),x
+    lda a:.loword(ram_7FC002),y
+    sta a:.loword(ram_7FD240),x
     inx
     inx
-    lda a:$C004,y
-    sta a:$D200,x
-    lda a:$C006,y
-    sta a:$D240,x
+    lda a:.loword(ram_7FC004),y
+    sta a:.loword(ram_7FD200),x
+    lda a:.loword(ram_7FC006),y
+    sta a:.loword(ram_7FD240),x
     inx
     inx
     cpx #$0040
     bcc @loc_C0C9E1
     ldx #$0000
 @loc_C0C9E1:
-    dec z:$00
+    dec z:ram_7E0000
     bne @loc_C0C9A2
     rts
 
@@ -970,8 +970,8 @@ Map_RefreshLayersFar:
     php
     ldx #$000E
 @loc_C0CB0B:
-    lda z:$20,x
-    sta a:$05F0,x
+    lda z:ram_7E0020,x
+    sta a:ram_7E05F0,x
     dex
     dex
     bpl @loc_C0CB0B
@@ -980,8 +980,8 @@ Map_RefreshLayersFar:
     rep #$30
     ldx #$000E
 @loc_C0CB1D:
-    lda a:$05F0,x
-    sta z:$20,x
+    lda a:ram_7E05F0,x
+    sta z:ram_7E0020,x
     dex
     dex
     bpl @loc_C0CB1D
@@ -1005,7 +1005,7 @@ Map_RefreshLayers:
     jsr Map_ClearStampTable
     rep #$20
     .a16
-    stz z:$16
+    stz z:ram_7E0016
     jsr Map_DrawPiece
     plb
 
@@ -1077,9 +1077,9 @@ Map_LoadFrames:
     asl a
     tax
     lda f:Map_FramePointers,x
-    sta z:$20
-    lda f:data_C85002,x
-    sta z:$24
+    sta z:ram_7E0020
+    lda f:Map_FramePointers+2,x
+    sta z:ram_7E0024
     sep #$30
     .a8
     .i8
@@ -1094,11 +1094,11 @@ Map_LoadFrames:
     rep #$30
     .a16
     .i16
-    lda z:$20
+    lda z:ram_7E0020
     clc
     adc #$0005
-    sta z:$20
-    cmp z:$24
+    sta z:ram_7E0020
+    cmp z:ram_7E0024
     bcc @loc_C0CBAD
     sep #$30
     .a8
@@ -1116,7 +1116,7 @@ Map_ClearStampTable:
     ldx #$00
     txa
 @loc_C0CBC9:
-    sta a:$FF00,x
+    sta a:.loword(ram_7FFF00),x
     inx
     inx
     bne @loc_C0CBC9
@@ -1129,28 +1129,28 @@ Map_LoadFrame:
     sep #$30
     .a8
     .i8
-    stz z:$16
-    stz z:$17
+    stz z:ram_7E0016
+    stz z:ram_7E0017
     ldy #$00
-    lda [$20],y
+    lda [ram_7E0020],y
     cmp #$FE
     bcc @loc_C0CC2C
-    inc z:$20
+    inc z:ram_7E0020
     bne @loc_C0CBE8
     inc z:tmShadow
 @loc_C0CBE8:
     cmp #$FF
     beq @loc_C0CC08
     ldy #$03
-    lda [$20],y
+    lda [ram_7E0020],y
     lsr a
-    sta z:$9E
+    sta z:ram_7E009E
     iny
-    lda [$20],y
+    lda [ram_7E0020],y
     lsr a
-    sta z:$9F
+    sta z:ram_7E009F
     xba
-    lda z:$9E
+    lda z:ram_7E009E
     asl a
     rep #$20
     .a16
@@ -1158,22 +1158,22 @@ Map_LoadFrame:
     sta z:layer1Origin
     sep #$20
     .a8
-    stz z:$13
+    stz z:ram_7E0013
     bra @loc_C0CC28
 @loc_C0CC08:
     lda #$40
-    sta z:$13
+    sta z:ram_7E0013
     ldy #$03
-    lda [$20],y
+    lda [ram_7E0020],y
     lsr a
-    sta z:$A2
+    sta z:ram_7E00A2
     iny
-    lda [$20],y
+    lda [ram_7E0020],y
     lsr a
-    sta z:$A3
+    sta z:ram_7E00A3
     ora #$80
     xba
-    lda z:$A2
+    lda z:ram_7E00A2
     asl a
     rep #$20
     .a16
@@ -1184,104 +1184,104 @@ Map_LoadFrame:
     inc z:layer2Present
 @loc_C0CC28:
     ldy #$00
-    lda [$20],y
+    lda [ram_7E0020],y
 @loc_C0CC2C:
     tax
     lda f:eventFlags,x
-    sta z:$00
+    sta z:ram_7E0000
     iny
-    lda [$20],y
+    lda [ram_7E0020],y
     pha
     and #$0F
-    sta z:$01
+    sta z:ram_7E0001
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$02
-    lda z:$00
-    cmp z:$02
+    sta z:ram_7E0002
+    lda z:ram_7E0000
+    cmp z:ram_7E0002
     bcs @loc_C0CC49
 @loc_C0CC48:
     rts
 @loc_C0CC49:
-    cmp z:$01
+    cmp z:ram_7E0001
     beq @loc_C0CC4F
     bcs @loc_C0CC48
 @loc_C0CC4F:
     iny
-    lda z:$13
+    lda z:ram_7E0013
     and #$40
-    sta z:$13
-    lda [$20],y
-    sta z:$00
+    sta z:ram_7E0013
+    lda [ram_7E0020],y
+    sta z:ram_7E0000
     iny
-    lda [$20],y
+    lda [ram_7E0020],y
     lsr a
-    ror z:$01
+    ror z:ram_7E0001
     asl a
-    sta z:$12
+    sta z:ram_7E0012
     iny
-    lda [$20],y
+    lda [ram_7E0020],y
     lsr a
-    rol z:$01
-    rol z:$01
+    rol z:ram_7E0001
+    rol z:ram_7E0001
     lsr a
-    ora z:$13
-    sta z:$13
-    ror z:$12
+    ora z:ram_7E0013
+    sta z:ram_7E0013
+    ror z:ram_7E0012
 
 ; Draws piece A (10 bits) into the current layer; the first piece sets the size.
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @loc_C0CD4D.
 Map_DrawPiece:
     rep #$20
     .a16
-    lda z:$00
+    lda z:ram_7E0000
     and #$03FF
     .i8
     ldx #$CD
     cmp f:MapPieces_TableAndData
     bcc @haveBank
     inx
-    cmp f:data_CD0002
+    cmp f:MapPieces_TableAndData+2
     bcc @haveBank
     inx
-    cmp f:data_CD0004
+    cmp f:MapPieces_TableAndData+4
     bcc @haveBank
     ldx #$CC
 @haveBank:
-    stx z:$1F
+    stx z:ram_7E001F
     rep #$10
     .i16
     asl a
     tax
-    lda f:data_CD0004,x
-    sta z:$1D
+    lda f:MapPieces_TableAndData+4,x
+    sta z:ram_7E001D
     sep #$30
     .a8
     .i8
     ldy #$00
-    lda [$1D],y
+    lda [ram_7E001D],y
     lsr a
-    ror z:$00
+    ror z:ram_7E0000
     inc a
-    sta z:$14
+    sta z:ram_7E0014
     iny
-    lda [$1D],y
+    lda [ram_7E001D],y
     iny
     lsr a
-    rol z:$00
-    rol z:$00
+    rol z:ram_7E0000
+    rol z:ram_7E0000
     inc a
-    sta z:$15
+    sta z:ram_7E0015
     lda z:layer2Present
     bne @layer2Size
     lda z:layer1Width
     bne @sizeSet
-    lda z:$14
+    lda z:ram_7E0014
     sta z:layer1Width
-    lda z:$15
+    lda z:ram_7E0015
     sta z:layer1Height
     rep #$20
     .a16
@@ -1304,9 +1304,9 @@ Map_DrawPiece:
 @layer2Size:
     lda z:layer2Width
     bne @sizeSet
-    lda z:$14
+    lda z:ram_7E0014
     sta z:layer2Width
-    lda z:$15
+    lda z:ram_7E0015
     sta z:layer2Height
     rep #$20
     .a16
@@ -1328,30 +1328,30 @@ Map_DrawPiece:
 @sizeSet:
     rep #$10
     .i16
-    lda z:$00
+    lda z:ram_7E0000
     and #$03
     beq @decodePiece
     ldx #$0000
 @stampHeader:
-    lda [$1D],y
-    sta a:$FF00,x
+    lda [ram_7E001D],y
+    sta a:.loword(ram_7FFF00),x
     iny
     inx
     tya
     clc
-    adc z:$1D
-    sta a:$FF00,x
+    adc z:ram_7E001D
+    sta a:.loword(ram_7FFF00),x
     inx
-    lda z:$1E
+    lda z:ram_7E001E
     adc #$00
-    sta a:$FF00,x
+    sta a:.loword(ram_7FFF00),x
     inx
-    lda z:$1F
+    lda z:ram_7E001F
     adc #$00
-    sta a:$FF00,x
+    sta a:.loword(ram_7FFF00),x
     inx
 @skipStampTokens:
-    lda [$1D],y
+    lda [ram_7E001D],y
     iny
     cmp #$F8
     bcc @skipStampTokens
@@ -1362,56 +1362,56 @@ Map_DrawPiece:
     .a16
     tya
     clc
-    adc z:$1D
-    sta z:$1D
+    adc z:ram_7E001D
+    sta z:ram_7E001D
     sep #$30
     .a8
     .i8
     bcc @noBankCarry
-    inc z:$1F
+    inc z:ram_7E001F
 @noBankCarry:
     jsr Map_DecodePieceTokens
     sep #$30
-    stz z:$26
+    stz z:ram_7E0026
 @stampLoop:
-    ldx z:$26
-    lda a:$FF20,x
+    ldx z:ram_7E0026
+    lda a:.loword(ram_7FFF20),x
     bne @drawStamp
     rts
 @drawStamp:
     pha
-    lda a:$FF22,x
-    sta z:$12
-    lda a:$FF23,x
-    sta z:$13
+    lda a:.loword(ram_7FFF22),x
+    sta z:ram_7E0012
+    lda a:.loword(ram_7FFF23),x
+    sta z:ram_7E0013
     pla
     asl a
     asl a
     tax
-    lda a:$FF00,x
+    lda a:.loword(ram_7FFF00),x
     pha
     and #$0F
     inc a
-    sta z:$14
+    sta z:ram_7E0014
     pla
     lsr a
     lsr a
     lsr a
     lsr a
     inc a
-    sta z:$15
-    lda a:$FF01,x
-    sta z:$1D
-    lda a:$FF02,x
-    sta z:$1E
-    lda a:$FF03,x
-    sta z:$1F
+    sta z:ram_7E0015
+    lda a:.loword(ram_7FFF01),x
+    sta z:ram_7E001D
+    lda a:.loword(ram_7FFF02),x
+    sta z:ram_7E001E
+    lda a:.loword(ram_7FFF03),x
+    sta z:ram_7E001F
     jsr Map_DecodePieceTokens
     sep #$30
-    lda z:$26
+    lda z:ram_7E0026
     clc
     adc #$04
-    sta z:$26
+    sta z:ram_7E0026
     bra @stampLoop
 
 Map_UnreachedRts:
@@ -1424,38 +1424,38 @@ Map_DecodePieceTokens:
     .a8
     .i8
     lda #$00
-    sta z:$04
+    sta z:ram_7E0004
 @rowStart:
-    ldy z:$04
+    ldy z:ram_7E0004
 @nextToken:
-    lda [$1D]
-    inc z:$1D
+    lda [ram_7E001D]
+    inc z:ram_7E001D
     bne @haveToken
-    inc z:$1E
+    inc z:ram_7E001E
     bne @haveToken
-    inc z:$1F
+    inc z:ram_7E001F
 @haveToken:
-    ldy z:$04
+    ldy z:ram_7E0004
     cmp #$C0
     bcs @tokenRepeat
-    sta ($12),y
+    sta (ram_7E0012),y
 @nextCell:
     iny
-    sty z:$04
-    cpy z:$14
+    sty z:ram_7E0004
+    cpy z:ram_7E0014
     bcc @nextToken
     tya
-    sbc z:$14
-    sta z:$04
+    sbc z:ram_7E0014
+    sta z:ram_7E0004
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     clc
     adc #$0080
-    sta z:$12
+    sta z:ram_7E0012
     sep #$20
     .a8
-    dec z:$15
+    dec z:ram_7E0015
     bne @rowStart
     rts
 @tokenRepeat:
@@ -1470,32 +1470,32 @@ Map_DecodePieceTokens:
     lsr a
     and #$03
     inc a
-    sta z:$02
+    sta z:ram_7E0002
     jmp @repeatBack
 @tokenE0:
     bne @tokenCopyAbove
-    lda [$1D]
-    inc z:$1D
+    lda [ram_7E001D]
+    inc z:ram_7E001D
     bne @loc_C0CDEE
-    inc z:$1E
+    inc z:ram_7E001E
     bne @loc_C0CDEE
-    inc z:$1F
+    inc z:ram_7E001F
 @loc_C0CDEE:
-    ldy z:$04
+    ldy z:ram_7E0004
     pha
     and #$80
-    sta z:$00
-    stz z:$01
+    sta z:ram_7E0000
+    stz z:ram_7E0001
     pla
     and #$7F
     tax
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     sec
-    sbc z:$00
+    sbc z:ram_7E0000
     sbc #$0080
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
     jmp @copyFromAbove
@@ -1506,10 +1506,10 @@ Map_DecodePieceTokens:
     tax
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     sec
     sbc #$0080
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
     jmp @copyFromAbove
@@ -1517,35 +1517,35 @@ Map_DecodePieceTokens:
     cmp #$F0
     bcs @tokenF0
     and #$07
-    sta z:$02
-    lda [$1D]
-    inc z:$1D
+    sta z:ram_7E0002
+    lda [ram_7E001D]
+    inc z:ram_7E001D
     bne @loc_C0CE36
-    inc z:$1E
+    inc z:ram_7E001E
     bne @loc_C0CE36
-    inc z:$1F
+    inc z:ram_7E001F
 @loc_C0CE36:
-    ldy z:$04
+    ldy z:ram_7E0004
     cmp #$80
-    rol z:$02
-    inc z:$02
+    rol z:ram_7E0002
+    inc z:ram_7E0002
     and #$7F
     tax
-    lda z:$12
-    sta z:$00
-    lda z:$13
-    sta z:$01
+    lda z:ram_7E0012
+    sta z:ram_7E0000
+    lda z:ram_7E0013
+    sta z:ram_7E0001
     jmp @copyBack
 @tokenF0:
     bne @tokenCountUp
-    lda [$1D]
-    inc z:$1D
+    lda [ram_7E001D]
+    inc z:ram_7E001D
     bne @loc_C0CE5A
-    inc z:$1E
+    inc z:ram_7E001E
     bne @loc_C0CE5A
-    inc z:$1F
+    inc z:ram_7E001F
 @loc_C0CE5A:
-    ldy z:$04
+    ldy z:ram_7E0004
     cmp #$80
     php
     and #$7F
@@ -1563,249 +1563,249 @@ Map_DecodePieceTokens:
     asl a
     asl a
     tax
-    lda a:$FF00,x
-    lda z:$16
-    inc z:$16
+    lda a:.loword(ram_7FFF00),x
+    lda z:ram_7E0016
+    inc z:ram_7E0016
     asl a
     asl a
     tax
-    lda z:$12
+    lda z:ram_7E0012
     clc
-    adc z:$04
-    sta a:$FF22,x
-    lda z:$13
-    sta a:$FF23,x
+    adc z:ram_7E0004
+    sta a:.loword(ram_7FFF22),x
+    lda z:ram_7E0013
+    sta a:.loword(ram_7FFF23),x
     pla
     ora #$80
-    sta a:$FF20,x
+    sta a:.loword(ram_7FFF20),x
     jmp @nextCell
 @countingRun:
     tax
     dey
-    lda ($12),y
+    lda (ram_7E0012),y
     cpy #$80
     bcc @loc_C0CEAE
     tya
     clc
-    adc z:$14
+    adc z:ram_7E0014
     tay
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     sec
     sbc #$0080
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
-    lda ($00),y
+    lda (ram_7E0000),y
 @loc_C0CEAE:
-    ldy z:$04
+    ldy z:ram_7E0004
     plp
     bcs @loc_C0CEDC
 @loc_C0CEB3:
     inc a
-    sta ($12),y
+    sta (ram_7E0012),y
     iny
-    cpy z:$14
+    cpy z:ram_7E0014
     bcc @loc_C0CED4
     pha
     tya
-    sbc z:$14
+    sbc z:ram_7E0014
     tay
-    sta z:$04
+    sta z:ram_7E0004
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     clc
     adc #$0080
-    sta z:$12
+    sta z:ram_7E0012
     sep #$20
     .a8
     pla
-    dec z:$15
+    dec z:ram_7E0015
     bne @loc_C0CED4
     rts
 @loc_C0CED4:
     dex
     bpl @loc_C0CEB3
-    sty z:$04
+    sty z:ram_7E0004
     jmp @nextToken
 @loc_C0CEDC:
     dec a
-    sta ($12),y
+    sta (ram_7E0012),y
     iny
-    cpy z:$14
+    cpy z:ram_7E0014
     bcc @loc_C0CEFD
     pha
     tya
-    sbc z:$14
+    sbc z:ram_7E0014
     tay
-    sta z:$04
+    sta z:ram_7E0004
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     clc
     adc #$0080
-    sta z:$12
+    sta z:ram_7E0012
     sep #$20
     .a8
     pla
-    dec z:$15
+    dec z:ram_7E0015
     bne @loc_C0CEFD
     rts
 @loc_C0CEFD:
     dex
     bpl @loc_C0CEDC
-    sty z:$04
+    sty z:ram_7E0004
     jmp @nextToken
 @copyFromAbove:
     txa
-    stx z:$02
+    stx z:ram_7E0002
     sec
-    adc z:$04
-    cmp z:$14
+    adc z:ram_7E0004
+    cmp z:ram_7E0014
     bcs @loc_C0CF2C
-    sta z:$04
+    sta z:ram_7E0004
     rep #$30
     .a16
     .i16
     tya
     clc
-    adc z:$00
+    adc z:ram_7E0000
     tax
     tya
     clc
-    adc z:$12
+    adc z:ram_7E0012
     tay
-    lda z:$02
+    lda z:ram_7E0002
     and #$007F
     mvn $7F0000,$7F0000
     sep #$30
     .a8
     .i8
-    ldy z:$04
+    ldy z:ram_7E0004
     jmp @nextToken
 @loc_C0CF2C:
-    sbc z:$14
-    sta z:$04
+    sbc z:ram_7E0014
+    sta z:ram_7E0004
     eor #$FF
     inc a
     clc
-    adc z:$02
-    sta z:$02
+    adc z:ram_7E0002
+    sta z:ram_7E0002
     rep #$30
     .a16
     .i16
     tya
     clc
-    adc z:$00
+    adc z:ram_7E0000
     tax
     tya
     clc
-    adc z:$12
+    adc z:ram_7E0012
     tay
-    lda z:$02
+    lda z:ram_7E0002
     and #$007F
 @loc_C0CF49:
     mvn $7F0000,$7F0000
-    lda z:$00
+    lda z:ram_7E0000
     clc
     adc #$0080
-    sta z:$00
-    lda z:$12
+    sta z:ram_7E0000
+    lda z:ram_7E0012
     clc
     adc #$0080
-    sta z:$12
+    sta z:ram_7E0012
     sep #$30
     .a8
     .i8
-    dec z:$15
+    dec z:ram_7E0015
     bne @loc_C0CF63
     rts
 @loc_C0CF63:
-    ldy z:$04
+    ldy z:ram_7E0004
     beq @loc_C0CF91
     tya
-    cmp z:$14
+    cmp z:ram_7E0014
     bcc @loc_C0CF7E
-    sbc z:$14
-    sta z:$04
+    sbc z:ram_7E0014
+    sta z:ram_7E0004
     rep #$30
     .a16
     .i16
-    ldx z:$00
-    ldy z:$12
-    lda z:$14
+    ldx z:ram_7E0000
+    ldy z:ram_7E0012
+    lda z:ram_7E0014
     and #$007F
     dec a
     bra @loc_C0CF49
 @loc_C0CF7E:
     rep #$30
-    ldx z:$00
-    ldy z:$12
-    lda z:$04
+    ldx z:ram_7E0000
+    ldy z:ram_7E0012
+    lda z:ram_7E0004
     and #$007F
     dec a
     mvn $7F0000,$7F0000
     sep #$30
     .a8
     .i8
-    ldy z:$04
+    ldy z:ram_7E0004
 @loc_C0CF91:
     jmp @nextToken
 @copyBack:
-    lda z:$04
+    lda z:ram_7E0004
     sec
-    sbc z:$02
-    sta z:$02
+    sbc z:ram_7E0002
+    sta z:ram_7E0002
     bcs @loc_C0CFAD
-    adc z:$14
-    sta z:$02
+    adc z:ram_7E0014
+    sta z:ram_7E0002
     rep #$20
     .a16
-    lda z:$00
+    lda z:ram_7E0000
     sec
     sbc #$0080
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
 @loc_C0CFAD:
-    ldy z:$02
-    lda ($00),y
-    ldy z:$04
-    sta ($12),y
-    inc z:$02
-    lda z:$02
-    cmp z:$14
+    ldy z:ram_7E0002
+    lda (ram_7E0000),y
+    ldy z:ram_7E0004
+    sta (ram_7E0012),y
+    inc z:ram_7E0002
+    lda z:ram_7E0002
+    cmp z:ram_7E0014
     bcc @loc_C0CFCD
-    sbc z:$14
-    sta z:$02
+    sbc z:ram_7E0014
+    sta z:ram_7E0002
     rep #$20
     .a16
-    lda z:$00
+    lda z:ram_7E0000
     clc
     adc #$0080
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
 @loc_C0CFCD:
     iny
-    sty z:$04
-    cpy z:$14
+    sty z:ram_7E0004
+    cpy z:ram_7E0014
     bcc @loc_C0CFEB
     tya
-    sbc z:$14
+    sbc z:ram_7E0014
     tay
-    sta z:$04
+    sta z:ram_7E0004
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     clc
     adc #$0080
-    sta z:$12
+    sta z:ram_7E0012
     sep #$20
     .a8
-    dec z:$15
+    dec z:ram_7E0015
     bne @loc_C0CFEB
     rts
 @loc_C0CFEB:
@@ -1813,52 +1813,52 @@ Map_DecodePieceTokens:
     bpl @loc_C0CFAD
     jmp @nextToken
 @repeatBack:
-    lda z:$04
+    lda z:ram_7E0004
     sec
-    sbc z:$02
+    sbc z:ram_7E0002
     tay
-    lda ($12),y
+    lda (ram_7E0012),y
     bcs @loc_C0D00D
     tya
-    adc z:$14
+    adc z:ram_7E0014
     tay
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     sec
     sbc #$0080
-    sta z:$00
+    sta z:ram_7E0000
     sep #$20
     .a8
-    lda ($00),y
+    lda (ram_7E0000),y
 @loc_C0D00D:
-    sta z:$02
-    ldy z:$04
+    sta z:ram_7E0002
+    ldy z:ram_7E0004
 @loc_C0D011:
-    sta ($12),y
+    sta (ram_7E0012),y
     iny
-    cpy z:$14
+    cpy z:ram_7E0014
     bcc @loc_C0D02F
     tya
-    sbc z:$14
+    sbc z:ram_7E0014
     tay
     rep #$20
     .a16
-    lda z:$12
+    lda z:ram_7E0012
     clc
     adc #$0080
-    sta z:$12
+    sta z:ram_7E0012
     sep #$20
     .a8
-    dec z:$15
+    dec z:ram_7E0015
     bne @loc_C0D02D
     rts
 @loc_C0D02D:
-    lda z:$02
+    lda z:ram_7E0002
 @loc_C0D02F:
     dex
     bpl @loc_C0D011
-    sty z:$04
+    sty z:ram_7E0004
     jmp @nextToken
 
 ; Gives every trigger metatile on both layers its own tile number from $C0 up.
@@ -1872,38 +1872,38 @@ Map_NumberTriggerTiles:
     pha
     plb
     lda z:layer1Width
-    sta z:$12
+    sta z:ram_7E0012
     lda z:layer1Height
-    sta z:$14
-    stz z:$13
-    stz z:$15
+    sta z:ram_7E0014
+    stz z:ram_7E0013
+    stz z:ram_7E0015
     rep #$30
     .a16
     .i16
     lda z:layer1Origin
-    sta z:$10
+    sta z:ram_7E0010
     ldx #$0000
-    stx z:$18
+    stx z:ram_7E0018
     txy
 @loc_C0D056:
-    lda ($10),y
+    lda (ram_7E0010),y
     and #$00FF
     asl a
     asl a
     tax
-    lda a:$B800,x
+    lda a:.loword(ram_7FB800),x
     bpl @loc_C0D067
     jsl Map_AddTriggerTileLayer1
 @loc_C0D067:
     iny
-    cpy z:$12
+    cpy z:ram_7E0012
     bcc @loc_C0D056
-    lda z:$10
+    lda z:ram_7E0010
     clc
     adc #$0080
-    sta z:$10
+    sta z:ram_7E0010
     ldy #$0000
-    dec z:$14
+    dec z:ram_7E0014
     bne @loc_C0D056
     sep #$30
     .a8
@@ -1911,38 +1911,38 @@ Map_NumberTriggerTiles:
     lda z:layer2Width
     beq @loc_C0D0BE
     lda z:layer2Width
-    sta z:$12
+    sta z:ram_7E0012
     lda z:layer2Height
-    sta z:$14
-    stz z:$13
-    stz z:$15
+    sta z:ram_7E0014
+    stz z:ram_7E0013
+    stz z:ram_7E0015
     rep #$30
     .a16
     .i16
     lda z:layer2Origin
-    sta z:$10
+    sta z:ram_7E0010
     ldx #$0000
-    stx z:$18
+    stx z:ram_7E0018
     txy
 @loc_C0D099:
-    lda ($10),y
+    lda (ram_7E0010),y
     and #$00FF
     asl a
     asl a
     tax
-    lda a:$BC00,x
+    lda a:.loword(ram_7FBC00),x
     bpl @loc_C0D0AA
     jsl Map_AddTriggerTileLayer2
 @loc_C0D0AA:
     iny
-    cpy z:$12
+    cpy z:ram_7E0012
     bcc @loc_C0D099
-    lda z:$10
+    lda z:ram_7E0010
     clc
     adc #$0080
-    sta z:$10
+    sta z:ram_7E0010
     ldy #$0000
-    dec z:$14
+    dec z:ram_7E0014
     bne @loc_C0D099
 @loc_C0D0BE:
     sep #$30
@@ -1960,7 +1960,7 @@ Map_BuildRowLayer2:
     .a16
     lda z:cameraY2
     clc
-    adc z:$00
+    adc z:ram_7E0000
     cmp z:layer2PixelHeight
     bcc @loc_C0D0D1
     sbc z:layer2PixelHeight
@@ -1970,7 +1970,7 @@ Map_BuildRowLayer2:
     asl a
     asl a
     adc z:layer2Origin
-    sta z:$10
+    sta z:ram_7E0010
     lda z:cameraX2
     lsr a
     lsr a
@@ -1978,10 +1978,10 @@ Map_BuildRowLayer2:
     lsr a
     sep #$20
     .a8
-    sta z:$04
+    sta z:ram_7E0004
     rep #$20
     .a16
-    lda z:$00
+    lda z:ram_7E0000
     clc
     adc z:bg2ScrollY
     and #$00F0
@@ -2016,16 +2016,16 @@ Map_BuildRowLayer2:
     ldx #$00
 @loc_C0D11B:
     sep #$30
-    ldy z:$04
+    ldy z:ram_7E0004
     tya
     inc a
-    sta z:$04
+    sta z:ram_7E0004
     cmp z:layer2Width
     bcc @loc_C0D12B
     sbc z:layer2Width
-    sta z:$04
+    sta z:ram_7E0004
 @loc_C0D12B:
-    lda ($10),y
+    lda (ram_7E0010),y
     rep #$30
     .a16
     .i16
@@ -2034,16 +2034,16 @@ Map_BuildRowLayer2:
     asl a
     asl a
     tay
-    lda a:$C800,y
-    sta a:$D100,x
-    lda a:$C804,y
-    sta a:$D144,x
+    lda a:.loword(ram_7FC800),y
+    sta a:.loword(ram_7FD100),x
+    lda a:.loword(ram_7FC804),y
+    sta a:.loword(ram_7FD144),x
     inx
     inx
-    lda a:$C802,y
-    sta a:$D100,x
-    lda a:$C806,y
-    sta a:$D144,x
+    lda a:.loword(ram_7FC802),y
+    sta a:.loword(ram_7FD100),x
+    lda a:.loword(ram_7FC806),y
+    sta a:.loword(ram_7FD144),x
     inx
     inx
     cpx #$0044
@@ -2060,23 +2060,23 @@ Map_BuildColumnLayer2:
     .a16
     lda z:cameraY2
     and #$07F0
-    sta z:$04
+    sta z:ram_7E0004
     asl a
     asl a
     asl a
     adc z:layer2Origin
-    sta z:$10
+    sta z:ram_7E0010
     lda z:layer2PixelHeight
     sec
-    sbc z:$04
+    sbc z:ram_7E0004
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$04
+    sta z:ram_7E0004
     lda z:cameraX2
     clc
-    adc z:$00
+    adc z:ram_7E0000
     cmp z:layer2PixelWidth
     bcc @loc_C0D180
     sbc z:layer2PixelWidth
@@ -2085,16 +2085,16 @@ Map_BuildColumnLayer2:
     lsr a
     lsr a
     lsr a
-    sta z:$1A
+    sta z:ram_7E001A
     sep #$20
     .a8
-    ora z:$10
-    sta z:$10
+    ora z:ram_7E0010
+    sta z:ram_7E0010
     rep #$20
     .a16
     lda z:bg2ScrollX
     clc
-    adc z:$00
+    adc z:ram_7E0000
     sep #$20
     .a8
     lsr a
@@ -2110,8 +2110,8 @@ Map_BuildColumnLayer2:
 @loc_C0D1A4:
     sta z:column2Vram+1
     lda #$10
-    sta z:$00
-    stz z:$01
+    sta z:ram_7E0000
+    stz z:ram_7E0001
     lda z:bg2ScrollY
     lsr a
     lsr a
@@ -2121,39 +2121,39 @@ Map_BuildColumnLayer2:
     .a16
     .i16
 @loc_C0D1B5:
-    lda ($10)
+    lda (ram_7E0010)
     and #$00FF
     asl a
     asl a
     asl a
     tay
-    lda z:$10
+    lda z:ram_7E0010
     clc
     adc #$0080
-    sta z:$10
-    dec z:$04
+    sta z:ram_7E0010
+    dec z:ram_7E0004
     bne @loc_C0D1D0
     lda z:layer2Origin
-    ora z:$1A
-    sta z:$10
+    ora z:ram_7E001A
+    sta z:ram_7E0010
 @loc_C0D1D0:
-    lda a:$C800,y
-    sta a:$D280,x
-    lda a:$C802,y
-    sta a:$D2C0,x
+    lda a:.loword(ram_7FC800),y
+    sta a:.loword(ram_7FD280),x
+    lda a:.loword(ram_7FC802),y
+    sta a:.loword(ram_7FD2C0),x
     inx
     inx
-    lda a:$C804,y
-    sta a:$D280,x
-    lda a:$C806,y
-    sta a:$D2C0,x
+    lda a:.loword(ram_7FC804),y
+    sta a:.loword(ram_7FD280),x
+    lda a:.loword(ram_7FC806),y
+    sta a:.loword(ram_7FD2C0),x
     inx
     inx
     cpx #$0040
     bcc @loc_C0D1F4
     ldx #$0000
 @loc_C0D1F4:
-    dec z:$00
+    dec z:ram_7E0000
     bne @loc_C0D1B5
     rts
 

@@ -107,7 +107,7 @@ Setup_RunMapObjects:
     stz a:setupMapUploadPending
     stz a:setupGfxUploadPending
     stz a:setupPendingCaster
-    stz a:$0362
+    stz a:ram_7E0362
     stz a:setupMode7Matrix
     stz a:setupMode7Matrix+2
     stz a:setupMode7Matrix+4
@@ -136,27 +136,27 @@ Setup_RunMapObjects:
     bcc @skipEntity
     cmp #$80
     bcs @skipEntity
-    sta z:$1E
+    sta z:<ram_7E021E
     lda a:.loword(entityTable+8),y
     tax
     lda a:.loword(eventFlags),x
     and #$0F
-    sta z:$1A
+    sta z:<ram_7E021A
     lda a:.loword(entityTable+9),y
     and #$F0
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:$1C
-    lda z:$1A
-    cmp z:$1C
+    sta z:<ram_7E021C
+    lda z:<ram_7E021A
+    cmp z:<ram_7E021C
     bcc @skipEntity
     lda a:.loword(entityTable+9),y
     and #$0F
-    cmp z:$1A
+    cmp z:<ram_7E021A
     bcc @skipEntity
-    lda z:$1E
+    lda z:<ram_7E021E
     rep #$20
     .a16
     sta a:setupObjectType
@@ -704,7 +704,7 @@ SetupObj_RecordCharacterStrike:
     jsr SetupObj_FindCharacterStrike
     bcc @loc_C2055D
     ldx z:<setupCurIndex
-    lda z:$24
+    lda z:<ram_7E0224
     xba
     asl a
     clc
@@ -716,7 +716,7 @@ SetupObj_RecordCharacterStrike:
     lda f:SetupObj_BitMasks,x
     ora a:Actor::struckMask,y
     sta a:Actor::struckMask,y
-    ldx z:$24
+    ldx z:<ram_7E0224
     ldy z:<setupCurObject
     lda f:SetupObj_BitMasks,x
     ora a:Actor::pendingHits,y
@@ -734,12 +734,12 @@ SetupObj_FindCharacterStrike:
     ldx z:<setupCurObject
     jsr SetupObj_LoadHurtBoxes
     bcs @loc_C2058B
-    stz z:$24
+    stz z:<ram_7E0224
 @nextCharacter:
-    ldy z:$24
+    ldy z:<ram_7E0224
     jsr SetupObj_LoadCharacterWeaponBox
     bcs @loc_C20582
-    lda z:$24
+    lda z:<ram_7E0224
     jsr SetupObj_CheckHeightReach
     bcs @loc_C20582
     jsr SetupObj_TestGuardBox
@@ -749,8 +749,8 @@ SetupObj_FindCharacterStrike:
     ldx z:<setupCurObject
     rts
 @loc_C20582:
-    inc z:$24
-    lda z:$24
+    inc z:<ram_7E0224
+    lda z:<ram_7E0224
     .a16
     cmp #$0003
     bcc @nextCharacter
@@ -765,7 +765,7 @@ SetupObj_RecordStrikeOnCharacter:
     jsr SetupObj_FindStruckCharacter
     bcc @loc_C205BE
     ldx z:<setupCurIndex
-    lda z:$24
+    lda z:<ram_7E0224
     xba
     asl a
     clc
@@ -777,7 +777,7 @@ SetupObj_RecordStrikeOnCharacter:
     lda f:SetupObj_BitMasks,x
     ora a:Actor::pendingHits,y
     sta a:Actor::pendingHits,y
-    ldx z:$24
+    ldx z:<ram_7E0224
     ldy z:<setupCurObject
     lda f:SetupObj_BitMasks,x
     ora a:Actor::struckMask,y
@@ -795,12 +795,12 @@ SetupObj_FindStruckCharacter:
     ldx z:<setupCurObject
     jsr SetupObj_LoadWeaponBox
     bcs @loc_C205EC
-    stz z:$24
+    stz z:<ram_7E0224
 @nextCharacter:
-    ldy z:$24
+    ldy z:<ram_7E0224
     jsr SetupObj_LoadCharacterHurtBoxes
     bcs @loc_C205E3
-    lda z:$24
+    lda z:<ram_7E0224
     jsr SetupObj_CheckHeightReach
     bcs @loc_C205E3
     jsr SetupObj_TestCharacterGuardBox
@@ -810,8 +810,8 @@ SetupObj_FindStruckCharacter:
     ldx z:<setupCurObject
     rts
 @loc_C205E3:
-    inc z:$24
-    lda z:$24
+    inc z:<ram_7E0224
+    lda z:<ram_7E0224
     .a16
     cmp #$0003
     bcc @nextCharacter
@@ -826,35 +826,35 @@ SetupObj_BitMasks:
 ; Out: carry set if weapon box ($56/$58 centre, $5A/$5C half sizes) overlaps hurt box ($46/$48,
 ; $4A/$4C); a zero-sized hurt box never overlaps.
 SetupObj_TestHurtBox:
-    lda z:$4A
-    ora z:$4C
+    lda z:<ram_7E024A
+    ora z:<ram_7E024C
     beq @loc_C2062B
-    lda z:$46
+    lda z:<ram_7E0246
     sec
-    sbc z:$56
+    sbc z:<ram_7E0256
     bpl @loc_C20609
     .a16
     eor #$FFFF
     inc a
 @loc_C20609:
-    sta z:$5E
-    lda z:$4A
+    sta z:<ram_7E025E
+    lda z:<ram_7E024A
     clc
-    adc z:$5A
-    cmp z:$5E
+    adc z:<ram_7E025A
+    cmp z:<ram_7E025E
     bcc @loc_C2062B
-    lda z:$48
+    lda z:<ram_7E0248
     sec
-    sbc z:$58
+    sbc z:<ram_7E0258
     bpl @loc_C2061F
     eor #$FFFF
     inc a
 @loc_C2061F:
-    sta z:$5E
-    lda z:$4C
+    sta z:<ram_7E025E
+    lda z:<ram_7E024C
     clc
-    adc z:$5C
-    cmp z:$5E
+    adc z:<ram_7E025C
+    cmp z:<ram_7E025E
     bcc @loc_C2062B
     rts
 @loc_C2062B:
@@ -879,34 +879,34 @@ SetupObj_TestGuardBox:
     rep #$20
     .a16
     bne @loc_C2068C
-    lda z:$52
-    ora z:$54
+    lda z:<ram_7E0252
+    ora z:<ram_7E0254
     beq @loc_C2068E
-    lda z:$4E
+    lda z:<ram_7E024E
     sec
-    sbc z:$56
+    sbc z:<ram_7E0256
     bpl @loc_C20654
     eor #$FFFF
     inc a
 @loc_C20654:
-    sta z:$5E
-    lda z:$52
+    sta z:<ram_7E025E
+    lda z:<ram_7E0252
     clc
-    adc z:$5A
-    cmp z:$5E
+    adc z:<ram_7E025A
+    cmp z:<ram_7E025E
     bcc @loc_C2068E
-    lda z:$50
+    lda z:<ram_7E0250
     sec
-    sbc z:$58
+    sbc z:<ram_7E0258
     bpl @loc_C2066A
     eor #$FFFF
     inc a
 @loc_C2066A:
-    sta z:$5E
-    lda z:$54
+    sta z:<ram_7E025E
+    lda z:<ram_7E0254
     clc
-    adc z:$5C
-    cmp z:$5E
+    adc z:<ram_7E025C
+    cmp z:<ram_7E025E
     bcc @loc_C2068E
     sep #$20
     .a8
@@ -929,35 +929,35 @@ SetupObj_TestGuardBox:
 ; Out: carry set if the weapon box touches the character's guard box ($4E-$54).
 SetupObj_TestCharacterGuardBox:
     clc
-    lda z:$52
-    ora z:$54
+    lda z:<ram_7E0252
+    ora z:<ram_7E0254
     beq @loc_C206C4
-    lda z:$4E
+    lda z:<ram_7E024E
     sec
-    sbc z:$56
+    sbc z:<ram_7E0256
     bpl @loc_C206A2
     .a16
     eor #$FFFF
     inc a
 @loc_C206A2:
-    sta z:$5E
-    lda z:$52
+    sta z:<ram_7E025E
+    lda z:<ram_7E0252
     clc
-    adc z:$5A
-    cmp z:$5E
+    adc z:<ram_7E025A
+    cmp z:<ram_7E025E
     bcc @loc_C206C4
-    lda z:$50
+    lda z:<ram_7E0250
     sec
-    sbc z:$58
+    sbc z:<ram_7E0258
     bpl @loc_C206B8
     eor #$FFFF
     inc a
 @loc_C206B8:
-    sta z:$5E
-    lda z:$54
+    sta z:<ram_7E025E
+    lda z:<ram_7E0254
     clc
-    adc z:$5C
-    cmp z:$5E
+    adc z:<ram_7E025C
+    cmp z:<ram_7E025E
     bcc @loc_C206C4
     sec
 @loc_C206C4:
@@ -967,7 +967,7 @@ SetupObj_TestCharacterGuardBox:
 ; the result is inverted. In: z:$24 = character.
 SetupObj_CheckHeightReach:
     ldx z:<setupCurObject
-    lda z:$24
+    lda z:<ram_7E0224
     xba
     asl a
     clc
@@ -997,9 +997,9 @@ SetupObj_CheckHeightReach:
 
 ; Out: carry set if |z:$62 - z:$64| >= $81.
 SetupObj_CompareHeights:
-    lda z:$62
+    lda z:<ram_7E0262
     sec
-    sbc z:$64
+    sbc z:<ram_7E0264
     bpl @loc_C206FA
     .a16
     eor #$FFFF
@@ -1018,7 +1018,7 @@ SetupObj_LoadHurtBoxes:
     rts
 @loc_C20708:
     lda a:SetupObject::mapX,x
-    sta z:$5E
+    sta z:<ram_7E025E
     lda a:SetupObject::z,x
     lsr a
     .a16
@@ -1026,9 +1026,9 @@ SetupObj_LoadHurtBoxes:
     inc a
     clc
     adc a:SetupObject::mapY,x
-    sta z:$60
+    sta z:<ram_7E0260
     lda a:SetupObject::z,x
-    sta z:$62
+    sta z:<ram_7E0262
     txy
     sep #$20
     .a8
@@ -1036,13 +1036,13 @@ SetupObj_LoadHurtBoxes:
     ldx #$0000
 @loc_C20726:
     lda a:SetupObject::hurtBoxOffset,y
-    sta z:$46,x
+    sta z:<ram_7E0246,x
     bpl @loc_C20733
     lda #$FF
-    sta z:$47,x
+    sta z:<ram_7E0247,x
     bra @loc_C20735
 @loc_C20733:
-    stz z:$47,x
+    stz z:<ram_7E0247,x
 @loc_C20735:
     inx
     inx
@@ -1053,13 +1053,13 @@ SetupObj_LoadHurtBoxes:
     ldx #$0000
 @loc_C20742:
     lda a:SetupObject::guardBoxOffset,y
-    sta z:$4E,x
+    sta z:<ram_7E024E,x
     bpl @loc_C2074F
     lda #$FF
-    sta z:$4F,x
+    sta z:<ram_7E024F,x
     bra @loc_C20751
 @loc_C2074F:
-    stz z:$4F,x
+    stz z:<ram_7E024F,x
 @loc_C20751:
     inx
     inx
@@ -1068,22 +1068,22 @@ SetupObj_LoadHurtBoxes:
     bne @loc_C20742
     rep #$20
     .a16
-    lda z:$5E
+    lda z:<ram_7E025E
     clc
-    adc z:$46
-    sta z:$46
-    lda z:$60
+    adc z:<ram_7E0246
+    sta z:<ram_7E0246
+    lda z:<ram_7E0260
     clc
-    adc z:$48
-    sta z:$48
-    lda z:$5E
+    adc z:<ram_7E0248
+    sta z:<ram_7E0248
+    lda z:<ram_7E025E
     clc
-    adc z:$4E
-    sta z:$4E
-    lda z:$60
+    adc z:<ram_7E024E
+    sta z:<ram_7E024E
+    lda z:<ram_7E0260
     clc
-    adc z:$50
-    sta z:$50
+    adc z:<ram_7E0250
+    sta z:<ram_7E0250
     clc
     rts
 
@@ -1092,7 +1092,7 @@ SetupObj_LoadWeaponBox:
     lda a:SetupObject::weaponBoxSize,x
     beq @loc_C207C5
     lda a:SetupObject::mapX,x
-    sta z:$5E
+    sta z:<ram_7E025E
     lda a:SetupObject::z,x
     lsr a
     .a16
@@ -1100,9 +1100,9 @@ SetupObj_LoadWeaponBox:
     inc a
     clc
     adc a:SetupObject::mapY,x
-    sta z:$60
+    sta z:<ram_7E0260
     lda a:SetupObject::z,x
-    sta z:$64
+    sta z:<ram_7E0264
     txy
     sep #$20
     .a8
@@ -1110,13 +1110,13 @@ SetupObj_LoadWeaponBox:
     ldx #$0000
 @loc_C2079C:
     lda a:SetupObject::weaponBoxOffset,y
-    sta z:$56,x
+    sta z:<ram_7E0256,x
     bpl @loc_C207A9
     lda #$FF
-    sta z:$57,x
+    sta z:<ram_7E0257,x
     bra @loc_C207AB
 @loc_C207A9:
-    stz z:$57,x
+    stz z:<ram_7E0257,x
 @loc_C207AB:
     inx
     inx
@@ -1125,14 +1125,14 @@ SetupObj_LoadWeaponBox:
     bne @loc_C2079C
     rep #$20
     .a16
-    lda z:$5E
+    lda z:<ram_7E025E
     clc
-    adc z:$56
-    sta z:$56
-    lda z:$60
+    adc z:<ram_7E0256
+    sta z:<ram_7E0256
+    lda z:<ram_7E0260
     clc
-    adc z:$58
-    sta z:$58
+    adc z:<ram_7E0258
+    sta z:<ram_7E0258
     clc
     rts
 @loc_C207C5:
@@ -1155,7 +1155,7 @@ SetupObj_LoadCharacterHurtBoxes:
     bne @loc_C20853
     sep #$20
     .a8
-    ldx z:$24
+    ldx z:<ram_7E0224
     lda f:SetupObj_BitMasks,x
     ldx z:<setupCurObject
     and a:Actor::struckMask,x
@@ -1163,12 +1163,12 @@ SetupObj_LoadCharacterHurtBoxes:
     .a16
     bne @loc_C20853
     lda a:Actor::xPos,y
-    sta z:$5E
+    sta z:<ram_7E025E
     lda a:Actor::yPos,y
-    sta z:$60
+    sta z:<ram_7E0260
     lda a:Actor::height,y
     asl a
-    sta z:$62
+    sta z:<ram_7E0262
     phy
     sep #$20
     .a8
@@ -1176,13 +1176,13 @@ SetupObj_LoadCharacterHurtBoxes:
     ldx #$0000
 @loc_C20801:
     lda a:Actor::hurtBoxOffset,y
-    sta z:$46,x
+    sta z:<ram_7E0246,x
     bpl @loc_C2080E
     lda #$FF
-    sta z:$47,x
+    sta z:<ram_7E0247,x
     bra @loc_C20810
 @loc_C2080E:
-    stz z:$47,x
+    stz z:<ram_7E0247,x
 @loc_C20810:
     inx
     inx
@@ -1193,13 +1193,13 @@ SetupObj_LoadCharacterHurtBoxes:
     ldx #$0000
 @loc_C2081C:
     lda a:Actor::guardBoxOffset,y
-    sta z:$4E,x
+    sta z:<ram_7E024E,x
     bpl @loc_C20829
     lda #$FF
-    sta z:$4F,x
+    sta z:<ram_7E024F,x
     bra @loc_C2082B
 @loc_C20829:
-    stz z:$4F,x
+    stz z:<ram_7E024F,x
 @loc_C2082B:
     inx
     inx
@@ -1208,22 +1208,22 @@ SetupObj_LoadCharacterHurtBoxes:
     bne @loc_C2081C
     rep #$20
     .a16
-    lda z:$5E
+    lda z:<ram_7E025E
     clc
-    adc z:$46
-    sta z:$46
-    lda z:$60
+    adc z:<ram_7E0246
+    sta z:<ram_7E0246
+    lda z:<ram_7E0260
     clc
-    adc z:$48
-    sta z:$48
-    lda z:$5E
+    adc z:<ram_7E0248
+    sta z:<ram_7E0248
+    lda z:<ram_7E025E
     clc
-    adc z:$4E
-    sta z:$4E
-    lda z:$60
+    adc z:<ram_7E024E
+    sta z:<ram_7E024E
+    lda z:<ram_7E0260
     clc
-    adc z:$50
-    sta z:$50
+    adc z:<ram_7E0250
+    sta z:<ram_7E0250
     clc
     rts
 @loc_C20853:
@@ -1255,25 +1255,25 @@ SetupObj_LoadCharacterWeaponBox:
     lda a:Actor::weaponBoxSize,y
     beq @loc_C208BA
     lda a:Actor::xPos,y
-    sta z:$5E
+    sta z:<ram_7E025E
     lda a:Actor::yPos,y
-    sta z:$60
+    sta z:<ram_7E0260
     lda a:Actor::height,y
     asl a
-    sta z:$64
+    sta z:<ram_7E0264
     sep #$20
     .a8
     .i16
     ldx #$0000
 @loc_C20891:
     lda a:Actor::weaponBoxOffset,y
-    sta z:$56,x
+    sta z:<ram_7E0256,x
     bpl @loc_C2089E
     lda #$FF
-    sta z:$57,x
+    sta z:<ram_7E0257,x
     bra @loc_C208A0
 @loc_C2089E:
-    stz z:$57,x
+    stz z:<ram_7E0257,x
 @loc_C208A0:
     inx
     inx
@@ -1282,14 +1282,14 @@ SetupObj_LoadCharacterWeaponBox:
     bne @loc_C20891
     rep #$20
     .a16
-    lda z:$5E
+    lda z:<ram_7E025E
     clc
-    adc z:$56
-    sta z:$56
-    lda z:$60
+    adc z:<ram_7E0256
+    sta z:<ram_7E0256
+    lda z:<ram_7E0260
     clc
-    adc z:$58
-    sta z:$58
+    adc z:<ram_7E0258
+    sta z:<ram_7E0258
     clc
     rts
 @loc_C208BA:
@@ -1299,7 +1299,7 @@ SetupObj_LoadCharacterWeaponBox:
 ; Out: A = (distance to actor A) / 16 - 1, clamped 0-4; z:$99 = the distance.
 SetupObj_GetTargetDistanceClass:
     jsr SetupObj_GetTargetDistance
-    sta z:$99
+    sta z:<ram_7E0299
     lsr a
     lsr a
     lsr a
@@ -1321,7 +1321,7 @@ SetupObj_GetTargetDistanceClass:
 ; Out: A = (distance to actor A) / 16; z:$99 = the distance.
 SetupObj_GetTargetDistance16:
     jsr SetupObj_GetTargetDistance
-    sta z:$99
+    sta z:<ram_7E0299
     lsr a
     lsr a
     lsr a
@@ -1343,29 +1343,29 @@ SetupObj_GetTargetDistance:
 ; Out: A = |dx| + |dy| from the current object to actor X; z:$95 = |dx|, z:$97 = |dy|.
 SetupObj_GetDistanceTo:
     lda a:Actor::xPos,x
-    sta z:$95
+    sta z:<ram_7E0295
     lda a:Actor::yPos,x
-    sta z:$97
+    sta z:<ram_7E0297
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
     sec
-    sbc z:$95
+    sbc z:<ram_7E0295
     bpl @loc_C20909
     .a16
     eor #$FFFF
     inc a
 @loc_C20909:
-    sta z:$95
+    sta z:<ram_7E0295
     lda a:SetupObject::mapY,x
     sec
-    sbc z:$97
+    sbc z:<ram_7E0297
     bpl @loc_C20917
     eor #$FFFF
     inc a
 @loc_C20917:
-    sta z:$97
+    sta z:<ram_7E0297
     clc
-    adc z:$95
+    adc z:<ram_7E0295
     rts
 
 ; Out: A = the 4-way direction from the current object to actor slot A (C2:2E2A).
@@ -1378,14 +1378,14 @@ SetupObj_GetDirection4ToTarget:
     adc #$E000
     tax
     lda a:Actor::xPos,x
-    sta z:$46
+    sta z:<ram_7E0246
     lda a:Actor::yPos,x
-    sta z:$4E
+    sta z:<ram_7E024E
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:$56
+    sta z:<ram_7E0256
     lda a:SetupObject::mapY,x
-    sta z:$5E
+    sta z:<ram_7E025E
     jsr sub_C22E2A
     rts
 
@@ -1399,14 +1399,14 @@ SetupObj_GetDirection8ToTarget:
     adc #$E000
     tax
     lda a:Actor::xPos,x
-    sta z:$46
+    sta z:<ram_7E0246
     lda a:Actor::yPos,x
-    sta z:$4E
+    sta z:<ram_7E024E
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:$56
+    sta z:<ram_7E0256
     lda a:SetupObject::mapY,x
-    sta z:$5E
+    sta z:<ram_7E025E
     jsr sub_C22E50
     rts
 
@@ -1420,14 +1420,14 @@ SetupObj_GetAngleToTarget:
     adc #$E000
     tax
     lda a:Actor::xPos,x
-    sta z:$46
+    sta z:<ram_7E0246
     lda a:Actor::yPos,x
-    sta z:$4E
+    sta z:<ram_7E024E
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:$56
+    sta z:<ram_7E0256
     lda a:SetupObject::mapY,x
-    sta z:$5E
+    sta z:<ram_7E025E
     jsr sub_C22E77
     rts
 
@@ -1446,11 +1446,11 @@ sub_C20989:
     rts
 @loc_C2099B:
     lda a:Actor::hp,x
-    sta z:$4E
+    sta z:<ram_7E024E
     lda a:Actor::hpMax,x
-    sta z:$46
+    sta z:<ram_7E0246
     jsr sub_C22CBF
-    lda z:$56
+    lda z:<ram_7E0256
     lsr a
     cmp #$0004
     bcc @loc_C209B3
@@ -1467,11 +1467,11 @@ SetupObj_GetDamageLevel:
     rts
 @loc_C209BE:
     lda a:Actor::hp,x
-    sta z:$4E
+    sta z:<ram_7E024E
     lda a:Actor::hpMax,x
-    sta z:$46
+    sta z:<ram_7E0246
     jsr sub_C22CBF
-    lda z:$56
+    lda z:<ram_7E0256
     .a16
     cmp #$0004
     bcc @loc_C209D5
@@ -1481,7 +1481,7 @@ SetupObj_GetDamageLevel:
 
 ; Unreferenced: classifies actor slot A's status bits masked with Y into 0-5, $FFFF if none.
 sub_C209D6:
-    sty z:$95
+    sty z:<ram_7E0295
     .a16
     and #$00FF
     xba
@@ -1491,8 +1491,8 @@ sub_C209D6:
     tax
     lda a:Actor::status,x
     beq @loc_C20A21
-    and z:$95
-    sta z:$95
+    and z:<ram_7E0295
+    sta z:<ram_7E0295
     bit #$8000
     beq @loc_C209F4
     lda #$0000
@@ -1558,7 +1558,7 @@ sub_C20A43:
 ; and unless A bit 0 is set the object is nudged along the other axis to slide round corners.
 ; In: X = object, A = flags (bit 0 = no slide).
 SetupObj_StepWithSlide:
-    sta z:$C3
+    sta z:<ram_7E02C3
     lda a:SetupObject::mapX,x
     clc
     adc a:SetupObject::xSpeed,x
@@ -1572,7 +1572,7 @@ SetupObj_StepWithSlide:
     sec
     sbc a:SetupObject::xSpeed,x
     sta a:SetupObject::mapX,x
-    lda z:$C3
+    lda z:<ram_7E02C3
     .a16
     bit #$0001
     bne @loc_C20A71
@@ -1591,7 +1591,7 @@ SetupObj_StepWithSlide:
     sec
     sbc a:SetupObject::ySpeed,x
     sta a:SetupObject::mapY,x
-    lda z:$C3
+    lda z:<ram_7E02C3
     bit #$0001
     bne @loc_C20A99
     jsr SetupObj_NudgeHorizontal
@@ -1600,7 +1600,7 @@ SetupObj_StepWithSlide:
 
 ; Unreferenced: SetupObj_StepWithSlide with sub-pixel speeds and no slide.
 sub_C20A9A:
-    sta z:$C3
+    sta z:<ram_7E02C3
     lda a:SetupObject::mapXSub,x
     clc
     adc a:SetupObject::xSpeedSub,x
@@ -1855,36 +1855,36 @@ SetupObj_SpawnAtRandomOffset:
     .a16
     lda #$0040
     jsr sub_C2300B
-    sta z:$99
+    sta z:<ram_7E0299
     lda #$0040
     jsr sub_C2300B
-    sta z:$9B
+    sta z:<ram_7E029B
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
-    sta z:$95
+    sta z:<ram_7E0295
     lda a:SetupObject::mapY,x
-    sta z:$97
+    sta z:<ram_7E0297
     lda a:SetupObject::flags,x
     and #SETUPOBJ_CAMERA_MASK
     ora #$A920
     tay
     .i16
-    ldx #$3197
+    ldx #.loword(sub_C23197)
     jsr SetupObj_Allocate
     bcs @loc_C20C86
-    lda z:$99
+    lda z:<ram_7E0299
     sec
     sbc #$0020
     eor #$FFFF
     inc a
     clc
-    adc z:$95
+    adc z:<ram_7E0295
     sta a:SetupObject::mapX,x
-    lda z:$9B
+    lda z:<ram_7E029B
     sec
     sbc #$0040
     clc
-    adc z:$97
+    adc z:<ram_7E0297
     sta a:SetupObject::mapY,x
 @loc_C20C86:
     ldx z:<setupCurObject
@@ -1903,40 +1903,40 @@ SetupObj_CyclePaletteRows:
     lsr a
     lsr a
     lsr a
-    sta z:$1A
+    sta z:<ram_7E021A
     clc
     adc #$001E
     adc #$0600
     sta z:<setupCallVector
-    lda z:$1A
+    lda z:<ram_7E021A
     clc
     adc #$0004
     adc #$0600
-    sta z:$0F
+    sta z:<ram_7E020F
     lda (<setupCallVector)
-    sta z:$95
-    lda z:$1A
+    sta z:<ram_7E0295
+    lda z:<ram_7E021A
     clc
     adc #$001C
     tax
-    lda z:$1A
+    lda z:<ram_7E021A
     clc
     adc #$001E
     tay
-    lda z:$1A
+    lda z:<ram_7E021A
     clc
     adc #$0004
-    sta z:$1A
+    sta z:<ram_7E021A
 @loc_C20CC8:
     lda a:bgPaletteShadow,x
     sta a:bgPaletteShadow,y
     txy
     dex
     dex
-    cpy z:$1A
+    cpy z:<ram_7E021A
     bne @loc_C20CC8
-    lda z:$95
-    sta ($0F)
+    lda z:<ram_7E0295
+    sta (<ram_7E020F)
     plx
     inx
     bra @loc_C20C8B
@@ -2007,13 +2007,13 @@ Setup_ZeroByte:
 ; records 3-8 only). Out: carry clear, X = record, the record's state cleared; carry set if
 ; all records are busy. Note: the original clears 7E:0018/001A (no ,x), not paletteRows.
 SetupObj_Allocate:
-    stx z:$66
-    sty z:$68
+    stx z:<ram_7E0266
+    sty z:<ram_7E0268
     sep #$20
     .a8
     .i16
     ldx #$0000
-    lda z:$69
+    lda z:<ram_7E0269
     bit #$20
     beq @findFree
     ldx #$0003
@@ -2040,9 +2040,9 @@ SetupObj_Allocate:
     clc
     adc #$E600
     tax
-    lda z:$68
+    lda z:<ram_7E0268
     sta a:SetupObject::flags,x
-    lda z:$66
+    lda z:<ram_7E0266
     stz a:Actor::pendingHits,x
     sta a:SetupObject::updateHandler,x
     stz a:SetupObject::state,x
@@ -2050,11 +2050,11 @@ SetupObj_Allocate:
     stz a:SetupObject::frameCounter,x
     stz a:SetupObject::actionHandler,x
     stz a:SetupObject::drawFlags,x
-    stz a:$0062,x
+    stz a:ram_7E0062,x
     stz a:SetupObject::paletteBase,x
     stz a:SetupObject::pieceXOffset,x
-    stz a:$0018
-    stz a:$001A
+    stz a:ram_7E0018
+    stz a:ram_7E001A
     pla
     clc
     rts
@@ -2123,7 +2123,7 @@ SetupObj_UpdateAll:
 @handlerReturned:
     ldx z:<setupCurObject               ; JMP ($0276) handlers return here by RTS: carry set = free the record
     bcc @keepRecord
-    stz a:$0000,x
+    stz a:ram_7E0000,x
     stz a:drawnX2,x
     plx
     sep #$20
@@ -2204,13 +2204,13 @@ SetupObj_MeasureCharacterOffsets:
     stz a:SetupObject::charOffsets+2,x
     stz a:SetupObject::charOffsets+5,x
     lda a:SetupObject::mapX,x
-    sta z:$46
+    sta z:<ram_7E0246
     lda a:SetupObject::mapY,x
-    sta z:$4E
+    sta z:<ram_7E024E
     .i16
     ldy #$0000
 @loc_C20EAE:
-    lda z:$46
+    lda z:<ram_7E0246
     sec
     sbc a:.loword(actors+2),y
     bmi @loc_C20EC7
@@ -2240,7 +2240,7 @@ SetupObj_MeasureCharacterOffsets:
     rep #$20
     .a16
 @loc_C20EDF:
-    lda z:$4E
+    lda z:<ram_7E024E
     sec
     sbc a:.loword(actors+4),y
     bmi @loc_C20EF8
@@ -2290,7 +2290,7 @@ SetupObj_UpdateCombat:
     jsr SetupObj_RecordStrikeOnCharacter
     jsr SetupObj_RecordCharacterStrike
     jsl sub_C0002D
-    sta z:$56
+    sta z:<ram_7E0256
     .a16
     and #$00FF
     beq @loc_C20F58
@@ -2301,12 +2301,12 @@ SetupObj_UpdateCombat:
     jsr SetupObj_StartHitReaction
     rts
 @loc_C20F48:
-    stx z:$46
-    sty z:$4E
+    stx z:<ram_7E0246
+    sty z:<ram_7E024E
     lda z:<setupCurObject
     and #$1FFF
     tax
-    lda z:$46
+    lda z:<ram_7E0246
     jsl Actor_ShowNumberFar
 @loc_C20F58:
     rts
@@ -2314,7 +2314,7 @@ SetupObj_UpdateCombat:
 ; For a hit of kind 8 or 9 (high byte of z:$56): sets hitReaction bit 0 plus bits 5-7 from
 ; bits 4-6, and colorCycle = $C0.
 SetupObj_StartHitReaction:
-    lda z:$56
+    lda z:<ram_7E0256
     xba
     .a16
     and #$00FF
@@ -2405,9 +2405,9 @@ SetupObj_Draw:
     lsr a
     sta z:<setupOamSlot
     lda a:oamHighBit
-    sta z:$81
+    sta z:<ram_7E0281
     lda #$0080
-    sta z:$83
+    sta z:<ram_7E0283
     jsr SetupObj_DrawPieces
     lda z:<setupOamSlot
     asl a

@@ -574,14 +574,14 @@ Ai_Start:
     pla
     lda f:RDMPYL
     tax
-    lda f:data_D00009,x
+    lda f:Ai_TypeTable+9,x
     sta a:Actor::aiScriptPos,y
     lda #$0000
     sta a:Actor::aiCounters,y
     sta a:Actor::aiFlags,y
     sep #$20
     .a8
-    sta a:$014E,y
+    sta a:ram_7E014E,y
     sta a:Actor::aiCallDepth,y
     rep #$20
     .a16
@@ -655,7 +655,7 @@ Ai_Restart:
     pla
     lda f:RDMPYL
     tax
-    lda f:data_D00009,x
+    lda f:Ai_TypeTable+9,x
     clc
     adc #$0003
     sta a:Actor::aiScriptPos,y
@@ -664,7 +664,7 @@ Ai_Restart:
     sta a:Actor::aiFlags,y
     sep #$20
     .a8
-    sta a:$014E,y
+    sta a:ram_7E014E,y
     sta a:Actor::aiCallDepth,y
     plb
     sta $02,s
@@ -863,10 +863,10 @@ sub_C1276F:
 
 sub_C12787:
     bcs @loc_C1278E
-    sta a:$014F,y
+    sta a:ram_7E014F,y
     bra @loc_C12795
 @loc_C1278E:
-    lda a:$0180,y
+    lda a:ram_7E0180,y
     tyx
     jsr Ai_CommitCallDepth
 @loc_C12795:
@@ -953,22 +953,22 @@ Fx_InitDmaQueue:
     ldx #$0200
     lda #$00
     jsr Fx_AllocFilled
-    stx a:$8212
+    stx a:.loword(fxDmaDescriptors)
     lda #$00
     ldx #$0060
     jsr Fx_AllocFilled
-    stx a:$8214
+    stx a:.loword(fxDmaPending)
     rep #$20
     .a16
     clc
     txa
     adc #$0040
     tax
-    stx a:$8216
+    stx a:.loword(fxDmaGroupCounts)
     ldx #$00C0
     jsr Fx_Alloc
-    stx a:$8218
-    stz a:$821A
+    stx a:.loword(ram_7E8218)
+    stz a:.loword(fxDmaPendingCount)
     plb
     plp
     pld
@@ -986,11 +986,11 @@ Fx_FreeDmaQueue:
     lda #$7E
     pha
     plb
-    ldx a:$8212
+    ldx a:.loword(fxDmaDescriptors)
     jsr Fx_Free
-    ldx a:$8214
+    ldx a:.loword(fxDmaPending)
     jsr Fx_Free
-    ldx a:$8218
+    ldx a:.loword(ram_7E8218)
     jsr Fx_Free
     plb
     plp
@@ -1008,18 +1008,18 @@ sub_C1286C:
     lda #$7E
     pha
     plb
-    ldx a:$8216
+    ldx a:.loword(fxDmaGroupCounts)
     .i16
     ldy #$0020
 @loc_C1287D:
-    lda a:$0000,x
+    lda a:ram_7E0000,x
     beq @loc_C12885
     dey
     bne @loc_C1287D
 @loc_C12885:
     tya
     beq @loc_C1288B
-    inc a:$0000,x
+    inc a:ram_7E0000,x
 @loc_C1288B:
     sec
     sbc #$20
@@ -1057,7 +1057,7 @@ Fx_AllocDmaDescriptor:
     sep #$20
     .a8
 @searchAgain:
-    ldx a:$8212
+    ldx a:.loword(fxDmaDescriptors)
     ldy #$0020
 @searchLoop:
     lda a:FxDma::kind,x
@@ -1096,16 +1096,16 @@ Fx_AllocDmaDescriptor:
     .a16
     and #$00FF
     clc
-    adc a:$8216
+    adc a:.loword(fxDmaGroupCounts)
     tax
     sep #$20
     .a8
-    inc a:$0000,x
+    inc a:ram_7E0000,x
 @setDefaults:
     plx
     lda #$00
     xba
-    lda a:$000F,x
+    lda a:ram_7E000F,x
     and #$07
     dec a
     txy
@@ -1155,11 +1155,11 @@ Fx_ReleaseDmaDescriptor:
     .a16
     and #$00FF
     clc
-    adc a:$8216
+    adc a:.loword(fxDmaGroupCounts)
     tay
     sep #$20
     .a8
-    lda a:$0000,y
+    lda a:ram_7E0000,y
     dec a
     cmp #$01
     beq @loc_C12955
@@ -1167,15 +1167,15 @@ Fx_ReleaseDmaDescriptor:
 @loc_C12955:
     lda #$00
 @loc_C12957:
-    sta a:$0000,y
+    sta a:ram_7E0000,y
 @checkHdma:
     lda a:FxDma::kind,x
     cmp #FX_DMA_HDMA
     bne @clearType
     lda a:FxDma::vmain,x
     eor #$FF
-    and a:$821E
-    sta a:$821E
+    and a:.loword(fxHdmaChannels)
+    sta a:.loword(fxHdmaChannels)
     lda a:FxDma::vmain,x
     phx
     rep #$20
@@ -1187,13 +1187,13 @@ Fx_ReleaseDmaDescriptor:
     tax
     sep #$20
     .a8
-    stz a:$8220,x
+    stz a:.loword(fxHdmaChannelUse),x
     plx
     lda a:FxDma::vmain,x
     cmp #$80
     bne @clearType
-    stz a:$8228
-    stz a:$8229
+    stz a:.loword(fxHdmaChannel7Desc)
+    stz a:.loword(fxHdmaChannel7Desc+1)
 @clearType:
     stz a:FxDma::kind,x
 @done:
@@ -1231,16 +1231,16 @@ Fx_SubmitDmaDescriptor:
     sta a:FxDma::kind,x
     rep #$20
     .a16
-    lda a:$821A
+    lda a:.loword(fxDmaPendingCount)
     asl a
     clc
-    adc a:$8214
+    adc a:.loword(fxDmaPending)
     tax
     lda z:$01
-    sta a:$0000,x
+    sta a:ram_7E0000,x
     sep #$20
     .a8
-    inc a:$821A
+    inc a:.loword(fxDmaPendingCount)
     bra @done
 @programHdma:
     lda a:FxDma::vmain,x
@@ -1267,12 +1267,12 @@ Fx_SubmitDmaDescriptor:
     sep #$20
     .a8
     lda a:FxDma::vmain,y
-    ora a:$821E
-    sta a:$821E
+    ora a:.loword(fxHdmaChannels)
+    sta a:.loword(fxHdmaChannels)
     lda a:FxDma::vmain,y
     cmp #$80
     bne @done
-    sty a:$8228
+    sty a:.loword(fxHdmaChannel7Desc)
 @done:
     plb
     pla
@@ -1295,20 +1295,20 @@ Fx_KickDmaQueue:
     plb
     php
     sei
-    ldx a:$8212
+    ldx a:.loword(fxDmaDescriptors)
     beq @done
-    lda a:$821A
+    lda a:.loword(fxDmaPendingCount)
     beq @done
-    lda a:$8210
+    lda a:.loword(fxDmaImmediate)
     bne @loc_C12A3F
     jsr Fx_ScheduleDmaQueue
     bra @done
 @loc_C12A3F:
     jsr Fx_RunDmaQueueNow
 @done:
-    inc a:$8230
+    inc a:.loword(fxFramesPending)
     plp
-    dec a:$8230
+    dec a:.loword(fxFramesPending)
     plb
     plp
     pld
@@ -1322,8 +1322,8 @@ Fx_ScheduleDmaQueue:
     .a16
     sep #$20
     .a8
-    lda a:$821A
-    sta a:$821C
+    lda a:.loword(fxDmaPendingCount)
+    sta a:.loword(fxDmaRunCount)
     plp
     pld
     rts
@@ -1341,8 +1341,8 @@ Fx_RunDmaQueueNow:
     tcs
     sep #$20
     .a8
-    lda a:$821A
-    sta a:$821C
+    lda a:.loword(fxDmaPendingCount)
+    sta a:.loword(fxDmaRunCount)
     jsr Fx_ExecuteDmaQueue
     jsr Fx_RetireDmaQueue
     rep #$20
@@ -1375,41 +1375,41 @@ Fx_ExecuteDmaQueue:
     plb
     rep #$20
     .a16
-    lda a:$821C
+    lda a:.loword(fxDmaRunCount)
     bne @loc_C12A99
     jmp @done
 @loc_C12A99:
     phd
     lda #$4300
     tcd
-    lda a:$821C
-    ldy a:$8214
+    lda a:.loword(fxDmaRunCount)
+    ldy a:.loword(fxDmaPending)
 @nextDescriptor:
     pha
     phy
-    ldx a:$0000,y
+    ldx a:ram_7E0000,y
     phx
     sep #$20
     .a8
     lda #$00
     sta f:MDMAEN
     lda a:FxDma::dmap,x
-    sta z:$70
+    sta z:<DMAP7
     rep #$20
     .a16
     lda a:FxDma::bbad,x
-    sta z:$71
+    sta z:<BBAD7
     lda a:FxDma::source+1,x
-    sta z:$73
+    sta z:<A1TH7
     lda a:FxDma::size,x
-    sta z:$75
+    sta z:<DASL7
     plx
     lda #$2100
     tcd
     sep #$20
     .a8
     lda a:FxDma::vmain,x
-    sta z:$15
+    sta z:<VMAIN
     lda a:FxDma::kind,x
     and #$07
     dec a
@@ -1421,27 +1421,27 @@ Fx_ExecuteDmaQueue:
     rep #$20
     .a16
     lda a:FxDma::dest,x
-    sta z:$02
+    sta z:<OAMADDL
     sep #$20
     .a8
     bra @startTransfer
 @setWramAddress:
     lda a:FxDma::dest,x
-    sta z:$81
+    sta z:<WMADDL
     lda a:FxDma::dest+1,x
-    sta z:$82
+    sta z:<WMADDM
     lda a:FxDma::dest+2,x
-    sta z:$83
+    sta z:<WMADDH
     bra @startTransfer
 @setCgramAddress:
     lda a:FxDma::dest,x
-    sta z:$21
+    sta z:<CGADD
     bra @startTransfer
 @setVramAddress:
     rep #$20
     .a16
     lda a:FxDma::dest,x
-    sta z:$16
+    sta z:<VMADDL
     sep #$20
     .a8
 @startTransfer:
@@ -1471,7 +1471,7 @@ Fx_ExecuteDmaQueue:
     lda f:HVBJOY
     bit #$0080
     beq @outOfVblank
-    lda z:$75
+    lda z:<DASL7
     bne @outOfVblank
     pla
     dec a
@@ -1484,21 +1484,21 @@ Fx_ExecuteDmaQueue:
     lda f:HVBJOY
     bit #$80
     bne @done
-    lda a:$8210
+    lda a:.loword(fxDmaImmediate)
     bne @done
-    dec a:$821C
+    dec a:.loword(fxDmaRunCount)
     lda #$00
     sta f:MDMAEN
     bra @done
 @outOfVblank:
-    stz z:$75
+    stz z:<DASL7
     pla
     sec
-    sbc a:$821C
+    sbc a:.loword(fxDmaRunCount)
     .a16
     eor #$FFFF
     inc a
-    sta a:$821C
+    sta a:.loword(fxDmaRunCount)
     pld
 @done:
     rep #$20
@@ -1530,13 +1530,13 @@ Fx_RetireDmaQueue:
     plb
     rep #$20
     .a16
-    lda a:$821C
+    lda a:.loword(fxDmaRunCount)
     beq @done
     sta z:$01
-    ldy a:$8214
+    ldy a:.loword(fxDmaPending)
 @nextDescriptor:
     phy
-    ldx a:$0000,y
+    ldx a:ram_7E0000,y
     lda a:FxDma::kind,x
     and #FX_DMA_FREE_SOURCE
     beq @release
@@ -1545,7 +1545,7 @@ Fx_RetireDmaQueue:
     jsr Fx_Free
     ply
     phy
-    ldx a:$0000,y
+    ldx a:ram_7E0000,y
 @release:
     jsr Fx_ReleaseDmaDescriptor
     ply
@@ -1553,21 +1553,21 @@ Fx_RetireDmaQueue:
     iny
     dec z:$01
     bne @nextDescriptor
-    lda a:$821C
+    lda a:.loword(fxDmaRunCount)
     asl a
     rep #$20
     and #$00FF
     clc
-    adc a:$8214
+    adc a:.loword(fxDmaPending)
     tax
-    lda a:$821A
+    lda a:.loword(fxDmaPendingCount)
     sec
-    sbc a:$821C
-    sta a:$821A
+    sbc a:.loword(fxDmaRunCount)
+    sta a:.loword(fxDmaPendingCount)
     asl a
-    ldy a:$8214
+    ldy a:.loword(fxDmaPending)
     jsr Fx_CopyBytes
-    stz a:$821C
+    stz a:.loword(fxDmaRunCount)
 @done:
     plb
     sep #$20
@@ -1674,23 +1674,23 @@ Fx_StartTargetBursts:
     .a16
     txa
     ldx z:$02
-    sta a:$001A,x
+    sta a:ram_7E001A,x
     lda #$0000
     sta a:paletteAltSource,x
     lda #$3711
-    sta a:$001C,x
+    sta a:ram_7E001C,x
     lda #$345A
-    sta a:$001E,x
+    sta a:ram_7E001E,x
     sep #$20
     .a8
-    lda a:$0027,x
+    lda a:ram_7E0027,x
     sta z:$01
 @nextTarget:
     stx z:$04
     lda z:$09
     cmp #$FF
     bne @loc_C12C96
-    lda a:$0000,x
+    lda a:ram_7E0000,x
 @loc_C12C96:
     ldx z:$07
     jsr Fx_AllocTargetBurst
@@ -1698,11 +1698,11 @@ Fx_StartTargetBursts:
     .a16
     txa
     ldx z:$04
-    sta a:$0002,x
+    sta a:ram_7E0002,x
     lda #.loword(Fx_StepTargetBurstHandler)
-    sta a:$0004,x
+    sta a:ram_7E0004,x
     lda #.loword(Fx_EndTargetBurstHandler)
-    sta a:$0006,x
+    sta a:ram_7E0006,x
     clc
     txa
     adc #$0008
@@ -1739,7 +1739,7 @@ Fx_AllocTargetBurst:
     sep #$20
     .a8
     sta z:$01
-    lda a:$0018,x
+    lda a:ram_7E0018,x
     lsr a
     lsr a
     lsr a
@@ -1762,10 +1762,10 @@ Fx_AllocTargetBurst:
     jsl Fx_GetActorPositionFar
     ldx z:$02
     lda #$14
-    sta a:$0039,x
+    sta a:ram_7E0039,x
     lda #$0A
-    sta a:$0018,x
-    sta a:$0032,x
+    sta a:ram_7E0018,x
+    sta a:ram_7E0032,x
     lda z:$04
     xba
     lda #$0A
@@ -1837,7 +1837,7 @@ Fx_DrawBurstFrame:
     tcs
     sep #$20
     .a8
-    lda a:$0018,x
+    lda a:ram_7E0018,x
     sta z:$01
     asl a
     asl a
@@ -1854,9 +1854,9 @@ Fx_DrawBurstFrame:
     sbc #$F800
     txy
     tax
-    lda a:$0014,y
+    lda a:ram_7E0014,y
     pha
-    lda a:$0016,y
+    lda a:ram_7E0016,y
     pha
     sep #$20
     .a8
@@ -1899,18 +1899,18 @@ Fx_RandomizeBurst:
     sbc #$0020
     ldy z:$03
     clc
-    adc a:$0002,y
+    adc a:ram_7E0002,y
     ldx z:$01
-    sta a:$0016,x
+    sta a:ram_7E0016,x
     lda #$0040
     jsl Fx_RandomBelowFar
     sec
     sbc #$0020
     ldy z:$03
     clc
-    adc a:$0000,y
+    adc a:ram_7E0000,y
     ldx z:$01
-    sta a:$0014,x
+    sta a:ram_7E0014,x
     sep #$20
     .a8
     lda #$04
@@ -1918,7 +1918,7 @@ Fx_RandomizeBurst:
     eor #$FF
     inc a
     ldx z:$01
-    sta a:$0018,x
+    sta a:ram_7E0018,x
     pla
     pla
     pla
@@ -1945,12 +1945,12 @@ Fx_StepTargetBurst:
     tcs
     sep #$20
     .a8
-    lda a:$0039,x
+    lda a:ram_7E0039,x
     beq @loc_C12E6F
     stx z:$01
-    lda a:$0038,x
+    lda a:ram_7E0038,x
     eor #$FF
-    sta a:$0038,x
+    sta a:ram_7E0038,x
     beq @loc_C12E2E
     clc
     rep #$20
@@ -1963,14 +1963,14 @@ Fx_StepTargetBurst:
 @loc_C12E2E:
     stx z:$03
 @loop:
-    lda a:$0018,x
+    lda a:ram_7E0018,x
     bmi @loc_C12E63
     cmp #$0A
     bcc @loc_C12E5E
     ldy z:$01
-    lda a:$0039,y
+    lda a:ram_7E0039,y
     dec a
-    sta a:$0039,y
+    sta a:ram_7E0039,y
     cmp #$02
     bcc @loc_C12E57
     clc
@@ -1986,15 +1986,15 @@ Fx_StepTargetBurst:
     bra @loop
 @loc_C12E57:
     lda #$80
-    sta a:$0018,x
+    sta a:ram_7E0018,x
     bra @loc_C12E63
 @loc_C12E5E:
     jsr Fx_DrawBurstFrame
     ldx z:$03
 @loc_C12E63:
-    inc a:$0018,x
+    inc a:ram_7E0018,x
     ldx z:$01
-    lda a:$0039,x
+    lda a:ram_7E0039,x
     beq @loc_C12E6F
     lda #$FF
 @loc_C12E6F:
@@ -2137,9 +2137,9 @@ Fx_InstallNmiHandler:
     lda #$00C0
     sta f:VTIMEL
     lda f:nmiVector
-    sta a:$822C
+    sta a:.loword(fxSavedNmiVector)
     lda f:nmiVector+2
-    sta a:$822E
+    sta a:.loword(fxSavedNmiVector+2)
     sep #$20
     .a8
     lda #$5C
@@ -2150,7 +2150,7 @@ Fx_InstallNmiHandler:
     sta f:nmiVector+2
     lda #.bankbyte(Fx_Nmi)
     sta f:nmiVector+3
-    inc a:$822A
+    inc a:.loword(fxNmiDepth)
     lda f:RDNMI
     plb
     plp
@@ -2169,16 +2169,16 @@ Fx_RestoreNmiHandler:
     lda #$7E
     pha
     plb
-    lda a:$822A
+    lda a:.loword(fxNmiDepth)
     beq @restore
-    dec a:$822A
+    dec a:.loword(fxNmiDepth)
     bne @done
 @restore:
     rep #$20
     .a16
-    lda a:$822C
+    lda a:.loword(fxSavedNmiVector)
     sta f:nmiVector
-    lda a:$822E
+    lda a:.loword(fxSavedNmiVector+2)
     sta f:nmiVector+2
     sep #$20
     .a8
@@ -2217,9 +2217,9 @@ Fx_Nmi:
     sta f:TS
     lda f:bgModeShadow
     sta f:BGMODE
-    lda a:$822A
+    lda a:.loword(fxNmiDepth)
     beq @done
-    lda a:$8230
+    lda a:.loword(fxFramesPending)
     bne @countFrame
     lda f:RDNMI
     lda #$00
@@ -2246,7 +2246,7 @@ Fx_Nmi:
     sta a:FxDma::size,x
     jsr Fx_SubmitDmaDescriptor
 @countFrame:
-    inc a:$8230
+    inc a:.loword(fxFramesPending)
 @done:
     rep #$20
     ply
@@ -2271,13 +2271,13 @@ Fx_WaitFrame:
     plb
     rep #$20
     .a16
-    inc a:$8232
+    inc a:.loword(fxWaitingForFrame)
 @wait:
     lda f:TIMEUP
-    lda a:$8230
+    lda a:.loword(fxFramesPending)
     beq @wait
-    dec a:$8230
-    dec a:$8232
+    dec a:.loword(fxFramesPending)
+    dec a:.loword(fxWaitingForFrame)
     plb
     plp
     pld
@@ -2456,14 +2456,14 @@ Fx_FreePalettesByMask:
     inx
     lsr z:$01
     bcc @loc_C1310C
-    ldy a:$0000,x
+    ldy a:ram_7E0000,x
     beq @nextBit
     phx
     tyx
     jsr Fx_FreePalette
     plx
-    stz a:$0000,x
-    stz a:$0001,x
+    stz a:ram_7E0000,x
+    stz a:ram_7E0001,x
     bra @nextBit
 @loc_C1310C:
     bne @nextBit
@@ -2491,7 +2491,7 @@ sub_C13113:
     sta z:$01
     stx z:$02
     sty z:$04
-    lda a:$0000,y
+    lda a:ram_7E0000,y
     rep #$20
     .a16
     and #$00FF
@@ -2512,7 +2512,7 @@ sub_C13113:
     jsr Fx_AllocPalette
     txa
     ldx z:$0C
-    sta a:$0000,x
+    sta a:ram_7E0000,x
     inx
     inx
     dec z:$0A
@@ -2525,7 +2525,7 @@ sub_C13113:
     jsr Fx_AllocPalette
     txa
     ldx z:$0C
-    sta a:$0000,x
+    sta a:ram_7E0000,x
     inx
     inx
     dec z:$0A
@@ -2536,14 +2536,14 @@ sub_C13113:
     and #$00FF
     cmp #$00C0
     bcc @loc_C1318F
-    lda a:$0018,x
-    sta a:$0000,y
-    stz a:$0018,x
+    lda a:ram_7E0018,x
+    sta a:ram_7E0000,y
+    stz a:ram_7E0018,x
     bra @loc_C13198
 @loc_C1318F:
-    lda a:$0010,x
-    sta a:$0000,y
-    stz a:$0010,x
+    lda a:ram_7E0010,x
+    sta a:ram_7E0000,y
+    stz a:ram_7E0010,x
 @loc_C13198:
     iny
     iny
@@ -2552,7 +2552,7 @@ sub_C13113:
     sta z:$0A
 @loc_C131A1:
     ldx z:$08
-    lda a:$0018,x
+    lda a:ram_7E0018,x
     inx
     stx z:$08
     and #$00FF
@@ -2561,12 +2561,12 @@ sub_C13113:
     clc
     adc z:$06
     tax
-    lda a:$0000,x
+    lda a:ram_7E0000,x
     beq @loc_C131C0
-    sta a:$0000,y
+    sta a:ram_7E0000,y
     iny
     iny
-    stz a:$0000,x
+    stz a:ram_7E0000,x
 @loc_C131C0:
     dec z:$0A
     bne @loc_C131A1
@@ -2574,7 +2574,7 @@ sub_C13113:
     lda #$0010
     sta z:$0A
 @loc_C131CB:
-    ldx a:$0000,y
+    ldx a:ram_7E0000,y
     beq @loc_C131D5
     phy
     jsr Fx_FreePalette
@@ -2620,7 +2620,7 @@ sub_C131E4:
     jsr Fx_AllocPalette
     txa
     ldx z:$06
-    sta a:$0000,x
+    sta a:ram_7E0000,x
     inx
     inx
     dec z:$08
@@ -2632,18 +2632,18 @@ sub_C131E4:
     bcc @loc_C1324B
     lda #$00E1
     jsr Fx_FreePalettesByMask
-    lda a:$0008,x
-    sta a:$0000,x
-    lda a:$0002,x
-    sta a:$000A,x
-    lda a:$0004,x
-    sta a:$000C,x
-    lda a:$0006,x
-    sta a:$000E,x
-    stz a:$0002,x
-    stz a:$0004,x
-    stz a:$0006,x
-    stz a:$0008,x
+    lda a:ram_7E0008,x
+    sta a:ram_7E0000,x
+    lda a:ram_7E0002,x
+    sta a:ram_7E000A,x
+    lda a:ram_7E0004,x
+    sta a:ram_7E000C,x
+    lda a:ram_7E0006,x
+    sta a:ram_7E000E,x
+    stz a:ram_7E0002,x
+    stz a:ram_7E0004,x
+    stz a:ram_7E0006,x
+    stz a:ram_7E0008,x
 @loc_C1324B:
     lda #$001E
     jsr Fx_FreePalettesByMask
@@ -2651,12 +2651,12 @@ sub_C131E4:
     iny
     iny
     ldx z:$04
-    lda a:$0027,x
+    lda a:ram_7E0027,x
     and #$00FF
     sta z:$08
 @loc_C1325F:
     stx z:$0A
-    lda a:$0000,x
+    lda a:ram_7E0000,x
     and #$0007
     dec a
     dec a
@@ -2664,10 +2664,10 @@ sub_C131E4:
     clc
     adc z:$02
     tax
-    lda a:$0008,x
+    lda a:ram_7E0008,x
     beq @loc_C1327B
-    sta a:$0000,y
-    stz a:$0008,x
+    sta a:ram_7E0000,y
+    stz a:ram_7E0008,x
     iny
     iny
 @loc_C1327B:
