@@ -1,8 +1,7 @@
 ; Structures (db/**/structs.txt).
 
 .struct Actor
-    slotState            .res 1
-                         .res 1
+    slotState            .res 2
     xPos                 .res 2
     yPos                 .res 2
     xSpeed               .res 1
@@ -45,14 +44,17 @@
     entityOffset         .res 2
                          .res 3
     shakeTimer           .res 1
-                         .res 6
+                         .res 2
+    spawnPlacement       .res 1
+    spawnTypeId          .res 1
+    objectEvent          .res 2
     animStep             .res 1
     animStepActive       .res 1
     scriptedActionPending .res 1
     offscreen            .res 1
     entityFlags          .res 1
     height               .res 1
-                         .res 1
+    initClearedByte      .res 1
     colorCycle2Delay     .res 1
     groundEffect         .res 1
                          .res 1
@@ -183,7 +185,7 @@
     aiMarkY              .res 2
     aiFlags              .res 1
     aiLastAction         .res 1
-                         .res 1
+    aiClearedByte        .res 1
     aiCallDepth          .res 1
     aiCallStack          .res 32
     spellId              .res 1
@@ -1137,7 +1139,8 @@
     vramUnit             .res 1
     sizeCode             .res 1
     buffer               .res 2
-                         .res 4
+    clearedWord          .res 2
+    clearedWord2         .res 2
 .endstruct
 
 .struct TimerSlot

@@ -94,9 +94,9 @@ ControllerEdit_DrawButtons:
     rep #$20
     .a16
     lda #$0000
-    sta a:.loword(uiTemp)
+    sta a:.loword(buttonListIndex)
 @nextButton:
-    lda a:.loword(uiTemp)
+    lda a:.loword(buttonListIndex)
     asl a
     asl a
     tax
@@ -104,7 +104,7 @@ ControllerEdit_DrawButtons:
     clc
     adc #$0042
     pha
-    lda a:.loword(uiTemp)
+    lda a:.loword(buttonListIndex)
     tax
     lda a:.loword(controllerButtonOrder),x
     and #$00FF
@@ -117,9 +117,9 @@ ControllerEdit_DrawButtons:
     pha
     lda a:.loword(menuTilemap),x
     and #$1C00
-    sta a:.loword(uiScratch)
+    sta a:.loword(keptTileAttr)
     pla
-    ora a:.loword(uiScratch)
+    ora a:.loword(keptTileAttr)
 @putTile:
     sta a:.loword(menuTilemap),x
     inc a
@@ -131,9 +131,9 @@ ControllerEdit_DrawButtons:
     inx
     dey
     bne @putTile
-    inc a:.loword(uiTemp)
+    inc a:.loword(buttonListIndex)
     lda #$0004
-    cmp a:.loword(uiTemp)
+    cmp a:.loword(buttonListIndex)
     bne @nextButton
     sep #$20
     .a8
@@ -194,27 +194,27 @@ ControllerEdit_Rotate:
 ControllerEdit_FindConfig:
     .i16
     ldx #$0000
-    stx a:.loword(uiTemp6)
+    stx a:.loword(swapMaskIndex)
     .a8
     lda #$18
-    sta a:.loword(uiTemp4)
+    sta a:.loword(configTriesLeft)
 @tryNext:
-    lda a:.loword(uiTemp4)
+    lda a:.loword(configTriesLeft)
     beq @done
-    ldx a:.loword(uiTemp6)
+    ldx a:.loword(swapMaskIndex)
     lda f:ControllerEdit_SwapMasks,x
-    sta a:.loword(uiOrBits)
+    sta a:.loword(swapMaskBits)
     inx
-    stx a:.loword(uiTemp6)
+    stx a:.loword(swapMaskIndex)
     ldx a:.loword(menuCharacterController)
     lda a:.loword(controllerConfigEdit),x
     and #$03
-    ora a:.loword(uiOrBits)
+    ora a:.loword(swapMaskBits)
     sta a:.loword(controllerConfigEdit),x
     jsl ControllerEdit_BuildOrder
     jsr ControllerEdit_CompareOrders
     php
-    dec a:.loword(uiTemp4)
+    dec a:.loword(configTriesLeft)
     plp
     bne @tryNext
     jsl ControllerEdit_CopyOrder
@@ -304,7 +304,7 @@ ControllerEdit_SwapOptionTiles:
     rep #$20
     .a16
     lda #$0003
-    sta a:.loword(uiTemp)
+    sta a:.loword(tileColumnsLeft)
 @swapWord:
     lda a:.loword(menuTilemap),x
     pha
@@ -318,7 +318,7 @@ ControllerEdit_SwapOptionTiles:
     inx
     dey
     dey
-    dec a:.loword(uiTemp)
+    dec a:.loword(tileColumnsLeft)
     bne @swapWord
     sep #$20
     .a8

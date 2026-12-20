@@ -52,14 +52,14 @@ Menu_ButtonHandlerIndex:
     lda #$00
     xba
     lda a:.loword(menuButtonIndex)
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     asl a
     asl a
     clc
-    adc a:.loword(uiScratch)
-    adc a:.loword(uiScratch)
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
+    adc a:.loword(mulPartial)
+    adc a:.loword(mulPartial)
     adc f:menuState
     rep #$20
     .a16

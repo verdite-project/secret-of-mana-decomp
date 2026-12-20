@@ -36,13 +36,13 @@ SpriteWindow_OpenStart:
     lda a:.loword(windowStyle)
     and #$00FF
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     asl a
     asl a
     asl a
     sec
-    sbc a:.loword(uiScratch)
+    sbc a:.loword(mulPartial)
     sta a:.loword(swPatternRow)
     lda a:.loword(windowStyle)
     and #$00FF
@@ -355,14 +355,14 @@ SpriteWindow_DrawBorderTiles:
     .a16
     sec
     sbc #$0010
-    sta a:.loword(uiScratch)
+    sta a:.loword(borderTileIndex)
     lda a:.loword(windowStyle)
     and #$00FF
     asl a
     asl a
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(borderTileIndex)
     asl a
     asl a
     asl a
@@ -558,10 +558,10 @@ SpriteWindow_LoadColours:
     rep #$20
     .a16
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tay
     .i16
     ldx #$01E0
@@ -576,10 +576,10 @@ SpriteWindow_LoadColours:
     rep #$20
     .a16
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tay
     ldx #$01E8
     sep #$20

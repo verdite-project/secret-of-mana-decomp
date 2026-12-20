@@ -193,10 +193,10 @@ WindowEdit_CopyColourTriple:
     rep #$20
     .a16
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tax
     sep #$20
     .a8
@@ -279,18 +279,18 @@ WindowEdit_DrawPreview:
     rep #$20
     .a16
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     asl a
     asl a
     asl a
     sec
-    sbc a:.loword(uiScratch)
+    sbc a:.loword(mulPartial)
     tax
     sep #$20
     .a8
     lda #$07
-    sta a:.loword(uiTemp)
+    sta a:.loword(previewTilesLeft)
 @leftHalf:
     lda f:Window_EdgeTiles,x
     sec
@@ -310,10 +310,10 @@ WindowEdit_DrawPreview:
     inx
     iny
     iny
-    dec a:.loword(uiTemp)
+    dec a:.loword(previewTilesLeft)
     bne @leftHalf
     lda #$08
-    sta a:.loword(uiTemp)
+    sta a:.loword(previewTilesLeft)
 @rightHalf:
     lda f:Window_EdgeTiles,x
     sec
@@ -336,7 +336,7 @@ WindowEdit_DrawPreview:
     dex
     iny
     iny
-    dec a:.loword(uiTemp)
+    dec a:.loword(previewTilesLeft)
     bne @rightHalf
     lda #$00
     xba
@@ -373,13 +373,13 @@ WindowEdit_DrawPreview:
     sta a:.loword(uiLoopCount)
 @nextRow:
     lda #$000D
-    sta a:.loword(uiTemp)
+    sta a:.loword(previewTilesLeft)
 @fillInterior:
     lda #$3C3E
     sta a:.loword(menuTilemap),x
     inx
     inx
-    dec a:.loword(uiTemp)
+    dec a:.loword(previewTilesLeft)
     bne @fillInterior
     txa
     clc
@@ -470,7 +470,7 @@ WindowEdit_ApplyColour:
     .a16
     stz a:.loword(windowColours),x
     lda #$0003
-    sta a:.loword(uiScratch)
+    sta a:.loword(colourComponentsLeft)
 @nextComponent:
     lda #$0005
     sta a:.loword(textColumn)
@@ -482,7 +482,7 @@ WindowEdit_ApplyColour:
     dec a:.loword(textColumn)
     bne @shiftBit
     iny
-    dec a:.loword(uiScratch)
+    dec a:.loword(colourComponentsLeft)
     bne @nextComponent
     lsr a:.loword(windowColours),x
     lda a:.loword(windowColours),x

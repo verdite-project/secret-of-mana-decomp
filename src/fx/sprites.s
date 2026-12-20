@@ -42,7 +42,7 @@ Fx_InitSprites:
     sta a:.loword(fxSingleSprites)
     xba
     sta z:$03
-    stz a:.loword(ram_7E8422)
+    stz a:.loword(fxSpriteClearedByte)
     lda #$00
     ldx #$0400
     jsr Fx_AllocFilled

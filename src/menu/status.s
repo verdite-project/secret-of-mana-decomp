@@ -270,10 +270,10 @@ MagicLevels_ShowDetail:
     lda a:.loword(menuCursor)
     and #$00FF
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     sep #$20
     .a8
     .i16
@@ -340,7 +340,7 @@ LevelsPage_RenderDetail:
     stx a:.loword(textRowVramStep)
     .a8
     lda #$06
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     plx
     jsr MenuText_Render
     jsl Menu_RedrawLayoutFar
@@ -365,7 +365,7 @@ MagicLevels_DrawList:
     lda #$00
     sta a:.loword(uiLoopCount)
 @nextSpirit:
-    stx a:.loword(uiTemp2)
+    stx a:.loword(listTextPos)
     jsr MenuText_PutTwoSpaces
     jsr MenuText_PutTwoSpaces
     jsr MagicLevels_GetKnownSpells
@@ -388,8 +388,8 @@ MagicLevels_DrawList:
     inx
 @endRow:
     jsr MenuText_EndRow
-    stx a:.loword(uiTemp2)
-    ldx a:.loword(uiTemp2)
+    stx a:.loword(listTextPos)
+    ldx a:.loword(listTextPos)
     iny
     lda a:.loword(uiLoopCount)
     inc a
@@ -404,7 +404,7 @@ MagicLevels_DrawList:
     ldx #$01C0
     stx a:.loword(textRowVramStep)
     lda #$08
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     plx
     jsr MenuText_Render
     rts
@@ -420,7 +420,7 @@ WeaponLevels_DrawList:
     lda #$00
     sta a:.loword(uiLoopCount)
 @nextType:
-    stx a:.loword(uiTemp2)
+    stx a:.loword(listTextPos)
     jsr MenuText_PutTwoSpaces
     jsr MenuText_PutTwoSpaces
     lda a:.loword(weaponGrades),y
@@ -441,7 +441,7 @@ WeaponLevels_DrawList:
     inx
 @endRow:
     jsr MenuText_EndRow
-    stx a:.loword(uiTemp2)
+    stx a:.loword(listTextPos)
     iny
     lda a:.loword(uiLoopCount)
     inc a
@@ -457,7 +457,7 @@ WeaponLevels_DrawList:
     stx a:.loword(textRowVramStep)
     plx
     lda #$08
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     jsr MenuText_Render
     rts
 
@@ -467,7 +467,7 @@ WeaponLevels_PutExp:
     phx
     .i16
     ldx #$0050
-    stx a:.loword(uiTemp)
+    stx a:.loword(charFieldOffset)
     jsr Menu_GetCharacterFieldIndex
     lda a:.loword(actors+$180),x
     pha
@@ -500,7 +500,7 @@ MagicLevels_PutExp:
     phx
     .i16
     ldx #$0058
-    stx a:.loword(uiTemp)
+    stx a:.loword(charFieldOffset)
     jsr Menu_GetCharacterFieldIndex
     lda a:.loword(actors+$180),x
     tay
@@ -514,7 +514,7 @@ MagicLevels_GetKnownSpells:
     phx
     .i16
     ldx #$0048
-    stx a:.loword(uiTemp)
+    stx a:.loword(charFieldOffset)
     jsr Menu_GetCharacterFieldIndex
     lda a:.loword(actors+$180),x
     plx
@@ -525,7 +525,7 @@ MagicLevels_PutLevel:
     phx
     .i16
     ldx #$0044
-    stx a:.loword(uiTemp)
+    stx a:.loword(charFieldOffset)
     bra Menu_PutSkillNibble
 
 ; Appends the weapon level of type uiLoopCount (weaponLevels nibble) as a digit.
@@ -533,9 +533,9 @@ WeaponLevels_PutLevel:
     phx
     .i16
     ldx #$0040
-    stx a:.loword(uiTemp)
+    stx a:.loword(charFieldOffset)
 
-; Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + uiTemp of
+; Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + charFieldOffset of
 ; menuCharacter (even index = high nibble) as a digit; the value is also left in
 ; shownSkillNibble.
 Menu_PutSkillNibble:
@@ -545,14 +545,14 @@ Menu_PutSkillNibble:
     xba
     and #$FF00
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(charRecordOffset)
     lda a:.loword(uiLoopCount)
     and #$00FF
     lsr a
     php
     clc
-    adc a:.loword(uiScratch)
-    adc a:.loword(uiTemp)
+    adc a:.loword(charRecordOffset)
+    adc a:.loword(charFieldOffset)
     tax
     plp
     sep #$20
@@ -577,7 +577,7 @@ Menu_PutSkillNibble:
     inx
     rts
 
-; Out: X = menuCharacter * $200 + uiLoopCount + uiTemp (index of an Actor byte from $180),
+; Out: X = menuCharacter * $200 + uiLoopCount + charFieldOffset (index of an Actor byte from $180),
 ; A = 0.
 Menu_GetCharacterFieldIndex:
     rep #$20
@@ -586,12 +586,12 @@ Menu_GetCharacterFieldIndex:
     and #$00FF
     xba
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(charRecordOffset)
     lda a:.loword(uiLoopCount)
     and #$00FF
     clc
-    adc a:.loword(uiScratch)
-    adc a:.loword(uiTemp)
+    adc a:.loword(charRecordOffset)
+    adc a:.loword(charFieldOffset)
     tax
     lda #$0000
     sep #$20
@@ -604,7 +604,7 @@ Menu_GetCharacterFieldIndex:
 Status_DrawAttributes:
     .i16
     ldx #$5898
-    stx a:.loword(uiTemp3)
+    stx a:.loword(barVramAddr)
     ldx #$0000
     jsr Menu_GetCharacterOffset
     rep #$20
@@ -644,7 +644,7 @@ Status_DrawAttributes:
     ldx #$0000
     ldy #$0000
     lda #$03
-    sta a:.loword(uiTemp2)
+    sta a:.loword(attrRowsLeft)
     stz a:.loword(uiLoopCount)
 @nextRow:
     lda #$05
@@ -687,7 +687,7 @@ Status_DrawAttributes:
     dec a:.loword(uiLoopCount3)
     bne @nextValue
     jsr MenuText_EndRow
-    dec a:.loword(uiTemp2)
+    dec a:.loword(attrRowsLeft)
     bne @nextRow
     phx
     ldx #$68C0
@@ -698,7 +698,7 @@ Status_DrawAttributes:
     stx a:.loword(textRowVramStep)
     plx
     lda #$03
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     jsr MenuText_Render
     rts
 
@@ -748,7 +748,7 @@ Status_DrawAttributeBar:
     rts
 
 ; Writes a bar of Y / 16 full tiles and one partial tile for the remainder to VRAM at
-; uiTemp3 (then advanced 64 words); tile palette from menuCharacter. DB = 0.
+; barVramAddr (then advanced 64 words); tile palette from menuCharacter. DB = 0.
 Status_WriteAttributeBar:
     phb
     .a8
@@ -759,7 +759,7 @@ Status_WriteAttributeBar:
     jsr Menu_Divide
     rep #$20
     .a16
-    lda f:uiTemp3
+    lda f:barVramAddr
     pha
     sta a:VMADDL
     lda a:menuCharacter
@@ -777,7 +777,7 @@ Status_WriteAttributeBar:
     pla
     clc
     adc #$0040
-    sta f:uiTemp3
+    sta f:barVramAddr
     sep #$20
     .a8
     plb
@@ -798,7 +798,7 @@ Status_WriteBarTiles:
     pla
     beq @done
     asl a
-    sta f:uiScratch
+    sta f:barTileOffset
     lda a:$19FE
     .a16
     and #$00FF
@@ -808,7 +808,7 @@ Status_WriteBarTiles:
     asl a
     asl a
     clc
-    adc f:uiScratch
+    adc f:barTileOffset
     clc
     adc #$2030
     sta a:$2118
@@ -896,7 +896,7 @@ Status_DrawVitals:
     stx a:.loword(textRowVramStep)
     plx
     lda #$09
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     rep #$20
     .a16
     jsr Status_GetAilments
@@ -904,7 +904,7 @@ Status_DrawVitals:
     .a8
     beq @renderRows
     lda #$0A
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
 @renderRows:
     jsr MenuText_Render
     rts
@@ -1150,10 +1150,10 @@ Status_PutName:
     lda f:menuCharacter
     asl a
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tay
     lda #$0C
 @copyName:
@@ -1293,7 +1293,7 @@ Status_MapTextAreas:
 
 ; Maps 4 rows of Y cells at menuTilemap + X from tile A.
 Status_MapAilmentArea:
-    sty a:.loword(uiScratch)
+    sty a:.loword(mapRowWidth)
     .i16
     ldy #$0004
     bra Status_MapAreaRows
@@ -1301,14 +1301,14 @@ Status_MapAilmentArea:
 ; Maps 10 rows of Y cells at menuTilemap + X from tile A (a cell = two entries, one above
 ; the other).
 Status_MapTextArea:
-    sty a:.loword(uiScratch)
+    sty a:.loword(mapRowWidth)
     .i16
     ldy #$000A
 
 Status_MapAreaRows:
-    sty a:.loword(uiTemp)
+    sty a:.loword(mapRowsLeft)
 @nextRow:
-    ldy a:.loword(uiScratch)
+    ldy a:.loword(mapRowWidth)
     phx
 @putCell:
     sta a:.loword(menuTilemap),x
@@ -1328,7 +1328,7 @@ Status_MapAreaRows:
     adc #$0080
     tax
     tya
-    dec a:.loword(uiTemp)
+    dec a:.loword(mapRowsLeft)
     bne @nextRow
     rts
 
@@ -1341,19 +1341,19 @@ Status_BuildBarTiles:
     .i16
     ldx #$0000
     ldy #$0080
-    sty a:.loword(uiTemp3)
+    sty a:.loword(barRowPattern)
 @nextTile:
-    lda a:.loword(uiTemp3)
+    lda a:.loword(barRowPattern)
     jsr Status_FillTileRows
     lda #$00
     jsr Status_FillTileRows
-    lda a:.loword(uiTemp3+1)
+    lda a:.loword(barRowPattern+1)
     jsr Status_FillTileRows
     lda #$00
     jsr Status_FillTileRows
     sec
-    ror a:.loword(uiTemp3)
-    ror a:.loword(uiTemp3+1)
+    ror a:.loword(barRowPattern)
+    ror a:.loword(barRowPattern+1)
     dec a:.loword(uiLoopCount)
     bne @nextTile
     ldx #$0200

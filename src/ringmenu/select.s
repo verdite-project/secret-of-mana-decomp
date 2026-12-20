@@ -23,7 +23,7 @@ RingMenu_SelectSetting:
     sep #$20
     .a8
     .i16
-    ldx #$19FD
+    ldx #menuController
     lda a:ringController
     sta z:$00,x
     lda a:ringCharacter

@@ -92,7 +92,7 @@ Save_WriteSlot:
 ; every usable slot (Save_StoreLatestCounter). menuCursor is preserved. Out: X = slot offset.
 Save_UpdateCounters:
     lda a:.loword(menuCursor)
-    sta a:.loword(uiTemp2)
+    sta a:.loword(savedMenuCursor)
     jsr Save_FindLatestCounter
     lda a:.loword(uiLoopCount)
     inc a
@@ -103,7 +103,7 @@ Save_UpdateCounters:
 @store:
     sta a:.loword(uiLoopCount)
     pha
-    lda a:.loword(uiTemp2)
+    lda a:.loword(savedMenuCursor)
     sta a:.loword(menuCursor)
     jsr Save_GetCursorSlotOffset
     pla
@@ -112,7 +112,7 @@ Save_UpdateCounters:
     sta f:SRAM_SLOTS+SaveSlot::latestSaveCount,x
     sta f:SRAM_SLOTS_BACKUP+SaveSlot::latestSaveCount,x
     jsr Save_StoreLatestCounter
-    lda a:.loword(uiTemp2)
+    lda a:.loword(savedMenuCursor)
     sta a:.loword(menuCursor)
     rts
 
@@ -179,7 +179,7 @@ Save_SealSlot:
     jsr Save_ComputeChecksum
     rep #$20
     .a16
-    lda a:.loword(uiScratch)
+    lda a:.loword(saveChecksum)
     sta f:SRAM_SLOTS+SaveSlot::checksum,x
     sta f:SRAM_SLOTS_BACKUP+SaveSlot::checksum,x
     sep #$20
@@ -224,10 +224,10 @@ Save_WritePackedFlags:
     asl a
     asl a
     asl a
-    sta a:.loword(uiOrBits)
+    sta a:.loword(packedHighNibble)
     lda a:$0001,y
     and #$0F
-    ora a:.loword(uiOrBits)
+    ora a:.loword(packedHighNibble)
     sta f:SRAM_SLOTS,x
     sta f:SRAM_SLOTS_BACKUP,x
     iny
@@ -378,7 +378,7 @@ Save_GetCursorSlotOffset:
 Menu_UnhighlightItem:
     .a8
     lda #$00
-    sta a:.loword(uiOrBits)
+    sta a:.loword(itemPaletteBits)
     bra Menu_SetItemPalette
 
 ; Highlights item menuCursor: the tiles of its frame rectangle (menuFrameList: position, size)
@@ -387,9 +387,9 @@ Menu_UnhighlightItem:
 Menu_HighlightItem:
     .a8
     lda #$18
-    sta a:.loword(uiOrBits)
+    sta a:.loword(itemPaletteBits)
 
-; Common body: uiOrBits = palette bits ($00 or $18).
+; Common body: itemPaletteBits = palette bits ($00 or $18).
 Menu_SetItemPalette:
     rep #$20
     .a16
@@ -418,7 +418,7 @@ Menu_SetItemPalette:
 @nextCell:
     lda a:.loword(menuTilemap+1),x
     and #$E3
-    ora a:.loword(uiOrBits)
+    ora a:.loword(itemPaletteBits)
     sta a:.loword(menuTilemap+1),x
     inx
     inx

@@ -206,7 +206,7 @@ Entity_FindSpawnable:
 ; (Entity_IsInWindow). Types $57-$7F are set-up objects: objectSetupMode = $80, setupSpawnX/Y =
 ; tile x/y * 16, Setup_RunMapObjectsFar runs the type's script. Other types fill actor X:
 ; slotState 1, a previous offscreen occupant's position saved (Entity_SavePosition), fields
-; +$02-$61 cleared, +$3C-$3F = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
+; +$02-$61 cleared, spawnPlacement, spawnTypeId, objectEvent (+$3C-$3F) = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
 ; $D3), type record, position tile * 16 + 8, facing and layer from +$3C, entity links (entityOffset,
 ; entityTable+2, +0 = $81). Normally it then sets palette bits from +$3C, Object_SetSpritePriority and
 ; Ai_StartFar; in mapEntityMode bit 7 it calls Object_SetSpritePriority and falls through into
@@ -262,7 +262,7 @@ Entity_TrySpawn:
 @normalObject:
     lda #$01
     sta a:.loword(actors+Actor::slotState),x
-    stz a:.loword(actors+1),x
+    stz a:.loword(actors+Actor::slotState+1),x
     lda a:.loword(actors+Actor::offscreen),x
     beq @clearRecord
     jsr Entity_SavePosition
@@ -282,9 +282,9 @@ Entity_TrySpawn:
     ply
     plx
     lda a:.loword(entityTable+14),y
-    sta a:.loword(actors+62),x
+    sta a:.loword(actors+Actor::objectEvent),x
     lda a:.loword(entityTable+12),y
-    sta a:.loword(actors+60),x
+    sta a:.loword(actors+Actor::spawnPlacement),x
     sep #$20
     .a8
     stz a:.loword(actors+Actor::height),x
@@ -335,7 +335,7 @@ Entity_TrySpawn:
     sta a:.loword(actors+Actor::entityFlags),x
     lda #$81
     sta a:.loword(entityTable),y
-    lda a:.loword(actors+60),x
+    lda a:.loword(actors+Actor::spawnPlacement),x
     pha
     asl a
     asl a
@@ -399,7 +399,7 @@ Entity_TrySpawn:
     phx
     sep #$20
     .a8
-    lda a:.loword(actors+61),x
+    lda a:.loword(actors+Actor::spawnTypeId),x
     jsl Ai_StartFar
     plx
     sec
@@ -420,12 +420,12 @@ Object_InitPaletteAndMonsterFar:
     jsr Object_InitPaletteAndMonster
     rtl
 
-; Sets the OAM priority bits (oamAttr bits 4-5) of actor X from +$3C bits 0-2: values 4-7 give
+; Sets the OAM priority bits (oamAttr bits 4-5) of actor X from spawnPlacement bits 0-2: values 4-7 give
 ; priority (value & 3); values 0-3 give priority 2, then Actor_ReadGroundTileFar.
 Object_SetSpritePriority:
     sep #$20
     .a8
-    lda a:.loword(actors+60),x
+    lda a:.loword(actors+Actor::spawnPlacement),x
     and #$07
     cmp #$04
     bcs @priorityFromFlags
@@ -578,13 +578,13 @@ Object_InitMonsterFar:
     jsr Object_InitMonster
     rtl
 
-; Monster set-up of object X: Stub_Stats_InitActor with A = type (+$3D), Actor_LoadWeaponGraphics,
-; then Ai_StartFar with A = +$3D of the actor in effectActor. Out: X = effectActor.
+; Monster set-up of object X: Stub_Stats_InitActor with A = spawnTypeId, Actor_LoadWeaponGraphics,
+; then Ai_StartFar with A = spawnTypeId of the actor in effectActor. Out: X = effectActor.
 Object_InitMonster:
     sep #$20
     .a8
     phx
-    lda a:.loword(actors+61),x
+    lda a:.loword(actors+Actor::spawnTypeId),x
     jsl Stub_Stats_InitActor
     rep #$10
     .i16
@@ -593,7 +593,7 @@ Object_InitMonster:
     rep #$10
     ldx z:effectActor
     sep #$20
-    lda a:.loword(actors+61),x
+    lda a:.loword(actors+Actor::spawnTypeId),x
     phx
     jsl Ai_StartFar
     plx

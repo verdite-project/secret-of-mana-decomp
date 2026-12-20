@@ -68,7 +68,7 @@ Menu_FadeIn:
     rts
 
 ; menuCharacterController = the first controller (0-2) whose controllerCharMask (bits 0-6)
-; equals the bit of menuCharacter (1, 2 or 4), 0 if none; clears 7E:A221. DB = $7E inside.
+; equals the bit of menuCharacter (1, 2 or 4), 0 if none; clears menuCharacterControllerHigh (the word is read by ldx). DB = $7E inside.
 Menu_FindCharacterController:
     phb
     .a8
@@ -96,7 +96,7 @@ Menu_FindCharacterController:
     txa
     sta a:.loword(menuCharacterController)
     lda #$00
-    sta a:.loword(ram_7EA221)
+    sta a:.loword(menuCharacterControllerHigh)
     plb
     rts
 
@@ -123,7 +123,7 @@ WeaponLevels_FillTopStrip:
     rts
 
 ; Writes the 2-byte text stream $57, menuCharacter (the character's name) to menuOam and draws
-; it with MenuText_RenderFar at VRAM $6360 (X = 2, uiTemp = 1, $180 bytes, row step $C0).
+; it with MenuText_RenderFar at VRAM $6360 (X = 2, renderRowsLeft = 1, $180 bytes, row step $C0).
 ; JSL, returns RTL.
 Menu_DrawCharacterName:
     .a8
@@ -141,7 +141,7 @@ Menu_DrawCharacterName:
     ldx #$00C0
     stx a:.loword(textRowVramStep)
     lda #$01
-    sta a:.loword(uiTemp)
+    sta a:.loword(renderRowsLeft)
     plx
     jsl MenuText_RenderFar
     rtl
@@ -202,7 +202,7 @@ Event_CountFlagsEqualOne:
     rtl
 
 ; Counts the event flags $90-$97 whose value is 1 in a save slot: 8 nibbles in the 4 SRAM
-; bytes 30:60CB+X (SaveSlot event flags start at +$83; flag $90 is byte +$CB).
+; bytes SRAM_SLOTS+SaveSlot::packedFlags+$48+X (flag $90 is byte $48 of packedFlags).
 ; In: X = slot offset, A 8-bit. Out: Y = count. Far (RTL); caller Save_CountSavedFlags.
 Save_CountSlotFlags:
     .i16
@@ -211,7 +211,7 @@ Save_CountSlotFlags:
     lda #$04
 @nextByte:
     xba
-    lda f:$3060CB,x
+    lda f:SRAM_SLOTS+SaveSlot::packedFlags+$48,x
     pha
     and #$0F
     cmp #$01

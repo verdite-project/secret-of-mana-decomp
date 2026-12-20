@@ -134,10 +134,10 @@ ActionGrid_Apply:
     tax
     phx
     lda f:ActionGrid_CellBehaviour,x
-    sta a:.loword(uiScratch)
+    sta a:.loword(cellBehaviourBits)
     lda a:.loword(aiBehaviour),y
     and #$80
-    ora a:.loword(uiScratch)
+    ora a:.loword(cellBehaviourBits)
     sta a:.loword(aiBehaviour),y
     plx
     lda f:ActionGrid_CellIndex,x
@@ -243,7 +243,7 @@ ActionGrid_DrawCaption:
     rep #$20
     .a16
     lda #$001D
-    sta a:.loword(uiTemp)
+    sta a:.loword(tileColumnsLeft)
     phx
     .i16
     ldx #$0042
@@ -257,7 +257,7 @@ ActionGrid_DrawCaption:
     inx
     inc a
     inc a
-    dec a:.loword(uiTemp)
+    dec a:.loword(tileColumnsLeft)
     bne @putCell
     stz a:.loword(menuTilemap),x
     stz a:.loword(menuTilemap+64),x

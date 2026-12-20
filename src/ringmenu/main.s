@@ -33,7 +33,7 @@ Icons_UploadListEntry:
     jmp Icons_UploadListFar
 
 ; Word $18C0, the address of ringEntrySprites; LevelsPage_InitSprites loads it as its sprite list
-; pointer (uiTemp2).
+; pointer (levelsIconListPtr).
 RingMenu_EntrySpritesAddr:
     .byte $C0, $18
 
@@ -534,7 +534,7 @@ RingMenu_BeginSession:
 
 ; Opens the ring screen: sprite palette and dimmed background (RingMenu_DimScreen), text
 ; window, frame tiles, result reset, reads the pad (Y already held -> ringResultFlags bit 3),
-; starts the opening animation (state 5, direction -1), clears ram_7E1830, copies
+; starts the opening animation (state 5, direction -1), clears ringOpenClearedWord, copies
 ; ringLastRing (4 bytes) to savedLastRings and jumps to RingMenu_Rebuild.
 RingMenu_OpenScreen:
     jsl RingMenu_DimScreen
@@ -557,7 +557,7 @@ RingMenu_OpenScreen:
     sta a:ringAnimState
     lda #$FFFF
     sta a:ringAnimDir
-    stz a:ram_7E1830
+    stz a:ringOpenClearedWord
     lda a:ringLastRing
     sta a:savedLastRings
     lda a:ringLastRing+2

@@ -98,10 +98,10 @@ Window_InitColourTable:
     xba
     lda f:Window_StyleColoursA,x
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tax
     rep #$20
     .a16

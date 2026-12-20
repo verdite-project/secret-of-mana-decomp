@@ -720,7 +720,7 @@ Effect_EndNumberPopup:
     cpx #$0600
     bcc @restoreActor
     lda #$01
-    sta a:.loword(actors+1),x
+    sta a:.loword(actors+Actor::slotState+1),x
     rtl
 @restoreActor:
     lda #$01

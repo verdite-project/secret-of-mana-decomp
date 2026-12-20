@@ -26,23 +26,23 @@ View_Init:
     pha
     plb
     pla
-    sta a:.loword(ram_7F0020)
-    stz a:.loword(ram_7F0021)
+    sta a:.loword(viewArgLowUnread)
+    stz a:.loword(viewArgLowUnread+1)
     and #$80
     beq @storeSecond
-    dec a:.loword(ram_7F0021)
+    dec a:.loword(viewArgLowUnread+1)
 @storeSecond:
     xba
-    sta a:.loword(ram_7F001E)
-    stz a:.loword(ram_7F001F)
+    sta a:.loword(viewArgHighUnread)
+    stz a:.loword(viewArgHighUnread+1)
     and #$80
     beq @storeSize
-    dec a:.loword(ram_7F001F)
+    dec a:.loword(viewArgHighUnread+1)
 @storeSize:
-    stx a:.loword(ram_7F0024)
-    sty a:.loword(ram_7F0022)
-    stz a:.loword(ram_7F0026)
-    stz a:.loword(ram_7F0034)
+    stx a:.loword(viewArgXUnread)
+    sty a:.loword(viewArgYUnread)
+    stz a:.loword(viewClearedByte)
+    stz a:.loword(viewClearedByte2)
     ldx #$0020
     jsr Mem_Alloc
     stx a:.loword(viewBufferPtr)

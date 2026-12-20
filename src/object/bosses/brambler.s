@@ -55,13 +55,13 @@ Brambler_Start:
     lda #$0002
     sta a:SetupObject::sizeIndex,x
     lda #$3000
-    sta a:$0092,x
+    sta a:Actor::framePieces+2,x
     stz a:SetupObject::z,x
     stz a:SetupObject::xSpeed,x
     stz a:SetupObject::ySpeed,x
     sep #$20
     .a8
-    stz a:$0046,x
+    stz a:Actor::initClearedByte,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #$01

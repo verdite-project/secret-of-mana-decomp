@@ -31,7 +31,7 @@ NameEntry_Init:
     jsl Menu_ClearTimersFar
     lda #$12
     sta a:.loword(tileColumn)
-    stz a:.loword(ram_7EA158)
+    stz a:.loword(tileColumnHigh)
     lda #$03
     sta a:.loword(tileRow)
     stz a:.loword(fileListSlot)
@@ -43,28 +43,28 @@ NameEntry_Init:
 ; the OAM upload (menuFlags bit 2). JSL (also from the action grid). X = 16-bit.
 NameEntry_DrawCursor:
     ldy a:.loword(menuSpriteX)
-    sty a:.loword(uiScratch)
+    sty a:.loword(oamEntryXY)
     .i16
     ldx #$0000
     ldy #$B021
     jsr Menu_PutOamEntry
-    lda a:.loword(uiScratch)
+    lda a:.loword(oamEntryXY)
     clc
     .a8
     adc #$0E
-    sta a:.loword(uiScratch)
+    sta a:.loword(oamEntryXY)
     ldy #$F021
     jsr Menu_PutOamEntry
-    lda a:.loword(uiScratch+1)
+    lda a:.loword(oamEntryXY+1)
     clc
     adc #$08
-    sta a:.loword(uiScratch+1)
+    sta a:.loword(oamEntryXY+1)
     ldy #$7021
     jsr Menu_PutOamEntry
-    lda a:.loword(uiScratch)
+    lda a:.loword(oamEntryXY)
     sec
     sbc #$0E
-    sta a:.loword(uiScratch)
+    sta a:.loword(oamEntryXY)
     ldy #$3021
     jsr Menu_PutOamEntry
     lda #$04
@@ -83,10 +83,10 @@ NameEntry_StoreName:
     lda a:.loword(menuArgument)
     asl a
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tax
     phx
     sep #$20
@@ -97,7 +97,7 @@ NameEntry_StoreName:
     inx
     dec a
     bne @clearName
-    stz a:.loword(ram_7EA1CD)
+    stz a:.loword(nameLengthHigh)
     ply
     rep #$20
     .a16
@@ -156,7 +156,7 @@ NameEntry_GetCharUnderCursor:
     asl a
     asl a
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(cursorRowOffset)
     lda a:.loword(menuSpriteX)
     and #$00FF
     sec
@@ -165,7 +165,7 @@ NameEntry_GetCharUnderCursor:
     lsr a
     lsr a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(cursorRowOffset)
     tax
     lda a:.loword(menuTilemap+582),x
     sec
@@ -213,14 +213,14 @@ NameEntry_PutPickedChar:
     tsb a:.loword(menuFlags)
     rtl
 
-; Writes one OAM entry at menuOam + X: x = uiScratch, y = uiScratch+1, tile = low byte of Y,
+; Writes one OAM entry at menuOam + X: x = oamEntryXY, y = oamEntryXY+1, tile = low byte of Y,
 ; attributes = high byte of Y. Out: X += 4; Y kept.
 Menu_PutOamEntry:
     phy
-    lda a:.loword(uiScratch)
+    lda a:.loword(oamEntryXY)
     sta a:.loword(menuOam),x
     inx
-    lda a:.loword(uiScratch+1)
+    lda a:.loword(oamEntryXY+1)
     sta a:.loword(menuOam),x
     inx
     pla
@@ -232,7 +232,7 @@ Menu_PutOamEntry:
     rts
 
 ; Compares the entered name (record menuArgument) with the names of the other two
-; characters. Out: uiTemp = 0 when it equals one of them (NameEntry_Finish refuses the
+; characters. Out: namesDiffer = 0 when it equals one of them (NameEntry_Finish refuses the
 ; name then), nonzero otherwise. JSL.
 NameEntry_CheckDuplicate:
     .a8
@@ -243,9 +243,9 @@ NameEntry_CheckDuplicate:
     dec a
     cmp a:.loword(menuArgument)
     beq @skip
-    stz a:.loword(uiTemp)
+    stz a:.loword(namesDiffer)
     jsr NameEntry_CompareNames
-    lda a:.loword(uiTemp)
+    lda a:.loword(namesDiffer)
     beq @done
 @skip:
     dec a:.loword(uiLoopCount)
@@ -254,7 +254,7 @@ NameEntry_CheckDuplicate:
     rtl
 
 ; Compares the 12-byte name records of characters menuArgument and uiLoopCount - 1; sets
-; uiTemp = 1 if any byte differs.
+; namesDiffer = 1 if any byte differs.
 NameEntry_CompareNames:
     rep #$20
     .a16
@@ -262,20 +262,20 @@ NameEntry_CompareNames:
     and #$00FF
     asl a
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tax
     lda a:.loword(uiLoopCount)
     and #$00FF
     dec a
     asl a
     asl a
-    sta a:.loword(uiScratch)
+    sta a:.loword(mulPartial)
     asl a
     clc
-    adc a:.loword(uiScratch)
+    adc a:.loword(mulPartial)
     tay
     sep #$20
     .a8
@@ -286,7 +286,7 @@ NameEntry_CompareNames:
     cmp a:.loword(characterNames),x
     beq @same
     lda #$01
-    sta a:.loword(uiTemp)
+    sta a:.loword(namesDiffer)
 @same:
     inx
     iny
@@ -325,7 +325,7 @@ NewGame_InitState:
     stz a:.loword(gold)
     stz a:.loword(gold+1)
     stz a:.loword(gold+2)
-    stz a:.loword(ram_7ECC70)
+    stz a:.loword(newGameClearedByte)
     lda #$75
     sta a:.loword(menuEntrance)
     stz a:.loword(menuEntrance+1)
