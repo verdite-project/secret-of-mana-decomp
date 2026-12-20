@@ -47,8 +47,6 @@ C1:3129 FxSpellEffect::slots+FxEffectSlot::target
 C1:32AD FxSpellEffect::slots+FxEffectSlot::target
 C1:37C8 FxSpellEffect::slots+FxEffectSlot::target
 # ctx-b: free register-write nodes are linked through their first word
-C1:4439 FxRegWrite::nextFree
-C1:4440 FxRegWrite::nextFree
 C1:44CB FxRegWrite::nextFree
 C1:450A FxRegWrite::nextFree
 C1:4655 FxRegWrite::nextFree

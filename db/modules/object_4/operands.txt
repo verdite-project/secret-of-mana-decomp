@@ -4,8 +4,6 @@
 # hand list of instructions whose index register holds a character record or another record
 # kind; checked by hand. Plain SetupObject fields come from the X= / Y= contexts.
 C2:7807 ViperSegment::leader
-C2:7823 Actor::slotState
-C2:78A3 Actor::slotState
 C2:78AA ViperSegment::leader
 C2:78DC ViperSegment::leader
 C2:78FA ViperSegment::faceDir
@@ -46,9 +44,7 @@ C2:7B23 WallFace::eyeOrder
 C2:7B26 WallFace::bothEyesLost
 C2:7B29 WallFace::shotSide
 C2:7B53 WallFaceEye::wall
-C2:7B5E Actor::hp
 C2:7B6E WallFaceEye::wall
-C2:7B79 Actor::hp
 C2:7B89 WallFaceOverlay::eye
 C2:7B93 WallFaceOverlay::wall
 C2:7BA1 WallFaceOverlay::eye

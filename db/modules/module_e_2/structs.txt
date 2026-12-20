@@ -89,7 +89,7 @@ end
 # are linked by byte offsets from fxRegNodes; free nodes by address (fxRegFreeList).
 struct FxRegWrite size=4
   $00 1 register             # PPU register ($21xx low byte)
-  $00 2 nextFree             # while free: address of the next free node, 0 = none
+  $00 2 nextFree view=freeList  # while free: address of the next free node, 0 = none
   $01 1 next                 # offset from fxRegNodes of the next queued node, 0 = end; the list heads fxRegPersistentList / fxRegFrameList keep theirs at +1 too
   $02 2 value                # value written; the high byte goes where DC:FC8E says
 end

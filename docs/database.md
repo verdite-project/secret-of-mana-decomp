@@ -177,10 +177,13 @@ address is inside an instruction, or in the middle of a data row).
 ## RAM symbols: `ram.txt`
 
 ```
-# <address> <size in bytes> <name> [scope=NAME] [note=free text]
+# <address> <size in bytes> <name> [scope=NAME[,NAME...] | in=WHERE[,WHERE...]] [of=Struct] [note=free text]
 7E:1D01 3 textStreamPtr
 7E:A162 1 dialogueState
 7E:0006 2 tileCount        scope=mapLoader
+7E:0010 2 boxLeft          scope=hitBox,bodyBox
+7E:0002 1 stepBlockShape   in=Map_TestVerticalStep,Map_TestTileShapeVertical
+7E:0004 2 stepTargetY      in=C1:BAE2-C1:BB4D
 7F:0064 2 dmaRequestPool   note=32 requests of 16 bytes
 ```
 
@@ -192,7 +195,16 @@ address is inside an instruction, or in the middle of a data row).
 - `scope=NAME` restricts a symbol to code ranges that declare `scope=NAME` in
   `context.txt`. Use it for scratch locations that mean different things in different
   routines (most of the low direct page). A scoped symbol wins over an unscoped one at the
-  same address inside its scope.
+  same address inside its scope. `scope=a,b` makes one symbol visible in several scopes
+  (a variable shared by two routine families).
+- `in=WHERE` makes a **routine-local** name: the symbol is visible only in that code and
+  wins there over every scoped and unscoped name at the address. `WHERE` is a routine name
+  or address (the routine from its start to the next routine start), or a range
+  (`C1:BAE2-C1:BB4D`, `C1:BAE2+$6B`, end exclusive); several are separated by commas. Use it
+  for the direct-page temporaries of one routine (or of a routine and the helper it calls)
+  inside a family scope, instead of inventing a scope per routine. The name is still a global
+  symbol (unique in the database); two meanings of one address in one routine get two lines
+  with ranges. `in=` and `scope=` do not go together.
 - **When is an operand's address known?**
   - Long operands (`lda f:$7EA162`): always.
   - Absolute operands (`lda a:$1D01`): when the range has a `DB=` context. Without one the
@@ -223,10 +235,34 @@ end
 ```
 
 Generates `.struct Actor` in `structs.inc` (padding between fields is filled in; a struct
-with overlapping fields is written as a `.scope` of offsets instead). Field references are
-written `Actor::handler`. `size=` is optional (default: end of the last field). Struct
-names are `PascalCase`, fields `lowerCamelCase`. A struct is used through a register
-context (next section but one), a `struct` data definition, or an operand override.
+with overlapping fields and no views is written as a `.scope` of offsets instead, which has
+no `.sizeof`). Field references are written `Actor::handler`. `size=` is optional (default:
+end of the last field). Struct names are `PascalCase`, fields `lowerCamelCase`; names ca65
+reserves (`a`, `x`, `y`, `s`) are errors. A struct is used through a register context (next
+section but one), a `struct` data definition, or an operand override.
+
+**Views (unions).** Bytes that hold different things in different code get fields with
+`view=NAME`:
+
+```
+# illustration of the syntax (only statBlock is in the database)
+struct Actor size=$200
+  $110 2 targetX
+  $114 2 arcState      view=swingArc
+  $114 1 missileState  view=missile
+  $180 1 typeId
+  $180 $80 statBlock   view=stats
+end
+```
+
+A field with a view is used for operands only where a register context selects the view
+(`X=Actor:swingArc`, see [Register context](#register-context-contexttxt)); there the
+view's fields win over the plain fields wherever they cover the offset. Without a view the
+plain fields apply as before (when two plain fields start at the same offset the one listed
+first wins; give the other one a view to make it selectable). In an operand override every
+field can be written by name. A struct with views is generated as a `.struct` in which every
+overlapping byte range is a `.union` of anonymous `.struct`s, one per view, so `.sizeof()`
+still works.
 
 ## Constants: `consts.txt`
 
@@ -248,6 +284,12 @@ C0:012C-C0:0229 DB=$7E D=$0000 scope=dialogue
 C2:0F60-C2:1240 DB=$7E D=$0200
 C2:3000-C2:3040 X=Actor
 C0:0165-C0:0170 DB=?
+C1:B17E-C1:B1D0 scope=tileAnim2,mapHeader
+C2:1200-C2:1280 scope=+setupHitBox
+C2:7802-C2:A000 X=SetupObject|Actor Y=SetupObject|Actor
+C1:8425-C1:84C9 Y=ptr
+C7:6623-C7:6626 X=offset
+C1:2045-C1:204B X=Actor:stats
 ```
 
 What the code in the range runs with. This is what lets the generator turn `lda z:$29`
@@ -259,13 +301,29 @@ into a name: it is the piece of information static analysis does not have.
 | `D=` | `$0000`, `$0200`, ... | direct-page operand `$nn` is the RAM address `D+$nn` |
 | `D=` | a struct name | direct-page operand `$nn` is `Struct::field` (D points at a record) |
 | `X=`, `Y=` | a struct name | `operand,x` / `operand,y` with an operand smaller than the struct is a field of the record X/Y points at |
+| `X=`, `Y=`, `D=` | `A\|B\|...` | a list of views tried left to right: the first struct with a field at the offset wins (`SetupObject\|Actor`: a set-up record is also an actor record) |
+| `X=`, `Y=`, `D=` | `Struct:view` | the struct with the fields of that view (see [Structs](#structs-structstxt)); `Struct:v1:v2` for two views |
+| `X=`, `Y=` | `ptr` | the register holds an address: an indexed operand is a displacement and is written as a plain number (`sta a:$0004,y`), never as a RAM name |
+| `X=`, `Y=` | `offset` | the register is a plain offset: the operand names the table it indexes, so an `of=Struct` RAM array is written `actors+$1500,x`, without record fields |
 | `scope=` | a name | RAM symbols with the same `scope=` are visible here |
+| `scope=` | `a,b` | the scopes are searched in that order (then the unscoped symbols) |
+| `scope=` | `+a` / `+a,b` | pushed in front of the scopes the wider ranges give: the inner names win, the outer scope's names still resolve |
 | any | `?` | unknown: cancels a value inherited from a wider range |
 
-Ranges may nest; the narrowest range that sets a field wins. Give the range of a whole
-routine, and a narrower range where the routine changes the register (`phd / pea $0200 /
-pld ... pld`). Only write a context you have proved from the code (`lda #$7E / pha / plb`,
-the caller's state, or runtime evidence from the emulator harness).
+Ranges may nest; the narrowest range that sets a field wins (for `scope=+...` the narrower
+range adds to the wider one instead). Give the range of a whole routine, and a narrower
+range where the routine changes the register (`phd / pea $0200 / pld ... pld`). Only write a
+context you have proved from the code (`lda #$7E / pha / plb`, the caller's state, or runtime
+evidence from the emulator harness).
+
+**View lists.** `ptr` and `offset` end a list (`X=Actor|ptr`: Actor fields where one covers
+the offset, a plain number otherwise). A struct in the list applies when the operand is
+smaller than the struct and a field covers it; when nothing in the list applies the operand
+is written as without the context (RAM name, label). `ptr` is never applied to an operand
+that refers to a ROM label (a table indexed by a pointer-sized register is a table): lint
+reports it as an error. A direct-page indexed operand (`sta z:$95,x`) is a record field only
+where the context also says `D=$0000`: with another direct page the record offset would be
+D + operand, so it keeps its RAM name.
 
 ## Operand overrides: `operands.txt`
 
@@ -381,7 +439,8 @@ Where a hand-written context and the runtime disagree, the hand-written one is w
 
 **Struct binding.** `X=Struct` / `Y=Struct` / `D=Struct` in `context.txt` make
 `lda a:$0010,x` (operand smaller than the struct) `Actor::field`; struct contexts win over
-RAM symbols for indexed operands. A RAM symbol with `of=Struct` in `ram.txt`
+RAM symbols for indexed operands (`z:$95,x` only under `D=$0000`). `X=offset` switches the
+record naming of an `of=` array off where the index is not a record base. A RAM symbol with `of=Struct` in `ram.txt`
 (`7E:E000 $1600 actors of=Actor`) makes every operand inside it `actors+$N+Actor::field`
 (`$N` = record start), so fixed-slot references need no per-operand override.
 
@@ -643,8 +702,9 @@ python tools/show.py --unnamed ui_1     routines with automatic names, most-call
 python tools/show.py --modules          modules: files, code bytes, heuristic bytes, routines, named, ranges
 ```
 
-The listing is the generated source with a margin: address, `?`/`??` for tier 2/3 code,
-A/index width in bits, the instruction bytes.
+The listing is the generated source with a margin: address, `?` for tier 2 code and `??`
+for tier 3 code (see [Tiers](#tiers); nothing for tier 1), A/index width in bits, the
+instruction bytes.
 
 ```
 ; routine Dialogue_Run   C0:012C-C0:0229 (253 bytes, 113 instructions)   module ui_1   file ui/ui_c00000.s
@@ -667,8 +727,12 @@ yet (a handler address in RAM, a script opcode table) or not at all.
 Prints every problem in the database as `file:line: error|warning: text` and a summary
 line. Errors: unparsable lines, duplicate or conflicting names, overlapping ranges, entries
 at addresses that do not exist or are not what the entry needs, operand overrides that do
-not evaluate to the ROM bytes. Warnings: style (CLAUDE.md, "Naming style"), entries filed
-under the wrong module, comments that did not attach. Exit status 1 when there are errors.
+not evaluate to the ROM bytes, names ca65 reserves (`a`, `x`, `y`, `s`) for fields, RAM
+symbols, labels, structs and constants, an `in=` that is not a routine or range, a view a
+struct does not have, `X=ptr` on an operand that refers to a label. Warnings: style
+(CLAUDE.md, "Naming style"), entries filed under the wrong module, comments that did not
+attach, a context view list (`A|B`, `Struct:view`, `ptr`, `offset`) that changes no operand
+in its range, a `scope=` name that no RAM symbol uses. Exit status 1 when there are errors.
 `--module` limits the output to the files of one module.
 
 ## What the generated source looks like

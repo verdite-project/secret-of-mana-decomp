@@ -312,7 +312,7 @@ Map_TestVerticalStep:
     asl a
     asl a
     asl a
-    sta z:ram_7E0008
+    sta z:stepCellOffset
     sep #$20
     .a8
     lda z:moveSpeedX
@@ -360,8 +360,8 @@ Map_TestVerticalStep:
     lsr a
     lsr a
     and #$007F
-    ora z:ram_7E0008
-    sta z:ram_7E0008
+    ora z:stepCellOffset
+    sta z:stepCellOffset
     tay
     lda [moveLayerCells],y
     and #$00FF
@@ -371,7 +371,7 @@ Map_TestVerticalStep:
     sep #$20
     .a8
     lda [moveTileProps],y
-    sta z:ram_7E0007
+    sta z:stepCellProps
     iny
     iny
     lda [moveTileProps],y
@@ -389,7 +389,7 @@ Map_TestVerticalStep:
 @loc_C1BB80:
     plp
     bcs @loc_C1BB89
-    lda z:ram_7E0002
+    lda z:stepBlockShape
     bne @loc_C1BB8B
 @loc_C1BB87:
     stz z:moveSpeedY
@@ -517,8 +517,8 @@ Map_TestTileShapeVertical:
     .a8
     lda z:moveFootprint
     sta z:ram_7E0003
-    stz z:ram_7E0002
-    lda z:ram_7E0007
+    stz z:stepBlockShape
+    lda z:stepCellProps
     and #$07
     beq @loc_C1BC55
     cmp #$04
@@ -555,7 +555,7 @@ Map_TestTileShapeVertical:
     bpl @loc_C1BC7B
     lda #$08
 @loc_C1BC7B:
-    sta z:ram_7E0002
+    sta z:stepBlockShape
     lda z:ram_7E0004
     sec
     sbc z:ram_7E0003
@@ -568,7 +568,7 @@ Map_TestTileShapeVertical:
     bcs @loc_C1BC95
 @loc_C1BC8F:
     lda #$04
-    sta z:ram_7E0002
+    sta z:stepBlockShape
     sec
     rts
 @loc_C1BC95:
@@ -595,7 +595,7 @@ Map_TestTileShapeVertical:
     cmp z:ram_7E0005
     bcc @loc_C1BCC1
     lda #$05
-    sta z:ram_7E0002
+    sta z:stepBlockShape
     sec
     rts
 @loc_C1BCC1:
@@ -614,7 +614,7 @@ Map_TestTileShapeVertical:
     bcc @loc_C1BCDA
 @loc_C1BCD4:
     lda #$06
-    sta z:ram_7E0002
+    sta z:stepBlockShape
     sec
     rts
 @loc_C1BCDA:
@@ -644,7 +644,7 @@ Map_TestTileShapeVertical:
     bcs @loc_C1BD09
 @loc_C1BD03:
     lda #$07
-    sta z:ram_7E0002
+    sta z:stepBlockShape
     sec
     rts
 @loc_C1BD09:
@@ -666,19 +666,19 @@ Map_TestTileShapeVertical:
     sta z:ram_7E0003
     lda #$0F
     sta z:ram_7E0004
-    lda z:ram_7E0008
+    lda z:stepCellOffset
     and #$7F
     dec a
     bpl @loc_C1BD29
     lda z:layer1Width
     dec a
 @loc_C1BD29:
-    bit z:ram_7E0008
+    bit z:stepCellOffset
     bpl @loc_C1BD2F
     ora #$80
 @loc_C1BD2F:
-    sta z:ram_7E0008
-    ldy z:ram_7E0008
+    sta z:stepCellOffset
+    ldy z:stepCellOffset
     lda [moveLayerCells],y
     rep #$20
     .a16
@@ -689,7 +689,7 @@ Map_TestTileShapeVertical:
     sep #$20
     .a8
     lda [moveTileProps],y
-    sta z:ram_7E0007
+    sta z:stepCellProps
     iny
     iny
     lda [moveTileProps],y
@@ -699,7 +699,7 @@ Map_TestTileShapeVertical:
     beq @loc_C1BD51
     stz z:ram_7E0006
 @loc_C1BD51:
-    lda z:ram_7E0007
+    lda z:stepCellProps
     and #$07
     beq @loc_C1BD67
     cmp #$04
@@ -718,19 +718,19 @@ Map_TestTileShapeVertical:
     sec
     sbc #$10
     bpl @loc_C1BD19
-    lda z:ram_7E0002
+    lda z:stepBlockShape
     bne @loc_C1BD7C
     clc
     rts
 @loc_C1BD7A:
-    stz z:ram_7E0002
+    stz z:stepBlockShape
 @loc_C1BD7C:
     sec
     rts
 @loc_C1BD7E:
     lda z:moveSpeedX
     bne @loc_C1BD7A
-    lda z:ram_7E0002
+    lda z:stepBlockShape
     bne @loc_C1BD7A
     lda z:ram_7E0004
     sec
@@ -743,7 +743,7 @@ Map_TestTileShapeVertical:
     bpl @loc_C1BD99
     lda #$09
 @loc_C1BD99:
-    sta z:ram_7E0002
+    sta z:stepBlockShape
     sec
     rts
 @loc_C1BD9D:
@@ -755,7 +755,7 @@ Map_TestTileShapeVertical:
     bpl @loc_C1BDAE
 @loc_C1BDA8:
     lda #$04
-    sta z:ram_7E0002
+    sta z:stepBlockShape
     sec
     rts
 @loc_C1BDAE:
@@ -778,11 +778,11 @@ Map_TestTileShapeVertical:
 @loc_C1BDC8:
     cmp #$05
     bne @loc_C1BDD8
-    lda z:ram_7E0002
+    lda z:stepBlockShape
     cmp #$08
     bcs @loc_C1BDD6
     lda #$05
-    sta z:ram_7E0002
+    sta z:stepBlockShape
 @loc_C1BDD6:
     sec
     rts
@@ -795,7 +795,7 @@ Map_TestTileShapeVertical:
     bpl @loc_C1BDE9
 @loc_C1BDE3:
     lda #$06
-    sta z:ram_7E0002
+    sta z:stepBlockShape
     sec
     rts
 @loc_C1BDE9:
@@ -818,11 +818,11 @@ Map_TestTileShapeVertical:
 @loc_C1BE03:
     cmp #$07
     bne @loc_C1BE13
-    lda z:ram_7E0002
+    lda z:stepBlockShape
     cmp #$08
     bcs @loc_C1BE11
     lda #$07
-    sta z:ram_7E0002
+    sta z:stepBlockShape
 @loc_C1BE11:
     sec
     rts

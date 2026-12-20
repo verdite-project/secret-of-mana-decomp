@@ -17,6 +17,12 @@
 7E:001D 1 moveDeflectedX         scope=actorMove note=counted up when a sloped tile turned the x step into a y step (Map_TestHorizontalStep); Actor_CheckTargetTile also parks a speed here
 7E:001E 1 moveSpeedX             scope=actorMove note=signed x step of this frame (from xSpeed; bit 7 = left); zeroed or redirected by the collision tests
 7E:001F 1 moveSpeedY             scope=actorMove note=signed y step of this frame (from ySpeed)
+# Vertical step test: names local to Map_TestVerticalStep and Map_TestTileShapeVertical (in=; gen).
+# C1:BB0F / BB59 build the cell offset, BB66 / BB6C read the tile's property bytes 0 and 2, the shape
+# test returns the blocking shape in $02 and Map_TestVerticalStep branches on it at C1:BB83-BBD6.
+7E:0002 1 stepBlockShape         in=Map_TestVerticalStep,Map_TestTileShapeVertical note=0 = solid; 4-7 = the shape (property bits 0-2) of the sloped tile that stopped the step, 8 / 9 = shape 3 by the step direction (C1:BC73); picks the deflection at C1:BB8B
+7E:0007 1 stepCellProps          in=Map_TestVerticalStep,Map_TestTileShapeVertical note=property byte 0 of the tile being tested ([moveTileProps] + cell * 4); bits 0-2 = collision shape
+7E:0008 2 stepCellOffset         in=Map_TestVerticalStep,Map_TestTileShapeVertical note=offset of the tile's cell in the layer (index into [moveLayerCells]): row * $80 + column
 # --- tile expanders (scope=tileExpand, C1:C583-C9F1; ctx-a)
 7E:0008 1 expandTileCount        scope=tileExpand note=tiles left to expand; A low byte at Gfx_ExpandTilesWithColorSet (dec per tile)
 7E:0000 1 expandPlaneMask        scope=tileExpand note=Gfx_ExpandTilesColorSet0: ~(plane 1 & plane 2) of the row; masks the planes written for colour set 0

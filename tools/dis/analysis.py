@@ -63,6 +63,7 @@ class Program:
         self._find_refs()
         self._data_defs()
         self._find_routines()
+        self._local_scopes()
         self._assign_labels()
         self._symbols()
 
@@ -176,6 +177,9 @@ class Program:
             e = o + (c.end - c.start)
             lo, hi = bisect.bisect_left(offs, o), bisect.bisect_left(offs, e)
             for key, raw in c.regs.items():
+                if key == "scope":
+                    self._scope_value(raw, c, self.ctx["scope"], lo, hi)
+                    continue
                 val = self._ctx_value(key, raw, c)
                 if val is None:
                     continue
@@ -183,11 +187,28 @@ class Program:
                 for i in range(lo, hi):
                     tab[offs[i]] = val
 
+    def _scope_value(self, raw, c, tab, lo, hi):
+        """scope=a | scope=a,b (searched in that order) | scope=+a[,b] (pushed in front of the scopes
+        the wider ranges give) | scope=?. Stored per instruction as a tuple, innermost first."""
+        offs = self.insn_offs
+        if raw in ("?", "none", "unknown"):
+            names, push = (), False
+        else:
+            push = raw.startswith("+")
+            names = tuple(raw[1:].split(",") if push else raw.split(","))
+            if not all(IDENT_RE.match(n) for n in names):
+                self.problem("error", "context scope=%s: want scope=name[,name...] or scope=+name[,name...]" % raw,
+                             c.file, c.line)
+                return
+        for i in range(lo, hi):
+            o = offs[i]
+            tab[o] = names + tuple(n for n in tab.get(o, ()) if n not in names) if push else names
+
     def _ctx_value(self, key, raw, c):
         if raw in ("?", "none", "unknown"):
             return ("unknown",)
-        if key == "scope":
-            return raw
+        if key in ("X", "Y", "D") and ("|" in raw or ":" in raw or raw in ("ptr", "offset")):
+            return self._view_value(key, raw, c)
         if key == "D" and raw.startswith("frame"):
             # D=frame / D=frame-$0D: the direct page is the routine's stack frame (D = S at entry + k)
             try:
@@ -213,6 +234,49 @@ class Program:
         self.problem("error", "context %s=%s: bad value" % (key, raw), c.file, c.line)
         return None
 
+    def _view_value(self, key, raw, c):
+        """X=/Y=/D= as a list of views tried left to right (docs/database.md, "Register context"):
+        `Struct`, `Struct:view[:view]` (a struct with the fields of those views), `ptr` (the register
+        holds an address: the operand is a plain displacement, printed as a number) and `offset` (the
+        register is a plain offset: the operand names the table it indexes, without of= record fields).
+        -> ("views", ((kind, ...), ...), context line) or None."""
+        items = []
+        for part in raw.split("|"):
+            if part in ("ptr", "offset"):
+                if key == "D":
+                    self.problem("error", "context D=%s: %s is only for X= and Y=" % (raw, part), c.file, c.line)
+                    return None
+                items.append((part,))
+                continue
+            bits = part.split(":")
+            st = self.db.structs.get(bits[0])
+            if st is None or not all(IDENT_RE.match(b) for b in bits):
+                self.problem("error", "context %s=%s: %r is not a struct, Struct:view, ptr or offset" % (
+                    key, raw, part), c.file, c.line)
+                return None
+            for v in bits[1:]:
+                if v not in st.views:
+                    self.problem("error", "context %s=%s: struct %s has no view %r" % (key, raw, bits[0], v),
+                                 c.file, c.line)
+                    return None
+            items.append(("struct", bits[0], tuple(bits[1:])))
+        if any(it[0] != "struct" for it in items[:-1]):
+            self.problem("error", "context %s=%s: ptr / offset must come last (nothing after them is tried)" % (
+                key, raw), c.file, c.line)
+            return None
+        return ("views", tuple(items), c)
+
+    def reg_views(self, key, off):
+        """The X/Y/D context at an instruction as a tuple of view items (see _view_value), or ()."""
+        v = self.ctx[key].get(off)
+        if v is None:
+            return ()
+        if v[0] == "struct":
+            return (("struct", v[1], ()),)
+        if v[0] == "views":
+            return v[1]
+        return ()
+
     # ------------------------------------------------------------------ RAM symbols
     @staticmethod
     def ram_key(addr24):
@@ -235,7 +299,22 @@ class Program:
         self.ram_syms = []            # accepted symbols, for ram.inc
         seen_names = {}
         seen_addr = {}
+        self.local_syms = []          # (RamSym, private scope name, [range specs]) for in=
         for r in self.db.ram:
+            args = r.args or {}
+            if "in" in args:
+                # in=<routine name|address|range>[,...]: visible only in that code; a private scope per line
+                if r.scope is not None and not r.scope.startswith("@in:"):
+                    self.problem("error", "RAM symbol %s: scope= and in= together (in= is a scope of its own)" % r.name,
+                                 r.file, r.line)
+                    continue
+                specs = [s for s in args["in"].split(",") if s]
+                if not specs:
+                    self.problem("error", "RAM symbol %s: in= needs a routine name, address or range" % r.name,
+                                 r.file, r.line)
+                    continue
+                r.scope = "@in:%s:%d" % (r.name, len(self.local_syms))
+                self.local_syms.append((r, r.scope, specs))
             key = self.ram_key(r.addr)
             if key is None:
                 self.problem("error", "RAM symbol %s: %s is not a RAM address" % (r.name, fa(r.addr)), r.file, r.line)
@@ -249,8 +328,17 @@ class Program:
                     continue          # same definition repeated in another module: fine
                 self.problem("error", "RAM name %s is already used for %s" % (r.name, fa(o.addr)), r.file, r.line)
                 continue
-            dup = seen_addr.get((key, r.scope))
-            if dup is not None and dup.size == r.size:
+            # scope=a,b: one symbol visible in several scopes
+            scopes = r.scope.split(",") if r.scope is not None and not r.scope.startswith("@in:") else [r.scope]
+            if not all(s is None or IDENT_RE.match(s) or s.startswith("@in:") for s in scopes):
+                self.problem("error", "RAM symbol %s: want scope=name[,name...]" % r.name, r.file, r.line)
+                continue
+            dup = None
+            for sc in scopes:
+                d0 = seen_addr.get((key, sc))
+                if d0 is not None and d0.size == r.size:
+                    dup = d0
+            if dup is not None:
                 self.problem("error", "RAM %s already named %s (this line says %s)" % (fa(key), dup.name, r.name),
                              r.file, r.line)
                 continue
@@ -259,9 +347,10 @@ class Program:
                 self.problem("error", "RAM symbol %s: of=%s is not a struct" % (r.name, of), r.file, r.line)
             r.addr = key
             seen_names[r.name] = r
-            seen_addr.setdefault((key, r.scope), r)
             self.ram_syms.append(r)
-            self.ram_by_scope.setdefault(r.scope, []).append((key, key + r.size, r))
+            for sc in scopes:
+                seen_addr.setdefault((key, sc), r)
+                self.ram_by_scope.setdefault(sc, []).append((key, key + r.size, r))
         for lst in self.ram_by_scope.values():
             lst.sort(key=lambda t: (t[0], -t[1]))
         self._ram_starts = {s: [t[0] for t in lst] for s, lst in self.ram_by_scope.items()}
@@ -273,8 +362,16 @@ class Program:
         return "ram_%06X" % key
 
     def ram_lookup(self, key, scope):
-        """-> (RamSym, offset inside it) for the innermost symbol containing `key`, or None."""
-        for sc in ((scope, None) if scope is not None else (None,)):
+        """-> (RamSym, offset inside it) for the innermost symbol containing `key`, or None.
+        `scope`: None, a scope name, or a tuple of scope names searched in order (innermost first);
+        the unscoped symbols are searched last."""
+        if scope is None:
+            order = (None,)
+        elif isinstance(scope, tuple):
+            order = scope + (None,)
+        else:
+            order = (scope, None)
+        for sc in order:
             lst = self.ram_by_scope.get(sc)
             if not lst:
                 continue
@@ -617,6 +714,47 @@ class Program:
             bounds |= add
         self.routines = sorted(R)
 
+    def _local_scopes(self):
+        """RAM symbols with in=<routine name|address|range>: their private scope is put in front of
+        the scopes of every instruction in that code (a routine = its start to the next routine)."""
+        names = {lb.name: a for a, lb in self.db.labels.items() if lb.name}
+        accepted = set(id(r) for r in self.ram_syms)
+        tab = self.ctx["scope"]
+        offs = self.insn_offs
+        for (r, scope, specs) in self.local_syms:
+            if id(r) not in accepted:
+                continue
+            for spec in specs:
+                try:
+                    if spec in names:
+                        o = to_off(names[spec])
+                        e = None
+                    elif "-" in spec or "+" in spec:
+                        s, e = c816.parse_range(spec)
+                        o = to_off(s)
+                        e = None if o is None else o + (e - s)
+                    else:
+                        o = to_off(c816.parse_addr(spec))
+                        e = None
+                except ValueError:
+                    o = None
+                if o is None or o >= self.n or self.region_of(o) is None:
+                    self.problem("error", "RAM symbol %s: in=%s is not a routine name, address or range in the code" % (
+                        r.name, spec), r.file, r.line)
+                    continue
+                if e is None:
+                    if o not in self.routines:
+                        self.problem("error", "RAM symbol %s: in=%s is not the start of a routine (use a range)" % (
+                            r.name, spec), r.file, r.line)
+                        continue
+                    e = self.routine_end(o)
+                lo, hi = bisect.bisect_left(offs, o), bisect.bisect_left(offs, e)
+                if lo == hi:
+                    self.problem("error", "RAM symbol %s: in=%s holds no instruction" % (r.name, spec), r.file, r.line)
+                for i in range(lo, hi):
+                    cur = tab.get(offs[i], ())
+                    tab[offs[i]] = (scope,) + tuple(x for x in cur if x != scope)
+
     def routine_of(self, off):
         """Start offset of the routine whose extent contains `off` (None before the first one in a file)."""
         i = bisect.bisect_right(self.routines, off) - 1
@@ -814,7 +952,7 @@ class Program:
     def _symbols(self):
         self.struct_fields = {}
         for st in self.db.structs.values():
-            for (o, z, name) in st.fields:
+            for (o, z, name) in st.all_fields():
                 self.struct_fields["%s::%s" % (st.name, name)] = o
         self._ram_name = {r.name: self.ram_value(r.addr) for r in self.ram_syms}
 

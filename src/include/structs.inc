@@ -120,91 +120,98 @@
     spellTargets         .res 3
     hpChangeValue        .res 2
     expNext              .res 3
-    typeId               .res 1
-    level                .res 1
-    hp                   .res 2
-    hpMax                .res 2
-    mp                   .res 1
-    mpMax                .res 1
-    strength             .res 1
-    agility              .res 1
-    constitution         .res 1
-    intelligence         .res 1
-    wisdom               .res 1
-    exp                  .res 3
-    status               .res 2
-    absorbFlags          .res 1
-    baseElements         .res 1
-    attackSpecies        .res 1
-    attackElement        .res 1
-    criticalRate         .res 1
-    hitRate              .res 1
-    attackPower          .res 1
-    attackStatus         .res 2
-    attackLevel          .res 1
-    weaponLevel          .res 1
-    saberHits            .res 1
-    statusSeen           .res 2
-    weakMask             .res 2
-    resistMask           .res 2
-    evade                .res 1
-    defense              .res 2
-    magicEvade           .res 1
-    magicDefense         .res 2
-    statusProtect        .res 2
-    aiTargetA            .res 1
-    aiTargetB            .res 1
-    saberPower           .res 1
-    hitSound             .res 1
-    buffs                .res 1
-    combatFlags          .res 1
-    immobileTimer        .res 1
-    confusionTimer       .res 1
-    flinchTimer          .res 1
-    formTimer            .res 1
-    poisonTimer          .res 1
-    attackBuffTimer      .res 1
-    wallCharges          .res 1
-    statusTickCounter    .res 1
-    hitBuffTimer         .res 1
-    evadeBuffTimer       .res 1
-    defenseBuffTimer     .res 1
-    barrierHp            .res 2
-    barrierReduction     .res 1
-    weaponLevels         .res 4
-    magicLevels          .res 4
-    reward               .res 2
-    deathInfo            .res 1
-                         .res 3
-    chestChance          .res 1
-    fixedTrap            .res 1
-    weaponExp            .res 8
-    magicExp             .res 8
-    armor                .res 3
-    attackRecord         .res 1
-    weaponType           .res 1
-    reaction             .res 1
-    damageBonus          .res 1
-    baseType             .res 1
-    weapon               .res 1
-    weaponAlt            .res 1
-                         .res 2
-    lastHitBy            .res 1
-    attackRecoveryTimer  .res 1
-    statusApplied        .res 2
-    weaponHitBy          .res 1
-    pendingDamage        .res 2
-    pendingHeal          .res 2
-    pendingMpLoss        .res 1
-    pendingMpGain        .res 1
-    statusChance         .res 1
-    hitCooldown          .res 1
-                         .res 1
-    refreshFlags         .res 1
-    kindFlags            .res 1
-                         .res 1
-    spellPower           .res 2
-                         .res 1
+    .union
+        .struct
+            typeId               .res 1
+            level                .res 1
+            hp                   .res 2
+            hpMax                .res 2
+            mp                   .res 1
+            mpMax                .res 1
+            strength             .res 1
+            agility              .res 1
+            constitution         .res 1
+            intelligence         .res 1
+            wisdom               .res 1
+            exp                  .res 3
+            status               .res 2
+            absorbFlags          .res 1
+            baseElements         .res 1
+            attackSpecies        .res 1
+            attackElement        .res 1
+            criticalRate         .res 1
+            hitRate              .res 1
+            attackPower          .res 1
+            attackStatus         .res 2
+            attackLevel          .res 1
+            weaponLevel          .res 1
+            saberHits            .res 1
+            statusSeen           .res 2
+            weakMask             .res 2
+            resistMask           .res 2
+            evade                .res 1
+            defense              .res 2
+            magicEvade           .res 1
+            magicDefense         .res 2
+            statusProtect        .res 2
+            aiTargetA            .res 1
+            aiTargetB            .res 1
+            saberPower           .res 1
+            hitSound             .res 1
+            buffs                .res 1
+            combatFlags          .res 1
+            immobileTimer        .res 1
+            confusionTimer       .res 1
+            flinchTimer          .res 1
+            formTimer            .res 1
+            poisonTimer          .res 1
+            attackBuffTimer      .res 1
+            wallCharges          .res 1
+            statusTickCounter    .res 1
+            hitBuffTimer         .res 1
+            evadeBuffTimer       .res 1
+            defenseBuffTimer     .res 1
+            barrierHp            .res 2
+            barrierReduction     .res 1
+            weaponLevels         .res 4
+            magicLevels          .res 4
+            reward               .res 2
+            deathInfo            .res 1
+                                 .res 3
+            chestChance          .res 1
+            fixedTrap            .res 1
+            weaponExp            .res 8
+            magicExp             .res 8
+            armor                .res 3
+            attackRecord         .res 1
+            weaponType           .res 1
+            reaction             .res 1
+            damageBonus          .res 1
+            baseType             .res 1
+            weapon               .res 1
+            weaponAlt            .res 1
+                                 .res 2
+            lastHitBy            .res 1
+            attackRecoveryTimer  .res 1
+            statusApplied        .res 2
+            weaponHitBy          .res 1
+            pendingDamage        .res 2
+            pendingHeal          .res 2
+            pendingMpLoss        .res 1
+            pendingMpGain        .res 1
+            statusChance         .res 1
+            hitCooldown          .res 1
+                                 .res 1
+            refreshFlags         .res 1
+            kindFlags            .res 1
+                                 .res 1
+            spellPower           .res 2
+                                 .res 1
+        .endstruct
+        .struct    ; view stats
+            statBlock            .res 128
+        .endstruct
+    .endunion
 .endstruct
 
 .struct BossObject
@@ -460,13 +467,18 @@
                          .res 45
 .endstruct
 
-; FxRegWrite has overlapping fields: written as offsets
-.scope FxRegWrite
-    register             = $00
-    nextFree             = $00
-    next                 = $01
-    value                = $02
-.endscope
+.struct FxRegWrite
+    .union
+        .struct
+            register             .res 1
+            next                 .res 1
+        .endstruct
+        .struct    ; view freeList
+            nextFree             .res 2
+        .endstruct
+    .endunion
+    value                .res 2
+.endstruct
 
 .struct FxSpellEffect
     slots                .res 32
