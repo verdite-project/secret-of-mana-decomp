@@ -178,14 +178,14 @@ Field_DrawBg3SceneColumn:
 @attributeSet0:
     lda #$00
 @drawColumn:
-    sta z:ram_7E0004
+    sta z:sceneAttrFlip
     rep #$20
     .a16
     tya
     clc
     adc #$5D00
     sta z:bg3SceneVram
-    stx z:ram_7E0002
+    stx z:scenePictureColumn
     rep #$10
     .i16
     ldy #$0000
@@ -219,15 +219,15 @@ Field_DrawBg3SceneColumn:
     bcc @tileLoop
     sep #$10
     .i8
-    stz z:ram_7E0000
-    lda z:ram_7E0002
+    stz z:sceneOddColumn
+    lda z:scenePictureColumn
     lsr a
-    ror z:ram_7E0000
+    ror z:sceneOddColumn
     tax
     ldy #$01
 @attributeLoop:
     lda f:Bg3Scene_PictureAttrs,x
-    bit z:ram_7E0000
+    bit z:sceneOddColumn
     bpl @lowNibble
     lsr a
     lsr a
@@ -235,16 +235,16 @@ Field_DrawBg3SceneColumn:
     lsr a
 @lowNibble:
     and #$0F
-    eor z:ram_7E0004
-    sta z:ram_7E0002
+    eor z:sceneAttrFlip
+    sta z:sceneAttrNibble
     and #$03
-    sta z:ram_7E0003
-    lda z:ram_7E0002
+    sta z:sceneAttrLowBits
+    lda z:sceneAttrNibble
     and #$0C
     ora #$02
     asl a
     asl a
-    ora z:ram_7E0003
+    ora z:sceneAttrLowBits
     asl a
     sec
     rol a
@@ -297,7 +297,7 @@ Globe_Show:
     rep #$20
     lda #$0001
     stz z:globeUploadPart
-    sta z:ram_7E000C
+    sta z:globeFadeCounter
     sep #$20
     .a8
     jsr Globe_ClearMap
@@ -374,9 +374,9 @@ Globe_Nmi:
     jsl Globe_UploadMarkerOam
     sep #$20
     .a8
-    lda z:ram_7E000D
+    lda z:globeMapUploaded
     beq @notFading
-    lda z:ram_7E000C
+    lda z:globeFadeCounter
     beq @notFading
     jsr Globe_NmiFade
     bra @setMatrix
@@ -411,7 +411,7 @@ Globe_NmiSetMatrix:
 @return:
     rts
 @checkReady:
-    lda z:ram_7E000D
+    lda z:globeMapUploaded
     beq @return
     lda z:globeRedrawing
     bne @return
@@ -447,11 +447,11 @@ Globe_NmiFade:
     inc a
     .a8
     and #$3F
-    sta z:ram_7E000C
+    sta z:globeFadeCounter
     bra @setBrightness
 @countUpToZero:
     inc a
-    sta z:ram_7E000C
+    sta z:globeFadeCounter
     bne @setBrightness
     rts
 @setBrightness:
@@ -496,7 +496,7 @@ Globe_NmiUploadMap:
     ldx #$00
     stx a:HDMAEN
     ldx #$01
-    stx z:ram_7E000D
+    stx z:globeMapUploaded
 @startDma:
     sta a:A1TL7
     sta a:VMADDL
@@ -527,7 +527,7 @@ Globe_Run:
 @waitUploads:
     lda z:globeUploadPart
     bne @waitUploads
-    lda z:ram_7E000C
+    lda z:globeFadeCounter
     bne @waitUploads
 @inputLoop:
     jsr Globe_HandleInput
@@ -677,7 +677,7 @@ Globe_InitPpu:
     tay
     ldx #$CE
 @clearDp:
-    sta z:ram_7E0000,x
+    sta z:lowDirectPage,x
     dex
     bne @clearDp
 @tileRowLoop:
@@ -730,8 +730,8 @@ Globe_InitPpu:
     asl a
     asl a
     asl a
-    sta a:ram_7E1180,x
-    sta a:ram_7E1100,y
+    sta a:globeRowScales+128,x
+    sta a:globeRowScales,y
     dey
     dey
     inx
@@ -741,9 +741,9 @@ Globe_InitPpu:
     ldx #$00
 @colourLoop:
     lda a:.loword(Globe_ColourHdmaTable),x
-    sta a:ram_7E1080,x
+    sta a:globeColourHdma,x
     lda a:.loword(Globe_ColourValues),x
-    sta a:ram_7E1200,x
+    sta a:globeColourValues,x
     inx
     cpx #$30
     bcc @colourLoop
@@ -798,8 +798,8 @@ Globe_CalcMatrix:
     .a8
     .i8
     sep #$30
-    stz z:ram_7E0000
-    stz z:ram_7E0001
+    stz z:matrixUnitTerm
+    stz z:matrixUnitTerm+1
     lda #$00
     xba
     lda #$FF
@@ -1086,7 +1086,7 @@ FlatMap_Show:
     jsr FlatMap_InstallNmi
     rep #$20
     lda #$0F00
-    sta z:ram_7E000C
+    sta z:flatBrightness
     stz z:flatNmiWait
     sep #$20
     .a8
@@ -1141,7 +1141,7 @@ FlatMap_Nmi:
     lda a:RDNMI
     inc a:frameCounter
     lda a:flatNmiWait
-    and a:ram_7E000F
+    and a:flatFadeEnable
     beq @clearWait
     bmi @clearWait
     jsr FlatMap_NmiFade
@@ -1155,8 +1155,8 @@ FlatMap_Nmi:
 ; NMI part: brightness step towards the target.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_NmiFade:
-    lda a:ram_7E000C
-    cmp a:ram_7E000D
+    lda a:flatBrightness
+    cmp a:flatFadeTarget
     beq @setBrightness
     bcs @stepDown
     inc a
@@ -1164,7 +1164,7 @@ FlatMap_NmiFade:
 @stepDown:
     dec a
 @storeLevel:
-    sta a:ram_7E000C
+    sta a:flatBrightness
 @setBrightness:
     sta a:INIDISP
     rts
@@ -1301,7 +1301,7 @@ FlatMap_InitPpu:
     tay
     ldx #$CE
 @clearDp:
-    stz z:ram_7E0000,x
+    stz z:lowDirectPage,x
     dex
     bne @clearDp
     stz a:BG1HOFS
@@ -1323,7 +1323,7 @@ FlatMap_InitPpu:
     stz a:A1B7
     rep #$20
     .a16
-    stz z:ram_7E0000
+    stz z:vramClearWord
     stz a:VMADDL
     stz a:A1TL7
     lda #$1809
@@ -1453,7 +1453,7 @@ FlatMap_RenderAll:
     lda #$001E
     sta z:flatBlockRowsLeft
     lda #$0010
-    sta z:flatRowsPerBlock
+    sta z:flatRowVramBase
     stz z:flatRowsUnpacked
 
 ; Entry of FlatMap_RenderAll with the block row counter already set: renders the
@@ -1513,7 +1513,7 @@ FlatMap_RenderBlockRow:
     .a16
     lda z:flatRowsUnpacked
     sec
-    sbc z:flatRowsPerBlock
+    sbc z:flatRowVramBase
     asl a
     asl a
     asl a
@@ -1534,7 +1534,7 @@ FlatMap_RenderBlockRow:
     sep #$20
     lda #$00
     xba
-    lda a:.loword(ram_7FE000),y
+    lda a:.loword(flatRowBuffer),y
     tax
     lda a:.loword(flatMapBits012),x
     sta z:flatBits012Sum
@@ -1542,21 +1542,7 @@ FlatMap_RenderBlockRow:
     sta z:flatBits345Sum
     lda a:.loword(flatMapBits67),x
     sta z:flatBits67Sum
-    lda a:.loword(ram_7FE001),y
-    tax
-    lda a:.loword(flatMapBits012),x
-    clc
-    adc z:flatBits012Sum
-    sta z:flatBits012Sum
-    lda a:.loword(flatMapBits345),x
-    clc
-    adc z:flatBits345Sum
-    sta z:flatBits345Sum
-    lda a:.loword(flatMapBits67),x
-    clc
-    adc z:flatBits67Sum
-    sta z:flatBits67Sum
-    lda a:.loword(ram_7FE200),y
+    lda a:.loword(flatRowBuffer+1),y
     tax
     lda a:.loword(flatMapBits012),x
     clc
@@ -1570,7 +1556,21 @@ FlatMap_RenderBlockRow:
     clc
     adc z:flatBits67Sum
     sta z:flatBits67Sum
-    lda a:.loword(ram_7FE201),y
+    lda a:.loword(flatRowBuffer+512),y
+    tax
+    lda a:.loword(flatMapBits012),x
+    clc
+    adc z:flatBits012Sum
+    sta z:flatBits012Sum
+    lda a:.loword(flatMapBits345),x
+    clc
+    adc z:flatBits345Sum
+    sta z:flatBits345Sum
+    lda a:.loword(flatMapBits67),x
+    clc
+    adc z:flatBits67Sum
+    sta z:flatBits67Sum
+    lda a:.loword(flatRowBuffer+513),y
     tax
     lda a:.loword(flatMapBits012),x
     clc
@@ -1719,11 +1719,11 @@ FlatMap_RenderTopRows:
     rep #$20
     .a16
     lda #$0002
-    sta z:ram_7E0012
+    sta z:flatBlockRowsLeft
     lda #$01F0
-    sta z:ram_7E0014
+    sta z:flatRowVramBase
     lda #$01E0
-    sta z:ram_7E0010
+    sta z:flatRowsUnpacked
     brl FlatMap_RenderRows
 
 ; Clears the VRAM area used by the flat map.
@@ -1739,7 +1739,7 @@ FlatMap_ClearVram:
     bne @waitNmi
     rep #$20
     .a16
-    stz z:ram_7E0000
+    stz z:vramClearWord
     stz a:VMADDL
     stz a:A1TL7
     lda #$1809
@@ -1752,7 +1752,7 @@ FlatMap_ClearVram:
     lda #$80
     sta a:MDMAEN
     lda #$FF
-    sta z:ram_7E000F
+    sta z:flatFadeEnable
     rts
 
 ; Field main loop (entered with jmp; never returns). S = $01FF, sei,
@@ -2083,12 +2083,12 @@ Character_ReleaseCharge:
 @return:
     rts
 @release:
-    stz z:ram_7E0000
+    stz z:useAiTarget
 
 ; Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all zero):
 ; animKey = $FF, actionKind = $80, +$36 = +$1D = 0, speeds 0, animId from C1:E40E
 ; (carry = bit 7 of $00 shifted out), then Actor_SetPaletteCycleOn.
-; In: X = actor offset (16-bit index), 8-bit A, $00 = $FF from the AI / 0 from the pad
+; In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the AI / 0 from the pad
 ; (Character_ReleaseCharge). DB = 0.
 Actor_StartAttack:
     lda f:actors+Actor::effectState,x
@@ -2107,19 +2107,19 @@ Actor_StartAttack:
     sta f:actors+29,x
     sta f:actors+Actor::xSpeed,x
     sta f:actors+Actor::ySpeed,x
-    asl z:ram_7E0000
+    asl z:useAiTarget
     jsl AttackAnim_Choose
     sep #$20
     sta f:actors+Actor::animId,x
     jsr Actor_SetPaletteCycleOn
     rts
 
-; Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK): $00 = $FF, DB = 0, then
+; Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK): useAiTarget = $FF, DB = 0, then
 ; Actor_StartAttack. In: X = actor. Returns with rtl.
 Actor_StartAttackFar:
     .a8
     lda #$FF
-    sta z:ram_7E0000
+    sta z:useAiTarget
     phb
     lda #$00
     pha
@@ -2330,7 +2330,7 @@ Character_ChargeAttack:
     lda f:actors+Actor::chargeGauge,x
     xba
     sta z:chargeLevel
-    sta z:ram_7E0003
+    sta z:chargeLevelBefore
     xba
     sep #$20
     .a8
@@ -2381,12 +2381,12 @@ Character_ChargeAttack:
     adc a:RDDIVL
     phy
     tay
-    lda z:ram_7E0003
+    lda z:chargeLevelBefore
     asl a
     asl a
     asl a
     clc
-    adc z:ram_7E0003
+    adc z:chargeLevelBefore
     adc #$38
     adc a:RDMPYL
     sta a:hudCharacters,y
@@ -2434,10 +2434,10 @@ Character_ChargeAttack:
     sta a:hudCharacters+14,y
     bra @setPalette
 @notFull:
-    lda z:ram_7E0002
+    lda z:chargeLevel
     asl a
     asl a
-    lsr z:ram_7E0002
+    lsr z:chargeLevel
     rep #$20
     and #$003F
     tax

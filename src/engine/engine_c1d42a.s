@@ -488,7 +488,7 @@ AnimScript_Cmd2Byte:
     .a8
     pla
 
-; Runs a 2-byte animation command (also called from C1:CB30).
+; Runs a 2-byte animation command (also called from AnimScript_ExecCmdFar).
 AnimScript_ExecCmd2Byte:
     .a8
     cmp #$C0
@@ -799,7 +799,7 @@ Actor_RestorePalette:
     rep #$20
     .a16
     lda #$000F
-    sta z:ram_7E000A
+    sta z:paletteColoursLeft
     stz a:.loword(actors+Actor::colorCycle),x
     ldy a:.loword(actors+Actor::paletteOffset),x
 @copyLoop:
@@ -807,7 +807,7 @@ Actor_RestorePalette:
     sta a:spritePaletteShadow,y
     iny
     iny
-    dec z:ram_7E000A
+    dec z:paletteColoursLeft
     bne @copyLoop
     rts
 
@@ -1038,9 +1038,9 @@ Ai_RunAndApplyAction:
     sta a:.loword(actors+103),x
     stz a:.loword(actors+19),x
     lda a:.loword(actors+Actor::facing),x
-    sta z:ram_7E000C
+    sta z:prevFacing
     lda a:.loword(actors+Actor::animId),x
-    sta z:ram_7E000D
+    sta z:prevAnimId
     lda a:.loword(actors+Actor::aiActionArgs+1),x
     sta a:.loword(actors+Actor::animId),x
     lda a:.loword(actors+Actor::aiActionArgs+2),x
@@ -1058,7 +1058,7 @@ Ai_RunAndApplyAction:
     .a16
     beq @storeAnimKey
     lda a:.loword(actors+Actor::facing),x
-    cmp z:ram_7E000C
+    cmp z:prevFacing
     beq @keepAnim
     lda #$00FF
 @storeAnimKey:
@@ -1200,7 +1200,7 @@ Menu_ApplyItemResult:
     xba
     lda #$00
     tax
-    stx z:ram_7E0014
+    stx z:effectActor
     jsr Actor_StopMotion
     lda #$7F
     sta a:.loword(actors+Actor::effectColorSet),x
@@ -1224,9 +1224,9 @@ Menu_ApplyItemResult:
     .a16
     .i16
     lda #$0040
-    sta z:ram_7E0008
+    sta z:expandTileCount
     lda #$0000
-    sta z:ram_7E0000
+    sta z:expandDestOffset
     ldy #.loword(Gfx_WeaponTiles+10320)
     lda #^(Gfx_WeaponTiles+10320)
     jsl Gfx_ExpandTilesForActor
@@ -1796,7 +1796,7 @@ Object_LoadTypeRecord:
     .a16
     phy
     lda #$0008
-    sta z:ram_7E0000
+    sta z:typeRecordWordsLeft
     lda a:.loword(actors+Actor::typeId),x
     and #$00FF
     asl a
@@ -1813,7 +1813,7 @@ Object_LoadTypeRecord:
     inx
     iny
     iny
-    dec z:ram_7E0000
+    dec z:typeRecordWordsLeft
     bne @copyLoop
     plx
     lda a:.loword(actors+Actor::typeRecord+7),x
@@ -1873,7 +1873,7 @@ Actor_LoadPalette:
     rep #$20
     .a16
     lda #$000F
-    sta z:ram_7E0000
+    sta z:rowColoursLeft
     phx
     lda f:RDMPYL
     tax
@@ -1885,7 +1885,7 @@ Actor_LoadPalette:
     iny
     inx
     inx
-    dec z:ram_7E0000
+    dec z:rowColoursLeft
     bne @copyLoop
     plx
     ply
@@ -2117,7 +2117,7 @@ Hud_DrawFrames:
 ; Copies one HUD frame (tiles from D2:7E30) to VRAM. In: X = character.
 Hud_DrawFrame:
     pha
-    stx z:ram_7E0000
+    stx z:hudFrameVram
     stx a:VMADDL
     .a8
     lda #$80
@@ -2133,7 +2133,7 @@ Hud_DrawFrame:
     inx
     cpx #$0014
     bcc @row0Loop
-    lda z:ram_7E0000
+    lda z:hudFrameVram
     clc
     adc #$0020
     sta a:VMADDL
@@ -2144,7 +2144,7 @@ Hud_DrawFrame:
     inx
     cpx #$0028
     bcc @row1Loop
-    lda z:ram_7E0000
+    lda z:hudFrameVram
     clc
     adc #$0040
     sta a:VMADDL
@@ -2157,7 +2157,7 @@ Hud_DrawFrame:
     bcc @row2Loop
     sep #$20
     .a8
-    ldx z:ram_7E0000
+    ldx z:hudFrameVram
     inx
     stx a:VMADDL
     pla
@@ -2180,7 +2180,7 @@ Hud_DrawFrame:
     sta a:VMDATAL
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:hudFrameVram
     clc
     adc #$0024
     sta a:VMADDL

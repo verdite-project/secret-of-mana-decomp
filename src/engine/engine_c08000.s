@@ -288,7 +288,7 @@ WorldMap_TryLand:
     xba
     ora z:landingColumn
     tax
-    lda f:ram_7F0000,x
+    lda f:worldTileRing,x
     and #$00FF
     cmp #$00A0
     bcc @lookUpBit
@@ -474,10 +474,10 @@ WorldMap_UpdateViewFade:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0000
+    sta z:altitudeEighth
     lsr a
     clc
-    adc z:ram_7E0000
+    adc z:altitudeEighth
     adc #$08
     sta a:tileStreamList+772
     rts
@@ -528,7 +528,7 @@ WorldMap_Init:
     ldx #$CE
     lda #$0000
 @clearDirectPage:
-    sta z:ram_7E0000,x
+    sta z:lowDirectPage,x
     dex
     dex
     bne @clearDirectPage
@@ -1212,16 +1212,16 @@ WorldMap_UpdateSpeed:
     bne @haveLimit
     ldx z:speedLimitForward
 @haveLimit:
-    stx z:ram_7E0000
+    stx z:speedLimit
     lda z:speedDivisor
-    cmp z:ram_7E0000
+    cmp z:speedLimit
     beq WorldMap_CalcVelocity
     lda z:speedDivisor
     sec
     sbc #$03
-    cmp z:ram_7E0000
+    cmp z:speedLimit
     bcs @storeSpeed
-    lda z:ram_7E0000
+    lda z:speedLimit
 @storeSpeed:
     sta z:speedDivisor
 
@@ -1980,7 +1980,7 @@ Screen_UpdateEffects:
     clc
     adc #$02
     bcc @storeCounter
-    lda z:ram_7E0020
+    lda z:mosaicShadow
     sta a:MOSAIC
     bra @endMosaic
 @positiveCounter:
@@ -2225,10 +2225,10 @@ WorldMap_RunAutoFlight:
     .a16
     .i16
     lda z:autoFlightTimer
-    stz z:ram_7E0000
+    stz z:headingSwaySign
     bit #$0100
     beq @sineIndex
-    dec z:ram_7E0000
+    dec z:headingSwaySign
 @sineIndex:
     bit #$0080
     beq @sine
@@ -2240,7 +2240,7 @@ WorldMap_RunAutoFlight:
     tax
     lda a:.loword(SineQuarterTable),x
     lsr a
-    bit z:ram_7E0000
+    bit z:headingSwaySign
     bpl @addHeading
     eor #$FFFF
 @addHeading:
@@ -2348,7 +2348,7 @@ WorldMap_AutoFlightStep:
     .a8
     sta z:autoFlightAngle
     xba
-    sta z:ram_7E0000
+    sta z:autoStepWholeY
     rep #$20
     .a16
     txa
@@ -2370,7 +2370,7 @@ WorldMap_AutoFlightStep:
     lda #$0000
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:autoStepWholeY
     and #$0F
     bit z:autoFlightSigns
     rep #$20
@@ -2453,9 +2453,9 @@ WorldMap_UnusedRts3:
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_StartDirectFlight:
     jsr WorldMap_CalcTargetDistance
-    lda z:ram_7E0000
+    lda z:targetDistX
     sta z:autoFlightX
-    lda z:ram_7E0002
+    lda z:targetDistY
     sta z:autoFlightY
     rts
 

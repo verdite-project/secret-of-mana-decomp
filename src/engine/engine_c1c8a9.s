@@ -140,7 +140,7 @@ Character_LoadPalette8DIfCycling:
     rtl
 @cycling:
     lda #$8D
-    sta z:ram_7E000C
+    sta z:paletteLoadId
     lda #$08
     sta a:.loword(actors+Actor::colorCycle),x
     bra Character_LoadCyclePalette
@@ -171,15 +171,15 @@ Character_SetPaletteCycle:
     beq @havePalette
     lda #$5D
 @havePalette:
-    sta z:ram_7E000C
+    sta z:paletteLoadId
     lda #$CD
     pha
     and #$03
     inc a
     clc
-    adc z:ram_7E000C
+    adc z:paletteLoadId
     sta a:.loword(actors+Actor::colorCycle+2),x
-    lda z:ram_7E000C
+    lda z:paletteLoadId
     sta a:.loword(actors+Actor::colorCycle+1),x
     inc a
     sta a:.loword(actors+Actor::colorCycle+3),x
@@ -331,7 +331,7 @@ Unused_Spell_RunEffectOverMenu:
     rts
 
 ; Far (stub C1:8003): runs one animation-script command. In: A = command,
-; stacked byte = z:$0C operand. Sets D = $0000, DB = $7E; commands < $B0 go to
+; stacked byte = operand, put in animCmdOperands. Sets D = $0000, DB = $7E; commands < $B0 go to
 ; AnimScript_ExecCmd1Byte, the rest to AnimScript_ExecCmd2Byte.
 AnimScript_ExecCmdFar:
     php
@@ -348,7 +348,7 @@ AnimScript_ExecCmdFar:
     pha
     plb
     pla
-    sta z:ram_7E000C
+    sta z:animCmdOperands
     pla
     cmp #$B0
     bcs @twoByte
@@ -364,12 +364,12 @@ AnimScript_ExecCmdFar:
 
 ; Opens a menu from the field: remaps sprite palettes, waits for NMI, calls the
 ; menu (C2:C7DD) with paletteAltSource cleared and applies the result.
-; In: X, Y = menu arguments (kept in z:$10/$12). Entered with jsl.
+; In: X, Y = menu arguments (kept in menuArgX / menuArgY). Entered with jsl.
 Menu_CallAndApply:
     rep #$20
     .a16
-    stx z:ram_7E0010
-    sty z:ram_7E0012
+    stx z:menuArgX
+    sty z:menuArgY
     phb
     jsr Menu_RemapSpritePalettes
     sep #$20
@@ -385,8 +385,8 @@ Menu_CallAndApply:
     stz z:paletteAltSource
     rep #$10
     .i16
-    ldx z:ram_7E0010
-    ldy z:ram_7E0012
+    ldx z:menuArgX
+    ldy z:menuArgY
     lda #$00
     xba
     lda z:ram_7E0099
@@ -427,11 +427,11 @@ Oam_RemapSpritePalettes:
     asl a
     asl a
     asl a
-    sta z:ram_7E0000
+    sta z:paletteShiftMask
 @nextSprite:
     lda a:oamBuffer+2,y
     and #$0E00
-    bit z:ram_7E0000
+    bit z:paletteShiftMask
     bpl @clearHighPalette
     cmp #$0800
     bcs @skipSprite
@@ -618,7 +618,7 @@ Entity_StorePosition:
     lsr a
     lsr a
     and #$007F
-    sta z:ram_7E0000
+    sta z:entityCellX
     lda a:.loword(actors+Actor::yPos),y
     lsr a
     lsr a
@@ -626,7 +626,7 @@ Entity_StorePosition:
     lsr a
     xba
     and #$7F00
-    ora z:ram_7E0000
+    ora z:entityCellX
     sta a:.loword(entityTable+10),x
     sep #$20
     .a8
@@ -636,10 +636,10 @@ Entity_StorePosition:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0000
+    sta z:entityLayerBit
     lda a:.loword(entityTable+12),x
     and #$F7
-    ora z:ram_7E0000
+    ora z:entityLayerBit
     sta a:.loword(entityTable+12),x
     ply
     rts

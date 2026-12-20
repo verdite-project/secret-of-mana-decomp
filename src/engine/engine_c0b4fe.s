@@ -758,7 +758,7 @@ Door_StartTransition:
     bcs @notWalk
     sta z:doorWalkMode
     dec a
-    sta z:ram_7E0000
+    sta z:doorWalkDirection
     lda #MAP_STATE_DOOR_WALK
     tsb z:mapChangeState
     lda f:actors+Actor::displayFlags,x
@@ -780,7 +780,7 @@ Door_StartTransition:
 @setWalk:
     sep #$20
     ldy #$8200
-    lda z:ram_7E0000
+    lda z:doorWalkDirection
     beq @startWalk
     ldy #$0200
     dec a
@@ -1082,7 +1082,8 @@ Field_RequestWorldMapLanding:
     rtl
 
 ; Loads map mapId: Map_InstallInterruptVectors, Map_LoadHeader, Map_BuildLayers,
-; C2:AA5C, C1:FD4E, C2:A6C5, C1:DC8F, C0:DCDC, C1:E0D7, C0:E355, then BG1 scroll and
+; Map_ApplyDisplaySettingsFar, Map_SetBgRegistersFar, Map_ApplyScrollPresetFar, Party_InitForMap,
+; Entity_LoadList, Hud_RebuildFar, Oam_Clear, then BG1 scroll and
 ; the IRQ line.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Map_Load:
@@ -1169,7 +1170,7 @@ Field_ClearDirectPage:
     .a16
     lda #$0000
 @clearLoop:
-    sta z:ram_7E0000,x
+    sta z:lowDirectPage,x
     dex
     dex
     bne @clearLoop
@@ -1293,8 +1294,8 @@ Controller_TakeCharacter:
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::heldControllerMask),x
     bne Controller_TakeCharacterFail
-    stx z:ram_7E0000
-    lda z:ram_7E0001
+    stx z:takeActor
+    lda z:takeActor+1
     bne @storeMask
     inc a
 @storeMask:
@@ -1308,7 +1309,7 @@ Controller_TakeCharacter:
     sta a:.loword(actors+Actor::controllerMask),x
     lda #$00
     sta a:.loword(actors+19),x
-    ldx z:ram_7E0004
+    ldx z:switchFromActor
     stz a:.loword(actors+Actor::controllerMask),x
     lda a:.loword(actors+Actor::heldControllerMask),x
     stz a:.loword(actors+Actor::heldControllerMask),x
@@ -1410,7 +1411,7 @@ Controller_ReassignAndMark:
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Controller_ReassignCharacter:
     beq @checkController
-    stx z:ram_7E0000
+    stx z:reassignController
     dec a
     .a8
     cmp #$03
@@ -1428,7 +1429,7 @@ Controller_ReassignCharacter:
     sep #$10
     .i8
     bne Controller_ReturnRts
-    ldx z:ram_7E0000
+    ldx z:reassignController
 @checkController:
     ldy z:controllerCharMask,x
     beq @takeFirstFree
@@ -1472,7 +1473,7 @@ Controller_ReassignCharacter:
     bne @storeMask
     lda #$04
 @storeMask:
-    sta z:ram_7E0000
+    sta z:takeControllerBit
     phb
     lda #$7E
     pha
@@ -1524,12 +1525,12 @@ Controller_ReassignCharacter:
     lda a:.loword(actors+Actor::status),x
     and #$60
     bne @hold
-    lda z:ram_7E0000
+    lda z:takeControllerBit
     sta a:.loword(actors+Actor::controllerMask),x
     stz a:.loword(actors+19),x
     bra @done
 @hold:
-    lda z:ram_7E0000
+    lda z:takeControllerBit
     sta a:.loword(actors+Actor::heldControllerMask),x
 @done:
     sep #$10
@@ -1818,7 +1819,7 @@ Field_ShiftPartyAndPanCamera:
     jsl Party_WrapX
     sep #$20
     lda #$80
-    sta z:ram_7E001F
+    sta z:panFramesLeft
 @panLoop:
     lda #$88
     sta z:cameraStepX
@@ -1838,7 +1839,7 @@ Field_ShiftPartyAndPanCamera:
 @waitNmi:
     bit z:nmiRequest
     bne @waitNmi
-    dec z:ram_7E001F
+    dec z:panFramesLeft
     bne @panLoop
     sep #$30
     .i8
@@ -1995,7 +1996,7 @@ Field_NmiSetScroll:
     stz a:BG2VOFS
     lda z:bg3ScrollX
     sta a:BG3HOFS
-    lda z:ram_7E003F
+    lda z:bg3ScrollX+1
     sta a:BG3HOFS
     lda z:bg3ScrollY
     sta a:BG3VOFS
@@ -2327,18 +2328,18 @@ Map_ReloadTileGraphics:
     asl a
     tax
     lda f:Map_ObjectPointers,x
-    sta z:ram_7E001D
+    sta z:mapHeaderPtr
     sep #$30
     .a8
     .i8
     lda #$C8
-    sta z:ram_7E001F
+    sta z:mapHeaderPtr+2
     ldy #$01
-    lda [ram_7E001D],y
-    sta z:ram_7E001B
+    lda [mapHeaderPtr],y
+    sta z:mapHeaderByte1
     ldy #$00
-    lda [ram_7E001D],y
-    sta z:ram_7E001C
+    lda [mapHeaderPtr],y
+    sta z:mapHeaderArg
     jsl Map_LoadTileGraphics
     rtl
 

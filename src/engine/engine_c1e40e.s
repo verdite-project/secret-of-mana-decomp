@@ -367,19 +367,19 @@ Hud_AddIconSprite:
     asl a
     asl a
     asl a
-    sta z:ram_7E0002
+    sta z:iconScreenX
     lda #$C7
-    sta z:ram_7E0003
+    sta z:iconScreenY
     rep #$20
     .a16
     and #$0E00
     ora #$3000
-    sta z:ram_7E0000
+    sta z:iconAttrBits
     tya
     ldy z:oamIndex
-    ora z:ram_7E0000
+    ora z:iconAttrBits
     sta a:oamBuffer+2,y
-    lda z:ram_7E0002
+    lda z:iconScreenX
     sta a:oamBuffer,y
     tya
     clc
@@ -427,7 +427,7 @@ Hud_LoadIconTiles:
     lda #$80
     sta a:VMAIN
     ldy #$7E80
-    sty z:ram_7E0000
+    sty z:hudIconVram
     lda f:actors+Actor::typeId
     jsr Hud_LoadIconForType
     lda f:actors+1*.sizeof(Actor)+Actor::typeId
@@ -454,13 +454,13 @@ Hud_LoadIconForType:
     asl a
     asl a
     tax
-    lda z:ram_7E0000
+    lda z:hudIconVram
     sta a:VMADDL
     lda f:Hud_IconTiles,x
     jsr Hud_DmaTile
     lda f:Hud_IconTiles+2,x
     jsr Hud_DmaTile
-    lda z:ram_7E0000
+    lda z:hudIconVram
     clc
     adc #$0100
     sta a:VMADDL
@@ -468,10 +468,10 @@ Hud_LoadIconForType:
     jsr Hud_DmaTile
     lda f:Hud_IconTiles+6,x
     jsr Hud_DmaTile
-    lda z:ram_7E0000
+    lda z:hudIconVram
     clc
     adc #$0020
-    sta z:ram_7E0000
+    sta z:hudIconVram
     sep #$20
     .a8
     rts
@@ -1022,11 +1022,11 @@ Event_OpRefreshObjects:
     bpl @nextObject
     ldx #$0A00
 @nextObject:
-    stx z:ram_7E0010
+    stx z:refreshActor
     jsr Event_RefreshObject
     rep #$20
     .a16
-    lda z:ram_7E0010
+    lda z:refreshActor
     sec
     sbc #$0200
     tax
@@ -1357,7 +1357,7 @@ Event_OpIncFlag:
     bne @storeValue
     lda #$0F
 @storeValue:
-    sta z:ram_7E0000
+    sta z:flagNibble
     bra Event_StoreFlagNibble
 @flag0:
     lda a:.loword(eventFlags),x
@@ -1369,7 +1369,7 @@ Event_OpIncFlag:
     stz z:controllerNewButtons
     stz z:controllerNewButtons+1
     stz z:controllerNewButtons+2
-    stz z:ram_7E0000
+    stz z:flagNibble
     bra Event_StoreFlagNibble
 @enableHud:
     inc a:.loword(eventFlags),x
@@ -1390,14 +1390,14 @@ Event_OpDecFlag:
     bpl @storeValue
     lda #$00
 @storeValue:
-    sta z:ram_7E0000
+    sta z:flagNibble
 
 ; Stores the new value in the low nibble of eventFlags,x and continues.
 Event_StoreFlagNibble:
     lda a:.loword(eventFlags),x
     .a8
     and #$F0
-    ora z:ram_7E0000
+    ora z:flagNibble
     sta a:.loword(eventFlags),x
     rep #$20
     .a16
@@ -1703,12 +1703,12 @@ Event_OpSetFlag:
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:ram_7E0000
+    sta z:flagNibble
     ldx z:eventOperand
     lda a:.loword(eventFlags),x
     .a8
     and #$F0
-    ora z:ram_7E0000
+    ora z:flagNibble
     sta a:.loword(eventFlags),x
     rep #$20
     .a16
@@ -1730,7 +1730,7 @@ Event_StartActorAction:
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:ram_7E0002
+    sta z:actionAnimId
     rep #$30
     .a16
     .i16
@@ -1755,7 +1755,7 @@ Event_StartActorAction:
     .a8
     lda #$40
     sta a:.loword(actors+Actor::actionKind),x
-    lda z:ram_7E0002
+    lda z:actionAnimId
     sta a:.loword(actors+Actor::animId),x
     lda #$FF
     sta a:.loword(actors+Actor::animKey),x
@@ -1946,7 +1946,7 @@ Event_OpSetActorByte:
     .i16
     ldy #$0002
     lda [eventScriptPtr],y
-    sta z:ram_7E0000
+    sta z:actorByteOffset
     lda z:eventScriptPtr
     clc
     adc #$0004
@@ -1963,16 +1963,16 @@ Event_OpSetActorByte:
     xba
     tax
 @haveActor:
-    stx z:ram_7E0002
-    lda z:ram_7E0000
+    stx z:actorByteTarget
+    lda z:actorByteOffset
     and #$00FF
     clc
     adc #$0100
-    ora z:ram_7E0002
+    ora z:actorByteTarget
     tax
     sep #$20
     .a8
-    lda z:ram_7E0001
+    lda z:actorByteValue
     sta a:.loword(actors),x
     rts
 
@@ -1983,7 +1983,7 @@ Event_OpSetAnimStep:
     .i16
     ldy #$0002
     lda [eventScriptPtr],y
-    sta z:ram_7E0000
+    sta z:newAnimStep
     lda z:eventScriptPtr
     clc
     adc #$0004
@@ -1997,7 +1997,7 @@ Event_OpSetAnimStep:
     xba
     tax
 @haveActor:
-    lda z:ram_7E0000
+    lda z:newAnimStep
     sta a:.loword(actors+Actor::animStep),x
     rts
 
@@ -2010,7 +2010,7 @@ Event_OpIfController:
     bne @storeTestMask
     lda #$04
 @storeTestMask:
-    sta z:ram_7E0002
+    sta z:testCharacterBits
     lda z:eventOperand
     lsr a
     lsr a
@@ -2036,14 +2036,14 @@ Event_OpIfController:
 @char2Mask:
     lda z:controllerCharMask+2
 @storeCharMask:
-    sta z:ram_7E0003
-    lda z:ram_7E0002
+    sta z:controllerCharBits
+    lda z:testCharacterBits
     beq @testNone
-    and z:ram_7E0003
+    and z:controllerCharBits
     bne @matched
     beq @notMatched
 @testNone:
-    lda z:ram_7E0003
+    lda z:controllerCharBits
     beq @matched
 @notMatched:
     rep #$20
@@ -2126,21 +2126,21 @@ Event_OpSound:
 ; and redraws the screen); ends the frame.
 Event_OpDrawMapPiece:
     lda z:eventOperand
-    sta z:ram_7E0000
+    sta z:drawPieceId
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:ram_7E0001
+    sta z:drawPieceId+1
     iny
     rep #$20
     .a16
     lda [eventScriptPtr],y
-    sta z:ram_7E0002
+    sta z:eventPieceWord
     lda z:eventScriptPtr
     clc
     adc #$0005
     sta z:eventScriptPtr
-    lda z:ram_7E0002
+    lda z:eventPieceWord
     sep #$20
     .a8
     xba
@@ -2152,7 +2152,7 @@ Event_OpDrawMapPiece:
     ora #$8000
 @storeWord:
     lsr a
-    sta z:ram_7E0012
+    sta z:pieceRowAddr
     clc
     jsl Map_RefreshLayersFar
     rts
@@ -2162,16 +2162,16 @@ Event_OpIfFlagInRange:
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:ram_7E0001
+    sta z:flagRangeByte
     .a8
     and #$0F
-    sta z:ram_7E0000
-    lda z:ram_7E0001
+    sta z:flagRangeMax
+    lda z:flagRangeByte
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0001
+    sta z:flagRangeMin
     ldx z:eventOperand
     rep #$10
     .i16
@@ -2180,9 +2180,9 @@ Event_OpIfFlagInRange:
     iny
     iny
     lda a:.loword(eventFlags),x
-    cmp z:ram_7E0001
+    cmp z:flagRangeMin
     bcc @outOfRange
-    cmp z:ram_7E0000
+    cmp z:flagRangeMax
     beq @storePtr
     bcc @storePtr
 @outOfRange:
@@ -2207,7 +2207,7 @@ Event_CombineFlag:
     lda a:.loword(eventFlags),x
     .a8
     and #$0F
-    sta z:ram_7E0002
+    sta z:combinedFlagValue
     lda z:eventOperand
     lsr a
     lsr a
@@ -2220,27 +2220,27 @@ Event_CombineFlag:
     lsr a
     bcc @testWrite
     lda z:eventOperand
-    eor z:ram_7E0002
+    eor z:combinedFlagValue
     bra @storeResult
 @opBit4Or:
     lda z:eventOperand
-    ora z:ram_7E0002
+    ora z:combinedFlagValue
     bra @storeResult
 @opBit3Or:
     lda z:eventOperand
-    ora z:ram_7E0002
+    ora z:combinedFlagValue
 @storeResult:
     and #$0F
-    sta z:ram_7E0002
+    sta z:combinedFlagValue
 @testWrite:
     lda z:eventOperand
     bpl @testResult
     lda a:.loword(eventFlags),x
     and #$F0
-    ora z:ram_7E0002
+    ora z:combinedFlagValue
     sta a:.loword(eventFlags),x
 @testResult:
-    lda z:ram_7E0002
+    lda z:combinedFlagValue
     beq @done
     rep #$20
     .a16

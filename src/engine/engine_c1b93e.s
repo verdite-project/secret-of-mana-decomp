@@ -2102,19 +2102,19 @@ Gfx_ExpandTilesForActor:
     plb
     rep #$10
     .i16
-    stx z:ram_7E0002
-    lda z:ram_7E0003
+    stx z:expandActor
+    lda z:expandActor+1
     lsr a
-    sta z:ram_7E0004
+    sta z:expandActorSlot
     asl a
     asl a
     asl a
     asl a
-    ora z:ram_7E0001
-    sta z:ram_7E0001
-    stz z:ram_7E0000
-    ldx z:ram_7E0000
-    lda z:ram_7E0004
+    ora z:expandDestOffset+1
+    sta z:expandDestOffset+1
+    stz z:expandDestOffset
+    ldx z:expandDestOffset
+    lda z:expandActorSlot
     cmp #$03
     bcc @haveSet
     sbc #$03
