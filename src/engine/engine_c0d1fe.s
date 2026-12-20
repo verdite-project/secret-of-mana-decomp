@@ -2176,20 +2176,20 @@ Entity_IsInWindow:
     lda a:.loword(entityTable+10),y
     and #$7F
     sec
-    sbc z:ram_7E0004
+    sbc z:spawnLeft1
     bcs @loc_C0DF9A
     adc z:layer1Width
 @loc_C0DF9A:
-    cmp z:ram_7E0008
+    cmp z:spawnWidth
     bcs @loc_C0DFB0
     lda a:.loword(entityTable+11),y
     and #$7F
     sec
-    sbc z:ram_7E0005
+    sbc z:spawnTop1
     bcs @loc_C0DFAA
     adc z:layer1Height
 @loc_C0DFAA:
-    cmp z:ram_7E0009
+    cmp z:spawnHeight
     bcs @loc_C0DFB0
     sec
     rts
@@ -2200,20 +2200,20 @@ Entity_IsInWindow:
     lda a:.loword(entityTable+10),y
     and #$7F
     sec
-    sbc z:ram_7E0006
+    sbc z:spawnLeft2
     bcs @loc_C0DFBE
     adc z:layer1Width
 @loc_C0DFBE:
-    cmp z:ram_7E0008
+    cmp z:spawnWidth
     bcs @loc_C0DFB0
     lda a:.loword(entityTable+11),y
     and #$7F
     sec
-    sbc z:ram_7E0007
+    sbc z:spawnTop2
     bcs @loc_C0DFCE
     adc z:layer1Height
 @loc_C0DFCE:
-    cmp z:ram_7E0009
+    cmp z:spawnHeight
     bcs @loc_C0DFB0
     sec
     rts
@@ -2349,49 +2349,49 @@ Entity_SetScrollWindow:
     rep #$20
     .a16
     lda #$0612
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$1008
     bra Entity_ClampSpawnWindow
 @loc_C0E097:
     rep #$20
     lda #$06F8
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$1008
     bra Entity_ClampSpawnWindow
 @loc_C0E0A3:
     rep #$20
     lda #$0612
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$10F8
     bra Entity_ClampSpawnWindow
 @loc_C0E0AF:
     rep #$20
     lda #$06F8
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$10F8
     bra Entity_ClampSpawnWindow
 @loc_C0E0BB:
     rep #$20
     lda #$14FE
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$06F8
     bra Entity_ClampSpawnWindow
 @loc_C0E0C7:
     rep #$20
     lda #$14FE
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$0612
     bra Entity_ClampSpawnWindow
 @loc_C0E0D3:
     rep #$20
     lda #$0612
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$12FE
     bra Entity_ClampSpawnWindow
 @loc_C0E0DF:
     rep #$20
     lda #$06F8
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$12FE
     bra Entity_ClampSpawnWindow
 
@@ -2407,10 +2407,10 @@ Entity_SetSpawnWindow:
 @loc_C0E0F7:
     rep #$20
     .a16
-    stz z:ram_7E0004
-    stz z:ram_7E0006
+    stz z:spawnLeft1
+    stz z:spawnLeft2
     lda #$FFFF
-    sta z:ram_7E0008
+    sta z:spawnWidth
     rts
 @loc_C0E103:
     .a8
@@ -2420,7 +2420,7 @@ Entity_SetSpawnWindow:
     rep #$20
     .a16
     lda #$20F8
-    sta z:ram_7E0000
+    sta z:spawnOffsetX
     lda #$20F8
 
 ; Clamps the window to the map (shared tail).
@@ -2428,11 +2428,11 @@ Entity_ClampSpawnWindow:
     sep #$20
     .a8
     xba
-    sta z:ram_7E0009
-    lda z:ram_7E0001
-    sta z:ram_7E0008
+    sta z:spawnHeight
+    lda z:spawnWidthArg
+    sta z:spawnWidth
     xba
-    sta z:ram_7E0001
+    sta z:spawnOffsetY
     rep #$20
     .a16
     lda z:cameraX1
@@ -2443,19 +2443,19 @@ Entity_ClampSpawnWindow:
     sep #$20
     .a8
     clc
-    bit z:ram_7E0000
+    bit z:spawnOffsetX
     bpl @loc_C0E134
-    adc z:ram_7E0000
+    adc z:spawnOffsetX
     bpl @loc_C0E13C
     adc z:layer1Width
     bra @loc_C0E13C
 @loc_C0E134:
-    adc z:ram_7E0000
+    adc z:spawnOffsetX
     cmp z:layer1Width
     bcc @loc_C0E13C
     sbc z:layer1Width
 @loc_C0E13C:
-    sta z:ram_7E0004
+    sta z:spawnLeft1
     rep #$20
     .a16
     lda z:cameraY1
@@ -2466,19 +2466,19 @@ Entity_ClampSpawnWindow:
     sep #$20
     .a8
     clc
-    bit z:ram_7E0001
+    bit z:spawnOffsetY
     bpl @loc_C0E155
-    adc z:ram_7E0001
+    adc z:spawnOffsetY
     bpl @loc_C0E15D
     adc z:layer1Height
     bra @loc_C0E15D
 @loc_C0E155:
-    adc z:ram_7E0001
+    adc z:spawnOffsetY
     cmp z:layer1Height
     bcc @loc_C0E15D
     sbc z:layer1Height
 @loc_C0E15D:
-    sta z:ram_7E0005
+    sta z:spawnTop1
     rep #$20
     .a16
     lda z:cameraX2
@@ -2489,19 +2489,19 @@ Entity_ClampSpawnWindow:
     sep #$20
     .a8
     clc
-    bit z:ram_7E0000
+    bit z:spawnOffsetX
     bpl @loc_C0E176
-    adc z:ram_7E0000
+    adc z:spawnOffsetX
     bpl @loc_C0E17E
     adc z:layer2Width
     bra @loc_C0E17E
 @loc_C0E176:
-    adc z:ram_7E0000
+    adc z:spawnOffsetX
     cmp z:layer2Width
     bcc @loc_C0E17E
     sbc z:layer2Width
 @loc_C0E17E:
-    sta z:ram_7E0006
+    sta z:spawnLeft2
     rep #$20
     .a16
     lda z:cameraY2
@@ -2512,19 +2512,19 @@ Entity_ClampSpawnWindow:
     sep #$20
     .a8
     clc
-    bit z:ram_7E0001
+    bit z:spawnOffsetY
     bpl @loc_C0E197
-    adc z:ram_7E0001
+    adc z:spawnOffsetY
     bpl @loc_C0E19F
     adc z:layer2Height
     bra @loc_C0E19F
 @loc_C0E197:
-    adc z:ram_7E0001
+    adc z:spawnOffsetY
     cmp z:layer2Height
     bcc @loc_C0E19F
     sbc z:layer2Height
 @loc_C0E19F:
-    sta z:ram_7E0007
+    sta z:spawnTop2
     rts
 
 Party_SetPaletteOffsetsFar:

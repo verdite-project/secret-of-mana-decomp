@@ -249,13 +249,13 @@ WorldMap_DrawRoamingSprite:
 @loc_C2B16B:
     phy
     lda #$D0
-    sta z:ram_7E000B
+    sta z:projPointHeight
     rep #$20
     .a16
     lda a:roamerX
-    sta z:ram_7E000C
+    sta z:projPointX
     lda a:roamerY
-    sta z:ram_7E000E
+    sta z:projPointY
     jsr WorldMap_ProjectPoint
     ply
     bcc @loc_C2B18F
@@ -276,13 +276,13 @@ WorldMap_DrawRoamingSprite:
     tax
     lda f:WorldMap_RoamerPieceLists,x
     tax
-    lda z:ram_7E000C
+    lda z:projPointX
     bpl @loc_C2B1A2
     eor #$FFFF
 @loc_C2B1A2:
     cmp #$0040
     bcs @loc_C2B1E3
-    lda z:ram_7E000E
+    lda z:projPointY
     bpl @loc_C2B1AE
     eor #$FFFF
 @loc_C2B1AE:
@@ -331,7 +331,7 @@ WorldMap_DrawRoamingSprite:
     sep #$20
     lda f:$C20000,x
     inx
-    sta z:ram_7E0002
+    sta z:pieceListLeft
     sta z:ram_7E0004
     stz z:ram_7E0003
     jsr Oam_AddPieceList
@@ -349,7 +349,7 @@ WorldMap_DrawRoamingSprite:
 @loc_C2B21A:
     asl a
     sta a:WRMPYA
-    lda z:ram_7E0009
+    lda z:projScreenY
     adc #$20
     sta a:WRMPYB
     nop
@@ -358,7 +358,7 @@ WorldMap_DrawRoamingSprite:
     nop
     lda a:RDMPYH
     adc #$E4
-    sta z:ram_7E0009
+    sta z:projScreenY
     rep #$20
     .a16
     lda z:frameCounter
@@ -368,7 +368,7 @@ WorldMap_DrawRoamingSprite:
     lda f:WorldMap_RoamerBlinkLists,x
     tax
     lda #$0002
-    sta z:ram_7E0002
+    sta z:pieceListLeft
     jsr Oam_AddPieceList
 @loc_C2B246:
     rtl
@@ -381,24 +381,24 @@ Oam_AddPieceList:
     lda f:$C20000,x
     bpl @loc_C2B256
     clc
-    adc z:ram_7E0009
+    adc z:projScreenY
     bcc @loc_C2B27E
     bcs @loc_C2B25B
 @loc_C2B256:
     clc
-    adc z:ram_7E0009
+    adc z:projScreenY
     bcs @loc_C2B27E
 @loc_C2B25B:
     xba
     lda f:$C20001,x
     bpl @loc_C2B269
     clc
-    adc z:ram_7E0008
+    adc z:projScreenX
     bcc @loc_C2B27E
     bcs @loc_C2B26E
 @loc_C2B269:
     clc
-    adc z:ram_7E0008
+    adc z:projScreenX
     bcs @loc_C2B27E
 @loc_C2B26E:
     rep #$20
@@ -415,7 +415,7 @@ Oam_AddPieceList:
     inx
     inx
     inx
-    dec z:ram_7E0002
+    dec z:pieceListLeft
     bne Oam_AddPieceList
     rts
 
@@ -427,13 +427,13 @@ WorldMap_ProjectPoint:
     .i16
     lda z:flightX
     and #$0FFF
-    sta z:ram_7E0000
+    sta z:projFlightX
     lda z:flightY
     and #$0FFF
-    sta z:ram_7E0002
-    lda z:ram_7E000C
+    sta z:projFlightY
+    lda z:projPointX
     sec
-    sbc z:ram_7E0000
+    sbc z:projFlightX
     bpl @loc_C2B2A8
     cmp #$F801
     bcs @loc_C2B2B0
@@ -444,10 +444,10 @@ WorldMap_ProjectPoint:
     bcc @loc_C2B2B0
     sbc #$1000
 @loc_C2B2B0:
-    sta z:ram_7E000C
-    lda z:ram_7E000E
+    sta z:projPointX
+    lda z:projPointY
     sec
-    sbc z:ram_7E0002
+    sbc z:projFlightY
     bpl @loc_C2B2C3
     cmp #$F801
     bcs @loc_C2B2CB
@@ -458,7 +458,7 @@ WorldMap_ProjectPoint:
     bcc @loc_C2B2CB
     sbc #$1000
 @loc_C2B2CB:
-    sta z:ram_7E000E
+    sta z:projPointY
     lda z:flightHeading
     and #$00FF
     asl a
@@ -476,36 +476,36 @@ WorldMap_ProjectPoint:
     plx
 @loc_C2B2E5:
     lda a:.loword(SineQuarterTable),y
-    sta z:ram_7E0002
+    sta z:projSine
     lda a:.loword(SineQuarterTable),x
-    sta z:ram_7E0004
+    sta z:projCosine
     sep #$20
     .a8
-    lda z:ram_7E0003
+    lda z:projSine+1
     beq @loc_C2B307
-    lda z:ram_7E0004
+    lda z:projCosine
     sta a:WRMPYA
     jsr WorldMap_RotateTermsB
-    ldx z:ram_7E000C
-    stx z:ram_7E0000
-    ldx z:ram_7E000E
-    stx z:ram_7E0004
+    ldx z:projPointX
+    stx z:projDxSin
+    ldx z:projPointY
+    stx z:projDySin
     bra @loc_C2B32E
 @loc_C2B307:
-    lda z:ram_7E0005
+    lda z:projCosine+1
     beq @loc_C2B31D
-    lda z:ram_7E0002
+    lda z:projSine
     sta a:WRMPYA
     jsr WorldMap_RotateTermsA
-    ldx z:ram_7E000C
-    stx z:ram_7E0002
-    ldx z:ram_7E000E
-    stx z:ram_7E0006
+    ldx z:projPointX
+    stx z:projDxCos
+    ldx z:projPointY
+    stx z:projDyCos
     bra @loc_C2B32E
 @loc_C2B31D:
-    lda z:ram_7E0004
+    lda z:projCosine
     sta a:WRMPYA
-    ldy z:ram_7E0002
+    ldy z:projSine
     jsr WorldMap_RotateTermsB
     tya
     sta a:WRMPYA
@@ -518,48 +518,48 @@ WorldMap_ProjectPoint:
     bcc @loc_C2B358
     lsr a
     bcs @loc_C2B34A
-    lda z:ram_7E0002
+    lda z:projDxCos
     clc
-    adc z:ram_7E0004
+    adc z:projDySin
     eor #$FFFF
     inc a
-    sta z:ram_7E0002
-    lda z:ram_7E0000
+    sta z:projLateral
+    lda z:projDxSin
     sec
-    sbc z:ram_7E0006
+    sbc z:projDyCos
     bra @loc_C2B379
 @loc_C2B34A:
-    lda z:ram_7E0002
+    lda z:projDxCos
     clc
-    adc z:ram_7E0004
-    sta z:ram_7E0002
-    lda z:ram_7E0006
+    adc z:projDySin
+    sta z:projLateral
+    lda z:projDyCos
     sec
-    sbc z:ram_7E0000
+    sbc z:projDxSin
     bra @loc_C2B379
 @loc_C2B358:
     lsr a
     bcc @loc_C2B36D
-    lda z:ram_7E0004
+    lda z:projDySin
     sec
-    sbc z:ram_7E0002
-    sta z:ram_7E0002
-    lda z:ram_7E0006
+    sbc z:projDxCos
+    sta z:projLateral
+    lda z:projDyCos
     clc
-    adc z:ram_7E0000
+    adc z:projDxSin
     eor #$FFFF
     inc a
     bra @loc_C2B379
 @loc_C2B36D:
-    lda z:ram_7E0002
+    lda z:projDxCos
     sec
-    sbc z:ram_7E0004
-    sta z:ram_7E0002
-    lda z:ram_7E0006
+    sbc z:projDySin
+    sta z:projLateral
+    lda z:projDyCos
     clc
-    adc z:ram_7E0000
+    adc z:projDxSin
 @loc_C2B379:
-    sta z:ram_7E0004
+    sta z:projDepth
     bmi @loc_C2B37F
 @loc_C2B37D:
     sec
@@ -572,8 +572,8 @@ WorldMap_ProjectPoint:
     cmp #$0008
     bcc @loc_C2B37D
     lsr a
-    sta z:ram_7E0009
-    lda z:ram_7E0002
+    sta z:projDistance
+    lda z:projLateral
     bpl @loc_C2B398
     eor #$FFFF
     inc a
@@ -581,23 +581,23 @@ WorldMap_ProjectPoint:
     cmp #$0150
     bcs @loc_C2B37D
     lsr a
-    sta z:ram_7E0000
+    sta z:projLateralHalf
     lsr a
     lsr a
     eor #$FFFF
     sec
-    adc z:ram_7E0000
+    adc z:projLateralHalf
     xba
     sta a:WRDIVL
     sep #$20
     .a8
-    lda z:ram_7E0009
+    lda z:projDistance
     eor #$FF
     inc a
     lsr a
     lsr a
     lsr a
-    adc z:ram_7E0009
+    adc z:projDistance
     sta a:WRDIVB
     rep #$20
     .a16
@@ -615,27 +615,27 @@ WorldMap_ProjectPoint:
     sep #$20
     .a8
     clc
-    bit z:ram_7E0003
+    bit z:projLateral+1
     bpl @loc_C2B3D6
     eor #$FF
 @loc_C2B3D6:
     adc #$80
-    sta z:ram_7E0008
-    stz z:ram_7E000A
+    sta z:projScreenX
+    stz z:projAboveFlag
     lda z:flightAltitude
     sec
-    sbc z:ram_7E000B
+    sbc z:projPointHeight
     bcs @loc_C2B3E8
     eor #$FF
     inc a
-    dec z:ram_7E000A
+    dec z:projAboveFlag
 @loc_C2B3E8:
     stz a:WRDIVL
     lsr a
     lsr a
     lsr a
     sta a:WRDIVH
-    lda z:ram_7E0009
+    lda z:projDistance
     sta a:WRDIVB
     rep #$20
     .a16
@@ -656,7 +656,7 @@ WorldMap_ProjectPoint:
 @loc_C2B40A:
     sep #$20
     .a8
-    bit z:ram_7E000A
+    bit z:projAboveFlag
     bpl @loc_C2B41A
     eor #$FF
     clc
@@ -672,9 +672,9 @@ WorldMap_ProjectPoint:
     sbc #$20
     bcc @loc_C2B408
     xba
-    lda z:ram_7E0009
+    lda z:projDistance
     xba
-    sta z:ram_7E0009
+    sta z:projScreenY
     xba
     lsr a
     lsr a
@@ -686,21 +686,21 @@ WorldMap_ProjectPoint:
     rts
 
 WorldMap_RotateTermsA:
-    ldx z:ram_7E000E
+    ldx z:projPointY
     jsr Math_MultiplySigned
-    stx z:ram_7E0004
-    ldx z:ram_7E000C
+    stx z:projDySin
+    ldx z:projPointX
     jsr Math_MultiplySigned
-    stx z:ram_7E0000
+    stx z:projDxSin
     rts
 
 WorldMap_RotateTermsB:
-    ldx z:ram_7E000C
+    ldx z:projPointX
     jsr Math_MultiplySigned
-    stx z:ram_7E0002
-    ldx z:ram_7E000E
+    stx z:projDxCos
+    ldx z:projPointY
     jsr Math_MultiplySigned
-    stx z:ram_7E0006
+    stx z:projDyCos
     rts
 
 ; Signed multiply: X (16-bit, signed) * WRMPYA. Out: X.
@@ -714,9 +714,9 @@ Math_MultiplySigned:
     sta a:WRMPYB
     phx
     pla
-    stz z:ram_7E0001
+    stz z:mulHighPartial+1
     lda a:RDMPYH
-    sta z:ram_7E0000
+    sta z:mulHighPartial
     pla
     eor #$FF
     adc #$00
@@ -724,7 +724,7 @@ Math_MultiplySigned:
     clc
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:mulHighPartial
     adc a:RDMPYL
     eor #$FFFF
     inc a
@@ -737,15 +737,15 @@ Math_MultiplySigned:
     sta a:WRMPYB
     phx
     pla
-    stz z:ram_7E0001
+    stz z:mulHighPartial+1
     lda a:RDMPYH
-    sta z:ram_7E0000
+    sta z:mulHighPartial
     pla
     sta a:WRMPYB
     clc
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:mulHighPartial
     adc a:RDMPYL
     tax
     sep #$20
@@ -1274,15 +1274,15 @@ PaletteAnim_Update:
 @loc_C2BAE1:
     rtl
 @loc_C2BAE2:
-    sta z:ram_7E0000
-    stz z:ram_7E0001
+    sta z:paletteAnimLeft
+    stz z:paletteAnimOffset
     phb
     lda #$7E
     pha
     plb
 @loc_C2BAEB:
     sep #$30
-    ldx z:ram_7E0001
+    ldx z:paletteAnimOffset
     dec a:.loword(paletteAnimEntries+2),x
     bpl @loc_C2BB02
     lda a:.loword(paletteAnimEntries+3),x
@@ -1291,11 +1291,11 @@ PaletteAnim_Update:
     jsr PaletteAnim_StepEntry
     sep #$30
 @loc_C2BB02:
-    lda z:ram_7E0001
+    lda z:paletteAnimOffset
     clc
     adc #$10
-    sta z:ram_7E0001
-    dec z:ram_7E0000
+    sta z:paletteAnimOffset
+    dec z:paletteAnimLeft
     bne @loc_C2BAEB
     plb
     rtl
@@ -1477,7 +1477,7 @@ PaletteAnim_StepEntry:
     rep #$20
     .a16
     lda a:.loword(paletteAnimEntries+10),x
-    sta z:ram_7E0002
+    sta z:rotateFirstColour
     lda a:.loword(paletteAnimEntries+4),x
     plx
     rep #$10
@@ -1485,14 +1485,14 @@ PaletteAnim_StepEntry:
     bcs @loc_C2BC63
     sep #$20
     .a8
-    ora z:ram_7E0003
+    ora z:rotateLastColour
     rep #$20
     .a16
     tay
     lda a:bgPaletteShadow,y
     pha
 @loc_C2BC53:
-    lda a:ram_7E05FE,y
+    lda a:bgPaletteShadow-2,y
     sta a:bgPaletteShadow,y
     dey
     dey
@@ -1504,7 +1504,7 @@ PaletteAnim_StepEntry:
 @loc_C2BC63:
     sep #$20
     .a8
-    ora z:ram_7E0002
+    ora z:rotateFirstColour
     rep #$20
     .a16
     tay
@@ -1527,7 +1527,7 @@ PaletteAnim_Setup:
     .a8
     .i8
     stz z:paletteAnimCount
-    lda z:ram_7E001C
+    lda z:mapHeaderArg
     bmi @loc_C2BC87
     rtl
 @loc_C2BC87:
@@ -1535,7 +1535,7 @@ PaletteAnim_Setup:
     lda #$7E
     pha
     plb
-    lda z:ram_7E001C
+    lda z:mapHeaderArg
     and #$7F
     tax
     rep #$20
@@ -1552,14 +1552,14 @@ PaletteAnim_Setup:
     sep #$20
     .a8
     lda f:PaletteAnim_Data+3,x
-    sta z:ram_7E0010
-    stz z:ram_7E0011
+    sta z:paletteAnimEnd
+    stz z:paletteAnimEnd+1
     lda f:PaletteAnim_Data+2,x
     tax
     rep #$20
     .a16
     lda #$D300
-    sta z:ram_7E0012
+    sta z:blendBufferNext
     sep #$20
     .a8
     rep #$10
@@ -1577,7 +1577,7 @@ PaletteAnim_Setup:
     .a8
     inc z:paletteAnimCount
     inx
-    cpx z:ram_7E0010
+    cpx z:paletteAnimEnd
     bcc @loc_C2BCBF
     plb
     rtl
@@ -1642,18 +1642,18 @@ PaletteAnim_SetupEntry:
     rep #$20
     .a16
     lda #$BEFD
-    sta z:ram_7E0014
+    sta z:blendTargetPtr
     lda #$0001
-    sta z:ram_7E0016
+    sta z:blendTargetPtr+2
     bra @loc_C2BD56
 @loc_C2BD48:
     phx
     phy
     rep #$20
     lda a:.loword(paletteAnimEntries+8),y
-    sta z:ram_7E0014
+    sta z:blendTargetPtr
     lda #$00C8
-    sta z:ram_7E0016
+    sta z:blendTargetPtr+2
 @loc_C2BD56:
     ldx a:.loword(paletteAnimEntries+4),y
     inx
@@ -1661,16 +1661,16 @@ PaletteAnim_SetupEntry:
     .i16
     ldy #$0000
 @loc_C2BD5E:
-    lda [ram_7E0014],y
-    sta z:ram_7E0000
+    lda [blendTargetPtr],y
+    sta z:blendTargetColour
     lda a:bgPaletteShadow,x
-    sta z:ram_7E0002
+    sta z:blendColour
     phy
     phx
     tya
     clc
-    adc z:ram_7E0012
-    sta z:ram_7E0018
+    adc z:blendBufferNext
+    sta z:blendOutPtr
     jsr Palette_BuildBlendSteps
     rep #$30
     plx
@@ -1683,16 +1683,16 @@ PaletteAnim_SetupEntry:
     bcc @loc_C2BD5E
     ply
     plx
-    lda z:ram_7E0012
+    lda z:blendBufferNext
     sta a:.loword(paletteAnimEntries+8),y
     clc
     adc #$01E0
-    sta z:ram_7E0012
+    sta z:blendBufferNext
     rts
 
 ; Builds the colour steps for a blend animation.
 Palette_BuildBlendSteps:
-    lda z:ram_7E0000
+    lda z:blendTargetColour
     asl a
     asl a
     asl a
@@ -1701,18 +1701,18 @@ Palette_BuildBlendSteps:
     .a8
     .i8
     and #$1F
-    sta z:ram_7E0005
-    lda z:ram_7E0000
+    sta z:blendTargetGreen
+    lda z:blendTargetColour
     and #$1F
-    sta z:ram_7E0004
-    lda z:ram_7E0001
+    sta z:blendTargetRed
+    lda z:blendTargetColour+1
     lsr a
     lsr a
     and #$1F
-    sta z:ram_7E0006
+    sta z:blendTargetBlue
     rep #$20
     .a16
-    lda z:ram_7E0002
+    lda z:blendColour
     asl a
     asl a
     asl a
@@ -1720,26 +1720,26 @@ Palette_BuildBlendSteps:
     sep #$20
     .a8
     and #$1F
-    sta z:ram_7E0008
-    lda z:ram_7E0002
+    sta z:blendStartGreen
+    lda z:blendColour
     and #$1F
-    sta z:ram_7E0007
-    lda z:ram_7E0003
+    sta z:blendStartRed
+    lda z:blendColour+1
     lsr a
     lsr a
     and #$1F
-    sta z:ram_7E0009
+    sta z:blendStartBlue
     lda #$00
-    sta z:ram_7E0000
+    sta z:blendFraction
 @loc_C2BDC7:
-    lda z:ram_7E0003
+    lda z:blendColour+1
     bpl @loc_C2BDCE
     jmp @loc_C2BE94
 @loc_C2BDCE:
-    ldx z:ram_7E0004
-    lda z:ram_7E0000
+    ldx z:blendTargetRed
+    lda z:blendFraction
     bne @loc_C2BDD8
-    ldx z:ram_7E0007
+    ldx z:blendStartRed
     bra @loc_C2BE09
 @loc_C2BDD8:
     inc a
@@ -1752,7 +1752,7 @@ Palette_BuildBlendSteps:
     eor #$FF
     inc a
     tax
-    ldy z:ram_7E0007
+    ldy z:blendStartRed
     rep #$20
     .a16
     lda f:RDMPYL
@@ -1774,11 +1774,11 @@ Palette_BuildBlendSteps:
     .a8
     tax
 @loc_C2BE09:
-    stx z:ram_7E0002
-    ldx z:ram_7E0006
-    lda z:ram_7E0000
+    stx z:blendColour
+    ldx z:blendTargetBlue
+    lda z:blendFraction
     bne @loc_C2BE15
-    ldx z:ram_7E0009
+    ldx z:blendStartBlue
     bra @loc_C2BE47
 @loc_C2BE15:
     inc a
@@ -1791,7 +1791,7 @@ Palette_BuildBlendSteps:
     eor #$FF
     inc a
     tax
-    ldy z:ram_7E0009
+    ldy z:blendStartBlue
     rep #$20
     .a16
     lda f:RDMPYL
@@ -1814,11 +1814,11 @@ Palette_BuildBlendSteps:
     .a8
     tax
 @loc_C2BE47:
-    stx z:ram_7E0003
-    ldx z:ram_7E0005
-    lda z:ram_7E0000
+    stx z:blendColour+1
+    ldx z:blendTargetGreen
+    lda z:blendFraction
     bne @loc_C2BE53
-    ldx z:ram_7E0008
+    ldx z:blendStartGreen
     bra @loc_C2BE84
 @loc_C2BE53:
     inc a
@@ -1831,7 +1831,7 @@ Palette_BuildBlendSteps:
     eor #$FF
     inc a
     tax
-    ldy z:ram_7E0008
+    ldy z:blendStartGreen
     rep #$20
     .a16
     lda f:RDMPYL
@@ -1858,27 +1858,27 @@ Palette_BuildBlendSteps:
     asl a
     asl a
     asl a
-    rol z:ram_7E0003
+    rol z:blendColour+1
     asl a
-    rol z:ram_7E0003
-    ora z:ram_7E0002
-    sta z:ram_7E0002
+    rol z:blendColour+1
+    ora z:blendColour
+    sta z:blendColour
     ldy #$00
 @loc_C2BE94:
     rep #$20
     .a16
-    lda z:ram_7E0002
-    sta (ram_7E0018),y
-    lda z:ram_7E0018
+    lda z:blendColour
+    sta (blendOutPtr),y
+    lda z:blendOutPtr
     clc
     adc #$001E
-    sta z:ram_7E0018
+    sta z:blendOutPtr
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:blendFraction
     clc
     adc #$11
-    sta z:ram_7E0000
+    sta z:blendFraction
     bcs @loc_C2BEB0
     jmp @loc_C2BDC7
 @loc_C2BEB0:
@@ -1931,14 +1931,14 @@ PaletteAnim_FindColourRange:
     plx
     rep #$20
     .a16
-    sta z:ram_7E0002
+    sta z:colourRangeFirst
     asl a
     sta a:.loword(paletteAnimEntries+10),y
     sep #$20
     .a8
-    lda z:ram_7E0003
+    lda z:colourRangeEnd
     sec
-    sbc z:ram_7E0002
+    sbc z:colourRangeFirst
     sta a:.loword(paletteAnimEntries+12),y
     rts
     .res 32, $00

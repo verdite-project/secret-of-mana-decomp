@@ -30,7 +30,7 @@ Collision_TestBoxOverlap:
     adc z:boxBSize+1
     lsr a
     sta z:boxASize+1
-    bit z:ram_7E0006
+    bit z:contactObjectSideX
     bmi @loc_C1D449
     lda z:boxAOffset
     eor #$FF
@@ -45,14 +45,14 @@ Collision_TestBoxOverlap:
 @loc_C1D450:
     bmi @loc_C1D45A
     clc
-    adc z:ram_7E000A
+    adc z:contactDistX
     cmp z:boxASize
     bcc @loc_C1D466
 @loc_C1D459:
     rts
 @loc_C1D45A:
     clc
-    adc z:ram_7E000A
+    adc z:contactDistX
     bpl @loc_C1D462
     eor #$FF
     inc a
@@ -60,7 +60,7 @@ Collision_TestBoxOverlap:
     cmp z:boxASize
     bcs @loc_C1D459
 @loc_C1D466:
-    bit z:ram_7E0007
+    bit z:contactObjectSideY
     bmi @loc_C1D473
     lda z:boxAOffset+1
     eor #$FF
@@ -75,12 +75,12 @@ Collision_TestBoxOverlap:
 @loc_C1D47A:
     bmi @loc_C1D482
     clc
-    adc z:ram_7E000B
+    adc z:contactDistY
     cmp z:boxASize+1
     rts
 @loc_C1D482:
     clc
-    adc z:ram_7E000B
+    adc z:contactDistY
     bpl @loc_C1D48A
     eor #$FF
     inc a
@@ -2319,7 +2319,7 @@ Hud_DrawNumbers:
 Hud_DrawHpPair:
     rep #$20
     .a16
-    stz z:ram_7E0008
+    stz z:hudLeftAlign
     and #$00FF
     ora #$5B00
     sec
@@ -2330,8 +2330,8 @@ Hud_DrawHpPair:
     .a8
     lda #$12
     sta a:VMDATAL
-    dec z:ram_7E0008
-    stz z:ram_7E0009
+    dec z:hudLeftAlign
+    stz z:hudBlanksSkipped
     rep #$20
     .a16
     lda f:actors+Actor::hpMax,x
@@ -2342,16 +2342,16 @@ Hud_DrawNumber:
     sep #$20
     .a8
     jsr Math_DivideBy10
-    sta z:ram_7E0001
-    stz z:ram_7E0000
+    sta z:hudDigitOnes
+    stz z:hudDigitShown
     ldy a:RDDIVL
     jsr Math_DivideBy10
-    sta z:ram_7E0002
+    sta z:hudDigitTens
     lda a:RDDIVL
     bne @loc_C1E3B6
-    bit z:ram_7E0008
+    bit z:hudLeftAlign
     bpl @loc_C1E3AF
-    inc z:ram_7E0009
+    inc z:hudBlanksSkipped
     bra @loc_C1E3BE
 @loc_C1E3AF:
     lda #$13
@@ -2361,15 +2361,15 @@ Hud_DrawNumber:
     clc
     adc #$08
     sta a:VMDATAL
-    dec z:ram_7E0000
+    dec z:hudDigitShown
 @loc_C1E3BE:
-    lda z:ram_7E0002
+    lda z:hudDigitTens
     bne @loc_C1E3D5
-    bit z:ram_7E0000
+    bit z:hudDigitShown
     bmi @loc_C1E3D5
-    bit z:ram_7E0008
+    bit z:hudLeftAlign
     bpl @loc_C1E3CE
-    inc z:ram_7E0009
+    inc z:hudBlanksSkipped
     bra @loc_C1E3DD
 @loc_C1E3CE:
     lda #$13
@@ -2379,19 +2379,19 @@ Hud_DrawNumber:
     clc
     adc #$08
     sta a:VMDATAL
-    dec z:ram_7E0000
+    dec z:hudDigitShown
 @loc_C1E3DD:
-    lda z:ram_7E0001
+    lda z:hudDigitOnes
     clc
     adc #$08
     sta a:VMDATAL
-    bit z:ram_7E0008
+    bit z:hudLeftAlign
     bpl @loc_C1E3F9
     lda #$13
-    dec z:ram_7E0009
+    dec z:hudBlanksSkipped
     bmi @loc_C1E3F9
     sta a:VMDATAL
-    dec z:ram_7E0009
+    dec z:hudBlanksSkipped
     bmi @loc_C1E3F9
     sta a:VMDATAL
 @loc_C1E3F9:

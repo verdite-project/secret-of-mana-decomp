@@ -693,35 +693,35 @@ Sprite_StepPieceMorph:
     lsr a
     tay
     lda a:.loword(spritePieceBuffers+96),y
-    sta z:ram_7E0008
+    sta z:morphPiecesLeft
     sep #$20
     .a8
-    lda z:ram_7E0008
+    lda z:morphPiecesLeft
     bne @loc_C2A41A
     plx
     rtl
 @loc_C2A41A:
     lda a:.loword(spritePieceBuffers),y
     clc
-    adc a:.loword(actors+208),x
-    sta a:.loword(actors+208),x
+    adc a:.loword(actors+Actor::effectPieces),x
+    sta a:.loword(actors+Actor::effectPieces),x
     lda a:.loword(spritePieceBuffers+1),y
     clc
-    adc a:.loword(actors+209),x
-    sta a:.loword(actors+209),x
+    adc a:.loword(actors+Actor::effectPieces+1),x
+    sta a:.loword(actors+Actor::effectPieces+1),x
     lda a:.loword(spritePieceBuffers+2),y
     clc
     adc a:.loword(spritePieceBuffers+50),y
-    cmp z:ram_7E0009
+    cmp z:morphStepModulus
     bcc @loc_C2A44D
-    sbc z:ram_7E0009
+    sbc z:morphStepModulus
     sta a:.loword(spritePieceBuffers+2),y
     lda a:.loword(spritePieceBuffers+48),y
     bmi @loc_C2A448
-    inc a:.loword(actors+208),x
+    inc a:.loword(actors+Actor::effectPieces),x
     bra @loc_C2A450
 @loc_C2A448:
-    dec a:.loword(actors+208),x
+    dec a:.loword(actors+Actor::effectPieces),x
     bra @loc_C2A450
 @loc_C2A44D:
     sta a:.loword(spritePieceBuffers+2),y
@@ -729,16 +729,16 @@ Sprite_StepPieceMorph:
     lda a:.loword(spritePieceBuffers+3),y
     clc
     adc a:.loword(spritePieceBuffers+51),y
-    cmp z:ram_7E0009
+    cmp z:morphStepModulus
     bcc @loc_C2A46F
-    sbc z:ram_7E0009
+    sbc z:morphStepModulus
     sta a:.loword(spritePieceBuffers+3),y
     lda a:.loword(spritePieceBuffers+49),y
     bmi @loc_C2A46A
-    inc a:.loword(actors+209),x
+    inc a:.loword(actors+Actor::effectPieces+1),x
     bra @loc_C2A472
 @loc_C2A46A:
-    dec a:.loword(actors+209),x
+    dec a:.loword(actors+Actor::effectPieces+1),x
     bra @loc_C2A472
 @loc_C2A46F:
     sta a:.loword(spritePieceBuffers+3),y
@@ -751,20 +751,20 @@ Sprite_StepPieceMorph:
     iny
     iny
     iny
-    dec z:ram_7E0008
+    dec z:morphPiecesLeft
     bne @loc_C2A41A
     plx
     rtl
 
 ; Starts a piece morph (C1:9233, Actor_BuildWeaponPieces).
 Sprite_StartPieceMorph:
-    ldx z:ram_7E0014
+    ldx z:spriteActor
     lda a:.loword(actors+272),x
     .a8
     cmp #$05
     bcs @loc_C2A48F
     jsr Sprite_SetupPieceMorph
-    ldx z:ram_7E0014
+    ldx z:spriteActor
     rtl
 @loc_C2A48F:
     stz a:.loword(actors+Actor::animDelay),x
@@ -784,44 +784,44 @@ Sprite_SetupPieceMorph:
     rep #$20
     .a16
     lda #$00D1
-    sta z:ram_7E0002
+    sta z:morphScriptPtr+2
     lda a:.loword(actors+Actor::effectScriptPtr),x
-    sta z:ram_7E0000
+    sta z:morphScriptPtr
 @loc_C2A4B1:
     sep #$20
     .a8
-    lda [ram_7E0000]
+    lda [morphScriptPtr]
     bpl @loc_C2A4BC
     jsr AnimScript_SkipCommand
     bra @loc_C2A4B1
 @loc_C2A4BC:
     rep #$20
     .a16
-    lda [ram_7E0000]
+    lda [morphScriptPtr]
     sep #$20
     .a8
     asl a
-    sta z:ram_7E0008
+    sta z:morphFrameByte
     xba
     rep #$20
     .a16
     and #$00FF
     asl a
     adc a:.loword(actors+Actor::weaponPieceTable),x
-    sta z:ram_7E0010
-    lda [ram_7E0010]
-    sta z:ram_7E0010
+    sta z:spriteFramePtr
+    lda [spriteFramePtr]
+    sta z:spriteFramePtr
     sep #$20
     .a8
-    stz z:ram_7E0001
-    lda [ram_7E0010]
-    sta z:ram_7E0004
+    stz z:morphOffsetSigns
+    lda [spriteFramePtr]
+    sta z:morphListHeader
     asl a
     asl a
-    sta z:ram_7E0005
-    lda z:ram_7E0004
+    sta z:morphListFlags
+    lda z:morphListHeader
     and #$0F
-    sta z:ram_7E000A
+    sta z:morphTargetCount
     bne @loc_C2A4EA
     rts
 @loc_C2A4EA:
@@ -831,18 +831,18 @@ Sprite_SetupPieceMorph:
     .a16
     and #$00FF
     tax
-    inc z:ram_7E0010
+    inc z:spriteFramePtr
 @loc_C2A4F4:
-    lda [ram_7E0010]
+    lda [spriteFramePtr]
     bit #$0080
     bne @loc_C2A502
-    inc z:ram_7E0010
+    inc z:spriteFramePtr
     dex
     bne @loc_C2A4F4
     beq @loc_C2A523
 @loc_C2A502:
-    inc z:ram_7E0010
-    inc z:ram_7E0010
+    inc z:spriteFramePtr
+    inc z:spriteFramePtr
     bit #$0040
     beq @loc_C2A517
     and #$003F
@@ -865,27 +865,27 @@ Sprite_SetupPieceMorph:
 @loc_C2A523:
     rep #$30
     .i16
-    ldx z:ram_7E0014
+    ldx z:spriteActor
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
     pha
-    lda z:ram_7E000A
+    lda z:morphTargetCount
     and #$000F
     tay
     sta z:ram_7E0006
-    lda z:ram_7E0008
+    lda z:morphFrameByte
     and #$00C0
-    sta z:ram_7E0002
+    sta z:morphFlipFlags
     txa
     lsr a
     tax
     pla
     sep #$20
     .a8
-    cmp z:ram_7E000A
+    cmp z:morphTargetCount
     beq @loc_C2A552
     bcc @loc_C2A552
-    sbc z:ram_7E000A
+    sbc z:morphTargetCount
 @loc_C2A54B:
     inx
     inx
@@ -896,34 +896,34 @@ Sprite_SetupPieceMorph:
 @loc_C2A552:
     rep #$20
     .a16
-    lda [ram_7E0010]
-    inc z:ram_7E0010
-    inc z:ram_7E0010
+    lda [spriteFramePtr]
+    inc z:spriteFramePtr
+    inc z:spriteFramePtr
     sep #$20
     .a8
     xba
     asl a
-    ror z:ram_7E0001
+    ror z:morphOffsetSigns
     xba
     asl a
-    ror z:ram_7E0001
+    ror z:morphOffsetSigns
     cmp #$80
     bcc @loc_C2A574
-    bit z:ram_7E0005
+    bit z:morphListFlags
     bvs @loc_C2A56D
     ror a
 @loc_C2A56D:
     clc
-    bit z:ram_7E0002
+    bit z:morphFlipFlags
     bmi @loc_C2A57E
     bpl @loc_C2A583
 @loc_C2A574:
-    bit z:ram_7E0005
+    bit z:morphListFlags
     bvs @loc_C2A579
     lsr a
 @loc_C2A579:
     clc
-    bit z:ram_7E0002
+    bit z:morphFlipFlags
     bpl @loc_C2A583
 @loc_C2A57E:
     clc
@@ -932,22 +932,22 @@ Sprite_SetupPieceMorph:
 @loc_C2A583:
     xba
     bpl @loc_C2A593
-    bit z:ram_7E0005
+    bit z:morphListFlags
     bvs @loc_C2A58C
     sec
     ror a
 @loc_C2A58C:
     clc
-    bit z:ram_7E0002
+    bit z:morphFlipFlags
     bvs @loc_C2A59D
     bvc @loc_C2A5A2
 @loc_C2A593:
-    bit z:ram_7E0005
+    bit z:morphListFlags
     bvs @loc_C2A598
     lsr a
 @loc_C2A598:
     clc
-    bit z:ram_7E0002
+    bit z:morphFlipFlags
     bvc @loc_C2A5A2
 @loc_C2A59D:
     clc
@@ -963,7 +963,7 @@ Sprite_SetupPieceMorph:
     inx
     dey
     bne @loc_C2A552
-    ldx z:ram_7E0014
+    ldx z:spriteActor
     txa
     lsr a
     tay
@@ -971,10 +971,10 @@ Sprite_SetupPieceMorph:
     .a8
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$0F
-    cmp z:ram_7E000A
+    cmp z:morphTargetCount
     beq @loc_C2A5C2
     bcs @loc_C2A5C2
-    sta z:ram_7E000A
+    sta z:morphTargetCount
 @loc_C2A5C2:
     sta a:.loword(spritePieceBuffers+96),y
     lda a:.loword(actors+Actor::animDelay),x
@@ -983,22 +983,22 @@ Sprite_SetupPieceMorph:
     asl a
     adc z:ram_7E0000
     adc #$05
-    sta z:ram_7E0008
+    sta z:morphStepDivisor
     sta a:.loword(spritePieceBuffers+97),y
     lda #$80
     sta a:.loword(actors+276),x
     lda a:.loword(spritePieceBuffers+96),y
-    cmp z:ram_7E000A
+    cmp z:morphTargetCount
     beq @loc_C2A603
     bcc @loc_C2A603
-    sbc z:ram_7E000A
-    sta z:ram_7E0000
+    sbc z:morphTargetCount
+    sta z:morphExtraPieces
     phx
     phy
 @loc_C2A5E9:
-    lda a:.loword(actors+208),x
+    lda a:.loword(actors+Actor::effectPieces),x
     sta a:.loword(spritePieceBuffers),y
-    lda a:.loword(actors+209),x
+    lda a:.loword(actors+Actor::effectPieces+1),x
     sta a:.loword(spritePieceBuffers+1),y
     inx
     inx
@@ -1008,23 +1008,23 @@ Sprite_SetupPieceMorph:
     iny
     iny
     iny
-    dec z:ram_7E0000
+    dec z:morphExtraPieces
     bne @loc_C2A5E9
     ply
     plx
 @loc_C2A603:
     rep #$20
     .a16
-    lda a:.loword(actors+208),x
-    sta z:ram_7E0000
+    lda a:.loword(actors+Actor::effectPieces),x
+    sta z:morphDelta
     lda a:.loword(spritePieceBuffers),y
     jsr Sprite_ComputePieceStep
     rep #$20
     sta a:.loword(spritePieceBuffers),y
-    lda z:ram_7E0002
+    lda z:morphStepFraction
     sta a:.loword(spritePieceBuffers+2),y
     sta a:.loword(spritePieceBuffers+50),y
-    lda z:ram_7E0000
+    lda z:morphDelta
     sta a:.loword(spritePieceBuffers+48),y
     sep #$20
     .a8
@@ -1036,7 +1036,7 @@ Sprite_SetupPieceMorph:
     inx
     inx
     inx
-    dec z:ram_7E000A
+    dec z:morphTargetCount
     bne @loc_C2A603
     rts
 
@@ -1045,8 +1045,8 @@ Sprite_ComputePieceStep:
     sep #$20
     .a8
     sec
-    sbc z:ram_7E0000
-    sta z:ram_7E0000
+    sbc z:morphDelta
+    sta z:morphDelta
     bpl @loc_C2A63D
     eor #$FF
     inc a
@@ -1054,12 +1054,12 @@ Sprite_ComputePieceStep:
     sta f:WRDIVL
     lda #$00
     sta f:WRDIVH
-    lda z:ram_7E0008
+    lda z:morphStepDivisor
     sta f:WRDIVB
     xba
     sec
-    sbc z:ram_7E0001
-    sta z:ram_7E0001
+    sbc z:morphDelta+1
+    sta z:morphDelta+1
     bpl @loc_C2A658
     eor #$FF
     inc a
@@ -1068,17 +1068,17 @@ Sprite_ComputePieceStep:
     nop
     nop
     lda f:RDDIVL
-    sta z:ram_7E0004
+    sta z:morphStepX
     lda f:RDMPYL
-    sta z:ram_7E0002
+    sta z:morphStepFraction
     pla
     sta f:WRDIVL
     lda #$00
     sta f:WRDIVH
-    lda z:ram_7E0008
+    lda z:morphStepDivisor
     sta f:WRDIVB
-    lda z:ram_7E0004
-    bit z:ram_7E0000
+    lda z:morphStepX
+    bit z:morphDelta
     bpl @loc_C2A681
     eor #$FF
     inc a
@@ -1089,9 +1089,9 @@ Sprite_ComputePieceStep:
     nop
     nop
     lda f:RDMPYL
-    sta z:ram_7E0003
+    sta z:morphStepFraction+1
     lda f:RDDIVL
-    bit z:ram_7E0001
+    bit z:morphDelta+1
     bpl @loc_C2A697
     eor #$FF
     inc a
@@ -1667,17 +1667,17 @@ Field_ResetState:
     stz z:mapChangeFlags
     stz z:joypadPrevious+1
     stz z:partyScriptControl
-    stz z:ram_7E00FE
+    stz z:flightSpin
     lda #$0000
-    sta z:ram_7E00F6
+    sta z:flightHeading
     lda #$0044
-    sta z:ram_7E00F8
+    sta z:flightAltitude
     lda #$0080
-    sta z:ram_7E00F2
+    sta z:flightView
     lda #$0200
-    sta z:ram_7E00FA
+    sta z:flightX
     lda #$0208
-    sta z:ram_7E00FC
+    sta z:flightY
     sep #$20
     .a8
     lda f:eventFlags+2
@@ -1685,7 +1685,7 @@ Field_ResetState:
     ror a
     ror a
     and #$C0
-    sta z:ram_7E00E3
+    sta z:flightMode
     rtl
 
 Map_ApplyDisplaySettingsFar:
@@ -2142,9 +2142,9 @@ Actor_StepSwingArc:
 @loc_C2AD37:
     pha
     lda a:.loword(spritePieceBuffers),y
-    sta a:.loword(actors+208),x
+    sta a:.loword(actors+Actor::effectPieces),x
     lda a:.loword(spritePieceBuffers+2),y
-    sta a:.loword(actors+210),x
+    sta a:.loword(actors+Actor::effectPieces+2),x
     inx
     inx
     inx

@@ -628,7 +628,7 @@ Event_Trigger:
     .a16
     cmp #$0D00
     bcs @loc_C1E83A
-    bit z:ram_7E00FE
+    bit z:flightSpin
     bmi @loc_C1E837
     and #$00FF
     asl a
@@ -640,15 +640,15 @@ Event_Trigger:
     asl a
     asl a
     asl a
-    sta z:ram_7E00FA
+    sta z:flightX
     lda z:ram_7E0001
     and #$00FF
     asl a
     asl a
     asl a
     asl a
-    sta z:ram_7E00FC
-    stz z:ram_7E00F6
+    sta z:flightY
+    stz z:flightHeading
     sep #$20
     .a8
     lda #$04
@@ -660,7 +660,7 @@ Event_Trigger:
     .a16
     cmp #$0D80
     bcs @loc_C1E871
-    bit z:ram_7E00FE
+    bit z:flightSpin
     bmi @loc_C1E86E
     and #$007F
     asl a
@@ -673,14 +673,14 @@ Event_Trigger:
     asl a
     asl a
     asl a
-    sta z:ram_7E00FA
+    sta z:flightX
     lda z:ram_7E0001
     and #$00FF
     asl a
     asl a
     asl a
     asl a
-    sta z:ram_7E00FC
+    sta z:flightY
     lda f:Map_SpotsD00+2,x
     sta a:ram_7E0110
     jsl Field_RequestWorldMapLanding
@@ -1170,13 +1170,13 @@ Event_OpTriggerWorldSpot:
     inc z:eventScriptPtr
     sep #$20
     .a8
-    lda z:ram_7E00E3
+    lda z:flightMode
     and #$F0
     bit z:eventOperand
     bvc @loc_C1EB41
     ora #$01
 @loc_C1EB41:
-    sta z:ram_7E00E3
+    sta z:flightMode
     rep #$20
     .a16
     lda z:eventOperand
@@ -1221,9 +1221,9 @@ Event_OpSystem:
     rep #$20
     .a16
     lda #$0D80
-    sta z:ram_7E00FA
+    sta z:flightX
     lda #$0D80
-    sta z:ram_7E00FC
+    sta z:flightY
     sep #$20
     .a8
     lda #$02
@@ -1232,14 +1232,14 @@ Event_OpSystem:
     rep #$20
     .a16
     lda #$0D80
-    sta z:ram_7E00FA
+    sta z:flightX
     lda #$0D80
-    sta z:ram_7E00FC
+    sta z:flightY
     sep #$20
     .a8
     lda #$84
 @loc_C1EBA6:
-    sta z:ram_7E00E3
+    sta z:flightMode
     jsl Field_RequestWorldMapLanding
     brl Event_OpEnd
 @loc_C1EBAF:
@@ -2308,7 +2308,7 @@ Event_OpIfActorByte:
     rep #$20
     .a16
     lda [eventScriptPtr],y
-    sta z:ram_7E0002
+    sta z:ifFieldOffset
     rep #$10
     .i16
     ldx z:eventTriggerActor
@@ -2327,10 +2327,10 @@ Event_OpIfActorByte:
     ora #$0100
     sep #$20
     .a8
-    lda z:ram_7E0002
+    lda z:ifFieldOffset
     tax
     lda a:.loword(actors),x
-    sta z:ram_7E0002
+    sta z:ifFieldValue
     lda z:eventOpcode
     and #$07
     dec a
@@ -2343,34 +2343,34 @@ Event_OpIfActorByte:
     beq @loc_C1F25A
     dec a
     beq @loc_C1F238
-    lda z:ram_7E0002
-    cmp z:ram_7E0003
+    lda z:ifFieldValue
+    cmp z:ifCompareValue
     beq @loc_C1F26C
     bra @loc_C1F260
 @loc_C1F238:
-    lda z:ram_7E0002
-    eor z:ram_7E0003
+    lda z:ifFieldValue
+    eor z:ifCompareValue
     bne @loc_C1F26C
     beq @loc_C1F260
 @loc_C1F240:
-    lda z:ram_7E0002
-    cmp z:ram_7E0003
+    lda z:ifFieldValue
+    cmp z:ifCompareValue
     bcs @loc_C1F26C
     bcc @loc_C1F260
 @loc_C1F248:
-    lda z:ram_7E0002
-    cmp z:ram_7E0003
+    lda z:ifFieldValue
+    cmp z:ifCompareValue
     beq @loc_C1F26C
     bcs @loc_C1F260
     bcc @loc_C1F26C
 @loc_C1F252:
-    lda z:ram_7E0002
-    and z:ram_7E0003
+    lda z:ifFieldValue
+    and z:ifCompareValue
     bne @loc_C1F26C
     beq @loc_C1F260
 @loc_C1F25A:
-    lda z:ram_7E0002
-    ora z:ram_7E0003
+    lda z:ifFieldValue
+    ora z:ifCompareValue
     bne @loc_C1F26C
 @loc_C1F260:
     rep #$20

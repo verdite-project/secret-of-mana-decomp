@@ -1442,18 +1442,18 @@ TileAnim2_ShiftOddColumnsUp:
     ldy #$00
     lda (tileAnimSrcFrame),y
     and #$5555
-    sta z:ram_7E000A
+    sta z:shiftWrapBits
 @loc_C1B424:
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$5555
-    sta z:ram_7E000C
+    sta z:shiftNeighbourBits
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    ora z:ram_7E000C
+    ora z:shiftNeighbourBits
     sta (tileAnimDstFrame),y
     iny
     iny
@@ -1461,24 +1461,24 @@ TileAnim2_ShiftOddColumnsUp:
     bcc @loc_C1B424
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    ora z:ram_7E000A
+    ora z:shiftWrapBits
     sta (tileAnimDstFrame),y
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$5555
-    sta z:ram_7E000A
+    sta z:shiftWrapBits
 @loc_C1B450:
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$5555
-    sta z:ram_7E000C
+    sta z:shiftNeighbourBits
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    ora z:ram_7E000C
+    ora z:shiftNeighbourBits
     sta (tileAnimDstFrame),y
     iny
     iny
@@ -1486,7 +1486,7 @@ TileAnim2_ShiftOddColumnsUp:
     bcc @loc_C1B450
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    ora z:ram_7E000A
+    ora z:shiftWrapBits
     sta (tileAnimDstFrame),y
     lda z:tileAnimDstFrame
     sta z:tileAnimSrcFrame
@@ -1504,18 +1504,18 @@ TileAnim2_ShiftEvenColumnsUp:
     ldy #$00
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    sta z:ram_7E000A
+    sta z:shiftWrapBits
 @loc_C1B48B:
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    sta z:ram_7E000C
+    sta z:shiftNeighbourBits
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$5555
-    ora z:ram_7E000C
+    ora z:shiftNeighbourBits
     sta (tileAnimDstFrame),y
     iny
     iny
@@ -1523,24 +1523,24 @@ TileAnim2_ShiftEvenColumnsUp:
     bcc @loc_C1B48B
     lda (tileAnimSrcFrame),y
     and #$5555
-    ora z:ram_7E000A
+    ora z:shiftWrapBits
     sta (tileAnimDstFrame),y
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    sta z:ram_7E000A
+    sta z:shiftWrapBits
 @loc_C1B4B7:
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    sta z:ram_7E000C
+    sta z:shiftNeighbourBits
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$5555
-    ora z:ram_7E000C
+    ora z:shiftNeighbourBits
     sta (tileAnimDstFrame),y
     iny
     iny
@@ -1548,7 +1548,7 @@ TileAnim2_ShiftEvenColumnsUp:
     bcc @loc_C1B4B7
     lda (tileAnimSrcFrame),y
     and #$5555
-    ora z:ram_7E000A
+    ora z:shiftWrapBits
     sta (tileAnimDstFrame),y
     lda z:tileAnimDstFrame
     sta z:tileAnimSrcFrame
@@ -1566,18 +1566,18 @@ TileAnim2_ShiftOddColumnsDown:
     ldy #$1E
     lda (tileAnimSrcFrame),y
     and #$5555
-    sta z:ram_7E000A
+    sta z:shiftWrapBits
 @loc_C1B4F2:
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$5555
-    sta z:ram_7E000C
+    sta z:shiftNeighbourBits
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    ora z:ram_7E000C
+    ora z:shiftNeighbourBits
     sta (tileAnimDstFrame),y
     dey
     dey
@@ -1585,24 +1585,24 @@ TileAnim2_ShiftOddColumnsDown:
     bcs @loc_C1B4F2
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    ora z:ram_7E000A
+    ora z:shiftWrapBits
     sta (tileAnimDstFrame),y
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$5555
-    sta z:ram_7E000A
+    sta z:shiftWrapBits
 @loc_C1B51E:
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$5555
-    sta z:ram_7E000C
+    sta z:shiftNeighbourBits
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    ora z:ram_7E000C
+    ora z:shiftNeighbourBits
     sta (tileAnimDstFrame),y
     dey
     dey
@@ -1610,7 +1610,7 @@ TileAnim2_ShiftOddColumnsDown:
     bcs @loc_C1B51E
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    ora z:ram_7E000A
+    ora z:shiftWrapBits
     sta (tileAnimDstFrame),y
     lda z:tileAnimDstFrame
     sta z:tileAnimSrcFrame
@@ -1628,18 +1628,18 @@ TileAnim2_ShiftEvenColumnsDown:
     ldy #$1E
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    sta z:ram_7E000A
+    sta z:shiftWrapBits
 @loc_C1B559:
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    sta z:ram_7E000C
+    sta z:shiftNeighbourBits
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$5555
-    ora z:ram_7E000C
+    ora z:shiftNeighbourBits
     sta (tileAnimDstFrame),y
     dey
     dey
@@ -1647,24 +1647,24 @@ TileAnim2_ShiftEvenColumnsDown:
     bcs @loc_C1B559
     lda (tileAnimSrcFrame),y
     and #$5555
-    ora z:ram_7E000A
+    ora z:shiftWrapBits
     sta (tileAnimDstFrame),y
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    sta z:ram_7E000A
+    sta z:shiftWrapBits
 @loc_C1B585:
     dey
     dey
     lda (tileAnimSrcFrame),y
     and #$AAAA
-    sta z:ram_7E000C
+    sta z:shiftNeighbourBits
     iny
     iny
     lda (tileAnimSrcFrame),y
     and #$5555
-    ora z:ram_7E000C
+    ora z:shiftNeighbourBits
     sta (tileAnimDstFrame),y
     dey
     dey
@@ -1672,7 +1672,7 @@ TileAnim2_ShiftEvenColumnsDown:
     bcs @loc_C1B585
     lda (tileAnimSrcFrame),y
     and #$5555
-    ora z:ram_7E000A
+    ora z:shiftWrapBits
     sta (tileAnimDstFrame),y
     lda z:tileAnimDstFrame
     sta z:tileAnimSrcFrame
@@ -1745,86 +1745,86 @@ TileAnim2_TransposeTile:
 
 ; Transposes one bitplane pair of a tile.
 TileAnim2_TransposePlane:
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
     iny
     iny
-    lda (ram_7E0006),y
+    lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
-    lda z:ram_7E000F
-    sta (ram_7E0006),y
+    lda z:transposeRows+7
+    sta (tileAnimSrcFrame),y
     dey
     dey
-    lda z:ram_7E000E
-    sta (ram_7E0006),y
+    lda z:transposeRows+6
+    sta (tileAnimSrcFrame),y
     dey
     dey
-    lda z:ram_7E000D
-    sta (ram_7E0006),y
+    lda z:transposeRows+5
+    sta (tileAnimSrcFrame),y
     dey
     dey
-    lda z:ram_7E000C
-    sta (ram_7E0006),y
+    lda z:transposeRows+4
+    sta (tileAnimSrcFrame),y
     dey
     dey
-    lda z:ram_7E000B
-    sta (ram_7E0006),y
+    lda z:transposeRows+3
+    sta (tileAnimSrcFrame),y
     dey
     dey
-    lda z:ram_7E000A
-    sta (ram_7E0006),y
+    lda z:transposeRows+2
+    sta (tileAnimSrcFrame),y
     dey
     dey
-    lda z:ram_7E0009
-    sta (ram_7E0006),y
+    lda z:transposeRows+1
+    sta (tileAnimSrcFrame),y
     dey
     dey
-    lda z:ram_7E0008
-    sta (ram_7E0006),y
+    lda z:transposeRows
+    sta (tileAnimSrcFrame),y
     rts
 
 ; Transposes one byte column of a bitplane.
 TileAnim2_TransposeByte:
     asl a
-    rol z:ram_7E0008
+    rol z:transposeRows
     asl a
-    rol z:ram_7E0009
+    rol z:transposeRows+1
     asl a
-    rol z:ram_7E000A
+    rol z:transposeRows+2
     asl a
-    rol z:ram_7E000B
+    rol z:transposeRows+3
     asl a
-    rol z:ram_7E000C
+    rol z:transposeRows+4
     asl a
-    rol z:ram_7E000D
+    rol z:transposeRows+5
     asl a
-    rol z:ram_7E000E
+    rol z:transposeRows+6
     asl a
-    rol z:ram_7E000F
+    rol z:transposeRows+7
     rts
 
 ; Builds horizontal wave frames: each row rotated by its phase.
@@ -1903,7 +1903,7 @@ TileAnim2_WaveHalfTile:
 
 ; Rotates a row by the wave phase.
 TileAnim2_RotateByPhase:
-    sta z:ram_7E0000
+    sta z:rotateRowCopy
     .i8
     cpx #$08
     bcs @loc_C1B70D
@@ -1912,7 +1912,7 @@ TileAnim2_RotateByPhase:
     cpx #$01
     bne @loc_C1B6FB
 @loc_C1B6F7:
-    lsr z:ram_7E0000
+    lsr z:rotateRowCopy
     ror a
     rts
 @loc_C1B6FB:
@@ -1920,12 +1920,12 @@ TileAnim2_RotateByPhase:
     beq @loc_C1B6F7
     cpx #$04
     bne @loc_C1B706
-    lsr z:ram_7E0000
+    lsr z:rotateRowCopy
     ror a
 @loc_C1B706:
-    lsr z:ram_7E0000
+    lsr z:rotateRowCopy
     ror a
-    lsr z:ram_7E0000
+    lsr z:rotateRowCopy
     ror a
 @loc_C1B70C:
     rts
@@ -1962,7 +1962,7 @@ Actor_SteerAroundObstacle:
     lda a:.loword(actors+Actor::layerFlags),x
     cmp #$80
     and #$03
-    sta z:ram_7E0004
+    sta z:sidestepLayerBits
     rep #$20
     .a16
     bcs @loc_C1B747
@@ -1978,29 +1978,29 @@ Actor_SteerAroundObstacle:
     sta z:moveTileProps
 @loc_C1B751:
     lda a:.loword(actors+Actor::xSpeed),x
-    sta z:ram_7E0006
+    sta z:sidestepSpeedX
     beq @loc_C1B780
     lda a:.loword(actors+Actor::xPos),x
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0008
+    sta z:sidestepCell
     lda a:.loword(actors+Actor::yPos),x
     and #$0FF0
     asl a
     asl a
     asl a
-    ora z:ram_7E0008
-    sta z:ram_7E0008
+    ora z:sidestepCell
+    sta z:sidestepCell
     sep #$20
     .a8
     lda #$7F
     sta z:moveLayerCells+2
     sta z:moveTileProps+2
-    lda z:ram_7E0006
+    lda z:sidestepSpeedX
     beq @loc_C1B785
-    lda z:ram_7E0007
+    lda z:sidestepSpeedY
     beq @loc_C1B781
     bne @loc_C1B789
 @loc_C1B780:
@@ -2020,12 +2020,12 @@ Actor_SteerAroundObstacle:
 Actor_SidestepHorizontally:
     sep #$20
     .a8
-    lda z:ram_7E0008
+    lda z:sidestepCell
     asl a
-    sta z:ram_7E0002
-    lda z:ram_7E0009
+    sta z:sidestepSideCell
+    lda z:sidestepCell+1
     rol a
-    bit z:ram_7E0007
+    bit z:sidestepSpeedY
     bmi @loc_C1B7A4
     inc a
     cmp z:layer1Height
@@ -2039,10 +2039,10 @@ Actor_SidestepHorizontally:
     adc z:layer1Height
 @loc_C1B7AA:
     lsr a
-    sta z:ram_7E0003
-    ror z:ram_7E0002
+    sta z:sidestepSideCell+1
+    ror z:sidestepSideCell
     lda #$01
-    sta z:ram_7E0005
+    sta z:sidestepTiles
     lda a:.loword(actors+46),x
     eor #$01
     sta a:.loword(actors+46),x
@@ -2050,13 +2050,13 @@ Actor_SidestepHorizontally:
     bcs @loc_C1B7DF
     jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepRight
     bcc @loc_C1B7D9
     rts
@@ -2067,13 +2067,13 @@ Actor_SidestepHorizontally:
 @loc_C1B7DF:
     jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepLeft
     bcc @loc_C1B7FA
     rts
@@ -2082,11 +2082,11 @@ Actor_SidestepHorizontally:
     lda #$83
 @loc_C1B7FE:
     sta a:.loword(actors+Actor::xSpeed),x
-    lda z:ram_7E0005
+    lda z:sidestepTiles
     asl a
-    sta z:ram_7E0005
+    sta z:sidestepTiles
     asl a
-    adc z:ram_7E0005
+    adc z:sidestepTiles
     clc
     adc #$02
     sta a:.loword(actors+Actor::moveTimer),x
@@ -2096,7 +2096,7 @@ Actor_SidestepHorizontally:
 Map_TestSidestepLeft:
     sep #$20
     .a8
-    lda z:ram_7E0008
+    lda z:sidestepCell
     and #$7F
     dec a
     bpl Map_TestSidestepColumn
@@ -2108,7 +2108,7 @@ Map_TestSidestepLeft:
 Map_TestSidestepRight:
     sep #$20
     .a8
-    lda z:ram_7E0008
+    lda z:sidestepCell
     and #$7F
     inc a
     cmp z:layer1Width
@@ -2117,30 +2117,30 @@ Map_TestSidestepRight:
 
 ; Shared: tests a column of tiles for the sidestep.
 Map_TestSidestepColumn:
-    bit z:ram_7E0008
+    bit z:sidestepCell
     bpl @loc_C1B831
     .a8
     ora #$80
 @loc_C1B831:
-    sta z:ram_7E0008
+    sta z:sidestepCell
     and #$7F
-    bit z:ram_7E0002
+    bit z:sidestepSideCell
     bpl @loc_C1B83B
     ora #$80
 @loc_C1B83B:
-    sta z:ram_7E0002
+    sta z:sidestepSideCell
 
 ; Shared: tests the tiles from the given position.
 Map_TestSidestepTiles:
     rep #$20
     .a16
-    ldy z:ram_7E0002
+    ldy z:sidestepSideCell
     jsr Map_IsTileSolid
     bcc @loc_C1B847
     rts
 @loc_C1B847:
     rep #$20
-    ldy z:ram_7E0008
+    ldy z:sidestepCell
 
 ; Tests whether the map tile at [$0A],y blocks the sidestep: looks up its
 ; collision attributes in [$0D] (shape 3, shape 1/2 matching z:$04, or high
@@ -2161,7 +2161,7 @@ Map_IsTileSolid:
     bcs @loc_C1B869
     cmp #$03
     beq @loc_C1B875
-    eor z:ram_7E0004
+    eor z:sidestepLayerBits
     cmp #$03
     beq @loc_C1B875
 @loc_C1B869:
@@ -2181,9 +2181,9 @@ Map_IsTileSolid:
 Actor_SidestepVertically:
     sep #$20
     .a8
-    lda z:ram_7E0008
+    lda z:sidestepCell
     and #$7F
-    bit z:ram_7E0006
+    bit z:sidestepSpeedX
     bmi @loc_C1B88A
     inc a
     cmp z:layer1Width
@@ -2196,13 +2196,13 @@ Actor_SidestepVertically:
     clc
     adc z:layer1Width
 @loc_C1B890:
-    bit z:ram_7E0008
+    bit z:sidestepCell
     bpl @loc_C1B896
     ora #$80
 @loc_C1B896:
-    sta z:ram_7E0002
+    sta z:sidestepSideCell
     lda #$01
-    sta z:ram_7E0005
+    sta z:sidestepTiles
     lda a:.loword(actors+46),x
     eor #$01
     sta a:.loword(actors+46),x
@@ -2210,13 +2210,13 @@ Actor_SidestepVertically:
     bcs @loc_C1B8C8
     jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepDown
     bcc @loc_C1B8C2
     rts
@@ -2227,13 +2227,13 @@ Actor_SidestepVertically:
 @loc_C1B8C8:
     jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
-    inc z:ram_7E0005
+    inc z:sidestepTiles
     jsr Map_TestSidestepUp
     bcc @loc_C1B8E3
     rts
@@ -2242,11 +2242,11 @@ Actor_SidestepVertically:
     lda #$83
 @loc_C1B8E7:
     sta a:.loword(actors+Actor::ySpeed),x
-    lda z:ram_7E0005
+    lda z:sidestepTiles
     asl a
-    sta z:ram_7E0005
+    sta z:sidestepTiles
     asl a
-    adc z:ram_7E0005
+    adc z:sidestepTiles
     clc
     adc #$08
     sta a:.loword(actors+Actor::moveTimer),x
@@ -2256,9 +2256,9 @@ Actor_SidestepVertically:
 Map_TestSidestepUp:
     sep #$20
     .a8
-    asl z:ram_7E0002
-    asl z:ram_7E0008
-    lda z:ram_7E0009
+    asl z:sidestepSideCell
+    asl z:sidestepCell
+    lda z:sidestepCell+1
     rol a
     dec a
     bpl Map_TestSidestepRow
@@ -2270,9 +2270,9 @@ Map_TestSidestepUp:
 Map_TestSidestepDown:
     sep #$20
     .a8
-    asl z:ram_7E0002
-    asl z:ram_7E0008
-    lda z:ram_7E0009
+    asl z:sidestepSideCell
+    asl z:sidestepCell
+    lda z:sidestepCell+1
     rol a
     inc a
     cmp z:layer1Height
@@ -2282,12 +2282,12 @@ Map_TestSidestepDown:
 ; Shared: tests a row of tiles for the sidestep.
 Map_TestSidestepRow:
     lsr a
-    sta z:ram_7E0009
-    sta z:ram_7E0003
-    ror z:ram_7E0008
-    lda z:ram_7E0008
+    sta z:sidestepCell+1
+    sta z:sidestepSideCell+1
+    ror z:sidestepCell
+    lda z:sidestepCell
     asl a
-    ror z:ram_7E0002
+    ror z:sidestepSideCell
     brl Map_TestSidestepTiles
 
 ; Reverses the actor's vertical speed (bit 7 of ySpeed), clears controllerMask+1

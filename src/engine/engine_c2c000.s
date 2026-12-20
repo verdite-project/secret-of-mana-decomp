@@ -748,44 +748,44 @@ WeaponTrail_ToScreen:
     lda a:.loword(weaponTrails+2),y
     sec
     sbc z:cameraX2
-    sta z:ram_7E0004
+    sta z:trailScreenX
     bcs @loc_C2C4E8
     adc z:layer1PixelWidth
     cmp #$0180
     bcs @loc_C2C4E8
-    sta z:ram_7E0004
+    sta z:trailScreenX
 @loc_C2C4E8:
     lda a:.loword(weaponTrails+4),y
     sec
     sbc z:cameraY2
-    sta z:ram_7E0006
+    sta z:trailScreenY
     bcs @loc_C2C525
     adc z:layer1PixelHeight
     cmp #$0140
     bcs @loc_C2C525
-    sta z:ram_7E0006
+    sta z:trailScreenY
     bra @loc_C2C525
 @loc_C2C4FD:
     rep #$20
     lda a:.loword(weaponTrails+2),y
     sec
     sbc z:cameraX1
-    sta z:ram_7E0004
+    sta z:trailScreenX
     bcs @loc_C2C512
     adc z:layer1PixelWidth
     cmp #$0180
     bcs @loc_C2C512
-    sta z:ram_7E0004
+    sta z:trailScreenX
 @loc_C2C512:
     lda a:.loword(weaponTrails+4),y
     sec
     sbc z:cameraY1
-    sta z:ram_7E0006
+    sta z:trailScreenY
     bcs @loc_C2C525
     adc z:layer1PixelHeight
     cmp #$0140
     bcs @loc_C2C525
-    sta z:ram_7E0006
+    sta z:trailScreenY
 @loc_C2C525:
     rts
 
@@ -817,7 +817,7 @@ WeaponTrail_CheckHits:
 ; Tests the trail against the other side: objects test characters 0-2, characters test
 ; slots 3-5; hits are ORed into the target's pendingHits.
 WeaponTrail_HitTargets:
-    stx z:ram_7E0000
+    stx z:trailOwner
     lda a:.loword(actors+46),x
     .i16
     cpx #$0600
@@ -844,11 +844,11 @@ WeaponTrail_HitTargets:
     jsr WeaponTrail_TestHit
     bcs @loc_C2C581
 @loc_C2C57D:
-    ldx z:ram_7E0000
+    ldx z:trailOwner
     clc
     rts
 @loc_C2C581:
-    ldx z:ram_7E0000
+    ldx z:trailOwner
     xba
     ora a:.loword(actors+46),x
     sta a:.loword(actors+46),x
@@ -876,7 +876,7 @@ WeaponTrail_HitTargets:
     jsr WeaponTrail_TestHit
     bcs @loc_C2C581
 @loc_C2C5B0:
-    ldx z:ram_7E0000
+    ldx z:trailOwner
     clc
     rts
 
@@ -903,18 +903,18 @@ WeaponTrail_TestHit:
 @loc_C2C5D4:
     lda #$10
 @loc_C2C5D6:
-    sta z:ram_7E0002
-    sta z:ram_7E0003
+    sta z:trailHitWidth
+    sta z:trailHitHeight
     rep #$20
     .a16
     lda a:.loword(actors+Actor::hurtBoxSize),x
     beq @loc_C2C5BD
     clc
-    adc z:ram_7E0002
-    sta z:ram_7E0002
+    adc z:trailHitWidth
+    sta z:trailHitWidth
     lda a:.loword(actors+Actor::screenX),x
     sec
-    sbc z:ram_7E0004
+    sbc z:trailScreenX
     bpl @loc_C2C5F2
     eor #$FFFF
     inc a
@@ -924,7 +924,7 @@ WeaponTrail_TestHit:
     sep #$20
     .a8
     asl a
-    cmp z:ram_7E0002
+    cmp z:trailHitWidth
     bcs @loc_C2C5BD
     rep #$20
     .a16
@@ -936,7 +936,7 @@ WeaponTrail_TestHit:
     clc
     adc a:.loword(actors+Actor::screenY),x
     sec
-    sbc z:ram_7E0006
+    sbc z:trailScreenY
     bpl @loc_C2C61A
     eor #$FFFF
     inc a
@@ -946,7 +946,7 @@ WeaponTrail_TestHit:
     sep #$20
     .a8
     asl a
-    cmp z:ram_7E0003
+    cmp z:trailHitHeight
     bcs @loc_C2C5BD
     sep #$20
     phx
@@ -961,7 +961,7 @@ WeaponTrail_TestHit:
     lda #$01
 @loc_C2C637:
     xba
-    lda z:ram_7E0001
+    lda z:trailOwner+1
     cmp #$06
     bcc @loc_C2C640
     sbc #$06
@@ -981,7 +981,7 @@ WeaponTrail_IsNearTarget:
     .a16
     lda a:.loword(actors+Actor::screenX),x
     sec
-    sbc z:ram_7E0004
+    sbc z:trailScreenX
     bpl @loc_C2C65C
     eor #$FFFF
     inc a
@@ -996,7 +996,7 @@ WeaponTrail_IsNearTarget:
     clc
     adc a:.loword(actors+Actor::screenY),x
     sec
-    sbc z:ram_7E0006
+    sbc z:trailScreenY
     bpl @loc_C2C67B
     eor #$FFFF
     inc a
@@ -1030,24 +1030,24 @@ WeaponTrail_SteerToTarget:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0002
+    sta z:trailStepY
     plx
     lda a:.loword(actors+Actor::screenX),x
     sec
-    sbc z:ram_7E0004
+    sbc z:trailScreenX
     bpl @loc_C2C6B9
     cmp #$FFF8
     bcs @loc_C2C6C0
-    lda z:ram_7E0002
+    lda z:trailStepY
     eor #$FFFF
     inc a
     bra @loc_C2C6C0
 @loc_C2C6B9:
     cmp #$0008
     bcc @loc_C2C6C0
-    lda z:ram_7E0002
+    lda z:trailStepY
 @loc_C2C6C0:
-    sta z:ram_7E0000
+    sta z:trailStepX
     lda a:.loword(actors+Actor::typeRecord+4),x
     and #$007F
     clc
@@ -1056,20 +1056,20 @@ WeaponTrail_SteerToTarget:
     sec
     adc a:.loword(actors+Actor::screenY),x
     sec
-    sbc z:ram_7E0006
+    sbc z:trailScreenY
     bpl @loc_C2C6E5
     cmp #$FFF8
     bcs @loc_C2C6EC
-    lda z:ram_7E0002
+    lda z:trailStepY
     eor #$FFFF
     inc a
     bra @loc_C2C6EC
 @loc_C2C6E5:
     cmp #$0008
     bcc @loc_C2C6EC
-    lda z:ram_7E0002
+    lda z:trailStepY
 @loc_C2C6EC:
-    sta z:ram_7E0002
+    sta z:trailStepY
     lda a:.loword(weaponTrails+1),y
     and #$0003
     beq @loc_C2C714
@@ -1077,34 +1077,34 @@ WeaponTrail_SteerToTarget:
     beq @loc_C2C720
     dec a
     beq @loc_C2C708
-    lda z:ram_7E0000
+    lda z:trailStepX
     bpl @loc_C2C72A
     eor #$FFFF
     inc a
-    sta z:ram_7E0000
+    sta z:trailStepX
     bra @loc_C2C72A
 @loc_C2C708:
-    lda z:ram_7E0000
+    lda z:trailStepX
     bmi @loc_C2C72A
     eor #$FFFF
     inc a
-    sta z:ram_7E0000
+    sta z:trailStepX
     bra @loc_C2C72A
 @loc_C2C714:
-    lda z:ram_7E0002
+    lda z:trailStepY
     bpl @loc_C2C72A
     eor #$FFFF
     inc a
-    sta z:ram_7E0002
+    sta z:trailStepY
     bra @loc_C2C72A
 @loc_C2C720:
-    lda z:ram_7E0002
+    lda z:trailStepY
     bmi @loc_C2C72A
     eor #$FFFF
     inc a
-    sta z:ram_7E0002
+    sta z:trailStepY
 @loc_C2C72A:
-    lda z:ram_7E0002
+    lda z:trailStepY
     clc
     adc a:.loword(weaponTrails+4),y
     bpl @loc_C2C737
@@ -1117,7 +1117,7 @@ WeaponTrail_SteerToTarget:
     sbc z:layer1PixelHeight
 @loc_C2C73D:
     sta a:.loword(weaponTrails+4),y
-    lda z:ram_7E0000
+    lda z:trailStepX
     clc
     adc a:.loword(weaponTrails+2),y
     bpl @loc_C2C74D
@@ -1297,13 +1297,13 @@ Palette_StepTint:
     .a16
     lda a:tintColour
     and #$001F
-    sta z:ram_7E0000
+    sta z:tintRed
     lda a:tintColour
     and #$03E0
-    sta z:ram_7E0002
+    sta z:tintGreen
     lda a:tintColour
     and #$7C00
-    sta z:ram_7E0004
+    sta z:tintBlue
     lda a:fadeTargetColour
     bpl @loc_C2C855
     brl @loc_C2C892
@@ -1314,7 +1314,7 @@ Palette_StepTint:
     .a8
     and #$1F
     clc
-    adc z:ram_7E0000
+    adc z:tintRed
     cmp #$20
     bcc @loc_C2C866
     lda #$1F
@@ -1322,23 +1322,23 @@ Palette_StepTint:
     xba
     and #$7C
     clc
-    adc z:ram_7E0005
+    adc z:tintBlue+1
     bpl @loc_C2C870
     lda #$7C
 @loc_C2C870:
     xba
     rep #$20
     .a16
-    sta z:ram_7E0006
+    sta z:tintRedBlue
     pla
     and #$03E0
     clc
-    adc z:ram_7E0002
+    adc z:tintGreen
     cmp #$0400
     bcc @loc_C2C884
     lda #$03E0
 @loc_C2C884:
-    ora z:ram_7E0006
+    ora z:tintRedBlue
     sta a:.loword(tintedPalette),x
     dex
     dex
@@ -1352,29 +1352,29 @@ Palette_StepTint:
     .a8
     and #$1F
     sec
-    sbc z:ram_7E0000
+    sbc z:tintRed
     bpl @loc_C2C8A1
     lda #$00
 @loc_C2C8A1:
     xba
     and #$7C
     sec
-    sbc z:ram_7E0005
+    sbc z:tintBlue+1
     bpl @loc_C2C8AB
     lda #$00
 @loc_C2C8AB:
     xba
     rep #$20
     .a16
-    sta z:ram_7E0006
+    sta z:tintRedBlue
     pla
     and #$03E0
     sec
-    sbc z:ram_7E0002
+    sbc z:tintGreen
     bpl @loc_C2C8BC
     lda #$0000
 @loc_C2C8BC:
-    ora z:ram_7E0006
+    ora z:tintRedBlue
     sta a:.loword(tintedPalette),x
     dex
     dex
@@ -1397,10 +1397,10 @@ Palette_StepTint:
     lda a:fadeTargetColour
     and #$03E0
     beq @loc_C2C8FE
-    sta z:ram_7E0000
+    sta z:tintTargetPart
     lda a:tintColour
     and #$03E0
-    cmp z:ram_7E0000
+    cmp z:tintTargetPart
     beq @loc_C2C8FE
     lda a:tintColour
     clc
@@ -1412,10 +1412,10 @@ Palette_StepTint:
     lda a:fadeTargetColour
     and #$1F
     beq @loc_C2C919
-    sta z:ram_7E0000
+    sta z:tintTargetPart
     lda a:tintColour
     and #$1F
-    cmp z:ram_7E0000
+    cmp z:tintTargetPart
     beq @loc_C2C919
     lda a:tintColour
     inc a
@@ -1424,10 +1424,10 @@ Palette_StepTint:
     lda a:fadeTargetColour+1
     and #$7C
     beq @loc_C2C934
-    sta z:ram_7E0000
+    sta z:tintTargetPart
     lda a:tintColour+1
     and #$7C
-    cmp z:ram_7E0000
+    cmp z:tintTargetPart
     beq @loc_C2C934
     lda a:tintColour+1
     clc
@@ -1560,10 +1560,10 @@ IrisEffect_BuildWindowTable:
     nop
     nop
     lda f:RDDIVL
-    sta z:ram_7E0006
-    sta z:ram_7E0007
+    sta z:irisRowFraction
+    sta z:irisStepFraction
     lda f:RDDIVH
-    sta z:ram_7E0008
+    sta z:irisStepWhole
     stz z:ram_7E0009
     lda z:irisRadius
     sta f:WRMPYA
@@ -1579,7 +1579,7 @@ IrisEffect_BuildWindowTable:
     sta a:.loword(irisRowHalfWidths),x
     inx
     inx
-    ldy z:ram_7E0008
+    ldy z:irisStepWhole
     rep #$10
     .i16
     lda #$00
@@ -1601,12 +1601,12 @@ IrisEffect_BuildWindowTable:
     inx
     cpx #$00E0
     bcs @loc_C2CA6E
-    lda z:ram_7E0006
+    lda z:irisRowFraction
     clc
-    adc z:ram_7E0007
-    sta z:ram_7E0006
+    adc z:irisStepFraction
+    sta z:irisRowFraction
     tya
-    adc z:ram_7E0008
+    adc z:irisStepWhole
     bcs @loc_C2CA64
     tay
     bra @loc_C2CA34
@@ -1656,7 +1656,7 @@ IrisEffect_BuildWindowTable:
     lda #$E0
     sec
     sbc z:irisCenterY
-    sta z:ram_7E0008
+    sta z:irisRowsLeft
     ldx #$0000
 @loc_C2CAAE:
     lda z:irisCenterX
@@ -1681,7 +1681,7 @@ IrisEffect_BuildWindowTable:
     iny
     iny
     inx
-    dec z:ram_7E0008
+    dec z:irisRowsLeft
     bne @loc_C2CAAE
     lda #$04
     sta z:hdmaenShadow
@@ -1764,24 +1764,24 @@ IrisEffect_BuildCircleTable:
     rep #$20
     tyx
     lda f:SineQuarterTable,x
-    sta z:ram_7E0008
+    sta z:circleSine
     tya
     eor #$01FE
     inc a
     inc a
     tax
     lda f:SineQuarterTable,x
-    sta z:ram_7E000A
+    sta z:circleCosine
     sep #$20
     .a8
     lda #$FF
     sta f:WRMPYA
-    lda z:ram_7E0009
+    lda z:circleSine+1
     beq @loc_C2CB9A
     lda #$FF
     bra @loc_C2CBA8
 @loc_C2CB9A:
-    lda z:ram_7E0008
+    lda z:circleSine
     sta f:WRMPYB
     nop
     nop
@@ -1789,13 +1789,13 @@ IrisEffect_BuildCircleTable:
     nop
     lda f:RDMPYH
 @loc_C2CBA8:
-    sta z:ram_7E0008
-    lda z:ram_7E000B
+    sta z:circleSine
+    lda z:circleCosine+1
     beq @loc_C2CBB2
     lda #$FF
     bra @loc_C2CBC0
 @loc_C2CBB2:
-    lda z:ram_7E000A
+    lda z:circleCosine
     sta f:WRMPYB
     nop
     nop
@@ -1803,12 +1803,12 @@ IrisEffect_BuildCircleTable:
     nop
     lda f:RDMPYH
 @loc_C2CBC0:
-    sta z:ram_7E000A
+    sta z:circleCosine
     lda #$00
     xba
-    lda z:ram_7E0008
+    lda z:circleSine
     tax
-    lda z:ram_7E000A
+    lda z:circleCosine
     sta a:.loword(irisCircleTable),x
     iny
     iny
@@ -1817,14 +1817,14 @@ IrisEffect_BuildCircleTable:
     ldx #$0000
     ldy #$00D0
     lda #$FF
-    sta z:ram_7E0008
+    sta z:circleFillValue
 @loc_C2CBDE:
     lda a:.loword(irisCircleTable),x
     bne @loc_C2CBE8
-    lda z:ram_7E0008
+    lda z:circleFillValue
     sta a:.loword(irisCircleTable),x
 @loc_C2CBE8:
-    sta z:ram_7E0008
+    sta z:circleFillValue
     inx
     dey
     bne @loc_C2CBDE
@@ -1835,7 +1835,7 @@ IrisEffect_DrawSparkles:
     rep #$10
     .i16
     ldy #$0000
-    sty z:ram_7E0008
+    sty z:sparkleOamIndex
 @loc_C2CBF6:
     jsr IrisEffect_DrawSparkle
     rep #$20
@@ -1910,7 +1910,7 @@ IrisEffect_DrawSparkle:
     nop
     lda f:RDMPYH
 @loc_C2CC80:
-    sta z:ram_7E0000
+    sta z:sparkleRadius
     lda a:.loword(irisSparkles+IrisSparkle::angle),y
     and #$40
     cmp #$40
@@ -1930,7 +1930,7 @@ IrisEffect_DrawSparkle:
     bcc @loc_C2CCA6
     lda #$00FF
 @loc_C2CCA6:
-    sta z:ram_7E0002
+    sta z:sparkleX
     txa
     eor #$01FE
     inc a
@@ -1941,54 +1941,54 @@ IrisEffect_DrawSparkle:
     bcc @loc_C2CCBB
     lda #$00FF
 @loc_C2CCBB:
-    sta z:ram_7E0004
+    sta z:sparkleY
     sep #$20
     .a8
-    lda z:ram_7E0000
+    lda z:sparkleRadius
     sta f:WRMPYA
-    lda z:ram_7E0002
+    lda z:sparkleX
     sta f:WRMPYB
     nop
     nop
     nop
     nop
     lda f:RDMPYH
-    sta z:ram_7E0002
-    lda z:ram_7E0004
+    sta z:sparkleX
+    lda z:sparkleY
     sta f:WRMPYB
     nop
     nop
     nop
     nop
     lda f:RDMPYH
-    sta z:ram_7E0004
+    sta z:sparkleY
     lda a:.loword(irisSparkles+IrisSparkle::angle),y
     bmi @loc_C2CCFC
     cmp #$40
     bcc @loc_C2CD18
-    lda z:ram_7E0004
+    lda z:sparkleY
     eor #$FF
-    sta z:ram_7E0004
-    lda z:ram_7E0005
+    sta z:sparkleY
+    lda z:sparkleY+1
     eor #$FF
-    sta z:ram_7E0005
+    sta z:sparkleY+1
     bra @loc_C2CD18
 @loc_C2CCFC:
     cmp #$C0
     bcs @loc_C2CD0C
-    lda z:ram_7E0004
+    lda z:sparkleY
     eor #$FF
-    sta z:ram_7E0004
-    lda z:ram_7E0005
+    sta z:sparkleY
+    lda z:sparkleY+1
     eor #$FF
-    sta z:ram_7E0005
+    sta z:sparkleY+1
 @loc_C2CD0C:
-    lda z:ram_7E0002
+    lda z:sparkleX
     eor #$FF
-    sta z:ram_7E0002
-    lda z:ram_7E0003
+    sta z:sparkleX
+    lda z:sparkleX+1
     eor #$FF
-    sta z:ram_7E0003
+    sta z:sparkleX+1
 @loc_C2CD18:
     rep #$20
     .a16
@@ -1997,24 +1997,24 @@ IrisEffect_DrawSparkle:
     sec
     sbc #$0004
     clc
-    adc z:ram_7E0002
+    adc z:sparkleX
     cmp #$0100
     bcs @loc_C2CD3E
-    sta z:ram_7E0002
+    sta z:sparkleX
     lda z:irisCenterY
     sec
     sbc #$0004
     and #$00FF
     clc
-    adc z:ram_7E0004
+    adc z:sparkleY
     cmp #$0100
     bcc @loc_C2CD3F
 @loc_C2CD3E:
     rts
 @loc_C2CD3F:
-    sta z:ram_7E0003
-    ldx z:ram_7E0008
-    lda z:ram_7E0002
+    sta z:sparkleX+1
+    ldx z:sparkleOamIndex
+    lda z:sparkleX
     sta a:oamBuffer+256,x
     lda a:.loword(irisSparkles+IrisSparkle::oamTileAttr),y
     sta a:oamBuffer+258,x
@@ -2022,7 +2022,7 @@ IrisEffect_DrawSparkle:
     inx
     inx
     inx
-    stx z:ram_7E0008
+    stx z:sparkleOamIndex
     rts
 
 ; Hides OAM sprites 64-83.
