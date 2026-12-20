@@ -28,6 +28,8 @@ struct Actor size=$200
   $141 3 aiActionArgs
   $144 2 aiScriptPos         # script address (offset from Ai_Scripts) of the next AI instruction (Ai_Step)
   $146 2 aiCounters          # four 4-bit AI counters c0-c3 (Ai_Start clears them)
+  $148 2 aiMarkX             # screenX remembered by the AI opcode mark (Ai_OpMark; tested by Ai_OpJstill / Ai_OpJmoved)
+  $14A 2 aiMarkY             # screenY - height remembered by Ai_OpMark
   $14C 1 aiFlags             # bit 1: set while Ai_CheckPartyControl holds the script; cleared by Ai_Start
   $14D 1 aiLastAction        # copy of aiAction after the frame's AI steps (Ai_Run)
   $14F 1 aiCallDepth         # AI call stack depth 0-15
