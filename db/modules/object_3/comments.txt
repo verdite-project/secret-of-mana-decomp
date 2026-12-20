@@ -147,7 +147,7 @@ C2:59E9 head Word table indexed by 2 * JabberHead::command (JabberHead_TakeComma
 C2:59E9 head   last death state): 1 StartIdle, 2 StartRecoil, 3 StartLunge, 4 WaitBodyDeath, 5 StartReturn,
 C2:59E9 head   6 StartWither (JABBERHEAD_* constants).
 C2:59F7 head JabberHead handler, start: clears its motion, offsets, lost flag and weapon box, slotState 1,
-C2:59F7 head   handler JabberHead_StartIdle; clears the 128-word neck history at actors + $1500 + $200 * headIndex
+C2:59F7 head   handler JabberHead_StartIdle; clears the 128-word neck history at jabberNeckHistory (7E:F500) + $200 * headIndex
 C2:59F7 head   and builds the sprite pieces. Also re-entered after a head regrows.
 C2:5A39 head Rest offset of each head from the body: x word for head 0 / 1 (2 bytes, with ...Y overlapping).
 C2:5A3B head Rest offset table, y words (head 0 / 1) and further words read with the head index.
@@ -202,7 +202,7 @@ C2:5EC3 head Arithmetic shift right of A by one (keeps the sign). Leaf maths hel
 C2:5EC9 head Neck physics: for each of the 4 neck joints the new position is the average of the joint's previous
 C2:5EC9 head   position (history entry before the current one) and the next joint's new position, starting from
 C2:5EC9 head   the head offset; the 4th joint is half of the 3rd (pulled toward the base). Writes the current
-C2:5EC9 head   history entry: actors + $1500 + $200 * headIndex + 4 * historyIndex + $40 * joint (x, y words).
+C2:5EC9 head   history entry: jabberNeckHistory + $200 * headIndex + 4 * historyIndex + $40 * joint (x, y words).
 C2:5F60 head Builds the 6-piece sprite list of a head at setupCurPieces: the base piece ($1AA0 at -8,-9), 4 neck
 C2:5F60 head   pieces at the joint positions of the current history entry (- 8), the head (offset - $10, tile
 C2:5F60 head   headTile).
@@ -211,7 +211,7 @@ C2:5F60 head   headTile).
 C2:5FE0 head Death state 4 of record 5 (extra state table DD4F, BossObject::extraStates): death animation $AE,
 C2:5FE0 head   state + 1, lets a held target go (BitingLizard_ReleaseTarget); falls into DeathWaitKill.
 C2:5FF1 head Death state 5: after $24 frames triggers the defeat event (SetupObj_TriggerEvent) and calls
-C2:5FF1 head   C0:006F (stub), state + 1. Carry clear.
+C2:5FF1 head   Stub_Combat_KillMonster, state + 1. Carry clear.
 C2:600F head Death state 6: after $18 frames sets drawFlags bit 2 and removes the shadow; state + 1.
 C2:602D head Death state 7: after another $18 frames frees the record (carry set).
 C2:603B head Record 5 Init hook (Tonpole $71 and Biting Lizard $7A with spawnParam 0, Snap Dragon $5F with 1):
@@ -250,7 +250,7 @@ C2:6242 head Spits the target out: mode 1; reaction $0E unless the target has an
 C2:6242 head   is set; flinchTimer 1, displayFlags bit 7 cleared (visible again).
 C2:6273 head Lets the target go (flinchTimer 1, visible again) and restores palette and music
 C2:6273 head   (BitingLizard_RestorePalette).
-C2:6292 head Action call: re-initialises self's stats as monster type $7A (Biting Lizard, Stub_Stats_InitMonster):
+C2:6292 head Action call: re-initialises self's stats as monster type $7A (Biting Lizard, Stub_Stats_InitActor):
 C2:6292 head   the Tonpole's grown-up form.
 C2:629C head Palette row from paletteRows (low byte) = $31 + 2 * spawnParam; plays song 4.
 
@@ -455,7 +455,7 @@ C2:7273 head Action call: palette row 15 = $58.
 C2:727D head Death state 4 of the first two Mech Riders (extra state table EB63): waits until self has no effect;
 C2:727D head   then state + 1, animation $10A, mirroring from mode (flags bit 6 = mode != 0, bits 7 and 10
 C2:727D head   cleared), palette rows shifted down one byte, SetupObj_StartDeath. Carry clear.
-C2:72C1 head Death state 5: at frame $18 triggers event $7F8 and calls C0:006F; until frame $30 an explosion at a
+C2:72C1 head Death state 5: at frame $18 triggers event $7F8 and calls Stub_Combat_KillMonster; until frame $30 an explosion at a
 C2:72C1 head   random offset every 4th frame and palette-row cycling; then no shadow, state + 1, animation
 C2:72C1 head   command $8A00.
 C2:72FF head Death states 6 and 7: SetupObj_DeathFadeWithCall.

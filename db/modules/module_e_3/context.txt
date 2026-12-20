@@ -103,3 +103,20 @@ D3:FDCF-D3:FDD2 X=FxPaletteLayer
 DC:F9C3-DC:F9C6 X=FxPaletteLayer
 D3:FCBE-D3:FCC3 X=FxRegWrite
 D3:FCE0-D3:FCE5 X=FxRegWrite
+
+# ctx2-b: segment bindings added in the second pass. Each range runs between loads of the index
+# register; the struct list says what the record holds there, as the hand-checked operand
+# overrides of the same instructions showed (they were then removed as redundant).
+D3:ED84-D3:EDB4 X=FxFireball
+D3:EEF8-D3:EEFD Y=FxFireball
+D3:EF1E-D3:EF31 Y=FxFireball
+D3:EF55-D3:EF71 Y=FxFireball
+D3:EFC8-D3:EFDD X=FxFireball
+D3:EFEC-D3:F038 X=FxFireball
+D3:F03B-D3:F04E X=FxFireball
+D3:F0B1-D3:F0C6 X=FxFireball
+D3:F0CE-D3:F0EC X=FxFireball
+D3:F10B-D3:F129 X=FxFireball
+D3:F15D-D3:F180 X=FxFireball
+D3:F187-D3:F18E X=FxFireball
+D3:F1AF-D3:F212 X=FxFireball

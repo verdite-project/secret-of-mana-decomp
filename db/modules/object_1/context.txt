@@ -29,7 +29,7 @@ C2:25DE-C2:2610 DB=$00
 # struct does not have (an Actor field of a set-up record, for example) keep their override.
 C2:0228-C2:022F X=Actor
 C2:037D-C2:038B X=Actor
-C2:0503-C2:0516 X=SetupObject
+C2:0503-C2:0516 X=SetupObject|Actor
 C2:051E-C2:0528 X=Actor
 C2:0540-C2:055A Y=Actor
 C2:05A1-C2:05BB Y=Actor
@@ -57,7 +57,7 @@ C2:09E2-C2:0A25 X=Actor
 C2:0A2F-C2:0A3F X=Actor
 C2:0A47-C2:0A99 X=SetupObject
 C2:0A9A-C2:0AFD X=SetupObject
-C2:0AFF-C2:0B12 X=Actor
+C2:0AFF-C2:0B12 X=Actor|SetupObject
 C2:0B16-C2:0B1D X=Actor
 C2:0B1D-C2:0B2E X=SetupObject
 C2:0B52-C2:0B87 X=SetupObject
@@ -66,14 +66,14 @@ C2:0BD0-C2:0C0D X=SetupObject
 C2:0C4E-C2:0C88 X=SetupObject
 C2:0C8B-C2:0CB9 X=SetupObject
 C2:0CE2-C2:0CE9 X=SetupObject
-C2:0D84-C2:0DB2 X=SetupObject
+C2:0D84-C2:0DB2 X=SetupObject|Actor
 C2:0DD9-C2:0E19 X=SetupObject
 # SetupObj_UpdateAll frees the record of a handler that returned carry set: slotState is the Actor
 # field (the set-up records are actor slots 3-5), selfDraw the SetupObject one (gen).
 C2:0E1C-C2:0E2B X=SetupObject|Actor
 C2:0E42-C2:0E69 X=SetupObject
 C2:0E9B-C2:0F13 X=SetupObject
-C2:0F6D-C2:0F82 X=SetupObject
+C2:0F6D-C2:0F82 X=SetupObject|Actor
 C2:0F83-C2:0F91 X=SetupObject
 C2:0F9B-C2:1003 X=SetupObject
 C2:102B-C2:1048 X=SetupObject
@@ -87,14 +87,14 @@ C2:11C7-C2:11CF X=SetupObject
 C2:11E4-C2:11EB X=Actor
 C2:11EE-C2:11F4 X=Actor
 C2:11F4-C2:11FF X=SetupObject
-C2:11FF-C2:1226 X=Actor
+C2:11FF-C2:1226 X=Actor|SetupObject
 C2:1226-C2:125B X=SetupObject
 C2:125B-C2:1280 X=SetupObject
 C2:12AC-C2:12CC X=Actor
 C2:1334-C2:133E X=Actor
 C2:135D-C2:137C X=SetupObject
 C2:1394-C2:13A2 X=SetupObject
-C2:13A2-C2:13AC X=Actor
+C2:13A2-C2:13AC X=Actor|SetupObject
 C2:13AD-C2:13E3 X=SetupObject
 C2:13ED-C2:1425 X=SetupObject
 C2:1464-C2:146E X=SetupObject
@@ -108,7 +108,7 @@ C2:152B-C2:1571 X=SetupObject
 C2:1571-C2:15B7 X=SetupObject
 C2:15B7-C2:15DA X=SetupObject
 C2:16B0-C2:16B5 X=Actor
-C2:16CA-C2:1702 X=SetupObject
+C2:16CA-C2:1702 X=SetupObject|Actor
 C2:1712-C2:1723 X=SetupObject
 C2:1723-C2:1746 X=SetupObject
 C2:1763-C2:1786 X=Actor
@@ -141,8 +141,7 @@ C2:1E06-C2:1E7F X=SetupObject
 C2:1F65-C2:1F6A X=SetupObject
 C2:1F85-C2:1FAC X=SetupObject
 C2:1FB5-C2:1FD8 X=SetupObject
-C2:2005-C2:206C X=Actor
-C2:2293-C2:22E4 X=SetupObject
+C2:2293-C2:22E4 X=SetupObject|Actor
 C2:22E4-C2:22F4 X=Actor
 C2:231C-C2:233A X=SetupObject
 C2:2739-C2:274A X=SetupObject
@@ -161,3 +160,12 @@ C2:09B4-C2:09D6 scope=setupMath  # SetupObj_GetDamageLevel
 C2:1683-C2:16B6 scope=setupMath  # SetupObj_ReadGroundLayer
 C2:16B6-C2:1706 scope=setupMath  # SetupObj_TestTileAt
 C2:1CCF-C2:1E06 scope=setupMath  # SetupObj_DrawBgBlock
+
+# ctx2-b: segment bindings added in the second pass. Each range runs between loads of the index
+# register; the struct list says what the record holds there, as the hand-checked operand
+# overrides of the same instructions showed (they were then removed as redundant).
+C2:2005-C2:206C X=SetupObject|Actor
+
+# ctx2-b: pointer walks. In these ranges the index register holds the address of the
+# item (read from a record word or a list), so its indexed operands are displacements and print as numbers.
+C2:22DC-C2:22EA X=SetupObject|Actor|ptr  # Setup_InitMainObject

@@ -14,6 +14,8 @@ struct BossObject size=$200
   $4A 2 actionEndTest         # action script op $04: routine called every update frame; carry set ends the action; 0 = none
   $4C 2 extraStates           # address (bank $C2) of a table of state routines for states 4 and up; 0 = the death states of ScriptedObj_States
   $7A 2 currentAction         # action number last started by ScriptedObj_RunAction ($FF = none); starting the same action again does nothing
+  $7A 1 savedPiece4X view=tropicallo  # Tropicallo (own state machine, no action lists): offsetX of piece 4 of its piece list, saved by Tropicallo_Idle when the limb swing starts and put back by Tropicallo_CirclePiecesThenCast (ctx2-b)
+  $7B 1 savedPiece3X view=tropicallo  # the same for piece 3
   $7C 2 actionFlags           # bit 0: an idle list is not cut short when thinkDelay has passed; cleared at every action start
   $7E 2 mode                  # per-boss behaviour word set by init/decide routines and poked by action scripts (op $11): Kilroy / Minotaur: 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp), added to the list-table index; object_3 bosses: list-set number, flag bits, or an angle (GreatViper_MoveWeaving); was phaseOffset (review-c)
   $80 2 castPending           # set by action script op $0E: when the action ends, setupPendingCaster = this object (the spell is cast)

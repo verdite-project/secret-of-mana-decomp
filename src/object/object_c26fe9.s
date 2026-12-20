@@ -449,7 +449,7 @@ MechRider_DeathStart:
     clc
     rts
 
-; Death state 5: at frame $18 triggers event $7F8 and calls C0:006F; until frame $30 an explosion at a
+; Death state 5: at frame $18 triggers event $7F8 and calls Stub_Combat_KillMonster; until frame $30 an explosion at a
 ; random offset every 4th frame and palette-row cycling; then no shadow, state + 1, animation
 ; command $8A00.
 MechRider_DeathExplosions:

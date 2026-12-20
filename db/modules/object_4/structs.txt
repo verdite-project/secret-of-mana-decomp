@@ -3,8 +3,8 @@
 # The handlers of this module run on set-up object records (7E:E600 + $200 * n). Common fields
 # are SetupObject (object_1, bound by X=/Y= in context.txt), the scripted-object fields BossObject
 # (object_2) and the actor fields Actor (global). The structs below name what single handlers
-# keep in the record their own way (mostly the params block $B0-$BF); they are applied through
-# operands.txt.
+# keep in the record their own way (mostly the params block $B0-$BF); they are bound by context lines
+# such as X=ManaBeast|SetupObject|Actor (ctx2-b).
 
 # ViperSegment: a body segment or a tail end of the Great Viper / Dragon Worm (handlers
 # GreatViperSegment_Update / GreatViperTail_Update, allocated by GreatViper_Init in object_3).

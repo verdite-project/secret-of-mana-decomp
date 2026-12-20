@@ -1675,7 +1675,7 @@ ManaBeast_CastLucentBeam:
     .a16
     lda #$0028
 
-; Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (C0:001B; when that returns 0,
+; Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; when that returns 0,
 ; effectState = 0 and Stub_Spell_CastFar).
 ManaBeast_CastSpell:
     ; prepare the spell word in A; if Spell_BeginCastFar returns 0, effectState 0 and Stub_Spell_CastFar

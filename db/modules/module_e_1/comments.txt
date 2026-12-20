@@ -581,7 +581,7 @@ C1:1DF8 head Opcode EE act_04: aiAction = AI_ACTION_DEACTIVATE. In: Y = running 
 C1:1DF8 head Returns A = 0 (the script yields until the next frame).
 C1:1E02 head Opcode E2 act_40 $v: aiAction = $40, aiActionArgs = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1E02 head Returns A = 0 (the script yields until the next frame).
-C1:1E16 head jsl Spell_BeginCast (C0:001B) with X = the running actor (Y) and DB = $7E.
+C1:1E16 head jsl Stub_Spell_BeginCast (C0:001B, reaching Spell_BeginCast) with X = the running actor (Y) and DB = $7E.
 C1:1E16 head Saves P, D, DB and Y.
 C1:1E2C head Compares the actor's mp with the MP cost (Stats_Spells byte $3F) of the spell
 C1:1E2C head in the second operand byte. Returns carry set when mp >= cost.

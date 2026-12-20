@@ -37,7 +37,7 @@ sets DB = `$7E` and D = `$0200`, so direct-page variables are `7E:02xx` (`ram.tx
 ## Records
 
 Objects live in actor records 3-11 (`7E:E600 + $200*n`, n = 0-8); busy bytes
-`setupObjectBusy` (`7E:0E60`, 9). Records 3-5 are real actors (`Stats_InitMonster`,
+`setupObjectBusy` (`7E:0E60`, 9). Records 3-5 are real actors (`Stats_InitActor`,
 `Combat_UpdateActor`), so the record shares the `Actor` layout where both use a field; the
 set-up engine's own fields are `struct SetupObject` (`structs.txt`): map position
 (`mapX/mapY` with sub-pixels, `z`), speeds, `updateHandler $8E`, `actionHandler $90`,
@@ -73,7 +73,7 @@ bank, linked actor control, child spawn, flicker, engine_3 animation command on 
 ## Neighbours
 
 engine_3 / engine_7 (draw and frame callers), the NMI (name-i), ui_2 (`0012`), module_c_1
-(`0018`), C0 combat stubs (`C0:001B/002D/0045/006F`), and object_2 helpers
+(`0018`), C0 stubs (`Stub_Spell_BeginCast`, `Stub_Combat_UpdateActor`, `Stub_Combat_InitWorkArea`, `Stub_Combat_KillMonster`), and object_2 helpers
 (`2CBF` divide, `2E2A/2E50/2E77` directions, `300B` random, `30C2/30E3` sound, `3438`,
 `3963`, `3A9A`).
 

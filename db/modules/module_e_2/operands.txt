@@ -35,9 +35,6 @@ C1:4252 FX_DMA_CGRAM
 C1:2612 AI_TYPE_FIRST_CHARACTER
 
 # fields $22, $10C/$10E of the field-effect record in X (not the RAM variables at $010C/$010E)
-C1:48B4 $010E
-C1:48B7 $010C
-C1:48BC $010C
 
 # ctx-b: effect slot n of an FxSpellEffect (the generator would write FxSpellEffect::slots+k)
 C1:2C6F FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg
@@ -47,70 +44,6 @@ C1:3129 FxSpellEffect::slots+FxEffectSlot::target
 C1:32AD FxSpellEffect::slots+FxEffectSlot::target
 C1:37C8 FxSpellEffect::slots+FxEffectSlot::target
 # ctx-b: free register-write nodes are linked through their first word
-C1:44CB FxRegWrite::nextFree
-C1:450A FxRegWrite::nextFree
-C1:4655 FxRegWrite::nextFree
-C1:4699 FxRegWrite::nextFree
 # ctx-b: the index register holds a computed address (a list or array element, a byte counter,
 # a copy/fill/LZ pointer, a register shadow, a hardware register): the operand is a plain
 # offset, not a RAM variable
-C1:287D $0000
-C1:2888 $0000
-C1:28F1 $0000
-C1:294B $0000
-C1:2957 $0000
-C1:29C8 $0000
-C1:2AA6 $0000
-C1:2B9C $0000
-C1:2BB0 $0000
-C1:30F9 $0000
-C1:3104 $0000
-C1:3107 $0001
-C1:3154 $0000
-C1:316D $0000
-C1:3184 $0018          # entry 12 of the 16 palette slots just allocated
-C1:318A $0018
-C1:318F $0010          # entry 8
-C1:3195 $0010
-C1:31B3 $0000
-C1:31B8 $0000
-C1:31BD $0000
-C1:31CB $0000
-C1:326E $0008
-C1:3273 $0000
-C1:3276 $0008
-C1:32DC $0000
-C1:32F5 $0000
-C1:33DF $0000
-C1:3477 $0000
-C1:3481 $0000
-C1:36EF $0000
-C1:36FC $0000
-C1:3886 $0000
-C1:394B $0000
-C1:396B $0000
-C1:3F60 $0200          # the OAM high table follows the 512-byte low table
-C1:3F67 $0200
-C1:42D1 $0000
-C1:431E $0000
-C1:4323 $0002
-C1:4326 $0000
-C1:4331 $0000
-C1:4378 $0000
-C1:437F $0000
-C1:4382 $0002
-C1:438B $0000
-C1:44EC $0000
-C1:473F $0000
-C1:4752 $0000
-C1:4777 $0000
-C1:477A $0000
-C1:4788 $0000
-C1:478B $0000
-C1:4C70 $0002
-C1:4C7B $0000
-C1:4C86 $0000
-C1:4CC0 $0000
-C1:4CD2 $0000
-C1:4D29 $0000          # X = $4200-$420D
-C1:320C $0000

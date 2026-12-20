@@ -395,7 +395,7 @@ GreatViper_WaitBurstEnd:
     clc
     rts
 
-; Extra state 8: after 24 frames state + 1 and the monster's death (C0:006F, Combat_KillMonsterFar).
+; Extra state 8: after 24 frames state + 1 and the monster's death (Stub_Combat_KillMonster).
 GreatViper_KillAfterBurst:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -807,7 +807,7 @@ DoomsWall_FireShot:
     rts
 
 ; Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target $0295 (slot + 1): spellId, one target, spirit 0; Spell_BeginCastFar
-; (C0:001B) and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are written.
+; (Stub_Spell_BeginCast) and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are written.
 WallFace_ReviveEye:
     ldx z:<setupCurObject
     sep #$20
@@ -969,7 +969,7 @@ WallFaceEye_LeftStates:
 
 ; State 0: frame bank $C7, slotState 1, +$92 = $3000, sprite script 0, z 0, state 1, clears bytes $46,
 ; $47, $74, facing 1; allocates WallFaceCaster_UpdateLeft (eye = self, wall), and makes self a monster
-; of type WallFace_EyeTypes[spawnParam] (Stub_Stats_InitMonster); runs on into the intro wait.
+; of type WallFace_EyeTypes[spawnParam] (Stub_Stats_InitActor); runs on into the intro wait.
 WallFaceEye_StartLeft:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
@@ -1546,7 +1546,7 @@ WallFaceCaster_CastEnergyAbsorbDoom:
     rts
 
 ; Fires a projectile from the eye: clears self's struckMask, loads attack A for the eye
-; (Stub_Stats_LoadSpecialAttack), then SetupObj_SpawnProjectile of kind A from the eye at ($0295, $0297)
+; (Stub_Stats_LoadAttackRecord), then SetupObj_SpawnProjectile of kind A from the eye at ($0295, $0297)
 ; toward self's targetSlot. In: A = kind (= attack), $0295/$0297 = dx, dy.
 WallFaceCaster_FireShot:
     sta z:<(setupWorkArea+10)
@@ -2126,7 +2126,7 @@ LimeSlime_CastRandomSpell:
 LimeSlime_LimeSpells:
     .byte $24, $24, $24, $25, $25, $25, $26
 
-; Throws a blob: clears struckMask, attack LimeSlime_BlobAttacks[element] (Stub_Stats_LoadSpecialAttack),
+; Throws a blob: clears struckMask, attack LimeSlime_BlobAttacks[element] (Stub_Stats_LoadAttackRecord),
 ; allocates LimeSlimeBlob_Update at self (targetSlot, slime = self, target record), gravity on.
 LimeSlime_ThrowBlob:
     ldx z:<setupCurObject
