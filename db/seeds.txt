@@ -196,3 +196,10 @@ ptrimm C0:8560 bank=C6
 # (n * $40 + base, through the stack into A1TL5), the bank is `lda #$00D2 / sta ringTemp` -> A1B5.
 # Runtime: play_sword DMAs D2:C680-C8FF. Found by the D2-rotated build (frame 15,023).
 ptrimm D0:CE08 bank=D2
+# RingMenu_PrintBankD0 (D0:D5B2): `lda #$00D0`, then RingMenu_SetTextStream points textStreamPtr at
+# A:X, so X is a text address in bank D0: RingMenu_WindowCodes D0:D5D1/D5D3/D5D5, loaded at D0:D594
+# and D0:D59B (then `bra` to the label) and D0:D5AF (falls through), so no ptrarg rule reaches them.
+# Found by the D0-rotated build: play_sword frame 14,994, the menu text came from the old address.
+ptrimm D0:D594 bank=D0
+ptrimm D0:D59B bank=D0
+ptrimm D0:D5AF bank=D0
