@@ -86,22 +86,11 @@ C1:F218 .loword(actors)
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
 # are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
 # Menu_StartItemEffect
-C1:DC65 .loword(actors+Actor::effectItemId)
 
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
 # Ai_RunAndApplyAction
-C1:D9DA .loword(actors+Actor::removeWhenOffscreen)
-C1:DA6C .loword(actors+Actor::removeWhenOffscreen)
-C1:DA94 .loword(actors+Actor::removeWhenOffscreen)
 # Hud_DrawIconSprites
 C1:E640 actors+Actor::framePieces+3
 C1:E650 actors+$200+Actor::framePieces+3
 C1:E660 actors+$400+Actor::framePieces+3
 # Actor_CopyFramePieces
-C1:FCC4 .loword(actors+Actor::framePieces+4)
-C1:FCC7 .loword(actors+Actor::framePieces+8)
-C1:FCCA .loword(actors+Actor::framePieces+12)
-C1:FCD2 .loword(actors+Actor::framePieces+8)
-C1:FCD5 .loword(actors+Actor::framePieces+12)
-C1:FCDD .loword(actors+Actor::framePieces+12)
-C1:FCE0 .loword(actors+Actor::framePieces)

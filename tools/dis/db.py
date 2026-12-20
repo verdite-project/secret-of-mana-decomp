@@ -70,7 +70,8 @@ class Struct:
     # fields: [(offset, size, name)] always visible; views: {view: [(offset, size, name)]} fields that are
     # used only where a context selects the view (X=Struct:view), for unions (docs/database.md, "Structs")
     # include: Struct whose fields name the offsets this one does not (same layout from offset 0)
-    __slots__ = ("name", "size", "fields", "views", "module", "file", "line", "include")
+    # field_of: {field name: Struct} fields that hold records of another struct (`of=Struct` on the field line)
+    __slots__ = ("name", "size", "fields", "views", "module", "file", "line", "include", "field_of")
 
     def all_fields(self):
         """Every field, plain and of every view: [(offset, size, name)]."""
@@ -253,6 +254,14 @@ class DB:
                 if inc is None or inc is st:
                     self.problem("error", st.file, st.line, "struct %s: include=%s is not another struct" % (st.name, st.include))
                 st.include = inc
+            for fname, (oname, fline) in list(st.field_of.items()):
+                inner = self.structs.get(oname)
+                if inner is None or inner is st:
+                    self.problem("error", st.file, fline, "struct %s: field %s of=%s is not another struct" % (
+                        st.name, fname, oname))
+                    del st.field_of[fname]
+                else:
+                    st.field_of[fname] = inner
         for path in sorted(glob.glob(os.path.join(dbdir, "assets", "*.txt"))):
             self._load_assets(path)
         self.code.sort(key=lambda c: c.start)
@@ -724,7 +733,7 @@ class DB:
                     cur = None
                     continue
                 cur = Struct()
-                cur.name, cur.fields, cur.views = pos[0], [], {}
+                cur.name, cur.fields, cur.views, cur.field_of = pos[0], [], {}, {}
                 cur.include = kv.get("include")
                 cur.module, cur.file, cur.line = mod, path, n
                 try:
@@ -757,6 +766,8 @@ class DB:
                                  "ca65 reserves: a, x, y, s); line skipped" % t[2])
                     continue
                 _p, fkv = _kv(t[3:])
+                if "of" in fkv:
+                    cur.field_of[t[2]] = (fkv["of"], n)       # resolved to the Struct after loading
                 view = fkv.get("view")
                 if view is not None:
                     if not IDENT_RE.match(view):

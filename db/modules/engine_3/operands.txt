@@ -34,37 +34,11 @@ C0:E90E .loword(drawListUpper)
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
 # are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
 # Object_DrawSprite
-C0:E518 .loword(actors+Actor::pieceAnimFlags)
 # Object_DrawMorphPieces
-C0:E6D5 .loword(actors+Actor::pieceAnimCount)
-C0:E704 .loword(actors+Actor::pieceAnimCount)
 # Actor_BuildWeaponPieces
-C0:F360 .loword(actors+Actor::missileSlots+MissileSlot::trailOffset)
-C0:F416 .loword(actors+Actor::pieceAnimFlags)
 # Actor_DecodeWeaponPieces
-C0:FA8C .loword(actors+Actor::missileSlots+MissileSlot::trailBytes)
-C0:FA9E .loword(actors+Actor::missileSlots+MissileSlot::trailOffset)
-C0:FAB5 .loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes)
-C0:FABD .loword(actors+Actor::missileSlots+$10+MissileSlot::trailOffset)
-C0:FAD4 .loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytes)
-C0:FADC .loword(actors+Actor::missileSlots+$20+MissileSlot::trailOffset)
-C0:FAF4 .loword(actors+Actor::missileSlots+MissileSlot::trailBytes)
-C0:FAF8 .loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes)
-C0:FAFB .loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytes)
-C0:FB05 .loword(actors+Actor::missileSlots+MissileSlot::trailBytes)
-C0:FB0E .loword(actors+Actor::missileSlots+MissileSlot::trailOffset)
-C0:FB1C .loword(actors+Actor::missileSlots+$10+MissileSlot::trailBytes)
-C0:FB26 .loword(actors+Actor::missileSlots+$10+MissileSlot::trailOffset)
-C0:FB4F .loword(actors+Actor::missileSlots+$20+MissileSlot::trailBytes)
-C0:FB59 .loword(actors+Actor::missileSlots+$20+MissileSlot::trailOffset)
 
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
 # Actor_BuildWeaponPieces
-C0:F315 .loword(actors+Actor::framePieces+3)
 # Sprite_ParseFrame
-C0:F742 .loword(actors+Actor::framePieces)
-C0:F760 .loword(actors+Actor::framePieces+3)
-C0:F765 .loword(actors+Actor::framePieces+2)
 # Object_DespawnIfOffscreen
-C0:FC7A .loword(actors+Actor::removeWhenOffscreen)
-C0:FC82 .loword(actors+Actor::removeWhenOffscreen)

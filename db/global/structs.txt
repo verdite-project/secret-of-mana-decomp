@@ -91,7 +91,7 @@ struct Actor size=$200
   # meanings are views (selected per instruction by operand overrides in engine_3/4/7, ctx3-a).
   $110 1 effectKind          # spell kind byte (spell record byte 1) of the cast or of the effect on this actor: 4 = missiles in a chain (Spell_SetupSpreadMissiles), 5 = swing arc (Actor_BuildWeaponPieces -> Actor_BuildSwingArc), >= 5 with pieceAnimFlags bit 6 = piece morph (Object_DrawSprite); 0 = no missiles left (Spell_UpdateMissiles) (ctx3-a)
   $110 $30 effectWork        # the whole work area (fields not yet understood print as effectWork+n)
-  $110 $30 missileSlots      view=missiles  # EFFECT_MISSILES: three MissileSlot records (Spell_UpdateMissileSlots Y = 0/$10/$20; Spell_SetupMissiles fills all three)
+  $110 $30 missileSlots      view=missiles of=MissileSlot  # EFFECT_MISSILES: three MissileSlot records (Spell_UpdateMissileSlots Y = 0/$10/$20; Spell_SetupMissiles fills all three)
   $111 1 castFlags           # bit 7 = several targets, low nibble = spell level (Spell_StartCasting); copied to the target's pendingSpellFlags (Spell_RecordPendingHit), high byte of the effect block (Spell_GetCasterEffectBlock)
   $114 1 pieceAnimFlags      view=pieceAnim  # bit 7: Effect_MoveOnTarget runs Sprite_StepPieceMorph (set by Sprite_SetupPieceMorph); bit 6: swing arc (effectKind 5, Actor_StepSwingArc) or morph pieces drawn (Object_DrawSprite); cleared when the arc is gone
   $115 1 arcSourceOffset     view=pieceAnim  # byte offset in spritePieceBuffers of the next arc piece to add (+4 a frame, Actor_StepSwingArc)
