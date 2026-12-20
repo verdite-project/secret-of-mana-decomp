@@ -1513,7 +1513,7 @@ JabberHead_Start:
     tax
     lda #$0000
 @loc_C25A2A:
-    sta a:.loword(actors+$1400+Actor::colorCycle),x
+    sta a:.loword(actors+$1500),x
     inx
     inx
     dey

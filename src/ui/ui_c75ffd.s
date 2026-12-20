@@ -950,7 +950,7 @@ WeaponLevels_PutExp:
     ldx #$0050
     stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+Actor::typeId),x
+    lda a:.loword(actors+$180),x
     pha
     rep #$20
     .a16
@@ -983,7 +983,7 @@ MagicLevels_PutExp:
     ldx #$0058
     stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+Actor::typeId),x
+    lda a:.loword(actors+$180),x
     tay
     plx
     jsr MenuText_PutNumber
@@ -996,7 +996,7 @@ MagicLevels_GetKnownSpells:
     ldx #$0048
     stx a:.loword(ram_7EA171)
     jsr Menu_GetCharacterFieldIndex
-    lda a:.loword(actors+Actor::typeId),x
+    lda a:.loword(actors+$180),x
     plx
     rts
 

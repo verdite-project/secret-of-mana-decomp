@@ -2915,7 +2915,7 @@ Ai_GetObjectOperand:
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJvset:
     jsr Ai_GetObjectOperand
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     and f:Ai_Scripts+3,x
     bne @takeBranch
@@ -2931,7 +2931,7 @@ Ai_OpJvset:
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJvclr:
     jsr Ai_GetObjectOperand
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     and f:Ai_Scripts+3,x
     beq @takeBranch
@@ -2947,7 +2947,7 @@ Ai_OpJvclr:
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJvlt:
     jsr Ai_GetObjectOperand
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     cmp f:Ai_Scripts+3,x
     bcc @takeBranch
@@ -2963,7 +2963,7 @@ Ai_OpJvlt:
 ; Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJvgt:
     jsr Ai_GetObjectOperand
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     cmp f:Ai_Scripts+3,x
     beq @skipBranch
@@ -2983,7 +2983,7 @@ Ai_OpJvset16:
     rep #$20
     .a16
     jsr Ai_GetObjectOperand
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     and f:Ai_Scripts+3,x
     bne @takeBranch
@@ -3001,7 +3001,7 @@ Ai_OpJvclr16:
     rep #$20
     .a16
     jsr Ai_GetObjectOperand
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     and f:Ai_Scripts+3,x
     beq @takeBranch
@@ -3019,7 +3019,7 @@ Ai_OpJvlt16:
     rep #$20
     .a16
     jsr Ai_GetObjectOperand
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     cmp f:Ai_Scripts+3,x
     bcc @takeBranch
@@ -3037,7 +3037,7 @@ Ai_OpJvgt16:
     rep #$20
     .a16
     jsr Ai_GetObjectOperand
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     cmp f:Ai_Scripts+3,x
     beq @skipBranch
@@ -3055,11 +3055,11 @@ Ai_OpJvgt16:
 Ai_OpVor:
     jsr Ai_GetObjectOperand
     phx
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     ora f:Ai_Scripts+3,x
     plx
-    sta a:Actor::typeId,x
+    sta a:Actor::statBlock,x
     jmp Ai_Advance4
 
 ; Lone RTS before Ai_OpVand; nothing refers to it. Left automatic.
@@ -3071,11 +3071,11 @@ sub_C12123:
 Ai_OpVand:
     jsr Ai_GetObjectOperand
     phx
-    lda a:Actor::typeId,x
+    lda a:Actor::statBlock,x
     ldx a:Actor::aiScriptPos,y
     and f:Ai_Scripts+3,x
     plx
-    sta a:Actor::typeId,x
+    sta a:Actor::statBlock,x
     jmp Ai_Advance4
 
 ; Lone RTS before Ai_OpVset; nothing refers to it. Left automatic.
@@ -3090,7 +3090,7 @@ Ai_OpVset:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+3,x
     plx
-    sta a:Actor::typeId,x
+    sta a:Actor::statBlock,x
     jmp Ai_Advance4
 
 ; Lone RTS before Ai_OpJstill; nothing refers to it. Left automatic.
