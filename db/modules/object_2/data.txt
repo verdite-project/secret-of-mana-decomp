@@ -1,0 +1,8 @@
+# object_2 tables (name-n). Small tables next to the code that reads them.
+C2:308B +55      bytes               # SetupRng_SeedTable: initial setupRngTable (SetupRng_Seed copies it)
+C2:3172 +16      words cols=8        # SetupShadow_Anims: sprite script per shadowSize 0-7 (SetupShadow_Start / SetupShadow_Follow)
+C2:3C70 +8       bytes               # SetupBurst_PixelMasks: $80 >> n, the bit of pixel n of a 4bpp tile row (SetupBurst_PlotParticle)
+C2:4643 +16      words cols=4        # Tropicallo_BramblerSpots: per spawnParam 4 words: x, y of the Brambler in record 4, x, y of the one in record 5 (Tropicallo_SpawnBramblers)
+C2:485F +6       words               # Tropicallo_SpellWords: three action-script spell words (spell id, target bits) chosen by Tropicallo_CastSpell
+C2:49F3 +112     words cols=8        # Tropicallo_ReappearSpots: x, y word pairs; spawnParam * 16 entries + random 0-11 (Tropicallo_Reappear)
+C2:4DAB +14      words cols=7        # Brambler_DeathTiles: piece attribute words for the 7 frames of Brambler_Die (cell low 9 bits, flip bits)
