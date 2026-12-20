@@ -97,6 +97,7 @@ C1:3D8F  $03  1  groupPriority              # A high byte at entry
 C1:3E9C  $01  1  oamIndex
 C1:3E9C  $02  1  shiftCount                 # oamIndex & 3, plus 1: 2-bit shifts to the entry's pair in the high table
 C1:3E9C  $03  1  highBitsMask               # the entry's two bits, then inverted to keep the others
+C1:3F71  $01  1  priority                   # A low byte at entry, kept in the pushed-DB byte (PLA'd at the end)
 C1:3FD0  $01  1  priority                   # A low byte at entry
 C1:402F  $01  1  spritesLeft                # the group's 4 sprites
 C1:402F  $02  1  priority                   # A low byte at entry
@@ -145,3 +146,150 @@ C1:4AA8  $02  1  productSign                # $FF when value and cosine differ i
 C1:4AA8  $04  2  magnitude                  # |X| at entry
 C1:4AA8  $06  3  lowProduct                 # cosine * low byte of magnitude, signed; +2 = its sign extension
 C1:4AA8  $09  1  cosineFraction             # cosine low byte
+D3:EA04  $01  1  targetsLeft                # also the record's order
+D3:EA04  $02  2  spellEffect                # Y at entry
+D3:EA04  $04  2  effectSlot
+D3:EA04  $06  2  paletteLayer               # from Fx_LoadEffectFar
+D3:EA93  $01  2  particle                   # Y at entry
+D3:EA93  $03  2  targetX
+D3:EA93  $05  2  targetY
+D3:EA93  $07  1  angle                      # random multiple of 16
+D3:EA93  $08  2  darkForce                  # X at entry
+D3:EA93  $0A  2  deltaSign                  # $FFFF when target - position is negative; its low byte is the velocity's top byte
+D3:EB83  $01  1  target                     # A low byte at entry
+D3:EB83  $02  2  darkForce
+D3:EB83  $04  2  particle
+D3:EB83  $06  1  spritePalette              # colourSelect bits 4-6; never read
+D3:EB83  $07  2  particlesLeft
+D3:EC03  $01  2  particlesLeft
+D3:EC03  $03  2  darkForce                  # X at entry
+D3:EC03  $05  2  particle
+D3:EC44  $01  2  addsLeft                   # age + 1 velocity additions
+D3:EC44  $03  2  darkForce                  # X at entry
+D3:EC44  $05  2  particle                   # Y at entry
+D3:ED0D  $01  1  particlesLeft
+D3:ED0D  $02  1  movedCount                 # particles that moved this frame
+D3:ED0D  $04  2  darkForce                  # X at entry
+D3:ED0D  $06  2  particle
+D3:ED5F  $01  1  heading                    # A low byte at entry
+D3:ED5F  $02  2  startPos                   # X at entry: low byte x, high byte y
+D3:ED5F  $04  2  fireball
+D3:ED5F  $06  2  spritesLeft                # minus 1 = index into the trail tables
+D3:ED5F  $08  1  target                     # A high byte at entry
+D3:ED5F  $09  1  spritePalette              # colourSelect, then its bits 4-6
+D3:EE18  $01  2  spritesLeft
+D3:EE18  $03  2  fireball                   # X at entry
+D3:EE18  $05  2  trail                      # FxFireballTrail of the current sprite
+D3:EE60  $01  1  targetsLeft
+D3:EE60  $02  2  spellEffect                # Y at entry
+D3:EE60  $04  2  effectSlot
+D3:EE60  $06  1  headingOffset              # $C0, $00, $40 for the three fireballs
+D3:EE60  $07  2  paletteLayer               # from Fx_LoadEffectFar
+D3:EF74  $01  1  frameStep                  # A low byte at entry
+D3:EFC4  $01  2  spritesLeft
+D3:EFC4  $03  2  fireball                   # X at entry
+D3:EFC4  $05  2  trail                      # FxFireballTrail of the current sprite
+D3:EFC4  $07  2  stepY                      # speed * sine of the heading, 8.8; +1 is the whole part
+D3:EFC4  $09  2  stepX                      # speed * cosine of the heading, 8.8; +1 is the whole part
+D3:EFC4  $0B  1  octantStep                 # frame step from the heading's octant
+D3:F0B1  $01  2  fireball                   # X at entry
+D3:F0B1  $03  2  deltaSign                  # $FFFF when the target delta is negative, shifted into the carry twice
+D3:F0B1  $05  2  dySine
+D3:F0B1  $07  2  dyCosine
+D3:F0B1  $09  2  dxSine
+D3:F0B1  $0B  2  dxCosine
+D3:F15D  $01  2  fireball                   # X at entry
+D3:F15D  $03  2  sidewaysSign               # $FFFF when the sideways distance is negative
+D3:F15D  $05  2  aheadDistance              # |ahead|; +1 (its whole part) is the divisor
+D3:F22C  $01  2  spellEffect                # Y at entry
+D3:F22C  $03  2  paletteLayer               # from Fx_LoadEffectFar
+D3:F287  $01  2  listsLeft                  # the group's two flowers
+D3:F287  $03  2  groupsLeft
+D3:F287  $05  2  bouquet
+D3:F287  $07  1  spritePalette              # colourSelect bits 4-6
+D3:F287  $08  1  target                     # A low byte at entry
+D3:F30A  $01  2  listsLeft                  # the group's two flowers
+D3:F30A  $03  2  groupsLeft
+D3:F30A  $05  2  bouquet                    # X at entry
+D3:F34F  $01  1  spritesLeft
+D3:F34F  $02  2  sprite                     # the flower's current sprite word
+D3:F398-D3:F41D  $03  2  groupIndex     # FxFireBouquet::groupIndex before the advance
+D3:F41D-D3:F47C  $03  2  firstFlower    # the group record: its first FxBouquetFlower
+D3:F398  $05  2  secondFlower               # group + $0C
+D3:F398  $07  2  bouquet                    # X at entry
+D3:F398  $09  2  angle
+D3:F398  $0B  2  centreX
+D3:F398  $0D  2  centreY
+D3:F398  $0F  2  axisOffset                 # $30 * sine, then $30 * cosine of the angle
+D3:F47C  $01  2  group                      # X at entry
+D3:F4B3  $01  2  groupsLeft
+D3:F4B3  $03  2  bouquet                    # X at entry
+D3:F4F1  $01  2  spritesLeft                # 40 reserved sprites, then the 24 particles
+D3:F4F1  $03  2  particles                  # the new FxFieldParticles record
+D3:F4F1  $05  2  particle
+D3:F567  $01  2  deltaX                     # signed random byte; +1 is its sign extension
+D3:F567  $03  2  deltaY                     # $100 + the random byte
+D3:F5B8  $01  2  absX
+D3:F5B8  $03  2  absY
+D3:F5B8  $05  2  larger                     # max(absX, absY)
+D3:F5B8  $07  2  smaller                    # min(absX, absY)
+D3:F5B8-D3:F622  $09  2  dampingFactor  # A low byte at entry
+D3:F622-D3:F683  $09  2  scale          # 128 - length * factor / 64, 7 bits
+D3:F6C9  $01  2  driftsLeft                 # of the three drift velocities; + 2 = the damping factor
+D3:F6C9  $03  2  particles                  # X at entry
+D3:F747  $01  2  particle                   # X at entry
+D3:F79F  $01  2  particlesLeft
+D3:F79F  $03  2  particles                  # X at entry
+D3:F79F  $05  2  particle
+D3:F79F  $07  2  drifts                     # the three FxFieldDrift records (particles + $F0)
+D3:F835  $01  1  targetsLeft
+D3:F835  $02  2  spellEffect                # Y at entry
+D3:F835  $04  2  effectSlot
+D3:F835  $06  1  heading                    # + $40 per target
+D3:F835  $07  2  paletteLayer               # from Fx_LoadEffectFar
+D3:F835  $09  2  startPos                   # low byte x, high byte y (the effect position)
+D3:F8C2  $01  1  target                     # A low byte at entry
+D3:F8C2  $02  2  beam
+D3:F8C2  $04  1  spritePalette              # colourSelect bits 4-6
+D3:F8C2  $05  1  direction                  # heading / 64
+D3:F8C2  $06  2  startPos                   # Y at entry: low byte x, high byte y
+D3:F8C2  $08  2  segmentsLeft
+D3:F983  $01  2  segmentsLeft
+D3:F983  $03  2  beam                       # X at entry
+D3:F9B8  $01  2  segmentsLeft
+D3:F9B8  $03  2  segment
+D3:F9B8  $05  2  framesDrawn                # returned in A
+D3:FA1D  $01  2  oldDirection               # bits 0-1 of direction, shifted to bits 2-3
+D3:FA6F  $01  2  runPixels                  # segmentLength * 16; never read
+D3:FA6F  $03  2  velX
+D3:FA6F  $05  2  velY
+D3:FB3F  $01  2  beam                       # X at entry
+D3:FB3F  $03  2  directionPair              # old direction, then old * 4 + new
+D3:FB3F  $05  2  segment
+D3:FBB6  $01  2  beam                       # X at entry
+D3:FBB6  $07  2  endFrames                  # Fx_BeamEndFramesA / B + direction * 8
+D3:FC44  $01  2  nearX                      # 1 when the head is within 16 pixels of the target's x
+D3:FD43  $01  1  targetsLeft
+D3:FD43  $02  2  spellEffect                # Y at entry
+D3:FD43  $04  2  effectSlot
+D3:FD43  $07  2  paletteLayer               # from Fx_LoadEffectFar
+D3:FDBD  $01  2  streaksLeft
+D3:FDBD  $03  1  target                     # A low byte at entry
+D3:FDBD  $04  2  streaks
+D3:FDBD  $06  2  spritePalette              # colourSelect bits 4-6; high byte cleared for the word store
+D3:FE3D  $01  2  streaksLeft
+D3:FE3D  $03  2  streaks                    # X at entry
+D3:FE71  $01  2  streaksLeft
+D3:FE71  $03  2  streaksDrawn               # returned in A
+D3:FEFB  $01  2  streaks                    # X at entry
+D3:FEFB  $03  2  streak                     # the FxStreak being spawned
+DC:F92B  $01  1  targetsLeft
+DC:F92B  $02  2  spellEffect                # Y at entry
+DC:F92B  $04  2  effectSlot
+DC:F92B  $07  2  paletteLayer               # from Fx_LoadEffectFar
+DC:F9B1  $01  1  target                     # A low byte at entry
+DC:F9B1  $02  2  evilGate
+DC:F9B1  $04  1  spritePalette              # colourSelect bits 4-6
+DC:FA08  $01  2  evilGate                   # X at entry
+DC:FA25  $01  1  spritesLeft
+DC:FA25  $02  2  sprite                     # the gate's current sprite word
