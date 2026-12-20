@@ -192,3 +192,7 @@ ptrfield C8:0800 ptr16 bank=C8
 # sky2ColumnSource, the NMI DMAs 16 bytes from there with A1B7 = #$C6 (C0:8889-88CE).
 ptrimm C0:84E1 bank=C6
 ptrimm C0:8560 bank=C6
+# RingMenu_UploadFrameTiles (D0:CDF9): `clc / adc #$C680` (D0:CE08) gives the DMA source of block n
+# (n * $40 + base, through the stack into A1TL5), the bank is `lda #$00D2 / sta ringTemp` -> A1B5.
+# Runtime: play_sword DMAs D2:C680-C8FF. Found by the D2-rotated build (frame 15,023).
+ptrimm D0:CE08 bank=D2

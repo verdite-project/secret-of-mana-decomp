@@ -1,0 +1,3 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+D0:CE08 .loword(data_D2C680)  # ptrimm, seeds.txt:198
