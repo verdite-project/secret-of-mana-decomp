@@ -6,10 +6,10 @@
 
 .segment "BANK_C6_2"
 
-.export data_C67D80, WorldMap_RowBanks, WorldMap_RowPointers
+.export WorldMap_TileHighNibbles, WorldMap_RowBanks, WorldMap_RowPointers
 
-data_C67D80:
-    .incbin "rom/C67D80.bin"
+WorldMap_TileHighNibbles:
+    .incbin "assets/misc/world_tile_nibbles.bin"
 
 Pal_World:
     .incbin "assets/gfx/world/palette.bin"

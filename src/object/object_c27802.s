@@ -890,11 +890,11 @@ WallFace_PushCharacters:
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
-    lda f:data_D97F09,x
+    lda f:Math_SineQuarterBytes+297,x
     .a16
     and #$00FF
     sta z:<(setupWorkArea+12)
-    lda f:data_D97F0A,x
+    lda f:Math_SineQuarterBytes+298,x
     and #$00FF
     sta z:<(setupWorkArea+20)
     .i16
@@ -918,10 +918,10 @@ WallFace_PushCharacters:
     inc a
     asl a
     tax
-    lda f:data_D97F09,x
+    lda f:Math_SineQuarterBytes+297,x
     and #$00FF
     sta z:<(setupWorkArea+28)
-    lda f:data_D97F0A,x
+    lda f:Math_SineQuarterBytes+298,x
     and #$00FF
     sta z:<(setupWorkArea+36)
     jsr SetupObj_TestCharacterOverlap

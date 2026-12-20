@@ -1608,13 +1608,13 @@ Party_UpdateAttackGauge:
     bne @loc_C0EC85
     lda f:data_D27E00
     sta a:bgPaletteShadow+12,y
-    lda f:data_D27E02
+    lda f:data_D27E00+2
     sta a:bgPaletteShadow+14,y
     bra @loc_C0EC93
 @loc_C0EC85:
     lda f:data_D27E00
     sta a:.loword(bgPaletteCopy+12),y
-    lda f:data_D27E02
+    lda f:data_D27E00+2
     sta a:.loword(bgPaletteCopy+14),y
 @loc_C0EC93:
     sep #$20

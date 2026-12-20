@@ -455,17 +455,17 @@ Hud_LoadIconForType:
     tax
     lda z:ram_7E0000
     sta a:VMADDL
-    lda f:data_D2C600,x
+    lda f:Hud_IconTiles,x
     jsr Hud_DmaTile
-    lda f:data_D2C602,x
+    lda f:Hud_IconTiles+2,x
     jsr Hud_DmaTile
     lda z:ram_7E0000
     clc
     adc #$0100
     sta a:VMADDL
-    lda f:data_D2C604,x
+    lda f:Hud_IconTiles+4,x
     jsr Hud_DmaTile
-    lda f:data_D2C606,x
+    lda f:Hud_IconTiles+6,x
     jsr Hud_DmaTile
     lda z:ram_7E0000
     clc

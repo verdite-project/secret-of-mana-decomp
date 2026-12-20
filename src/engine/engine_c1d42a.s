@@ -2123,7 +2123,7 @@ Hud_DrawFrame:
     .i16
     ldx #$0000
 @loc_C1E238:
-    lda f:data_D27E30,x
+    lda f:Hud_FrameRows,x
     sta a:VMDATAL
     inx
     inx
@@ -2134,7 +2134,7 @@ Hud_DrawFrame:
     adc #$0020
     sta a:VMADDL
 @loc_C1E24F:
-    lda f:data_D27E30,x
+    lda f:Hud_FrameRows,x
     sta a:VMDATAL
     inx
     inx
@@ -2145,7 +2145,7 @@ Hud_DrawFrame:
     adc #$0040
     sta a:VMADDL
 @loc_C1E266:
-    lda f:data_D27E30,x
+    lda f:Hud_FrameRows,x
     sta a:VMDATAL
     inx
     inx

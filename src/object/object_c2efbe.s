@@ -72,4 +72,6 @@ Dragon_Record:
 ; C2:2720); 114 rows up to C2:FFDC. Graphics content: stays an .incbin.
 Setup_PaletteRowData:
     .incbin "assets/setup/palettes.bin"
-    .incbin "rom/C2FFDC.bin"
+
+data_C2FFDC:
+    .incbin "assets/gfx/sprites/unused_colours_C2FFDC.bin"

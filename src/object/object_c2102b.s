@@ -386,10 +386,10 @@ SetupObj_MarkCharacterContacts:
     beq @loc_C212A0
     asl a
     tax
-    lda f:data_D97F09,x
+    lda f:Math_SineQuarterBytes+297,x
     and #$00FF
     sta z:<bodyBoxHalfWidth
-    lda f:data_D97F0A,x
+    lda f:Math_SineQuarterBytes+298,x
     and #$00FF
     sta z:<bodyBoxHalfHeight
     .i16
@@ -428,10 +428,10 @@ SetupObj_TestCharacterContact:
     inc a
     asl a
     tax
-    lda f:data_D97F09,x
+    lda f:Math_SineQuarterBytes+297,x
     and #$00FF
     sta z:<charBoxHalfWidth
-    lda f:data_D97F0A,x
+    lda f:Math_SineQuarterBytes+298,x
     and #$00FF
     sta z:<charBoxHalfHeight
     jsr SetupObj_SetCharacterBlockBits
@@ -903,11 +903,11 @@ SetupObj_TestMapCollision:
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
-    lda f:data_D97EE5,x
+    lda f:Math_SineQuarterBytes+261,x
     .a16
     and #$00FF
     sta z:<(setupWorkArea+4)
-    lda f:data_D97EE6,x
+    lda f:Math_SineQuarterBytes+262,x
     and #$00FF
     sta z:<(setupWorkArea+6)
     lda #$7F00
@@ -1084,7 +1084,7 @@ SetupObj_SetBlockedDir:
     lda z:<(setupWorkArea+52)
     lsr a
     tax
-    lda f:data_D97EE0,x
+    lda f:Math_SineQuarterBytes+256,x
     ldx z:<setupCurObject
     and a:SetupObject::blockedDirs,x
     sta a:SetupObject::blockedDirs,x
@@ -1113,10 +1113,10 @@ SetupObj_TestCharacterCollision:
     lda a:SetupObject::sizeIndex,x
     asl a
     tax
-    lda f:data_D97F09,x
+    lda f:Math_SineQuarterBytes+297,x
     and #$00FF
     sta z:<bodyBoxHalfWidth
-    lda f:data_D97F0A,x
+    lda f:Math_SineQuarterBytes+298,x
     and #$00FF
     sta z:<bodyBoxHalfHeight
     .i16
@@ -1143,10 +1143,10 @@ SetupObj_TestCharacterCollision:
     inc a
     asl a
     tax
-    lda f:data_D97F09,x
+    lda f:Math_SineQuarterBytes+297,x
     and #$00FF
     sta z:<charBoxHalfWidth
-    lda f:data_D97F0A,x
+    lda f:Math_SineQuarterBytes+298,x
     and #$00FF
     sta z:<charBoxHalfHeight
     jsr SetupObj_TestCharacterOverlap
@@ -1890,7 +1890,7 @@ SetupObj_RegisterCellLow:
     lda z:<(setupWorkArea+46)
     asl a
     tax
-    lda f:data_D97F35,x
+    lda f:Math_SineQuarterBytes+341,x
     asl a
     asl a
     asl a
@@ -1944,7 +1944,7 @@ SetupObj_RegisterCellHigh:
     lda z:<(setupWorkArea+46)
     asl a
     tax
-    lda f:data_D97F35,x
+    lda f:Math_SineQuarterBytes+341,x
     asl a
     asl a
     asl a
@@ -2454,7 +2454,7 @@ SetupObj_SetPieceAttr:
     lda z:<(setupWorkArea+50)
     and #$FE00
     sta z:<(setupWorkArea+50)
-    lda f:data_D97F35,x
+    lda f:Math_SineQuarterBytes+341,x
     ora z:<(setupWorkArea+50)
     sta z:<(setupWorkArea+48)
 @loc_C21F61:
@@ -2744,7 +2744,7 @@ SetupObj_SetOamAttr:
     lda z:<setupScratch
     and #$03
     tax
-    lda f:data_D97F2D,x
+    lda f:Math_SineQuarterBytes+333,x
     tay
     lda z:<setupScratch
     lsr a
@@ -2760,7 +2760,7 @@ SetupObj_SetOamAttr:
     lda z:<setupScratch
     and #$03
     tax
-    lda f:data_D97F31,x
+    lda f:Math_SineQuarterBytes+337,x
     tay
     lda z:<setupScratch
     lsr a
@@ -2807,7 +2807,7 @@ SetupObj_SetOamAttrLowPriority:
     lda z:<setupScratch
     and #$03
     tax
-    lda f:data_D97F2D,x
+    lda f:Math_SineQuarterBytes+333,x
     tay
     lda z:<setupScratch
     lsr a
@@ -2823,7 +2823,7 @@ SetupObj_SetOamAttrLowPriority:
     lda z:<setupScratch
     and #$03
     tax
-    lda f:data_D97F31,x
+    lda f:Math_SineQuarterBytes+337,x
     tay
     lda z:<setupScratch
     lsr a
