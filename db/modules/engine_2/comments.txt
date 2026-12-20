@@ -1,96 +1,152 @@
 # engine_2 routine headers. Overview: docs/modules/engine_2.md; the frame model is in
 # docs/modules/engine_1.md.
-C0:A462 head BG3 picture overlay, run every field frame by Field_RunFrame; state in bg3SceneState ($52),
-C0:A462 head which Map_Load sets from mapChangeFlags & 3 (0 = off). While it is nonzero the pads, the
-C0:A462 head AI (C0:F8B3, C1:8089) and C0:DFD4 are held. States 1-2 scroll BG3 ($3E, BG3HOFS) by +8 a
-C0:A462 head frame and expose the picture column by column (Field_DrawBg3SceneColumn); the scroll
-C0:A462 head wrapping to 0 moves to the next state. At scroll $C0 (24 columns shown): state 1 runs
-C0:A462 head Field_ShiftPartyAndPanCamera (only when lastDoor = $80FF); state 2 ends: state 0, BG
-C0:A462 head palette colours 1-15 cleared and colours 2-3 from D2:7E00, BG3 scroll 0, BG3SC = $58.
-C0:A462 head States 3-4 scroll by -8; reaching 0 in state 3 sets mapChangeState = $80 (to the world
-C0:A462 head map), doorMode = 0 and Fade_Out; reaching 0 in state 4 ends (state 0).
+C0:A462 head BG3 picture overlay, run every field frame by Field_RunFrame; state in bg3SceneState, which
+C0:A462 head Map_Load sets from mapChangeFlags & 3 (0 = off). While it is nonzero the pads, the AI
+C0:A462 head (Actor_RunAiIfIdle, Actor_UpdateCombatIfActive) and Entity_SpawnScrolledIn are held. States 1-2
+C0:A462 head scroll BG3 (bg3ScrollX) by +8 a frame and expose the picture column by column; the scroll
+C0:A462 head wrapping to 0 moves to the next state. At scroll $C0 (24 columns shown): state 1 draws the
+C0:A462 head column and jumps to Field_ShiftPartyAndPanCamera; state 2 ends: state 0, BG colours 1-15
+C0:A462 head cleared in bgPaletteShadow and bgPaletteCopy, colours 2-3 from Pal_HudColours, waits for the
+C0:A462 head NMI, BG3 scroll 0, BG3SC = $58. States 3-4 scroll by -8; reaching 0 in state 3 moves to
+C0:A462 head state 4 with mapChangeState = MAP_STATE_FLIGHT, doorMode = 0 and Fade_Out; reaching 0 in state
+C0:A462 head 4 ends (state 0). Every other path ends in Field_DrawBg3SceneColumn (branch, or falling
+C0:A462 head through into it after Fade_Out).
 C0:A462 head In: nothing (sets 8-bit A and index). D = 0, DB = 0. Out: A, X, Y changed.
-C0:A4EE head Draws the BG3 picture column that the scroll in $3E has just exposed into 7F:FF00 and
-C0:A4EE head sets $74 = VRAM address $5D00 + column; Field_NmiUploadHudAndTiles uploads 18 tilemap
-C0:A4EE head words from there (VMAIN $81, a vertical strip) while bg3SceneState is nonzero. Picture
-C0:A4EE head columns are 24 wide: tile bytes from C6:7400 (24 bytes a row, $20 added, >= $80 = blank
-C0:A4EE head tile $20), attribute nibbles from C6:7520 (12 bytes a row); columns >= 24 are cleared.
-C0:A4EE head In odd states also sets the BG3 V scroll ($40) from the H scroll (a rise and fall).
-C0:A4EE head In: 8-bit A and index, D = 0. Uses $00-$04; DB saved and restored.
-C0:A5CC head World overview, globe view (Start during flight). Forces blank, Globe_InitPpu
-C0:A5CC head (BGMODE 7), installs Globe_Nmi in place of the world-map NMI (the old vector
-C0:A5CC head is kept on the stack), draws the map and runs Globe_Run.
-C0:A5CC head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp Globe_Run.
-C0:A615 head Clears the globe map buffer and recomputes the rotation matrix (Globe_CalcMatrix).
+C0:A4EE head Draws the BG3 picture column that the scroll in bg3ScrollX has just exposed into the buffer at
+C0:A4EE head 7F:FF00 (stampTable) and sets bg3SceneVram = $5D00 + VRAM column; Field_NmiUploadHudAndTiles
+C0:A4EE head uploads 18 tilemap words from there (VMAIN $81, a vertical strip) while bg3SceneState is
+C0:A4EE head nonzero. Picture columns are 24 wide: tile bytes from Bg3Scene_PictureTiles (24 bytes a row,
+C0:A4EE head $20 added, >= $80 = blank tile $20) for 18 rows, attribute nibbles from Bg3Scene_PictureAttrs
+C0:A4EE head (12 bytes a row, two columns a byte) for the first 12 rows; state 2, state 4 and columns >= 24
+C0:A4EE head are cleared. In odd states also sets the BG3 V scroll (bg3ScrollY) from the H scroll (a rise
+C0:A4EE head and fall). In: 8-bit A and index, D = 0. Uses $00-$04; DB saved and restored.
+C0:A5CC head World overview, globe view (Start during flight, or jmp from FlatMap_Run). Forces blank,
+C0:A5CC head Globe_InitPpu (BGMODE 7), marker sprites, the unpacker, row tables, globeViewX/Y = flight
+C0:A5CC head position / 8, installs Globe_Nmi in place of the world-map NMI (the old 3 vector bytes are
+C0:A5CC head pushed; Globe_Run pulls them before it leaves), Globe_ClearMap, Globe_DrawMap, then jmp Globe_Run.
+C0:A5CC head Entered with A 8-bit, X/Y 8-bit (traced).
+C0:A615 head Sets globeRedrawing (inc), fills 7F:0000-7F:3FFF (the globe tilemap) with tile $C0 through
+C0:A615 head WMDATA and jumps to Globe_CalcMatrix.
 C0:A615 head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp Globe_CalcMatrix.
 C0:A638 head Copies the jml at Globe_NmiTrampoline to nmiVector ($0100).
 C0:A638 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:A646 head Data: jml Globe_Nmi, copied to $0100 by Globe_InstallNmi; never executed here.
-C0:A64A head Globe NMI: Mode 7 matrix, fade, map upload, then C2:A801.
+C0:A64A head Globe NMI: frameCounter + 1, Globe_UploadMarkerOam; then a fade step (Globe_NmiFade, when the
+C0:A64A head map is uploaded and globeFadeCounter is nonzero), or else the next map upload part (globeUploadPart
+C0:A64A head 1-3, Globe_NmiUploadMap); then Globe_NmiSetMatrix. Saves and restores A/X/Y/D/DB; D = 0, DB = 0.
 C0:A64A head Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
-C0:A691 head NMI part: writes M7A-M7D and the centre from the values of Globe_CalcMatrix.
-C0:A691 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+C0:A691 head NMI part: when no upload part is pending, the map is uploaded and globeRedrawing is clear,
+C0:A691 head clears globeTurnPending and writes M7A-M7D from m7Cos / m7Sin (Globe_CalcMatrix); the centre
+C0:A691 head is not written here.
+C0:A691 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts, 8-bit A/X/Y.
 C0:A6D4 head NMI part: steps the INIDISP brightness towards the target (fade in / out).
 C0:A6D4 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:A6F5 head NMI part: DMA of the rebuilt globe rows to VRAM.
+C0:A6F5 head NMI part: DMA of one third of the globe tilemap ($1556 bytes from 7F:0000, 7F:1555 or 7F:2AAA
+C0:A6F5 head to the same VRAM word address, low bytes). In: Y = part 1-3. Part 3 also turns HDMA off and
+C0:A6F5 head sets globeMapUploaded = 1.
 C0:A6F5 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:A733 head Globe main loop: input, matrix, wait for NMI; L/R switches to FlatMap_Show, B
-C0:A733 head returns to the flight with the saved NMI vector.
-C0:A733 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:A7D8 head Globe input: reads the pad and updates the globe angle used by Globe_CalcMatrix.
+C0:A733 head Globe main loop: waits for a vblank edge, NMITIMEN = $81, then per frame: waits until the
+C0:A733 head upload parts and the fade are done, Globe_HandleInput, redraws the map after a move
+C0:A733 head (Globe_DrawMap) or waits one frame. R (carry set, A = 1): restores the saved NMI vector bytes
+C0:A733 head from the stack and jumps to FlatMap_Show; B (A = 0): restores them and returns with rts to
+C0:A733 head Globe_Show's caller.
+C0:A733 head Entered with A 8-bit, X/Y 8-bit (traced).
+C0:A7D8 head Globe input (Joy_PollForLeader). R pressed: carry set, A = 1; B pressed: carry set, A = 0.
+C0:A7D8 head Left/Right: WorldMap_Turn and Globe_CalcMatrix, at most once per NMI (globeTurnPending).
+C0:A7D8 head Up/Down: velocity with speedDivisor $0B (WorldMap_CalcVelocity), globeViewX/Y += it (Down) or
+C0:A7D8 head -= it (Up); carry clear, A (16-bit) = 1. Otherwise carry clear, A = 0.
 C0:A7D8 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:A841 head PPU set-up for the globe: BGMODE 7, Mode 7 tile data, palette, DMA channel 4
-C0:A841 head parameters from C0:A92A.
-C0:A841 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:A9E1 head Rotation / scale matrix of the globe from the current angle.
+C0:A841 head PPU set-up for the globe: Mode 7 matrix (M7A $0600, M7D $0800), M7SEL $80, CGWSEL 1, TM $11;
+C0:A841 head clears direct page $01-$CE; writes 192 solid Mode 7 tiles, one per Globe_Gradient byte, and a
+C0:A841 head blank one; colour $F1 white, colour 0 black, colour $B0 = $7000; M7X/M7Y = $200, BGMODE 7,
+C0:A841 head BG1 scroll ($180, $190); globeRowScales from Globe_RowScaleTable (x8, mirrored), the colour
+C0:A841 head HDMA tables (globeColourHdma, globeColourValues) and DMA channel 4 from Globe_ColourHdmaParams.
+C0:A841 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit A.
+C0:A9E1 head Rotation / scale matrix of the globe: sin/cos of flightHeading, quadrant signs, matrixUnitTerm =
+C0:A9E1 head 0, WorldMap_SetRotationMatrix with scale $FF, then m7Cos and m7Sin x 3.5.
 C0:A9E1 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:AA14 head Draws the visible part of the world map onto the globe.
-C0:AA14 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:AAD2 head Builds the per-row lookup tables used by Globe_DrawMap.
+C0:AA14 head Draws the visible part of the world map onto the globe tilemap at 7F:0000: for each of the 64
+C0:AA14 head rows (globeDrawRow -$80..+$7E in steps of 2) the map row globeViewY -/+ Globe_ArcsinTable is
+C0:AA14 head unpacked into globeRowCells (WorldMap_UnpackRowAt, WMADDL = $FE00), then the row's columns
+C0:AA14 head (globeRowTables / globeRowHalfWidths) are picked around globeViewX and written through WMDATA,
+C0:AA14 head centred in the 128-tile row. Then globeUploadPart + 1 (the NMI uploads it) and globeRedrawing =
+C0:AA14 head 0. DB = $7F inside, restored to 0.
+C0:AA14 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts, 8-bit A/X/Y.
+C0:AAD2 head Builds the per-row tables Globe_DrawMap uses, for 64 rows (globeRow 0..$7E step 2): half width
+C0:AAD2 head = cosine of the row's Globe_ArcsinSineIndex angle / 4 (64 at the equator) into globeRowHalfWidths,
+C0:AAD2 head and a list of column offsets (Globe_ArcsinTable[col * 64 / half width], as words) written through
+C0:AAD2 head WMDATA from 7F:5100 on, its address in globeRowTables.
 C0:AAD2 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:ABB3 head World overview, flat map (BGMODE 3). Same shape as Globe_Show: blank, PPU set-up,
-C0:ABB3 head FlatMap_Nmi installed, map rendered to VRAM, FlatMap_Run.
-C0:ABB3 head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp FlatMap_Run.
+C0:ABB3 head World overview, flat map (BGMODE 3), from Globe_Run: blank, pushes the 3 NMI vector bytes,
+C0:ABB3 head FlatMap_InitPpu, marker sprites, the unpacker, globeViewX/Y = flight position / 8, installs
+C0:ABB3 head FlatMap_Nmi, flatBrightness = 0 with target 15, waits for a vblank edge, NMITIMEN = $81,
+C0:ABB3 head FlatMap_Build; shows the lower half when globeViewY >= $180; then jmp FlatMap_Run.
+C0:ABB3 head Entered with A 8-bit, X/Y 8-bit (traced).
 C0:AC14 head Copies the jml at FlatMap_NmiTrampoline to nmiVector ($0100).
 C0:AC14 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:AC22 head Data: jml FlatMap_Nmi, copied to $0100 by FlatMap_InstallNmi.
-C0:AC26 head Flat map NMI: fade step and the half-screen scroll.
+C0:AC26 head Flat map NMI: frameCounter + 1; a fade step (FlatMap_NmiFade) when flatNmiWait & flatFadeEnable
+C0:AC26 head is nonzero with bit 7 clear; then flatNmiWait = 0. Saves A and DB; DB = 0 inside.
 C0:AC26 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
-C0:AC49 head NMI part: brightness step towards the target.
+C0:AC49 head NMI part: flatBrightness one step towards flatFadeTarget, written to INIDISP.
 C0:AC49 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:AC5E head Flat map main loop; L/R switches to Globe_Show, B returns to the flight.
-C0:AC5E head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:AC95 head Flat map input: chooses between the upper and the lower half of the map.
+C0:AC5E head Flat map main loop: per frame waits for the NMI (flatNmiWait = 1), FlatMap_UploadMarkerOam,
+C0:AC5E head FlatMap_HandleInput. L (A = 1): restores the saved NMI vector bytes and jumps to Globe_Show;
+C0:AC5E head B (A = 0): restores them and returns with rts to the caller of Globe_Show.
+C0:AC5E head Entered with A 8-bit, X/Y 8-bit (traced).
+C0:AC95 head Flat map input (Joy_PollForLeader). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
+C0:AC95 head clear, after Left/Right moving globeViewX by 4 and Up/Down globeViewY by 4 (& $1FC), switching
+C0:AC95 head to the lower half (FlatMap_ShowLowerHalf) going up past 0 or down to $180, and to the upper half
+C0:AC95 head going down past $1FC or up to $80 (each only when the other half is shown).
 C0:AC95 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:AD17 head PPU set-up for the flat map: BGMODE 3 (256-colour BG1).
+C0:AD17 head PPU set-up for the flat map: BGMODE 3 (256-colour BG1), BG1SC $78, BG12NBA 0, CGWSEL 1, TM $11,
+C0:AD17 head BG1 scroll 0; clears direct page $01-$CE and VRAM ($F000 bytes from the zero word
+C0:AD17 head vramClearWord); tilemap at $7800 = tile numbers 0-$3BF then 0-$3F; splits each Globe_Gradient
+C0:AD17 head colour byte into flatMapBits012 / flatMapBits345 / flatMapBits67 (192 entries and a 0); colour
+C0:AD17 head $F1 white, $F2 red ($001F), colour 0 black.
 C0:AD17 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:ADE3 head Scrolls to the lower half of the map.
+C0:ADE3 head Shows the lower half of the map: flatLowerHalf = 1, then FlatMap_UploadHalf from 7F:2000.
 C0:ADE3 head Entered with A 16-bit, X/Y 16-bit (traced); ends with bra FlatMap_UploadHalf.
-C0:ADF0 head Scrolls to the upper half of the map.
+C0:ADF0 head Shows the upper half of the map: flatLowerHalf = 0, then FlatMap_UploadHalf from 7F:1000.
 C0:ADF0 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:ADF9 head Entry: DMA of $1000 bytes from 7F:A to VRAM (channel 7) at the next NMI ($0E = $80
-C0:ADF9 head requests it). In: A = source address in bank $7F (16-bit A).
-C0:AE35 head Renders the whole flat map into VRAM, a block row at a time.
+C0:ADF9 head Entry: sets flatNmiWait = $80 and waits for the NMI to clear it (bit 7 also skips the fade
+C0:ADF9 head step), then DMAs $1000 bytes from 7F:A to VRAM $0000 (channel 7) and sets BG1VOFS =
+C0:ADF9 head flatLowerHalf * 32. In: A (16-bit) = source address in bank $7F.
+C0:AE35 head Renders map rows 0-$1DF of the flat map: 30 block rows (flatBlockRowsLeft), each 16 world map
+C0:AE35 head rows unpacked into flatRowBuffer (WorldMap_UnpackRowAt) and then drawn by
+C0:AE35 head FlatMap_RenderBlockRow; flatRowVramBase = $10 so the first lands at VRAM $0000.
 C0:AE35 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:AE43 head Entry of FlatMap_RenderAll with the block row counter already set: renders the
-C0:AE43 head rows and uploads each through channel 7 from 7F:0040.
-C0:AE96 head Renders one row of 8x8 blocks of the flat map from the world map rows.
+C0:AE43 head Entry of FlatMap_RenderAll with flatBlockRowsLeft / flatRowVramBase / flatRowsUnpacked already
+C0:AE43 head set: VMAIN $80, DMA channel 7 to VMDATA from bank $7F (FlatMap_RenderBlockRow sets source and
+C0:AE43 head size of each upload), then the row loop.
+C0:AE96 head Renders one block row (8 pixel rows of 256) of the flat map from the 16 unpacked map rows in
+C0:AE96 head flatRowBuffer: each pixel averages a 2 x 2 group of map cells (the colour split into
+C0:AE96 head flatMapBits012 / 345 / 67, summed, divided by 4) and is rotated into 8bpp tile bitplanes at
+C0:AE96 head 7F:0000; after every 4 tiles waits for the NMI (FlatMap_WaitNmi) and DMAs those $100 bytes to
+C0:AE96 head VRAM at (flatRowsUnpacked - flatRowVramBase) * 64 onwards. DB = $7F inside.
 C0:AE96 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
-C0:AFA3 head Requests an NMI and waits for it.
-C0:AFA3 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
-C0:AFAE head Builds the flat map: saves VRAM it overwrites, clears it, renders the rows.
-C0:AFAE head Entered with A 8-bit, X/Y 8-bit (traced); falls through into the next routine.
-C0:AFC4 head Saves the VRAM area used by the flat map so the flight can be restored.
-C0:AFC4 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
-C0:AFF9 head Renders the first block rows (shown while the rest is built).
+C0:AFA3 head Sets flatNmiWait = 1 and waits for the NMI to clear it (with flatFadeEnable a fade step runs).
+C0:AFA3 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A.
+C0:AFAE head Builds the flat map: renders map rows $1E0-$1FF into VRAM words $0000-$07FF
+C0:AFAE head (FlatMap_RenderTopRows) and copies them to 7F:2000 (FlatMap_SaveVram), clears that VRAM
+C0:AFAE head (FlatMap_ClearVram, which also enables the fade), renders rows 0-$1DF (FlatMap_RenderAll), then
+C0:AFAE head falls through into FlatMap_SaveVram with A = $1000 (VRAM words $0000-$07FF to 7F:1000).
+C0:AFAE head FlatMap_UploadHalf later puts one of the two copies back.
+C0:AFAE head Entered with A 8-bit, X/Y 8-bit (traced).
+C0:AFC4 head Copies VRAM words $0000-$07FF ($1000 bytes, read through VMDATAHREAD by DMA channel 7) to
+C0:AFC4 head 7F:A, after waiting for the NMI (flatNmiWait = $80). In: A (16-bit) = destination address.
+C0:AFC4 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A.
+C0:AFF9 head Renders the two block rows of map rows $1E0-$1FF (flatRowVramBase $1F0, so they land at VRAM
+C0:AFF9 head $0000) through FlatMap_RenderRows.
 C0:AFF9 head Entered with A 8-bit, X/Y 8-bit (traced); ends with brl FlatMap_RenderRows.
-C0:B00D head Clears the VRAM area used by the flat map.
+C0:B00D head Waits for the NMI (flatNmiWait = $80), clears VRAM words $0000-$07FF by DMA from the zero word
+C0:B00D head vramClearWord, and sets flatFadeEnable = $FF (the NMI fade steps from then on).
 C0:B00D head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:B03F head Field main loop (entered with jmp; never returns). S = $01FF, sei,
-C0:B03F head Screen_ForceBlank, Field_ClearDirectPage, Map_Load, C0:E9F8, Trigger_SetupForMap;
-C0:B03F head waits for vblank, NMITIMEN = $B1 (NMI + V/H IRQ + auto pad read), then per frame:
+C0:B03F head Field main loop (entered with jmp; never returns). S = $01FF, sei, Screen_ForceBlank,
+C0:B03F head Field_ClearDirectPage, Map_Load, Party_LoadWeaponGraphics, Trigger_SetupForMap; waits for vblank,
+C0:B03F head NMITIMEN = NMITIMEN_GAME, waits for the first NMI, fieldFramePhase = 0; then per frame:
 C0:B03F head Field_RunFrame, nmiRequest bit 0 and wait for Field_Nmi to clear it, then
-C0:B03F head fieldFramePhase = (fieldFramePhase + 1) mod 5.
+C0:B03F head fieldFramePhase = (fieldFramePhase + 1) mod FIELD_PHASE_COUNT.
 C0:B03F head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @frameLoop.
 C0:B08C head One field frame, in this order: Dialogue_RunFrame; Event_UpdateFar (while eventState is
 C0:B08C head nonzero, only in FIELD_PHASE_EVENT); Oam_BeginFrame; Field_UpdateBg3Scene;
@@ -105,135 +161,182 @@ C0:B0D3 head Field_AnimateObjectsGroup2; 2 Field_AnimateObjectsGroup3 + Field_Ha
 C0:B0D3 head 3 Field_AnimateParty; 4 Palette_StepTint (only while paletteAltSource is set) +
 C0:B0D3 head Party_BuildWeaponPiecesSlots12. Each tail is a jmp. D = 0.
 C0:B0D3 head Entered with A 16-bit, X/Y 16-bit (traced); sets 8-bit A.
-C0:B102 head Phase 1 task: ends the spell hold. partyScriptControl bit 6 is set by the spell code (C1:8BD0,
-C0:B102 head (effect kind 8); it is cleared here once no active object (slots 0-5 when
-C0:B102 head mapEntityMode bit 7 is set, else slots 0-2) has effectState >= $C0.
+C0:B102 head Phase 1 task: ends the spell hold. partyScriptControl bit 6 is set by the spell code
+C0:B102 head (Spell_SetupMissiles, effect kind 8); it is cleared here once no live actor (slotState 1-$7F; slots
+C0:B102 head 0-5 when mapEntityMode bit 7 is set, else slots 0-2) has effectState >= $C0.
 C0:B102 head In: D = 0. Out: A 8-bit, X 16-bit changed.
-C0:B136 head Menu buttons of each controller, run in phase 2: opens the ring menu
-C0:B136 head (Field_OpenRingMenu) or changes the controller's character (Controller_ToggleCharacter).
+C0:B136 head Menu buttons, run in phase 2. Only when eventFlags+0 is nonzero. Counts debugComboCount when R is
+C0:B136 head pressed with A+L+R held and no event runs. Nothing while a fade (screenEffects bit 0),
+C0:B136 head mapChangeFlags bit 2, partyScriptControl, mapChangeState, eventState or bg3SceneState is set.
+C0:B136 head Then for controllers 1-3 (X = controller): B held clears every new press but B; otherwise, if the
+C0:B136 head controller drives a character, Y opens the ring menu (Field_OpenRingMenu, X = Y = actor
+C0:B136 head (controllerCharMask & 6) << 8), X picks the next character (Field_SelectNextCharacter, ring menu
+C0:B136 head on carry clear), Select -> Controller_SwitchCharacter (Y = controller); Start (also without a
+C0:B136 head character) -> Controller_ToggleCharacter. The first action found leaves by brl.
 C0:B136 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:B21C head Attack button not held for the character with bit A (1, 2, 4): with a charge level
-C0:B21C head (attackLevel) falls into Actor_StartAttack ($00 = 0) to release the charged attack;
-C0:B21C head otherwise, when the actor is idle (actionKind 0) and chargeGauge is nonzero, clears the
-C0:B21C head gauge and the HUD record (Hud_ClearCharacterRecord). Nothing while effectState = $40.
-C0:B21C head In: A = character bit, 8-bit A. Out: X = actor offset, index 16-bit.
-C0:B24A head Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all zero):
-C0:B24A head animKey = $FF, actionKind = $80, +$36 = +$1D = 0, speeds 0, animId from C1:E40E
-C0:B24A head (carry = bit 7 of $00 shifted out), then Actor_SetPaletteCycleOn.
-C0:B24A head In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the AI / 0 from the pad
-C0:B24A head (Character_ReleaseCharge). DB = 0.
+C0:B21C head Attack button not held for the character with bit A (1, 2, 4): with a charge level (attackLevel)
+C0:B21C head sets useAiTarget = 0 and falls through into Actor_StartAttack to release the charged attack;
+C0:B21C head otherwise, when the actor is idle (actionKind 0) and chargeGauge is nonzero, clears the gauge and
+C0:B21C head the HUD record (Hud_ClearCharacterRecord). Nothing while effectState = $40.
+C0:B21C head In: A = character bit, 8-bit A. Out: X = actor offset ((A & 6) << 8), index 16-bit.
+C0:B24A head Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all
+C0:B24A head zero): animKey = $FF, actionKind = ACTION_CHARGED_ATTACK, actor bytes $36 and $1D = 0, xSpeed /
+C0:B24A head ySpeed = 0, animId from AttackAnim_Choose (carry = bit 7 of useAiTarget, shifted out), then
+C0:B24A head Actor_SetPaletteCycleOn. In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the
+C0:B24A head AI / 0 from the pad (Character_ReleaseCharge). DB = 0.
 C0:B287 head Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK): useAiTarget = $FF, DB = 0, then
 C0:B287 head Actor_StartAttack. In: X = actor. Returns with rtl.
 C0:B295 head Far entry (jml from Ai_RunAndApplyAction for AI actions 3 and 6): DB = 0, then
 C0:B295 head Actor_StartSwing. In: X = actor. Returns with rtl.
-C0:B29F head Uncharged attack for the character with bit A (1, 2, 4): X = actor offset, then
-C0:B29F head Actor_StartSwing. Entered with brl from Field_TryTalk when nothing to talk to was found.
-C0:B29F head In: 8-bit A. Sets 16-bit index.
-C0:B2A7 head Starts an uncharged attack (actionKind $20) for actor X when actionKind and weaponTrailActive are
-C0:B2A7 head 0: animKey = $FF, +$36 = 0, speeds 0, animId from C1:E40E (status STATUS_PYGMY:
-C0:B2A7 head alternates with frameCounter instead), Actor_SetPaletteCycleOn; then chargeGauge = 1
-C0:B2A7 head (the gauge starts filling), or, when attackRecoveryTimer is set, Hud_ClearCharacterRecord.
-C0:B2A7 head In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
-C0:B2F6 head Resets the HUD record of the character in X (hudCharacters + 16 * n).
+C0:B29F head Uncharged attack for the character with bit A (1, 2, 4): X = actor offset ((A & 6) << 8), then
+C0:B29F head falls through into Actor_StartSwing. Entered with brl from Field_TryTalk when nothing to talk to
+C0:B29F head was found. In: 8-bit A. Sets 16-bit index.
+C0:B2A7 head Starts an uncharged attack (ACTION_SWING) for actor X when actionKind and weaponTrailActive are 0:
+C0:B2A7 head animKey = $FF, actor byte $36 = 0, speeds 0, animId from AttackAnim_Choose with carry clear (status
+C0:B2A7 head STATUS_PYGMY: 0/1 alternating with frameCounter instead), Actor_SetPaletteCycleOn; then
+C0:B2A7 head chargeGauge = 1 (the gauge starts filling), or, when attackRecoveryTimer is set, branches into
+C0:B2A7 head Hud_ClearCharacterRecord. In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
+C0:B2F6 head Resets the HUD record of the character in X (hudCharacters + 16 * slot): word +6 = $2817, bytes
+C0:B2F6 head +0-+4 = 0. Out: Y = record offset.
 C0:B2F6 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:B313 head Character_SetPaletteCycle with carry set and DB = $7E (the attack palette effect).
 C0:B313 head In: X = actor. Preserves DB.
-C0:B31F head C2:AFD0 with DB = $7E: for each character whose status has STATUS_BARREL (and not
-C0:B31F head STATUS_DEAD, STATUS_ENGULFED, STATUS_SPACED_OUT) clears it, cancels a running action
-C0:B31F head other than $20 and reloads the weapon graphics. Called by Field_TryTalk first.
-C0:B31F head Preserves DB; X changed.
+C0:B31F head Party_ClearBarrelStatusFar with DB = $7E: Actor_ClearBarrelStatus for actor slots 0-2 (a live
+C0:B31F head character with STATUS_BARREL and none of the status+1 bits $C1 loses it; with effectState 0 also
+C0:B31F head an action other than ACTION_SWING is cancelled and the weapon graphics reloaded). Called by
+C0:B31F head Field_TryTalk. Preserves DB; X changed.
 C0:B31F head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:B32A head Character_ChargeAttack, then 8-bit A. Used by Field_HandleActionButtons for a
 C0:B32A head character without a controller whose +$85 is set (the AI asked for a charge).
 C0:B32A head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:B330 head Fills the charge gauge of the character with bit A (1, 2, 4) while the attack button is
-C0:B330 head held (or the AI asked, +$85). The highest level is weaponLevel for a controlled
-C0:B330 head character, aiChargeLevel for an AI one (0: nothing, +$85 cleared). Nothing while
-C0:B330 head STATUS_PYGMY, actionKind, weaponTrailActive or attackRecoveryTimer is set. Every other frame (+$1F) chargeGauge
-C0:B330 head low byte steps 0-$2C; past $2C the level (high byte) goes up with sound $A8, at the
-C0:B330 head highest level the gauge stays full ($00 = 1); sound $A7 every 4 steps (controlled
-C0:B330 head characters only, Field_QueueControlledActorSound). attackLevel = level. Updates the
-C0:B330 head HUD gauge bytes (hudCharacters + 16 * n) and the two gauge palette colours (BG colours
-C0:B330 head 6-7 of the HUD row, or bgPaletteCopy while the dialogue path is active), flashing with
-C0:B330 head frameCounter when full. In: A = character bit, 8-bit A. Out: 16-bit A and index.
-C0:B4FE head Per-frame map-change handling: debug ($2B), screen shake, queuedSound; then
-C0:B4FE head mapChangeFlags bit 2 (Mode 7 scene, then restart), mapChangeState bit 7 (to the
-C0:B4FE head world map), bit 6 (door: Door_StartTransition), bit 5 (Door_FinishWalk); actor
-C0:B4FE head returnTileFlag -> Field_ReturnToSavedMap; then the
-C0:B4FE head party trigger tiles: tile under an actor >= firstTriggerTile runs the map's
-C0:B4FE head trigger word through Event_TriggerFar with eventTriggerActor = that actor.
-C0:B4FE head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:B69C head Feeds each controller's pad to the actors it drives (controllerCharMask).
+C0:B330 head Fills the charge gauge of the character with bit A (1, 2, 4) while the attack button is held (or the
+C0:B330 head AI asked, actor byte $85). The highest level is weaponLevel for a controlled character (byte $85
+C0:B330 head cleared), aiChargeLevel[slot] for an AI one (0: nothing, $85 cleared). Nothing while STATUS_PYGMY,
+C0:B330 head actionKind, weaponTrailActive or attackRecoveryTimer is set. Every other frame (actor byte $1F)
+C0:B330 head the chargeGauge low byte steps 0-CHARGE_GAUGE_MAX; past it the level (high byte) goes up with
+C0:B330 head SFX_CHARGE_LEVEL, and at the highest level the gauge stays full (chargeFull = 1); SFX_CHARGE_TICK
+C0:B330 head every 4 steps (Field_QueueControlledActorSound plays them for controlled characters).
+C0:B330 head attackLevel = level. Updates the HUD gauge bytes (hudCharacters + 16 * slot) and two gauge colours
+C0:B330 head (BG colours 6-7 for slot 0, 10-11 slot 1, 14-15 slot 2, in bgPaletteShadow, or bgPaletteCopy
+C0:B330 head while dialogueRequests bit 5 is set), alternating with frameCounter. In: A = character bit,
+C0:B330 head 8-bit A. Out: 16-bit A and index.
+C0:B4FE head Per-frame map-change handling: the debug combo (debugComboCount = $27 with R held and
+C0:B4FE head mapEntityMode bit 7: Field_FlashMarkerTiles), screen shake (shakeOffsetX/Y from screenShake, low 5
+C0:B4FE head bits a timer), queuedSound (bit 7: played every 4 frames with soundPan); then mapChangeFlags bit 2
+C0:B4FE head (Mode 7 scene: from frame $80 Fade_OutFast and the camera moving, then Mode7Scene_Run,
+C0:B4FE head mapChangeFlags = $83, brl Field_RunMainLoop), mapChangeState bit 7 (after the fade: flightSpin
+C0:B4FE head $80 or $7F by state bit 0, flightAltitude $44, jmp WorldMap_Run), bit 6 (doorMode
+C0:B4FE head DOOR_MODE_RESTART: restart the main loop after the fade; else Door_StartTransition), bit 5
+C0:B4FE head (Door_FinishWalk); a returnTileFlag on actor slots 0-2 -> Field_ReturnToSavedMap (X = actor);
+C0:B4FE head then, with no event running, the first of actor slots 2-0 on the ground whose triggerTile >=
+C0:B4FE head firstTriggerTile: clears it and its speeds and runs the map's trigger word (Map_TriggerPointers,
+C0:B4FE head +2 with mapHeaderFlags bit 2) & $FFF through Event_TriggerFar with eventTriggerActor = it.
+C0:B4FE head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts unless it leaves the loop.
+C0:B69C head Feeds the three pads to the characters they drive. Clears joypadHeld and controllerNewButtons
+C0:B69C head instead when partyScriptControl bit 6, mapChangeState, bg3SceneState, screenEffects bit 0 or
+C0:B69C head mapChangeFlags bit 2 is set; does nothing with partyScriptControl bit 7. Else
+C0:B69C head Field_HandleActionButtons, then, with DB = $7E, Field_PadToActor for each pad whose
+C0:B69C head controllerCharMask byte is non-zero with bit 7 clear (padLow / padHigh = joypadHeld word,
+C0:B69C head padCharacters = the mask).
 C0:B69C head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:B710 head Converts one pad word to movement / facing of actor X.
-C0:B710 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:B799 head Action buttons of each controller's character (with mapEntityMode bit 7): attack button held
-C0:B799 head -> Character_ChargeAttack, else Character_ReleaseCharge; characters without a controller
-C0:B799 head whose +$85 is set -> Character_ChargeAttackA8;
-C0:B799 head B (bit 3 of controllerNewButtons) interacts through Field_TryTalk.
+C0:B710 head Turns one pad into the walk of the lowest character in padCharacters (actor slot 0, 1 or 2;
+C0:B710 head padCharacters is shifted): clears actor byte $67; nothing more while actionKind, effectState or
+C0:B710 head moveTimer is set. Right / Left of padHigh give xSpeed $02 / $82, Down / Up give ySpeed $02 / $82
+C0:B710 head (Right and Down win). Without B held, padLow bits 4-5 are cleared. padLow bit 7 held: stored in
+C0:B710 head actor byte $1D (nothing more when animId is 2), then bit 7 is dropped and, when actor byte $63
+C0:B710 head bit 0 is set, attackRecoveryTimer = (100 - agility) / 2 + 50; padLow bit 7 released with byte $1D
+C0:B710 head bit 7 still set also sets that timer. Then byte $1D = padLow and the speed word is stored.
+C0:B710 head In: padLow, padHigh, padCharacters, DB = $7E, 8-bit A and index. Out: 16-bit index (A 16-bit
+C0:B710 head after the speeds are stored).
+C0:B799 head Action buttons: Party_HandleDashInput, then nothing more while partyScriptControl is set. For
+C0:B799 head each pad driving a character (controllerCharMask byte non-zero, bit 7 clear): a new press of
+C0:B799 head controllerNewButtons bit 3 (cleared here) -> Field_TryTalk with A = the mask; else, with
+C0:B799 head mapEntityMode bit 7, B held (joypadHeld high byte bit 7) -> Character_ChargeAttack, released ->
+C0:B799 head Character_ReleaseCharge. Then, with mapEntityMode bit 7, actor slots 0-2 that have no
+C0:B799 head controllerMask but actor byte $85 set (the AI wants to charge) -> Character_ChargeAttackA8.
 C0:B799 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:B851 head Looks for an object in front of actor X and runs its interaction (map object
-C0:B851 head record bytes 6-7: action id and interaction type).
-C0:B851 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:B9B6 head mapChangeState bit 5 (a door walk, modes 1-4): when the walk timer +$0A of
-C0:B9B6 head eventTriggerActor has run out, clears mapChangeState and the walk direction ($E1).
-C0:B9B6 head In: D = 0. Out: index 16-bit.
-C0:B9C5 head Door transition by doorMode & $1F, for eventTriggerActor (X):
-C0:B9C5 head 0: doorMode |= $1F and Fade_Out (the map change runs once the fade ends).
-C0:B9C5 head 1-4: the party walks in a direction for $20 frames (+$0A, speeds), mapChangeState |= $20
-C0:B9C5 head (Door_FinishWalk); an actor already off screen or with +$0E bit 7 fades at once.
-C0:B9C5 head 5-$0A: Door_QueueModeSound, party walks up (ySpeed $82), Fade_Out, then
-C0:B9C5 head Door_ReplaceTilesAbove with the pattern from Door_QueueModeSound.
-C0:B9C5 head $0B-$1D: the party walks in one of six directions (+$0A = $18) and Fade_OutFast.
-C0:B9C5 head $1E: waits for +$0A, then as 0. ($1F is handled by Field_UpdateMapChange.)
-C0:B9C5 head In: D = 0. Out: A 8-bit, index 16-bit.
+C0:B851 head Interaction button of the character with bit A (1, 2, 4; actor X): Party_ClearBarrelStatus, then
+C0:B851 head looks through object slots (from $1600 in towns, from $0A00 / $0800 with mapEntityMode bit 7 /
+C0:B851 head objectSetupMode bit 7, down to $0600) for an idle one with actor byte $3D bit 7, a type (byte $3F
+C0:B851 head & $70) of $40 (reach 8) or $50 / $60 (reach $1C), within reach (1 across the facing, 3 for left /
+C0:B851 head right; distances in object bytes $50-$58 by party slot), on the same layer and height sum < 4.
+C0:B851 head Type $60 must face the character; the others must be on the side it faces (side-flag byte bits
+C0:B851 head 7 / 6) and, with no event running, stop and turn to face it. Then eventOtherActor = object,
+C0:B851 head eventTriggerActor = X, both stop, and Event_TriggerFar runs object word $3E & $FFF. When nothing
+C0:B851 head is found (or an event is running for the non-$60 types), brl Character_StartSwing with
+C0:B851 head mapEntityMode bit 7, else rts. In: A = character bit, 8-bit A. Out: 16-bit index.
+C0:B9B6 head mapChangeState bit 5 (a door walk, modes 1-4): when moveTimer of eventTriggerActor has run out,
+C0:B9B6 head clears mapChangeState and doorWalkMode. In: D = 0. Out: index 16-bit.
+C0:B9C5 head Door transition by doorMode & DOOR_MODE_MASK, for eventTriggerActor (X):
+C0:B9C5 head 0: doorMode |= DOOR_MODE_RESTART and jmp Fade_Out (the map change runs once the fade ends).
+C0:B9C5 head Other modes set eventGatherPending ($80; $40 from mode 5 up).
+C0:B9C5 head 1-4: doorWalkMode = mode, mapChangeState |= MAP_STATE_DOOR_WALK (Door_FinishWalk); moveTimer of X
+C0:B9C5 head = $20 and all three party actors walk up / down / right / left; an actor already off screen
+C0:B9C5 head (displayFlags bit 7, screen x or y >= $100) fades at once instead.
+C0:B9C5 head 5-$0A: Door_QueueModeSound, the party walks up (ySpeed $82, moveTimer of X = $10), doorMode low
+C0:B9C5 head bits = DOOR_MODE_RESTART, Fade_Out, then brl Door_ReplaceTilesAbove with the pattern from
+C0:B9C5 head Door_QueueModeSound.
+C0:B9C5 head $0B-$1D: doorWalkMode = mode, moveTimer of X = $18, doorMode low bits = DOOR_MODE_RESTART, the party
+C0:B9C5 head walks up, down, down-left, up-right, down-right ($0B-$0F) or up-left, then jmp Fade_OutFast.
+C0:B9C5 head DOOR_MODE_WAIT: waits for moveTimer of X, then as 0. (DOOR_MODE_RESTART is handled by
+C0:B9C5 head Field_UpdateMapChange.) In: D = 0. Out: A 8-bit, index 16-bit.
 C0:BAD5 head Door modes 5-$0A: queues sound $E8, $E9, $EA, $EB, $EB, $EC for actor X (other modes
 C0:BAD5 head $EC) and returns B (high byte of A) = tile pattern for Door_ReplaceTilesAbove (0, 1, 2,
 C0:BAD5 head 3, 0, 1). In: A = doorMode & $1F, 8-bit A, X = actor. Ends in Field_QueueActorSound.
-C0:BB11 head Queues sound A in queuedSound with the pan ($0118/$0119) from the screen x of
-C0:BB11 head actor X. In: 8-bit A, X = actor offset. B is preserved.
+C0:BB11 head Queues sound A in queuedSound with soundPan from the screen x of actor X (the high nibble of the
+C0:BB11 head low byte, in both nibbles; soundPanNibble keeps it). In: 8-bit A, X = actor offset. B is
+C0:BB11 head preserved; returns with rts.
 C0:BB27 head Field_QueueActorSound, but only when actor X is driven by a controller
 C0:BB27 head (controllerMask >= 1). In: A = sound, 8-bit A.
-C0:BB32 head Writes metatiles $B2/$B3 (column) and/or $B6/$B7 into the layer map (bank $7F, rows of
-C0:BB32 head $80 bytes) in the cell row above actor X (layer 2 when +$0B bit 7), then queues that
-C0:BB32 head row for redrawing (pendingRowFlags, pendingRowOffset = actor y - camera y - 2).
-C0:BB32 head Pattern A: 0 = $B2/$B3, 1 = $B6/$B7, 2 = both side by side, 3 = both, one cell left.
-C0:BB32 head In: A = pattern, X = actor, 8-bit A. DB saved and restored.
-C0:BBD1 head An actor stepped on a tile with attribute bit 4 (returnTileFlag, set by Party_MoveWithCollision): stops the
-C0:BBD1 head party, clears its zSpeed, eventTriggerActor = X (when no event runs), Camera_RestoreBackup
-C0:BBD1 head (mapId and camera from the backup at 7E:CE00), doorMode = $A0, mapChangeState = $40,
-C0:BBD1 head mapChangeFlags = $80: the saved map is loaded again with the saved camera.
-C0:BBD1 head In: X = actor offset, 16-bit index.
-C0:BC00 eol unreached rts (Field_ReturnToSavedMap ends before it)
+C0:BB32 head Writes metatile $B2 (and / or $B6 one cell right) into the layer map (bank $7F, rows of $80 bytes)
+C0:BB32 head in the cell above actor X and $B3 / $B7 into the actor's own cell (layer 2 when layerFlags bit 7),
+C0:BB32 head then queues the row for redrawing (pendingRowFlags $41 / $C0, pendingRowOffset = actor y - camera y
+C0:BB32 head of that layer, wrapped, - 2). Pattern A: 0 = $B2/$B3, 1 = $B6/$B7, 2 = both side by side, 3 = both,
+C0:BB32 head one cell left. In: A = pattern, X = actor, 8-bit A, 16-bit index. DB = $7E inside, restored.
+C0:BBD1 head An actor stepped on a tile with attribute bit 4 (returnTileFlag, set by Party_MoveWithCollision):
+C0:BBD1 head stops the three party actors, clears zSpeed of X, eventTriggerActor = X (when no event runs),
+C0:BBD1 head Camera_RestoreBackup (mapId and camera from the backup at 7E:CE00), doorMode = $A0,
+C0:BBD1 head mapChangeState = MAP_STATE_DOOR, mapChangeFlags = MAP_CHANGE_KEEP_CAMERA: the saved map is loaded
+C0:BBD1 head again with the saved camera. In: X = actor offset, 16-bit index. Out: 8-bit A; rts.
 C0:BC01 head Fade_OutFast, then mapChangeState = MAP_STATE_FLIGHT | MAP_STATE_FLIGHT_LANDING ($81):
 C0:BC01 head Field_UpdateMapChange then enters the world map in a landing spin (flightSpin $80) at the
-C0:BC01 head flightX/flightY the caller set (spot triggers $0D00+, Event_OpSystem 3/4). Was Map_RequestLoad:
-C0:BC01 head it does not load a field map. 16-bit A on entry; returns with rtl.
+C0:BC01 head flightX/flightY the caller set (spot triggers $0D00+, Event_OpSystem 3/4). It does not load a
+C0:BC01 head field map. 16-bit A on entry, 8-bit A out; returns with rtl.
 C0:BC0B head Loads map mapId: Map_InstallInterruptVectors, Map_LoadHeader, Map_BuildLayers,
 C0:BC0B head Map_ApplyDisplaySettingsFar, Map_SetBgRegistersFar, Map_ApplyScrollPresetFar, Party_InitForMap,
-C0:BC0B head Entity_LoadList, Hud_RebuildFar, Oam_Clear, then BG1 scroll and
-C0:BC0B head the IRQ line.
-C0:BC0B head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:BC85 head Copies the two jml at Field_NmiTrampoline / Field_IrqTrampoline to nmiVector.
-C0:BC85 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+C0:BC0B head Entity_LoadList, Hud_RebuildFar, Oam_Clear (oamUsedEnd = $200), Fade_Start (X = $0F00, Y = $0101),
+C0:BC0B head Field_InitDialogueWindowHdma; then dialogueRequests = 0, flightMode bits 0-3 cleared, BG1 scroll
+C0:BC0B head registers from bg1ScrollX/Y (low byte, high 0), bg3SceneState = mapChangeFlags &
+C0:BC0B head MAP_CHANGE_BG3_SCENE, IRQ position H $B8 / V $C4, SplitScreen_Setup when lastDoor is 0, and
+C0:BC0B head Stub_Combat_ClearTransientState.
+C0:BC0B head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (8-bit A and index).
+C0:BC85 head Copies the 8 bytes at Field_NmiTrampoline (the NMI and IRQ jml, Field_IrqTrampoline second) to
+C0:BC85 head nmiVector.
+C0:BC85 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (8-bit A and index).
 C0:BC93 head Data: jml Field_Nmi, copied to $0100.
 C0:BC97 head Data: jml Field_Irq, copied to $0104.
-C0:BC9B head Clears direct page $02-$CF.
-C0:BC9B head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:BCAB head Moves the OAM entries from oamIndex to the end of oamBuffer off screen.
+C0:BC9B head Clears direct page $02-$CF (words, from $CE down).
+C0:BC9B head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A).
+C0:BCAB head Moves the OAM entries from oamIndex up to last frame's end (oamUsedEnd; at most entry $1FC, and
+C0:BCAB head always one) off screen (x $FF, y $E0), then oamUsedEnd = oamIndex.
 C0:BCAB head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
-C0:BCCC head Starts the frame's sprite list: oamIndex = 0, clears oamHighBuffer, and runs
-C0:BCCC head Fx_UpdateFieldEffectFar when event flag $F7 is set.
-C0:BCCC head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
-C0:BCF3 head Select on controller Y: gives the controller the next free character.
-C0:BCF3 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:BD3D head Gives character X to controller Y if it is alive and free (status, +$2C, +$8C):
-C0:BD3D head sets controllerCharMask, actor controllerMask, takes it from the old controller,
-C0:BD3D head restarts the AI of a released actor, redraws the marks. Carry set on success.
+C0:BCCC head Starts the frame's sprite list: oamIndex = 0, oamHighBit = 1, oamHighIndex = 0, clears the
+C0:BCCC head high table (oamBuffer + $200 - $21F), and runs Fx_UpdateFieldEffectFar when event flag $F7 is set.
+C0:BCCC head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (8-bit A).
+C0:BCF3 head Select on controller Y (0-2): gives the controller the next free character after its own
+C0:BCF3 head (0 -> 1, 2; 1 -> 2, 0; 2 or none -> 0, 1) through Controller_TakeCharacter, with
+C0:BCF3 head switchFromActor = the actor it drove. In: Y = controller, DB saved. Out: 16-bit index; rts.
+C0:BD3D head Gives character X (actor offset) to controller Y when its slot is live, status has none of $C160
+C0:BD3D head and it has no controllerMask / heldControllerMask: controllerCharMask[Y] = character bit, actor
+C0:BD3D head controllerMask = controller bit (1, 2, 4), actor byte $13 = 0; the old actor (switchFromActor)
+C0:BD3D head loses both masks and, when it had no heldControllerMask, gets its AI back (Actor_RestartAi);
+C0:BD3D head then Hud_DrawControllerMarks (DB = 0). Carry set on success, clear on failure.
 C0:BD3D head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BD7D head Shared tail (also jumped to from C2:8136).
+C0:BD7D head Shared tail of Controller_TakeCharacter: with Z clear (the old heldControllerMask) skips
+C0:BD7D head Actor_RestartAi, then Hud_DrawControllerMarks, carry set. No jump from elsewhere found.
 C0:BD8F head Failure exit of Controller_TakeCharacter: carry clear, rts.
-C0:BD91 head Releases character 0 from every controller and hands it back to its AI.
+C0:BD91 head Clears controllerMask and heldControllerMask of character 0 (actor slot 0) and restarts its AI;
+C0:BD91 head the caller has already cleared the controller's controllerCharMask.
 C0:BD91 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra Controller_ReleaseActor.
 C0:BD98 head Same for character 1.
 C0:BD98 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra Controller_ReleaseActor.
@@ -243,8 +346,8 @@ C0:BDA4 head Entry: clears controllerMask and heldControllerMask of actor X, the
 C0:BDA4 head Actor_RestartAi. In: X = actor offset (16-bit index).
 C0:BDB0 head Restarts the AI of actor X for its typeId (Ai_StartFar).
 C0:BDB0 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BDBB head Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware
-C0:BDBB head (multitap change), C1:939C and Event_OpPartyRemove.
+C0:BDBB head Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware (multitap
+C0:BDBB head change), Actor_ApplyRefreshFlags and Event_OpPartyRemove. In: X = controller.
 C0:BDBB head Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
 C0:BDC5 head Controller X takes or drops a character (skipped while controllerCharMask,x is
 C0:BDC5 head negative), then Hud_DrawControllerMarks.
@@ -252,120 +355,213 @@ C0:BDC5 head Entered with A 8-bit, X/Y 8-bit (traced); ends with brl Hud_DrawCon
 C0:BDC9 head Shared rts (Controller_ToggleCharacter skipping a held controller; Controller_ReassignCharacter's
 C0:BDC9 head nothing-to-do exits).
 C0:BDCA head Controller_ToggleCharacter body: Controller_ReassignCharacter, then Hud_DrawControllerMarks.
-C0:BDD0 head A = controller's character: drops it (if another controller still drives
-C0:BDD0 head someone), or, with none, takes the first character C2:B59D / C2:B5C9 allow.
+C0:BDD0 head A (and Z) = controllerCharMask of controller X. With a character: nothing while that actor is
+C0:BDD0 head busy (actionKind / effectState; for character bit 4 it reads actor slot 4, $0800, not $0400);
+C0:BDD0 head else drops it (controllerCharMask = 0, Controller_ReleaseCharacterN) when another controller
+C0:BDD0 head still drives someone. With none: takes the first character Controller_CanTakeCharacter, then
+C0:BDD0 head Controller_CanKeepCharacter allows (carry clear; tried 0, 1, 2): controllerCharMask = its bit,
+C0:BDD0 head controllerNewButtons cleared, actor controllerMask = controller bit (1, 2, 4) and byte $13 = 0,
+C0:BDD0 head or heldControllerMask when status has bits $60 or status+1 bits $41.
 C0:BDD0 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:BEAA head After a map load: firstTriggerTile = $C0 - (mapHeaderFlags & 3); runs the first
-C0:BEAA head trigger word of the map when mapHeaderFlags bit 2 is set.
+C0:BEAA head After a map load: when event flag 0 is still clear and mapEntityMode bit 7 is set, clears that bit
+C0:BEAA head and copies tileBank of actor slot 4 to slot 6 (framePieceCount 4). Then firstTriggerTile = $C0 -
+C0:BEAA head (mapHeaderFlags & 3), and with mapHeaderFlags bit 2 (unless mapChangeFlags bit 7 or
+C0:BEAA head mapChangeFlags & 3 = 3) runs the map's first trigger word (bank $C8 at Map_TriggerPointers[mapId])
+C0:BEAA head & $FFF through Event_TriggerFar.
 C0:BEAA head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BEFC head Opens the ring menu for actor Y: waits a frame, RingMenu_ScrollCamera (carry
-C0:BEFC head clear), C0:E32C, C1:CB38 (the menu), C0:E355, then scrolls back.
+C0:BEFC head Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
+C0:BEFC head eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
+C0:BEFC head Oam_RedrawObjectsForMenu, Menu_CallAndApply (X / Y as on entry), Oam_Clear, then scrolls back
+C0:BEFC head (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
 C0:BEFC head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BF38 head Draws the controller number above each HUD record (BG3 tiles at $5Bxx).
+C0:BF38 head Draws the controller mark of each HUD record (record byte 5 = low byte of its BG3 address $5Bxx; 0 =
+C0:BF38 head no record) through Hud_DrawControllerMark, actor slots 0-2; only once event flag 0 is set. Waits
+C0:BF38 head for an NMI (nmiRequest = 2) first and writes VRAM low bytes (VMAIN 0).
 C0:BF38 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BF73 head One HUD controller mark: tile $21-$23 for controller 1-3, $16 for none.
+C0:BF73 head One HUD controller mark at VRAM word A - $21 (row above, one column left): tile $21 / $22 / $23
+C0:BF73 head for controller 1 / 2 / 3 (controllerMask, else heldControllerMask of actor X), $16 for none.
 C0:BF73 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BFA2 head Carry clear: moves the camera down so no party member is above screen y $64
-C0:BFA2 head (room for the ring); carry set: moves it back by the saved amount ($1F).
-C0:BFA2 head Entered with A 8-bit, X/Y 16-bit (traced); falls through into the next routine.
-C0:C037 head One camera step of A pixels (cameraStepY), redraw of strips and sprites, NMI wait.
+C0:BFA2 head Carry clear: ringPartyTopY = the smallest screen y of actor X and the live party actors without a
+C0:BFA2 head controller; when it is above $64, scrolls the view up (cameraStepY with bit 7) by up to $1C pixels
+C0:BFA2 head (ringCameraShift; two steps when $0F or more) so the party sits below the ring; else
+C0:BFA2 head ringCameraShift = 0, carry clear. Carry set: scrolls back down by ringCameraShift.
+C0:BFA2 head Entered with A 8-bit, X/Y 16-bit (traced); falls through into Camera_StepAndRedraw.
+C0:C037 head One camera step of A (cameraStepY, sign and magnitude; cameraStepX = 0): Camera_Move,
+C0:C037 head Map_UpdateScrollRequests, Oam_BeginFrame, Object_DrawAll, Oam_HideUnused, Oam_BeginFrame, then
+C0:C037 head waits for the NMI. Out: carry set.
 C0:C037 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:C059 head Only when lastDoor = $80FF: moves the party $400 pixels left (Party_WrapX), then
-C0:C059 head scrolls the camera after them in 128 frames of -8 pixels (cameraStepX = $88, sign and
-C0:C059 head magnitude), redrawing strips and sprites and waiting for the NMI each frame, with the
-C0:C059 head party facing 8 (+$0F). Called by Field_UpdateBg3Scene in state 1. Returns 8-bit A/X.
-C0:C059 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:C0A8 head Field NMI (through $0100). INIDISP forced blank, HDMA off; BGMODE/TM from
-C0:C0A8 head bgModeShadow/tmShadow when bit 2 of bgModeShadow; CGRAM DMA when nmiRequest &
-C0:C0A8 head 5 or the dialogue path; OAM DMA when nmiRequest & 9; with bit 0: frameCounter++,
-C0:C0A8 head Map_UploadTilemapStrips, Field_NmiUploadHudAndTiles, C1:950D, Field_NmiSetScroll;
-C0:C0A8 head then Field_NmiDialogueWindow, HDMAEN, INIDISP = brightness, nmiRequest = 0.
+C0:C059 head Only when lastDoor = $80FF: puts the party $400 pixels left of actor slot 0 (Party_WrapX), then
+C0:C059 head scrolls the camera after them in 128 frames of -8 pixels (cameraStepX = $88, sign and magnitude),
+C0:C059 head redrawing strips and sprites and waiting for the NMI each frame, with hideTimer of the three
+C0:C059 head party actors set to 8. Jumped to by Field_UpdateBg3Scene when the scene reaches its shown
+C0:C059 head scroll with bg3SceneState below 2.
+C0:C059 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (8-bit A and index).
+C0:C0A8 head Field NMI (through nmiVector). INIDISP forced blank, HDMA off; BGMODE/TM from bgModeShadow/tmShadow
+C0:C0A8 head when bit 2 of bgModeShadow. CGRAM DMA of 512 bytes from 7E:0600 (7E:BE00 with paletteAltSource)
+C0:C0A8 head when dialogueRequests bit 5, when lastDoor is set and hdmaenShadow had bits 0-1 (cleared, after
+C0:C0A8 head Field_NmiRestoreBgPalette), or when nmiRequest & 5; OAM DMA ($220 bytes from oamBuffer) when
+C0:C0A8 head nmiRequest & 9; with bit 0: frameCounter++, Map_UploadTilemapStrips, Field_NmiUploadHudAndTiles,
+C0:C0A8 head Sprite_StreamTiles, Field_NmiSetScroll; then Field_NmiDialogueWindow, HDMAEN = hdmaenShadow,
+C0:C0A8 head INIDISP = brightness, nmiRequest = 0. Saves and restores A, X, Y, D, DB.
 C0:C0A8 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
-C0:C170 head Writes BG1-BG3 scroll registers from the scroll variables and the shake bits.
-C0:C170 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
-C0:C1CF head Field IRQ (through $0104): at the IRQ line switches to BGMODE 9 (BG3 priority)
-C0:C1CF head and TM = $14, for the HUD / dialogue band.
+C0:C170 head Writes the BG1-BG3 scroll registers: BG1 from bg1ScrollX/Y with bit 1 of shakeOffsetX/Y XORed into
+C0:C170 head the low byte; BG2 from bg2ScrollX/Y, with bit 2 of shakeOffsetX/Y (as 2) XORed in when
+C0:C170 head layer2Present; BG3 from bg3ScrollX/Y. Vertical high bytes of BG2 and BG3 are 0.
+C0:C170 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (8-bit A).
+C0:C1CF head Field IRQ (through the second jml of nmiVector): at the IRQ line switches to BGMODE 9 (mode 1, BG3
+C0:C1CF head priority) and TM = $14 (BG3 and sprites), for the HUD band.
 C0:C1CF head Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
-C0:C1E7 head Dialogue VRAM request (Stub_Dialogue_UploadVram), then sets up the HDMA window
-C0:C1E7 head channels 0/1 for the dialogue box when it opens.
+C0:C1E7 head Dialogue VRAM request (dialogueRequests bit 2: Stub_Dialogue_UploadVram); then, while the box is
+C0:C1E7 head open (bit 5) on a map with lastDoor set and HDMA channels 0-1 still off, sets them up: channel 0
+C0:C1E7 head writes CGADD from table 00:05DB, channel 1 writes CGDATA twice per line indirectly (table 00:05D0,
+C0:C1E7 head data bank $7E) - per-line colour changes for the box - and sets hdmaenShadow bits 0-1.
 C0:C1E7 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:C238 head NMI uploads: HUD character tiles, the BG3 picture column (Field_DrawBg3SceneColumn), animated tiles
-C0:C238 head (tileAnimFlags), the second tile animation list at 7F:8200.
-C0:C238 head Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp @nextRecord.
-C0:C42C head Restores BG palette colours 1-7 from bgPaletteCopy.
+C0:C238 head NMI uploads: for each HUD record with byte 5 set, seven tile bytes (record bytes 6, 7, 0-4) to the
+C0:C238 head VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from 7F:FF00, built
+C0:C238 head by Field_DrawBg3SceneColumn) to bg3SceneVram; with tileAnimFlags bit 7 (cleared), $80 bytes from
+C0:C238 head bank $DC tileAnimSource to tileAnimVram; with tileAnim2Count bit 7 (cleared), each pending record
+C0:C238 head of tileAnim2Records (7F:8200, $10 bytes each): modes 2-3 two VRAM words, $0A/$0B/$0D four words
+C0:C238 head (tileAnim2WordUploads), modes 0-1 / 6-7 $20 bytes and the other modes $40 bytes by DMA from
+C0:C238 head bank $7F. uploadPending is not cleared here.
+C0:C238 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts (8-bit A and index).
+C0:C42C head Restores BG colours 1-7 of bgPaletteShadow from bgPaletteCopy (DB = $7E inside, restored).
 C0:C42C head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:C45D head Handler of map header byte 3 (empty).
 C0:C45D head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C45E head Far: reloads the tile graphics of map mapId (Screen_ReloadState).
 C0:C45E head Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
-C0:C481 head Reads the 8-byte header of map mapId from Map_ObjectPointers and runs each
-C0:C481 head byte's handler; stores the object list address and count in 7E:E802 / E800.
-C0:C481 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:C4F1 eol  7E:0099 = 8 (header byte 5 bits 6-7 = 1): A of the ring menu / shops, bit 3 for Fx_BeginSpellEffect; not cleared here
-C0:C524 head Header byte 7: mapEntityMode, then four NPC palettes from Map_NpcPaletteSets.
-C0:C524 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:C568 head Copies sprite palette A (30 bytes from C8:1000) to spritePaletteShadow and
-C0:C568 head spritePaletteCopy at Y.
+C0:C481 head Reads the 8-byte header of map mapId (bank $C8 at Map_ObjectPointers[mapId]): byte 3 ->
+C0:C481 head mapHeaderFlags; bytes 0-1 -> Map_LoadTileGraphics, TileAnim_Setup, TileAnim2_Setup; byte 1 ->
+C0:C481 head PaletteAnim_Setup; byte 2 -> Tileset_Load; byte 3 -> Map_HeaderByte3Stub; byte 4 ->
+C0:C481 head Map_SetHeaderByte4; byte 5 -> displaySettingByte, and mapHeaderBit8 = 8 when its bits 6-7 are %01;
+C0:C481 head byte 6 -> mapHeaderByte6; byte 7 -> Map_LoadNpcPalettes. The entity records follow the header:
+C0:C481 head entityListPointer = header + 8, entityListCount = (next map's pointer - that) / 8.
+C0:C481 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
+C0:C524 head Header byte 7 (A): mapEntityMode = $80 when it is $FF, else 0; then sprite palettes 4-7 (colours
+C0:C524 head 1-15, Y = $82 / $A2 / $C2 / $E2) from the four palette numbers at Map_NpcPaletteSets + (A & $7F) * 4
+C0:C524 head through Map_CopySpritePalette. DB = $7E inside, restored.
+C0:C524 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
+C0:C568 head Copies sprite palette A (low byte; 15 colours, 30 bytes each, from Pal_Sprites) to
+C0:C568 head spritePaletteShadow and spritePaletteCopy at Y (Y ^ $80, the other half, when spritePaletteShift is
+C0:C568 head set). X preserved; uses rowColoursLeft.
 C0:C568 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
-C0:C59F head Compares the cameras with drawn* in 16-pixel steps and sets rowDrawRequest /
-C0:C59F head columnDrawRequest (bits 0-1 layer 1, 2-3 layer 2), then builds the strips.
+C0:C59F head Compares cameraX1/Y1 (and cameraX2/Y2 with layer2Present) with drawnX1..drawnY2 in 16-pixel cells
+C0:C59F head and sets columnDrawRequest / rowDrawRequest (bits 0-1 layer 1, 2-3 layer 2: 1 = moved forward,
+C0:C59F head 2 = back, also across the wrap to 0), then Map_BuildRequestedRows and Map_BuildRequestedColumns.
+C0:C59F head With layer 2 and bgModeShadow bit 2 it clears both requests and returns without building.
 C0:C59F head Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Map_BuildRequestedColumns.
-C0:C692 head NMI: DMA of the built strips: columns (VMAIN $81) from 7F:D200/D280, rows
-C0:C692 head (VMAIN $80, split at the 32-tile wrap) from 7F:D000/D100.
+C0:C692 head NMI: DMA of the built strips, two tile lines each: columns (VMAIN $81, $40 bytes at column VRAM and
+C0:C692 head +1) from 7F:D200 (columnDrawRequest bit 7, column1Vram) / 7F:D280 (bit 6, column2Vram); rows
+C0:C692 head (VMAIN $80, split at the 32-tile wrap into row lengths A / B) from 7F:D000 (rowDrawRequest bit 7,
+C0:C692 head row1Vram) / 7F:D100 (bit 6, row2Vram; the row VRAM address is moved to the second line). Clears
+C0:C692 head both requests.
 C0:C692 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:C7C3 head Builds the requested rows, or a pending row when none is requested.
+C0:C7C3 head Builds the requested rows (Map_BuildRows with DB = $7F) when rowDrawRequest is non-zero and below
+C0:C7C3 head $C0; with no request, the pending row (Map_BuildPendingRow) when pendingRowFlags is set.
 C0:C7C3 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:C7CD head The rts shared by Map_BuildRequestedRows and the request handlers after it.
 C0:C7CE head No row requested: builds the pending row (Map_BuildPendingRow) when pendingRowFlags is nonzero.
 C0:C7D5 head A row is requested (rowDrawRequest < $C0): Map_BuildRows with DB = $7F, A = the request.
-C0:C7E3 head Row requests: layer 1 row (Map_BuildRowLayer1), layer 2 row (Map_BuildRowLayer2).
+C0:C7E3 head Row requests in A: layer 1 (bits 0-1) Map_BuildRowLayer1 and rowDrawRequest |= $80, layer 2
+C0:C7E3 head (bits 2-3 of rowDrawRequest) Map_BuildRowLayer2 and |= $40; buildEdgeOffset = $F0 (bottom edge)
+C0:C7E3 head for a forward move (1), 0 (top edge) otherwise. DB = $7F.
 C0:C7E3 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:C820 head Builds the row queued in pendingRowFlags / pendingRowOffset.
+C0:C820 head Builds the row queued in pendingRowFlags / pendingRowOffset: buildEdgeOffset = pendingRowOffset,
+C0:C820 head which then moves up 16 pixels; bit 6 of pendingRowFlags is cleared (a second row follows next
+C0:C820 head time), else the flags are cleared; bit 7 picks layer 2 (rowDrawRequest = $40, Map_BuildRowLayer2)
+C0:C820 head over layer 1 ($80, Map_BuildRowLayer1). DB = $7F inside, restored.
 C0:C820 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:C859 head Builds one layer 1 row of tilemap words in 7F:D000 / D044 from the metatiles.
-C0:C859 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:C8EF head Builds the requested columns.
+C0:C859 head Builds one layer 1 row of tilemap words: the metatile row at cameraY1 + buildEdgeOffset (wrapped at
+C0:C859 head layer1PixelHeight) from column cameraX1 / 16, 17 metatiles wrapping at layer1Width, words 0-1 of
+C0:C859 head each metatile to the top line (layer1RowTiles, 7F:D000) and words 2-3 to the bottom line (+$44).
+C0:C859 head Sets row1Vram ($5000 + row of bg1ScrollY + buildEdgeOffset, column of bg1ScrollX, +$400 for the
+C0:C859 head right screen) and the split lengths row1LengthA / row1LengthB (together $44 bytes). DB = $7F.
+C0:C859 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
+C0:C8EF head Builds the requested columns (Map_BuildColumns with DB = $7F) when columnDrawRequest is non-zero and
+C0:C8EF head below $C0.
 C0:C8EF head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:C8F9 head The rts shared by Map_BuildRequestedColumns and the request handlers after it.
 C0:C8FA head A column is requested (columnDrawRequest < $C0): Map_BuildColumns with DB = $7F, A = the request.
-C0:C908 head Column requests: layer 1 and layer 2.
+C0:C908 head Column requests in A: layer 1 (bits 0-1) Map_BuildColumnLayer1 and columnDrawRequest |= $80,
+C0:C908 head layer 2 (bits 2-3 of columnDrawRequest) Map_BuildColumnLayer2 and |= $40; buildEdgeOffset = $100
+C0:C908 head (right edge) for a forward move (1), 0 (left edge) otherwise. DB = $7F.
 C0:C908 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:C945 head Builds one layer 1 column of tilemap words in 7F:D200.
-C0:C945 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+C0:C945 head Builds one layer 1 column of tilemap words: the metatile column at cameraX1 + buildEdgeOffset
+C0:C945 head (wrapped at layer1PixelWidth), 16 metatiles down from the row of cameraY1, wrapping at
+C0:C945 head layer1PixelHeight; words 0 / 2 to the left line (layer1ColumnTiles, 7F:D200) and 1 / 3 to the right
+C0:C945 head line (+$40), starting at the buffer position of bg1ScrollY so it lines up with the VRAM column.
+C0:C945 head column1Vram = $5000 (or $5400 for the right screen) + column of bg1ScrollX + buildEdgeOffset.
+C0:C945 head DB = $7F.
+C0:C945 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
 C0:C9E6 head Far entry of Map_DrawFirstScreen (Screen_ReloadState).
 C0:C9E6 head Entered with A 16-bit, X/Y 16-bit (traced); returns with rtl.
-C0:C9EA head Assembles the layers (Map_LoadFrames, Map_NumberTriggerTiles) and centres the
-C0:C9EA head camera on the door target (or C1:CD17 when mapChangeFlags bit 7).
-C0:C9EA head Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
-C0:CA71 head Draws the first 16 rows of both layers with the display off.
+C0:C9EA head Assembles the layers: layer widths and layer2Present cleared, Map_LoadFrames,
+C0:C9EA head Map_NumberTriggerTiles, layer1Origin = 0, layer2Origin = $4000. With mapChangeFlags bit 7 the
+C0:C9EA head camera comes from Camera_RestoreSaved (bra Map_DrawFirstScreen); else it is centred on the door
+C0:C9EA head target: cameraX1 = doorTargetX (bits 0-6) * 16 - $78, cameraY1 = (doorTargetY >> 1) * 16 - $68
+C0:C9EA head (bit 0 of doorTargetY -> doorOnLayer2 bit 7), both wrapped, layer 2 cameras wrapped to its size,
+C0:C9EA head drawnX1..drawnY2 = the cameras & $FFF0.
+C0:C9EA head Entered with A 16-bit, X/Y 16-bit (traced); falls through into Map_DrawFirstScreen.
+C0:CA71 head Draws the first 16 metatile rows of layer 1 (and layer 2 with layer2Present) straight to VRAM, no
+C0:CA71 head NMI wait (the display is off during Map_Load): bg scroll = camera & $0F, then per row
+C0:CA71 head Map_BuildRequestedRows, Map_UploadTilemapStrips, Map_AdvanceDrawRow; camera Y and bg Y scroll are
+C0:CA71 head restored afterwards.
 C0:CA71 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:CAC6 head Moves the row being drawn 16 pixels down (both layers).
 C0:CAC6 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:CAFF head Far (event ops $0A and $41): saves $20-$2F, Map_RefreshLayers, restores.
-C0:CAFF head Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl.
+C0:CAFF head Far (Event_OpRebuildMap, Event_OpDrawMapPiece): DB = 0 (not restored), saves displayStateBlock
+C0:CAFF head ($20-$2F) to savedDisplayState, Map_RefreshLayers with the caller's carry, restores.
+C0:CAFF head Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl (16-bit A and index).
 C0:CB27 head Carry set: rebuilds the layers of the map; carry clear: draws one piece. Then
 C0:CB27 head Map_DrawScreen.
 C0:CB27 head Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
-C0:CB43 head Redraws the screen with the display on, a row per NMI.
+C0:CB43 head Redraws the 16 metatile rows of the screen with the display on: per row Map_BuildRequestedRows,
+C0:CB43 head an NMI wait (NMI_REQUEST_WAIT), Map_UploadTilemapStrips and Map_AdvanceDrawRow; camera Y and bg Y
+C0:CB43 head scroll are restored afterwards.
 C0:CB43 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:CB8C head Far entry of Map_DrawScreen.
 C0:CB8C head Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl.
-C0:CB90 head Runs each 5-byte frame of map mapId from Map_FramePointers through Map_LoadFrame.
-C0:CB90 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:CBC2 head Zeroes the stamp table 7F:FF00-FFFF.
-C0:CBC2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:CBD1 head One frame: layer marker, event flag range test, destination, Map_DrawPiece.
-C0:CBD1 head Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
-C0:CBD8 eol  7E:0017: cleared here only; no reader found in any module
-C0:CC72 head Draws piece A (10 bits) into the current layer; the first piece sets the size.
-C0:CC72 head Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @stampLoop.
-C0:CD93 head Token decoder of the piece format (docs/formats/maps.md).
-C0:CD93 head Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp @nextToken.
-C0:D037 head Gives every trigger metatile on both layers its own tile number from $C0 up.
+C0:CB90 head Runs each 5-byte frame record of map mapId (bank $C8, Map_FramePointers[mapId] up to the next map's
+C0:CB90 head pointer) through Map_LoadFrame, with DB = $7F (restored).
+C0:CB90 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts (8-bit A and index).
+C0:CBC2 head Zeroes the stamp table 7F:FF00-FFFF (256 bytes; needs DB = $7F).
+C0:CBC2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A).
+C0:CBD1 head One frame record at frameListPtr (DB = $7F): clears the stamp table and stampPlaceCount; a first
+C0:CBD1 head byte $FE / $FF is a layer 1 / layer 2 marker (skipped; record bytes 3-4 after it halved give the
+C0:CBD1 head layer's origin column / row -> layer1Origin or layer2Origin, the latter + $4000 and
+C0:CBD1 head layer2Present++). Then the event flag range test: event flag [byte 0] must lie between the high
+C0:CBD1 head and low nibble of byte 1, else rts. Then drawPieceId = byte 2 + bit 0 of byte 3 * $100 + bit 0
+C0:CBD1 head of byte 4 * $200, and pieceRowAddr = row (byte 4 >> 1) * $80 + column (byte 3 >> 1), + $4000 on
+C0:CBD1 head layer 2.
+C0:CBD1 head Entered with A 16-bit, X/Y 16-bit (traced); falls through into Map_DrawPiece.
+C0:CC72 head Draws piece drawPieceId (10 bits) at pieceRowAddr (bank $7F): the piece's bank ($CD, $CE, $CF or
+C0:CC72 head $CC by the limits in the first three words of MapPieces_TableAndData) and address (word table at
+C0:CC72 head MapPieces_TableAndData + 4); header bytes 0-1 = width - 1 / height - 1 (* 2, bit 0 = stamp flags);
+C0:CC72 head the first piece of a layer sets the layer's size (layerNWidth / Height and pixel sizes). With
+C0:CC72 head stamp flags, the stamp definitions (size byte, then tokens up to $F8-$FE, list ended by $FF) go
+C0:CC72 head into stampTable first. Then Map_DecodePieceTokens, then each stamp placed by tokens $F8-$FF
+C0:CC72 head (stampPlacements) is decoded at its position.
+C0:CC72 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts once the placements end.
+C0:CD93 head Token decoder of the piece format (docs/formats/maps.md): writes cells of pieceWidth columns into
+C0:CD93 head rows of $80 bytes at pieceRowAddr for pieceRowsLeft rows. Tokens: below $C0 one cell; $C0-$DF
+C0:CD93 head repeat the cell 1-4 back ((t >> 3 & 3) + 1), (t & 7) + 1 times; $E0 n: copy (n & $7F) + 1 cells
+C0:CD93 head from the row above (two rows up with n bit 7); $E1-$E7: copy (t & 7) + 1 cells from the row above;
+C0:CD93 head $E8-$EF n: copy (n & $7F) + 1 cells from ((t & 7) * 2 + n bit 7) + 1 back; $F0 n: (n & $7F) + 1
+C0:CD93 head cells counting from the previous cell, down with n bit 7, else up; $F1-$F7: (t & 7) + 1 cells
+C0:CD93 head counting up; $F8-$FF: records stamp t & 7 at this cell in stampPlacements and skips the cell.
+C0:CD93 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts after the last row.
+C0:D037 head Gives every trigger metatile (properties word bit 15 in layer1TileProps / layer2TileProps) on
+C0:D037 head layer 1, then layer 2 (when layer2Width is set), its own tile number from $C0 up, numbering again
+C0:D037 head from $C0 on each layer: each such cell goes through Map_AddTriggerTileLayer1 / Layer2, which
+C0:D037 head copies the metatile and rewrites the cell. DB = $7F inside, restored.
 C0:D037 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:D0C2 head Builds one layer 2 row in 7F:D100 / D144.
-C0:D0C2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:D158 head Builds one layer 2 column in 7F:D280.
-C0:D158 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:D1F9 head Moves the camera by cameraStepX / cameraStepY (code at C0:DA81).
-C0:D1F9 head Entered with A 8-bit, X/Y 16-bit (traced); ends with jmp Camera_ApplyStep.
+C0:D0C2 head Builds one layer 2 row as Map_BuildRowLayer1 does for layer 1: cameraY2 / cameraX2, layer2Width,
+C0:D0C2 head layer2Metatiles to layer2RowTiles (7F:D100, bottom line + $44), row2Vram from $3800 with
+C0:D0C2 head bg2ScrollX/Y, row2LengthA / row2LengthB. DB = $7F.
+C0:D0C2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
+C0:D158 head Builds one layer 2 column as Map_BuildColumnLayer1 does for layer 1: cameraX2 / cameraY2,
+C0:D158 head layer2Metatiles to layer2ColumnTiles (7F:D280, right line + $40), column2Vram $3800 / $3C00 with
+C0:D158 head bg2ScrollX/Y. DB = $7F.
+C0:D158 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (16-bit A and index).
+C0:D1F9 head Moves the camera by cameraStepX / cameraStepY: 8-bit A and index, then jmp Camera_ApplyStep.
+C0:D1F9 head Entered with A 8-bit, X/Y 16-bit (traced).

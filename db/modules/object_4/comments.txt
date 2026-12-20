@@ -8,37 +8,135 @@
 C2:7802 head Tail end, state 0: stands on its leader, sprite script $140 + spawnParam (the two tail ends),
 C2:7802 head   slotState 1, state 1, actionHandler = GreatViperSegment_FollowPath. Carry clear.
 C2:7831 head Body segment, state 1: while the leader's state is below 7 faces the leader and passes the signal
-C2:7831 head   word down the delay line (from the head when the leader is record 3, else from the leader);
-C2:7831 head   once the leader is dying, state 6 (the burst). Carry clear.
+C2:7831 head word down the delay line (from the head when the leader is $E600, set-up record 0, else from the
+C2:7831 head leader); once the leader is dying, state 6 (the burst). Carry clear.
 C2:785D head Tail end, state 1: as GreatViperSegment_Follow, but faces the leader with the tail sprites and
 C2:785D head   passes the signal only for tail end 0 (end 1 runs GreatViperTail_PassSignal, which drops it).
 C2:7886 head States 2-6 of segments and tail ends: flags = $9811, sprite script $15C (burst), stateTimer = 0,
 C2:7886 head   state + 1; five frames later state 7. Carry clear.
 C2:789C head State 7: when the burst animation ends (animDelay 0) clears slotState and frees the record (carry set).
 C2:78AA head Sets self's flip bits (SETUPOBJ_HFLIP / VFLIP) from the direction 0-3 to the leader (Math_Direction4)
-C2:78AA head   through the word table DC:E595. In: X = self.
-C2:78DC head Tail end: faceDir = direction 0-3 to the leader; flip bits from DC:E59D[faceDir] and sprite script
-C2:78DC head   DC:E5A5[faceDir] (end 0) or DC:E5AD[faceDir] (end 1). In: X = self.
-C2:7938 head Action handler of segments and tail ends: stands on the oldest path position (path0X/Y), bobs
-C2:7938 head   (z = bobHeight + bobHeight * cos(bobAngle) / 256, bobAngle + $10), and when the leader has moved
-C2:7938 head   since the newest entry pushes the leader's position into the 5-entry path queue.
-C2:79B8 head First segment: shifts the signal delay line (signalOut <- signal1 <- signal0 <- the head's params+4) and
-C2:79B8 head   clears the head's word; a signal of $FFFF leaving the line starts sprite script $13B (hurt).
+C2:78AA head through the word table at ScriptedObj_ConstPool + $595. In: X = self.
+C2:78DC head Tail end: faceDir = direction 0-3 to the leader; flip bits from the word table at
+C2:78DC head ScriptedObj_ConstPool + $59D and sprite script from + $5A5 (end 0) or + $5AD (end 1), indexed by
+C2:78DC head faceDir. In: X = self.
+C2:7938 head Action handler of segments and tail ends (set by GreatViperSegment_Start / GreatViperTail_Start):
+C2:7938 head stands on the oldest path position (path0X/Y), bobs (z = bobHeight + bobHeight * cos(bobAngle) /
+C2:7938 head 256, bobAngle + $10), and when the leader has moved since the newest entry pushes the leader's
+C2:7938 head position into the 5-entry path queue. In: X = self.
+C2:79B8 head First segment: shifts the signal delay line (signalOut <- signal1 <- signal0 <- word $B4 of the head,
+C2:79B8 head which is then cleared); a signal of $FFFF leaving the line starts sprite script $13B (hurt).
 C2:79E3 head Shifts the signal delay line, taking the leader's signal1; $FFFF leaving it starts sprite script $13B.
 C2:7A09 head Tail end 1: shifts the delay line like GreatViperSegment_PassSignal but plays nothing.
-C2:7A29 head Action-script routine of the Great Viper (op $10, called from one of record 10's scripts): lets the
-C2:7A29 head   swallowed character targetSlot go: reaction $0E unless an effect runs on it or self is dead,
-C2:7A29 head   flinchTimer = 1, displayFlags bit 7 cleared. M = 8 inside, 16 on return.
-C2:7A56 head Great Viper extra state 4 (extraStates table at C2:ED17): once no effect runs on self, lets the target
-C2:7A56 head   go (GreatViper_ReleaseTargetQuiet), state + 1 and SetupObj_StartDeath. Carry clear.
+C2:7A29 head Action-script routine of the Great Viper, reached only through GreatViper_Action18
+C2:7A29 head (GreatViper_ActionTable): lets the swallowed character targetSlot go: reaction $0E unless an effect
+C2:7A29 head runs on it or self is dead (status bit 7), flinchTimer = 1, displayFlags bit 7 cleared, all on the
+C2:7A29 head character. M = 8 inside, 16 on return.
+C2:7A56 head Great Viper extra state 4 (first entry of GreatViper_ExtraStates): once no effect runs on self, lets
+C2:7A56 head the target go (GreatViper_ReleaseTargetQuiet), state + 1 and SetupObj_StartDeath. Carry clear.
 C2:7A6B head Extra state 5: cycles the palette rows for 24 frames (SetupObj_CyclePaletteRows), then removes the
 C2:7A6B head   shadow (shadowSize 0), state + 1.
 C2:7A82 head Extra state 6: flags $9811, sprite script $15C (burst), stateTimer 0, state + 1, SetupObj_DoNothing,
 C2:7A82 head   animation command $8A00 (Setup_RunAnimCommand), colour row 15 <- palette $48.
-C2:7AAA head Extra state 7: when the burst animation ends clears slotState and stateTimer and goes on to state 8.
+C2:7AAA head Extra state 7: when the burst animation ends clears slotState and stateTimer and goes on to state 8
+C2:7AAA head (carry left as it was, no clc); else carry clear.
 C2:7ABD head Extra state 8: after 24 frames state + 1 and the monster's death (Stub_Combat_KillMonster).
-C2:7AD0 head Extra state 9: unless a character's controller mask bit 7 is set or dialogueRequests bit 5 is pending,
-C2:7AD0 head   triggers defeatEvent (if any) and frees the record (carry set); otherwise waits (carry clear).
+C2:7AD0 head Extra state 9: unless bit 7 of a controllerCharMask byte is set or dialogueRequests bit 5 is
+C2:7AD0 head pending, triggers defeatEvent and frees the record (carry set); waits (carry clear) otherwise,
+C2:7AD0 head also for good when defeatEvent is 0.
+C2:7C38 head Unless self is dead: activePart = next of 0-2 (wall, left eye, right eye = $E600, $E800, $EA00,
+C2:7C38 head actor slots 3-5) whose Actor::status bit 15 is clear, then runs its turn (WallFace_RunPartTurn).
+C2:7C6D head Left eye's turn: eyeOrder = $8000 | random 0-2 (attack of WallFaceCaster_UpdateLeft); sprite script
+C2:7C6D head $12F, lostEyesCount = 0.
+C2:7C85 head Right eye's turn: eyeOrder = $4000 | random 0-1 (attack of WallFaceCaster_UpdateRight); sprite script
+C2:7C85 head $12F, lostEyesCount = 0.
+C2:7D5B head 50%: targets the farthest character and, if it is within 8 (SetupObj_GetTargetDistance16), fires kind
+C2:7D5B head 28 (ProjectilePull_Update) with attack $2E; shotSide is toggled either way. Else the nearest
+C2:7D5B head character in 8 directions gets kind 30 (ProjectileDrop_Update) with attack $2E.
+C2:7DB5 head Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target
+C2:7DB5 head setupScratch (slot + 1): spellId, one target, spirit 0; Stub_Spell_BeginCast and, if it returns 0,
+C2:7DB5 head Stub_Spell_CastFar (X = self & $1FFF). M = 8 while the spell fields are written.
+C2:7DE7 head While ySpeedSub is set moves the wall down (WallFace_MoveDown); at mapY >= $118 with self alive sets
+C2:7DE7 head the hp of the three characters to 0 (crushed). In: X = self.
+C2:7E39 head For each character (actor slots 0-2) with slotState 1 whose box (SetupObj_BodyBoxes[(shadowSize & 3)
+C2:7E39 head + 1]) overlaps self's box (SetupObj_BodyBoxes[sizeIndex], at mapY + groundOffset;
+C2:7E39 head SetupObj_TestCharacterOverlap): Actor ySpeed and moveTimer = 5 (pushed down for 5 frames).
+C2:7E39 head Out: carry set if any was touched, X = self.
+C2:7ED5 head State 0: frame bank $C7, slotState 1, word $92 = $3000, sprite script 0, z 0, state 1, clears bytes
+C2:7ED5 head $46, $47, $74, facing 1; allocates WallFaceCaster_UpdateLeft (eye = self, wall, spawnParam), and
+C2:7ED5 head makes self a monster of type WallFace_EyeTypes[wall's spawnParam] (Stub_Stats_InitActor); runs on
+C2:7ED5 head into the intro wait.
+C2:827D head State 2: when the animation ends back to state 1, sprite script $11D, and the attack runs.
+C2:82C0 head Fires a projectile from the eye: clears self's struckMask, loads attack A for the eye
+C2:82C0 head (Stub_Stats_LoadAttackRecord), then SetupObj_SpawnProjectile of kind A from the eye at offset
+C2:82C0 head (setupScratch, setupScratch + 2) toward self's targetSlot. In: A = kind (= attack), setupScratch /
+C2:82C0 head + 2 = dx, dy.
+C2:82E4 head The eye casts spell A at the eye's targetSlot (spellTargets = slot + 1, one target, spirit 0), then
+C2:82E4 head Stub_Spell_BeginCast and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are
+C2:82E4 head written.
+C2:8322 head Puts the caster $18 pixels right of the eye (left of it when the eye is h-flipped), $12 below, copies
+C2:8322 head targetSlot / targetAngle from the eye and sways x by cos(targetAngle * 4) / 32. In: X = self.
+C2:8380 head State 0: frame bank $C7, slotState 1, sprite script $12C, z 0, word $22 (Actor::screenY) = $07FF,
+C2:8380 head state 1; runs on into WallFaceOverlay_FollowLeft.
+C2:8403 head State 1: stands on the wall's position (mapX / mapY of WallFaceOverlay::wall) and matches the eye's
+C2:8403 head frame (WallFaceOverlay_MatchEyeRight); when the wall is in state 6, script $133, state 2.
+C2:8471 head State 0: counterSpell = $FF, sprite script $10B, drawFlags = 8, sizeIndex 8, thinkDelay
+C2:8471 head (frameCounter 0), clears element and blobsThrown, centerYOffset -12, height 12,
+C2:8471 head setupAnimCommandActor = -1; allocates the Mode 7 body (LimeSlimeBody_Update, slime = self) 16 pixels
+C2:8471 head above, sizes it (LimeSlime_UpdateSize), and allocates LimeSlimeFlash_Update and a
+C2:8471 head DialogueAnchor_Update record; runs on into LimeSlime_Creep.
+C2:8528 head Picks a new element 0-3 (SetupRng_Range 3; nothing when it equals the current one): Actor
+C2:8528 head absorbFlags / baseElements word from LimeSlime_Elements, paletteRowIds+7 and colour row 13 = palette
+C2:8528 head $5B + element (with a 16-step fade task), sound $86. stateTimer = 0 first.
+C2:885F head Not referenced (copy of ManaBeast_TriggerDefeatEvent): unless bit 7 of a controllerCharMask byte or
+C2:885F head dialogueRequests bit 5 is set (then carry clear, wait), triggers defeatEvent (if any) and frees the
+C2:885F head record (carry set).
+C2:8891 head State 0: slotState 1, state 1, sprite script $10F, wobbleAngle and rotation 0, scale = targetScale,
+C2:8891 head Mode 7 centre ($30, $20) in setupMode7Matrix (written twice), M7SEL = $C0; runs on into
+C2:8891 head LimeSlimeBody_Follow.
+C2:89E1 head State 0: slotState 1, state 1, sprite script $10C; runs on into LimeSlimeBlob_Launch.
+C2:8A9D head State 0: position ($C0, $C0), state 1, slotState 1, sprite script $173, step 0, drawFlags = 8, word $22
+C2:8A9D head (Actor::screenY) = 0; runs on into LimeSlimeFlash_Cycle.
+C2:8AFC head Init routine of record 11 (Dragon_Record; Snow / Red / Blue Dragon, types $73 / $75 / $77 =
+C2:8AFC head spawnParam 0-2): z $60 (also setupWorkC, the hover base), setupWorkA and setupWorkB 0, side 0,
+C2:8AFC head groundOffset $20; allocates DragonLowPart_Update and DragonOverlay_Update (dragon = self).
+C2:8B3F head Snow Dragon idle list: targets the nearest character; |dy| >= $50: list $F032; |dx| >= $20: $F034;
+C2:8B3F head else the turn list if the side changed (Dragon_TestTurn), else the word at ScriptedObj_ConstPool
+C2:8B3F head + $5B5 [targetDir].
+C2:8BCD head Blue Dragon: distance >= 5: $F032; >= 2: $F038; else the turn list (Dragon_TestTurn) or the word at
+C2:8BCD head ScriptedObj_ConstPool + $5B5 [targetDir].
+C2:8C2E head Snow Dragon: nearest target in 8 directions; within 6: direction 1-3 -> the word at
+C2:8C2E head ScriptedObj_ConstPool + $5D7 [random 0-1], else + $5C5 [random 0-2]. Farther: carry set (idle).
+C2:8C69 head Red Dragon: within 4: direction 1-3 -> with z below $80 the word at ScriptedObj_ConstPool + $5D7
+C2:8C69 head [random 0-1], else $F052; other directions + $5CB [random 0-2]. Farther: carry set.
+C2:8CB1 head Blue Dragon: as the Red Dragon's with ScriptedObj_ConstPool + $5D1 for the other directions.
+C2:8CFB head Action-script move routine (op $02) of the dragon, from Dragon_ActionTable entries (Dragon_Action02,
+C2:8CFB head 03, 10, 16, 18 and others) and Dragon_MoveAccelerating / Dragon_HoverAndMove: hover phase
+C2:8CFB head (setupWorkB) + 8; z.zSub = base (setupWorkC.setupWorkA) + 16 * sin(phase) (8.8).
+C2:8D29 head Move routine (op $02, Dragon_Action17): accelerates along the direction table at DC:E5DB
+C2:8D29 head (ScriptedObj_ConstPool + $5DB, passed in setupCallVector) by targetDir (SetupObj_AccelerateInDirection,
+C2:8D29 head max speed 2 in setupTemp), hovers (Dragon_Hover), moves (SetupObj_MoveAndTestMap).
+C2:8DC1 head End test (op $04, Dragon_Action1B): carry set once |dx| or |dy| to targetSlot is $30 or more
+C2:8DC1 head (Dragon_TestNearX, then Dragon_TestNearY).
+C2:8DD6 head State 0: slotState 1, sprite script $157, state 1, actionHandler = DragonLowPart_StickToDragon,
+C2:8DD6 head anim 0; runs on into DragonLowPart_Follow.
+C2:8E46 head State 0: slotState 1, script $15A, state 1, actionHandler = DragonOverlay_StickToDragon, anim 0;
+C2:8E46 head runs on into DragonOverlay_Follow.
+C2:8F20 head Set-up script routine of type $7F (`run code:C28F20` in phase 2): unpacks graphics entry $19 to high
+C2:8F20 head VRAM, or $18 when the Mana Beast record's ManaBeast::phase ($E600 + $B6) is set
+C2:8F20 head (Setup_UnpackEntryToVramHigh).
+C2:8FED head Action handler (set by ManaBeast_StartFlyIn and ManaBeast_RestartFlyIn): x, y += speeds (16.16:
+C2:8FED head mapX.mapXSub += xSpeed.xSpeedSub, the same for y); then y speed - $0.0100 (1/256 pixel) per frame.
+C2:8FED head In: X = self.
+C2:9158 head Action handler (set by ManaBeast_StartFall): y += speed (16.16, mapY.mapYSub += ySpeed.ySpeedSub);
+C2:9158 head then y speed - $0.0100 (1/256 pixel) per frame. In: X = self.
+C2:9224 head Action handler (set by ManaBeast_ShowFlyByForm): x, y += speeds (16.16), no deceleration. In: X = self.
+C2:924B head State 8: after 60 frames: at ($108, $160), angle, phase and scale 0, script $114, state 1, speeds
+C2:924B head x $0.3000 and y $0.8000 (ManaBeast_MoveDecelerating), Mode 7 centre ($30, $18), darkens rows 4-7
+C2:924B head (ManaBeast_FadeBodyToDark), sound $D6.
+C2:92F6 head State 10: at frame 60 state 5, shown, scale $800, angle 0, script $113, y speed $0.C000 slowing
+C2:92F6 head (ManaBeast_MoveYDecelerating), Mode 7 centre ($30, $20), rows 4-7 fade back to palettes $62-$65,
+C2:92F6 head sound $D6.
 C2:93EE head Attack spells, used once self has Wall: when the target character has COMBAT_FLAG_WALL, Dispel Magic (index 5);
 C2:93EE head else one time in three Lucent Beam (index 6), otherwise nothing. In: X = self.
 C2:9411 head Jumps to ManaBeast_SpellRoutines[A]: the spell word for index A, then ManaBeast_CastSpell.
@@ -49,8 +147,51 @@ C2:9433 head Spell word $0204: spell $04 (SPEED UP) on itself.
 C2:9438 head Spell word $0229: spell $29 (LUCID BARRIER) on itself.
 C2:943D head Spell word $0026: spell $26 (DISPEL MAGIC) on the target character.
 C2:9442 head Spell word $0028: spell $28 (LUCENT BEAM) on the target character; runs on into ManaBeast_CastSpell.
-C2:9445 head Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; when that returns 0,
-C2:9445 head effectState = 0 and Stub_Spell_CastFar).
+C2:9445 head Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; when the
+C2:9445 head low byte it returns is 0, effectState = 0 and Stub_Spell_CastFar with X = setupCurObject & $1FFF).
+C2:94BE head State 14: unpacks set $1F (and clears setupPhase2Flag) when the flag is set; after 9 frames scale $80,
+C2:94BE head script $110, layer 2, phase 1, Mode 7 centre ($40, $40), then 7 in 17 (SetupRng_Range $10 < 7) state 6 at
+C2:94BE head ($128, $70) (from the top), else state 13 at ($128, $250) (from the bottom). Before that queues one $800
+C2:94BE head block of the map per frame (ManaBeast_QueueMapUpload).
+C2:95BD head State 16 (final zoom): spinStep + 3 (max $20) into spin. First half (phase 0): x scale (scale) - 1 a
+C2:95BD head frame (not below 0), the y scale (held in ManaBeast::angle) grows by a step rising 3 a frame; at $1000 or
+C2:95BD head more phase = $FFFF, y scale $8000. Second half: x scale grows by a step rising 3 a frame; at $1000 or
+C2:95BD head more x scale $8000, triggers defeatEvent and frees (carry set). Matrix by ManaBeast_UpdateMatrixXY.
+C2:979F head Writes the Mode 7 matrix for scale and angle: A = scale * cos, B = scale * sin, C = -scale * sin,
+C2:979F head D = A (setupMode7Matrix, 8.8 products). In: setupCurObject (X is reloaded from it).
+C2:97FD head Mode 7 matrix with x scale (scale), y scale (ManaBeast::angle) and rotation spin: A = sx cos, B = sx sin,
+C2:97FD head C = -sy sin, D = sy cos (setupMode7Matrix, 8.8 products). In: setupCurObject.
+C2:9879 head State 0: at ($128, $190), state 1, slotState 1, script $172, params and word $22 (Actor::screenY) 0;
+C2:9879 head runs on into ManaBeastGlow_Cycle.
+C2:99AD head Handler of kind 29: an effect on the target (start like Projectile_Start with SETUPOBJ_CELL_TILES cleared).
+C2:9A01 head State 0: Stub_BattleMsg_QueueAttackName with A = kind, sprite script = word [kind] at
+C2:9A01 head ScriptedObj_ConstPool + $6FF, start sound (Projectile_PlayStartSound), state 1, word $22 (Actor::screenY)
+C2:9A01 head = $07FF, Projectile_InitRecord. Carry clear.
+C2:9A2B head Plays the sound word [kind] at ScriptedObj_ConstPool + $77B (X = $0F) if it is not 0. In: X = self;
+C2:9A2B head out: X = setupCurObject.
+C2:9A54 head State 2: holds the target; when the animation ends registers the hit and goes on to the next target
+C2:9A54 head (carry from Projectile_NextTarget: set = free when no target is left).
+C2:9AAF head Sprite script = word [kind] at ScriptedObj_ConstPool + $73D, hit sound, stands on the target,
+C2:9AAF head flashColor = paletteId, reaction $19 on the target (Projectile_StartTargetReaction).
+C2:9AD1 head Plays the sound word [kind] at ScriptedObj_ConstPool + $7B9 (X = $0F) if it is not 0. In: X = self;
+C2:9AD1 head out: X = setupCurObject.
+C2:9C20 head Action handler (set by ProjectileShot_Aim): x, y += speeds (16.16: mapX.mapXSub += xSpeed.xSpeedSub, the
+C2:9C20 head same for y). In: X = self.
+C2:9C55 head Kind 27 state 1: state 2, stateTimer 0, paletteTimer 0, word $22 (Actor::screenY) 0, actionHandler =
+C2:9C55 head Projectile_StickToTarget (the Projectile_RotateColors store before it is overwritten), first target
+C2:9C55 head (Projectile_StartOnTarget). Carry clear.
+C2:9C74 head Kind 27 state 2: holds the target; after 12 frames registers the hit, actionHandler =
+C2:9C74 head Projectile_RotateColors, paletteTimer 0, next target (carry from Projectile_NextTarget; set = free).
+C2:9D93 head Kind 28 state 0: pullSide = parent's WallFace::shotSide, sprite script = word [kind] at
+C2:9D93 head ScriptedObj_ConstPool + $6FF, start sound, state 1, word $22 (Actor::screenY) = $07FF,
+C2:9D93 head SETUPOBJ_CELL_TILES cleared, Projectile_InitRecord. Carry clear.
+C2:9DDF head Kind 28 state 2: holds the target and steps it toward the pull point (ProjectilePull_StepTarget). Releases
+C2:9DDF head after 60 frames, or once target y < parent y + $28, or target x < parent x - $50 (pullSide 0) /
+C2:9DDF head x >= parent x + $50 (pullSide set): script $124, state 3, reaction $24 (Projectile_StartReleaseReaction).
+C2:9DDF head Carry clear.
+C2:9F3C head Kind 30 state 0: Stub_BattleMsg_QueueAttackName with A = kind, script $126, state 1, z $200, word $22
+C2:9F3C head (Actor::screenY) = $07FF, SETUPOBJ_CELL_TILES cleared, drawFlags = SETUPOBJ_DRAW_GRAVITY, slotState 1,
+C2:9F3C head layer byte 1, hit sound, animation command $8B00. Carry clear.
 C2:EFBE head Lets the swallowed character targetSlot go without a reaction: flinchTimer = 1, displayFlags bit 7
 C2:EFBE head   cleared (the tail of GreatViper_ReleaseTarget). M = 8 inside, 16 on return.
 
@@ -67,32 +208,16 @@ C2:7BC0 head   when frameCounter reaches thinkDelay: state 3, a new delay, targe
 C2:7C0C head State 3: clears combatEvents bit 7, gives the turn to the next living part (WallFace_PickActivePart),
 C2:7C0C head   back to state 2.
 C2:7C22 head State 6: stops the vertical move, SetupObj_DeathFade; when it ends triggers defeatEvent and frees.
-C2:7C38 head Unless self is dead: activePart = next of 0-2 (wall, left eye, right eye = records 3, 4, 5) whose
-C2:7C38 head   Actor::status bit 15 is clear, then runs its turn (WallFace_RunPartTurn).
 C2:7C5F head Runs WallFace_PartTurns[activePart].
-C2:7C6D head Left eye's turn: eyeOrder = $8000 | random 0-2 (attack of WallFaceCaster_UpdateLeft); sprite script $12F.
-C2:7C85 head Right eye's turn: eyeOrder = $4000 | random 0-1 (attack of WallFaceCaster_UpdateRight).
 C2:7C9D head Wall's turn: WallFace_WallTurns[spawnParam].
 C2:7CAB head Wall Face's turn: with one eye dead a 1-in-3 chance to cast spell $21 on it (WallFace_ReviveEye with
 C2:7CAB head   target slot + 1 = 5 / 6; an eye whose status clears comes back, WallFaceEye_DeadLeft). With both eyes
 C2:7CAB head   dead counts lostEyesCount; at 3, sprite script $120 and ySpeedSub = $8000: the wall starts to advance.
 C2:7D0B head Doom's Wall's turn: as Wall Face's, but with both eyes dead bothEyesLost = $FFFF and a shot
 C2:7D0B head   (DoomsWall_FireShot) instead of advancing.
-C2:7D5B head 50%: targets the farthest character and, if it is within 8 (SetupObj_GetTargetDistance16), fires kind
-C2:7D5B head   28 (ProjectilePull_Update) with attack $2E and toggles shotSide; else the nearest character in 8
-C2:7D5B head   directions gets kind 30 (ProjectileDrop_Update) with attack $2E.
-C2:7DB5 head Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target $0295 (slot + 1): spellId, one target, spirit 0; Spell_BeginCastFar
-C2:7DB5 head   (Stub_Spell_BeginCast) and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are written.
-C2:7DE7 head While ySpeedSub is set moves the wall down (WallFace_MoveDown); at mapY >= $118 with self alive sets
-C2:7DE7 head   the hp of the three characters to 0 (crushed).
 C2:7E08 head Adds ySpeedSub / ySpeed to mapYSub / mapY; if the map blocks the move (SetupObj_TestMapCollision) or a
 C2:7E08 head   character is pushed (WallFace_PushCharacters) takes the step back.
-C2:7E39 head For each character with slotState 1 whose box (D9:7F09 by shadowSize) overlaps self's box (sizeIndex)
-C2:7E39 head   (SetupObj_TestCharacterOverlap): Actor ySpeed and moveTimer = 5 (a 5-frame push). Out: carry set if any was touched.
 C2:7EC3 head Handler of the left eye: WallFaceEye_LeftStates[state] (the right eye has the same states, x + $40).
-C2:7ED5 head State 0: frame bank $C7, slotState 1, +$92 = $3000, sprite script 0, z 0, state 1, clears bytes $46,
-C2:7ED5 head   $47, $74, facing 1; allocates WallFaceCaster_UpdateLeft (eye = self, wall), and makes self a monster
-C2:7ED5 head   of type WallFace_EyeTypes[spawnParam] (Stub_Stats_InitActor); runs on into the intro wait.
 C2:7F3C head State 1: after 60 frames sprite script $11A, state 2.
 C2:7F54 head State 2: frees self when the wall is in state 6; on a hit goes to state 3 (WallFaceEye_TestHit); else
 C2:7F54 head   stands at the wall - $40, + $10 and copies its targetSlot and targetAngle.
@@ -121,27 +246,17 @@ C2:820D head Fires projectile kind $10 at dx $18.
 C2:821B head Handler of the right eye's caster: WallFaceCaster_RightStates[state].
 C2:8229 head State 0: as the left caster's, with SETUPOBJ_HFLIP.
 C2:8249 head State 1: as the left caster's, reacting to eyeOrder bit 14.
-C2:827D head State 2: when the animation ends back to state 1 and runs the attack.
 C2:8295 head Runs WallFaceCaster_RightAttacks[spawnParam * 2 + attack] (A = attack, 0-1).
 C2:82A4 head The eye casts spell 8 (ENERGY ABSORB) at its target (WallFaceCaster_CastSpell).
 C2:82AB head The eye casts spell 6 (FREEZE) at its target.
 C2:82B2 head The eye casts spell $13 (THUNDERBOLT) at its target.
 C2:82B9 head The eye casts spell 8 (ENERGY ABSORB) at its target (the Doom's Wall entry).
-C2:82C0 head Fires a projectile from the eye: clears self's struckMask, loads attack A for the eye
-C2:82C0 head   (Stub_Stats_LoadAttackRecord), then SetupObj_SpawnProjectile of kind A from the eye at ($0295, $0297)
-C2:82C0 head   toward self's targetSlot. In: A = kind (= attack), $0295/$0297 = dx, dy.
-C2:82E4 head The eye casts spell A at its targetSlot (spellTargets = slot + 1, one target, spirit 0), then
-C2:82E4 head   Spell_BeginCastFar / Stub_Spell_CastFar. M = 8 while the spell fields are written.
-C2:8322 head Puts the caster $18 pixels beside the eye (left of it unless the eye is h-flipped), $12 below, copies
-C2:8322 head   targetSlot / targetAngle and sways x by cos(targetAngle * 4) / 32.
 C2:8374 head Handler of the left eye's overlay: WallFaceOverlay_LeftStates[state].
-C2:8380 head State 0: frame bank $C7, slotState 1, sprite script $12C, z 0, first paletteRows word = $07FF, state 1.
 C2:839D head State 1: frees self when the wall is in state 6; else matches the eye (WallFaceOverlay_MatchEyeLeft).
 C2:83B1 head Finds the eye's framePtr in WallFaceOverlay_LeftEyeFrames (3 words) and starts the sprite script of the
 C2:83B1 head   same index in WallFaceOverlay_LeftAnims. Out: carry set if the frame is not in the table.
 C2:83D8 head Handler of the right eye's overlay: WallFaceOverlay_RightStates[state].
 C2:83E6 head State 0: as the left one, sprite script $132.
-C2:8403 head State 1: stands on the eye and matches its frame; when the wall is in state 6, script $133, state 2.
 C2:842C head State 2: frees the record (carry set).
 C2:842E head As WallFaceOverlay_MatchEyeLeft with the right-eye tables.
 C2:EFDC head Attack routines of WallFaceCaster_UpdateRight: 2 per spawnParam (Wall Face, Doom's Wall).
@@ -152,15 +267,8 @@ C2:EFF4 head Eye frame pointers (words) the left overlay looks for; WallFaceOver
 C2:8455 head Handler of the slime (set-up types $6A Lime Slime, $7C Dread Slime = spawnParam 0 / 1): refills its
 C2:8455 head   MP ($63 / $63) every frame, then LimeSlime_States[state].
 C2:8463 head States: 0 start, 1 creep, 2 attack, 3 hit pause, 4 check defeated, 5 explosions, 6 fade.
-C2:8471 head State 0: byte +$0A = $FF, sprite script $10B, drawFlags = low priority, sizeIndex 8, thinkDelay,
-C2:8471 head   clears element and blobsThrown, centerYOffset -12, height 12, setupAnimCommandActor = -1; allocates the
-C2:8471 head   Mode 7 body (LimeSlimeBody_Update) 16 pixels above, sizes it, and allocates LimeSlimeFlash_Update and
-C2:8471 head   a DialogueAnchor_Update record.
 C2:84FC head State 1: a hit goes to state 3; at thinkDelay state 2; Lime Slime changes its element after a blob was
 C2:84FC head   thrown (LimeSlime_ChangeElement); then steps toward the farthest character.
-C2:8528 head Picks a new element 0-2 (random, must differ): Actor absorbFlags / baseElements word from
-C2:8528 head   LimeSlime_Elements, paletteRowIds+7 and colour row 13 = palette $5B + element (with a 16-step fade
-C2:8528 head   task), sound $86.
 C2:8575 head Elements by LimeSlime::element: word stored at Actor::absorbFlags (absorbFlags, baseElements).
 C2:857D head On a hit (SetupObj_TakeHitReaction after SetupObj_TakeEntityOffsetHigh): state 3, hitFlag = $FFFF, stateTimer 0. Carry set then.
 C2:8597 head targetSlot = farthest character, direction 0-7 to it, mapX / mapY += LimeSlime_StepOffsets[dir].
@@ -183,9 +291,7 @@ C2:87C1 head   sizeIndex = 12 + min(4, targetScale * 4 / 256).
 C2:8817 head State 4: once no effect runs on self, state + 1 and SetupObj_StartDeath.
 C2:8829 head Not referenced (not in LimeSlime_States; a copy of ManaBeast_DeathBurst): explosions every 4 frames and
 C2:8829 head   palette cycling up to frame $30, the monster's death at frame $18, then animation command $8A00.
-C2:885F head Not referenced (copy of ManaBeast_TriggerDefeatEvent): triggers defeatEvent and frees the record.
 C2:8883 head Handler of the slime's Mode 7 body: LimeSlimeBody_States[state].
-C2:8891 head State 0: slotState 1, sprite script $10F, scale = targetScale, Mode 7 centre ($30, $20), M7SEL = $C0.
 C2:88D0 head State 1: stands 16 above the slime, steps the scale, writes the Mode 7 matrix (scale + wobble, angle
 C2:88D0 head   rotation) to setupMode7Matrix; when the slime reaches state 6 goes to state 2 with script $17B.
 C2:8997 head State 2: frees the record.
@@ -193,7 +299,6 @@ C2:8999 head LimeSlimeBody_ScaleSteppers[spawnParam]: steps scale by 1 toward ta
 C2:89A5 head Lime Slime: scale + 1 up to targetScale.
 C2:89BA head Dread Slime: scale - 1 down to targetScale.
 C2:89D1 head Handler of a slime blob (LimeSlime_ThrowBlob): LimeSlimeBlob_States[state].
-C2:89E1 head State 0: slotState 1, state 1, sprite script $10C.
 C2:89F2 head State 1: when the animation ends: state 2, script $10D, z $10, zSpeed $1E, actionHandler =
 C2:89F2 head   SetupObj_MoveAndTestMap (gravity is on).
 C2:8A19 head State 2: at the top of the jump (zSpeed turned negative) jumps to the target's x, y; on landing
@@ -201,59 +306,37 @@ C2:8A19 head   (z 0) state 3, script $10E, stops.
 C2:8A53 head State 3: until it has hit (SetupObj_TestShotDone, then lastZSpeed = $FFFF); frees self when the
 C2:8A53 head   animation ends.
 C2:8A91 head Handler of the slime's palette cycler: LimeSlimeFlash_States[state].
-C2:8A9D head State 0: position ($C0, $C0), state 1, slotState 1, sprite script $173, drawFlags low priority, no rows.
 C2:8AC6 head State 1: every 2 frames colour row 14 = LimeSlimeFlash_PaletteIds[step], step 0-5 cyclic.
 
 # --- dragons (record 11)
-C2:8AFC head Init routine of record 11 (Snow / Red / Blue Dragon, types $73 / $75 / $77 = spawnParam 0-2): z $60
-C2:8AFC head   (also the hover base $035A), hover phase 0, side 0, groundOffset $20; allocates DragonLowPart_Update and
-C2:8AFC head   DragonOverlay_Update (dragon = self).
 C2:8B31 head Idle routine: Dragon_IdleChoosers[spawnParam]. Out: A = action list (bank $C2).
-C2:8B3F head Snow Dragon idle list: targets the nearest character; |dy| >= $50: list $F032; |dx| >= $20: $F034;
-C2:8B3F head   else the turn list if the side changed (Dragon_TestTurn), else DC:E5B5[targetDir].
 C2:8B85 head Red Dragon: as the Snow Dragon's with x and y swapped ($F032, then $F036).
-C2:8BCD head Blue Dragon: distance >= 5: $F032; >= 2: $F038; else turn list or DC:E5B5[targetDir].
 C2:8BF7 head side = 1 if the target is left of the dragon (or at the same x), else 0. Out: carry set and A = $F030 (turn list) when
 C2:8BF7 head   side changed; carry clear otherwise.
 C2:8C20 head Decide routine: Dragon_AttackChoosers[spawnParam]. Out: carry clear and A = attack list, or carry set.
-C2:8C2E head Snow Dragon: nearest target in 8 directions; within 6: direction 1-3 -> DC:E5D7[random 0-1], else
-C2:8C2E head   DC:E5C5[random 0-2]. Farther: carry set (idle).
-C2:8C69 head Red Dragon: within 4: direction 1-3 -> z below $80 DC:E5D7[random 0-1] else $F052; other directions
-C2:8C69 head   DC:E5CB[random 0-2]. Farther: carry set.
-C2:8CB1 head Blue Dragon: as the Red Dragon's with DC:E5D1 for the other directions.
 C2:8CF9 head Lone RTS, not referenced.
 C2:8CFA head Death routine of record 11 (deathRoutine): does nothing.
-C2:8CFB head Action-script move routine (op $02) of the dragon: hover phase ($035C) + 8; z = base ($035A.$0358) +
-C2:8CFB head   16 * sin(phase) (8.8).
-C2:8D29 head Move routine (op $02): accelerates along DC:E5DB[targetDir] (SetupObj_AccelerateInDirection, max speed
-C2:8D29 head   2), hovers, moves (SetupObj_MoveAndTestMap).
 C2:8D42 head Action-script call (op $10): xSpeed = -2 if the dragon is right of its target, else +2.
 C2:8D62 head Action-script call (op $10): ySpeed = -2 if the dragon is below its target, else +2.
 C2:8D82 head Move routine (op $02): hovers and moves with collision (SetupObj_MoveSubpixelWithCollision).
 C2:8D89 head End test (op $04): carry clear while |dx| to targetSlot < $30.
 C2:8DA5 head End test (op $04): carry clear while |dy| to targetSlot < $30.
-C2:8DC1 head End test (op $04): carry set once both |dx| and |dy| are $30 or more.
 C2:8DCA head Handler of the dragon's lower part: DragonLowPart_States[state].
-C2:8DD6 head State 0: slotState 1, sprite script $157, state 1, actionHandler = DragonLowPart_StickToDragon.
 C2:8DF0 head State 1: registers its weapon hits for the dragon (SetupObj_RegisterHitForParent); until the dragon
 C2:8DF0 head   reaches state 6 plays DragonLowPart_Anims[dragon.currentAction] (on change). Carry set at state 6 (free).
 C2:8E1A head Action handler: dragon x + 8, y + $38, z = the dragon's z.
 C2:8E38 head Handler of the dragon's overlay part: DragonOverlay_States[state].
-C2:8E46 head State 0: slotState 1, script $15A, state 1, actionHandler = DragonOverlay_StickToDragon.
 C2:8E60 head State 1: plays DragonOverlay_Anims[dragon.currentAction]; at the dragon's state 6, script $133, state 2.
 C2:8E90 head State 2: frees the record.
 C2:8E92 head Action handler: dragon x, y - z / 2 (on the raised body, no z of its own).
 C2:8EB0 head Sprite script per action number of the dragon (28 words), DragonLowPart_Follow.
 
 # --- Mana Beast
-C2:8F20 head Set-up script routine of type $7F (`run code:C28F20` in phase 2): unpacks graphics entry $19 to high
-C2:8F20 head   VRAM, or $18 when record 3's params+6 (ManaBeast::phase) is set (Setup_UnpackEntryToVramHigh).
 C2:8F33 head Handler of the Mana Beast (set-up type $7F): refills MP, M7SEL = $C0, setupBgUploadMode 2, then
 C2:8F33 head   ManaBeast_States[state] (21 states; the flow is in docs/modules/object_4.md).
 C2:8F7B head State 0: frame bank $C7, slotState 1, layer byte $0B = 2, M7SEL, matrix; allocates ManaBeastGlow_Update
 C2:8F7B head   and DialogueAnchor_Update; next state 8.
 C2:8FB3 head State 1: scale + $20 until $800 (flies off), then hidden (slotState 0), scale $200, script $111, state 2.
-C2:8FED head Action handler: x, y += speeds (8.8, xSpeedSub/xSpeed, ySpeedSub/ySpeed); ySpeed - 1.0 per frame.
 C2:9027 head State 2: when the animation ends, script $112, state 3.
 C2:904E head State 3: at frame 60 scale $300, script $116, rows 4-7 <- palettes $62-$65, sound $D6, state 4.
 C2:90AC head State 4: angle + $80, scale - $18; below $10: state 9, attack $72, hits every character.
@@ -261,17 +344,11 @@ C2:90E4 head Marks a hit on all three characters: self's bit (SetupObj_BitMasks[
 C2:90E4 head   character's pendingHits, struckMask = 7. M = 8 inside.
 C2:910E head State 5: scale - $40 until negative, then script $117, scale $80, mapX 0, state 14, unpacks set $1F to
 C2:910E head   RAM, phase 1, attack $71, hits every character.
-C2:9158 head Action handler: y += ySpeed (8.8), ySpeed - 1.0 per frame.
 C2:917F head State 6: y + 2 a frame until $160, then state 11.
 C2:91A4 head State 7 (fly-by): when x passes $128 once (spin = $FFFF): pendingHits = 1 for the three characters,
 C2:91A4 head   attack $6F; at x < $28 state 17, no action handler, scale $80.
 C2:91F3 head Fades colour rows 4-7 to palette $66 over $BB steps (four palette tasks).
-C2:9224 head Action handler: x, y += speeds (8.8), no deceleration.
-C2:924B head State 8: after 60 frames: at ($108, $160), script $114, state 1, ySpeed $8000.$3000 rising
-C2:924B head   (ManaBeast_MoveDecelerating), centre, darkens rows 4-7, sound $D6.
 C2:92A8 head State 9: after 12 frames scale $200, script $112, rows 4-7 <- palette $66, state 10.
-C2:92F6 head State 10: at frame 60 state 5, shown, scale $800, script $113, falls (ManaBeast_MoveYDecelerating),
-C2:92F6 head   rows 4-7 fade back to palettes $62-$65, sound $D6.
 C2:9381 head State 11: dead: state 18 and rows 13 / 14 fade to palettes $84 / $85. At thinkDelay casts a spell
 C2:9381 head   (ManaBeast_ChooseSpell); after $F0 frames state 12.
 C2:93CB head targetSlot = nearest (8 directions); without COMBAT_FLAG_WALL on self casts Wall on itself (index 0), with it the attack
@@ -280,18 +357,12 @@ C2:93DD head Not referenced: with buffs set the attack branch, else a random one
 C2:93EE pre  wall branch: target has COMBAT_FLAG_WALL -> spell 5; else 1 in 3 spell 6, otherwise nothing
 C2:9411 pre  A = index into ManaBeast_SpellRoutines
 C2:9416 head Each entry loads a spell word (SetupObj_SetSpellTargets) and casts it (ManaBeast_CastSpell).
-C2:9445 pre  prepare the spell word in A; if Spell_BeginCastFar returns 0, effectState 0 and Stub_Spell_CastFar
+C2:9445 pre  prepare the spell word in A; if Stub_Spell_BeginCast returns 0, effectState 0 and Stub_Spell_CastFar
 C2:9463 head State 12: scale - 8 until negative, then script $117, scale $80, mapX 0, state 15, set $20 to RAM, phase 0.
 C2:9499 head State 13: y - 2 a frame until $160, then state 11.
-C2:94BE head State 14: unpacks set $1F when setupPhase2Flag is set; after 9 frames script $110, layer 2, phase 1,
-C2:94BE head   then 7 in 16 state 6 at ($128, $70) (from the top), else state 13 at ($128, $250) (from the bottom).
-C2:94BE head   Before that queues one $800 block of the map per frame (ManaBeast_QueueMapUpload).
 C2:9539 head State 15: unpacks set $20 when setupPhase2Flag is set; after 9 frames moves (ManaBeast_Move) from
 C2:9539 head   x $228 with xSpeed -8, script $115, state 7, sound $D6; before that queues map blocks.
 C2:95A0 head setupMapUploadPending = 1, source = $4000 + (stateTimer - 1) * $800, destination (stateTimer - 1) * $800.
-C2:95BD head State 16 (final zoom): spinStep + 3 (max $20) into spin; first half shrinks x scale and grows the y
-C2:95BD head   scale until $1000 (phase = $FFFF), second half grows the x scale until $1000; then triggers
-C2:95BD head   defeatEvent and frees (carry set). Matrix by ManaBeast_UpdateMatrixXY.
 C2:964B head State 17: after 12 frames back to state 1 like ManaBeast_StartFlyIn.
 C2:96A5 head State 18: once no effect runs: state 19, ManaBeast_StartDeath, music volume $F0.
 C2:96BD head effectState = EFFECT_CASTING, stateTimer 0, colour rows of paletteRows <- palette $87, set $27 to
@@ -299,11 +370,7 @@ C2:96BD head   RAM, animation command $8B00, SetupObj_DoNothing.
 C2:96F8 head State 19: monster death at frame $18, explosions every 4 frames and palette cycling to frame $34; then
 C2:96F8 head   state 16, scales reset, rows 4-7 fade to palette $86 over $1E0 steps, animation command $8A00.
 C2:977B head State 20: as GreatViper_TriggerDefeatEvent but frees the record even without an event.
-C2:979F head Writes the Mode 7 matrix for scale and angle: A = scale * cos, B = scale * sin, C = -scale * sin,
-C2:979F head   D = A (setupMode7Matrix, 8.8 products). In: X = self.
-C2:97FD head Mode 7 matrix with x scale, y scale and rotation spin: A = sx cos, B = sx sin, C = -sy sin, D = sy cos.
 C2:986D head Handler of the Mana Beast's glow sprite: ManaBeastGlow_States[state].
-C2:9879 head State 0: at ($128, $190), state 1, slotState 1, script $172, paletteRows 0; runs on into the cycle.
 C2:989C head State 1: rotates the glow colours each frame.
 C2:98A1 head Rotates sprite colours 12-15 of sprite rows 5 and 6 one place (spritePaletteShadow).
 
@@ -321,29 +388,19 @@ C2:996D head Handler of kind 27: an effect on the target with a rotating colour 
 C2:997D head Handler of kinds 21-24: an effect on one or all three characters at once.
 C2:998D head Handler of kind 3: an effect on the target with a flashing colour row.
 C2:999D head Handler of kind 28 (Doom's Wall): holds the target and pulls it beside the parent.
-C2:99AD head Handler of kind 29: an effect on the target (start like Projectile_Start with SETUPOBJ_CELL_TILES cleared). Was ProjectileTouch (review-c: behaviour name).
 C2:99BD head Handler of kind 30 (Doom's Wall): an object that drops onto the target.
 C2:99CD head The parent is dead: carry set (free).
-C2:9A01 head State 0: C0:0027 with A = kind, sprite script DC:E6FF[kind], start sound, state 1, first paletteRows word =
-C2:9A01 head   $07FF, Projectile_InitRecord.
-C2:9A2B head Plays sound DC:E77B[kind] (X = $0F) if it is not 0.
 C2:9A3F head State 1: when the start animation ends: state 2, actionHandler = Projectile_StickToTarget, first target.
-C2:9A54 head State 2: holds the target; when the animation ends registers the hit and goes on to the next target.
 C2:9A67 head targetSlot + 1, stateTimer 0, Projectile_InitRecord, Projectile_ShowOnTarget.
 C2:9A74 head With targetSlot bit 2 (all characters) below 7: target = record of slot targetSlot & 3, targetSlot + 1,
 C2:9A74 head   skipping characters that are inactive or dead; shows the effect there (carry clear). Else carry set (free).
-C2:9AAF head Sprite script DC:E73D[kind], hit sound, stands on the target, flashColor = paletteId, reaction $19.
-C2:9AD1 head Plays sound DC:E7B9[kind] (X = $0F) if it is not 0.
 C2:9AE5 head Shot state 1: when the start animation ends: state 2, layer byte 0, aims (ProjectileShot_Aim).
 C2:9AF7 head Direction 0-15 = angle to the target / 16: sprite script, flip bits and speeds (x sub, x, y sub, y)
 C2:9AF7 head   from the ProjectileShot_Dir* tables; actionHandler = Projectile_Move; hit sound.
 C2:9B60 head Shot sprite script per direction 0-15 (word).
 C2:9B80 head Shot flip bits per direction 0-15 (word, ORed into flags).
 C2:9BA0 head Shot speeds per direction 0-15: xSpeedSub, xSpeed, ySpeedSub, ySpeed (4 words).
-C2:9C20 head Action handler: x, y += xSpeed, ySpeed (8.8 with the sub-pixel words).
 C2:9C47 head Shot state 2: carry set (free) when it hit a character (SetupObj_RegisterHitForParent) or after $24 frames.
-C2:9C55 head Kind 27 state 1: state 2, stateTimer 0, paletteTimer 0, paletteRows 0, sticks to the target, first target.
-C2:9C74 head Kind 27 state 2: holds the target 12 frames, registers the hit, rotates the colours, next target.
 C2:9C93 head Every other frame rotates colours 1-15 of sprite row 7 one place.
 C2:9CB6 head Kind 21-24 state 1: when the start animation ends: state 2, script 0, reaction on the target(s).
 C2:9CCE head Projectile_StartTargetReaction on the target, or on all three characters when targetSlot bit 2 is set.
@@ -352,19 +409,13 @@ C2:9D26 head Kind 21-24 state 2: holds; after 3 frames registers the hit on the 
 C2:9D38 head Projectile_RegisterHit on the target or all three characters.
 C2:9D64 head Kind 3 state 2: holds the target; colour row 15 = flashColor, stepping between paletteId - 1 and + 1;
 C2:9D64 head   at the end of the animation registers the hit and goes on to the next target.
-C2:9D93 head Kind 28 state 0: pullSide = parent's shotSide, script DC:E6FF[kind], start sound, state 1, paletteRows word $07FF,
-C2:9D93 head   SETUPOBJ_CELL_TILES cleared, Projectile_InitRecord.
 C2:9DC6 head Kind 28 state 1: state 2, sticks to the target, first target.
-C2:9DDF head Kind 28 state 2: holds the target and steps it toward the parent's side (ProjectilePull_StepTarget); after
-C2:9DDF head   60 frames or when it is $50 beside and $28 below the parent: script $124, state 3, release reaction.
 C2:9E44 head Kind 28 state 3: when the animation ends registers the hit and frees self; else keeps holding.
 C2:9E55 head Unless the target's status has any of $C568 or an effect runs on it, reaction $24 on the target.
 C2:9E6F head Moves the target a step (Math_UnitVector result * 4) toward the parent's x -/+ $50 (pullSide), y + $28.
 C2:9EDA head Kind 29 state 0: like Projectile_Start with SETUPOBJ_CELL_TILES cleared.
 C2:9F0D head Kind 29 state 1: state 2, sticks to the target, first target.
 C2:9F26 head Kind 29 state 2: holds; at the end of the animation registers the hit and goes on to the next target.
-C2:9F3C head Kind 30 state 0: C0:0027, script $126, z $200, gravity, slotState 1, layer byte 1, hit sound,
-C2:9F3C head   animation command $8B00.
 C2:9F85 head Kind 30 state 1: falls; at z 0 script $127, state 2; reaction and hold on the target, sticks to it.
 C2:9FA0 head Kind 30 state 2: at the end of the animation registers the hit, animation command $8A00, frees self.
 C2:9FBD head Releases the target and records the hit: the parent's bit (SetupObj_BitMasks by parent record) into the

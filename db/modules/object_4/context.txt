@@ -10,6 +10,8 @@
 # (SetupObject|Actor; gen).
 C2:7802-C2:A000 D=$0200 DB=$7E X=SetupObject|Actor Y=SetupObject|Actor scope=setupObj
 C2:D3F9-C2:D451 D=$0200 DB=$7E X=SetupObject|Actor Y=SetupObject|Actor scope=setupObj
+# GreatViper_ReleaseTargetQuiet, called by GreatViper_CheckDefeated under the same registers.
+C2:EFBE-C2:EFDC D=$0200 DB=$7E scope=setupObj
 
 # ctx-b: struct bindings. Each range runs from one load of the index register to the next
 # (ldx/tax/tyx/plx/inx/jsr/rep/sep and the like) and names the record the index points at there,
