@@ -1245,14 +1245,14 @@ SetupObj_TestShotDone:
     sec
     rts
 
-; Kilroy initRoutine: frame bank $C7, z = 16, phaseOffset = 0, spawns its upper part (KilroyTop_Update,
+; Kilroy initRoutine: frame bank $C7, z = 16, mode = 0, spawns its upper part (KilroyTop_Update,
 ; flags $3801, params+0 = self).
 Kilroy_Init:
     jsr SetupObj_SelectFrameBankC7
     .a16
     lda #$0010
     sta a:SetupObject::z,x
-    stz a:BossObject::phaseOffset,x
+    stz a:BossObject::mode,x
     .i16
     ldy #$3801
     ldx #.loword(KilroyTop_Update)
@@ -1261,25 +1261,25 @@ Kilroy_Init:
     sta a:BossObject::actionList,x
     rts
 
-; Kilroy idleRoutine: aims (dir 4), checks for half HP, list = DC:E068[targetDir * 2 + phaseOffset].
+; Kilroy idleRoutine: aims (dir 4), checks for half HP, list = DC:E068[targetDir * 2 + mode].
 Kilroy_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
     sta a:BossObject::targetDir,x
-    lda a:BossObject::phaseOffset,x
+    lda a:BossObject::mode,x
     bne @loc_C23FA7
     jsr Kilroy_CheckHalfHp
 @loc_C23FA7:
     lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:BossObject::phaseOffset,x
+    adc a:BossObject::mode,x
     tax
     lda f:ScriptedObj_ConstPool+104,x
     rts
 
-; When HP <= hpMax / 2: phaseOffset = 8, z = 32, carry set. Carry clear otherwise.
+; When HP <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise.
 Kilroy_CheckHalfHp:
     lda a:Actor::hpMax,x
     lsr a
@@ -1287,7 +1287,7 @@ Kilroy_CheckHalfHp:
     bcc @loc_C23FD8
     .a16
     lda #$0008
-    sta a:BossObject::phaseOffset,x
+    sta a:BossObject::mode,x
     lda a:SetupObject::spawnParam,x
     bne @loc_C23FD1
     lda #$0020
@@ -1304,7 +1304,7 @@ Kilroy_CheckHalfHp:
 ; Kilroy decideRoutine: far (distance >= 4): list $D25C ($D270 at half HP) on a 1-in-256 chance, else carry
 ; set; near: one of three lists DC:E078 / E080 / E088 (DC:E090 / E098 / E0A0 at half HP) by targetDir.
 Kilroy_ChooseAttack:
-    lda a:BossObject::phaseOffset,x
+    lda a:BossObject::mode,x
     bne @halfHp
     jsr Kilroy_CheckHalfHp
     bcs @halfHp
@@ -1397,7 +1397,7 @@ Kilroy_ChooseAttack:
 
 ; Kilroy hitRoutine: list $D226, or $D228 at half HP.
 Kilroy_ChooseHitList:
-    lda a:BossObject::phaseOffset,x
+    lda a:BossObject::mode,x
     bne @loc_C2408C
     .a16
     lda #$D226
@@ -1627,7 +1627,7 @@ KettleKin_Init:
     .a16
     lda #$0010
     sta a:SetupObject::z,x
-    stz a:BossObject::phaseOffset,x
+    stz a:BossObject::mode,x
     .i16
     ldy #$3801
     ldx #.loword(KilroyTop_Update)
@@ -1642,14 +1642,14 @@ KettleKin_ChooseIdleList:
     sta a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection4ToTarget
     sta a:BossObject::targetDir,x
-    lda a:BossObject::phaseOffset,x
+    lda a:BossObject::mode,x
     bne @loc_C24227
     jsr Kilroy_CheckHalfHp
 @loc_C24227:
     lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:BossObject::phaseOffset,x
+    adc a:BossObject::mode,x
     tax
     lda f:ScriptedObj_ConstPool+310,x
     rts
@@ -1657,7 +1657,7 @@ KettleKin_ChooseIdleList:
 ; Kettle Kin decideRoutine: far: $D4B3 ($D4CB at half HP) on a 1-in-256 chance, else carry set; near:
 ; DC:E146 / DC:E14E [targetDir] or $D4B5 (DC:E156 / E15E or $D4CD at half HP).
 KettleKin_ChooseAttack:
-    lda a:BossObject::phaseOffset,x
+    lda a:BossObject::mode,x
     bne @loc_C24289
     jsr Kilroy_CheckHalfHp
     bcs @loc_C24289
@@ -1744,7 +1744,7 @@ KettleKin_ChooseAttack:
 
 ; Kettle Kin hitRoutine: $D46D, or $D46F at half HP.
 KettleKin_ChooseHitList:
-    lda a:BossObject::phaseOffset,x
+    lda a:BossObject::mode,x
     bne @loc_C242DC
     .a16
     lda #$D46D
@@ -1757,10 +1757,10 @@ KettleKin_ChooseHitList:
 KettleKin_OnDeath:
     rts
 
-; Minotaur / Gorgon Bull initRoutine: frame bank $C7, phaseOffset = 0.
+; Minotaur / Gorgon Bull initRoutine: frame bank $C7, mode = 0.
 Minotaur_Init:
     jsr SetupObj_SelectFrameBankC7
-    stz a:BossObject::phaseOffset,x
+    stz a:BossObject::mode,x
     rts
 
 ; Minotaur idleRoutine: aims (dir 4); near: DC:E166 or DC:E16E by chance, far: DC:E176 [targetDir].
@@ -1800,7 +1800,7 @@ Minotaur_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+366,x
     rts
 
-; When HP <= hpMax / 2: phaseOffset = 8, carry set.
+; When HP <= hpMax / 2: mode = 8, carry set.
 Minotaur_CheckHalfHp:
     lda a:Actor::hpMax,x
     lsr a
@@ -1808,16 +1808,16 @@ Minotaur_CheckHalfHp:
     bcc @loc_C24340
     .a16
     lda #$0008
-    sta a:BossObject::phaseOffset,x
+    sta a:BossObject::mode,x
     sec
 @loc_C24340:
     rts
 
 ; Minotaur decideRoutine: on reaching half HP DC:E17E[spawnParam]; else by distance class and chance one of
-; DC:E182 / E18A / E1AA / E1CA (indexed with spawnParam * 16 + phaseOffset, kept in $0358); otherwise, on a
+; DC:E182 / E18A / E1AA / E1CA (indexed with spawnParam * 16 + mode, kept in $0358); otherwise, on a
 ; 1-in-17 chance, $D6A3 / $D6A5 / $D6C8, else carry set (idle list).
 Minotaur_ChooseAttack:
-    lda a:BossObject::phaseOffset,x
+    lda a:BossObject::mode,x
     bne @loc_C24356
     jsr Minotaur_CheckHalfHp
     bcc @loc_C24356
@@ -1834,7 +1834,7 @@ Minotaur_ChooseAttack:
     asl a
     asl a
     clc
-    adc a:BossObject::phaseOffset,x
+    adc a:BossObject::mode,x
     sta a:setupWorkA
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -2028,7 +2028,7 @@ SetupObj_StepWithSlideZero:
 
 ; Handler of Tropicallo / Boreal Face (set-up spawn_main): Y = offset of its piece list in 7E:F800,
 ; then Tropicallo_States[state]. Several states move pieces 3 and 4 of its frame (bytes $F80D-$F813 + Y),
-; here called the limb.
+; name-n called the limb; review-c renamed its routines to "pieces" (identity not shown).
 Tropicallo_Update:
     lda z:<setupCurPieces
     sec
@@ -2047,15 +2047,15 @@ Tropicallo_States:
     .addr .loword(Tropicallo_Ready)
     .addr .loword(Tropicallo_SpawnBramblers)
     .addr .loword(Tropicallo_StartThrow)
-    .addr .loword(Tropicallo_ThrowLimb)
+    .addr .loword(Tropicallo_ExtendPieces)
     .addr .loword(Tropicallo_ReleaseShot)
-    .addr .loword(Tropicallo_RaiseLimb)
+    .addr .loword(Tropicallo_RaisePieces)
     .addr .loword(Tropicallo_EndThrow)
-    .addr .loword(Tropicallo_SwingLimb)
-    .addr .loword(Tropicallo_PullLimbBack)
+    .addr .loword(Tropicallo_CirclePiecesThenCast)
+    .addr .loword(Tropicallo_PullPiecesBack)
     .addr .loword(Tropicallo_Reappear)
     .addr .loword(Tropicallo_Idle)
-    .addr .loword(Tropicallo_WaitLimb)
+    .addr .loword(Tropicallo_WaitForPieces)
     .addr .loword(SetupObj_CheckDefeated)
     .addr .loword(SetupObj_DeathExplosions)
     .addr .loword(Tropicallo_FinishDeath)
@@ -2267,8 +2267,8 @@ Tropicallo_StartThrow:
     clc
     rts
 
-; State 5: unless hit: moves the limb out (Tropicallo_MoveLimb); after 6 frames state $0C.
-Tropicallo_ThrowLimb:
+; State 5: unless hit: moves the limb out (Tropicallo_MovePiecesOut); after 6 frames state $0C.
+Tropicallo_ExtendPieces:
     ldx z:<setupCurObject
     jsr Tropicallo_TestHit
     bcs @loc_C246B2
@@ -2292,13 +2292,13 @@ Tropicallo_ThrowLimb:
     clc
     rts
 @loc_C246AF:
-    jsr Tropicallo_MoveLimb
+    jsr Tropicallo_MovePiecesOut
 @loc_C246B2:
     clc
     rts
 
 ; Accelerates the limb ($02C0, $0160) and moves it (params+4 / +6 as 8.8 positions) into the piece bytes.
-Tropicallo_MoveLimb:
+Tropicallo_MovePiecesOut:
     lda a:SetupObject::xSpeed,x
     clc
     .a16
@@ -2408,7 +2408,7 @@ Tropicallo_ReleaseShot:
     rts
 
 ; State 7: raises the limb until its y >= $D8, then sprite script $73, state 8.
-Tropicallo_RaiseLimb:
+Tropicallo_RaisePieces:
     ldx z:<setupCurObject
     sep #$20
     .a8
@@ -2447,8 +2447,8 @@ Tropicallo_EndThrow:
     clc
     rts
 
-; State 9: the limb circles (Tropicallo_OrbitLimb) for 24 frames, then Tropicallo_CastSpell and state $0C.
-Tropicallo_SwingLimb:
+; State 9: the limb circles (Tropicallo_CirclePieces) for 24 frames, then Tropicallo_CastSpell and state $0C.
+Tropicallo_CirclePiecesThenCast:
     ldx z:<setupCurObject
     jsr Tropicallo_TestDead
     bcs @loc_C24810
@@ -2478,7 +2478,7 @@ Tropicallo_SwingLimb:
     clc
     rts
 @loc_C2480D:
-    jsr Tropicallo_OrbitLimb
+    jsr Tropicallo_CirclePieces
 @loc_C24810:
     clc
     rts
@@ -2529,7 +2529,7 @@ Tropicallo_SpellWords:
     .word $030B, $011F, $011E
 
 ; Moves the limb on a circle (Math_Sin, Math_MultiplySigned16), flashing its attribute every 4th frame.
-Tropicallo_OrbitLimb:
+Tropicallo_CirclePieces:
     .a16
     lda #$0014
     sta z:<ram_7E0299
@@ -2602,7 +2602,7 @@ Tropicallo_OrbitLimb:
     rts
 
 ; State $0A: pulls the limb back; at x >= $C2 resets it, state 7 (or $0E when dead).
-Tropicallo_PullLimbBack:
+Tropicallo_PullPiecesBack:
     ldx z:<setupCurObject
     lda a:.loword(ram_7EF811),y
     .a16
@@ -2630,12 +2630,12 @@ Tropicallo_PullLimbBack:
     clc
     rts
 @loc_C24927:
-    jsr Tropicallo_MoveLimbFast
+    jsr Tropicallo_MovePiecesFast
     clc
     rts
 
 ; Moves the limb fast ($0600, $0400 acceleration).
-Tropicallo_MoveLimbFast:
+Tropicallo_MovePiecesFast:
     lda a:SetupObject::xSpeed,x
     clc
     .a16
@@ -2809,7 +2809,7 @@ Tropicallo_Idle:
     rts
 
 ; State $0D: unless hit, state 7 when params+8 is set.
-Tropicallo_WaitLimb:
+Tropicallo_WaitForPieces:
     ldx z:<setupCurObject
     jsr Tropicallo_TestHit
     bcs @loc_C24AE8
@@ -2889,7 +2889,7 @@ Brambler_Start:
     .a8
     stz a:$0046,x
     stz a:$0047,x
-    stz a:$0074,x
+    stz a:Actor::typeRecord+4,x
     lda #$01
     sta a:Actor::facing,x
     rep #$20

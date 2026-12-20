@@ -216,7 +216,7 @@ RingMenu_EquipPicked:
     .a16
     .i16
     ldx a:inventoryEntry
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     and #$003F
     ldy a:ringCharacter
     jsl Equip_CanCharacterUse
@@ -228,9 +228,9 @@ RingMenu_EquipPicked:
     .a8
     pha
     ldx a:inventoryEntry
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     ora $01,s
-    sta f:ram_7ECC00,x
+    sta f:characterNames,x
     jsl RingMenu_GetEntryItemId
     ldx a:equipSlotPtr
     jsr Equip_SetSlotItem
@@ -407,7 +407,7 @@ RingMenu_GetInventoryEntry:
     .i16
     ldx a:ram_7E186A
 @loc_C07661:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     inx
     cmp #$FF
     beq @loc_C07661
@@ -514,7 +514,7 @@ loc_C076D5:
     bne @loc_C076EF
     ldy #$08
 @loc_C076EF:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     cmp #$FF
     beq @loc_C076FD
     and #$C0
@@ -528,9 +528,9 @@ loc_C076D5:
 @loc_C07703:
     lda a:ringTemp
     beq @loc_C07712
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     and #$3F
-    sta f:ram_7ECC00,x
+    sta f:characterNames,x
 @loc_C07712:
     pla
     plp
@@ -672,7 +672,7 @@ Inventory_SetOwner:
     cmp #$03
     bne @loc_C0781B
 @loc_C07801:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     pha
     rep #$20
     .a16
@@ -687,7 +687,7 @@ Inventory_SetOwner:
     ora $01,s
     sta $01,s
     pla
-    sta f:ram_7ECC00,x
+    sta f:characterNames,x
 @loc_C0781B:
     rep #$30
     .a16
@@ -953,7 +953,7 @@ RingMenu_RefreshOwners:
     dec a
 @loc_C07999:
     pha
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     jsl RingMenu_SetEntryOwnerFar
     inx
     pla
@@ -1254,13 +1254,13 @@ Shop_Sell:
     stx a:ringArgX
     sep #$20
     .a8
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     and #$3F
     clc
     adc #$7B
     cpx #$0048
     bcc @loc_C07B5B
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     and #$1F
     clc
     adc #$BA
@@ -1354,9 +1354,9 @@ Shop_Forge:
     rep #$10
     .i16
     ldx a:ringArgX
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     inc a
-    sta f:ram_7ECC00,x
+    sta f:characterNames,x
     bit #$C0
     beq @loc_C07C28
     rep #$20
@@ -1412,7 +1412,7 @@ Shop_GetForgeWeapon:
     sep #$20
     .a8
 @loc_C07C5B:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     inx
     cmp #$FF
     beq @loc_C07C5B
@@ -1643,14 +1643,14 @@ Shop_RemoveSoldItem:
     .i16
     ldy #$000B
     ldx a:ringArgX
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     cpx #$0048
     bcc @loc_C07DD4
     sep #$20
     .a8
     sec
     sbc #$20
-    sta f:ram_7ECC00,x
+    sta f:characterNames,x
     and #$F0
     bne Inventory_ReturnZero
     ldy #$000C
@@ -1701,7 +1701,7 @@ Inventory_RemoveEntry:
     sep #$20
     .a8
     inx
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     cpx a:ram_7E1851
     beq @loc_C07E24
     sta f:ram_7ECBFF,x

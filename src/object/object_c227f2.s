@@ -1902,8 +1902,8 @@ SetupObj_SpawnShadow:
 
 ; Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
 ; In: A = kind, Y = target slot, X = self, $0295/$0297 = dx, dy (dy is also raised by z / 2).
-; Handler = DC:E683[kind], flags = self's camera bits | $AA20; params+0 = self, params+2 = target record,
-; params+8 = target slot, params+4 = kind, params+6 = DC:E6C1[kind]; loads the kind's graphics set
+; Handler = DC:E683[kind], flags = self's camera bits | $AA20; Projectile::parent = self, target = target record,
+; targetSlot = Y, kind = A, paletteId = DC:E6C1[kind] (struct Projectile, object_4); loads the kind's graphics set
 ; (Setup_UnpackSetListToRam) and colour row 15. Carry set (from SetupObj_Allocate) if no record.
 SetupObj_SpawnProjectile:
     sta z:<ram_7E029D
@@ -1947,13 +1947,13 @@ SetupObj_SpawnProjectile:
     lda z:<ram_7E0297
     sta a:SetupObject::mapY,x
     lda z:<ram_7E0299
-    sta a:BossObject::actionList,x
+    sta a:Projectile::parent,x
     lda z:<ram_7E029B
-    sta a:BossObject::actionListPos,x
+    sta a:Projectile::target,x
     lda z:<ram_7E029F
-    sta a:BossObject::decideRoutine,x
+    sta a:Projectile::targetSlot,x
     lda z:<ram_7E029D
-    sta a:BossObject::initRoutine,x
+    sta a:Projectile::kind,x
     phx
     jsr Setup_UnpackSetListToRam
     lda z:<ram_7E029D
@@ -1961,7 +1961,7 @@ SetupObj_SpawnProjectile:
     tax
     lda f:ScriptedObj_ConstPool+1729,x
     plx
-    sta a:BossObject::idleRoutine,x
+    sta a:Projectile::paletteId,x
     .i16
     ldx #$000F
     jsr Setup_CopyPaletteRow

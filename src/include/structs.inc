@@ -219,7 +219,7 @@
                          .res 44
     currentAction        .res 2
     actionFlags          .res 2
-    phaseOffset          .res 2
+    mode                 .res 2
     castPending          .res 2
     listKind             .res 2
                          .res 37
@@ -236,12 +236,6 @@
     startList            .res 2
     hitList              .res 2
                          .res 320
-.endstruct
-
-.struct BossVars
-                         .res 126
-    mode                 .res 2
-                         .res 384
 .endstruct
 
 .struct Dragon
@@ -410,7 +404,7 @@
     slots                .res 32
     posY                 .res 2
     posX                 .res 2
-    flipBits             .res 1
+    heading              .res 1
     kind                 .res 1
     flags                .res 1
     targetCount          .res 1

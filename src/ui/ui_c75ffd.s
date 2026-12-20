@@ -1631,7 +1631,7 @@ Status_PutName:
     lda #$0C
 @loc_C76A68:
     xba
-    lda a:.loword(ram_7ECC00),y
+    lda a:.loword(characterNames),y
     beq @loc_C76A77
     sta a:.loword(menuTextBuffer),x
     inx

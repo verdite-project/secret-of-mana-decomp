@@ -74,7 +74,7 @@ RingMenu_AppendWeaponAttack:
     tay
     ldx #$54
 @loc_D0D6E7:
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     inx
     cmp #$FF
     beq @loc_D0D6E7
@@ -129,7 +129,7 @@ RingMenu_AppendArmorDefense:
     clc
     adc a:ram_7E184D
     tax
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     phx
     php
     ldy a:ringCharacter
@@ -138,7 +138,7 @@ RingMenu_AppendArmorDefense:
     plx
     and #$0001
     beq @loc_D0D778
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     jsr Armor_GetDefense
     plx
     bra Text_AppendNumberAndEnd
@@ -433,7 +433,7 @@ Shop_GetSelectedPrice:
     adc $01,s
     plx
     tax
-    lda f:ram_7ECC00,x
+    lda f:characterNames,x
     and #$003F
     tyx
     cpy #$0000

@@ -68,7 +68,7 @@ bytes with `JML Fx_Nmi`; nested installs count `fxNmiDepth`). All its variables 
   maps the caster's `spellId` `$0C $0D $24 $25 $10 $1F $28` to kind 0-6 and calls
   `Fx_SpellKindHandlers[kind]`; the entries are `JSL` thunks into D3/DC effect code that
   calls back through the far wrappers at `2E78-2ED9`. `FxSpellEffect` holds the slots,
-  the caster position (`Fx_GetActorPosition`: screenX, screenY - height), flip bits,
+  the caster position (`Fx_GetActorPosition`: screenX, screenY - height), heading (256-step angle of the caster's facing, `Fx_FacingToHeading`),
   targets and a repeat count.
 - **Field effect**: `Fx_InitFieldEffect` / `Fx_UpdateFieldEffect` (far `C1:0030` /
   `C1:0034`), driven by `eventFlags+$F7`; record at `fxFieldEffect`.

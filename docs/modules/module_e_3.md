@@ -48,7 +48,7 @@ A start routine gets `Y` = the `FxSpellEffect`. It loads its effect entry from t
 frame limit, and for each target slot allocates a per-target record and stores it as the
 slot argument, with the step and end handlers. The handler addresses are bank-`C1` thunks
 (`JSL` + `RTS`) that jump to the `...Far` wrappers here; the routines behind them are traced
-only heuristically (tier 2), see "Not done". Every service of the engine is called through
+as tier 1 since review-c applied name-l's 12 seeds (`trace.txt`). Every service of the engine is called through
 the far wrappers at `C1:2E78-2ED9` (`Fx_AllocFilledFar`, `Fx_AllocSpriteFar`, ...).
 
 - **Dark Force**: per target five particles start at a random angle `$60` pixels out and
@@ -88,15 +88,15 @@ fields. RAM: `fxStreakOffset` (`7E:8434`).
 ## Not done
 
 - Tier: the step/end handlers and everything below them (`D3:EBFF-ED5F`, `EE14-EE5C`,
-  `EF74-F228`, `F306-F4F1`, `F97F-FD3F`, `FE39-FFE0`, `DC:FA04-FA8F`) are tier 2. The
+  `EF74-F228`, `F306-F4F1`, `F97F-FD3F`, `FE39-FFE0`, `DC:FA04-FA8F`) were tier 2. The
   pointer chain is proven (immediate -> `FxEffectSlot` -> `Fx_RunSpellEffect` -> `C1` thunk
   -> here), but `t1` seeds for them also promote the `C1` far wrappers in `module_e_2`, so
-  they are proposed to the coordinator instead of applied.
+  they were proposed to the coordinator; review-c applied them (only tiers and range splits change; generated source identical).
 - The handler immediates (`lda #$2805` ...) and the palette layer handlers (`#$3711`,
-  `#$345A`) stay numbers: the thunks are in another file and not exported, so an override
+  `#$345A`) are now written as labels (`.loword(Fx_StepDarkForceThunk)` ...; overrides added by review-c, they link now). Before: the thunks were in another file and not exported, so an override
   naming them fails to link.
 - The effect entries (`ldx #$F81E` ...) and frame tables (`adc #$F82E / sbc #$F800`) point
   into the `DC:F800` table, owned by the data module; they stay numbers. Byte `$18` of a
   loaded effect (palette) is not named.
-- `FxSpellEffect::flipBits` is used as an angle (`+$C0`, `+$40` per target) by Fireball and
-  Lucent Beam, so the field may be a facing angle rather than OAM flip bits (`module_e_2`).
+- `FxSpellEffect::heading` (was `flipBits`, renamed by review-c): a 256-step angle ($00 = +x, $40 = +y);
+  Fireball and Lucent Beam start from it (`+$C0`, `+$40` per target).

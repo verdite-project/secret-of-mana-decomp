@@ -682,7 +682,11 @@ SetupObj_TakeHitReaction:
     clc
     rts
 
-; Used by state routines in object_2-4 (C2:36B8, 496C, 4DB9, 7FE5, 857D). Out: carry set (and the byte cleared) if Actor +$35 is non-zero. In: X = record.
+; Out: carry set if Actor byte +$35 (high byte of entityOffset) is non-zero, and the byte is cleared; carry clear
+; otherwise. In: X = record. No writer of the byte was found in the generated source (an entityOffset word store
+; sets it). The carry is used only by the action end test C2:36B8; Tropicallo_TestHit, Brambler_TestHit,
+; WallFaceEye_TestHit and LimeSlime_TestHit call it only to clear the byte (they ignore the carry and call
+; SetupObj_TakeHitReaction next). Left automatic: what sets the byte is not known (review-c).
 sub_C2051C:
     sep #$20
     .a8
@@ -1431,8 +1435,9 @@ SetupObj_GetAngleToTarget:
     jsr Math_Angle256
     rts
 
-; Unreferenced: HP fraction (hp / hpMax via C2:2CBF, halved, max 4) of actor slot A; 0 if dead.
-sub_C20989:
+; Unreferenced. A = hpMax / hp of actor slot A (Math_Divide16), halved and capped at 4: 0 above half hp,
+; 1 at half or less, 2 at a quarter, ... 4 at an eighth; 0 if dead (status bit 15). In: A = slot (low byte).
+SetupObj_GetSlotDamageLevelHalved:
     .a16
     and #$00FF
     xba
@@ -1458,7 +1463,9 @@ sub_C20989:
 @loc_C209B3:
     rts
 
-; Out: A = the current object's hp / hpMax quotient from C2:2CBF, max 4; 0 if dead.
+; Out: A = hpMax / hp of the current object (Math_Divide16 with mathOperandA = hpMax, mathOperandB = hp),
+; capped at 4: 1 = more than half hp left, 2 = at most 1/2, 3 = at most 1/3, 4 = at most 1/4; 0 if dead (status bit 15).
+; Bigger = more damaged. hp = 0 on a live object would leave mathResult unchanged (divide by zero).
 SetupObj_GetDamageLevel:
     ldx z:<setupCurObject
     lda a:Actor::status,x
@@ -1479,8 +1486,10 @@ SetupObj_GetDamageLevel:
 @loc_C209D5:
     rts
 
-; Unreferenced: classifies actor slot A's status bits masked with Y into 0-5, $FFFF if none.
-sub_C209D6:
+; Unreferenced. Classifies the status word of actor slot A masked with Y: bit 15 -> 0, bit 9 -> 1,
+; bits 0-6 -> 2, bits 7-8 -> 3, bits 10-12 -> 4, bits 13-14 -> 5 (first match), $FFFF if none or status = 0.
+; In: A = slot (low byte), Y = mask (kept in ram_7E0295).
+SetupObj_ClassifySlotStatus:
     sty z:<ram_7E0295
     .a16
     and #$00FF
@@ -1526,8 +1535,8 @@ sub_C209D6:
     lda #$FFFF
     rts
 
-; Unreferenced: A = 0 if actor slot A has a non-zero attackLevel, else $FFFF.
-sub_C20A25:
+; Unreferenced. A = 0 if actor slot A has a non-zero attackLevel, else $FFFF. In: A = slot (low byte).
+SetupObj_TestSlotAttackLevel:
     .a16
     and #$00FF
     xba
@@ -1544,11 +1553,13 @@ sub_C20A25:
     lda #$FFFF
     rts
 
+; Unreferenced: returns A = $FFFF (one of two identical stubs, C2:0A43). Left automatic: nothing to name.
 sub_C20A3F:
     .a16
     lda #$FFFF
     rts
 
+; Unreferenced: returns A = $FFFF (copy of C2:0A3F). Left automatic.
 sub_C20A43:
     .a16
     lda #$FFFF
@@ -1598,8 +1609,10 @@ SetupObj_StepWithSlide:
 @loc_C20A99:
     rts
 
-; Unreferenced: SetupObj_StepWithSlide with sub-pixel speeds and no slide.
-sub_C20A9A:
+; Unreferenced. Steps the object by the 8.8 speeds (xSpeedSub/xSpeed, then ySpeedSub/ySpeed); a step that hits
+; the map or a character is undone. Unlike SetupObj_StepWithSlide there is no slide: A is stored to ram_7E02C3
+; but not read. In: X = object.
+SetupObj_StepSubpixel:
     sta z:<ram_7E02C3
     lda a:SetupObject::mapXSub,x
     clc
@@ -1643,7 +1656,7 @@ sub_C20A9A:
 @loc_C20AFC:
     rts
 
-; State routine: when effectState is 0 and +$48 (groundTile) is 0, advances state and starts the
+; State routine: when effectState is 0 and groundTile (+$4C) is 0, advances state and starts the
 ; death (SetupObj_StartDeath). Out: carry clear (keep the record).
 SetupObj_CheckDefeated:
     ldx z:<setupCurObject
@@ -1660,7 +1673,7 @@ SetupObj_CheckDefeated:
     rts
 
 ; Starts the death: effectState = $20, stateTimer = 0, palette rows of paletteRows set to $49,
-; unpack entry $27 to RAM, C2:3963 with $8B00. In: X = object.
+; unpack entry $27 to RAM, Setup_RunAnimCommand with $8B00. In: X = object.
 SetupObj_StartDeath:
     sep #$20
     .a8
@@ -1736,7 +1749,7 @@ SetupObj_DeathFade:
     rts
 
 ; State routine: at frame $18 triggers event $07F8 and kills the monster (C0:006F); every 4th
-; frame below $34 spawns an explosion; then advances state and runs C2:3963 with $8A00.
+; frame below $34 spawns an explosion; then advances state and runs Setup_RunAnimCommand with $8A00.
 SetupObj_DeathExplosions:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -1760,7 +1773,7 @@ SetupObj_DeathExplosions:
     clc
     rts
 @loc_C20BB8:
-    stz a:column2Vram+1,x
+    stz a:SetupObject::shadowSize,x
     inc a:SetupObject::state,x
     stz a:SetupObject::stateTimer,x
     lda #$8A00
@@ -2050,7 +2063,7 @@ SetupObj_Allocate:
     stz a:SetupObject::frameCounter,x
     stz a:SetupObject::actionHandler,x
     stz a:SetupObject::drawFlags,x
-    stz a:ram_7E0062,x
+    stz a:SetupObject::centerYOffset,x
     stz a:SetupObject::paletteBase,x
     stz a:SetupObject::pieceXOffset,x
     stz a:ram_7E0018

@@ -3,7 +3,7 @@
 # BossObject: a second view of the set-up object record (7E:E600 + $200 * n, see SetupObject
 # in db/modules/object_1/structs.txt) for the AI-driven objects that run action lists and
 # action scripts: the records made by SetupObj_SpawnFromRecord (C2:3438, handler
-# ScriptedObj_Update) and, for targetSlot / targetDir / phaseOffset, the other boss handlers
+# ScriptedObj_Update) and, for targetSlot / targetDir / mode, the other boss handlers
 # of this module. Fields that are the same in every set-up object are SetupObject or Actor
 # fields; the params block ($B0-$BF) is shared with SetupObject::params, which these objects
 # use as below. Format of action lists and action scripts: docs/formats/action-scripts.md.
@@ -15,7 +15,7 @@ struct BossObject size=$200
   $4C 2 extraStates           # address (bank $C2) of a table of state routines for states 4 and up; 0 = the death states of ScriptedObj_States
   $7A 2 currentAction         # action number last started by ScriptedObj_RunAction ($FF = none); starting the same action again does nothing
   $7C 2 actionFlags           # bit 0: an idle list is not cut short when thinkDelay has passed; cleared at every action start
-  $7E 2 phaseOffset           # 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp): added to the index of the list tables
+  $7E 2 mode                  # per-boss behaviour word set by init/decide routines and poked by action scripts (op $11): Kilroy / Minotaur: 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp), added to the list-table index; object_3 bosses: list-set number, flag bits, or an angle (GreatViper_MoveWeaving); was phaseOffset (review-c)
   $80 2 castPending           # set by action script op $0E: when the action ends, setupPendingCaster = this object (the spell is cast)
   $82 2 listKind              # ACTION_LIST_* : which kind of action list runs (attack, idle, hit reaction)
   $A9 1 targetSlot            # actor slot (0-2) of the character the object aims at (SetupObj_TargetNearestDir4/8); same byte as SetupObject::linkedSlot

@@ -8,9 +8,10 @@
 
 .export GreatViperTail_Start, GreatViperSegment_Follow, GreatViperTail_Follow
 .export GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd, GreatViperSegment_FollowPath
-.export WallFace_Update, WallFaceCaster_Shot23, WallFaceCaster_Shot10, WallFaceCaster_CastOnWall
-.export WallFaceCaster_Shot16, WallFaceCaster_CastSpell8, WallFaceCaster_CastSpell6
-.export WallFaceCaster_CastSpell19, WallFaceCaster_CastSpell8Doom, LimeSlime_Update
+.export WallFace_Update, WallFaceCaster_FireShot17, WallFaceCaster_FireShot0A
+.export WallFaceCaster_CureWall, WallFaceCaster_FireShot10, WallFaceCaster_CastEnergyAbsorb
+.export WallFaceCaster_CastFreeze, WallFaceCaster_CastThunderbolt
+.export WallFaceCaster_CastEnergyAbsorbDoom, LimeSlime_Update
 
 ; Tail end, state 0: stands on its leader, sprite script $140 + spawnParam (the two tail ends),
 ; slotState 1, state 1, actionHandler = GreatViperSegment_FollowPath. Carry clear.
@@ -673,7 +674,7 @@ WallFace_WallTurns:
     .addr .loword(WallFace_WallTurnWallFace)
     .addr .loword(WallFace_WallTurnDoomsWall)
 
-; Wall Face's turn: with one eye dead a 1-in-3 chance to cast spell $21 on it (WallFace_CastOnPart with
+; Wall Face's turn: with one eye dead a 1-in-3 chance to cast spell $21 on it (WallFace_ReviveEye with
 ; target slot + 1 = 5 / 6; an eye whose status clears comes back, WallFaceEye_DeadLeft). With both eyes
 ; dead counts lostEyesCount; at 3, sprite script $120 and ySpeedSub = $8000: the wall starts to advance.
 WallFace_WallTurnWallFace:
@@ -689,7 +690,7 @@ WallFace_WallTurnWallFace:
     bne @loc_C27CE1
     lda #$0005
     sta z:<ram_7E0295
-    jsr WallFace_CastOnPart
+    jsr WallFace_ReviveEye
     bra @loc_C27CE1
 @loc_C27CCC:
     lda a:.loword(actors+2960)
@@ -699,7 +700,7 @@ WallFace_WallTurnWallFace:
     bne @loc_C27CE1
     lda #$0006
     sta z:<ram_7E0295
-    jsr WallFace_CastOnPart
+    jsr WallFace_ReviveEye
 @loc_C27CE1:
     ldx z:<setupCurObject
     lda #$012F
@@ -737,7 +738,7 @@ WallFace_WallTurnDoomsWall:
     bne @loc_C27D41
     lda #$0005
     sta z:<ram_7E0295
-    jsr WallFace_CastOnPart
+    jsr WallFace_ReviveEye
     bra @loc_C27D41
 @loc_C27D2C:
     lda a:.loword(actors+2960)
@@ -747,7 +748,7 @@ WallFace_WallTurnDoomsWall:
     bne @loc_C27D41
     lda #$0006
     sta z:<ram_7E0295
-    jsr WallFace_CastOnPart
+    jsr WallFace_ReviveEye
 @loc_C27D41:
     ldx z:<setupCurObject
     lda #$012F
@@ -805,9 +806,9 @@ DoomsWall_FireShot:
     ldx z:<setupCurObject
     rts
 
-; Casts spell $21 from self on target $0295 (slot + 1): spellId, one target, spirit 0; Spell_BeginCastFar
+; Casts spell $21 (REVIVIFIER in the spell table, assets/tables/spells.tsv) from self on target $0295 (slot + 1): spellId, one target, spirit 0; Spell_BeginCastFar
 ; (C0:001B) and, if it returns 0, Stub_Spell_CastFar. M = 8 while the spell fields are written.
-WallFace_CastOnPart:
+WallFace_ReviveEye:
     ldx z:<setupCurObject
     sep #$20
     .a8
@@ -877,7 +878,7 @@ WallFace_MoveDown:
     rts
 
 ; For each character with slotState 1 whose box (D9:7F09 by shadowSize) overlaps self's box (sizeIndex)
-; (SetupObj_TestCharacterOverlap): Actor ySpeed and byte +$0A = 5. Out: carry set if any was touched.
+; (SetupObj_TestCharacterOverlap): Actor ySpeed and moveTimer = 5 (a 5-frame push). Out: carry set if any was touched.
 WallFace_PushCharacters:
     stz z:<ram_7E0264
     lda a:SetupObject::mapX,x
@@ -935,7 +936,7 @@ WallFace_PushCharacters:
     .a8
     lda #$05
     sta a:Actor::ySpeed,x
-    sta a:$000A,x
+    sta a:Actor::moveTimer,x
     rep #$20
     .a16
     sta z:<ram_7E0264
@@ -985,7 +986,7 @@ WallFaceEye_StartLeft:
     .a8
     stz a:$0046,x
     stz a:$0047,x
-    stz a:$0074,x
+    stz a:Actor::typeRecord+4,x
     lda #$01
     sta a:Actor::facing,x
     rep #$20
@@ -1167,7 +1168,7 @@ WallFaceEye_StartRight:
     .a8
     stz a:$0046,x
     stz a:$0047,x
-    stz a:$0074,x
+    stz a:Actor::typeRecord+4,x
     lda #$01
     sta a:Actor::facing,x
     rep #$20
@@ -1377,7 +1378,7 @@ WallFaceCaster_RunAttackLeft:
     jmp (.loword(WallFaceCaster_LeftAttacks),x)
 
 ; Fires projectile kind $17 at dx $18 (WallFaceCaster_FireShot). Doom's Wall attack 0 (also Wall Face 0).
-WallFaceCaster_Shot23:
+WallFaceCaster_FireShot17:
     .a16
     lda #$0018
     sta z:<ram_7E0295
@@ -1387,7 +1388,7 @@ WallFaceCaster_Shot23:
     rts
 
 ; Fires projectile kind $0A at dx $18.
-WallFaceCaster_Shot10:
+WallFaceCaster_FireShot0A:
     .a16
     lda #$0018
     sta z:<ram_7E0295
@@ -1396,8 +1397,8 @@ WallFaceCaster_Shot10:
     jsr WallFaceCaster_FireShot
     rts
 
-; The eye casts spell $0B on set-up slot 3 (the wall, target byte 4); Spell_BeginCastFar, Stub_Spell_CastFar.
-WallFaceCaster_CastOnWall:
+; The eye casts spell $0B (CURE WATER) on set-up slot 3 (the wall, target byte 4); Spell_BeginCastFar, Stub_Spell_CastFar.
+WallFaceCaster_CureWall:
     ldx z:<setupCurObject
     lda a:WallFaceCaster::eye,x
     sta z:<ram_7E0295
@@ -1426,7 +1427,7 @@ WallFaceCaster_CastOnWall:
     rts
 
 ; Fires projectile kind $10 at dx $18.
-WallFaceCaster_Shot16:
+WallFaceCaster_FireShot10:
     .a16
     lda #$0018
     sta z:<ram_7E0295
@@ -1516,29 +1517,29 @@ WallFaceCaster_RunAttackRight:
     tax
     jmp (.loword(WallFaceCaster_RightAttacks),x)
 
-; The eye casts spell 8 at its target (WallFaceCaster_CastSpell).
-WallFaceCaster_CastSpell8:
+; The eye casts spell 8 (ENERGY ABSORB) at its target (WallFaceCaster_CastSpell).
+WallFaceCaster_CastEnergyAbsorb:
     .a16
     lda #$0008
     jsr WallFaceCaster_CastSpell
     rts
 
-; The eye casts spell 6 at its target.
-WallFaceCaster_CastSpell6:
+; The eye casts spell 6 (FREEZE) at its target.
+WallFaceCaster_CastFreeze:
     .a16
     lda #$0006
     jsr WallFaceCaster_CastSpell
     rts
 
-; The eye casts spell $13 at its target.
-WallFaceCaster_CastSpell19:
+; The eye casts spell $13 (THUNDERBOLT) at its target.
+WallFaceCaster_CastThunderbolt:
     .a16
     lda #$0013
     jsr WallFaceCaster_CastSpell
     rts
 
-; The eye casts spell 8 at its target (the Doom's Wall entry).
-WallFaceCaster_CastSpell8Doom:
+; The eye casts spell 8 (ENERGY ABSORB) at its target (the Doom's Wall entry).
+WallFaceCaster_CastEnergyAbsorbDoom:
     .a16
     lda #$0008
     jsr WallFaceCaster_CastSpell

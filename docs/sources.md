@@ -113,3 +113,9 @@ Append; do not rewrite other entries.
 - Not used: any Secret of Mana disassembly, RAM map or TAS input file. The RAM addresses
   in `docs/emulator-harness.md` were found by experiment or are quoted from this
   project's own format documents.
+- review-c, 2026-12-20: one web search ("Secret of Mana Tropicallo boss arms Brambler vine
+  attack"; result snippets from wikiofmana.com/wiki/Brambler and a strategy guide). Taken:
+  nothing used for a name. The snippets say the Tropicallo fight has pumpkin attacks and
+  Bramblers that grow; they do not say what the moving pieces 3-4 of Tropicallo's frame
+  are, so its "limb" routines were renamed by behaviour (`Tropicallo_*Pieces*`). One
+  fetch of manawiki.net failed (host not found).

@@ -93,6 +93,8 @@ Fx_RunSpellEffectFar:
 ; their automatic names.
     .incbin "rom/C1003C.bin"
 
+; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 sub_C10085:
     jsr Ai_CommitCallDepth
     ply
@@ -102,6 +104,8 @@ sub_C10085:
     lda #$00
     rts
 
+; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 sub_C10091:
     rep #$20
     .a16
@@ -112,6 +116,8 @@ sub_C10091:
     lda #$0000
     rts
 
+; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 sub_C100A1:
     rep #$20
     .a16
@@ -120,6 +126,8 @@ sub_C100A1:
     lda #$FFFF
     rts
 
+; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 sub_C100AB:
     rep #$20
     .a16
@@ -130,6 +138,8 @@ sub_C100AB:
     lda #$FFFF
     rts
 
+; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 sub_C100BB:
     rep #$20
     .a16
@@ -140,6 +150,8 @@ sub_C100BB:
     lda #$FFFF
     rts
 
+; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 sub_C100CB:
     rep #$20
     .a16
@@ -150,6 +162,8 @@ sub_C100CB:
     lda #$FFFF
     rts
 
+; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 sub_C100DB:
     phd
     php
@@ -164,6 +178,8 @@ sub_C100DB:
     rts
     .byte $0B, $08, $C2, $20, $E2, $20, $B9
 
+; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
+; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
 sub_C100F0:
     lsr z:$01
     lsr a
@@ -1060,7 +1076,9 @@ Ai_IsValidOther:
 @return:
     rts
 
-sub_C1057E:
+; Unreferenced. Carry clear if record X is active on screen (Ai_IsActiveOnScreen) and its typeId is below
+; AI_TYPE_FIRST_CHARACTER (a monster); carry set otherwise. Unlike Ai_IsValidMonster it skips the Ai_IsValidOther tests.
+Ai_IsActiveMonster:
     jsr Ai_IsActiveOnScreen
     bne @loc_C10589
     lda a:Actor::typeId,x

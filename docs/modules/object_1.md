@@ -68,7 +68,7 @@ lists are at `7E:F800 + $80*n`.
 `SetupObj_StepAnimScript`: scripts at `DB:F9A8[animScript]` in bank C1. An even byte starts a
 frame entry (frame pointer word, delay byte); an odd byte is a command, dispatched through
 `ObjAnim_CommandHandlers` (`142E`, by byte & `$FE`): flips, move, jump, params, sound, frame
-bank, linked actor control, child spawn, flicker, third-interpreter call (C2:3963).
+bank, linked actor control, child spawn, flicker, engine_3 animation command on an actor (Setup_RunAnimCommand, C2:3963).
 
 ## Neighbours
 
@@ -80,7 +80,7 @@ engine_3 / engine_7 (draw and frame callers), the NMI (name-i), ui_2 (`0012`), m
 ## Unknowns
 
 - Automatic: `051C` (clears Actor `+$35`, set only outside bank C2; used by 5 state
-  routines), `0989`, `09D6`, `0A25`, `0A3F`, `0A43`, `0A9A` (unreferenced helpers: HP
+  routines; review-c: what writes the byte is still unknown), `0A3F`, `0A43` (two `$FFFF` stubs; HP
   fraction, status class, attack level, constant `$FFFF` x2, sub-pixel step), `2389`
   (stray RTS).
 - Original oddities: `0D53` clears `7E:0018/001A` (no `,x`), apparently meant for

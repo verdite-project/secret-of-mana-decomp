@@ -59,7 +59,7 @@ D3:EE18 head   In: X = FxFireball.
 D3:EE5C head Far wrapper of Fx_StartFireball (Fx_SpellKindHandlers kind 0, spell $0C).
 D3:EE60 head Starts Fireball (kind 0, spell $0C): loads effect DC:F8A3 into slot 3 with the
 D3:EE60 head palette layer, frame limit $F0, and launches one fireball per target from the
-D3:EE60 head caster, headings flipBits+$C0, +$100, +$140, ... Slots 1 and 2 get a fireball
+D3:EE60 head caster, headings heading+$C0, +$100, +$140, ... Slots 1 and 2 get a fireball
 D3:EE60 head (aimed at the slot's target) even when the cast had fewer targets, so there are
 D3:EE60 head always three; their phase counters start at 2, 3 and 6 to stagger them.
 D3:EE60 head   In: Y = FxSpellEffect.
@@ -132,7 +132,7 @@ D3:F79F head with RTL. In: X = FxFieldParticles.
 D3:F831 head Far wrapper of Fx_StartLucentBeam (Fx_SpellKindHandlers kind 6, spell $28).
 D3:F835 head Starts Lucent Beam (kind 6, spell $28): loads effect DC:FD4A into slot 3 with the
 D3:F835 head palette layer, and gives every target slot a beam that starts at the caster,
-D3:F835 head first direction from flipBits + $40 per target, with the step / end thunks
+D3:F835 head first direction from heading + $40 per target, with the step / end thunks
 D3:F835 head C1:480B / C1:4806. In: Y = FxSpellEffect.
 D3:F8C2 head Allocates a Lucent Beam record: target position, head at the start position, the
 D3:F8C2 head first direction (heading / 64) with its 16-pixel velocity, a first segment of 2-5
@@ -172,7 +172,7 @@ D3:FD11 head Step handler of Lucent Beam: every phaseTimer frames (2 after each 
 D3:FD11 head phase handler, then animates the segments.
 D3:FD11 head   In: X = FxLucentBeam. Out: A = 0 in phase 4, else $FFFF. No frame.
 D3:FD3F head Far wrapper of Fx_StartStreaks (from Fx_StartEvilGate, and the unreferenced thunk
-D3:FD3F head C1:4810).
+D3:FD3F head Fx_StartStreaksThunk, C1:4810).
 D3:FD43 head Starts the streaks effect, which Fx_StartEvilGate runs instead of its own one time
 D3:FD43 head in 64: loads effect DC:FE72 into slot 3 with the palette layer, resets
 D3:FD43 head fxStreakOffset to 1 and gives every target slot a streaks record with the

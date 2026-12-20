@@ -67,10 +67,10 @@ projectile handlers), `D9:7DE0` sine table.
 
 ## Not understood / left automatic
 
-- `36B8` (wraps object_1's `sub_C2051C`; used as an end test), `3E26` and `4411` (stray RTS),
+- `36B8` (wraps object_1's `sub_C2051C`; used as an end test; review-c kept both automatic), `3E26` and `4411` (stray RTS),
   `4535` (spawns a C2:50BA child; no reference found).
 - The Mantis companion object (`MantisProp_*`, waits for event flag `$FF` bit 0) and the
-  Tropicallo "limb" (pieces 3-4 of its frame) are named by what the code does; what they
+  Tropicallo pieces 3-4 of its frame (name-n's "limb"; review-c renamed the routines `Tropicallo_*Pieces*`) are named by what the code does; what they
   show in the game was not checked.
 - Actor bytes `$46`, `$47`, `$74`, `$92` cleared by `Brambler_Start` stay numeric.
 - List addresses (`lda #$D0AA` etc.) are immediates into another source file and stay numeric

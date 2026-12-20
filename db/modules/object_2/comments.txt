@@ -122,10 +122,10 @@ C2:3372 head thinkDelay = (100 - agility) / 2 (Actor::agility of self). In: X = 
 C2:3385 head Spawns the shadow of self: shadowSize = sizeIndex = A, allocates a SetupShadow_Update record (flags
 C2:3385 head   self's camera bits | $2800) placed at self, params+0 = self. In: A = shadow size, X = self. Out: A = self.
 C2:33BE head Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
-C2:33BE head   In: A = kind, Y = target slot, X = self, $0295/$0297 = dx, dy (dy is also raised by z / 2).
-C2:33BE head   Handler = DC:E683[kind], flags = self's camera bits | $AA20; params+0 = self, params+2 = target record,
-C2:33BE head   params+8 = target slot, params+4 = kind, params+6 = DC:E6C1[kind]; loads the kind's graphics set
-C2:33BE head   (Setup_UnpackSetListToRam) and colour row 15. Carry set (from SetupObj_Allocate) if no record.
+C2:33BE head In: A = kind, Y = target slot, X = self, $0295/$0297 = dx, dy (dy is also raised by z / 2).
+C2:33BE head Handler = DC:E683[kind], flags = self's camera bits | $AA20; Projectile::parent = self, target = target record,
+C2:33BE head targetSlot = Y, kind = A, paletteId = DC:E6C1[kind] (struct Projectile, object_4); loads the kind's graphics set
+C2:33BE head (Setup_UnpackSetListToRam) and colour row 15. Carry set (from SetupObj_Allocate) if no record.
 C2:3438 head Spawns a scripted object from record A of D0:BC34 (13 words in bank $C2; set-up opcode
 C2:3438 head   spawn_main_record): word 0 = allocation flags, handler ScriptedObj_Update; then drawFlags,
 C2:3438 head   initRoutine, idleRoutine, decideRoutine, hitRoutine, startList, hitList, actionTable, shadowSize,
@@ -254,10 +254,10 @@ C2:3F12 head   table DC:E048, maximum 4); screenY = mapY; carry set (free) when 
 C2:3F4C head Action handler: mapX += xSpeed, mapY += ySpeed, then SetupObj_TestMapCollision (carry = blocked).
 C2:3F64 head Carry set when the shot should end: its parent (params+0) is dead or it hit a character
 C2:3F64 head   (SetupObj_RegisterHitForParent).
-C2:3F78 head Kilroy initRoutine: frame bank $C7, z = 16, phaseOffset = 0, spawns its upper part (KilroyTop_Update,
+C2:3F78 head Kilroy initRoutine: frame bank $C7, z = 16, mode = 0, spawns its upper part (KilroyTop_Update,
 C2:3F78 head   flags $3801, params+0 = self).
-C2:3F93 head Kilroy idleRoutine: aims (dir 4), checks for half HP, list = DC:E068[targetDir * 2 + phaseOffset].
-C2:3FB5 head When HP <= hpMax / 2: phaseOffset = 8, z = 32, carry set. Carry clear otherwise.
+C2:3F93 head Kilroy idleRoutine: aims (dir 4), checks for half HP, list = DC:E068[targetDir * 2 + mode].
+C2:3FB5 head When HP <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise.
 C2:3FD9 head Kilroy decideRoutine: far (distance >= 4): list $D25C ($D270 at half HP) on a 1-in-256 chance, else carry
 C2:3FD9 head   set; near: one of three lists DC:E078 / E080 / E088 (DC:E090 / E098 / E0A0 at half HP) by targetDir.
 C2:4083 head Kilroy hitRoutine: list $D226, or $D228 at half HP.
@@ -284,11 +284,11 @@ C2:4235 head Kettle Kin decideRoutine: far: $D4B3 ($D4CB at half HP) on a 1-in-2
 C2:4235 head   DC:E146 / DC:E14E [targetDir] or $D4B5 (DC:E156 / E15E or $D4CD at half HP).
 C2:42D3 head Kettle Kin hitRoutine: $D46D, or $D46F at half HP.
 C2:42E0 head Kettle Kin deathRoutine: nothing.
-C2:42E1 head Minotaur / Gorgon Bull initRoutine: frame bank $C7, phaseOffset = 0.
+C2:42E1 head Minotaur / Gorgon Bull initRoutine: frame bank $C7, mode = 0.
 C2:42E8 head Minotaur idleRoutine: aims (dir 4); near: DC:E166 or DC:E16E by chance, far: DC:E176 [targetDir].
-C2:4330 head When HP <= hpMax / 2: phaseOffset = 8, carry set.
+C2:4330 head When HP <= hpMax / 2: mode = 8, carry set.
 C2:4341 head Minotaur decideRoutine: on reaching half HP DC:E17E[spawnParam]; else by distance class and chance one of
-C2:4341 head   DC:E182 / E18A / E1AA / E1CA (indexed with spawnParam * 16 + phaseOffset, kept in $0358); otherwise, on a
+C2:4341 head   DC:E182 / E18A / E1AA / E1CA (indexed with spawnParam * 16 + mode, kept in $0358); otherwise, on a
 C2:4341 head   1-in-17 chance, $D6A3 / $D6A5 / $D6C8, else carry set (idle list).
 C2:4412 head Minotaur deathRoutine: nothing.
 C2:4413 head Action end test: done at once for spawnParam 0; else after 60 frames, or from frame 24 on when the
@@ -299,7 +299,7 @@ C2:4477 head paletteRowIds 13/14 = $1E/$1F and palette tasks fading rows 13 and 
 C2:44A2 head SetupObj_StepWithSlide with A = 0 (action-script routine).
 C2:44A8 head Handler of Tropicallo / Boreal Face (set-up spawn_main): Y = offset of its piece list in 7E:F800,
 C2:44A8 head   then Tropicallo_States[state]. Several states move pieces 3 and 4 of its frame (bytes $F80D-$F813 + Y),
-C2:44A8 head   here called the limb.
+C2:44A8 head   name-n called the limb; review-c renamed its routines to "pieces" (identity not shown).
 C2:44B7 head States of Tropicallo (17).
 C2:44D9 head State 0: frame bank $C7, params cleared, sizeIndex 3, sprite script 0, centerYOffset -16 / height 16,
 C2:44D9 head   attack entry $1C + spawnParam, state $0B.
@@ -310,13 +310,13 @@ C2:4596 head State 3: spawns a Brambler in record 4 and/or 5 when free (Tropical
 C2:4596 head   Tropicallo (spawnParam 0) stops after two; then state 2.
 C2:4628 head Out: $0295/$0297 = Brambler spot A (0 or 4) of spawnParam.
 C2:4653 head State 4: when the sprite script ends: limb at $A0/$D0, state 5.
-C2:4682 head State 5: unless hit: moves the limb out (Tropicallo_MoveLimb); after 6 frames state $0C.
+C2:4682 head State 5: unless hit: moves the limb out (Tropicallo_MovePiecesOut); after 6 frames state $0C.
 C2:46B4 head Accelerates the limb ($02C0, $0160) and moves it (params+4 / +6 as 8.8 positions) into the piece bytes.
 C2:46ED head State 6: unless dead: on frame 3 loads attack $1C + spawnParam and throws a shot (TropicalloShot_Update,
 C2:46ED head   flags $A801, sound $3D); when the sprite script ends, state $0C (or $0D).
 C2:478F head State 7: raises the limb until its y >= $D8, then sprite script $73, state 8.
 C2:47BD head State 8: when the sprite script ends: state $0B.
-C2:47D2 head State 9: the limb circles (Tropicallo_OrbitLimb) for 24 frames, then Tropicallo_CastSpell and state $0C.
+C2:47D2 head State 9: the limb circles (Tropicallo_CirclePieces) for 24 frames, then Tropicallo_CastSpell and state $0C.
 C2:4812 head Picks a spell word from Tropicallo_SpellWords (by damage level and the target's status), prepares it
 C2:4812 head   (SetupObj_SetSpellTargets) and starts it (Spell_BeginCastFar; result 0: Stub_Spell_CastFar).
 C2:4865 head Moves the limb on a circle (Math_Sin, Math_MultiplySigned16), flashing its attribute every 4th frame.

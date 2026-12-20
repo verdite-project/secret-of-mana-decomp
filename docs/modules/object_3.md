@@ -21,7 +21,7 @@ words other code stores. Two kinds:
    that the bosses spawn with `SetupObj_Allocate` (`XPart_Update`, `XShot_Update`, ...), and the
    Jabberwocky / Hydra, which is a hand-written handler, not a scripted object.
 
-`BossVars::mode` (`$7E`, the word name-n calls `BossObject::phaseOffset`) is the per-boss state
+`BossObject::mode` (`$7E`; name-n's `phaseOffset`, name-o's `BossVars::mode`, merged by review-c) is the per-boss state
 word: list-set number, flag bits, or an angle; the action lists poke it (op $11).
 
 ## Who is who

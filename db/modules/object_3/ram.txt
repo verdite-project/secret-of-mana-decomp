@@ -1,5 +1,6 @@
 # object_3 RAM (name-o). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
-# Two shared scratch words of the set-up objects, used for different things by different creatures
+# Three shared scratch words of the set-up objects, used for different things by different creatures
 # (also by object_4 at C2:8B05 and C2:8CFB). Only the generic name is safe; the uses are in the notes.
-7E:0358 2 setupWorkA note=set-up object scratch word: Minotaur action-list index, MechRider_Bob angle, GreatViper path origin x
-7E:035C 2 setupWorkB note=set-up object scratch word: MechRider_Bob centre y, GreatViper path origin y
+7E:0358 2 setupWorkA note=set-up object scratch word: Minotaur action-list index, MechRider_Bob angle, GreatViper path origin x, Dragon hover base fraction
+7E:035A 2 setupWorkC note=set-up object scratch word: Dragon hover base height in pixels (setupWorkC.setupWorkA is 8.8; Dragon_Init, Dragon_Hover; review-c)
+7E:035C 2 setupWorkB note=set-up object scratch word: MechRider_Bob centre y, GreatViper path origin y, Dragon hover phase

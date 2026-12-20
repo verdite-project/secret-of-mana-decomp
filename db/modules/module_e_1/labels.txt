@@ -68,6 +68,7 @@ C1:054A routine Ai_IsValidOther
 C1:0578 local   self
 C1:0579 local   invalid
 C1:057D local   return
+C1:057E routine Ai_IsActiveMonster
 C1:058B routine Ai_IsValidMonster
 C1:0598 routine Ai_IsValidSpecial
 C1:05A5 routine Ai_GetTargetA

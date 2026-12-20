@@ -5,11 +5,6 @@
 # actor fields Actor (global). These structs name what single handlers keep in the record
 # their own way; they are bound through operands.txt.
 
-# BossVars: the one scripted-object field these bosses use differently from BossObject.
-struct BossVars size=$200
-  $7E 2 mode                  # behaviour word (BossObject::phaseOffset's byte): set by the init/decide routines and poked by action scripts; each routine's header says how it reads it (list-set number, flag bits; GreatViper_MoveWeaving steps it by $20 as an angle)
-end
-
 # Jabberwocky: the body record of Jabberwocky / Hydra (handler Jabberwocky_Start / _Update).
 struct Jabberwocky size=$200
   $B0 2 head0                 # record of head 0 (JabberHead, headIndex 0)
