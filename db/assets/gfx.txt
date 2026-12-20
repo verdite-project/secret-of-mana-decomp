@@ -4,9 +4,13 @@
 # `python tools/formats/gfx/cli.py extract`; the build step extracts what is missing.
 !build {python} tools/formats/gfx/cli.py build --build-dir {build}
 # start    length    path of the built binary
+C2:B8D6    +$200    {build}/assets/gfx/sprites/unused_C2B8D6.bin
+C2:D057    +$20     {build}/assets/gfx/ui/field_flash_tiles.bin  label=Field_FlashTileGraphics
+C2:FFDC    +$24     {build}/assets/gfx/sprites/unused_colours_C2FFDC.bin
 C6:0000    +$2000   {build}/assets/gfx/world/mode7_tiles.bin  label=Gfx_WorldMode7Tiles
 C6:2000    +$1000   {build}/assets/gfx/world/C62000.bin
 C6:3000    +$1000   {build}/assets/gfx/world/C63000.bin
+C6:4840    +$1C0    {build}/assets/gfx/world/unused_colours_C64840.bin
 C6:6700    +$300    {build}/assets/gfx/world/scene_sprites_C66700.bin  label=Mode7Scene_SpriteTiles
 C6:6A00    +$200    {build}/assets/gfx/world/scene_mode7_C66A00.bin  label=Mode7Scene_Tiles
 C6:6C00    +$800    {build}/assets/gfx/world/C66C00.bin
@@ -14,22 +18,34 @@ C6:75B0    +$20     {build}/assets/gfx/world/C675B0.bin
 C6:75D0    +$20     {build}/assets/gfx/world/scene_C675D0.bin  label=Mode7Scene_Colours
 C6:75F0    +$10     {build}/assets/gfx/world/scene_sprites_C675F0.bin  label=Mode7Scene_SpriteColours
 C6:7E00    +$1C0    {build}/assets/gfx/world/palette.bin  label=Pal_World
+C7:FB00    +$A0     {build}/assets/gfx/world/compass_tiles_C7FB00.bin
+C7:FBE0    +$20     {build}/assets/gfx/ui/menu_colours_C7FBE0.bin
+C7:FC00    +$400    {build}/assets/gfx/ui/menu_bg_C7FC00.bin
 C8:1000    +$1E00   {build}/assets/gfx/sprites/palettes_C81000.bin  label=Pal_Sprites
+C9:FFDB    +$6      {build}/assets/gfx/ui/credits_colours_C9FFDB.bin
+CC:0B5B    +$6      {build}/assets/gfx/ui/credits_colours_CC0B5B.bin
 CC:93B0    +$4EC0   {build}/assets/gfx/bg/palettes_CC93B0.bin  label=Pal_Maps
+CC:FD80    +$280    {build}/assets/gfx/ui/menu_char_colours_CCFD80.bin
 D0:DF00    +$20D0   {build}/assets/gfx/sprites/caster_D0DF00.bin  label=Gfx_CasterTiles
 D1:F118    +$498    {build}/assets/gfx/sprites/D1F118.bin
 D1:F5B0    +$50     {build}/assets/gfx/sprites/D1F5B0.bin  label=Gfx_MirroredObjectTiles
 D1:F600    +$A00    {build}/assets/gfx/sprites/colorsets_D1F600.bin  label=Anim_ColorSets
 D2:0000    +$7D0C   {build}/assets/gfx/frames/D20000.bin  label=SpriteFrames_D2
+D2:7E00    +$30     {build}/assets/gfx/ui/hud_colours_D27E00.bin
+D2:7E70    +$90     {build}/assets/gfx/ui/bg3_shift_tiles_D27E70.bin
+D2:7F00    +$300    {build}/assets/gfx/ui/bg3_tiles_D27F00.bin
 D2:8400    +$4200   {build}/assets/gfx/ui/icons.bin  label=Gfx_MenuIcons
+D2:C680    +$280    {build}/assets/gfx/ui/unused_sprites_D2C680.bin
 D2:C900    +$780    {build}/assets/gfx/ui/icon_colours_D2C900.bin  label=RingMenu_IconColours
 D2:D080    +$400    {build}/assets/gfx/ui/D2D080_2bpp.bin
 D2:D480    +$400    {build}/assets/gfx/ui/D2D480_2bpp.bin
-D2:D880    +$1C0    {build}/assets/gfx/ui/D2D880_2bpp.bin
+D2:D880    +$1D0    {build}/assets/gfx/ui/menu_tiles_D2D880.bin
 D2:DB80    +$30     {build}/assets/gfx/ui/D2DB80.bin
 D2:DBC0    +$36     {build}/assets/gfx/ui/D2DBC0.bin
 D2:DC00    +$3E4    {build}/assets/gfx/ui/font_dialogue.bin  label=Gfx_DialogueFont
+D2:DFE4    +$552    {build}/assets/gfx/ui/unused_font12_D2DFE4.bin
 D2:E536    +$18C8   {build}/assets/gfx/title/picture_stream.bin  label=Gfx_TitlePictureStream
+D2:FDFE    +$202    {build}/assets/gfx/ui/unused_font12_D2FDFE.bin
 D3:0000    +$6668   {build}/assets/gfx/frames/D30000.bin  label=SpriteFrames_D3
 D4:0000    +$2FD0   {build}/assets/gfx/sprites/weapons_D40000.bin  label=Gfx_WeaponTiles
 D4:4D28    +$72D8   {build}/assets/gfx/sprites/weapons_D44D28.bin  label=Gfx_WeaponTiles2
@@ -187,6 +203,7 @@ DC:69C0    +$200    {build}/assets/gfx/sprites/DC69C0.bin
 DC:6BC0    +$CC0    {build}/assets/gfx/sprites/DC6BC0.bin
 DC:7880    +$440    {build}/assets/gfx/sprites/DC7880.bin
 DC:7E60    +$61A0   {build}/assets/gfx/bg/DC7E60.bin
+DC:FF80    +$80     {build}/assets/gfx/ui/credits_tiles_DCFF80.bin
 DD:0000    +$10000  {build}/assets/gfx/bg/DD0000.bin
 DE:0000    +$7060   {build}/assets/gfx/bg/DE0000.bin
 DE:7460    +$8BA0   {build}/assets/gfx/bg/DE7460.bin

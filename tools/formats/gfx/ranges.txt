@@ -18,6 +18,8 @@
 #   lz1     the content of an LZ blob that holds plain tiles: START/END is the LZ blob (claimed
 #           by db/assets/lz.txt); asset = PNG sheet, built file = the decompressed blob.
 #   frames  sprite frame pointer table and frame records <-> text (frames.py).
+#   bits    a packed 1bpp bit stream <-> PNG (bitmap.py): width = pixels per row (rows are not
+#           byte aligned: width=12 packs two rows in three bytes), rows = rows per sheet strip.
 #   bin     kept as a binary slice (a stream that cannot be regenerated from its decoded
 #           form, see docs/formats/graphics.md).
 #
@@ -231,7 +233,9 @@ D0:DF00 D0:FFD0 tiles sprites/caster_D0DF00 fmt=3i label=Gfx_CasterTiles note=35
 D2:C900 D2:D080 pal ui/icon_colours_D2C900 cols=5 label=RingMenu_IconColours note=192-x-5-colours,-D2:C900+icon*10-(RingMenu_CopyIconColour-D0:CBA2)
 D2:D080 D2:D480 tiles ui/D2D080_2bpp fmt=2 note=64-tiles,-expanded-to-4bpp-by-C0:04E2
 D2:D480 D2:D880 tiles ui/D2D480_2bpp fmt=2 note=64-tiles,-used-as-masks-by-C0:1548
-D2:D880 D2:DA40 tiles ui/D2D880_2bpp fmt=2 note=448-bytes-copied-by-C0:21BE
+# D2:D880: 29 tiles; C0:21BE copies the first 448 bytes, Menu_LoadSpriteTiles (C0:2010) uploads tiles 27-28
+# (D2:DA30-DA4F) as sprite tiles $20-$21.  (Was D2:D880-DA40 under the name ui/D2D880_2bpp, data3.)
+D2:D880 D2:DA50 tiles ui/menu_tiles_D2D880 fmt=2 note=29-tiles:-448-bytes-copied-by-C0:21BE,-tiles-27-28-by-C0:2010
 D2:DB80 D2:DBB0 pal ui/D2DB80 cols=8
 D2:DBC0 D2:DBF6 pal ui/D2DBC0 cols=3
 D2:DC00 D2:DFE4 tiles ui/font_dialogue fmt=f12 label=Gfx_DialogueFont note=83-glyphs-8x12,-code-$80-up-(C0:16A4)
@@ -262,3 +266,36 @@ D2:E536 D2:FDFE bin title/picture_stream label=Gfx_TitlePictureStream note=tree_
 C7:C1C0 C7:C4F5 lz1 packed/lz_C7C1C0 fmt=2 cols=16 note=title_text_font_64_tiles
 DC:E800 DC:F02F lz1 packed/lz_DCE800 fmt=4 cols=16 note=title_logo_96_tiles
 DC:F240 DC:F7FA lz1 packed/lz_DCF240 fmt=2 cols=16 note=title_foliage_512_tiles
+# --- data4 ---
+# HUD / BG3 data in bank D2 after the sprite frames (D2:7D0C-7DFF stays raw, see graphics.md "Not identified").
+D2:7E00 D2:7E30 pal ui/hud_colours_D27E00 cols=8 note=24-colours:-BG-colours-2-3-(Map_LoadBgPalettes,-Field_UpdateBg3Scene,-Party_UpdateAttackGauge),-gauge-steps-(Character_ChargeAttack-reads-+4n/+4n+2/+4n+6,-full-gauge-7E28/7E2A)
+D2:7E70 D2:7F00 tiles ui/bg3_shift_tiles_D27E70 fmt=2 cols=9 note=8-tiles-read-by-Bg3_LoadTiles-(C1:F767,-expanded-by-Bg3_ExpandShiftedTiles);-tile-8-(D2:7EF0)-is-read-by-nothing
+D2:7F00 D2:8200 tiles ui/bg3_tiles_D27F00 fmt=2 note=48-tiles-DMA'd-to-VRAM-$4000-(Bg3_LoadTiles);-tiles-15-and-32-also-by-Field_UploadMarkerTiles-(C2:CFE0)
+# Five 16x16 4bpp sprites (tiles in the order top-left, top-right, bottom-left, bottom-right) after the icon
+# tile table D2:C600 (misc codec); no reader found (no static reference, no coverage read, not inside the
+# reach of Hud_LoadIconForType, which only reads D2:C600-C67F).  The first sprite takes in the $00 run.
+D2:C680 D2:C900 tiles ui/unused_sprites_D2C680 fmt=4 cols=2 note=unused:-5-sprites-of-16x16,-no-reader
+# 12-pixel-wide 1bpp glyphs (kana, Latin letters, digits, some kanji), rows packed two per three bytes;
+# no reader found.  D2:FDFE-FFFF holds more glyph rows of the same form (kanji), cut after the title
+# picture stream; its last row is 8 pixels short.
+D2:DFE4 D2:E536 bits ui/unused_font12_D2DFE4 width=12 rows=144 note=unused:-12x12-glyph-rows,-1bpp,-width-12,-no-reader
+D2:FDFE D3:0000 bits ui/unused_font12_D2FDFE width=12 rows=144 note=unused:-12-pixel-glyph-rows,-1bpp,-no-reader
+# Field_UploadMarkerTiles (C2:CFE0) with A = 1: 16 bytes to VRAM $40B8, the next 16 to $4140 (DMA continues).
+C2:D057 C2:D077 tiles ui/field_flash_tiles fmt=2 label=Field_FlashTileGraphics note=2-tiles,-Field_UploadMarkerTiles-(C2:CFE0)
+# Inside engine_7's file between code; 16 4bpp tiles that form 16x16 shapes; no reader found.
+C2:B8D6 C2:BAD6 tiles sprites/unused_C2B8D6 fmt=4 cols=4 note=unused:-16-tiles,-no-reader
+# After the set-up palettes (setup codec, C2:F19C-FFDB): 18 colours, a grey ramp up and down; no reader.
+C2:FFDC C3:0000 pal sprites/unused_colours_C2FFDC cols=9 note=unused:-18-colours,-no-reader
+# Mode 7 / world map screens in bank C7.
+C7:FB00 C7:FBA0 tiles world/compass_tiles_C7FB00 fmt=2 cols=10 note=10-tiles,-$A0-bytes-to-VRAM-$7000-(C1:FDB8,-from-WorldMap_Init)
+C7:FBE0 C7:FC00 pal ui/menu_colours_C7FBE0 cols=16 note=16-colours-to-CGRAM-$20-(Menu_LoadGraphics-C0:1F97);-colour-0-also-by-C0:20E4
+C7:FC00 C8:0000 tiles ui/menu_bg_C7FC00 fmt=4 note=32-tiles,-$400-bytes-to-VRAM-$4000-(Menu_LoadGraphics-C0:1F97)
+# Menu character colours: 20 rows of 16 colours; Menu_LoadCharacterSprites (C7:5E53) reads the first 8 rows (coverage).
+CC:FD80 CD:0000 pal ui/menu_char_colours_CCFD80 cols=16 note=20-x-16-colours;-the-first-8-rows-read-by-Menu_LoadCharacterSprites-(C7:5E53)
+# Credits: 3 colours before each copy of the credits command table (CC:0B61 and its duplicate C9:FFE1).
+CC:0B5B CC:0B61 pal ui/credits_colours_CC0B5B cols=3 note=3-colours-(credits-engine,-bank-CC)
+C9:FFDB C9:FFE1 pal ui/credits_colours_C9FFDB cols=3 note=3-colours-(the-duplicate-credits-engine-in-bank-C9)
+# Credits end (CC:0AA1, credits command 6): 4 tiles of 32 bytes copied from DC:FF80 to uiTileStaging (coverage).
+DC:FF80 DD:0000 tiles ui/credits_tiles_DCFF80 fmt=4 cols=4 note=4-tiles-copied-by-CC:0AA1-(and-its-copy-C9:FF21)
+# Unused colours in bank C6 before the unused 16-column maps (misc codec): 210 colours, then 14 zero words.
+C6:4840 C6:4A00 pal world/unused_colours_C64840 cols=16 note=unused:-224-colour-words-(gradients),-no-reader
