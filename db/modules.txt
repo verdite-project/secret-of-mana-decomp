@@ -130,8 +130,8 @@ DB:0000-DB:F900  data        data/bank_db_0000.s
 DB:F900-DB:F9A8  misc        misc/misc_dbf900.s            
 DB:F9A8-DC:0000  data        data/bank_db_f9a8.s           
 DC:0000-DC:F927  data        data/bank_dc_0000.s            fixed
-DC:F927-DC:FA8F  module_e_3  module_e/module_e_dcf927.s    
-DC:FA8F-DD:0000  data        data/bank_dc_fa8f.s           
+DC:F927-DC:FA8B  module_e_3  module_e/module_e_dcf927.s    
+DC:FA8B-DD:0000  data        data/bank_dc_fa8b.s           
 DD:0000-DE:0000  data        data/bank_dd_0000.s            fixed
 DE:0000-DF:0000  data        data/bank_de_0000.s            fixed
 DF:0000-E0:0000  data        data/bank_df_0000.s            fixed
