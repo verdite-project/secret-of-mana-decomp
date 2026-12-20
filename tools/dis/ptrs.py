@@ -366,6 +366,16 @@ class Finder:
             if reg is None or ins.ln != 3:
                 continue
             r = p.routine_of(off)
+            if reg in ("X", "Y") and not ins.x:
+                ib = self._index_base(off + ins.ln, reg)
+                if ib is not None:
+                    o = _is_rom_addr(p, (ib[0] << 16) | ins.val)
+                    if o is not None:
+                        E, V = target_expr(p, o)
+                        if E is not None:
+                            self.add(off, ".loword(%s)" % E, "xptr %s holds the address, used as the index of %s" % (
+                                reg, fa(canon(ib[1]))))
+                            continue
             u = uses.get(r)
             if not u:
                 continue
@@ -402,7 +412,7 @@ class Finder:
                 if E is None:
                     continue
                 self.add(off, ".loword(%s)" % E, "ptr24 low word to %s, used by [%s]" % (fa(canon(off)), "$%04X" % cell))
-                bf = _bank_byte_form(E, V, bval)
+                bf = _bank_byte_form(E, V, bval) if bsite is not None else None
                 if bf is not None:
                     self.add(bsite, bf, "ptr24 bank byte of the pointer at %s" % fa(canon(off)))
             else:
@@ -592,6 +602,8 @@ class Finder:
         pairs = {0x85: 0xA9, 0x8D: 0xA9, 0x8F: 0xA9, 0x86: 0xA2, 0x8E: 0xA2, 0x84: 0xA0, 0x8C: 0xA0}
         def check(q):
             ins = p.insn[q]
+            if ins.op in (0x64, 0x9C) and self._cell(ins, q) == cell:
+                return 0, None, 0                     # stz: bank 0
             if ins.op in pairs and self._cell(ins, q) == cell:
                 ld = p.prev_insn(q)
                 if ld is not None and ld.op == pairs[ins.op]:

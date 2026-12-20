@@ -1,5 +1,9 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C6:43A8 .loword(Gfx_WorldMode7Tiles+33)  # ptr24 low word to C6:43A8, used by [$4302]
+C6:42EA .loword(data_C7FBA0)  # xptr Y holds the address, used as the index of C6:42F2
+C6:434C .loword(data_C7FBB8)  # xptr Y holds the address, used as the index of C6:4354
+C6:43F6 .loword(data_C66A00)  # xptr X holds the address, used as the index of C6:43FC
+C6:4416 .loword(data_C675D0)  # xptr X holds the address, used as the index of C6:441F
+C6:4445 .loword(data_C675F0)  # xptr X holds the address, used as the index of C6:444B
 C6:446F .loword(data_C66700)  # ptr24 low word to C6:446F, used by [$4302]
-C6:4475 ^(Gfx_WorldMode7Tiles+33)  # ptr24 bank byte of the pointer at C6:43A8
+C6:4475 ^data_C66700  # ptr24 bank byte of the pointer at C6:446F
