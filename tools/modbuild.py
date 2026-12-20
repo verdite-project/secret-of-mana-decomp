@@ -59,12 +59,32 @@ def codec_env(assets_dir):
     return env
 
 
-def default_env():
-    """Environment of the codec steps of a normal build: never a modified one."""
+def default_env(assets_dir=None):
+    """Environment of the codec steps of a normal build: never a modified one; the asset tree
+    is assets/ unless build.py --assets names another."""
     env = dict(os.environ)
     env.pop("SOM_MOD", None)
     env.pop("SOM_ASSETS", None)
+    if assets_dir:
+        env["SOM_ASSETS"] = assets_dir
     return env
+
+
+def select_tree(build_dir, assets_dir, mod):
+    """The codec outputs in <build>/assets are cached by some codecs (by modification time):
+    when the asset tree or the kind of build changes, start from an empty output directory."""
+    stamp = os.path.join(build_dir, "mod-assets.txt")
+    key = ("mod " if mod else "") + os.path.normcase(os.path.abspath(assets_dir))
+    try:
+        with open(stamp, encoding="utf-8") as f:
+            last = f.read().strip()
+    except OSError:
+        last = None
+    if last != key:
+        import shutil
+        shutil.rmtree(os.path.join(build_dir, "assets"), ignore_errors=True)
+        with open(stamp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(key + "\n")
 
 
 def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
@@ -73,19 +93,7 @@ def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
     database = prog.db
     rel_build = os.path.relpath(build_dir, ROOT).replace("\\", "/")
     env = codec_env(assets_dir)
-    # the codec outputs in <build>/assets are cached by some codecs (by modification time): when
-    # the asset tree changes, start from an empty output directory
-    stamp = os.path.join(build_dir, "mod-assets.txt")
-    try:
-        with open(stamp, encoding="utf-8") as f:
-            last = f.read().strip()
-    except OSError:
-        last = None
-    if last != os.path.normcase(assets_dir):
-        import shutil
-        shutil.rmtree(os.path.join(build_dir, "assets"), ignore_errors=True)
-        with open(stamp, "w", encoding="utf-8", newline="\n") as f:
-            f.write(os.path.normcase(assets_dir) + "\n")
+    select_tree(build_dir, assets_dir, True)
     errors = []
     for (codec, cmd, path, line) in database.asset_cmds:
         cmdline = cmd.replace("{build}", rel_build).replace("{python}", sys.executable.replace("\\", "/"))
@@ -698,7 +706,7 @@ def report(plan, g, build_dir, built):
         if n != p.value(o):
             moved += 1
             moved_list.append("%s -> %s (%+d)" % (snes(o), fa(canon(to_off(n))), n - p.value(o)))
-            if not any(o <= t < e for t in p.refs):
+            if not any(o <= t < e for t in p.refs) and not any(o <= t < e for t in p.override_refs()):
                 unref.append(snes(o))
     if unref:
         plan.warns.append("%d range(s) moved that nothing in the database refers to (%s): if the game "

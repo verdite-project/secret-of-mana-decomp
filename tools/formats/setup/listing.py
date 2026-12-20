@@ -83,7 +83,10 @@ class Expr:
         if self.label is None:
             return self.value
         if self.label not in labels:
-            raise ListingError("%s: unknown label %s" % (self.where, self.label))
+            alt = renamed(self.label, labels)
+            if alt is None:
+                raise ListingError("%s: unknown label %s" % (self.where, self.label))
+            return labels[alt] + self.value
         return labels[self.label] + self.value
 
     def word(self, labels):
@@ -318,3 +321,15 @@ def raw_lines(data, cols=16, indent="    "):
         i += 1
     flush()
     return out
+
+
+def renamed(name, labels):
+    """A label renamed since an older text was extracted (setup/listnames.py LIST_RENAMES):
+    a text may refer to either form while the other is the one defined. -> defined name or None."""
+    from .listnames import LIST_RENAMES
+    for old, new in LIST_RENAMES.items():
+        if name == old and new in labels:
+            return new
+        if name == new and old in labels:
+            return old
+    return None

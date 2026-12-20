@@ -15,7 +15,7 @@ Contents: [Quick start](#quick-start) Â· [Extract and edit](#extract-and-edit) Â
 
 ```
 python tools/build.py --build-dir build/mine --strict-assets        # once: extracts assets/, prints MATCH
-cp -r assets build/mine/assets-edit                                 # work on a copy (optional)
+cp -r assets build/mine/assets-edit                                 # work on a copy (optional); the copy takes .extracted/ along: keep it
 # ... edit files under build/mine/assets-edit ...
 python tools/build.py --build-dir build/mine-mod --mod --assets build/mine/assets-edit
 python tools/emu/run.py --rom build/mine-mod/som.sfc --inputs tools/emu/inputs/newgame.inp --shot-every 300
@@ -25,9 +25,10 @@ Everything under `assets/` and `build/` is game content and stays out of git (CL
 
 ## Extract and edit
 
-The first build extracts every codec's files into `assets/` (each codec's `build` step writes any
-file that is missing and never overwrites one that exists; `python tools/formats/<codec>/cli.py
-extract` does it by hand). What is where:
+The first build extracts every codec's files into `assets/` (the build writes any file that is
+missing, and after a codec change replaces the files you did not edit, see
+[When the tools change](#when-the-tools-change-under-your-edits); an edited file is never
+overwritten; `python tools/formats/<codec>/cli.py extract` does it by hand). What is where:
 
 | Change | Files | Format page |
 |---|---|---|
@@ -41,6 +42,30 @@ extract` does it by hand). What is where:
 | AI, object set-up, boss action scripts, sprite frames | `assets/vm/`, `assets/setup/` | [ai-scripts.md](formats/ai-scripts.md), [action-scripts.md](formats/action-scripts.md) |
 
 `python tools/formats/<codec>/cli.py verify` checks that a codec still reads its own files.
+
+## When the tools change under your edits
+
+Your tree remembers what was extracted into it (`.extracted/` at its top; copy it along with the
+tree). After a `git pull` that changes a codec, the next build re-extracts every file you did not
+edit and keeps every edited file that the codec still reads the same way. An edited file that the
+codec now writes differently stops the `--mod` build:
+
+```
+asset tree build/mine/assets-edit does not fit the codecs any more:
+  1 file(s) edited since extraction, which the codecs now extract differently (...):
+      setup/actions_v2.txt
+  Nothing was changed in those files. Then one of:
+    python tools/assettree.py migrate --assets build/mine/assets-edit   ...
+MOD BUILD FAILED: the asset tree needs migrating; no ROM was written
+```
+
+`python tools/assettree.py migrate --assets DIR` merges your edits onto the new extraction (a copy of
+the original goes to `.extracted/backup/`); where an edit and the codec change touch the same lines
+it writes the merged text with conflict markers to `.extracted/merge/` for you to resolve, then
+`python tools/assettree.py adopt --assets DIR FILE`. `reextract FILE` drops an edit; `status` lists
+what differs. A tree extracted before these records existed cannot tell an edit from an old format:
+the `--mod` build lists every differing file; `reextract` the ones you did not edit and `migrate`
+the others.
 
 ## Build with `--mod`
 

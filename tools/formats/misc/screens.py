@@ -90,7 +90,7 @@ SKY = TablePart("world_sky.txt", "World map sky layers in bank C6 (tools/formats
 UNUSED = TablePart("unused_v2.txt", "Tables with no reader (tools/formats/misc/screens.py).  Format: docs/formats/tables.md.", [
     (0xC28A71, 0xC28A91, "unused_dir_vectors", "Unused_DirectionVectors",
      "unused: 8 (dx, dy) word pairs, the 8 directions from +x turning toward +y (screen axes); no reader (bosses file)"),
-    (0xCFFE53, 0xCFFE70, "multitap_str0", "Multitap_Signature0", "ASCII signature inside the multitap library (fx), read by nothing"),
+    (0xCFFE53, 0xCFFE70, "multitap_str0", "Multitap_Signature0", "ASCII signature inside the multitap library (system), read by nothing"),
     (0xCFFED1, 0xCFFF2A, "multitap_str1", "Multitap_Signature1", "ASCII signature inside the multitap library, read by nothing"),
     (0xCFFFA0, 0xCFFFD3, "multitap_str2", "Multitap_Signature2", "ASCII signature at the end of bank CF, read by nothing"),
 ], {

@@ -825,8 +825,49 @@ remapped by that offset. A size change
 in a `fixed` file or inside a `unit`, or growth beyond the free space of the area (free space
 at its end, then `$00`/`$FF` padding runs inside it), stops the build with a message naming
 the range, the area and the byte counts; no ROM is written then. A normal build (no `--mod`)
-never sees `SOM_ASSETS`/`SOM_MOD` and behaves as described above. The manual for modders,
+never sees `SOM_MOD`, sees `SOM_ASSETS` only when `--assets` is given, and behaves as
+described above. The manual for modders,
 with what can grow and what cannot: [modding.md](modding.md).
+
+### The extraction record: `<tree>/.extracted/`
+
+When a codec changes the text it writes (its format, a label name, a comment), a tree extracted
+before the change no longer fits it. Every asset tree therefore carries a record of what was
+extracted into it: `<tree>/.extracted/<codec>.json` (the *tools stamp*, a SHA-1 over every file under
+`tools/formats/`, and the SHA-1 of each file as extracted) and a pristine copy of each file under
+`<tree>/.extracted/pristine/`. `build.py` checks it before the codec steps (`tools/assettree.py`):
+
+- stamp unchanged: nothing to do;
+- stamp changed: the ten codecs are extracted afresh into `<build>/fresh-assets/` (about 5 s, once per
+  build directory) and each file of the tree is compared with the record and the new extraction:
+
+| file | the codecs now write | what happens |
+|---|---|---|
+| unedited | the same | nothing |
+| unedited | something else | replaced by the new extraction |
+| edited | the same as before | kept: it is your edit, still in the current form |
+| edited | something else | **conflict**: the file is not touched |
+| missing | | extracted |
+| no record (tree older than records), differs | | normal build: moved to `.extracted/backup/<time>/` and re-extracted; `--mod`: conflict |
+
+A conflict stops a `--mod` or `--strict-assets` build (a plain build prints the same message and goes
+on, the ranges concerned falling back to the ROM). The message names each file and the way out:
+
+```
+python tools/assettree.py status    [--assets DIR]          what differs, per file
+python tools/assettree.py migrate   [--assets DIR] [FILE]   carry the edits over: three-way merge onto the
+                                                            new extraction (label renames only for a tree
+                                                            without records); originals in .extracted/backup/
+python tools/assettree.py reextract [--assets DIR] FILE...  drop the edits, take the new extraction
+python tools/assettree.py adopt     [--assets DIR] FILE...  keep the files as they are
+```
+
+A merge that conflicts leaves your file as it was and writes the merged text with conflict markers to
+`.extracted/merge/`. Nothing in the tree is ever deleted. Codec authors no longer rename a text file
+(`_v2`, `_v3`) when its form changes; a renamed label should still be listed with its old name where
+the codec has a rename table (`setup/listnames.py` `LIST_RENAMES`: the set-up codec accepts either name).
+
+`--assets DIR` also works without `--mod`: a normal build of another tree, still compared with the ROM.
 
 ## Build and check
 
@@ -855,7 +896,7 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 | `-q` | print only the result line |
 | `--write-src` | also write the source tree to top-level `src/`. **Coordinator only**; a normal build never touches `src/`. |
 | `--mod` | modified build from the asset tree as it is, not compared with `baserom.sfc` ([Modified builds](#modified-builds---mod), [modding.md](modding.md)) |
-| `--assets DIR` | with `--mod`: the asset tree to build from (default `assets/`) |
+| `--assets DIR` | the asset tree to build from (default `assets/`); with `--mod` the tree to build the changed game from |
 
 A build takes about 2 s (incremental; only files whose source changed are reassembled) and
 about 3-4 s from clean. If the assembler or linker reports an error the build prints it

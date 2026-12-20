@@ -965,6 +965,29 @@ class Program:
     def scope_of(self, off):
         return bisect.bisect_right(self.scope_bounds, off)
 
+    def override_refs(self):
+        """{label offset: [instruction offsets]} of the labels named in operand overrides
+        (operands.txt / operands.auto.txt: `.loword(Name)`, `^Name`), which prog.refs does not hold."""
+        if getattr(self, "_override_refs", None) is None:
+            out = {}
+            for a, (text, _f, _l) in self.db.operands.items():
+                site = to_off(a)
+                if site is None or site >= self.n:
+                    continue
+                for tok in WORD_RE.findall(text):
+                    lab = self.label_by_name.get(tok)
+                    if lab is None:
+                        m = AUTO_RE.match(tok)
+                        if not m or m.group(1) == "ram":
+                            continue
+                        o = to_off(int(m.group(2), 16))
+                    else:
+                        o = lab.off
+                    if o is not None:
+                        out.setdefault(o, []).append(site)
+            self._override_refs = out
+        return self._override_refs
+
     # ------------------------------------------------------------------ symbols
     def _symbols(self):
         self.struct_fields = {}
