@@ -14,9 +14,10 @@
 .export Combat_ResolvePendingHits, Math_MulPercentFar, Math_Mul8x16Far, Item_ApplyEffect
 .export Stats_InitActor, Party_InitNewGame
 
-; Sets hitSound from the type record and rebuilds kindFlags from baseType (see
-; ACTOR_KIND_*); damageBonus = 7E:CFFC for characters, 7E:CFFB for monsters; orbs and
-; chests also get STATUS_FROZEN.
+; Sets hitSound from the type record (Ai_TypeTable byte 15 of typeId) and rebuilds kindFlags
+; from baseType (see ACTOR_KIND_*; bits 1-3 kept). damageBonus = eventFlags+252 for characters,
+; eventFlags+251 for monsters other than Shadow X (which return before it); orbs and chests also
+; get status = STATUS_FROZEN. In: statsActor.
 Stats_ClassifyActor:
     lda a:.loword(actors+Actor::typeId),x
     rep #$20
@@ -163,8 +164,10 @@ Stats_SetEquipPointers:
 @done:
     rts
 
-; weaponLevel = the weaponLevels nibble of weaponType (characters) or of type 1. For
-; character 0 also computes manaSwordPower while the Mana Sword is out.
+; weaponLevel = the weaponLevels nibble of weaponType (characters) or of type 1 (others). For
+; actor slot 0 also clears manaSwordPower and, when both Mana Magic timers run and its
+; weaponType is 1, sets attackElement = $80 and manaSwordPower = (sum of the 8 weaponExp) / 100
+; + (sum of the 8 level nibbles) / 8. In: X = actor.
 Stats_GetWeaponLevel:
     .a8
     lda #$00
@@ -287,9 +290,10 @@ Stats_CheckManaSwordTimers:
     sec
     rts
 
-; hitRate = weapon byte 7 + agility / 4 (99 at most), attackPower = byte 8 + strength,
-; attackStatus = bytes 9-10 (unless a saber or the Mana Sword is active),
-; attackSpecies = byte 5. Out: A = weapon type | weaponType bit 7.
+; hitRate = weapon byte 7 + agility / 4 (99 at most), attackPower = byte 8 + strength; when
+; neither Mana Magic timer (word read of manaMagicTimerA) runs and saberHits is 0, clears
+; attackElement and sets attackStatus = bytes 9-10; attackSpecies = byte 5.
+; Out: A = weapon byte 0 | (weaponType & $80).
 Stats_ApplyWeapon:
     lda a:.loword(actors+Actor::agility),x
     lsr a
@@ -395,7 +399,8 @@ Stats_ApplyArmorElements:
     stz a:.loword(actors+Actor::weakMask),x
     rts
 
-; The same from baseElements for monsters.
+; The same from baseElements for monsters (resistMask high byte, weakMask high byte; the weakMask
+; low byte is left as it is).
 Stats_ApplyMonsterElements:
     lda a:.loword(actors+Actor::baseElements),x
     sta z:<meBaseElements
@@ -415,9 +420,9 @@ Stats_ApplyMonsterElements:
     sta a:.loword(actors+Actor::weakMask+1),x
     rts
 
-; Evade = agility / 4 + armour byte 2, magic evade = wisdom / 4 + byte 4, defence =
-; constitution + byte 1, magic defence = wisdom + byte 3, status protection = OR of
-; bytes 7-8 | STATUS_TRANSFORMED.
+; Evade = agility / 4 + the three armours' byte 2, magic evade = wisdom / 4 + bytes 4, defence =
+; constitution + bytes 1, magic defence = wisdom + bytes 3 (16-bit sums), status protection = OR
+; of bytes 7-8 | STATUS_TRANSFORMED.
 Stats_ApplyArmor:
     .i16
     ldy #.loword(Stats_Armor+2)
@@ -581,8 +586,9 @@ Stats_ApplyArmorBonuses:
     jsr Stats_AddArmorBonusBits
     rts
 
-; Armour byte 0 bits 4-1: +5 to strength .. intelligence (-2 instead while RAM $0040
-; bit 6 is set). In: A = armour byte 0.
+; Armour byte 0 bits 4-1: +5 to strength, agility, constitution, intelligence; -2 instead when
+; the armour byte shares a set bit with the byte at $0040 (bg3ScrollY; the code is BIT abs, where
+; BIT #$40 = armour bit 6 was probably meant). In: A = armour byte 0, X = statsActor.
 Stats_AddArmorBonusBits:
     sta z:<abBits
     .a8
@@ -679,9 +685,11 @@ Stats_ClampDerived:
 @done:
     rts
 
-; Resets the pending changes and reactions of the three characters, copies
-; $00EE-$00F0 back to 7E:CC6D, recalculates them and gives dead ones reaction $2F.
-; Far, entry Party_ResetCombatStateEntry (called from the menu code).
+; Resets the three characters: clears pendingDamage, pendingHeal, pendingMpLoss/MpGain,
+; saberHits, hpChangeKind, sets reaction and weaponHitBy to $FF, and clears the word at
+; manaMagicTimerA + X (the timers only for X = 0; $200 / $400 later in RAM for the others);
+; copies controllerConfig back to controllerConfigCopy, recalculates the three and gives dead
+; ones reaction $2F and combatFlags bit 3. RTL (jump-table slot; caller Save_LoadSlot).
 Party_ResetCombatState:
     phd
     phb
@@ -751,8 +759,10 @@ Party_ResetCombatState:
     pld
     rtl
 
-; For each character, equips the owned weapon (weaponGrades) of its weaponType and
-; recalculates the three. Far, called by the event VM (after a forge).
+; For each character, looks through weapon types 7..0 for an owned weapon (weaponGrades not $FF,
+; grade bits nonzero; index = type * 9 + grade) whose record byte 0 equals the character's
+; weaponType, and equips it (weapon, REFRESH_STATS; also attackRecord unless a $C760 status is
+; set); then recalculates the three. RTL (jump-table slot; caller Event_OpSystem).
 Party_ReequipWeapons:
     phd
     phb
@@ -853,9 +863,11 @@ Party_ReequipWeapons:
     pld
     rtl
 
-; Creates character slot X / $200: clears the stat fields, type $80 + slot, level row,
-; full HP and MP, starting equipment (also added to the inventory through C0:6423).
-; In: X = record. Far, entry Character_InitEntry.
+; Creates character slot X / $200: clears the stat fields, type $80 + slot, level row, full HP
+; and MP, kindFlags = $80, refreshFlags = 7, starting equipment from the bank-C0 entry of
+; Character_StartingEquipmentTable (the three armours and the weapon, each also added to the
+; inventory through Inventory_AddEquippedItemEntry, weapon as item + $80), then recalculates.
+; In: X = record. RTL (jump-table slot; caller NameEntry_StoreName).
 Character_Init:
     phd
     phb
@@ -988,8 +1000,8 @@ Combat_QueueMissReactionFar:
     jsr Combat_QueueMissReaction
     rtl
 
-; Queues a random dodge reaction (0-2 + $0C, $11 for characters and Shadow X) unless a
-; reaction or HP change is pending or a $C57D status is set.
+; Queues a random dodge reaction (0-2 + $0C; + $11 for characters and Shadow X) unless a
+; reaction or HP change is pending or a $C57D status is set. In: X = actor.
 Combat_QueueMissReaction:
     rep #$20
     .a16
@@ -1022,7 +1034,8 @@ Combat_QueueMissReaction:
 @done:
     rts
 
-; HP reached 0: reaction + 1, STATUS_FLINCH bit 1, flinchTimer $20.
+; HP reached 0 (from Combat_QueueDamageReaction): reaction = drReaction + 1, status low byte = 2
+; (flinch bit 1; the other low status bits are cleared), flinchTimer $20.
 Combat_QueueKnockOutReaction:
     sep #$20
     .a8
@@ -1035,8 +1048,10 @@ Combat_QueueKnockOutReaction:
     sta a:.loword(actors+Actor::flinchTimer),x
     rts
 
-; After damage: reaction ($08 monsters, $0D others, + 1 for more than hpMax / 4) and
-; STATUS_FLINCH 1 or 2 with flinchTimer max(damage / 8, 6) (1 for characters).
+; After damage (In: X = actor, damageAmount): unless a $C578 status is set, reaction $0D for
+; characters and Shadow X, $08 for other monsters; HP 0 goes to Combat_QueueKnockOutReaction.
+; Otherwise + 1 and flinch bit 1 instead of bit 0 for more than hpMax / 4, and flinchTimer
+; max(damage / 8, 6) (1 for characters); reaction set through Combat_SetReaction.
 Combat_QueueDamageReaction:
     rep #$20
     .a16
@@ -1096,7 +1111,8 @@ Combat_QueueDamageReaction:
 @done:
     rts
 
-; Reaction after an MP loss (+1 when more than mpMax / 4); flinchTimer 3.
+; Reaction after an MP loss unless a $C578 status is set: $0D for characters and Shadow X, $08 for
+; other monsters, + 1 when more than mpMax / 4; flinchTimer 3. In: X = actor, damageAmount.
 Combat_QueueMpLossReaction:
     rep #$20
     .a16
@@ -1127,7 +1143,8 @@ Combat_QueueMpLossReaction:
 @done:
     rts
 
-; Reaction after healing ($12 monsters, $2B characters).
+; Reaction after healing unless a $C578 status is set: $2B for characters and Shadow X, $12 for
+; other monsters (Combat_SetReaction). In: X = actor.
 Combat_QueueHealReaction:
     rep #$20
     .a16
@@ -1160,9 +1177,11 @@ Combat_SetReaction:
     sta a:.loword(actors+Actor::reaction),x
     rts
 
-; Resolves the weapon hits recorded in pendingHits of the subject: for each opposing
-; slot whose bit is set and that is alive, rolls the hit; a hit computes the species
-; factor, the damage and the inflicted status; a miss queues a dodge reaction. Far.
+; Resolves the weapon hits recorded in pendingHits of the subject (X = subjectActor, D = $0300):
+; nothing (pendingHits cleared) under STATUS_BARREL or at HP 0. Bits 0-2 stand for slots 3-5
+; when the subject is a character, slots 0-2 otherwise; for each set bit whose slot has HP,
+; rolls the hit: a hit sets weaponHitBy and computes the species factor, the damage and the
+; inflicted status; a miss queues a dodge reaction. Ends with Combat_ApplyStatus. RTL.
 Combat_ResolvePendingHits:
     lda a:.loword(actors+Actor::status+1),x
     .a8
@@ -1296,9 +1315,9 @@ Combat_GetDefense:
     .a8
     rts
 
-; Hit roll. hitChance = attacker's hitRate (- 1/16 under STATUS_TANGLED, +/- 1/4 by
-; BUFF_HIT_*, 99 at most, halved while field $1ED is set). Y = attacker.
-; Out: carry set (hit) when hitChance >= evade / 2 + random(evade / 2).
+; Hit roll. hitChance = attacker's hitRate (- 1/16 under STATUS_TANGLED, +/- 1/4 by BUFF_HIT_*,
+; 99 at most, halved while attackRecoveryTimer runs). Y = attacker, hitEvade from
+; Combat_GetDefense. Out: carry set (hit) when hitChance >= evade / 2 + random(evade / 2).
 Combat_RollHit:
     lda a:.loword(actors+Actor::hitRate),y
     sta z:<hitChance
@@ -1445,9 +1464,11 @@ Combat_RollStatus:
     .a8
     rts
 
-; Damage of a weapon hit (X = target, Y = attacker): attack, defence roll, critical,
-; barrier; no damage gives a dodge reaction (and a "0" for monsters). A moon saber
-; moves the damage to the attacker's pendingHeal (reversed by absorbFlags bit 5).
+; Damage of a weapon hit (X = target, Y = attacker): sets lastHitBy and barrierCut, then attack,
+; defence roll, critical, barrier; damage minus defenseRoll <= 0 gives a dodge reaction (and a
+; "0" for non-characters with nothing pending). Otherwise the damage is added to the target's
+; pendingDamage; with attackElement bit 6 (moon saber) also to the attacker's pendingHeal, and
+; with the target's absorbFlags bit 5 the other way round (attacker damaged, target healed).
 Combat_ComputeDamage:
     lda a:.loword(actors+Actor::barrierReduction),x
     sta z:<barrierCut
@@ -1533,10 +1554,11 @@ Combat_ComputeDamage:
     sep #$20
     rts
 
-; Raw damage: attackPower * (2 * attackLevel + 4) / 4 (manaSwordPower added for
-; character 0), +/- 1/4 by BUFF_ATTACK_*, saber bonus, * damageMultiplier / 2, 999 at
-; most (1 under STATUS_PYGMY); then a hit-rate roll adds damageBonus^2 + random or
-; scales by hitChance %.
+; Raw damage: for actor slot 0 manaSwordPower is first added to attackLevel (stored back);
+; attackPower * (2 * attackLevel + 4) / 4, +/- 1/4 by BUFF_ATTACK_*, + raw / (10 - saber
+; level) with a saber, * damageMultiplier / 2, 999 at most (1 when the attacker is
+; STATUS_PYGMY); then random(101) < hitChance adds damageBonus^2 + random(damage / 16), else
+; damage * hitChance %. Out: damageAmount = effectPower = result (999 at most).
 Combat_ComputeAttackDamage:
     lda z:<sourceSlot
     bne @attackPower
@@ -1733,9 +1755,11 @@ Combat_RollDefense:
     .a8
     rts
 
-; Critical: a guaranteed hit from saberPower's high nibble, or random < criticalRate
-; (doubled on an unconscious target, + 10 for character 1, + 5 for the others) doubles
-; damage and queues "gets whacked"; while field $1ED is set the charged formula is used.
+; Critical: a guaranteed one while saberPower's high nibble counts (decremented), or random <
+; criticalRate (doubled on an unconscious target; + 10 for slot 1, + 5 for the other
+; characters, nothing for monsters) doubles damageAmount and queues "gets whacked". While the
+; attacker's attackRecoveryTimer runs it is replaced by the charged formula: damage / 2 *
+; (d - attackRecoveryTimer) / d with d = (99 - agility) / 2 + $50. X = target, Y = attacker.
 Combat_ApplyCriticalOrCharge:
     lda a:.loword(actors+Actor::saberPower),y
     .a8
@@ -1903,7 +1927,8 @@ Math_MulPercentFar:
     jsr Math_MulPercent
     rtl
 
-; dA4 = dA6 (8-bit) * dA8 (16-bit) / 100.
+; mpResult (16-bit) = mpPercent (8-bit) * mpValue (16-bit) / 100, through the hardware
+; multiplier and two divisions. Uses mpProduct / mpQuotient; D = $0300.
 Math_MulPercent:
     stz z:<(mpProduct+2)
     lda z:<mpPercent
@@ -1980,7 +2005,7 @@ Math_Mul8x16Far:
     jsr Math_Mul8x16
     rtl
 
-; dCC (24-bit) = dD0 (8-bit) * dD4 (16-bit).
+; m8Product (24-bit) = m8Factor (8-bit) * m8Value (16-bit). D = $0300.
 Math_Mul8x16:
     lda z:<m8Factor
     sta f:WRMPYA
@@ -2010,9 +2035,10 @@ Math_Mul8x16:
     .a8
     rts
 
-; Uses item A (0-12) on actor X: hitCooldown $10, combatEvents bit 6, clears pending
-; damage and hits, then jumps through Item_EffectHandlers with X = item * 16 (item
-; record D0:4150) and Y = actor. Far, entry Item_ApplyEffectEntry.
+; Uses item A (low nibble; Item_EffectHandlers has 13 entries) on actor X: hitCooldown $10,
+; combatEvents bit 6, clears pendingDamage and pendingHits, then jumps through
+; Item_EffectHandlers with A = item * 16 (offset of its Stats_Items record) and Y = actor; every
+; handler ends with RTL. Jump-table slot; caller RingMenu_UseItem.
 Item_ApplyEffect:
     phd
     phb
@@ -2063,7 +2089,8 @@ Item_EffectHandlers:
     .addr .loword(Item_EffectDone)
     .addr .loword(Item_EffectDone)
 
-; pendingHeal += item byte 2 (alive targets only).
+; pendingHeal += item byte 2 (living targets only). In: A = item * 16, Y = actor. Falls through
+; into Item_EffectDone.
 Item_RestoreHp:
     tax
     rep #$20
@@ -2122,10 +2149,11 @@ Item_CureStatus:
     and #$80
     sta a:.loword(actors+Actor::status+1),y
 
+; Exit of Item_CureStatus, also reached from the toggles when their bit was cleared.
 Item_CureStatusDone:
     bra Item_EffectDone
 
-; Clears STATUS_DEAD, HP = hpMax, clears the pending damage and MP loss.
+; Clears STATUS_DEAD, HP = pendingHeal = hpMax, clears pendingDamage and pendingMpLoss/MpGain.
 Item_Revive:
     lda a:.loword(actors+Actor::status+1),y
     .a8
@@ -2338,8 +2366,9 @@ Stats_InitActor:
     pld
     rtl
 
-; New game: fills the name and inventory block 7E:CC00-CC5B with $FF ($FE ends three
-; lists) and loads gold, 7E:CFFC, 7E:CC73, CC75 and CC7A-CC7C from Party_NewGameDefaults.
+; New game: fills characterNames and the inventory lists after it ($5C bytes) with $FF ($FE ends
+; the three lists) and loads gold, eventFlags+252 (word), aiBehaviour (3 bytes) and
+; aiGridCell (3 bytes) from Party_NewGameDefaults. RTL (jump-table slot).
 Party_InitNewGame:
     phd
     phb

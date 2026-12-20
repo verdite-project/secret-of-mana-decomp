@@ -12,11 +12,14 @@
 .export Equip_CanCharacterUse, Armor_GetEquipFlags, Shop_Confirm, Shop_GetForgeWeapon
 .export Shop_AdjustPrice
 
-; Settings ring: entry 0 enters the equipment rings (when Inventory_HasEntries finds
-; armour), entry 1 picks an enemy target and stores it in the character's aiTargetA (then
-; Ai_CallReactionFar with A = 0), entries 2-6 open Menu_RunScreen with mode = entry - 1
-; (status, item pages, action grid, controller edit, window edit; menuResultKind $C0);
-; that path reloads S from ringSavedStack and leaves RingMenu_Run directly.
+; Settings ring (entry = the ringCursors+3 cursor): first stores ringController /
+; ringCharacter / ringFlags in menuController / menuCharacter / the next byte. Entry 0 enters
+; the equipment rings (ringModeFlags bit 3, RING_HEAD) when Inventory_HasEntries finds armour,
+; else RingMenu_Refuse; entry 1 picks an enemy target, stores it in the character's aiTargetA,
+; calls Ai_CallReactionFar with A = 0 and sets menuResultKind $C0 / id 1; entries 2-6 open
+; Stub_Menu_RunScreen with mode = entry - 1 (status, item pages, action grid, controller
+; edit, window edit; menuResultKind $C0); that path reloads S from ringSavedStack and leaves
+; RingMenu_Run directly through RingMenu_ReturnFar.
 RingMenu_SelectSetting:
     sep #$20
     .a8
@@ -120,7 +123,7 @@ RingMenu_SelectEquipment:
     xba
     asl a
     clc
-    adc #$E180
+    adc #.loword(actors+Actor::typeId)
     clc
     adc $01,s
     sta a:equipSlotPtr
@@ -263,6 +266,7 @@ RingMenu_Unequip:
     lda a:ringArgY
     jsr Equip_SetSlotItem
 
+; RingMenu_ApplyEquipChange, then clears ringModeFlags bits 1 and 6; RTS.
 RingMenu_FinishEquip:
     jsr RingMenu_ApplyEquipChange
     sep #$20
@@ -321,7 +325,8 @@ RingMenu_Discard:
     bra RingMenu_FinishEquip
 
 ; After an equipment change: recalculates the character's stats (Equip_RecalculateStats),
-; refreshes the ring, menuResultCharacters = character bit.
+; refreshes the ring, menuResultCharacters = character bit; falls into
+; RingMenu_EndEquipAction.
 RingMenu_ApplyEquipChange:
     rep #$30
     .a16
@@ -342,6 +347,8 @@ RingMenu_ApplyEquipChange:
 @storeCharacters:
     sta a:menuResultCharacters
 
+; Unless menuResultKind is MENU_RESULT_EQUIPMENT resets the result; then clears the pick
+; (ringModeFlags bit 6) and sets bit 1 (selection finished).
 RingMenu_EndEquipAction:
     sep #$20
     .a8
@@ -349,9 +356,11 @@ RingMenu_EndEquipAction:
     cmp #$02
     beq RingMenu_EndEquipClearPick
 
+; RingMenu_ResetResult, then RingMenu_EndEquipClearPick.
 RingMenu_EndEquipAndReset:
     jsr RingMenu_ResetResult
 
+; Clears ringModeFlags bit 6 (pick) and sets bit 1 (selection finished).
 RingMenu_EndEquipClearPick:
     sep #$20
     .a8
@@ -477,9 +486,10 @@ Equip_ApplyWeaponType:
     sta f:$7E0000+Actor::saberHits-Actor::typeId,x
     rts
 
-; Finds the inventory entry worn by character A in the list of the ring (ringArgX ..
-; 11 entries, 8 on the weapon ring); clears its owner bits when ringTemp is non-zero.
-; Out: X = offset of the entry.
+; Finds the inventory entry worn by character A in the ring's list (from equipListEntry, 11
+; entries, 8 on the weapon ring); clears its owner bits when ringTemp is non-zero.
+; Out: X = offset of the entry (past the list when none), A = (A + 1) << 6 (the owner bits).
+; Preserves P.
 Inventory_FindOwnedEntry:
     php
     sep #$30
@@ -496,6 +506,7 @@ Inventory_ClearOwnedEntry:
     stz a:ringTemp
     inc a:ringTemp
 
+; Shared body of Inventory_FindOwnedEntry / Inventory_ClearOwnedEntry (P already pushed).
 Inventory_FindOwnedEntryBody:
     inc a
     rep #$20
@@ -537,8 +548,9 @@ Inventory_FindOwnedEntryBody:
     plp
     rts
 
-; Other's then other's: the same entry twice takes it from its owner (the own entry of
-; ringCharacter becomes the pick and the two are swapped).
+; Other's then other's: the same entry twice takes it from its owner: ringCharacter's own entry
+; becomes the pick and falls into RingMenu_SwapBetweenCharacters; another entry, or no own
+; entry, cancels (RingMenu_CancelEquip).
 RingMenu_SwapWithOwnEntry:
     sep #$30
     .a8
@@ -558,17 +570,21 @@ RingMenu_SwapWithOwnEntry:
     dey
     bne @findOwnEntry
 
+; Cancels the swap: jumps to RingMenu_CancelEquip.
 RingMenu_SwapCancel:
     jmp RingMenu_CancelEquip
 
+; pickedCursor = the own entry found, then falls into RingMenu_SwapBetweenCharacters.
 RingMenu_SwapPickOwnEntry:
     txa
     lsr a
     sta a:pickedCursor
 
-; Swaps the pieces of two characters (picked entry and entry under the cursor): exchanges
-; the items in their slots and the owner bits, then animates the swap. Weapons are not
-; swapped while either character has actor byte $1C set.
+; Swaps the pieces of two characters (picked entry and entry under the cursor): sets
+; ringResultFlags bit 5, exchanges the items in their slots (Equip_StoreForCharacter) and
+; the owner bits, menuResultCharacters = both character bits, refreshes the ring and ends
+; through RingMenu_EndEquipAction. Weapons are not swapped while either character has a
+; non-zero actionKind.
 RingMenu_SwapBetweenCharacters:
     sep #$20
     .a8
@@ -599,9 +615,11 @@ RingMenu_SwapBetweenCharacters:
     lda f:actors+Actor::actionKind,x
     beq RingMenu_SwapExchange
 
+; Swap refused: branches to RingMenu_SwapCancel.
 RingMenu_SwapBlocked:
     bra RingMenu_SwapCancel
 
+; The exchange itself (owner bits cleared first, ringTemp = 1).
 RingMenu_SwapExchange:
     rep #$30
     .a16
@@ -694,8 +712,9 @@ Inventory_SetOwner:
     .a16
     rts
 
-; Stores item A in the slot of the character of X; an item the character cannot use is
-; replaced by 21; then copies the weapon type and recalculates the character.
+; Stores item A in the slot X (actor offset + slot) of that character; on the armour rings an
+; item the character cannot use is replaced by 21 whatever the ring; then the weapon type
+; (weapon ring) and Equip_RecalculateStats.
 Equip_StoreForCharacter:
     rep #$30
     .a16
@@ -875,7 +894,7 @@ RingMenu_ClearHighlight:
     bcc @clearEntry
     rts
 
-; Clears the first two entry records and hides the marker sprites.
+; Clears the state words of the first two entry records and hides the marker sprites.
 RingMenu_ClearMarkers:
     rep #$30
     .a16
@@ -902,8 +921,8 @@ RingMenu_HideMarkerSprites:
     sta a:oamBuffer+52
     rtl
 
-; Highlights the entry at ringCursor. Out: A = owner - 1 from ringEntryFlags, $FE for the
-; discard entry (RingMenu_Entries last word).
+; Highlights the entry at ringCursor (state bit 7). Out: A = owner - 1 from ringEntryFlags,
+; $FE for the discard entry (word equal to RingMenu_DiscardEntryWord).
 RingMenu_MarkSelectedEntry:
     sep #$30
     .a8
@@ -1017,8 +1036,9 @@ Equip_CanCharacterUse:
     lda #$01
     rtl
 
-; Out: minus flag = armour byte 0 bit 7 of item A; when set the piece cannot be taken
-; off or discarded (RingMenu_Discard, RingMenu_UnequipAndDiscard).
+; Out: zero flag clear when armour byte 0 bit 7 of item A is set (BIT immediate; N is not
+; affected): the piece cannot be taken off or discarded (RingMenu_Discard,
+; RingMenu_UnequipAndDiscard).
 Armor_IsUnremovable:
     sep #$30
     .a8
@@ -1058,8 +1078,8 @@ Armor_GetEquipFlags:
     plp
     rtl
 
-; Recalculates character X's stats (Stats_Recalculate via C0:0036) and caps aiChargeLevel
-; of the character at its weaponLevel. In: X = character * $200.
+; Recalculates character X's stats (Stub_Stats_Recalculate, DB = $7E) and caps aiChargeLevel
+; of the character at its weaponLevel. In: X = character * $200. Preserves P, DB.
 Equip_RecalculateStats:
     php
     sep #$20
@@ -1203,6 +1223,7 @@ Shop_Buy:
     bne Shop_RefuseNoRoom
     jsr Gold_SubtractPrice
 
+; Paid: Shop_PlayPaidSound, then the Shop_Messages thank-you through Shop_ShowMessage.
 Shop_FinishDeal:
     jsr Shop_PlayPaidSound
     .i16
@@ -1215,14 +1236,17 @@ Shop_PlayPaidSound:
     jsl RingMenu_ShowGold
     jsl RingMenu_ShowGold
 
+; Shared RTS.
 Shop_PlayPaidSoundDone:
     rts
 
+; Not enough gold: message data_D9FE2D through Shop_RefuseWithMessage.
 Shop_RefuseNoGold:
     .i16
     ldx #.loword(data_D9FE2D)
     bra Shop_RefuseWithMessage
 
+; No room: message data_D9FE49 through Shop_RefuseWithMessage.
 Shop_RefuseNoRoom:
     .i16
     ldx #.loword(data_D9FE49)
@@ -1283,6 +1307,7 @@ Shop_Sell:
 @notInterested:
     ldx #.loword(data_D9FE65)
 
+; Refuse sound, then falls into Shop_ShowMessageNear (message X).
 Shop_RefuseWithMessage:
     jsl RingMenu_SoundRefuse
 
@@ -1290,11 +1315,13 @@ Shop_RefuseWithMessage:
 Shop_ShowMessageNear:
     jmp Shop_ShowMessage
 
+; Forge, not enough gold: message data_D9FE96 through Shop_RefuseWithMessage.
 Shop_RefuseForgeNoGold:
     .i16
     ldx #.loword(data_D9FE96)
     bra Shop_RefuseWithMessage
 
+; Forge, more orbs needed: message data_D9FEB5 through Shop_RefuseWithMessage.
 Shop_RefuseForgeNoOrb:
     rep #$30
     .a16
@@ -1302,15 +1329,19 @@ Shop_RefuseForgeNoOrb:
     ldx #.loword(data_D9FEB5)
     bra Shop_RefuseWithMessage
 
+; Forge, weapon at its best: message data_D9FED1 through Shop_RefuseWithMessage.
 Shop_RefuseForgeMaxed:
     .i16
     ldx #.loword(data_D9FED1)
     bra Shop_RefuseWithMessage
 
-; Forge: the weapon under the cursor must be below level 8 ("forged to its best") and
-; below its limit in event flags $B8+ ("need more Energy Orb"); the cost from the upgrade
-; table (D8:[FB82] + 2 * level) must be affordable. Raises the level (event flags $B0+)
-; and the grade in weaponGrades, refits the owner's weapon, pays, "Let's forge it".
+; Forge: the weapon under the cursor (Shop_GetForgeWeapon) must be below level 8 in
+; eventFlags+176 + type (else "forged to its best") and below its limit in eventFlags+184 +
+; type ("need more Energy Orb"); the cost (word at D8:(word at Shop_Data+2) + 2 * grade) must
+; be affordable. Raises the level and the grade in weaponGrades, menuResultKind
+; MENU_RESULT_EQUIPMENT for ringCharacter, refits the owner's weapon (Stats_Recalculate),
+; pays, ringResultFlags bit 7, "Let's forge it", ringSubIndex = selected index, reopens the
+; ring and jumps to RingMenu_AnimateUntilIdle.
 Shop_Forge:
     jsr Shop_AskConfirm
     beq @checkLevel
@@ -1467,8 +1498,9 @@ Shop_CheckGold:
     pla
     rts
 
-; Price of a shop item id (A, 8-bit significant): the price group of D8:FB84 whose first
-; id <= A, then the word of its price table; adjusted by Shop_AdjustPrice. Out: A.
+; Price of a shop item id (A, 8-bit significant): the 6-byte price group from Shop_Data+4 whose
+; first id <= A, then the word of its price table (pointer at group + 4); adjusted by
+; Shop_AdjustPrice. Out: A.
 Shop_GetPrice:
     rep #$30
     .a16
@@ -1500,7 +1532,7 @@ Shop_GetPrice:
     rts
 
 ; Adjusts a price A ($FFFF kept): buying doubles it when shopkeeperType is $99; selling
-; gives price / 3 * 2. Out: A and 7E:1822. Far (RTL).
+; gives price / 3 * 2. Out: A and spPrice. Far (RTL).
 Shop_AdjustPrice:
     sta a:spPrice
     tay
@@ -1536,7 +1568,7 @@ Shop_AdjustPrice:
     lda a:spPrice
     rtl
 
-; gold -= 7E:1822 (24-bit, no check).
+; gold -= spPrice (24-bit, no check).
 Gold_SubtractPrice:
     rep #$30
     .a16
@@ -1562,7 +1594,7 @@ Gold_SubtractPrice:
     pla
     rts
 
-; gold += 7E:1822, clamped to 9,999,999.
+; gold += spPrice, clamped to 9,999,999.
 Gold_AddPrice:
     rep #$30
     .a16
@@ -1608,7 +1640,7 @@ Gold_AddPrice:
     rts
 
 ; Converts shop id A (armour $7B+, items $BA+) to an inventory item and adds it
-; (Inventory_AddItem). Out: A = event flag $0F (0 = stored), flag cleared.
+; (Stub_Inventory_AddItem). Out: A = eventFlags+15 (0 = stored), which is then cleared.
 Shop_GiveItem:
     rep #$30
     .a16
@@ -1636,8 +1668,10 @@ Shop_GiveItem:
     and #$00FF
     rts
 
-; Removes one of the sold entry inventoryEntry: an item stack loses one (removed at 0);
-; worn armour is replaced by 21 on its owner first. Out: A = 0.
+; Removes one of the sold entry at ringArgX: an item stack loses one (only at count 0 is the
+; slot removed); armour is removed, a worn piece first replaced by 21 on its owner
+; (Stats_Recalculate). Clears ringResultFlags bit 6, sets irEndOffset = ringArgY + list
+; length and falls into Inventory_RemoveEntry. Out: A = 0.
 Shop_RemoveSoldItem:
     rep #$30
     .a16
@@ -1697,7 +1731,8 @@ Shop_RemoveSoldItem:
     adc a:ringArgY
     sta a:irEndOffset
 
-; Removes the inventory byte at X by moving the following ones up to 7E:1851, $FF last.
+; Removes the inventory byte at X by moving the following ones up to irEndOffset, $FF last;
+; falls into Inventory_ReturnZero.
 Inventory_RemoveEntry:
     sep #$20
     .a8
@@ -1711,6 +1746,7 @@ Inventory_RemoveEntry:
     lda #$FF
     sta f:inventoryHead-$25,x
 
+; Out: A = 0 (16-bit); RTS.
 Inventory_ReturnZero:
     rep #$20
     .a16
@@ -1821,6 +1857,7 @@ RingMenu_RequestTextRedraw:
     tsb a:ringFlags
     jsl RingMenu_WaitDialogue
 
+; Shared RTS.
 RingMenu_RequestTextRedrawDone:
     rts
     ; C0:7EDF-8000: unreachable leftovers (fragments of Shop_RemoveSoldItem / Shop_ShowMessage).
