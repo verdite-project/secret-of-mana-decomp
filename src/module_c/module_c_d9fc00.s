@@ -6,13 +6,15 @@
 
 .segment "BANK_D9"
 
-.export sub_D9FC00, sub_D9FC90, sub_D9FCBD
+.export RingMenu_PolarToScreen, Inventory_HasEntries, RingMenu_DisableEntriesFar
 
-sub_D9FC00:
+; Polar to screen: polarAngle (0-$3FF, quadrant in bits 8-9) and polarRadius around
+; polarX / polarY. Out: A = y, Y = x. Far (RTL), 16-bit.
+RingMenu_PolarToScreen:
     rep #$30
     .a16
     .i16
-    lda a:$1868
+    lda a:polarAngle
     and #$03FF
     pha
     and #$00FF
@@ -21,49 +23,52 @@ sub_D9FC00:
     xba
     and #$00FF
     bne @loc_D9FC1F
-    jsr sub_D9FC73
-    jsr sub_D9FC54
-    jsr sub_D9FC5C
+    jsr RingMenu_SineTerm
+    jsr RingMenu_AddToX
+    jsr RingMenu_CosineTerm
     bra @loc_D9FC44
 @loc_D9FC1F:
     dec a
     bne @loc_D9FC2D
-    jsr sub_D9FC5C
-    jsr sub_D9FC54
-    jsr sub_D9FC73
+    jsr RingMenu_CosineTerm
+    jsr RingMenu_AddToX
+    jsr RingMenu_SineTerm
     bra @loc_D9FC48
 @loc_D9FC2D:
     dec a
     bne @loc_D9FC3B
-    jsr sub_D9FC73
-    jsr sub_D9FC50
-    jsr sub_D9FC5C
+    jsr RingMenu_SineTerm
+    jsr RingMenu_SubtractFromX
+    jsr RingMenu_CosineTerm
     bra @loc_D9FC48
 @loc_D9FC3B:
-    jsr sub_D9FC5C
-    jsr sub_D9FC50
-    jsr sub_D9FC73
+    jsr RingMenu_CosineTerm
+    jsr RingMenu_SubtractFromX
+    jsr RingMenu_SineTerm
 @loc_D9FC44:
     eor #$FFFF
     inc a
 @loc_D9FC48:
     clc
-    adc a:$186C
-    ldy a:$186A
+    adc a:polarY
+    ldy a:polarX
     rtl
 
-sub_D9FC50:
+; polarX -= A.
+RingMenu_SubtractFromX:
     .a16
     eor #$FFFF
     inc a
 
-sub_D9FC54:
+; polarX += A.
+RingMenu_AddToX:
     clc
-    adc a:$186A
-    sta a:$186A
+    adc a:polarX
+    sta a:polarX
     rts
 
-sub_D9FC5C:
+; Radius * sine of (256 - Y) (the cosine term); the full radius at Y = 0.
+RingMenu_CosineTerm:
     tya
     .a16
     ora #$0000
@@ -74,11 +79,12 @@ sub_D9FC5C:
     tax
     bra loc_D9FC74
 @loc_D9FC6C:
-    lda a:$186E
+    lda a:polarRadius
     and #$00FF
     rts
 
-sub_D9FC73:
+; Out: A = sine table (D9:7DE0 + X) * polarRadius / 256.
+RingMenu_SineTerm:
     tyx
 
 loc_D9FC74:
@@ -86,7 +92,7 @@ loc_D9FC74:
     .a8
     lda f:data_D97DE0,x
     sta a:WRMPYA
-    lda a:$186E
+    lda a:polarRadius
     sta a:WRMPYB
     nop
     nop
@@ -98,13 +104,15 @@ loc_D9FC74:
     and #$00FF
     rts
 
-sub_D9FC90:
+; Out: A = 1 when there is something to show: field menu: any armour in the inventory;
+; sell shop: any armour or item; buy / forge: always. Far (RTL).
+Inventory_HasEntries:
     rep #$30
     .a16
     .i16
     sep #$20
     .a8
-    lda a:$1847
+    lda a:shopMode
     beq @loc_D9FCA2
     cmp #$02
     bne @loc_D9FCBA
@@ -128,17 +136,21 @@ sub_D9FC90:
     lda #$01
     rtl
 
-sub_D9FCBD:
-    jsr sub_D9FCC1
+; JSL form of RingMenu_DisableEntries.
+RingMenu_DisableEntriesFar:
+    jsr RingMenu_DisableEntries
     rtl
 
-sub_D9FCC1:
+; Marks unusable entries disabled (ringEntryFlags $4000): forge: weapons at level 8 or at
+; their limit; field rings: all entries when the character's status matches the ring's
+; mask (RingMenu_DisableRules), weapons, settings per entry (RingMenu_SettingStatusMasks).
+RingMenu_DisableEntries:
     rep #$30
     .a16
     .i16
     sep #$20
     .a8
-    lda a:$1847
+    lda a:shopMode
     cmp #$03
     bne @loc_D9FCF2
     ldx #$0000
@@ -153,7 +165,7 @@ sub_D9FCC1:
     cmp f:eventFlags+184,x
     bcc @loc_D9FCE9
 @loc_D9FCE6:
-    jsr sub_D9FDFD
+    jsr RingMenu_DisableEntryY
 @loc_D9FCE9:
     iny
     iny
@@ -165,67 +177,104 @@ sub_D9FCC1:
 @loc_D9FCF2:
     rep #$30
     .a16
-    lda a:$1844
+    lda a:ringCharRecord
     tax
     sep #$20
     .a8
-    lda f:$7E0011,x
+    lda f:$7E0000+Actor::status+1-Actor::typeId,x
     bit #$04
-    bne loc_D9FD72
+    bne RingMenu_DisableAll
     rep #$30
     .a16
-    lda a:$1809
+    lda a:ringIndex
     and #$00FF
     asl a
     asl a
     tax
-    jmp (.loword(data_D9FD10),x)
+    jmp (.loword(RingMenu_DisableRules),x)
 
-data_D9FD10:
-    .addr .loword(sub_D9FD46)
+; Per ring (X = ring * 4): handler, status mask.
+RingMenu_DisableRules:
+    .addr .loword(RingMenu_DisableByStatus)
 
 data_D9FD12:
-    .incbin "rom/D9FD12.bin"
+    .word $C170
+    .addr .loword(RingMenu_DisableSpellsByState)
+    .word $D1F0
+    .addr .loword(RingMenu_DisableByStatus)
+    .word $FFFF
+    .addr .loword(RingMenu_DisableByStatus)
+    .word $D770
+    .addr .loword(RingMenu_DisableNothing)
+    .word $D778
+    .addr .loword(RingMenu_DisableNothing)
+    .word $D778
+    .addr .loword(RingMenu_DisableNothing)
+    .word $D778
 
-sub_D9FD46:
+; Magic ring: everything disabled when actor byte $60 has bits 5-7 set (other than $40).
+RingMenu_DisableSpellsByState:
     rep #$30
     .a16
     .i16
     phx
-    ldx a:$1844
-    lda f:$7E0010,x
-    sta a:$1820
-    plx
-    lda f:data_D9FD12,x
-    and a:$1820
-    bne @loc_D9FD69
+    lda a:ringCharRecord
+    sec
+    sbc #$0180
+    tax
     sep #$20
     .a8
-    lda a:$1809
-    cmp #$03
-    beq loc_D9FD82
-    jmp loc_D9FDFC
-@loc_D9FD69:
-    sep #$20
-    lda a:$1809
-    dec a
-    dec a
-    beq loc_D9FDE4
+    lda f:$7E0060,x
+    plx
+    cmp #$40
+    beq RingMenu_DisableByStatus
+    bit #$E0
+    bne loc_D9FD69
 
-loc_D9FD72:
+; Disables all entries when the character's status & the ring's mask; else per ring.
+RingMenu_DisableByStatus:
+    rep #$30
+    .a16
+    .i16
+    phx
+    ldx a:ringCharRecord
+    lda f:$7E0000+Actor::status-Actor::typeId,x
+    sta a:ringTemp
+    plx
+    lda f:RingMenu_DisableRules+2,x
+    and a:ringTemp
+    bne loc_D9FD69
+    sep #$20
+    .a8
+    lda a:ringIndex
+    cmp #$03
+    beq RingMenu_DisableUnusableWeapons
+    jmp RingMenu_DisableNothing
+
+loc_D9FD69:
+    sep #$20
+    .a8
+    lda a:ringIndex
+    dec a
+    dec a
+    beq RingMenu_DisableSettingsByStatus
+
+RingMenu_DisableAll:
     rep #$30
     .a16
     .i16
     ldx #$0000
 @loc_D9FD77:
-    jsr sub_D9FE08
+    jsr RingMenu_DisableEntry
     inx
     inx
     cpx #$0020
     bcc @loc_D9FD77
     rts
 
-loc_D9FD82:
+; Weapon ring: disables weapons worn by another character that is busy (actor byte $1C)
+; and, while the Mana Magic timers run, every type but the sword for the others.
+RingMenu_DisableUnusableWeapons:
     rep #$30
     .a16
     .i16
@@ -238,7 +287,7 @@ loc_D9FD82:
     beq @loc_D9FDB1
     lda f:manaMagicTimerA
     beq @loc_D9FDB1
-    lda a:$1808
+    lda a:ringCharacter
     bne @loc_D9FDA2
     cpx #$0001
     beq @loc_D9FDB1
@@ -274,7 +323,7 @@ loc_D9FD82:
     cmp #$00
     beq @loc_D9FDDB
 @loc_D9FDD8:
-    jsr sub_D9FDFD
+    jsr RingMenu_DisableEntryY
 @loc_D9FDDB:
     iny
     iny
@@ -284,40 +333,43 @@ loc_D9FD82:
     bcc @loc_D9FD88
     rts
 
-loc_D9FDE4:
+; Settings ring: disables entry n when status & RingMenu_SettingStatusMasks[n].
+RingMenu_DisableSettingsByStatus:
     rep #$30
     .a16
     .i16
     ldx #$0000
 @loc_D9FDE9:
     lda f:data_D9FE12,x
-    and a:$1820
+    and a:ringTemp
     beq @loc_D9FDF5
-    jsr sub_D9FE08
+    jsr RingMenu_DisableEntry
 @loc_D9FDF5:
     inx
     inx
     cpx #$000E
     bcc @loc_D9FDE9
 
-loc_D9FDFC:
+RingMenu_DisableNothing:
     rts
 
-sub_D9FDFD:
+; RingMenu_DisableEntry on entry Y, preserving X and P.
+RingMenu_DisableEntryY:
     phx
     php
     rep #$30
     .a16
     .i16
     tyx
-    jsr sub_D9FE08
+    jsr RingMenu_DisableEntry
     plp
     plx
     rts
 
-sub_D9FE08:
-    lda a:$18A0,x
+; Sets ringEntryFlags[X] bit 14 (disabled).
+RingMenu_DisableEntry:
+    lda a:ringEntryFlags,x
     .a16
     ora #$4000
-    sta a:$18A0,x
+    sta a:ringEntryFlags,x
     rts

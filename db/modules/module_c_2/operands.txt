@@ -1,0 +1,58 @@
+# module_c_2 operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
+# (7E:E000 + ...) are written as $7E0000 + field offset relative to what X points at.
+D0:CDAD nmiRequest
+D0:CDB9 actors+Actor::typeId
+D0:D086 .loword(ringEntryFlags-ringEntryWords+1)
+D0:D09A .loword(ringEntryFlags-ringEntryWords)
+D0:D0A0 .loword(ringEntryFlags-ringEntryWords)
+D0:D0C2 actors+.sizeof(Actor)+$1C8
+D0:D0D0 actors+.sizeof(Actor)+$1C8
+D0:D0E6 actors+2*.sizeof(Actor)+$1C8
+D0:D0F4 actors+2*.sizeof(Actor)+$1C8
+D0:D142 actors+.sizeof(Actor)+$1C8
+D0:D14B actors+.sizeof(Actor)+$1C9
+D0:D151 actors+2*.sizeof(Actor)+$1C8
+D0:D425 $7E0000+Actor::typeId
+D0:D43B $7E0000+Actor::typeId
+D0:D476 .loword(RingMenu_NameSources)
+D0:D48E RingMenu_NameSources & $FF0000
+D0:D4D1 1+(RingMenu_NameSources & $FF0000)
+D0:D511 RingMenu_NameSources & $FF0000
+D0:D6A4 actors+.sizeof(Actor)+Actor::mp
+D0:D6AB actors+.sizeof(Actor)+Actor::mpMax
+D0:D6B1 actors+2*.sizeof(Actor)+Actor::mp
+D0:D6B8 actors+2*.sizeof(Actor)+Actor::mpMax
+D0:D6CE actors+Actor::weapon
+D0:D6D3 actors+Actor::attackPower
+D0:D6FF actors+Actor::weapon
+D0:D70B actors+Actor::attackPower
+D0:D719 actors+Actor::weapon
+D0:D73A actors+Actor::armor-$60
+D0:DAAA $7E0000+Actor::screenX
+D0:DAB8 $7E0000+Actor::screenY
+D0:DAD4 $7E0000+Actor::typeId
+D0:DAE1 $7E0000+Actor::typeId
+D0:DB13 $7E0000+Actor::status
+D0:DB2A $7E0000+Actor::status+1
+D0:DB32 $7E0000+Actor::typeId
+D0:DB3E $7E0000+Actor::status+1
+D0:DC7C $7E0000+Actor::screenY
+D0:DC84 $7E0000+Actor::height
+D0:DC8C $7E0000+Actor::screenX
+D0:DD91 actors+Actor::screenX
+D0:DD9B actors+Actor::screenY
+D0:DE40 actors+Actor::xPos
+D0:DE51 actors+Actor::yPos
+D9:FCFA $7E0000+Actor::status+1-Actor::typeId
+D9:FD4C $7E0000+Actor::status-Actor::typeId
+D0:C98F MENU_RESULT_SCREEN
+# table columns
+D0:CECD Stats_Spells+$3F
+D0:CED4 Stats_Spells+$38
+D0:D905 Shop_Data+2
+D0:D95A Shop_Data+6
+D0:D985 Shop_Data+4
+D0:D999 Shop_Data+6
+D0:D9A6 Shop_Data+8
+D0:D9ED Stats_Armor+1
+D9:FD54 RingMenu_DisableRules+2

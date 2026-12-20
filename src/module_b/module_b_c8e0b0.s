@@ -139,7 +139,7 @@ Treasure_GiveDrop:
     sta z:$A4
     cmp #$00
     bmi @giveWeaponOrb
-    jsl sub_C06420
+    jsl Inventory_AddItemEntry
     lda a:.loword(eventFlags+15)
     bne @itemWontFit
     lda z:$A4

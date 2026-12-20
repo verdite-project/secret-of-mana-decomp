@@ -725,7 +725,7 @@ WeaponLevels_ShowDetail:
     lda a:.loword(menuCursor)
     and #$00FF
     tay
-    jsl sub_C06426
+    jsl Inventory_GetWeaponIdEntry
     asl a
     tax
     lda f:data_CA0A9E,x
@@ -915,7 +915,7 @@ WeaponLevels_DrawList:
     inx
     jsr WeaponLevels_PutExp
     ply
-    jsl sub_C06426
+    jsl Inventory_GetWeaponIdEntry
     sta a:.loword(menuTextBuffer+1),x
     lda #$55
     sta a:.loword(menuTextBuffer),x
@@ -2571,7 +2571,7 @@ LevelsPage_FinishSprites:
     sta f:$000000,x
     .i16
     ldx #$4300
-    jsl sub_C06409
+    jsl Icons_UploadListEntry
     rts
 
 ; Starts the icon column at row 4, column 1; icon list pointer from C0:640C; tiles $3030.
@@ -2605,7 +2605,7 @@ WeaponLevels_PutIcons:
     lda a:.loword(weaponGrades),y
     inc a
     beq @loc_C7708A
-    jsl sub_C06426
+    jsl Inventory_GetWeaponIdEntry
     clc
     .a8
     adc #$08

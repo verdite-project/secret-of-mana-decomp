@@ -101,7 +101,7 @@ sub_C13312:
     .a16
     sep #$20
     .a8
-    jsl sub_C0641A
+    jsl RingMenu_DimPaletteEntry
     plp
     pld
     rts
@@ -113,7 +113,7 @@ sub_C1331F:
     .a16
     sep #$20
     .a8
-    jsl sub_C0641D
+    jsl RingMenu_RestorePaletteEntry
     plp
     pld
     rts

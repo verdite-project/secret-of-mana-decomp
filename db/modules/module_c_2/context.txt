@@ -1,0 +1,5 @@
+# Register context of module_c_2 (name-g). Same D = 0, DB = 0 as module_c_1.
+D0:C856-D0:CB11 scope=ringIcons
+D0:DA60-D0:DCBE scope=target
+D0:DCBE-D0:DE29 scope=swap
+D9:FC00-D9:FC90 scope=polar

@@ -7,10 +7,12 @@
 code C0:6400-C0:6406 m8 x16 t1
 code C0:6406-C0:6409 m8 x8 t2
 code C0:6409-C0:640C m8 x16 t1
+code C0:640E-C0:6411 m8 x16 t2
 code C0:6411-C0:641A m16 x16 t1
 code C0:641A-C0:6420 m16 x16 t2
 code C0:6420-C0:6423 m16 x16 t1
 code C0:6423-C0:642E m8 x16 t1
+code C0:642E-C0:6433 m8 x16 t2
 code C0:6433-C0:643A m8 x16 t1
 code C0:643A-C0:6460 m16 x16 t1
 code C0:6460-C0:6467 m8 x16 t2
@@ -154,5 +156,3 @@ code C0:7E6C-C0:7E74 m16 x16 t1
 code C0:7E74-C0:7E83 m16 x16 t1
 code C0:7E83-C0:7EB6 m16 x16 t1
 code C0:7EB6-C0:7EDF m16 x16 t1
-code C0:7EF5-C0:7F43 m16 x16 t3
-code C0:7FE4-C0:7FF2 m8 x16 t3
