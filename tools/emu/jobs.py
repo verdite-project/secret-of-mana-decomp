@@ -16,7 +16,15 @@ A job is a dict (JSON in the batch files):
      "set": "legit" | "forced",     which coverage set the job's trace belongs to (batch.py)
      "sram": "x.srm",               power on with this battery file instead of loading a state
      "inputs": "x.inp",             input script / pad log played first (random input follows)
-     "pad2": "blind"}               random input on a second pad (batch.py --port2)
+     "pad2": "blind",               random input on a second pad (batch.py --port2)
+     "repoke": [["7EE182", "E703"], ...],   WRAM writes repeated every frame after the action
+                                    fired (cover2: keep the party alive in boss fights)
+     "late_pokes": [[600, "7EE782", "0100"], ...]}   WRAM writes once, N frames after the action
+                                    fired (cover2: lower a boss's hp so it reaches its last
+                                    phases and its death); both make a job `forced`
+     "monster_hp": [[1500, 50], ...]}   N frames after the action fired, set the hp of every
+                                    live monster actor (slots 3-15, slotState set, hp > 0) to
+                                    that percent of its hpMax (at least 1) (forced)
 
 How the action is started -- by the event VM itself, so the game's own code does the work:
 a short VM script is written to WRAM `$7E:0140` (below the field engine's stack, which
@@ -92,6 +100,8 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None):
     the trace covers exactly this job."""
     import explore
     import inputs as inp
+    import profiles2
+    profiles2.register(explore.PROFILES)
     if job.get("sram") or not job.get("state"):
         # power-on with a battery file (the load screen reads it); the ROM is loaded again
         m.load(m.rom_path, sram=rpath(job["sram"]) if job.get("sram") else None)
@@ -111,8 +121,12 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None):
     prof = job.get("profile", "blind")
     rng = random.Random(job.get("seed", 1))
     gen = None
+    ctx = _Ctx(m)
     if prof != "none":
-        gen = explore.PROFILES[prof](rng, _Ctx(m), job.get("profile_opt", {}))
+        gen = explore.PROFILES[prof](rng, ctx, job.get("profile_opt", {}))
+    repoke = [(int(a, 16), bytes.fromhex(h)) for a, h in job.get("repoke", ())]
+    late = [(int(n), int(a, 16), bytes.fromhex(h)) for n, a, h in job.get("late_pokes", ())]
+    mhp = [(int(n), int(pc)) for n, pc in job.get("monster_hp", ())]
     script_in = inp.InputSource.from_file(rpath(job["inputs"])) if job.get("inputs") else None
     gen2 = None
     if job.get("pad2"):                    # second controller (worker started with port2)
@@ -121,6 +135,14 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None):
     input_after = int(job.get("input_after", 0))
 
     def on_frame(m, f):
+        if st.get("crash") is None:
+            # cover2: a run that went wild (program counter in the bank-0 header/vectors,
+            # where the crashed boss runs ended up spinning) ends here; its result says so and
+            # its coverage chunk must be left out of the merge
+            c = m.cpu()
+            if c.K == 0 and c.PC >= 0xFF00:
+                st["crash"] = "%d:%02X%04X" % (f, c.K, c.PC)
+                return True
         w = m.wram()
         mp = w[0xDC] | ((w[0xDD] & 1) << 8)
         if w[0x100:0x104] == FIELD_NMI_STUB and mp != st["last_map"]:
@@ -140,6 +162,23 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None):
             m.write(W + 0xD5, 0)
             m.write(W + 0xD0, 1)
             st["fired"] = f
+        if st["fired"] is not None:
+            for a, b in repoke:
+                for i, v in enumerate(b):
+                    m.write(a + i, v)
+            for n, a, b in late:
+                if f == st["fired"] + n:
+                    for i, v in enumerate(b):
+                        m.write(a + i, v)
+            for n, pc in mhp:
+                if f == st["fired"] + n:
+                    for s_ in range(3, 16):
+                        o = 0xE000 + 0x200 * s_
+                        hp = w[o + 0x182] | w[o + 0x183] << 8
+                        if w[o] and not (w[o] & 0x80) and hp:
+                            v = max(1, (w[o + 0x184] | w[o + 0x185] << 8) * pc // 100)
+                            m.write(W + o + 0x182, v & 0xFF)
+                            m.write(W + o + 0x183, v >> 8)
         if on_frame_extra:
             on_frame_extra(m, f, w)
         mask = None
@@ -163,7 +202,7 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None):
             "end_map": "%03X" % (w[0xDC] | ((w[0xDD] & 1) << 8)), "nmi": w[0x100:0x104].hex(),
             "pending_frames": st["pending"], "wall": round(getattr(m, "wall", 0), 2),
             "idle_maps": ["%03X" % k for k, _ in sorted(st["idle"].items(), key=lambda t: t[1])],
-            "vm_end": w[0xD0]}
+            "vm_end": w[0xD0], **({"crash": st["crash"]} if st.get("crash") else {}), **({"casts": ctx.castlog} if ctx.castlog else {})}
 
 
 class _Ctx:
@@ -173,3 +212,4 @@ class _Ctx:
         self.pos = (0, 0)
         self.visits = {}
         self.cell_of = lambda x, y: (x // 32, y // 32)
+        self.castlog = []           # profiles2.cast2: (character, spirit, spell, menu ok)
