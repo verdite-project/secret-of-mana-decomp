@@ -10,10 +10,11 @@
 .export Credits_CharSkip, Credits_CharEndBlock, Credits_CharEndRow, Credits_CharGlyph
 .export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, Credits_LoadTiles
 
-; Staff-roll frame update, called by Dialogue_Update every frame while the roll runs: sets
-; DB = $7E, dialogueCode = $7D (keeps the text engine busy), dialogueDmaFlags = 1, and runs
-; step creditsStep through the table at CC:0B61: LoadFont, ClearScreen, PrintLine,
-; ScrollLine, ScrollOut, Finish, and step 6 (CC:0AA1). JSL.
+; Staff-roll frame update, run by Dialogue_Update while dialogueCode is $7D or the next stream
+; byte is $7D: sets DB = $7E (restored on exit), dialogueCode = $7D (keeps the text engine
+; busy), dialogueDmaFlags = 1, and runs step creditsStep of Credits_StepHandlers. Ui_Init
+; sets the step to 6 (Credits_LoadTiles), which falls back to 0; then LoadFont, ClearScreen,
+; PrintLine, ScrollLine (back to PrintLine per row), ScrollOut, Finish. JSL, 8-bit A, 16-bit X.
 Credits_Update:
     phb
     .a8
@@ -33,9 +34,9 @@ Credits_Update:
     plb
     rtl
 
-; Step 0: decompresses the staff-roll font (C7:C1C0) to 7E:9400 (Lz_DecompressFar), queues
+; Step 0: decompresses the staff-roll font (TitleFont_Lz) to 7E:9400 (Lz_DecompressFar), queues
 ; it for VRAM $4800 ($400 bytes, tilemap $800 bytes, dialogueRequests bits 0-2), starts at
-; row offset 2 and copies the first text block. Next step.
+; row offset 2 and copies the first text block (Credits_CopyBlock). Next step.
 Credits_LoadFont:
     .a8
     lda #$7E
@@ -64,9 +65,9 @@ Credits_LoadFont:
     inc a:.loword(creditsStep)
     rts
 
-; Step 1: clears the tilemap buffer 7E:9400-9BFF, requests its upload, sets the scroll
-; registers' shadows $3E = 0 and $40 = $1C, and loads the 3 colours at CC:0B5B into
-; bgPaletteShadow + 2. Next step.
+; Step 1: clears creditsTilemap, requests its upload (dialogueRequests bits 2 and 6), sets
+; bg3ScrollX = 0 and bg3ScrollY = $1C, and loads the 3 colours of Credits_Colours into
+; bgPaletteShadow + 2 (DB = 0 for those writes). Next step.
 Credits_ClearScreen:
     .i16
     ldx #$0800
@@ -104,14 +105,15 @@ Credits_ClearScreen:
     inc a:.loword(creditsStep)
     rts
 
-; Step 2: clears the current row, then prints characters of the block (from offset 7E:A173
-; in the copy at 7E:9000) through the table at CC:0B6F until a handler sets carry ($7E or
-; $7F); requests the tilemap upload, sets the frame toggle (7E:A20C = 3). Next step.
+; Step 2: clears the current row, then prints characters of the block from creditsTextPos in
+; creditsText through Credits_CharHandlers ($7C-$7F by code, others as glyphs) until a
+; handler returns carry set ($7E or $7F); saves the position, requests the tilemap upload
+; and sets menuNmiCount = 3 (frame toggle of the scroll steps). Next step (4 after $7E).
 Credits_PrintLine:
     jsr Credits_ClearRow
     ldx a:.loword(creditsRowOffset)
     stx a:.loword(creditsPutOffset)
-    ldy a:.loword(uiScratch)
+    ldy a:.loword(creditsTextPos)
 @charLoop:
     .a8
     lda #$00
@@ -126,7 +128,7 @@ Credits_PrintLine:
     tax
     jsr (.loword(Credits_CharHandlers),x)
     bcc @charLoop
-    sty a:.loword(uiScratch)
+    sty a:.loword(creditsTextPos)
     lda #$03
     sta a:.loword(menuNmiCount)
     lda f:dialogueRequests
@@ -135,7 +137,8 @@ Credits_PrintLine:
     inc a:.loword(creditsStep)
     rts
 
-; Character $7C nn: moves the glyph position to column nn of the current row. Carry clear.
+; Character $7C nn: moves the glyph position to column nn of the current row. In: Y = offset
+; of the $7C in creditsText. Out: Y past the operand, carry clear.
 Credits_CharColumn:
     iny
     rep #$20
@@ -158,8 +161,8 @@ Credits_CharSkip:
     clc
     rts
 
-; Character $7E (end of the block): advances the step (to ScrollOut after ScrollLine) and
-; moves to the next row. Carry set.
+; Character $7E (end of the block): advances creditsStep once more, so that Credits_PrintLine
+; moves on to ScrollOut instead of ScrollLine, and moves to the next row. Carry set.
 Credits_CharEndBlock:
     iny
     inc a:.loword(creditsStep)
@@ -176,7 +179,8 @@ Credits_CharEndRow:
     rts
 
 ; Any other character: puts its glyph at creditsPutOffset: space = tile 0, "." = $1B, others
-; code - $40 (letters from 1); tilemap word $2100 + 2 * glyph. Carry clear.
+; code - $40 (letters from 1); tilemap word $2100 + 2 * glyph; advances creditsPutOffset.
+; In: Y = offset in creditsText (advanced by 1). Out: carry clear.
 Credits_CharGlyph:
     ldx a:.loword(creditsPutOffset)
     lda a:.loword(creditsText),y
@@ -211,8 +215,8 @@ Credits_CharGlyph:
     clc
     rts
 
-; Step 3: on every second frame scrolls one pixel ($40 += 1); after 16 pixels goes back to
-; PrintLine for the next row.
+; Step 3: on every second frame (menuNmiCount toggle) scrolls one pixel (bg3ScrollY += 1);
+; after 16 pixels goes back to step 2 (PrintLine) for the next row.
 Credits_ScrollLine:
     lda a:.loword(menuNmiCount)
     dec a
@@ -263,8 +267,8 @@ Credits_ScrollOut:
 @return:
     rts
 
-; Step 5: ends the roll: dialogueCode = 0, creditsStep = 0, dialogueDmaFlags = 0, scroll
-; shadow $40 = 0 and the tilemap upload size back to $536.
+; Step 5: ends the roll: dialogueCode = 0, creditsStep = 0, dialogueDmaFlags = 0,
+; bg3ScrollY = 0 and the tilemap upload size back to $536.
 Credits_Finish:
     stz a:.loword(dialogueCode)
     stz a:.loword(creditsStep)
@@ -280,9 +284,10 @@ Credits_Finish:
     .a8
     rts
 
-; Step 6 (no code in this module sets it): calls Fx_InitFieldEffectFar, resets creditsStep, builds 4 x
-; (32 bytes of Gfx_CreditsTiles + 32 zero bytes) at creditsTilemap (7E:9400) and queues the upload
-; (dialogueRequests bit 2), skips 2 bytes of the text stream and clears dialogueCode.
+; Step 6, the step Ui_Init leaves: calls Fx_InitFieldEffectFar, sets creditsStep = 0, builds
+; 4 x (32 bytes of Gfx_CreditsTiles + 32 zero bytes) and one more zero byte at creditsTilemap
+; (7E:9400) and queues the upload (dialogueRequests bit 2, dialogueDmaFlags 5 then 4), skips
+; 2 bytes of the text stream and clears dialogueCode.
 Credits_LoadTiles:
     jsl Fx_InitFieldEffectFar
     stz a:.loword(creditsStep)
@@ -333,12 +338,12 @@ Credits_LoadTiles:
     sta f:dialogueDmaFlags
     rts
 
-; Copies the text stream up to and including $7E to 7E:9000 (zero-terminated), advances
-; textStreamPtr past it and resets the read offset 7E:A173.
+; Copies the text stream up to and including $7E to creditsText (zero-terminated), advances
+; textStreamPtr past it and resets creditsTextPos to 0. Reads with DB = the stream bank.
 Credits_CopyBlock:
     .i16
     ldx #$0000
-    stx a:.loword(uiScratch)
+    stx a:.loword(creditsTextPos)
     rep #$20
     .a16
     lda f:textStreamPtr
@@ -384,7 +389,7 @@ Credits_NextRow:
     .a8
     rts
 
-; Clears the 64 bytes of the current row in 7E:9400.
+; Clears the 64 bytes of the current row (creditsRowOffset) in creditsTilemap.
 Credits_ClearRow:
     ldx a:.loword(creditsRowOffset)
     .a8

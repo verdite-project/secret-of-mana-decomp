@@ -29,9 +29,9 @@
 .export Dialogue_RestoreStream, Dialogue_CodeCloseGold, Dialogue_CodeOpenGold, Dialogue_CodeGold
 
 ; Public JMP stub table of bank C0 (C0:0000-0077). Each entry is reached with JSL; the
-; final target returns with RTL. Entries C0:0012-0072 lead through the stub tables of
-; module_b_1 (C0:3800) and module_c_1 (C0:6400); see docs/modules/ui_1.md.
-; -> Jump_Ui_Init -> Ui_Init. Called once by the boot program (7E:AF1C).
+; final target returns with RTL. The entries from Stub_RingMenu_Init on lead through the
+; stub tables of module_b_1 (Random_NextEntry...) and module_c_1 (RingMenu_InitEntry...).
+; -> Jump_Ui_Init -> Ui_Init. Called once by the boot program (Title_WaitForMessage).
 Stub_Ui_Init:
     jmp Jump_Ui_Init
 
@@ -39,158 +39,157 @@ Stub_Ui_Init:
 Stub_Dialogue_Update:
     jmp Jump_Dialogue_Update
 
-; -> Jump_Dialogue_UploadVram -> Dialogue_UploadVram (vblank uploads; called from C0:C1F0).
+; -> Jump_Dialogue_UploadVram -> Dialogue_UploadVram (vblank uploads, Field_NmiDialogueWindow).
 Stub_Dialogue_UploadVram:
     jmp Jump_Dialogue_UploadVram
 
-; -> Jump_Title_RunFileSelect -> Title_RunFileSelect. Entered with JML by the boot program (7E:AF24).
+; -> Jump_Title_RunFileSelect -> Title_RunFileSelect. Entered with JML by the boot program.
 Stub_Title_RunFileSelect:
     jmp Jump_Title_RunFileSelect
 
-; -> Jump_Menu_RunSaveScreen -> Menu_RunSaveScreen. A = entrance number (event op_1F $06).
+; -> Jump_Menu_RunSaveScreen -> Menu_RunSaveScreen. In: A (16-bit) = entrance number.
 Stub_Menu_RunSaveScreen:
     jmp Jump_Menu_RunSaveScreen
 
-; -> Jump_Menu_RunScreen -> Menu_RunScreen. A = menu mode, X = argument.
+; -> Jump_Menu_RunScreen -> Menu_RunScreen. In: A = menu mode, X = argument.
 Stub_Menu_RunScreen:
     jmp Jump_Menu_RunScreen
 
-; -> C0:6400 -> RingMenu_Init (boot program 7E:AF20).
+; -> RingMenu_InitEntry -> RingMenu_Init (boot program).
 Stub_RingMenu_Init:
     jmp RingMenu_InitEntry
 
-; -> C0:6403 -> RingMenu_Run (field ring menu; C1:CB38).
+; -> RingMenu_RunEntry -> RingMenu_Run (field ring menu, Menu_CallAndApply).
 Stub_RingMenu_Run:
     jmp RingMenu_RunEntry
 
-; -> C0:3800 -> Random_NextFar (Random_Next with D = $0300). Callers in the AI VM.
+; -> Random_NextEntry -> Random_NextFar (Random_Next with D = $0300).
 Stub_Random_Next:
     jmp Random_NextEntry
 
-; -> C0:3803 -> JML C0:3862 -> Spell_BeginCast (D0:4D9E).
+; -> Spell_BeginCastEntry -> Spell_BeginCastFar -> Spell_BeginCast.
 Stub_Spell_BeginCast:
     jmp Spell_BeginCastEntry
 
-; -> C0:3806 -> JML C0:385E -> Spell_HandleOrbOrManaMagic.
+; -> Spell_HandleOrbOrManaMagicEntry -> Spell_HandleOrbOrManaMagicFar -> Spell_HandleOrbOrManaMagic.
 Stub_Spell_HandleOrbOrManaMagic:
     jmp Spell_HandleOrbOrManaMagicEntry
 
-; -> C0:3809 -> Party_ResetCombatState (after a slot is loaded, ui_2).
+; -> Party_ResetCombatStateEntry -> Party_ResetCombatState (Save_LoadSlot).
 Stub_Party_ResetCombatState:
     jmp Party_ResetCombatStateEntry
 
-; -> C0:380C -> JML C0:386E -> Treasure_TriggerTrap (C8:E1ED).
+; -> Treasure_TriggerTrapEntry -> Treasure_TriggerTrapFar -> Treasure_TriggerTrap.
 Stub_Treasure_TriggerTrap:
     jmp Treasure_TriggerTrapEntry
 
-; -> C0:380F -> BattleMsg_QueueAttackName (A = attack name number; projectile start, object_4).
+; -> BattleMsg_QueueAttackNameEntry -> BattleMsg_QueueAttackName (A = attack name number).
 Stub_BattleMsg_QueueAttackName:
     jmp BattleMsg_QueueAttackNameEntry
 
-; -> C0:3812 -> Item_ApplyEffect.
+; -> Item_ApplyEffectEntry -> Item_ApplyEffect.
 Stub_Item_ApplyEffect:
     jmp Item_ApplyEffectEntry
 
-; -> C0:3815 -> Combat_UpdateActor.
+; -> Combat_UpdateActorEntry -> Combat_UpdateActor.
 Stub_Combat_UpdateActor:
     jmp Combat_UpdateActorEntry
 
-; -> C0:3818 -> Party_InitNewGame.
+; -> Party_InitNewGameEntry -> Party_InitNewGame.
 Stub_Party_InitNewGame:
     jmp Party_InitNewGameEntry
 
-; -> C0:381B -> Combat_NoOp (a bare RTL): a slot of the public table with no body. Called by
-; Effect_RestoreTargetState (C1:8202).
+; -> Combat_NoOpEntry -> Combat_NoOp (a bare RTL): a slot of the public table with no body.
+; Called by Effect_RestoreTargetState.
 Stub_Combat_NoOp:
     jmp Combat_NoOpEntry
 
-; -> C0:381E -> Stats_Recalculate.
+; -> Stats_RecalculateEntry -> Stats_Recalculate.
 Stub_Stats_Recalculate:
     jmp Stats_RecalculateEntry
 
-; -> C0:3821 -> Character_Init.
+; -> Character_InitEntry -> Character_Init.
 Stub_Character_Init:
     jmp Character_InitEntry
 
-; -> C0:3824 -> Stats_RecalculateMonster.
+; -> Stats_RecalculateMonsterEntry -> Stats_RecalculateMonster.
 Stub_Stats_RecalculateMonster:
     jmp Stats_RecalculateMonsterEntry
 
-; -> C0:3827 -> Stats_InitActor (called Stats_InitMonster in docs/handoff/tables.md).
+; -> Stats_InitActorEntry -> Stats_InitActor.
 Stub_Stats_InitActor:
     jmp Stats_InitActorEntry
 
-; -> C0:382A -> Combat_NoOp (a bare RTL); unused slot, no caller.
+; -> Combat_NoOpEntryB -> Combat_NoOp (a bare RTL); unused slot, no caller.
 Stub_Combat_NoOpB:
     jmp Combat_NoOpEntryB
 
-; -> C0:382D -> Combat_InitWorkArea.
+; -> Combat_InitWorkAreaEntry -> Combat_InitWorkArea.
 Stub_Combat_InitWorkArea:
     jmp Combat_InitWorkAreaEntry
 
-; -> C0:6411 -> Shop_OpenBuy (shopMode 1). Called by event op shop_buy (C1:EDE8);
-; X = shopkeeper actor, Y = shop id.
+; -> Shop_OpenBuyEntry -> Shop_OpenBuy (event op shop_buy; In: see Shop_OpenBuy).
 Stub_Shop_OpenBuy:
     jmp Shop_OpenBuyEntry
 
-; -> C0:6414 -> Shop_OpenSell (shopMode 2). Called by event op shop_sell (C1:EACF).
+; -> Shop_OpenSellEntry -> Shop_OpenSell (event op shop_sell).
 Stub_Shop_OpenSell:
     jmp Shop_OpenSellEntry
 
-; -> C0:6417 -> Shop_OpenForge (shopMode 3). Called by event op shop_forge (C1:EAE4).
+; -> Shop_OpenForgeEntry -> Shop_OpenForge (event op shop_forge).
 Stub_Shop_OpenForge:
     jmp Shop_OpenForgeEntry
 
-; -> C0:6420 -> Inventory_AddItem: gives item A (event op give_item, C1:EB5C).
+; -> Inventory_AddItemEntry -> Inventory_AddItem: gives item A (Event_OpGiveItem, Shop_GiveItem).
 Stub_Inventory_AddItem:
     jmp Inventory_AddItemEntry
 
-; -> C0:383C -> JML C0:3866 -> Spell_HitTarget (D0:4C82).
+; -> Spell_HitTargetEntry -> Spell_HitTargetFar -> Spell_HitTarget.
 Stub_Spell_HitTarget:
     jmp Spell_HitTargetEntry
 
-; -> C0:383F -> Gold_AddOrSubtract (event op add_gold, C1:EFF5).
+; -> Gold_AddOrSubtractEntry -> Gold_AddOrSubtract (Event_OpAddSubGold).
 Stub_Gold_AddOrSubtract:
     jmp Gold_AddOrSubtractEntry
 
-; -> C0:3842 -> Party_ReequipWeapons.
+; -> Party_ReequipWeaponsEntry -> Party_ReequipWeapons.
 Stub_Party_ReequipWeapons:
     jmp Party_ReequipWeaponsEntry
 
-; -> C0:3845 -> BattleMsg_Update (Dialogue_RunFrame, when no text and no event).
+; -> BattleMsg_UpdateEntry -> BattleMsg_Update (Dialogue_RunFrame, when no text and no event).
 Stub_BattleMsg_Update:
     jmp BattleMsg_UpdateEntry
 
-; -> C0:3848 -> Combat_ClearTransientState.
+; -> Combat_ClearTransientStateEntry -> Combat_ClearTransientState.
 Stub_Combat_ClearTransientState:
     jmp Combat_ClearTransientStateEntry
 
-; -> C0:384B -> Stats_SkillExpPercent.
+; -> Stats_SkillExpPercentEntry -> Stats_SkillExpPercent.
 Stub_Stats_SkillExpPercent:
     jmp Stats_SkillExpPercentEntry
 
-; -> C0:384E -> JML C0:386A -> Treasure_Open (C8:E0B0).
+; -> Treasure_OpenEntry -> Treasure_OpenFar -> Treasure_Open.
 Stub_Treasure_Open:
     jmp Treasure_OpenEntry
 
-; -> C0:3851 -> Combat_NoOp (a bare RTL); unused slot, no caller.
+; -> Combat_NoOpEntryG -> Combat_NoOp (a bare RTL); unused slot, no caller.
 Stub_Combat_NoOpC:
     jmp Combat_NoOpEntryG
 
-; -> C0:3854 -> Stats_LoadAttackRecord (Stats_LoadSpecialAttack in docs/handoff/tables.md).
+; -> Stats_LoadAttackRecordEntry -> Stats_LoadAttackRecord.
 Stub_Stats_LoadAttackRecord:
     jmp Stats_LoadAttackRecordEntry
 
-; -> C0:3857 -> Combat_KillMonster.
+; -> Combat_KillMonsterEntry -> Combat_KillMonster.
 Stub_Combat_KillMonster:
     jmp Combat_KillMonsterEntry
 
-; -> C0:385A -> Party_SaveTriggerPosition.
+; -> Party_SaveTriggerPositionEntry -> Party_SaveTriggerPosition.
 Stub_Party_SaveTriggerPosition:
     jmp Party_SaveTriggerPositionEntry
 
-; -> C0:009B -> JML C1:0018: decompresses the boot program again and enters it at
-; 7E:AF28 (docs/handoff/boot.md). Entered with JML from event op_1F; does not return.
+; -> Jump_Boot_ReloadProgram -> Boot_ResetToAlternateFar: decompresses the boot program again
+; and runs its second entry. Entered with JML from Event_OpSystem; does not return.
 Stub_Boot_ReloadProgram:
     jmp Jump_Boot_ReloadProgram
     ; Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
@@ -199,7 +198,8 @@ Stub_Boot_ReloadProgram:
     .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF
 
 ; Second stub table (C0:0080-00A4): JMPs to the bodies. Only the public table calls
-; 0080-008F; 0092-009F are called directly from other banks.
+; Jump_Ui_Init...Jump_Menu_RunScreen; the entries from Jump_Dialogue_UpdateSingleLine on are
+; called directly from other banks.
 Jump_Ui_Init:
     jmp Ui_Init
 
@@ -218,7 +218,7 @@ Jump_Menu_RunSaveScreen:
 Jump_Menu_RunScreen:
     jmp Menu_RunScreen
 
-; -> Dialogue_UpdateSingleLine. Callers: battle code (C0:57D0, C0:7EAE) and D0:D3E8/D5BD.
+; -> Dialogue_UpdateSingleLine. Callers: BattleMsg_Update, Shop_ShowMessage and the ring menu.
 Jump_Dialogue_UpdateSingleLine:
     jmp Dialogue_UpdateSingleLine
 
@@ -233,7 +233,7 @@ Jump_Dialogue_Reset:
 Jump_Boot_ReloadProgram:
     jml Boot_ResetToAlternateFar
 
-; -> Dialogue_BindWindowObjectFar (called from the object engine, C2:3D3C).
+; -> Dialogue_BindWindowObjectFar (DialogueAnchor_Update).
 Jump_Dialogue_BindWindowObjectFar:
     jmp Dialogue_BindWindowObjectFar
 
@@ -241,8 +241,9 @@ Jump_Dialogue_BindWindowObjectFar:
 Jump_Ui_NoOp:
     jmp Ui_NoOp
 
-; Far wrapper of Dialogue_BindWindowObject: saves B, X, A, P, sets DB = $7E, X = 16-bit.
-; M/X: entered with 16-bit A and index (DialogueAnchor_Update; runtime: only that), so the pushes are words (forced by `setmx` in ui_1/trace.txt; the heuristic seed said 8-bit).
+; Far wrapper of Dialogue_BindWindowObject: saves DB, X, A and P, sets DB = $7E, 8-bit A and
+; 16-bit X for the call. Entered with 16-bit A and X (DialogueAnchor_Update), so the pushes
+; are words (forced by `setmx` in ui_1/trace.txt). A and X are preserved.
 Dialogue_BindWindowObjectFar:
     phb
     phx
@@ -267,7 +268,7 @@ Ui_NoOp:
     rtl
 
 ; Runs the save screen: stores A (16-bit, the current entrance) in menuEntrance and
-; enters Menu_RunScreen in mode 7 (MENU_MODE_SAVE). Ends with JML; returns RTL from there.
+; enters Menu_RunScreen with A = 7 (MENU_MODE_SAVE). Ends with JML; returns RTL from there.
 Menu_RunSaveScreen:
     php
     rep #$20
@@ -277,11 +278,12 @@ Menu_RunSaveScreen:
     plp
     jml Menu_RunScreen
 
-; Title hand-off: runs the file screen (Menu_RunScreen mode 6) after clearing the party
-; RAM, then starts the game. Entered by JML from the boot program; never returns.
-; If the screen was left by the idle timeout (titleIdleFrames = $0707 after the exit)
-; it restarts the title (JML C1:0010); otherwise it sets the music volume, calls
-; C2:000F with A = 7E:A23C and jumps to C0:800C with A = menuEntrance.
+; Title hand-off, entered by JML from the boot program; never returns. Clears menuController
+; and eventFlags+246, sets menuModeFlags bit 4 (skip fades), clears the party RAM, sets
+; mapHeaderByte4 = $FF and runs the file screen (Menu_RunScreen mode 6). If the screen was
+; left by the idle timeout (titleIdleFrames = $0707) it restarts through Boot_ResetFar;
+; otherwise it sends the music volume, calls Setup_InitGameFar with A = loadedSaveChecksum
+; and jumps to Field_StartFromFileSelect with A = menuEntrance.
 Title_RunFileSelect:
     php
     sep #$20
@@ -315,8 +317,9 @@ Title_RunFileSelect:
     jml Boot_ResetFar
 
 ; Dialogue_Update for the one-line window: unless the gold window is current, selects
-; WINDOW_KIND_SINGLE_LINE and sets bit 0 of $1D10, then runs Dialogue_UpdateBody.
-; JSL (via Jump_Dialogue_UpdateSingleLine); returns RTL. Used by the battle message code.
+; WINDOW_KIND_SINGLE_LINE and sets dialogueSingleLine bit 0, then continues in
+; Dialogue_UpdateBody (its PHP is pulled there). JSL (via Jump_Dialogue_UpdateSingleLine);
+; returns RTL. Used by the battle messages, the shop and the ring menu.
 Dialogue_UpdateSingleLine:
     php
     sep #$20
@@ -331,14 +334,18 @@ Dialogue_UpdateSingleLine:
     sta f:dialogueSingleLine
     bra Dialogue_UpdateBody
 
-; Runs the dialogue engine for one frame (JSL, returns RTL; any M/X).
-; Fetches the byte at textStreamPtr, or continues the control code in progress
-; (dialogueCode), and dispatches codes $50-$5F through Dialogue_CodeHandlers; bytes
-; $60+ are printed as code $53 (Dialogue_CodePrint). $7D runs the staff-roll renderer
-; (CC:0900). A byte below $50 ends the text: the engine gives the stream back
-; (clears bit 0 of dialogueRequests); if a choice was made the stream continues at
-; choiceSlotPtr. Sets D = 0 and DB = 0/$7E itself; dialogueBgMode = $29 & 7, and BG
-; mode 7 forces the one-line window.
+; Runs the dialogue engine for one frame (JSL, returns RTL; any M/X, P/D/DB preserved).
+; Unless the gold window is current: sets dialogueUpdating = 2 and, when dialogueSingleLine
+; bit 0 was left set, clears it and restarts the window (Dialogue_ForceReopen) if the code in
+; progress is [close] or request bit 5 was logged; then selects WINDOW_KIND_DIALOGUE.
+; Body (Dialogue_UpdateBody): sets D = 0, dialogueBgMode = bgModeShadow & 7 (mode 7 forces
+; the one-line window), skips the frame while a tile upload is pending (dialogueRequests
+; bit 1), else takes the stream (bit 0) and continues dialogueCode or fetches the byte at
+; textStreamPtr: $7D (or code $7D in progress) runs Credits_Update, $50-$5F go through
+; Dialogue_CodeHandlers, $60+ are printed as code $53. A byte below $50 ends the text:
+; continues at choiceSlotPtr if a choice was made, gives the stream back, and when the page
+; ended (dialogueFlags bit 7) clears the end flags (and the single-line state unless the
+; gold window is open). Handlers run with DB = $7E, Y = stream offset.
 Dialogue_Update:
     php
     sep #$20
@@ -476,7 +483,8 @@ Dialogue_UpdateBody:
     rtl
 
 ; Control code $50 [open]: runs one step (windowOpenStep) of the window-open sequence
-; per frame: Window_OpenSteps, or SpriteWindow_OpenSteps in BG mode 7 (one-line window).
+; per frame: Window_OpenSteps, or in BG mode 7 SpriteWindow_OpenSteps (window kind 0 is
+; turned into the one-line window, spriteWindowClearing cleared, upload request $20).
 ; In: Y = stream offset of the code. DB = $7E.
 Dialogue_CodeOpen:
     tyx
@@ -511,10 +519,11 @@ Dialogue_CodeOpen:
 @done:
     rts
 
-; Sprite window (BG mode 7) open, step 0: loads the geometry (Window_LoadGeometry), picks the
-; VRAM destination ($6480, or $6580 while clearing), the border-tile offset of windowStyle
-; (30 bytes per style in C7:7169) and the pattern offset, loads the colours and requests
-; uploads $49. Advances windowOpenStep.
+; Sprite window (BG mode 7) open, step 0: loads the geometry (Window_LoadGeometry), sets
+; printTileCount = $100 and textVramAddr ($6480, or $6580 while clearing), the border-tile
+; offset of windowStyle (swPatternRow = style * 30 into Window_EdgeTiles) and swPatternBase
+; (windowPatterns[style] * $80), loads the colours and requests uploads $49. Advances
+; windowOpenStep.
 SpriteWindow_OpenStart:
     jsr Window_LoadGeometry
     .a8
@@ -562,8 +571,8 @@ SpriteWindow_OpenStart:
     rts
 
 ; Sprite window: draws one top/bottom edge row of the window into uiTileStaging
-; (SpriteWindow_DrawBorderTiles) and queues its upload to SpriteWindow_RowVramAddrs[step-1].
-; Advances windowOpenStep.
+; (SpriteWindow_DrawBorderTiles, swPlane1Mask = $FF) and queues its upload to
+; SpriteWindow_RowVramAddrs[step-1] (row step $180). Advances windowOpenStep.
 SpriteWindow_DrawEdgeRow:
     lda a:.loword(windowWidth)
     lsr a
@@ -597,7 +606,7 @@ SpriteWindow_DrawEdgeRow:
     xba
     tsb a:.loword(swRowFlags)
     lda #$FF
-    sta a:.loword(uiTemp)
+    sta a:.loword(swPlane1Mask)
     jsr SpriteWindow_DrawBorderTiles
     lda a:.loword(windowOpenStep)
     cmp #$05
@@ -634,8 +643,9 @@ SpriteWindow_DrawEdgeRow:
     inc a:.loword(windowOpenStep)
     rts
 
-; Sprite window: draws one inner row (side tile, interior pattern, side tile) and queues its
-; upload like SpriteWindow_DrawEdgeRow. While clearing, uses SpriteWindow_ClearRowVramAddrs.
+; Sprite window: draws one inner row (side tile, interior pattern with swPlane1Mask = 0, side
+; tile) and queues its upload like SpriteWindow_DrawEdgeRow. While clearing, uses
+; SpriteWindow_ClearRowVramAddrs.
 SpriteWindow_DrawInnerRow:
     .i16
     ldx #$0000
@@ -679,7 +689,7 @@ SpriteWindow_DrawInnerRow:
     ldx a:.loword(swInteriorIndex)
     stx a:.loword(swPatternIndex)
     stz a:.loword(swTileFlags)
-    stz a:.loword(uiTemp)
+    stz a:.loword(swPlane1Mask)
     jsr SpriteWindow_DrawInteriorTiles
     lda a:.loword(spriteWindowClearing)
     beq @openingRightSide
@@ -742,8 +752,8 @@ Window_AdvanceOpenStep:
     inc a:.loword(windowOpenStep)
     rts
 
-; Sprite window: expands the side-edge tile of windowStyle (tile $F0 + 8 * style of the
-; C7:7169 set) with no mask. Out: Y advanced past the tile.
+; Sprite window: expands the side-edge tile of windowStyle (entry $F0 + 8 * style of
+; Window_EdgeTiles) with swPlane1Mask = $FF. In: Y = staging offset. Out: Y advanced.
 SpriteWindow_DrawSideTile:
     rep #$20
     .a16
@@ -758,13 +768,14 @@ SpriteWindow_DrawSideTile:
     sep #$20
     .a8
     lda #$FF
-    sta a:.loword(uiTemp)
+    sta a:.loword(swPlane1Mask)
     lda #$01
     sta a:.loword(loopColumns)
     jsr SpriteWindow_DrawBorderTiles
     rts
 
-; Sprite window: zeroes $20 bytes of uiTileStaging at X ($60 for window kind 3). Out: Y = end.
+; Sprite window: zeroes $20 bytes of uiTileStaging at X ($60 for window kind 3).
+; Out: X = Y = end of the cleared bytes.
 SpriteWindow_ClearTileBuffer:
     .a8
     lda #$20
@@ -784,8 +795,9 @@ SpriteWindow_ClearTileBuffer:
     txy
     rts
 
-; Sprite window: expands loopColumns interior tiles of the selected background pattern
-; (offset $0400 + pattern * $80), two per pass.
+; Sprite window: expands loopColumns interior tiles, all the tile at $0400 + swPatternBase in
+; Gfx_SpriteWindowTiles (the style's background pattern), two per pass. In: Y = staging
+; offset; swTileFlags (flips) and swPlane1Mask set by the caller.
 SpriteWindow_DrawInteriorTiles:
     rep #$20
     .a16
@@ -814,9 +826,10 @@ SpriteWindow_DrawInteriorTiles:
 @done:
     rts
 
-; Sprite window: expands loopColumns border tiles listed in C7:7169 (tile, attribute pairs)
-; starting at entry 7E:A1A0, forwards before step 5 and backwards after; attribute bits
-; 6-7 choose the flip.
+; Sprite window: expands loopColumns border tiles listed in Window_EdgeTiles (tile,
+; attribute pairs) from entry swPatternIndex, forwards before open step 5 and backwards
+; after; the flip is attribute bits 6-7 XOR swRowFlags. Tile n is source (n - $10 + 8 *
+; style) * 16 in Gfx_SpriteWindowTiles. In: Y = staging offset.
 SpriteWindow_DrawBorderTiles:
     lda a:.loword(swRowFlags)
     sta a:.loword(swTileFlags)
@@ -870,8 +883,9 @@ SpriteWindow_DrawBorderTiles:
     bne SpriteWindow_DrawBorderTiles
     rts
 
-; Expands one 2bpp window tile (X = source offset in D2:D080) to a 4bpp tile at uiTileStaging+Y
-; through SpriteWindow_TileExpanders, index = flip bits in 7E:A16D (0 none, 1 H, 2 V, 3 both).
+; Expands one 2bpp window tile (X = source offset in Gfx_SpriteWindowTiles, passed on in A)
+; to a 4bpp tile at uiTileStaging+Y through SpriteWindow_TileExpanders, index = swTileFlags
+; (0 none, 1 H, 2 V, 3 both). Out: Y += $20.
 SpriteWindow_ExpandTile:
     .a8
     lda #$00
@@ -888,8 +902,9 @@ SpriteWindow_ExpandTile:
     jsr (.loword(SpriteWindow_TileExpanders),x)
     rts
 
-; Expands one 2bpp tile from D2:D080+X to 4bpp at uiTileStaging+Y: planes 0/1 copied, plane 2 =
-; plane 0 | (plane 1 & 7E:A171), plane 3 = 0. Out: Y += $20. A 8-bit, X/Y 16-bit.
+; Expands one 2bpp tile from Gfx_SpriteWindowTiles+A to 4bpp at uiTileStaging+Y: planes 0/1
+; copied, plane 2 = plane 0 | (plane 1 & swPlane1Mask), plane 3 = 0. Out: Y += $20.
+; A 8-bit (its 16-bit value is the source offset), X/Y 16-bit.
 SpriteWindow_ExpandTilePlain:
     tax
     .a8
@@ -900,7 +915,7 @@ SpriteWindow_ExpandTilePlain:
     sta a:.loword(uiTileStaging),y
     lda f:Gfx_SpriteWindowTiles+1,x
     sta a:.loword(uiTileStaging+1),y
-    and a:.loword(uiTemp)
+    and a:.loword(swPlane1Mask)
     ora a:.loword(uiTileStaging),y
     sta a:.loword(uiTileStaging+16),y
     lda #$00
@@ -922,7 +937,8 @@ SpriteWindow_ExpandTilePlain:
     .a8
     rts
 
-; As SpriteWindow_ExpandTilePlain, rows taken bottom to top (vertical flip).
+; As SpriteWindow_ExpandTilePlain, rows taken bottom to top (vertical flip), and plane 2 =
+; plane 0 | plane 1 (no mask).
 SpriteWindow_ExpandTileVFlip:
     rep #$20
     .a16
@@ -959,7 +975,8 @@ SpriteWindow_ExpandTileVFlip:
     .a8
     rts
 
-; As SpriteWindow_ExpandTilePlain, every byte bit-reversed by Ui_ReverseBits (horizontal flip).
+; As SpriteWindow_ExpandTilePlain, every byte bit-reversed by Ui_ReverseBits (horizontal
+; flip), and plane 2 = plane 0 | plane 1 (no mask).
 SpriteWindow_ExpandTileHFlip:
     tax
     .a8
@@ -993,7 +1010,7 @@ SpriteWindow_ExpandTileHFlip:
     .a8
     rts
 
-; As SpriteWindow_ExpandTilePlain with both flips.
+; As SpriteWindow_ExpandTilePlain with both flips, and plane 2 = plane 0 | plane 1 (no mask).
 SpriteWindow_ExpandTileHVFlip:
     tax
     rep #$20
@@ -1034,8 +1051,10 @@ SpriteWindow_ExpandTileHVFlip:
     .a8
     rts
 
-; Sprite window: loads the two colour sets of windowStyle (C7:7161 / C7:7159 index into
-; D2:DB80) into spritePaletteShadow+$E0 and +$E8 and the style colour into spritePaletteShadow+$E4.
+; Sprite window: loads the two colour sets of windowStyle (Window_StyleColoursA / B, 6 bytes
+; each in Pal_WindowColourSets) into colours 1-3 and 5-7 of sprite palette 7
+; (spritePaletteShadow+$E2 and +$EA) and the style colour into spritePaletteShadow+$E4.
+; Window_LoadPaletteColours also sets bgPaletteShadow entries 2 and 10 on each call.
 SpriteWindow_LoadColours:
     .a8
     lda #$00
@@ -1104,8 +1123,8 @@ Dialogue_CodeClose:
 @done:
     rts
 
-; Control code $52 [clear], step 0: blanks the text area from the window origin. Falls
-; through to Window_ClearRows.
+; Control code $52 [clear], step 0: blanks the text area from the window origin. Branches
+; into Window_ClearRows.
 Window_ClearFromOrigin:
     lda a:.loword(windowOriginColumn)
     sta a:.loword(tileColumn)
@@ -1173,8 +1192,9 @@ Window_ClearRows:
     inc a:.loword(windowClearStep)
     rts
 
-; [clear] last step: resets the print cursor, ends the code and steps the stream past it
-; (unless dialogueFlags bit 4), clears dialogueFlags bits 0 and 4.
+; [clear] last step: resets the print cursor, ends the code, steps the stream past it unless
+; dialogueFlags bit 4 was set, and clears all of dialogueFlags (the AND keeps only bits the
+; bit-4 test left, so it stores 0), windowClearStep, windowOpenStep and spriteWindowClearing.
 Window_FinishClear:
     jsr Print_ResetCursor
     stz a:.loword(windowClearStep)
@@ -1201,7 +1221,8 @@ Window_FinishClear:
     stz a:.loword(spriteWindowClearing)
     rts
 
-; Sprite window close: removes the window object (byte 0 of windowObjectPtr = 0).
+; Sprite window close, step 0: removes the window object (byte 0 of the record at
+; windowObjectPtr = 0) and advances windowCloseStep.
 SpriteWindow_Close:
     rep #$20
     .a16
@@ -1213,10 +1234,12 @@ SpriteWindow_Close:
     inc a:.loword(windowCloseStep)
     rts
 
-; Close step 0: on the first call reads the window rectangle (Window_LoadGeometry); every
-; call moves the top and bottom rows one row towards the centre (Window_PutTile returns
-; the tile it replaced). When the rows meet, blanks the first staged tile, uploads it to
-; VRAM $4900 and advances windowCloseStep. One-line window: also sets dialogueDmaFlags bit 3.
+; Close step 0: on the first call (swTileFlags = 0, then set to 1) reads the window rectangle
+; (Window_LoadGeometry; the one-line window also sets dialogueDmaFlags bit 3 and requests
+; bits 0 and 2). Every call moves the top and bottom rows one row towards the centre
+; (Window_ClearTile / Window_PutTile move a cell). When the rows meet, stages a blank tile
+; whose last row is $00FF, uploads it to VRAM $4900 and advances windowCloseStep.
+; In: Y = stream offset of the code.
 Window_CloseCollapseRows:
     lda a:.loword(swTileFlags)
     bne @collapse
@@ -1324,7 +1347,7 @@ Window_CloseCollapseRows:
     rts
 
 ; Close step 1: draws the collapsed window as a two-row bar (tiles $0120/$8120). With event
-; flag $F8 set, skips to step 4 and restores the style's pattern saved by Window_OpenStart.
+; flag $F8 set, skips to step 4 and puts back the style's pattern (savedWindowPattern).
 Window_CloseDrawBar:
     lda a:.loword(eventFlags+248)
     beq @drawBar
@@ -1377,20 +1400,21 @@ Window_CloseDrawBar:
 @done:
     rts
 
-; Close step 2: shortens the bar from both ends, four cells per frame.
+; Close step 2: shortens the bar from both ends, two columns from each end per frame
+; (Window_ShiftCellsRight / Window_ShiftCellsLeft).
 Window_CloseShrinkBar:
     lda a:.loword(windowLeft)
     sta a:.loword(tileColumn)
     lda a:.loword(windowTop)
     sta a:.loword(tileRow)
-    jsr Window_ShiftTileDown
+    jsr Window_ShiftCellsRight
     inc a:.loword(windowLeft)
     dec a:.loword(loopColumns)
     beq @nextStep
     lda a:.loword(windowRight)
     sta a:.loword(tileColumn)
     dec a:.loword(tileRow)
-    jsr Window_ShiftTileUp
+    jsr Window_ShiftCellsLeft
     dec a:.loword(windowRight)
     dec a:.loword(loopColumns)
     beq @nextStep
@@ -1398,14 +1422,14 @@ Window_CloseShrinkBar:
     sta a:.loword(tileColumn)
     lda a:.loword(windowTop)
     sta a:.loword(tileRow)
-    jsr Window_ShiftTileDown
+    jsr Window_ShiftCellsRight
     inc a:.loword(windowLeft)
     dec a:.loword(loopColumns)
     beq @nextStep
     lda a:.loword(windowRight)
     sta a:.loword(tileColumn)
     dec a:.loword(tileRow)
-    jsr Window_ShiftTileUp
+    jsr Window_ShiftCellsLeft
     dec a:.loword(windowRight)
     dec a:.loword(loopColumns)
     bne @done
@@ -1430,9 +1454,10 @@ Window_CloseClearCenter:
     inc a:.loword(windowCloseStep)
     rts
 
-; Close step 4: clears the tilemap head (not for the gold window), resets the close state,
-; steps the stream past the code (unless a choice jumped), sets dialogueFlags bit 7 and,
-; for the gold window, clears dialogueWindowFlags bit 0 and returns to the saved stream.
+; Close step 4: clears the first $2C bytes of windowTilemap (not for the gold window), resets
+; the close state, steps the stream past the code (unless a choice was made), sets
+; dialogueFlags bit 7 and, for the gold window, clears dialogueWindowFlags bit 0; then
+; Dialogue_RestoreStream (returns to the saved stream when the gold window is current).
 Window_CloseFinish:
     lda a:.loword(windowKind)
     .a8
@@ -1473,9 +1498,10 @@ Window_CloseFinish:
     jsr Dialogue_RestoreStream
     rts
 
-; Open step 0: clears uiTileStaging, loads the window tiles and colours, takes over the
-; stream (dialogueRequests = $0F). With event flag $F8 set, forces pattern 4 for the
-; style (old value kept in 7E:A21B) and jumps to step 5 (no opening animation).
+; Open step 0: clears uiTileStaging ($700 bytes), sets windowTilemapPtr, loads the window
+; tiles and (except for the one-line window) colours, takes over the stream
+; (dialogueRequests = $0F) and requests upload $20. With event flag $F8 set, forces pattern 4
+; for the style (old value kept in savedWindowPattern) and jumps to step 5 (no animation).
 Window_OpenStart:
     .a8
     lda #$02
@@ -1519,8 +1545,9 @@ Window_OpenStart:
     jsr Dialogue_RequestUpload
     rts
 
-; Loads the colours of windowStyle into bgPaletteShadow entries 1-3, 5-7 and 9-11 and sets
-; bgPaletteShadow+$16 = $7C1F.
+; Loads the colours of windowStyle (Window_StyleColoursA, B, A) into bgPaletteShadow entries
+; 1-3, 5-7 and 9-11 (Window_LoadPaletteColours, which also sets entries 2 and 10 to the
+; style colour) and sets bgPaletteShadow+$16 (entry 11) = $7C1F.
 Window_LoadColours:
     .a8
     lda #$00
@@ -1570,8 +1597,10 @@ Window_LoadColours:
     .a8
     rts
 
-; Copies the 8 border tiles of windowStyle (D2:D080 + style * $80) and the 8 tiles of its
-; pattern (D2:D480 + pattern * $80) to uiTileStaging and queues the upload to VRAM $4880.
+; Copies the 8 border tiles of windowStyle (Gfx_SpriteWindowTiles + style * $80) and the 8
+; tiles of its pattern (Gfx_TextBlendMasks + pattern * $80) to uiTileStaging, sets the last
+; row of the following tile to $00FF and queues the $110 bytes for VRAM $4880.
+; textRowVramStep is set to 0 and used as the gap between tiles.
 Window_LoadTileGraphics:
     .i16
     ldy #$0000
@@ -1587,7 +1616,7 @@ Window_LoadTileGraphics:
     adc #.loword(Gfx_SpriteWindowTiles)
     tax
     lda #$0008
-    sta a:.loword(uiScratch)
+    sta a:.loword(windowTilesLeft)
 @copyBorderTiles:
     lda #$000F
     mvn Gfx_SpriteWindowTiles,$7E0000
@@ -1595,9 +1624,9 @@ Window_LoadTileGraphics:
     clc
     adc a:.loword(textRowVramStep)
     tay
-    lda a:.loword(uiScratch)
+    lda a:.loword(windowTilesLeft)
     dec a
-    sta a:.loword(uiScratch)
+    sta a:.loword(windowTilesLeft)
     bne @copyBorderTiles
     sep #$20
     .a8
@@ -1614,7 +1643,7 @@ Window_LoadTileGraphics:
     adc #.loword(Gfx_TextBlendMasks)
     tax
     lda #$0008
-    sta a:.loword(uiScratch)
+    sta a:.loword(windowTilesLeft)
 @copyPatternTiles:
     lda #$000F
     mvn Gfx_TextBlendMasks,$7E0000
@@ -1622,9 +1651,9 @@ Window_LoadTileGraphics:
     clc
     adc a:.loword(textRowVramStep)
     tay
-    lda a:.loword(uiScratch)
+    lda a:.loword(windowTilesLeft)
     dec a
-    sta a:.loword(uiScratch)
+    sta a:.loword(windowTilesLeft)
     bne @copyPatternTiles
     tyx
     lda #$00FF
@@ -1637,8 +1666,9 @@ Window_LoadTileGraphics:
     .a8
     rts
 
-; Open step 1: draws the 2x2 seed of the window (four corner tiles) at its centre.
-; The one-line window skips to step 3 with the rectangle at the text origin.
+; Open step 1: draws the 2x2 seed of the window (tile $0120 in the four flips) at the open
+; position from Window_LoadGeometry. The one-line window skips to step 3 with the rectangle
+; at the text origin.
 Window_OpenDrawSeed:
     jsr Window_LoadGeometry
     sta a:.loword(tileColumn)
@@ -1678,7 +1708,7 @@ Window_OpenDrawSeed:
 @done:
     rts
 
-; Open step 2: moves the left and right edges outwards, up to four cells per frame.
+; Open step 2: moves the left and right edges outwards, up to four columns per frame.
 Window_OpenWiden:
     lda a:.loword(windowTop)
     sta a:.loword(tileRow)
@@ -1734,8 +1764,10 @@ Window_OpenWiden:
 @done:
     rts
 
-; Moves the tile at (tileRow, tileColumn) one row up (Window_ClearTile + Window_PutTile).
-Window_ShiftTileUp:
+; Moves the two cells at (tileRow, tileColumn) and the row below one column to the left
+; (Window_ClearTile returns the old entry, Window_PutTile stores it). Out: tileRow + 1,
+; tileColumn - 1.
+Window_ShiftCellsLeft:
     jsr Window_ClearTile
     dec a:.loword(tileColumn)
     jsr Window_PutTile
@@ -1746,8 +1778,9 @@ Window_ShiftTileUp:
     jsr Window_PutTile
     rts
 
-; Moves the tile at (tileRow, tileColumn) one row down.
-Window_ShiftTileDown:
+; Moves the two cells at (tileRow, tileColumn) and the row below one column to the right.
+; Out: tileRow + 1, tileColumn + 1.
+Window_ShiftCellsRight:
     jsr Window_ClearTile
     inc a:.loword(tileColumn)
     jsr Window_PutTile
@@ -1759,7 +1792,8 @@ Window_ShiftTileDown:
     rts
 
 ; Open step 3: draws the full-width top and bottom edges as two adjacent rows from the
-; style's edge tiles in C7:7169 (mirrored for the right half and the bottom row).
+; style's edge tiles in Window_EdgeTiles (mirrored for the right half and the bottom row);
+; resets windowSideTileOffset for step 4.
 Window_OpenDrawEdges:
     lda a:.loword(windowLeft)
     sta a:.loword(tileColumn)
@@ -1882,13 +1916,14 @@ Window_OpenDrawEdges:
     inc a:.loword(tileColumn)
     dec a:.loword(loopColumns)
     bne @bottomRightHalf
-    stz a:.loword(uiTemp)
-    stz a:.loword(uiTemp+1)
+    stz a:.loword(windowSideTileOffset)
+    stz a:.loword(windowSideTileOffset+1)
     inc a:.loword(windowOpenStep)
     rts
 
 ; Open step 4: moves the top edge up and the bottom edge down by one row per frame,
-; filling the side tiles (C7:7259) and the interior.
+; filling the side tiles (Window_SideTiles[style * 8 + windowSideTileOffset], offset +2
+; per frame) and the interior (tile $0118).
 Window_OpenGrowHeight:
     lda a:.loword(windowWidth)
     lsr a
@@ -1910,7 +1945,7 @@ Window_OpenGrowHeight:
     asl a
     asl a
     clc
-    adc a:.loword(uiTemp)
+    adc a:.loword(windowSideTileOffset)
     tax
     sep #$20
     .a8
@@ -2030,11 +2065,13 @@ Window_OpenGrowHeight:
 @nextStep:
     inc a:.loword(windowOpenStep)
 @nextSideTile:
-    inc a:.loword(uiTemp)
-    inc a:.loword(uiTemp)
+    inc a:.loword(windowSideTileOffset)
+    inc a:.loword(windowSideTileOffset)
     rts
 
-; Open last step: resets the print cursor, ends the code, steps the stream past it.
+; Open last step: resets the print cursor, ends the code, clears dialogueFlags bits 0 and 2
+; and dialogueSingleLine bits 0-1, steps the stream past the code, then
+; Dialogue_RestoreStream (back to the saved stream when the gold window is current).
 Window_OpenFinish:
     stz a:.loword(windowOpenStep)
     jsr Print_ResetCursor
@@ -2066,11 +2103,11 @@ Window_SetRowUploadSize:
     .a8
     rts
 
-; Loads the geometry of windowKind from the C7:7135 tables: windowHeight/Width (and
+; Loads the geometry of windowKind from Window_Tables: windowHeight/Width (and
 ; loopRows/Columns), dialogueTilemapSize ($0500 for the gold window), and unless closing
 ; windowTextRows/Columns and windowOriginRow/Column.
 ; Out: A = left column, B = top row of the window (of the closed position for [close]).
-; Switches DB to $C7 while reading.
+; Switches DB to $C7 while reading; X and Y clobbered.
 Window_LoadGeometry:
     phb
     .a8
@@ -2133,8 +2170,9 @@ Window_LoadGeometry:
     .a8
     rts
 
-; Copies 3 colours (6 bytes) from D2:DB80+Y to bgPaletteShadow+2+X (7E:0602+X) and sets
+; Copies 3 colours (6 bytes) from Pal_WindowColourSets+Y to bgPaletteShadow+2+X and sets
 ; bgPaletteShadow entries 2 and 10 (fixed, not X-relative) to the colour of windowStyle.
+; In: X, Y byte offsets; DB = $7E. Out: X, Y advanced by 6.
 Window_LoadPaletteColours:
     phb
     .a8
@@ -2165,27 +2203,29 @@ Window_LoadPaletteColours:
     .a8
     rts
 
-; Reverses the bit order of A (8-bit). B preserved.
+; Reverses the bit order of A (8-bit) into A, using bitReverseAcc. B preserved.
 Ui_ReverseBits:
     xba
     pha
-    stz a:.loword(uiTemp4)
+    stz a:.loword(bitReverseAcc)
     .a8
     lda #$08
 @nextBit:
     xba
     asl a
-    ror a:.loword(uiTemp4)
+    ror a:.loword(bitReverseAcc)
     xba
     dec a
     bne @nextBit
     pla
     xba
-    lda a:.loword(uiTemp4)
+    lda a:.loword(bitReverseAcc)
     rts
 
-; Initialises the UI: clears page $1D, 7E:9000-A25F, builds windowColours, sets the window
-; styles' patterns to 0-7. JSL, returns RTL.
+; Initialises the UI: clears 256 bytes of page $1D from $1D00 + X (X is not set: the count
+; is overwritten, see the inline note), sets dialogueTilemapSize low byte = 1, clears
+; 7E:9000-A25F, builds windowColours, sets windowTilemapPtr, textLineFullEnds = 1,
+; creditsStep = 6 and the window styles' patterns to 0-7. JSL, returns RTL.
 Ui_Init:
     php
     sep #$20
@@ -2221,7 +2261,7 @@ Ui_Init:
     lda #$01
     sta a:.loword(textLineFullEnds)
     lda #$06
-    sta a:.loword(ram_7EA161)
+    sta a:.loword(creditsStep)
     ldx #$0008
     lda #$07
 @setPattern:
@@ -2233,7 +2273,8 @@ Ui_Init:
     plp
     rtl
 
-; Builds windowColours: for each of the 8 styles the colour at D2:DB82 + 6 * C7:7161[style].
+; Builds windowColours: for each of the 8 styles the colour at Pal_WindowColourSets + 2 +
+; 6 * Window_StyleColoursA[style].
 Window_InitColourTable:
     .a8
     lda #$08
@@ -2267,7 +2308,8 @@ Window_InitColourTable:
     rts
 
 ; Resets the print state: cursor to the window origin, first text tile $122, all step
-; counters and dialogueCode to 0, clears bit 0 of $1D10. JSL, returns RTL; A preserved.
+; counters, swTileFlags, dialogueCode and the line counters to 0, clears dialogueSingleLine
+; bit 0. JSL, returns RTL; A, P and DB preserved.
 Dialogue_ResetState:
     pha
     phb
@@ -2385,8 +2427,9 @@ Dialogue_SwitchToGoldWindow:
 Dialogue_GoldCodeDone:
     rts
 
-; Control code $5F [gold]: switches to the gold window, builds the gold string and prints it
-; (dialogueCode = $53).
+; Control code $5F [gold]: switches to the gold window (saving the stream), builds the gold
+; string, loads the geometry and print cursor and prints it (dialogueCode = $53);
+; sets dialogueFlags bit 2 and clears bit 6.
 Dialogue_CodeGold:
     jsr Dialogue_SaveStream
     .a8
@@ -2403,8 +2446,9 @@ Dialogue_CodeGold:
     sta f:dialogueFlags
     rts
 
-; Clears the direct page, the three character records (actors 0-2) and 7E:CC00-CC7F, then
-; gives controller 1 character 0 (controllerCharMask = 1) and marks character 0 active.
+; Clears the direct page, the three character records (actors 0-2) and characterNames,
+; then stores 1 in z:$D9 (controllerCharMask when D = 0: controller 1 has character 0)
+; and in actor 0's slotState. DB saved.
 Title_ClearPartyRam:
     .i16
     ldx #$0000
@@ -2434,7 +2478,7 @@ Title_ClearPartyRam:
     plb
     rts
 
-; Sends sound command $80 (music volume) with operand $20.
+; Sends sound command $80 (music volume) with operand $20. A 16-bit.
 Title_SendMusicVolume:
     .a16
     lda #$2080

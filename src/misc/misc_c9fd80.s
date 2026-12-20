@@ -10,8 +10,9 @@
 .export CreditsDup_CharSkip, CreditsDup_CharEndBlock, CreditsDup_CharEndRow, CreditsDup_CharGlyph
 .export CreditsDup_ScrollLine, CreditsDup_ScrollOut, CreditsDup_Finish, CreditsDup_LoadTiles
 
-; Dead duplicate of Credits_Update (CC:0900), relocated with its own tables at C9:FFE1 and
-; C9:FFEF and colours at C9:FFDB; nothing in the ROM calls it.
+; Dead duplicate of Credits_Update, relocated with its own CreditsDup_StepHandlers,
+; CreditsDup_CharHandlers and CreditsDup_Colours (the code differs from the CC copy only in
+; relocated addresses); nothing in the ROM refers to it.
 CreditsDup_Update:
     phb
     .a8
@@ -103,7 +104,7 @@ CreditsDup_PrintLine:
     jsr CreditsDup_ClearRow
     ldx a:.loword(creditsRowOffset)
     stx a:.loword(creditsPutOffset)
-    ldy a:.loword(uiScratch)
+    ldy a:.loword(creditsTextPos)
 @charLoop:
     .a8
     lda #$00
@@ -118,7 +119,7 @@ CreditsDup_PrintLine:
     tax
     jsr (.loword(CreditsDup_CharHandlers),x)
     bcc @charLoop
-    sty a:.loword(uiScratch)
+    sty a:.loword(creditsTextPos)
     lda #$03
     sta a:.loword(menuNmiCount)
     lda f:dialogueRequests
@@ -321,7 +322,7 @@ CreditsDup_LoadTiles:
 CreditsDup_CopyBlock:
     .i16
     ldx #$0000
-    stx a:.loword(uiScratch)
+    stx a:.loword(creditsTextPos)
     rep #$20
     .a16
     lda f:textStreamPtr
