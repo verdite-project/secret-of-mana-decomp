@@ -6,9 +6,9 @@
 
 .segment "BANK_C6"
 
-.export Mode7Scene_Sine, data_C64840, Mode7Scene_SpriteTiles, Mode7Scene_Tiles, data_C66C00
-.export Bg3Scene_PictureTiles, data_C675B0, Mode7Scene_Colours, Mode7Scene_SpriteColours
-.export WorldMap_LandingBits, Map_SpotsC00, Map_SpotsD00
+.export Mode7Scene_Sine, data_C64840, Unused_C6Map0, data_C65700, Mode7Scene_SpriteTiles
+.export Mode7Scene_Tiles, data_C66C00, Bg3Scene_PictureTiles, data_C675B0, Mode7Scene_Colours
+.export Mode7Scene_SpriteColours, WorldMap_LandingBits, Map_SpotsC00, Map_SpotsD00
 
 Mode7Scene_Sine:
     .incbin "assets/misc/mode7_tables.bin"
@@ -18,6 +18,8 @@ data_C64840:
 
 Unused_C6Map0:
     .incbin "assets/misc/unused_c6_map0.bin"
+
+data_C65700:
     .res 35, $00
 
 Unused_C6Map1:

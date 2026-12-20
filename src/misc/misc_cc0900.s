@@ -8,7 +8,7 @@
 
 .export Credits_Update, Credits_LoadFont, Credits_ClearScreen, Credits_PrintLine, Credits_CharColumn
 .export Credits_CharSkip, Credits_CharEndBlock, Credits_CharEndRow, Credits_CharGlyph
-.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, sub_CC0AA1, loc_CC0AB6, loc_CC0ABD
+.export Credits_ScrollLine, Credits_ScrollOut, Credits_Finish, sub_CC0AA1
 
 ; Staff-roll frame update, called by Dialogue_Update every frame while the roll runs: sets
 ; DB = $7E, dialogueCode = $7D (keeps the text engine busy), dialogueDmaFlags = 1, and runs
@@ -292,28 +292,19 @@ sub_CC0AA1:
     .a8
     lda #$04
     sta a:.loword(uiLoopCount)
-
-loc_CC0AB3:
-    .a8
+@loc_CC0AB3:
     lda #$20
-
-loc_CC0AB5:
+@loc_CC0AB5:
     xba
-
-loc_CC0AB6:
     lda f:data_DCFF80,x
     sta a:.loword(creditsTilemap),y
-
-loc_CC0ABD:
     inx
     iny
     xba
     dec a
-    bne loc_CC0AB5
+    bne @loc_CC0AB5
     phx
-    .a8
     lda #$00
-    .i16
     ldx #$0020
 @loc_CC0AC9:
     sta a:.loword(creditsTilemap),y
@@ -322,7 +313,7 @@ loc_CC0ABD:
     bne @loc_CC0AC9
     plx
     dec a:.loword(uiLoopCount)
-    bne loc_CC0AB3
+    bne @loc_CC0AB3
     sta a:.loword(creditsTilemap),y
     lda #$05
     sta a:dialogueDmaFlags

@@ -6,9 +6,9 @@
 
 .segment "BANK_D0"
 
-.export RingMenu_GetInventoryList, RingMenu_HideSprites, Icons_UploadList, RingMenu_UploadIconsFar
-.export Icons_ExpandTile, RingMenu_BuildPalettes, RingMenu_AnimatePalettes, RingMenu_DimScreen
-.export RingMenu_DimPalette, RingMenu_RestorePalette, RingMenu_UploadFrameTiles
+.export Pieces_Caster_b, RingMenu_GetInventoryList, RingMenu_HideSprites, Icons_UploadList
+.export RingMenu_UploadIconsFar, Icons_ExpandTile, RingMenu_BuildPalettes, RingMenu_AnimatePalettes
+.export RingMenu_DimScreen, RingMenu_DimPalette, RingMenu_RestorePalette, RingMenu_UploadFrameTiles
 .export RingMenu_GetSelectedSpell, RingMenu_SoundCursor, RingMenu_SoundRefuse, RingMenu_SoundConfirm
 .export RingMenu_SoundRotate, RingMenu_SoundSwitchRing, RingMenu_SoundSwitchRingBack
 .export RingMenu_SoundPaid, RingMenu_SoundSwapStart, RingMenu_SoundSwapEnd, RingMenu_SoundAccept

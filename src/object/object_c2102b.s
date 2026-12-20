@@ -202,7 +202,7 @@ SetupObj_LoadColorSet:
     asl a
     asl a
     sbc z:<(setupWorkArea+18)
-    adc #$1000
+    adc #.loword(Pal_Sprites)
     sta z:<setupWorkPtr
     .i16
     ldy #$0000

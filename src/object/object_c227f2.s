@@ -17,7 +17,7 @@
 .export SetupObj_FindFarthestCharacter, SetupObj_AccelerateInDirection, SetupObj_AimVelocityAtTarget
 .export ScriptedObj_SetThinkDelay, SetupObj_SpawnShadow, SetupObj_SpawnProjectile
 .export SetupObj_SpawnFromRecord, SetupObj_TestDead, SetupObj_TestHitDisplayDone
-.export SetupObj_MoveWithCollision, SetupObj_MoveSubpixelWithCollision
+.export SetupObj_MoveWithCollision, SetupObj_MoveSubpixelWithCollision, SetupObj_TestLanded
 
 ; Palette task state 0 (SetupObj_PaletteTaskStates): prepares a fade of a whole palette row.
 ; rowAddress = 7E:0600 + 32 * row (low byte of target); splits the row's current colours into

@@ -2116,7 +2116,7 @@ Stats_Recalculate:
     jsr Stats_ClampDerived
     phy
     .i16
-    ldy #$100B
+    ldy #.loword(Stats_Weapons+11)
     lda [<weaponRecordPtr],y
     ply
     sta a:.loword(actors+Actor::statusChance),x
@@ -2164,12 +2164,12 @@ Stats_RecalculateMonsterBody:
     jsr Stats_ApplyWeapon
     phy
     .i16
-    ldy #$1006
+    ldy #.loword(Stats_Weapons+6)
     lda [<weaponRecordPtr],y
     ply
     sta a:.loword(actors+Actor::criticalRate),x
     phy
-    ldy #$100B
+    ldy #.loword(Stats_Weapons+11)
     lda [<weaponRecordPtr],y
     ply
     sta a:.loword(actors+Actor::statusChance),x

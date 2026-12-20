@@ -475,9 +475,9 @@ WorldMap_ProjectPoint:
     ply
     plx
 @loc_C2B2E5:
-    lda a:$FD22,y
+    lda a:.loword(SineQuarterTable),y
     sta z:ram_7E0002
-    lda a:$FD22,x
+    lda a:.loword(SineQuarterTable),x
     sta z:ram_7E0004
     sep #$20
     .a8
@@ -2014,28 +2014,28 @@ WeaponTrail_LoadTiles:
     bne @loc_C2BFA0
     lda a:.loword(actors+Actor::facing),x
     .i16
-    ldx #$FFC8
+    ldx #.loword(WeaponTrail_TileRows)
     cmp #$02
     bcs @loc_C2BFC4
-    ldx #$FFD0
+    ldx #.loword(WeaponTrail_TileRows+8)
     bra @loc_C2BFC4
 @loc_C2BFA0:
     cmp #$02
     bne @loc_C2BFB3
     lda a:.loword(actors+Actor::facing),x
-    ldx #$FFD8
+    ldx #.loword(WeaponTrail_TileRows+16)
     cmp #$02
     bcs @loc_C2BFC4
-    ldx #$FFE0
+    ldx #.loword(WeaponTrail_TileRows+24)
     bra @loc_C2BFC4
 @loc_C2BFB3:
-    ldx #$FFE8
+    ldx #.loword(WeaponTrail_TileRows+32)
     cmp #$03
     beq @loc_C2BFC4
-    ldx #$FFF0
+    ldx #.loword(WeaponTrail_TileRows+40)
     cmp #$04
     beq @loc_C2BFC4
-    ldx #$FFF8
+    ldx #.loword(WeaponTrail_TileRows+48)
 @loc_C2BFC4:
     rep #$20
     .a16

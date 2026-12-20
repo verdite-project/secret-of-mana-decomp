@@ -6,7 +6,23 @@
 
 .segment "BANK_C2"
 
-.export SetupObj_SwallowTarget
+.export BitingLizard_DeathStart, BitingLizard_DeathFlicker, BitingLizard_DeathEnd, BitingLizard_Init
+.export BitingLizard_ChooseIdleList, BitingLizard_ChooseAttack, BitingLizard_ChooseHitList
+.export BitingLizard_OnDeath, BitingLizard_LoadAttack, BitingLizard_TestNearTarget
+.export SetupObj_SetRandomSpeed, BitingLizard_GrabTarget, SetupObj_SwallowTarget
+.export BitingLizard_SpitTarget, BitingLizard_ReleaseTarget, BitingLizard_LoadLizardStats
+.export BitingLizard_RestorePalette, Gigas_Init, Gigas_ChooseIdleList, Gigas_ChooseAttack
+.export Gigas_OnDeath, Gigas_ChaseTarget, Gigas_SpawnOrbs, Hexas_Init, Hexas_ChooseIdleList
+.export Hexas_ChooseAttack, Hexas_OnDeath, Hexas_SetPaletteRow15, Hexas_StepWithSlide
+.export Hexas_StartRowFade, SpringBeak_Init, SpringBeak_ChooseIdleList, SpringBeak_ChooseAttack
+.export SpringBeak_OnDeath, SpringBeak_RotateColors, SpringBeak_StartLeap
+.export SpringBeak_SnapToLeapPoint, SpringBeak_Fly, SpringBeak_TestLanded, Vampire_Init
+.export Vampire_ChooseIdleList, Vampire_ChooseAttack, Vampire_OnDeath, Vampire_SpawnShot
+.export Vampire_SpawnEffect, Vampire_GrabTarget, Vampire_ReleaseTarget, Vampire_Rise
+.export Vampire_TestRisen, Vampire_AccelerateTowardTarget, Vampire_SteerTowardTarget, DarkLich_Init
+.export DarkLich_ChooseIdleList, DarkLich_ChooseAttack, DarkLich_ChooseHitList, DarkLich_OnDeath
+.export DarkLich_BlendLayer2, DarkLich_RestoreLayers, DarkLich_FadeRowsToZero
+.export DarkLich_FadeRowsToGlow, DarkLich_FadeRowsToNormal
 
 ; Death state 4 of record 5 (extra state table DD4F, BossObject::extraStates): death animation $AE,
 ; state + 1, lets a held target go (BitingLizard_ReleaseTarget); falls into DeathWaitKill.
@@ -99,13 +115,13 @@ BitingLizard_IdleListMode0:
     .a16
     cmp #$0002
     bcs @loc_C26067
-    lda #$DD60
+    lda #.loword(ScriptedObj_Data_b+2319)
     rts
 @loc_C26067:
     ldx z:<setupCurObject
     lda #$0001
     sta a:BossObject::mode,x
-    lda #$DD63
+    lda #.loword(ScriptedObj_Data_b+2322)
     rts
 
 ; Idle list in mode 1: targets the nearest character; closer than 3 tiles the list for targetDir from
@@ -155,7 +171,7 @@ sub_C260AD:
 ; Idle list in mode 2: $DD77.
 BitingLizard_IdleListMode2:
     .a16
-    lda #$DD77
+    lda #.loword(ScriptedObj_Data_b+2342)
     rts
 
 ; Record 5 ChooseAttack hook: by mode (BitingLizard_AttackRoutines). Executed (coverage).
@@ -174,7 +190,7 @@ BitingLizard_AttackRoutines:
 ; Attack in mode 0: list $DD82, carry clear.
 BitingLizard_AttackMode0:
     .a16
-    lda #$DD82
+    lda #.loword(ScriptedObj_Data_b+2353)
     clc
     rts
 
@@ -251,11 +267,11 @@ BitingLizard_AttackMode1:
     bcc @loc_C2616E
     lda a:SetupObject::spawnParam,x
     bne @loc_C26169
-    lda #$DD84
+    lda #.loword(ScriptedObj_Data_b+2355)
     clc
     rts
 @loc_C26169:
-    lda #$DD92
+    lda #.loword(ScriptedObj_Data_b+2369)
     clc
     rts
 @loc_C2616E:
@@ -265,7 +281,7 @@ BitingLizard_AttackMode1:
 ; Attack in mode 2: list $DD60, carry clear.
 BitingLizard_AttackMode2:
     .a16
-    lda #$DD60
+    lda #.loword(ScriptedObj_Data_b+2319)
     clc
     rts
 
@@ -511,7 +527,7 @@ Gigas_ChooseIdleList:
     jsr SetupRng_Range
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
-    lda #$DFC2
+    lda #.loword(ScriptedObj_Data_b+2929)
     rts
 @loc_C262E9:
     ldx z:<setupCurObject
@@ -522,15 +538,15 @@ Gigas_ChooseIdleList:
     sta a:BossObject::targetDir,x
     bit #$0001
     beq @loc_C26302
-    lda #$DFBC
+    lda #.loword(ScriptedObj_Data_b+2923)
     rts
 @loc_C26302:
     bit #$0002
     bne @loc_C2630B
-    lda #$DFBE
+    lda #.loword(ScriptedObj_Data_b+2925)
     rts
 @loc_C2630B:
-    lda #$DFC0
+    lda #.loword(ScriptedObj_Data_b+2927)
     rts
 
 ; Gigas ChooseAttack hook: mode = $FFFF; targets the nearest character; facing up (direction 1) and
@@ -610,7 +626,7 @@ Gigas_ChooseAttack:
     tay
     lda a:Actor::status,y
     bne @loc_C263A5
-    lda #$DFD4
+    lda #.loword(ScriptedObj_Data_b+2947)
 @loc_C263A3:
     clc
     rts
@@ -864,7 +880,7 @@ Hexas_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+796,x
     rts
 @loc_C26547:
-    lda #$E146
+    lda #.loword(ScriptedObj_Data_b+3317)
     rts
 
 ; Hexas ChooseAttack hook: when mode bit 15 is set, one time in three a random one of five lists
@@ -1216,7 +1232,7 @@ SpringBeak_IdleListMode2:
     lda f:ScriptedObj_ConstPool+854,x
     rts
 @loc_C26756:
-    lda #$E347
+    lda #.loword(ScriptedObj_Data_b+3830)
     rts
 
 ; Spring Beak ChooseAttack hook: targets the nearest character, then by spawnParam
@@ -1802,16 +1818,16 @@ Vampire_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+992,x
     rts
 @loc_C26B4F:
-    lda #$E5D6
+    lda #.loword(ScriptedObj_Data_b+4485)
     rts
 @loc_C26B53:
     lda #$0003
     jsr SetupRng_Range
     beq @loc_C26B5F
-    lda #$E5DC
+    lda #.loword(ScriptedObj_Data_b+4491)
     rts
 @loc_C26B5F:
-    lda #$E5D9
+    lda #.loword(ScriptedObj_Data_b+4488)
     rts
 
 ; Vampire ChooseAttack hook: mode 0: closer than 4 tiles and not targetDir 3, the list for targetDir from
@@ -1835,7 +1851,7 @@ Vampire_ChooseAttack:
     clc
     rts
 @loc_C26B86:
-    lda #$E5F0
+    lda #.loword(ScriptedObj_Data_b+4511)
     clc
     rts
 @loc_C26B8B:
@@ -2228,7 +2244,7 @@ DarkLich_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+1129,x
     rts
 @loc_C26E2F:
-    lda #$E85C
+    lda #.loword(ScriptedObj_Data_b+5131)
     rts
 @loc_C26E33:
     ldx z:<setupCurObject
@@ -2254,7 +2270,7 @@ DarkLich_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+1137,x
     rts
 @loc_C26E63:
-    lda #$E860
+    lda #.loword(ScriptedObj_Data_b+5135)
     rts
 @loc_C26E67:
     ldx z:<setupCurObject
@@ -2301,7 +2317,7 @@ DarkLich_ChooseAttack:
 @loc_C26EAE:
     bit #$8000
     bne @loc_C26EB8
-    lda #$E894
+    lda #.loword(ScriptedObj_Data_b+5187)
     clc
     rts
 @loc_C26EB8:
@@ -2314,10 +2330,10 @@ DarkLich_ChooseHitList:
     .a16
     bit #$0001
     bne @loc_C26EC6
-    lda #$E84A
+    lda #.loword(ScriptedObj_Data_b+5113)
     rts
 @loc_C26EC6:
-    lda #$E84C
+    lda #.loword(ScriptedObj_Data_b+5115)
     rts
 
 ; Dark Lich OnDeath hook: nothing.

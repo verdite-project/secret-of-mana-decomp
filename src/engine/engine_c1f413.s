@@ -762,7 +762,7 @@ World_LoadPalette:
     .i16
     lda #$000F
     sta z:ram_7E0000
-    ldx #$7E00
+    ldx #.loword(Pal_World)
     bit z:screenEffects
     bvc @loc_C1F901
     ldx #.loword(data_C64840)

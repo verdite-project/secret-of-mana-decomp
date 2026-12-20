@@ -13,9 +13,15 @@
 .export ActionOp_Call, ActionOp_PokeField, ActionOp_AnimCommand, ActionOp_LoadAttack
 .export ActionOp_PlaySfx, ActionOp_Goto, Setup_RunAnimCommand, SetupObj_SetSpellTargets
 .export SetupObj_TargetNearestDir8, SetupObj_TargetNearestDir4, SetupObj_TestAlignedWith
-.export SetupObj_StartDeathEffects, SetupObj_RegisterHitForParent, DialogueAnchor_Update
-.export SetupObj_MoveAndTestMap, SetupObj_TestShotDone, ColorRotateTask_Update, BlinkTask_Update
-.export Tropicallo_Update
+.export SetupObj_StartDeathEffects, SetupObj_MarkHitOnTarget, SetupObj_RegisterHitForParent
+.export DialogueAnchor_Update, Mantis_Init, Mantis_ChooseIdleList, Mantis_ChooseAttack
+.export Mantis_SpawnHomingShot, SetupObj_MoveAndTestMap, SetupObj_TestShotDone, Kilroy_Init
+.export Kilroy_ChooseIdleList, Kilroy_ChooseAttack, Kilroy_ChooseHitList, Kilroy_OnDeath
+.export ColorRotateTask_Update, BlinkTask_Update, KettleKin_Init, KettleKin_ChooseIdleList
+.export KettleKin_ChooseAttack, KettleKin_ChooseHitList, KettleKin_OnDeath, Minotaur_Init
+.export Minotaur_ChooseIdleList, Minotaur_ChooseAttack, Minotaur_OnDeath
+.export SetupObj_EndWhenNearOrTimeout, SetupObj_FadeToGlowPalettes, SetupObj_EndAfterGlow
+.export SetupObj_FadeToNormalPalettes, SetupObj_StepWithSlideZero, Tropicallo_Update
 
 ; Op $00 w: start sprite script w (SetupObj_SetAnimation).
 ActionOp_SetAnimation:
@@ -933,10 +939,10 @@ Mantis_ChooseIdleList:
     lda #$0002
     jsr SetupRng_Range
     beq @loc_C23D7C
-    lda #$D0AA
+    lda #.loword(ScriptedObj_Data+42)
     rts
 @loc_C23D7C:
-    lda #$D09E
+    lda #.loword(ScriptedObj_Data+30)
     rts
 @loc_C23D80:
     ldx z:<setupCurObject
@@ -977,17 +983,17 @@ Mantis_ChooseAttackAnt:
     lda #$0002
     jsr SetupRng_Range
     beq @loc_C23DBF
-    lda #$D0BA
+    lda #.loword(ScriptedObj_Data+58)
     clc
     rts
 @loc_C23DBF:
-    lda #$D0BD
+    lda #.loword(ScriptedObj_Data+61)
     clc
     rts
 @loc_C23DC4:
     cmp #$0003
     bcc @loc_C23DCE
-    lda #$D0BF
+    lda #.loword(ScriptedObj_Data+63)
     clc
     rts
 @loc_C23DCE:
@@ -1011,7 +1017,7 @@ Mantis_ChooseAttackMetal:
     lda #$0002
     jsr SetupRng_Range
     beq @loc_C23DF8
-    lda #$D0BA
+    lda #.loword(ScriptedObj_Data+58)
     clc
     rts
 @loc_C23DF8:
@@ -1317,7 +1323,7 @@ Kilroy_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @loc_C23FFE
-    lda #$D25C
+    lda #.loword(ScriptedObj_Data+476)
     clc
     rts
 @loc_C23FFE:
@@ -1360,7 +1366,7 @@ Kilroy_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @loc_C2404E
-    lda #$D270
+    lda #.loword(ScriptedObj_Data+496)
     clc
     rts
 @loc_C2404E:
@@ -1400,10 +1406,10 @@ Kilroy_ChooseHitList:
     lda a:BossObject::mode,x
     bne @loc_C2408C
     .a16
-    lda #$D226
+    lda #.loword(ScriptedObj_Data+422)
     rts
 @loc_C2408C:
-    lda #$D228
+    lda #.loword(ScriptedObj_Data+424)
     rts
 
 ; Kilroy deathRoutine: nothing.
@@ -1670,7 +1676,7 @@ KettleKin_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @loc_C2425A
-    lda #$D4B3
+    lda #.loword(ScriptedObj_Data_b+98)
     clc
     rts
 @loc_C2425A:
@@ -1698,7 +1704,7 @@ KettleKin_ChooseAttack:
     clc
     rts
 @loc_C24284:
-    lda #$D4B5
+    lda #.loword(ScriptedObj_Data_b+100)
     clc
     rts
 @loc_C24289:
@@ -1710,7 +1716,7 @@ KettleKin_ChooseAttack:
     lda #$0000
     jsr SetupRng_Range
     bne @loc_C242A4
-    lda #$D4CB
+    lda #.loword(ScriptedObj_Data_b+122)
     clc
     rts
 @loc_C242A4:
@@ -1738,7 +1744,7 @@ KettleKin_ChooseAttack:
     clc
     rts
 @loc_C242CE:
-    lda #$D4CD
+    lda #.loword(ScriptedObj_Data_b+124)
     clc
     rts
 
@@ -1747,10 +1753,10 @@ KettleKin_ChooseHitList:
     lda a:BossObject::mode,x
     bne @loc_C242DC
     .a16
-    lda #$D46D
+    lda #.loword(ScriptedObj_Data_b+28)
     rts
 @loc_C242DC:
-    lda #$D46F
+    lda #.loword(ScriptedObj_Data_b+30)
     rts
 
 ; Kettle Kin deathRoutine: nothing.
@@ -1909,18 +1915,18 @@ Minotaur_ChooseAttack:
     lda #$0002
     jsr SetupRng_Range
     bne @loc_C243FE
-    lda #$D6A3
+    lda #.loword(ScriptedObj_Data_b+594)
     clc
     rts
 @loc_C243FE:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     bne @loc_C2440A
-    lda #$D6A5
+    lda #.loword(ScriptedObj_Data_b+596)
     clc
     rts
 @loc_C2440A:
-    lda #$D6C8
+    lda #.loword(ScriptedObj_Data_b+631)
     clc
     rts
 @loc_C2440F:

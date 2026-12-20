@@ -8,9 +8,11 @@
 
 .export GreatViperTail_Start, GreatViperSegment_Follow, GreatViperTail_Follow
 .export GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd, GreatViperSegment_FollowPath
-.export WallFace_Update, WallFaceCaster_FireShot17, WallFaceCaster_FireShot0A
-.export WallFaceCaster_CureWall, WallFaceCaster_FireShot10, WallFaceCaster_CastEnergyAbsorb
-.export WallFaceCaster_CastFreeze, WallFaceCaster_CastThunderbolt
+.export GreatViper_ReleaseTarget, GreatViper_CheckDefeated, GreatViper_DeathCyclePalettes
+.export GreatViper_StartBurst, GreatViper_WaitBurstEnd, GreatViper_KillAfterBurst
+.export GreatViper_TriggerDefeatEvent, WallFace_Update, WallFaceCaster_FireShot17
+.export WallFaceCaster_FireShot0A, WallFaceCaster_CureWall, WallFaceCaster_FireShot10
+.export WallFaceCaster_CastEnergyAbsorb, WallFaceCaster_CastFreeze, WallFaceCaster_CastThunderbolt
 .export WallFaceCaster_CastEnergyAbsorbDoom, LimeSlime_Update
 
 ; Tail end, state 0: stands on its leader, sprite script $140 + spawnParam (the two tail ends),

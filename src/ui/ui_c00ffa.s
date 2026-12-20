@@ -2426,19 +2426,19 @@ Menu_UploadOam:
     plb
     .i16
     ldx #$0000
-    stx a:.loword(effectTileBuffer+258)
+    stx a:OAMADDL
     lda #$00
-    sta a:.loword(effectTileBuffer+9072)
+    sta a:DMAP7
     lda #$04
-    sta a:.loword(effectTileBuffer+9073)
+    sta a:BBAD7
     ldx #$9C00
-    stx a:.loword(effectTileBuffer+9074)
+    stx a:A1TL7
     lda #$7E
-    sta a:.loword(effectTileBuffer+9076)
+    sta a:A1B7
     ldx #$0220
-    stx a:.loword(effectTileBuffer+9077)
+    stx a:DASL7
     lda #$80
-    sta a:.loword(effectTileBuffer+8715)
+    sta a:MDMAEN
     plb
     rts
 
@@ -2462,7 +2462,7 @@ Menu_LoadGraphics:
     sta f:VMADDL
     lda #$0400
     sta a:.loword(uiDmaSize)
-    lda #$FC00
+    lda #.loword(data_C7FC00)
     sta a:.loword(uiDmaSource)
     sep #$20
     .a8
@@ -2470,7 +2470,7 @@ Menu_LoadGraphics:
     lda #$20
     sta f:CGADD
     .i16
-    ldx #$FBE0
+    ldx #.loword(data_C7FBE0)
     stx a:.loword(uiDmaSource)
     ldx #$0020
     stx a:.loword(uiDmaSize)

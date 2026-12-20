@@ -99,7 +99,8 @@ TileAnim2_Frames:
     .res 318, $FF
 
 PaletteAnim_Data:
-    .incbin "assets/misc/palette_anim.bin"
+    .addr .loword(PaletteAnim_Data+228)
+    .incbin "assets/misc/palette_anim.bin", $2, $4FC
     .res 770, $FF
 
 Pal_Sprites:

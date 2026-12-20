@@ -1582,13 +1582,13 @@ Window_LoadTileGraphics:
     xba
     lsr a
     clc
-    adc #$D080
+    adc #.loword(data_D2D080)
     tax
     lda #$0008
     sta a:.loword(uiScratch)
 @copyBorderTiles:
     lda #$000F
-    mvn $D20000,$7E0000
+    mvn data_D2D080,$7E0000
     tya
     clc
     adc a:.loword(textRowVramStep)
@@ -1609,13 +1609,13 @@ Window_LoadTileGraphics:
     xba
     lsr a
     clc
-    adc #$D480
+    adc #.loword(data_D2D480)
     tax
     lda #$0008
     sta a:.loword(uiScratch)
 @copyPatternTiles:
     lda #$000F
-    mvn $D20000,$7E0000
+    mvn data_D2D480,$7E0000
     tya
     clc
     adc a:.loword(textRowVramStep)

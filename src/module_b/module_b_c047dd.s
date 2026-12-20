@@ -156,7 +156,7 @@ Stats_SetEquipPointers:
     bpl @loc_C048E5
     phy
     .i16
-    ldy #$1000
+    ldy #.loword(Stats_Weapons)
     lda [<weaponRecordPtr],y
     ply
     sta a:.loword(actors+Actor::weaponType),x
@@ -297,7 +297,7 @@ Stats_ApplyWeapon:
     sta z:<apTemp
     phy
     .i16
-    ldy #$1007
+    ldy #.loword(Stats_Weapons+7)
     lda [<weaponRecordPtr],y
     ply
     clc
@@ -309,7 +309,7 @@ Stats_ApplyWeapon:
 @loc_C049C1:
     sta a:.loword(actors+Actor::hitRate),x
     phy
-    ldy #$1008
+    ldy #.loword(Stats_Weapons+8)
     lda [<weaponRecordPtr],y
     ply
     clc
@@ -327,7 +327,7 @@ Stats_ApplyWeapon:
     rep #$20
     .a16
     phy
-    ldy #$1009
+    ldy #.loword(Stats_Weapons+9)
     lda [<weaponRecordPtr],y
     ply
     sta a:.loword(actors+Actor::attackStatus),x
@@ -335,12 +335,12 @@ Stats_ApplyWeapon:
     .a8
 @loc_C049F1:
     phy
-    ldy #$1005
+    ldy #.loword(Stats_Weapons+5)
     lda [<weaponRecordPtr],y
     ply
     sta a:.loword(actors+Actor::attackSpecies),x
     phy
-    ldy #$1000
+    ldy #.loword(Stats_Weapons)
     lda [<weaponRecordPtr],y
     ply
     sta z:<apTemp
@@ -357,7 +357,7 @@ Stats_ComputeCritical:
     adc a:.loword(actors+Actor::weaponLevel),x
     sta z:<crRate
     .i16
-    ldy #$1006
+    ldy #.loword(Stats_Weapons+6)
     clc
     adc [<weaponRecordPtr],y
     sta z:<crRate
@@ -375,7 +375,7 @@ Stats_ComputeCritical:
 ; opposite elements (pairs swapped) -> weakMask high byte.
 Stats_ApplyArmorElements:
     .i16
-    ldy #$3ED6
+    ldy #.loword(Stats_Armor+6)
     lda [<(armorRecordPtrs+6)],y
     ora [<(armorRecordPtrs+3)],y
     ora [<armorRecordPtrs],y
@@ -420,7 +420,7 @@ Stats_ApplyMonsterElements:
 ; bytes 7-8 | STATUS_TRANSFORMED.
 Stats_ApplyArmor:
     .i16
-    ldy #$3ED2
+    ldy #.loword(Stats_Armor+2)
     lda a:.loword(actors+Actor::agility),x
     lsr a
     lsr a
@@ -434,7 +434,7 @@ Stats_ApplyArmor:
     lda a:.loword(actors+Actor::wisdom),x
     lsr a
     lsr a
-    ldy #$3ED4
+    ldy #.loword(Stats_Armor+4)
     clc
     adc [<(armorRecordPtrs+6)],y
     clc
@@ -449,7 +449,7 @@ Stats_ApplyArmor:
     sta z:<(aaArmorStat1+1)
     lda a:.loword(actors+Actor::constitution),x
     sta z:<aaBaseStat
-    ldy #$3ED1
+    ldy #.loword(Stats_Armor+1)
     lda [<(armorRecordPtrs+6)],y
     sta z:<aaArmorStat2
     lda [<(armorRecordPtrs+3)],y
@@ -469,7 +469,7 @@ Stats_ApplyArmor:
     .a8
     lda a:.loword(actors+Actor::wisdom),x
     sta z:<aaBaseStat
-    ldy #$3ED3
+    ldy #.loword(Stats_Armor+3)
     lda [<(armorRecordPtrs+6)],y
     sta z:<aaArmorStat2
     lda [<(armorRecordPtrs+3)],y
@@ -485,7 +485,7 @@ Stats_ApplyArmor:
     clc
     adc z:<aaArmorStat1
     sta a:.loword(actors+Actor::magicDefense),x
-    ldy #$3ED7
+    ldy #.loword(Stats_Armor+7)
     lda [<(armorRecordPtrs+6)],y
     ora [<(armorRecordPtrs+3)],y
     ora [<armorRecordPtrs],y
@@ -503,7 +503,7 @@ Stats_ApplyWeaponBonuses:
     txy
     phy
     .i16
-    ldy #$1002
+    ldy #.loword(Stats_Weapons+2)
     lda [<weaponRecordPtr],y
     ply
     and #$03
@@ -513,7 +513,7 @@ Stats_ApplyWeaponBonuses:
     adc a:.loword(actors+Actor::strength),y
     sta a:.loword(actors+Actor::strength),y
     phy
-    ldy #$1001
+    ldy #.loword(Stats_Weapons+1)
     lda [<weaponRecordPtr],y
     ply
     lsr a
@@ -528,7 +528,7 @@ Stats_ApplyWeaponBonuses:
     adc a:.loword(actors+Actor::agility),y
     sta a:.loword(actors+Actor::agility),y
     phy
-    ldy #$1001
+    ldy #.loword(Stats_Weapons+1)
     lda [<weaponRecordPtr],y
     ply
     lsr a
@@ -542,7 +542,7 @@ Stats_ApplyWeaponBonuses:
     adc a:.loword(actors+Actor::constitution),y
     sta a:.loword(actors+Actor::constitution),y
     phy
-    ldy #$1001
+    ldy #.loword(Stats_Weapons+1)
     lda [<weaponRecordPtr],y
     ply
     lsr a
@@ -554,7 +554,7 @@ Stats_ApplyWeaponBonuses:
     adc a:.loword(actors+Actor::intelligence),y
     sta a:.loword(actors+Actor::intelligence),y
     phy
-    ldy #$1001
+    ldy #.loword(Stats_Weapons+1)
     lda [<weaponRecordPtr],y
     ply
     and #$03
@@ -572,7 +572,7 @@ Stats_BonusValues:
 ; Stats_AddArmorBonusBits for each of the three armour records (byte 0).
 Stats_ApplyArmorBonuses:
     .i16
-    ldy #$3ED0
+    ldy #.loword(Stats_Armor)
     lda [<(armorRecordPtrs+6)],y
     jsr Stats_AddArmorBonusBits
     lda [<(armorRecordPtrs+3)],y

@@ -851,7 +851,7 @@ WorldMap_ScrollSky:
     asl a
     asl a
     asl a
-    adc #$5700
+    adc #.loword(data_C65700)
     sta z:skyColumnSource
 @loc_C084E6:
     ldx #$A0
@@ -931,7 +931,7 @@ WorldMap_ScrollSky:
     asl a
     asl a
     asl a
-    adc #$4A00
+    adc #.loword(Unused_C6Map0)
     sta z:sky2ColumnSource
     rts
 
@@ -2238,7 +2238,7 @@ WorldMap_RunAutoFlight:
     asl a
     asl a
     tax
-    lda a:$FD22,x
+    lda a:.loword(SineQuarterTable),x
     lsr a
     bit z:ram_7E0000
     bpl @loc_C08D68
@@ -2309,7 +2309,7 @@ WorldMap_RunAutoFlight:
     and #$00FF
     asl a
     tax
-    lda a:$FD22,x
+    lda a:.loword(SineQuarterTable),x
     cmp #$0100
     sep #$30
     .a8
@@ -2565,9 +2565,9 @@ WorldMap_OrbitStep:
     ply
     plx
 @loc_C08F3E:
-    lda a:$FD22,x
+    lda a:.loword(SineQuarterTable),x
     sta z:ram_7E0000
-    lda a:$FD22,y
+    lda a:.loword(SineQuarterTable),y
     sta z:ram_7E0002
     sep #$20
     .a8

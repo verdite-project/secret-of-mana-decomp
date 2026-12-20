@@ -566,14 +566,14 @@ WorldMap_LookupSinCos:
     ply
     plx
 @loc_C09382:
-    lda a:$FD22,y
+    lda a:.loword(SineQuarterTable),y
     sta z:sinValue
     lsr a
     lsr a
     adc z:sinValue
     lsr a
     tay
-    lda a:$FD22,x
+    lda a:.loword(SineQuarterTable),x
     sta z:cosValue
     lsr a
     lsr a

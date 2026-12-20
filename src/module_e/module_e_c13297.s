@@ -1387,7 +1387,7 @@ Fx_EndSpellEffectRound:
     stx z:$05
     lda a:FxEffectSlot::endHandler,x
     beq @clearSlot
-    pea $3AF4
+    pea .loword(@clearSlot-1)
     txy
     ldx a:FxEffectSlot::arg,y
     ldy z:$03
@@ -1494,7 +1494,7 @@ Fx_RunSpellEffect:
     tay
     lda a:FxEffectSlot::stepHandler,y
     beq @slotDone
-    pea $3B9F
+    pea .loword(@slotDone-1)
     ldx a:FxEffectSlot::arg,y
     dec a
     pha

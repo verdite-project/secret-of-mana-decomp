@@ -7,7 +7,13 @@
 .segment "BANK_C2"
 
 .export DarkLichPart_WaitParentDeath, DarkLichPart_End, DarkLichPart_MatchParentAction
-.export DarkLichPart_CyclePalettes
+.export DarkLichPart_CyclePalettes, MechRider_Init, MechRider_ChooseIdleList, MechRider_ChooseAttack
+.export MechRider_OnDeath, MechRider_SetShotPalette, MechRider_DeathStart, MechRider_DeathExplosions
+.export MechRider_DeathFade, MechRider_AlignWithTargetRow, MechRider_TestNearTargetX
+.export MechRider_StepWithSlide, MechRider_StartBob, MechRider_Bob, MechRider_SpawnShot
+.export GreatViper_Init, GreatViper_ChooseIdleList, GreatViper_ChooseAttack
+.export GreatViper_ChooseHitList, GreatViper_SwallowTarget, GreatViper_MoveWeaving
+.export GreatViper_MoveWeavingMirrored
 
 ; DarkLichPart state 2: when the parent reaches state 6, animation $133 and state + 1.
 DarkLichPart_WaitParentDeath:
@@ -174,10 +180,10 @@ MechRider_ChooseIdleList:
     bmi @loc_C270F5
     cmp #$0020
     bcs @loc_C270F5
-    lda #$EB6F
+    lda #.loword(ScriptedObj_Data_b+5918)
     rts
 @loc_C270F5:
-    lda #$EB73
+    lda #.loword(ScriptedObj_Data_b+5922)
     rts
 @loc_C270F9:
     lda a:SetupObject::mapY,x
@@ -187,10 +193,10 @@ MechRider_ChooseIdleList:
     bmi @loc_C2710C
     cmp #$0020
     bcs @loc_C2710C
-    lda #$EB6D
+    lda #.loword(ScriptedObj_Data_b+5916)
     rts
 @loc_C2710C:
-    lda #$EB71
+    lda #.loword(ScriptedObj_Data_b+5920)
     rts
 
 ; Mech Rider ChooseAttack hook: targets the nearest row, Y = target actor (also in $0295), then by
@@ -241,7 +247,7 @@ MechRider_ChooseAttackFirst:
     lda a:Actor::buffs,x
     and #$00FF
     bne @loc_C2715E
-    lda #$EB99
+    lda #.loword(ScriptedObj_Data_b+5960)
     clc
     rts
 @loc_C2715E:
@@ -289,7 +295,7 @@ MechRider_ChooseAttackSecond:
     lda a:Actor::buffs,x
     and #$00FF
     bne @loc_C271B3
-    lda #$EB99
+    lda #.loword(ScriptedObj_Data_b+5960)
     clc
     rts
 @loc_C271B3:
@@ -359,14 +365,14 @@ MechRider_ChooseAttackThird:
     lda a:Actor::combatFlags,x
     bit #$0040
     bne @loc_C27234
-    lda #$EB9B
+    lda #.loword(ScriptedObj_Data_b+5962)
     clc
     rts
 @loc_C27234:
     lda a:Actor::buffs,x
     and #$00FF
     bne @loc_C27241
-    lda #$EB99
+    lda #.loword(ScriptedObj_Data_b+5960)
     clc
     rts
 @loc_C27241:
@@ -971,7 +977,7 @@ GreatViper_ChooseAttack:
     lda #$0007
     jsr SetupRng_Range
     bne @loc_C276A0
-    lda #$ED63
+    lda #.loword(ScriptedObj_Data_b+6418)
     clc
     rts
 @loc_C276A0:

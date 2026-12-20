@@ -1,5 +1,5 @@
 ; module_c/module_c_d0d66f.s
-; D0:D66F-D0:DEEC
+; D0:D66F-D0:DEFB
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
@@ -1304,3 +1304,4 @@ Debug_SplitCoordinate:
     pla
     xba
     rts
+    .byte $30, $48, $4A, $4A, $4A, $4A, $A8, $68, $EB, $60, $4A, $4A, $A8, $68, $EB
