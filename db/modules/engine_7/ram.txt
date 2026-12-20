@@ -82,7 +82,7 @@
 7E:0002 1 rotateFirstColour      in=PaletteAnim_StepEntry note=byte offset of the first colour of the rotated range (entry +10)
 7E:0003 1 rotateLastColour       in=PaletteAnim_StepEntry note=byte offset of the last colour of the rotated range (entry +11)
 7E:0002 1 colourRangeFirst       in=PaletteAnim_FindColourRange note=index of the first colour of the palette row with bit 15 clear (1-15; 1 if none)
-7E:0003 1 colourRangeEnd         in=PaletteAnim_FindColourRange note=index of the next colour with bit 15 set, ending the range (3 if no colour qualified)
+7E:0003 1 colourRangeEnd         in=PaletteAnim_FindColourRange note=index of the last colour of the range: the one before the next colour with bit 15 set, else 15 (also 15 when no colour qualified: the $03 loaded there is replaced by tya; hdr-i)
 7E:0010 2 paletteAnimEnd         in=PaletteAnim_Setup note=end of the map's entry list in PaletteAnim_Data (X bound)
 7E:0012 2 blendBufferNext        in=PaletteAnim_Setup,PaletteAnim_SetupEntry note=address of the next free blend step buffer (7E:D300 on, $1E0 bytes per blend entry)
 7E:0014 3 blendTargetPtr         in=PaletteAnim_SetupEntry note=long pointer to the 15 target colours of a blend: the entry's colours in bank $C8 (mode 4) or 01:BEFD (mode 3)
@@ -168,3 +168,13 @@
 7E:0000 1 morphDelay             in=C2:A5C8-C2:A5D0 note=the actor's animDelay: morphStepDivisor = delay * 5 + 5
 7E:0000 2 cloneSourceActor       in=C2:A36F-C2:A375 note=X (the actor being cloned): its own slot is skipped
 7E:0000 1 clonePriorityBits      in=Object_CloneActor note=the source's oamAttr & $F0 (flips, priority); the target keeps its palette bits
+7E:0006 2 morphTargetCountCopy   in=Sprite_SetupPieceMorph note=the target frame's piece count, stored once after the list scan; no reader found (morphTargetCount is the copy used)
+# Flat map marker (FlatMap_GetMarkerPosition; hdr-i)
+7E:0000 1 flatMarkerX            in=FlatMap_GetMarkerPosition note=marker sprite x: globe view x / 2 - 16 (first roamerX / 16 for the roaming sprite)
+7E:0001 1 flatMarkerY            in=FlatMap_GetMarkerPosition note=marker sprite y: globe view y / 2 - 16 - flatMarkerHalfShift
+7E:0002 1 flatMarkerHalfShift    in=FlatMap_GetMarkerPosition note=$20 when the lower half of the flat map is shown (flatLowerHalf non-zero), else 0
+7E:0024 1 displaySettingByte4    in=Map_ApplyDisplaySettings note=byte 4 of the map's Map_DisplaySettings record; written here, no reader found (Map_Load's frame code reuses the cell as frameListEnd)
+7E:0025 2 displaySettingBytes56  in=Map_ApplyDisplaySettings note=bytes 5-6 of the map's Map_DisplaySettings record; written here, no reader found
+7E:0003 1 roamerPieceZero        in=WorldMap_DrawRoamingSprite note=cleared before the first Oam_AddPieceList call; no reader found (Oam_AddPieceList reads only pieceListLeft)
+7E:0004 1 roamerPieceCountCopy   in=WorldMap_DrawRoamingSprite note=the piece count stored with pieceListLeft; no reader found
+7E:0009 1 irisStepWholeHigh      in=IrisEffect_BuildWindowTable note=cleared after irisStepWhole; never read (the ldy of irisStepWhole runs with 8-bit index, the row loop adds it in 8-bit A)

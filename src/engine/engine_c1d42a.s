@@ -16,7 +16,7 @@
 ; Tests whether two boxes overlap (weapon / hurt / guard boxes, Combat_TestWeaponBoxes).
 ; In: $0A/$0B = x/y distance between the actors with the direction signs in $06/$07 bit 7,
 ; $10/$11 and $14/$15 = the two boxes' x/y offsets, $12/$13 and $16/$17 = their sizes (summed and
-; halved here). Out: carry clear = overlap, carry set = apart. 8-bit A.
+; halved into $12/$13 here). Out: carry clear = overlap, carry set = apart. Leaves 8-bit A. RTS.
 Collision_TestBoxOverlap:
     sep #$20
     .a8
@@ -88,10 +88,12 @@ Collision_TestBoxOverlap:
     cmp z:boxASize+1
     rts
 
-; Animation-script command with 3 operand bytes ($F8-$FF; the interpreter at
-; C0:F90B handles $FB-$FF itself). In: A = command, X = actor, [$00] = script.
-; $F8: set xSpeed (mirrored by facing bit 7), ySpeed, zSpeed.
-; $F9: play sound effect (operands: effect, volume) panned by the actor's X.
+; Animation-script command with 3 operand bytes ($F8-$FA; AnimScript_Run handles $FB-$FF itself).
+; Steps animScriptPtr by 4 and copies the operands to animCmdOperands. In: A = command, X = actor,
+; [animScriptPtr] = script. $F8: zSpeed = operand 3, xSpeed = operand 2 (two's complement turned into
+; sign-magnitude, mirrored by facing bit 7), ySpeed = operand 1 (same conversion). $F9: play sound
+; effect (operands: effect, volume) panned by the actor's screenX; it has only 2 operands, so the
+; pointer is stepped back by 1. $FA: nothing beyond the step. RTL.
 AnimScript_Cmd4Byte:
     pha
     rep #$20
@@ -162,9 +164,9 @@ AnimScript_Cmd4Byte:
 @done:
     rtl
 
-; Sound pan for AnimScript $F9. In: Z set = use this actor's screenX.
-; Out: A = pan byte. Note: the other branch loads Y from $E10C,x and then
-; reads screenX,x again, so both branches give the same result.
+; Sound pan for AnimScript $F9: both paths give Actor_ScreenXToPan's result (the non-zero path also
+; loads pendingSpellCaster into Y but restores Y at once). In: X = actor; Z flag from the caller's load
+; of the volume operand. Out: A = pan byte, soundPan / soundPanNibble set. Y preserved. RTS.
 AnimScript_GetSoundPan:
     beq Actor_ScreenXToPan
     lda a:.loword(actors+Actor::screenX),x
@@ -177,15 +179,15 @@ AnimScript_GetSoundPan:
     ply
     bra Actor_StorePan
 
-; Turns the high nibble of the actor's screenX into a pan byte with that nibble
-; in both halves. In: X = actor. Out: A and $0119 = pan byte, $0118 = nibble.
+; Turns the high nibble of the actor's screenX into a pan byte with that nibble in both halves.
+; In: X = actor. Out: A and soundPan = pan byte, soundPanNibble = nibble. RTS.
 Actor_ScreenXToPan:
     lda a:.loword(actors+Actor::screenX),x
     .a8
     and #$F0
     sta a:soundPanNibble
 
-; In: A = nibble in bits 4-7, also stored in $0118.
+; In: A = nibble in bits 4-7, also stored in soundPanNibble. Out: A = soundPan = nibble in both halves. RTS.
 Actor_StorePan:
     lsr a
     lsr a
@@ -195,9 +197,12 @@ Actor_StorePan:
     sta a:soundPan
     rts
 
-; Animation-script command with 2 operand bytes ($F0-$F7). In: A = command,
-; X = actor. $F0: speeds from nibbles; $F1: call a routine with $5D/$5E;
-; others: colour math set-up (TS, CGADSUB, COLDATA, $105A, $E2 bit 4).
+; Animation-script command with 2 operand bytes ($F0-$F7); steps animScriptPtr by 3, operands
+; to animCmdOperands. In: A = command, X = actor. $F0: zSpeed from operand 2's low nibble, xSpeed
+; (mirrored by facing) and ySpeed from operand 1's low / high nibble (values 8-15 are negative).
+; $F1: script call: animCallActive++, the return position goes to animReturnPos and the operand word
+; becomes animScriptPtr. $F2-$F7: colour math: TS = tsShadow & $F8, CGADSUB = $23 | operand 2 bit 7,
+; COLDATA = operand 1, colourMathTimer = (operand 2 & $7F) + 1, screenEffects bit 4. RTL.
 AnimScript_Cmd3Byte:
     pha
     rep #$20
@@ -288,9 +293,9 @@ AnimScript_Cmd3Byte:
     tsb z:screenEffects
     rtl
 
-; Animation-script command without operand ($80-$AF: AnimScript_Run sends $B0-$EF to Cmd2Byte,
-; $F0-$F7 to Cmd3Byte, $F8-$FA to Cmd4Byte; also the effect interpreter); steps the script
-; and runs AnimScript_ExecCmd1Byte. In: A = command, X = actor.
+; Animation-script command without operand ($80-$AF; AnimScript_Run sends $B0-$EF to Cmd2Byte,
+; $F0-$F7 to Cmd3Byte, $F8-$FA to Cmd4Byte; also the effect interpreter): steps animScriptPtr by 1
+; and falls through into AnimScript_ExecCmd1Byte. In: A = command, X = actor.
 AnimScript_Cmd1Byte:
     pha
     rep #$20
@@ -302,11 +307,14 @@ AnimScript_Cmd1Byte:
     .a8
     pla
 
-; Runs a 1-byte animation command ($80-$AF; also from AnimScript_ExecCmdFar): $80 restore the palette
-; (set-up objects: colorCycle = $80), $81 colour set from the attack record's weapon (Stats_Weapons +4),
-; $82-$83 base colour set, $84/$85 shake bit 1/0 of displayFlags (16 frames), $86/$87 displayFlags
-; bit 6/5, $88 clear its high nibble, $89 clear slotState and +$43, $8A-$8C screenShake = 0 / $E0 / $60,
-; $8D stop colour cycle 2 (via command $C0), $8F-$AA speeds from animSpeedTable. RTL.
+; Runs a 1-byte animation command ($80-$AF; also from AnimScript_ExecCmdFar). In: A = command, X = actor.
+; $80 restore the palette (Actor_RestorePalette; set-up objects in slots 3+: colorCycle = $80), $81 baseColorSet
+; from the attack record's weapon (Stats_Weapons +4) and load it, $82-$83 load baseColorSet, $84/$85 set
+; displayFlags bit 1/0 with shakeTimer = 16, $86/$87 set displayFlags bit 6/5, $88 clear its high nibble,
+; $89 clear slotState and offscreen (frees the slot), $8A-$8C screenShake = 0 / $E0 / $60, $8D colorCycle2Delay = 0
+; and command $C0 with baseColorSet (restarts colour cycle 2 on it), $8E nothing, $8F-$AA x/y/z speeds from
+; animSpeedTable (entry $80 = keep; with +$13 set the x value also gives a diagonal ySpeed), $AB-$AF
+; Actor +$36 and +$37 = command - $AB. RTL; A may come back 16-bit after the palette paths.
 AnimScript_ExecCmd1Byte:
     .a8
     cmp #$8F
@@ -470,8 +478,8 @@ AnimScript_ExecCmd1Byte:
     sta a:.loword(actors+55),x
     rtl
 
-; Animation-script command with 1 operand byte ($B0-$EF); steps the script and
-; runs AnimScript_ExecCmd2Byte. In: A = command, X = actor.
+; Animation-script command with 1 operand byte ($B0-$EF): steps animScriptPtr by 2, the operand goes
+; to animCmdOperands, and falls through into AnimScript_ExecCmd2Byte. In: A = command, X = actor.
 AnimScript_Cmd2Byte:
     pha
     .i16
@@ -488,7 +496,18 @@ AnimScript_Cmd2Byte:
     .a8
     pla
 
-; Runs a 2-byte animation command (also called from AnimScript_ExecCmdFar).
+; Runs a 2-byte animation command (also from AnimScript_ExecCmdFar and ExecCmd1Byte $8D). In: A = command,
+; X = actor, animCmdOperands = operand. Set-up objects (objectSetupMode bit 7, slots 3+) keep the command
+; and operand in colorCycle instead for $B0, $B4 and $C8-$CF.
+; $B0 colorCycle = 0 and palette paletteLoadId (= the operand) via Actor_LoadPaletteById; $B1 baseColorSet =
+; operand and load it; $B2-$B3 load colour set operand; $B4 colour cycle bounds from the operand's nibbles;
+; $B5 flash: effectCounter = operand, flashSavedBrightness = brightness, screenEffects bit 2; $B6/$B7 fade
+; to brightness 0 / 15 with the operand as delay (screenEffects bit 0); $B9 colorCycle2Delay = operand * 16;
+; $BA colour cycle 2 bounds from the nibbles; $BC screenShake = operand; $C0-$C7 colour cycle 2 over sets
+; operand .. operand + (command & 3) + 1 (bit 2 of the command = mode bit) and load the first; $C8-$CF the same
+; for colorCycle with Actor_LoadPaletteById; $D0 x/y speeds from the nibbles; $D1 ySpeed, $D2 xSpeed
+; (mirrored by facing), $D3 zSpeed = operand; $D4 the actor in animReturnPos (if its effectState is 0 or $40)
+; is moved onto this one, stopped and given animation = operand. $B8, $BB, $BD-$BF, $D5-$EF: nothing. RTL.
 AnimScript_ExecCmd2Byte:
     .a8
     cmp #$C0
@@ -793,8 +812,9 @@ AnimScript_ExecCmd2Byte:
 @cmdE0Up:
     rtl
 
-; Copies the actor's 15 palette colours back from spritePaletteCopy to
-; spritePaletteShadow (row paletteOffset). In: X = actor.
+; Copies the actor's 15 palette colours back from spritePaletteCopy to spritePaletteShadow
+; (row paletteOffset) and clears colorCycle (a 16-bit store: +1 too). In: X = actor. Y clobbered;
+; returns with 16-bit A. RTS.
 Actor_RestorePalette:
     rep #$20
     .a16
@@ -811,8 +831,9 @@ Actor_RestorePalette:
     bne @copyLoop
     rts
 
-; Loads palette A (15 colours, C8:1000 + A * 30) into the actor's palette row.
-; In: A = palette id, X = actor.
+; Loads sprite palette paletteLoadId (15 colours, Pal_Sprites + id * 30) into the actor's palette row
+; of spritePaletteShadow. In: z:paletteLoadId (not A) = palette id, X = actor. Y clobbered; returns
+; with 16-bit A. RTS.
 Actor_LoadPaletteById:
     lda z:paletteLoadId
     sta f:WRMPYA
@@ -842,9 +863,13 @@ Actor_LoadPaletteById:
     bne @copyLoop
     rts
 
-; Runs the actor's AI routine (jsl C1:0028) and carries out the action it leaves
-; in aiAction / aiActionArgs (move, attack, cast, sound effect, ...).
-; In: X = actor. Entered with jsl; note the rts at C1:DADC on the $C0 path.
+; Runs the actor's AI script (Ai_RunFar) and carries out the action it leaves in aiAction / aiActionArgs.
+; In: X = actor. Clears Actor +$64 first. Actions: 1 stop moving (if +$67 set), 2 attack (Actor_StartAttackFar),
+; 3/6 swing (characters only, with mapEntityMode bit 7 and no charge), 4 free own slot, 5 clone self,
+; 7 Actor_ResetAttackCharge, $40 play animation args, $43 spawn a clone of type args, $44 cast spell args,
+; $81 turn into type args+1, $C0 sound command from args, $C1 move in direction args (facing from
+; Ai_DirectionToFacing, animation args+1, +$62 = args+2); others nothing. Entered with jsl, but the $C0 path
+; ends with rts (see the inline comment).
 Ai_RunAndApplyAction:
     sep #$20
     .a8
@@ -898,7 +923,7 @@ Ai_RunAndApplyAction:
 @startAttack:
     lda #$80
     sta a:.loword(actors+100),x
-    stz a:.loword(actors+133),x
+    stz a:.loword(actors+Actor::aiHoldCharge),x
     jml Actor_StartAttackFar
 @stopMoving:
     lda a:.loword(actors+103),x
@@ -937,7 +962,7 @@ Ai_RunAndApplyAction:
     bne @done
     lda #$80
     sta a:.loword(actors+100),x
-    sta a:.loword(actors+133),x
+    sta a:.loword(actors+Actor::aiHoldCharge),x
     jml Actor_StartSwingFar
 @castSpell:
     lda a:.loword(actors+Actor::aiActionArgs),x
@@ -1070,7 +1095,7 @@ Ai_RunAndApplyAction:
 
 ; Converts the direction bits in aiActionArgs to a facing in A: bit 0 -> 2, bit 1 -> $82, else
 ; bit 2 -> 1, bit 3 or none -> 0. With bit 0 or 1 plus bit 2 or 3 (a diagonal) it also sets +$13
-; to 1 or $80.
+; to 1 or $80. In: X = actor, 8-bit A. RTS.
 Ai_DirectionToFacing:
     lda a:.loword(actors+Actor::aiActionArgs),x
     .a8
@@ -1122,7 +1147,7 @@ Ai_DirectionToFacing:
 ; Applies the result of the ring menu (Menu_CallAndApply) from menuResultKind: 0 item
 ; (Menu_ApplyItemResult), 1 spell (Menu_ApplySpellResult), 2 equipment (Menu_ReloadCharacterWeapon
 ; for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
-; (Screen_RestoreAfterMenu); other negative values and 3+ do nothing.
+; (Screen_RestoreAfterMenu); other negative values and 3+ do nothing. RTS.
 Menu_ApplyResult:
     sep #$20
     .a8
@@ -1166,7 +1191,7 @@ Menu_ApplyResult:
 
 ; Menu result kind 2 (equipment changed), once per character in menuResultCharacters: unless an
 ; effect runs on it, clears baseColorSet and colorCycle2 and reloads its weapon graphics
-; (Actor_LoadWeaponGraphicsFar). In: A = character * 2 (0/2/4; xba makes it the actor offset).
+; (Actor_LoadWeaponGraphicsFar). In: A = character * 2 (0/2/4; xba makes it the actor offset). Out: X = actor.
 Menu_ReloadCharacterWeapon:
     xba
     .a8
@@ -1185,10 +1210,10 @@ Menu_ReloadCharacterWeapon:
 @done:
     rts
 
-; Menu result kind 0 (item used). Item 7: stops the user (menuResultCharacters bits 0-1), effect
-; colour set $7F, effect state 5 (+$2F), stops the party, loads effect tiles from Gfx_WeaponTiles
-; +$2850 and triggers spot $0C00 + mapId (Event_TriggerFar: the C6:7A80 record of the map, Mode 7
-; scene then world map). Any other item: Menu_StartItemEffect.
+; Menu result kind 0 (item used). In: menuResultId, menuResultCharacters. Item 7: the user (menuResultCharacters
+; bits 0-1, also effectActor) stops, gets effect colour set $7F and Actor +$2F = 5; the whole party stops,
+; frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
+; $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Menu_StartItemEffect (X preserved). RTS.
 Menu_ApplyItemResult:
     lda a:menuResultId
     .a8
@@ -1246,7 +1271,7 @@ Menu_ApplyItemResult:
     rts
 
 ; Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
-; 0-1 starts casting (Spell_StartCasting with X = that character's actor).
+; 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
 Menu_ApplySpellResult:
     lda a:menuResultId
     bpl @cast
@@ -1261,9 +1286,9 @@ Menu_ApplySpellResult:
     jmp Spell_StartCasting
 
 ; Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
-; an effect already runs on it: clears +$110 and pendingSpellHit, item id to +$121, the user
-; (menuResultCharacters) to pendingSpellCaster, Item_LoadEffectTiles (X = item * 16),
-; Item_BeginUseEffect, then Actor_LoadEffectColorSet.
+; an effect already runs on it: clears effectKind and pendingSpellHit, item id to effectItemId, the user
+; (menuResultCharacters) to pendingSpellCaster, Item_LoadEffectTiles (X = item * 16, Y = target),
+; Item_BeginUseEffect, then tail-jumps to Actor_LoadEffectColorSet.
 Menu_StartItemEffect:
     lda a:menuResultTarget
     .a8
@@ -1305,9 +1330,11 @@ Menu_StartItemEffect:
     jsl Item_BeginUseEffect
     jmp Actor_LoadEffectColorSet
 
-; Places the party when a map is entered (from C0:BC20): positions the three
-; characters at the entrance, loads their type records and palettes, reads the
-; ground under them and starts the walk-in.
+; Sets up the party when a map is entered (Map_Load): loads the speed table, fills tileStreamList with
+; $CB00, clears weaponTrails, gives the three characters their stream pointers, frame/effect tile words
+; (eor spritePaletteShift) and palette rows, runs Party_InitCharacter on each, sets their controllerMask,
+; reads the ground under them, starts the walk-in and the AI of uncontrolled characters; with lastDoor = 0
+; all three get displayFlags = $80. DB = $7E inside. RTL.
 Party_InitForMap:
     jsl AnimScript_LoadSpeedTable
     sep #$20
@@ -1404,7 +1431,11 @@ Party_InitForMap:
     plb
     rtl
 
-; Starts the entrance walk of the party in the entrance's direction.
+; Starts the party's entrance movement. With mapChangeFlags bit 0/1: hideTimer = $28 / $A8 for all three and
+; the two characters other than eventTriggerActor walk left (xSpeed $82, moveTimer 8 and $12). Otherwise, with
+; doorWalkMode set: mapChangeState = $20 and, for doorWalkMode 5+, Party_SetEntryWalkSpeeds; else a walk-in
+; from the side given by doorMode bits 5-6 (when doorMode bit 7) or by the leader's facing (tail-jumps to
+; Party_EnterFrom*). doorWalkMode 0: nothing. RTS.
 Party_StartEntryWalk:
     sep #$20
     .a8
@@ -1493,7 +1524,8 @@ Party_StartEntryWalk:
     sta a:.loword(actors+$200+Actor::moveTimer)
     rts
 
-; Starts the AI of every character no controller drives.
+; Starts the AI of every character no controller drives (Actor_StartAiIfUncontrolled on slots 0 and 1, then
+; falls through into it with X = slot 2).
 Party_StartAiForUncontrolled:
     rep #$10
     .i16
@@ -1503,7 +1535,8 @@ Party_StartAiForUncontrolled:
     jsr Actor_StartAiIfUncontrolled
     ldx #$0400
 
-; Starts the actor's AI if controllerMask is 0. In: X = actor.
+; Starts the actor's AI (Ai_StartFar with A = typeId) if the slot is in use (slotState non-zero and
+; positive) and controllerMask is 0. In: X = actor. RTS.
 Actor_StartAiIfUncontrolled:
     sep #$20
     .a8
@@ -1555,7 +1588,9 @@ Party_SetEntryWalkSpeeds:
     sta a:.loword(actors+$400+Actor::moveTimer)
     rts
 
-; Entry from the top edge: puts the party on the top of the view, walking down.
+; Entry from the top edge: puts the three characters at the top of the view (cameraY1, or cameraY2 when
+; eventTriggerActor's layerFlags bit 7), walking down (speed word $0200); x unchanged. Branches into
+; Party_SetEntryVelocity.
 Party_EnterFromTop:
     rep #$10
     .i16
@@ -1574,7 +1609,8 @@ Party_EnterFromTop:
     lda #$0200
     bra Party_SetEntryVelocity
 
-; Entry from the bottom edge: puts the party at the view top + $E0, walking up.
+; Entry from the bottom edge: puts the three characters at the view top + $E0 (wrapped at
+; layer1PixelHeight), walking up (speed word $8200). Branches into Party_SetEntryVelocity.
 Party_EnterFromBottom:
     rep #$10
     .i16
@@ -1599,7 +1635,8 @@ Party_EnterFromBottom:
     lda #$8200
     bra Party_SetEntryVelocity
 
-; Entry from the left edge: puts the party on the left of the view, walking right.
+; Entry from the left edge: puts the three characters at the left of the view (cameraX1 / cameraX2 by
+; eventTriggerActor's layer), walking right (speed word $0002). Branches into Party_SetEntryVelocity.
 Party_EnterFromLeft:
     rep #$10
     .i16
@@ -1618,7 +1655,8 @@ Party_EnterFromLeft:
     lda #$0002
     bra Party_SetEntryVelocity
 
-; Entry from the right edge: puts the party at the view left + $100, walking left.
+; Entry from the right edge: puts the three characters at the view left + $100 (wrapped at
+; layer1PixelWidth), walking left (speed word $0082); falls through into Party_SetEntryVelocity.
 Party_EnterFromRight:
     rep #$10
     .i16
@@ -1642,7 +1680,8 @@ Party_EnterFromRight:
     sta a:.loword(actors+2*.sizeof(Actor)+Actor::xPos)
     lda #$0082
 
-; Common tail of Party_EnterFrom*: stores the walk speeds for all three characters.
+; Common tail of Party_EnterFrom*: In: A (16-bit) = speed word (low = xSpeed, high = ySpeed). Stores it
+; for all three characters and sets their moveTimer = $24. RTS.
 Party_SetEntryVelocity:
     sta a:.loword(actors+Actor::xSpeed)
     sta a:.loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
@@ -1656,7 +1695,7 @@ Party_SetEntryVelocity:
     rts
 
 ; Finds the controller that drives character A.
-; In: A = character bit. Out: A = bit of the controller whose controllerCharMask byte has
+; In: A (8-bit) = character bit. Out: A = bit of the controller whose controllerCharMask byte has
 ; it (1 / 2 / 4), 0 if none.
 Party_FindControllerOfCharacter:
     bit z:controllerCharMask
@@ -1683,7 +1722,8 @@ Actor_ReadGroundTileFar:
     jsr Actor_ReadGroundTile
     rtl
 
-; Reads the ground tile under each of the three characters.
+; Reads the ground tile under each of the three characters (Actor_ReadGroundTile on slots 0 and 1, then
+; falls through into it with X = slot 2).
 Party_ReadGroundTiles:
     rep #$10
     .i16
@@ -1693,8 +1733,10 @@ Party_ReadGroundTiles:
     jsr Actor_ReadGroundTile
     ldx #$0400
 
-; Reads the map tile under the actor (7F:0000 / 7F:4000 tile maps, attributes
-; 7F:B800 / 7F:BC00) and stores layer flags, $8E and groundTile. In: X = actor.
+; Reads the map tile under the actor: tile number from the layer tilemap at 7F:0000 (7F:4000 when
+; layerFlags bit 7) at (xPos / 16, yPos / 16) in a 128-tile-wide map, then its 4-byte attribute entry
+; at 7F:B800 (7F:BC00): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
+; Actor +$8E and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
 Actor_ReadGroundTile:
     rep #$30
     .a16
@@ -1747,12 +1789,13 @@ Actor_ReadGroundTile:
     sta a:.loword(actors+Actor::layerFlags),x
     xba
     and #$07
-    sta a:.loword(actors+142),x
+    sta a:.loword(actors+Actor::groundAttr),x
     lda z:groundTileNumber
     sta a:.loword(actors+Actor::groundTile),x
     rts
 
-; Gives the three characters their palette rows (paletteOffset).
+; Gives the three characters their palette rows (paletteOffset $22 / $42 / $62) and colour set offsets
+; (colorSetOffset 2 / $0C / $16), each with bit 7 flipped when spritePaletteShift is non-zero. RTS.
 Party_InitPaletteOffsets:
     rep #$30
     .a16
@@ -1788,9 +1831,9 @@ Object_LoadTypeRecordFar:
     jsr Object_LoadTypeRecord
     rtl
 
-; Copies the 16-byte type record of typeId from Ai_TypeTable into typeRecord and
-; derives tileBase (record word 0 & $3FF, * $40) and tileBank ($D5 + bits 2-4 of
-; record byte 1). In: X = actor.
+; Copies the 16-byte type record of typeId from Ai_TypeTable into typeRecord and derives
+; attackAnimTable (record word at +7), tileBase (record word 0 & $3FF, * $40) and tileBank ($D5 +
+; bits 2-4 of record byte 1). In: X = actor. Y preserved; returns with 8-bit A. RTS.
 Object_LoadTypeRecord:
     rep #$20
     .a16
@@ -1844,7 +1887,10 @@ Actor_LoadPaletteFar:
     jsr Actor_LoadPalette
     rtl
 
-; Loads the actor's palette from its type record into its palette row.
+; Loads the actor's sprite palette (15 colours of Pal_Sprites + id * 30) into its palette row of both
+; spritePaletteShadow and spritePaletteCopy. The id is typeId (and colorCycle is cleared); for a
+; character (slots 0-2) with status+1 bit 5 set it is $E7 + slot instead. In: X = actor.
+; X and Y preserved; returns with 16-bit A. RTS.
 Actor_LoadPalette:
     sep #$20
     .a8
@@ -1891,8 +1937,10 @@ Actor_LoadPalette:
     ply
     rts
 
-; Sets up one character: type record, frame bank, palette, HUD entry.
-; In: X = actor.
+; Sets up one character for the new map: palette (Actor_LoadPalette), type record, Actor_ClearMotionState,
+; clears +$2F and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
+; framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState+10 when
+; mapChangeFlags bit 7), and places it at the view's left + $80, top + $72 (wrapped). In: X = actor. RTS.
 Party_InitCharacter:
     jsr Actor_LoadPalette
     jsr Object_LoadTypeRecord
@@ -1952,12 +2000,13 @@ Party_InitCharacter:
     sta a:.loword(actors+Actor::yPos),x
     rts
 
-; Far entry of Hud_RebuildSynced.
+; Far entry of Hud_Rebuild.
 Hud_RebuildFar:
     jsr Hud_Rebuild
     rtl
 
-; Rebuilds the HUD with the screen blanked between two NMIs.
+; Rebuilds the HUD like Hud_Rebuild, but with DB = $00 and waiting for an NMI (Nmi_RequestAndWait)
+; before clearing the tilemap and again before drawing the numbers. RTS.
 Hud_RebuildSynced:
     jsr Hud_ResetRecords
     sep #$20
@@ -1986,7 +2035,8 @@ Nmi_RequestAndWait:
     bne @wait
     rts
 
-; Redraws the HUD: frames, numbers, icons.
+; Redraws the HUD: resets the records, clears the tilemap, draws frames and numbers, then tail-jumps to
+; Hud_LoadIconTiles.
 Hud_Rebuild:
     jsr Hud_ResetRecords
     jsr Hud_ClearTilemap
@@ -1994,7 +2044,11 @@ Hud_Rebuild:
     jsr Hud_DrawNumbers
     jmp Hud_LoadIconTiles
 
-; Draws the HUD frames for the characters in the party.
+; Draws the HUD frames for the characters present (slotState non-zero and positive), only when
+; eventFlags byte 0 is non-zero: one character is centred (frame at $5B2B, hudCharacters x byte $4D),
+; two at $5B26 / $5B30 ($48 / $52), three at $5B21 / $5B2B / $5B35 ($43 / $4D / $57); the x byte goes to
+; hudCharacters + 16 * character + 5. Each frame is Hud_DrawFrame with A = controllerMask,
+; Y = $24 + 4 * character; falls through into Hud_DrawFrame for the last one.
 Hud_DrawFrames:
     sep #$20
     .a8
@@ -2114,7 +2168,10 @@ Hud_DrawFrames:
     ldx #$5B35
     ldy #$002C
 
-; Copies one HUD frame (tiles from D2:7E30) to VRAM. In: X = character.
+; Draws one character's HUD frame: three rows of 10 tiles from Hud_FrameRows at VRAM X, X+$20, X+$40,
+; then the controller tile at X+1 (A = controllerMask: 0 -> $16, bit 0 -> $21, bit 1 -> $22, else $23) and
+; 5 attribute bytes at X+$24 (Y's low byte, or $24 when mapHeaderFlags bit 7 or 6).
+; In: X = VRAM word address of the frame, A (8-bit) = controllerMask, Y = attribute byte. RTS.
 Hud_DrawFrame:
     pha
     stx z:hudFrameVram
@@ -2248,7 +2305,8 @@ Hud_ClearTilemap:
     bne @clearLoop
     rts
 
-; Clears hudCharacters so every HUD entry is redrawn.
+; Clears hudCharacters (3 records of 16 bytes), then sets bytes 6 and 7 of each record to $17 and $28.
+; Returns with 8-bit A and index. RTS.
 Hud_ResetRecords:
     sep #$10
     .i8
@@ -2272,7 +2330,8 @@ Hud_ResetRecords:
     sta a:hudCharacters+39
     rts
 
-; Redraws the HUD numbers (far-callable through C1:80BA).
+; Redraws the HUD numbers (Hud_DrawNumbers after one Nmi_RequestAndWait) with DB = $00. Reached far
+; through Actor_RunCombatUpdate (combat event code 3). RTS.
 Hud_RedrawNumbers:
     sep #$20
     .a8
@@ -2290,8 +2349,8 @@ Hud_DrawNumbersFar:
     jsr Hud_DrawNumbers
     rtl
 
-; Draws the HP numbers of the characters whose values changed. Does nothing
-; while event flag 0 is clear.
+; Draws hp/hpMax (Hud_DrawHpPair) for each character whose HUD x byte (hudCharacters + 16 * n + 5) is
+; non-zero; VMAIN = 0 (step on low byte). Does nothing while eventFlags byte 0 is zero. RTS.
 Hud_DrawNumbers:
     sep #$20
     .a8
@@ -2319,7 +2378,9 @@ Hud_DrawNumbers:
 @done:
     rts
 
-; Draws "hp/hpMax" for one character. In: X = actor.
+; Draws "hp/hpMax" for one character: hp right-aligned, the "/" tile ($12), then hpMax left-aligned
+; (falls through into Hud_DrawNumber). In: X = actor, A (low byte) = HUD x byte; the VRAM address is
+; $5B00 + that byte - $20.
 Hud_DrawHpPair:
     rep #$20
     .a16
@@ -2340,7 +2401,9 @@ Hud_DrawHpPair:
     .a16
     lda f:actors+Actor::hpMax,x
 
-; Draws a decimal number into the HUD tilemap. In: A = value.
+; Draws a decimal number (3 digits; tiles digit + 8, blank $13) at the current VRAM address. Leading zeros
+; are blanks; with hudLeftAlign bit 7 they are skipped and written after the number instead.
+; In: A (16-bit) = value. RTS.
 Hud_DrawNumber:
     tay
     sep #$20
@@ -2401,8 +2464,8 @@ Hud_DrawNumber:
 @done:
     rts
 
-; Divides A by 10 with the hardware divider.
-; Out: A = remainder, RDDIVL = quotient.
+; Divides Y by 10 with the hardware divider. In: Y = dividend. Out: A = remainder (RDMPYL),
+; RDDIVL = quotient. 8-bit A. RTS.
 Math_DivideBy10:
     sty a:WRDIVL
     .a8

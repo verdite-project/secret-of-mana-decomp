@@ -2342,7 +2342,7 @@ Character_ChargeAttack:
     beq @aiCharacter
     .a8
     lda #$00
-    sta f:actors+133,x
+    sta f:actors+Actor::aiHoldCharge,x
     lda f:actors+Actor::weaponLevel,x
     beq @done
     bne @canCharge
@@ -2362,7 +2362,7 @@ Character_ChargeAttack:
     lda f:aiChargeLevel+2
     bne @canCharge
 @noCharge:
-    sta f:actors+133,x
+    sta f:actors+Actor::aiHoldCharge,x
 @done:
     rts
 @canCharge:

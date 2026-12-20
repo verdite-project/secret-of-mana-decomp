@@ -468,11 +468,11 @@ Sprite_StreamObject4EffectTiles:
     ldy #$F0
     sty a:MDMAEN
 @extraTiles:
-    lda f:actors+2189
+    lda f:actors+$800+Actor::trailRestream
     tax
     beq @done
     and #$FF00
-    sta f:actors+2189
+    sta f:actors+$800+Actor::trailRestream
     ldx #$04
     brl @lastPiecePair
 @done:
@@ -938,11 +938,11 @@ Sprite_StreamObject5EffectTiles:
     ldy #$F0
     sty a:MDMAEN
 @extraTiles:
-    lda f:actors+2701
+    lda f:actors+$A00+Actor::trailRestream
     tax
     beq @done
     and #$FF00
-    sta f:actors+2701
+    sta f:actors+$A00+Actor::trailRestream
     ldx #$04
     brl @lastPiecePair
 @done:

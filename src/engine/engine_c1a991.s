@@ -2076,9 +2076,9 @@ Actor_SidestepHorizontally:
     ror z:sidestepSideCell
     lda #$01
     sta z:sidestepTiles
-    lda a:.loword(actors+46),x
+    lda a:.loword(actors+Actor::trailHitMask),x
     eor #$01
-    sta a:.loword(actors+46),x
+    sta a:.loword(actors+Actor::trailHitMask),x
     lsr a
     bcs @tryLeft
     jsr Map_TestSidestepRight
@@ -2243,9 +2243,9 @@ Actor_SidestepVertically:
     sta z:sidestepSideCell
     lda #$01
     sta z:sidestepTiles
-    lda a:.loword(actors+46),x
+    lda a:.loword(actors+Actor::trailHitMask),x
     eor #$01
-    sta a:.loword(actors+46),x
+    sta a:.loword(actors+Actor::trailHitMask),x
     lsr a
     bcs @tryUp
     jsr Map_TestSidestepDown

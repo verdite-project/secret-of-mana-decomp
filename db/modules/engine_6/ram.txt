@@ -127,3 +127,6 @@
 7E:0000 1 rotatedByte            in=Gfx_RotateBytesLeft note=copy of the source byte: lsr moves its bit 0 into carry, rol puts it at bit 0 of the original (rotate left by one bit)
 7E:0000 2 vramFillValue          in=World_LoadTiles,Map_InitBg3 note=Map_InitBg3: 0, clearing the $1000 bytes of the BG3 tilemap at VRAM $5800. World_LoadTiles: value the fixed-source DMA reads (A1T7 = 00:0000): 0 for the $1000 bytes at VRAM $5000, then each World_VramFills entry's byte
 7E:0002 1 bgTileBaseNibble       in=C1:FD78-C1:FD80 note=the BG tile base nibble (here the constant 0), placed in both halves of BG12NBA
+7E:0000 1 opIfTriggerUnusedA     in=Event_OpIfTrigger note=A (the handler's dispatch value) stored on entry; never read (no reader in the routine or in Event_Update)
+7E:0010 2 worldOamClearedWord    in=World_BuildOam note=cleared each frame by World_BuildOam before the object sprites; no reader found
+7E:001F 1 keptRingCameraShift    in=Screen_RestoreAfterMenu note=ringCameraShift (RingMenu_ScrollCamera), pushed before Screen_ReloadState and pulled after it because Map_ReloadTileGraphics writes mapHeaderPtr+2 here; Field_OpenRingMenu reads it again after Menu_CallAndApply returns

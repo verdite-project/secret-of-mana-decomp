@@ -162,7 +162,7 @@ C0:E111 head Stores the window size (spawnWidth, spawnHeight) and places the win
 C0:E111 head layer 1 camera tile + offset, spawnLeft2/spawnTop2 likewise for layer 2, each wrapped at the
 C0:E111 head layer's size. In: A = height << 8 | y offset, spawnOffsetX = width << 8 | x offset.
 C0:E1A2 head Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
-C0:E1A8 head Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and mapLoadClearedBlock, then
+C0:E1A8 head Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and blankTileBlock, then
 C0:E1A8 head gives each slot its +$6E word and frameTile. entityListPointer is read first into
 C0:E1A8 head entityRecordPtr because it lies in slot 4's space. In mapEntityMode bit 7 only slots 3-5 are set
 C0:E1A8 head (also effectStreamPtr and effectTileWord) and it jumps to Object_SetPaletteOffsets3To5; the

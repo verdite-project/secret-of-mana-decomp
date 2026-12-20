@@ -7,9 +7,11 @@ C2:A000-C2:D057 D=$0000
 # World map: the globe / flat-map marker routines, horizon HDMA and the roaming sprite are
 # called from WorldMap_Run, WorldMap_HandleButtons, World_BuildOam and World_LoadGraphics and
 # use the world-map direct page (flightX, flightY, flightAltitude ...).
-# Globe_UploadMarkerOam / FlatMap_UploadMarkerOam are called from the globe and flat-map NMI
-# handlers, whose D is not proved; they use no direct-page variables.
-C2:A801-C2:A914 D=?
+# Globe_UploadMarkerOam is called from Globe_Nmi after it sets D = 0 (C0:A65D-A660);
+# FlatMap_UploadMarkerOam / FlatMap_GetMarkerPosition from FlatMap_Run (main loop, engine_2
+# context C0:A5CC-B03F D=$0000 scope=worldMap); they read frameCounter, flightMode, the
+# globe view position and flatLowerHalf (hdr-i).
+C2:A801-C2:A914 D=$0000
 C2:A914-C2:A943 D=$0000 scope=worldMap
 C2:ADAA-C2:AFD0 D=$0000 scope=worldMap
 C2:B091-C2:B49C D=$0000 scope=worldMap
