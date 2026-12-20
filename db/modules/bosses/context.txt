@@ -120,7 +120,6 @@ C2:3FB5-C2:3FD1 X=BossObject|SetupObject|Actor
 
 # ctx2-b: pointer walks. In these ranges the index register holds the address of the
 # item (read from a record word or a list), so its indexed operands are displacements and print as numbers.
-C2:4B4D-C2:4B50 X=SetupObject|Actor|ptr  # Brambler_Start
 C2:4B5B-C2:4B61 X=SetupObject|Actor|ptr  # Brambler_Start
 C2:4CA8-C2:4CBD Y=ptr  # Brambler_RetractVine
 C2:4D4C-C2:4DAB Y=ptr  # Brambler_Die
@@ -692,7 +691,5 @@ C2:971F-C2:9743 X=ManaBeast|SetupObject|Actor
 
 # ctx2-b: pointer walks. In these ranges the index register holds the address of the
 # item (read from a record word or a list), so its indexed operands are displacements and print as numbers.
-C2:7EE3-C2:7EE6 X=Actor|ptr  # WallFaceEye_StartLeft
 C2:7EF4-C2:7EFA X=Actor|ptr  # WallFaceEye_StartLeft
-C2:8029-C2:802C X=SetupObject|Actor|ptr  # WallFaceEye_StartRight
 C2:8043-C2:8049 X=SetupObject|Actor|ptr  # WallFaceEye_StartRight

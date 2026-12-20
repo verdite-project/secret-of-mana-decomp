@@ -190,7 +190,8 @@ C0:45E6 head Second half of Stats_LoadAttackRecord; also the boss path of Stats_
 C0:464F head Loads the character level row: hpMax, mpMax, the five attributes (Stats_CharacterLevels +
 C0:464F head   (baseType - $80) * $318 + level * 8) and expNext (Stats_ExpToNextLevel + level * 3). A character
 C0:464F head   whose bit is not exactly the low nibble of any controllerCharMask byte gets the 2-bit fields
-C0:464F head   of Stats_AllyAttributeBonus[aiGridCell + statsSlot] on strength, agility and constitution
+C0:464F head   of Stats_AllyAttributeBonus[aiGridCell[statsSlot]] (the action-grid cell chosen for that
+C0:464F head   character) on strength, agility and constitution
 C0:464F head   (1 = +1, 2 = +2, 3 = -1). In: X = statsActor. Out: X = statsActor.
 C0:474F head Copies the combat fields of the monster record (Stats_Monsters, 29 bytes) of baseType, or of
 C0:474F head   typeId while STATUS_TRANSFORMED (unless typeId >= $80): the five attributes, evade, defences,

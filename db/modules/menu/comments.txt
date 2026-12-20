@@ -8,7 +8,8 @@ C0:1D97 head   buttons (Menu_DispatchButtons). Changes state when a handler sets
 C0:1D97 head   (menuNextState, $FF = leave). On leaving: close sound (not after save-confirm or naming),
 C0:1D97 head   tilemap cleared, NMI vector restored, dialogueBgMode = 1, windowKind, dialogueRequests and
 C0:1D97 head   dialogueFlags = 0, menuCharacter restored; with eventFlags+246 set also calls C7:D000
-C0:1D97 head   (SetupFrames_C7+2827). D = 0 inside.
+C0:1D97 head   (MENU_LEAVE_HOOK: a fixed address, not a label; C7:D000 holds sprite frame data in this build,
+C0:1D97 head   inside SetupFrames_C7, so the call would run data; it stays at C7:D000 in shifted builds). D = 0 inside.
 C0:1DE3 eol  state set-up routine (C7)
 C0:1E94 head Vblank uploads of the menu: tilemap (or the window preview in the window-edit state)
 C0:1E94 head   when menuFlags bit 1; OAM and CGRAM colour $1E (windowPreviewColour) when bit 2. Clears
@@ -127,18 +128,18 @@ C0:28FF head Waits for the start of the next vblank (HVBJOY bit 7).
 C0:2910 head Fades the screen out over 8 frames (skipped when menuModeFlags bit 4).
 C0:2930 head Plays the open sound (except on the file screen) and fades the screen in.
 C0:2955 head menuCharacterController = the first controller (0-2) whose controllerCharMask (bits 0-6)
-C0:2955 head   equals the bit of menuCharacter (1, 2 or 4), 0 if none; clears 7E:A221. DB = $7E inside.
+C0:2955 head   equals the bit of menuCharacter (1, 2 or 4), 0 if none; clears menuCharacterControllerHigh (the word is read by ldx). DB = $7E inside.
 C0:2985 head From Menu_RedrawLayout: on the weapon levels screen with menuCharacter 0, fills two 10-word
 C0:2985 head   strips of menuTilemap (offset $68 and $A8, rows 1-2 from column 20) with $1414.
 C0:29A5 head Writes the 2-byte text stream $57, menuCharacter (the character's name) to menuOam and draws
-C0:29A5 head   it with MenuText_RenderFar at VRAM $6360 (X = 2, uiTemp = 1, $180 bytes, row step $C0).
+C0:29A5 head   it with MenuText_RenderFar at VRAM $6360 (X = 2, renderRowsLeft = 1, $180 bytes, row step $C0).
 C0:29A5 head   JSL, returns RTL.
 C0:29D2 head Plays UI sound A: copies the 4-byte command Ui_SoundCommands[A] to soundCommand and
 C0:29D2 head   calls Sound_Command.
 C0:29FC head Out: A = how many of the event flags $90-$97 (eventFlags, DB = $7E) equal 1; Y = A. JSL,
 C0:29FC head   returns RTL.
 C0:2A14 head Counts the event flags $90-$97 whose value is 1 in a save slot: 8 nibbles in the 4 SRAM
-C0:2A14 head   bytes 30:60CB+X (SaveSlot event flags start at +$83; flag $90 is byte +$CB).
+C0:2A14 head   bytes SRAM_SLOTS+SaveSlot::packedFlags+$48+X (flag $90 is byte $48 of packedFlags).
 C0:2A14 head   In: X = slot offset, A 8-bit. Out: Y = count. Far (RTL); caller Save_CountSavedFlags.
 C0:2A34 head UI sound commands, 4 bytes each (soundCommand + 3 operands): 0-7 sound effects
 C0:2A34 head   $13 $14 $07 $A4 $0C $0D $0E $A3, 8 = play song $12.
@@ -208,9 +209,9 @@ C0:2E3D head Level pages, Right while the item cursor is shown: menuCursor + 1, 
 C0:2E65 head Save state, B/Start (Menu_ComparePadHigh): menuNextState = save confirmation, leave (menuFlags
 C0:2E65 head   bit 0), clears menuModeFlags bit 5, confirm sound.
 C0:2E7D head Save confirmation, B/Start, unless B was held the frame before: Save_WriteSlot, stores menuCursor
-C0:2E7D head   in SRAM 30:7FFF, leaves (menuFlags bit 0, menuModeFlags bit 5 cleared), sound UI_SFX_SAVED.
+C0:2E7D head   in SRAM_LAST_SLOT, leaves (menuFlags bit 0, menuModeFlags bit 5 cleared), sound UI_SFX_SAVED.
 C0:2EA2 head Save confirmation, Y/Select (Menu_ComparePadHigh): back to the save state, stores menuCursor in
-C0:2EA2 head   SRAM 30:7FFF, leaves, cancel sound.
+C0:2EA2 head   SRAM_LAST_SLOT, leaves, cancel sound.
 C0:2EBC head File submenu, B/Start (Menu_ComparePadHigh): Save_LoadSlot; then FileMenu_StartOrContinue with
 C0:2EBC head   menuCursor = 0 when menuModeFlags bit 2, otherwise leaves the state; bit 2 is cleared always.
 C0:2EE0 head Status screen, B/Start (Menu_ComparePadHigh): the next character after menuCharacter that is
@@ -311,13 +312,13 @@ C7:5119 head   NameEntry_PutPickedChar, which then erases the cell at tileRow/ti
 C7:5124 head Writes pickedCharTopTile and pickedCharBottomTile (row below) into menuTilemap at tileRow
 C7:5124 head   (64 bytes per row) + tileColumn (read as a word: relies on the byte after it being 0,
 C7:5124 head   NameEntry_Init clears it) and requests the tilemap upload. JSL.
-C7:5148 head Writes one OAM entry at menuOam + X: x = uiScratch, y = uiScratch+1, tile = low byte of Y,
+C7:5148 head Writes one OAM entry at menuOam + X: x = oamEntryXY, y = oamEntryXY+1, tile = low byte of Y,
 C7:5148 head   attributes = high byte of Y. Out: X += 4; Y kept.
 C7:5162 head Compares the entered name (record menuArgument) with the names of the other two
-C7:5162 head   characters. Out: uiTemp = 0 when it equals one of them (NameEntry_Finish refuses the
+C7:5162 head   characters. Out: namesDiffer = 0 when it equals one of them (NameEntry_Finish refuses the
 C7:5162 head   name then), nonzero otherwise. JSL.
 C7:5181 head Compares the 12-byte name records of characters menuArgument and uiLoopCount - 1; sets
-C7:5181 head   uiTemp = 1 if any byte differs.
+C7:5181 head   namesDiffer = 1 if any byte differs.
 C7:51C2 head New-game state: clears Actor bytes $180-$2FF of the three characters, sets their typeId and
 C7:51C2 head   baseType to $80-$82, clears gold and 7E:CC70, menuEntrance = $0075, actionGridCells = 15,
 C7:51C2 head   controllerConfig = 0. Sets DB = $7E itself.
@@ -405,7 +406,7 @@ C7:57D5 head   0. JSL from the cursor movers of menu.
 C7:57DC head Highlights item menuCursor: the tiles of its frame rectangle (menuFrameList: position, size)
 C7:57DC head   get palette 6 (Menu_LoadHighlightColours); plays the cursor sound except in state 6;
 C7:57DC head   requests the tilemap upload. JSL.
-C7:57E1 head Common body: uiOrBits = palette bits ($00 or $18).
+C7:57E1 head Common body: itemPaletteBits = palette bits ($00 or $18).
 C7:583C head Out: X = offset of slot menuCursor, + SAVE_BACKUP_OFFSET when only its backup copy is good;
 C7:583C head   menuModeFlags bit 2 set when both copies are bad (empty slot).
 C7:587A head Copies 128 bytes from the slot at X to 7E:Y.
@@ -462,8 +463,8 @@ C7:5C3B head   checksum differs, else 0.
 C7:5C74 head Compares the two copies of each slot byte by byte up to the tail marker and shifts two bits
 C7:5C74 head   per slot into saveSlotStatus (these are shifted out again by Save_CheckChecksums).
 C7:5C74 head   Sets DB = $30 (SRAM); saveSlotBits is preserved.
-C7:5CDC head Out: uiScratch = 16-bit sum of the SAVE_CHECKSUM_BYTES bytes from gameState of the slot at
-C7:5CDC head   X. X preserved; uiTemp clobbered.
+C7:5CDC head Out: saveChecksum = 16-bit sum of the SAVE_CHECKSUM_BYTES bytes from gameState of the slot at
+C7:5CDC head   X. X preserved; checksumBytesLeft clobbered.
 C7:5D00 head Out: X = offset of slot fileListSlot, + SAVE_BACKUP_OFFSET when saveSlotBits bit 0 is set.
 C7:5D00 head   Entered with A 16-bit.
 C7:5D17 head Formats Y (0-65535) as decimal digit characters ($B5 + digit) into textNameCopy + 6-10,
@@ -472,7 +473,7 @@ C7:5D68 head Renders two text rows of the slot being listed (fileListSlot, named
 C7:5D68 head   code) at FileMenu_SlotVramAddresses[slot] + textRowVramStep; leaves textRowVramStep =
 C7:5D68 head   $1C0. In: X = end of the text.
 C7:5D96 head Far wrapper of MenuText_Render (Menu_DrawCharacterName). JSL.
-C7:5D9A head Terminates the menu text at X with 0 and renders uiTemp rows of it: points textStreamPtr
+C7:5D9A head Terminates the menu text at X with 0 and renders renderRowsLeft rows of it: points textStreamPtr
 C7:5D9A head   at menuTextBuffer, clears menuModeFlags bit 0 and dialogueFlags, and per row runs
 C7:5D9A head   Menu_RenderTextLine, waits for vblank and uploads the tiles to textVramAddr (advanced by
 C7:5D9A head   textRowVramStep).
@@ -583,10 +584,10 @@ C7:6661 head Out: A = known-spell byte of spirit uiLoopCount of menuCharacter (A
 C7:6661 head   X preserved.
 C7:6670 head Appends the magic level of spirit uiLoopCount (magicLevels nibble) as a digit.
 C7:6679 head Appends the weapon level of type uiLoopCount (weaponLevels nibble) as a digit.
-C7:6680 head Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + uiTemp of
+C7:6680 head Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + charFieldOffset of
 C7:6680 head   menuCharacter (even index = high nibble) as a digit; the value is also left in
 C7:6680 head   shownSkillNibble.
-C7:66BF head Out: X = menuCharacter * $200 + uiLoopCount + uiTemp (index of an Actor byte from $180),
+C7:66BF head Out: X = menuCharacter * $200 + uiLoopCount + charFieldOffset (index of an Actor byte from $180),
 C7:66BF head   A = 0.
 C7:66E1 head Status attributes: copies strength..wisdom, attack and hit values, evade, defense and magic
 C7:66E1 head   defense into statusValues (words), then appends each value with its bar (VRAM from $5898)
@@ -597,7 +598,7 @@ C7:67CC head Copies two Actor bytes (a word) to the value list.
 C7:67CF head Copies one Actor byte to the value list.
 C7:67D8 head For values 0-9 (uiLoopCount): scales the value Y and writes its bar.
 C7:67E6 head Writes a bar of Y / 16 full tiles and one partial tile for the remainder to VRAM at
-C7:67E6 head   uiTemp3 (then advanced 64 words); tile palette from menuCharacter. DB = 0.
+C7:67E6 head   barVramAddr (then advanced 64 words); tile palette from menuCharacter. DB = 0.
 C7:681F head Writes Y full bar tiles (tile word X) to VMDATA and, when A is not 0, the partial tile
 C7:681F head   $2030 + 2 * A with the palette of menuCharacter (read as 00:19FE: needs DB = 0). A 16-bit.
 C7:684D head Scales the bar value: value 5 (attack) * 10 / 16 through the mode-7 multiplier, values 7
@@ -705,7 +706,7 @@ C7:7019 head Weapon page icons: OAM size bits, an icon per owned weapon type, ic
 C7:702F head Ends the icon list with $FF and loads the icon graphics to VRAM $4300
 C7:702F head   (Icons_UploadListEntry).
 C7:7040 head Starts the icon column at row 4 (menuSpriteRow), column 1 (menuSpriteColumn); icon list pointer
-C7:7040 head   uiTemp2 from RingMenu_EntrySpritesAddr; tile uiTemp3 = $3030; icon counters cleared.
+C7:7040 head   levelsIconListPtr from RingMenu_EntrySpritesAddr; tile levelsIconTile = $3030; icon counters cleared.
 C7:7067 head For each of the 8 weapon types owned (weaponGrades not $FF): icon number
 C7:7067 head   (Inventory_GetWeaponIdEntry) + 8 into the list and a sprite; the position advances for
 C7:7067 head   every type.
@@ -713,4 +714,4 @@ C7:7092 head For each of the 8 spirits with a known spell: icon number = spirit 
 C7:7092 head   sprite; the position advances for every spirit.
 C7:70BA head Next icon position: menuSpriteColumn $11, or 1 for every second icon (then menuSpriteRow + 4).
 C7:70D9 head Puts the next icon sprite (OAM entry levelsIconCount) at column menuSpriteColumn,
-C7:70D9 head   row menuSpriteRow (times 8) with tile uiTemp3 (+2 per icon) and palette 4 + levelsIconIndex / 3.
+C7:70D9 head   row menuSpriteRow (times 8) with tile levelsIconTile (+2 per icon) and palette 4 + levelsIconIndex / 3.

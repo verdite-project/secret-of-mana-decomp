@@ -19,6 +19,7 @@ C0:738B $7E0000+Actor::spellTargets-Actor::spellId
 C0:739C $7E0000+Actor::spellTargets-Actor::spellId
 C0:73A7 $7E0000+Actor::spellTargetCount-Actor::spellId
 C0:73CF actors+.sizeof(Actor)
+C0:73DD menuController    # tail: X = &menuController; z:$00/$01/$02,x store ringController, ringCharacter and ringFlags into menuController, menuCharacter and 7E:19FF
 C0:7466 $7E0000+Actor::aiTargetA-Actor::typeId
 C0:74A3 .loword(actors+Actor::typeId)
 C0:76AF $7E0000+Actor::weaponType-Actor::attackRecord

@@ -196,11 +196,11 @@
 7E:0000 1 flatPixelColour      in=C0:AF0E-C0:AFA3 note=averaged colour of the 2x2 sample, rotated into the tile's bitplanes
 7E:0002 2 flatTileRowOffset    in=C0:AF2A-C0:AFA3 note=offset of the pixel's tile row in the bank-$7F tile buffer
 # --- globe / flat map screens: values that keep one meaning in the listed routines (ctx2-a)
-7E:0008 2 globeViewX           in=Globe_Show,Globe_DrawMap,Globe_HandleInput,FlatMap_Show,FlatMap_HandleInput note=x of the view centre in world map cells (flightX / 8, 0-$1FF)
-7E:000A 2 globeViewY           in=Globe_Show,Globe_DrawMap,Globe_HandleInput,FlatMap_Show,FlatMap_HandleInput note=y of the view centre in world map cells (flightY / 8)
+7E:0008 2 globeViewX           in=Globe_Show,Globe_DrawMap,Globe_HandleInput,FlatMap_Show,FlatMap_HandleInput,FlatMap_GetMarkerPosition note=x of the view centre in world map cells (flightX / 8, 0-$1FF)
+7E:000A 2 globeViewY           in=Globe_Show,Globe_DrawMap,Globe_HandleInput,FlatMap_Show,FlatMap_HandleInput,FlatMap_GetMarkerPosition note=y of the view centre in world map cells (flightY / 8)
 7E:000E 1 globeUploadPart      in=Globe_Show,Globe_Run,Globe_Nmi,Globe_NmiSetMatrix,Globe_DrawMap note=0 = idle; 1-3 = next part of the redrawn map Globe_Nmi uploads (Globe_DrawMap sets 1)
 7E:000E 1 flatNmiWait          in=FlatMap_Show,FlatMap_Run,FlatMap_Nmi,FlatMap_ClearVram,FlatMap_SaveVram,FlatMap_WaitNmi,FlatMap_ShowUpperHalf note=set by the main code, cleared by FlatMap_Nmi: wait for the next NMI
-7E:0015 1 flatLowerHalf        in=FlatMap_HandleInput,FlatMap_ShowUpperHalf,FlatMap_ShowLowerHalf note=0 = upper half of the flat map shown, 1 = lower half (sets BG1VOFS)
+7E:0015 1 flatLowerHalf        in=FlatMap_HandleInput,FlatMap_ShowUpperHalf,FlatMap_ShowLowerHalf,FlatMap_GetMarkerPosition note=0 = upper half of the flat map shown, 1 = lower half (sets BG1VOFS)
 7E:001E 1 globeRedrawing       in=Globe_Show,Globe_ClearMap,Globe_DrawMap,Globe_NmiSetMatrix,FlatMap_Show note=nonzero from Globe_ClearMap until Globe_DrawMap finishes; Globe_NmiSetMatrix waits meanwhile
 7E:001F 1 globeTurnPending     in=Globe_HandleInput,Globe_NmiSetMatrix note=set after a turn, cleared when Globe_NmiSetMatrix loads the new matrix: one turn step per matrix update
 # --- globe row tables: Globe_BuildRowTables writes, per screen row pair, the address of a column

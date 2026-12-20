@@ -107,3 +107,11 @@
 7F:0072 8 hdmaChannelOwners scope=boot note=task id per HDMA channel 0-7 (Dma_AllocHdmaChannel indexes it with channel+1)
 7F:007A 2 hdmaChannel0Request scope=boot note=DMA request playing on HDMA channel 0; Dma_RunQueue submits it again after the general DMA, which shares channel 0
 7F:008E 1 irqWindowCount          scope=boot note=incremented just before interrupts are re-enabled (cli / plp) and decremented right after (Task_* switch, DMA queue); nothing reads it
+# Added by tail: View_Init's parameter cells. View_Init writes them (A, X, Y as below) and
+# nothing in the program reads them (no static reference besides View_Init's stores).
+7F:001E 2 viewArgHighUnread scope=boot note=high byte of View_Init's A, sign-extended to a word; never read
+7F:0020 2 viewArgLowUnread scope=boot note=low byte of View_Init's A, sign-extended to a word; never read
+7F:0022 2 viewArgYUnread scope=boot note=View_Init's Y ($E0 from both callers, the screen height); never read
+7F:0024 2 viewArgXUnread scope=boot note=View_Init's X ($100 from both callers, the screen width); never read
+7F:0026 1 viewClearedByte scope=boot note=cleared (8-bit) by View_Init; never read
+7F:0034 1 viewClearedByte2 scope=boot note=cleared (8-bit) by View_Init; never read

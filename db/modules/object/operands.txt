@@ -85,3 +85,6 @@ DB:F941 <tileBlockRowOffset
 DB:F943 <tileBlockSourceCell
 DB:F94A <tileBlockRowOffset
 DB:F962 <tileBlockDestSlot
+# tail: the set-up object init writes the OAM tile/attribute word of the first frame piece (priority bits
+# $3000; the effect pieces and number digits take their priority from framePieces+2, Actor field comment)
+C2:22DC Actor::framePieces+2

@@ -55,11 +55,13 @@ struct DeferNode size=8
   $00 2 freeLink view=freeList  # ctx-c: while on the free list, the address of the next free node (16-bit)
 end
 
-# Tilemap record (4 of 8 bytes, one per BG; Tmap_Init).
+# Tilemap record (8 bytes, one per BG; Tmap_Init; +4/+6 are only cleared).
 struct TilemapRecord size=8
   $00 1 vramUnit
   $01 1 sizeCode           # buffer size / $100: $08 = 32x32, $10 = 64x32 or 32x64, $20 = 64x64
   $02 2 buffer
+  $04 2 clearedWord        # tail: written 0 by Tmap_Alloc; nothing reads it
+  $06 2 clearedWord2       # tail: written 0 by Tmap_Alloc; nothing reads it
 end
 
 # --- ctx-c: further boot records, each layout read from the routines that bind it in context.txt.

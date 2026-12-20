@@ -63,3 +63,7 @@ C2:7492 .bankbyte(MechRiderShot_AccelByDirection) << 8
 C2:7497 .loword(MechRiderShot_AccelByDirection)
 C2:8D2E .bankbyte(Dragon_AccelByDirection) << 8
 C2:8D33 .loword(Dragon_AccelByDirection)
+# tail: first frame piece tile/attribute word $3000 (priority bits), as Setup_InitMainObject
+C2:4B4D Actor::framePieces+2
+C2:7EE3 Actor::framePieces+2
+C2:8029 Actor::framePieces+2
