@@ -13,6 +13,8 @@ data/bank_c6_7d80.s
 data/bank_c7_0000.s
 data/bank_c7_7129.s
 data/bank_c8_0000.s
+data/bank_c8_0400.s
+data/bank_c8_0800.s
 data/bank_c8_eff0.s
 data/bank_c9_0000.s
 data/bank_c9_ffdb.s
@@ -42,7 +44,7 @@ data/bank_da_0000.s
 data/bank_db_0000.s
 data/bank_db_f9a8.s
 data/bank_dc_0000.s
-data/bank_dc_fa8f.s
+data/bank_dc_fa8b.s
 data/bank_dd_0000.s
 data/bank_de_0000.s
 data/bank_df_0000.s

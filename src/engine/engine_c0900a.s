@@ -2540,7 +2540,8 @@ WorldMap_FlammieFrames:
     .incbin "assets/misc/flammie_blocks.bin", $0, $13
 
 data_C0A0C5:
-    .incbin "assets/misc/flammie_blocks.bin", $13, $4
+    .addr .loword(data_C0A0C9)
+    .addr .loword(data_C0A0DA)
 
 data_C0A0C9:
     .incbin "assets/misc/flammie_blocks.bin", $17, $11
@@ -2549,7 +2550,8 @@ data_C0A0DA:
     .incbin "assets/misc/flammie_blocks.bin", $28, $11
 
 data_C0A0EB:
-    .incbin "assets/misc/flammie_blocks.bin", $39, $4
+    .addr .loword(data_C0A0EF)
+    .addr .loword(data_C0A108)
 
 data_C0A0EF:
     .incbin "assets/misc/flammie_blocks.bin", $3D, $19
@@ -2564,7 +2566,9 @@ data_C0A12A:
     .incbin "assets/misc/flammie_blocks.bin", $78, $9
 
 data_C0A133:
-    .incbin "assets/misc/flammie_blocks.bin", $81, $6
+    .addr .loword(data_C0A139)
+    .addr .loword(data_C0A13E)
+    .addr .loword(data_C0A141)
 
 data_C0A139:
     .incbin "assets/misc/flammie_blocks.bin", $87, $5
@@ -2579,13 +2583,15 @@ data_C0A146:
     .incbin "assets/misc/flammie_blocks.bin", $94, $13
 
 data_C0A159:
-    .incbin "assets/misc/flammie_blocks.bin", $A7, $4
+    .addr .loword(data_C0A15D)
+    .addr .loword(data_C0A15D)
 
 data_C0A15D:
     .incbin "assets/misc/flammie_blocks.bin", $AB, $11
 
 data_C0A16E:
-    .incbin "assets/misc/flammie_blocks.bin", $BC, $4
+    .addr .loword(data_C0A172)
+    .addr .loword(data_C0A172)
 
 data_C0A172:
     .incbin "assets/misc/flammie_blocks.bin", $C0, $19
@@ -2597,7 +2603,9 @@ data_C0A194:
     .incbin "assets/misc/flammie_blocks.bin", $E2, $9
 
 data_C0A19D:
-    .incbin "assets/misc/flammie_blocks.bin", $EB, $6
+    .addr .loword(data_C0A1A3)
+    .addr .loword(data_C0A1A8)
+    .addr .loword(data_C0A1AB)
 
 data_C0A1A3:
     .incbin "assets/misc/flammie_blocks.bin", $F1, $5
@@ -2612,13 +2620,15 @@ data_C0A1B0:
     .incbin "assets/misc/flammie_blocks.bin", $FE, $13
 
 data_C0A1C3:
-    .incbin "assets/misc/flammie_blocks.bin", $111, $4
+    .addr .loword(data_C0A1C7)
+    .addr .loword(data_C0A1C7)
 
 data_C0A1C7:
     .incbin "assets/misc/flammie_blocks.bin", $115, $11
 
 data_C0A1D8:
-    .incbin "assets/misc/flammie_blocks.bin", $126, $4
+    .addr .loword(data_C0A1DC)
+    .addr .loword(data_C0A1DC)
 
 data_C0A1DC:
     .incbin "assets/misc/flammie_blocks.bin", $12A, $19
@@ -2630,7 +2640,9 @@ data_C0A1FE:
     .incbin "assets/misc/flammie_blocks.bin", $14C, $9
 
 data_C0A207:
-    .incbin "assets/misc/flammie_blocks.bin", $155, $6
+    .addr .loword(data_C0A20D)
+    .addr .loword(data_C0A212)
+    .addr .loword(data_C0A215)
 
 data_C0A20D:
     .incbin "assets/misc/flammie_blocks.bin", $15B, $5
@@ -2645,7 +2657,8 @@ data_C0A21A:
     .incbin "assets/misc/flammie_blocks.bin", $168, $13
 
 data_C0A22D:
-    .incbin "assets/misc/flammie_blocks.bin", $17B, $4
+    .addr .loword(data_C0A231)
+    .addr .loword(data_C0A24A)
 
 data_C0A231:
     .incbin "assets/misc/flammie_blocks.bin", $17F, $19
@@ -2654,7 +2667,8 @@ data_C0A24A:
     .incbin "assets/misc/flammie_blocks.bin", $198, $19
 
 data_C0A263:
-    .incbin "assets/misc/flammie_blocks.bin", $1B1, $4
+    .addr .loword(data_C0A267)
+    .addr .loword(data_C0A280)
 
 data_C0A267:
     .incbin "assets/misc/flammie_blocks.bin", $1B5, $19
@@ -2669,7 +2683,9 @@ data_C0A2A2:
     .incbin "assets/misc/flammie_blocks.bin", $1F0, $9
 
 data_C0A2AB:
-    .incbin "assets/misc/flammie_blocks.bin", $1F9, $6
+    .addr .loword(data_C0A2B1)
+    .addr .loword(data_C0A2B6)
+    .addr .loword(data_C0A2B9)
 
 data_C0A2B1:
     .incbin "assets/misc/flammie_blocks.bin", $1FF, $5
@@ -2710,7 +2726,8 @@ WorldMap_OverheadFrames:
     .incbin "assets/misc/overhead_blocks.bin", $0, $D
 
 data_C0A2FB:
-    .incbin "assets/misc/overhead_blocks.bin", $D, $4
+    .addr .loword(data_C0A2FF)
+    .addr .loword(data_C0A310)
 
 data_C0A2FF:
     .incbin "assets/misc/overhead_blocks.bin", $11, $11
@@ -2719,7 +2736,8 @@ data_C0A310:
     .incbin "assets/misc/overhead_blocks.bin", $22, $11
 
 data_C0A321:
-    .incbin "assets/misc/overhead_blocks.bin", $33, $4
+    .addr .loword(data_C0A325)
+    .addr .loword(data_C0A336)
 
 data_C0A325:
     .incbin "assets/misc/overhead_blocks.bin", $37, $11
@@ -2734,7 +2752,9 @@ data_C0A34A:
     .incbin "assets/misc/overhead_blocks.bin", $5C, $3
 
 data_C0A34D:
-    .incbin "assets/misc/overhead_blocks.bin", $5F, $6
+    .addr .loword(data_C0A353)
+    .addr .loword(data_C0A356)
+    .addr .loword(data_C0A359)
 
 data_C0A353:
     .incbin "assets/misc/overhead_blocks.bin", $65, $3
@@ -2749,13 +2769,15 @@ data_C0A35C:
     .incbin "assets/misc/overhead_blocks.bin", $6E, $D
 
 data_C0A369:
-    .incbin "assets/misc/overhead_blocks.bin", $7B, $4
+    .addr .loword(data_C0A36D)
+    .addr .loword(data_C0A36D)
 
 data_C0A36D:
     .incbin "assets/misc/overhead_blocks.bin", $7F, $11
 
 data_C0A37E:
-    .incbin "assets/misc/overhead_blocks.bin", $90, $4
+    .addr .loword(data_C0A382)
+    .addr .loword(data_C0A382)
 
 data_C0A382:
     .incbin "assets/misc/overhead_blocks.bin", $94, $11
@@ -2767,7 +2789,9 @@ data_C0A396:
     .incbin "assets/misc/overhead_blocks.bin", $A8, $3
 
 data_C0A399:
-    .incbin "assets/misc/overhead_blocks.bin", $AB, $6
+    .addr .loword(data_C0A39F)
+    .addr .loword(data_C0A3A2)
+    .addr .loword(data_C0A3A5)
 
 data_C0A39F:
     .incbin "assets/misc/overhead_blocks.bin", $B1, $3
@@ -2782,13 +2806,15 @@ data_C0A3A8:
     .incbin "assets/misc/overhead_blocks.bin", $BA, $D
 
 data_C0A3B5:
-    .incbin "assets/misc/overhead_blocks.bin", $C7, $4
+    .addr .loword(data_C0A3B9)
+    .addr .loword(data_C0A3B9)
 
 data_C0A3B9:
     .incbin "assets/misc/overhead_blocks.bin", $CB, $11
 
 data_C0A3CA:
-    .incbin "assets/misc/overhead_blocks.bin", $DC, $4
+    .addr .loword(data_C0A3CE)
+    .addr .loword(data_C0A3CE)
 
 data_C0A3CE:
     .incbin "assets/misc/overhead_blocks.bin", $E0, $11
@@ -2800,7 +2826,9 @@ data_C0A3E2:
     .incbin "assets/misc/overhead_blocks.bin", $F4, $3
 
 data_C0A3E5:
-    .incbin "assets/misc/overhead_blocks.bin", $F7, $6
+    .addr .loword(data_C0A3EB)
+    .addr .loword(data_C0A3EE)
+    .addr .loword(data_C0A3F1)
 
 data_C0A3EB:
     .incbin "assets/misc/overhead_blocks.bin", $FD, $3
@@ -2815,7 +2843,8 @@ data_C0A3F4:
     .incbin "assets/misc/overhead_blocks.bin", $106, $D
 
 data_C0A401:
-    .incbin "assets/misc/overhead_blocks.bin", $113, $4
+    .addr .loword(data_C0A405)
+    .addr .loword(data_C0A416)
 
 data_C0A405:
     .incbin "assets/misc/overhead_blocks.bin", $117, $11
@@ -2824,7 +2853,8 @@ data_C0A416:
     .incbin "assets/misc/overhead_blocks.bin", $128, $11
 
 data_C0A427:
-    .incbin "assets/misc/overhead_blocks.bin", $139, $4
+    .addr .loword(data_C0A42B)
+    .addr .loword(data_C0A43C)
 
 data_C0A42B:
     .incbin "assets/misc/overhead_blocks.bin", $13D, $11
@@ -2839,7 +2869,9 @@ data_C0A450:
     .incbin "assets/misc/overhead_blocks.bin", $162, $3
 
 data_C0A453:
-    .incbin "assets/misc/overhead_blocks.bin", $165, $6
+    .addr .loword(data_C0A459)
+    .addr .loword(data_C0A45C)
+    .addr .loword(data_C0A45F)
 
 data_C0A459:
     .incbin "assets/misc/overhead_blocks.bin", $16B, $3

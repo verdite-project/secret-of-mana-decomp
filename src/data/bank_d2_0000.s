@@ -7,9 +7,9 @@
 .segment "BANK_D2"
 
 .export SpriteFrames_D2, Pal_HudColours, Hud_FrameRows, Gfx_Bg3ShiftTiles, Gfx_Bg3Tiles
-.export Gfx_MenuIcons, Hud_IconTiles, RingMenu_IconColours, Gfx_SpriteWindowTiles
-.export Gfx_TextBlendMasks, Gfx_MenuFrameTiles, Pal_WindowColourSets, Pal_MenuColourSets
-.export Gfx_DialogueFont, Gfx_TitlePictureStream
+.export Gfx_MenuIcons, Hud_IconTiles, Unused_Sprites16x16, RingMenu_IconColours
+.export Gfx_SpriteWindowTiles, Gfx_TextBlendMasks, Gfx_MenuFrameTiles, Pal_WindowColourSets
+.export Pal_MenuColourSets, Gfx_DialogueFont, Gfx_TitlePictureStream
 
 SpriteFrames_D2:
     .addr .loword(SpriteFrames_D2+2682)

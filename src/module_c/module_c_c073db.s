@@ -1206,7 +1206,7 @@ Shop_Buy:
 Shop_FinishDeal:
     jsr Shop_PlayPaidSound
     .i16
-    ldx #$FE20
+    ldx #.loword(Shop_Messages)
     jmp Shop_ShowMessage
 
 ; Paid: sound $2C and the gold window shown twice (RingMenu_ShowGold).
@@ -1220,12 +1220,12 @@ Shop_PlayPaidSoundDone:
 
 Shop_RefuseNoGold:
     .i16
-    ldx #$FE2D
+    ldx #.loword(data_D9FE2D)
     bra Shop_RefuseWithMessage
 
 Shop_RefuseNoRoom:
     .i16
-    ldx #$FE49
+    ldx #.loword(data_D9FE49)
     bra Shop_RefuseWithMessage
 
 ; Sell: asks for confirmation, prices the selected inventory entry (Shop_GetPrice of the
@@ -1281,7 +1281,7 @@ Shop_Sell:
     stz a:ringRunning
     rts
 @notInterested:
-    ldx #$FE65
+    ldx #.loword(data_D9FE65)
 
 Shop_RefuseWithMessage:
     jsl RingMenu_SoundRefuse
@@ -1292,19 +1292,19 @@ Shop_ShowMessageNear:
 
 Shop_RefuseForgeNoGold:
     .i16
-    ldx #$FE96
+    ldx #.loword(data_D9FE96)
     bra Shop_RefuseWithMessage
 
 Shop_RefuseForgeNoOrb:
     rep #$30
     .a16
     .i16
-    ldx #$FEB5
+    ldx #.loword(data_D9FEB5)
     bra Shop_RefuseWithMessage
 
 Shop_RefuseForgeMaxed:
     .i16
-    ldx #$FED1
+    ldx #.loword(data_D9FED1)
     bra Shop_RefuseWithMessage
 
 ; Forge: the weapon under the cursor must be below level 8 ("forged to its best") and
@@ -1391,7 +1391,7 @@ Shop_Forge:
     tsb a:ringResultFlags
     rep #$30
     .a16
-    ldx #$FE7E
+    ldx #.loword(data_D9FE7E)
     jsr Shop_ShowMessage
     jsl RingMenu_GetSelectedIndex
     sep #$20
@@ -1730,7 +1730,7 @@ Shop_AskConfirm:
     rep #$30
     .a16
     .i16
-    ldx #$FEEC
+    ldx #.loword(data_D9FEEC)
     jsr Shop_ShowMessageNear
     sep #$20
     .a8

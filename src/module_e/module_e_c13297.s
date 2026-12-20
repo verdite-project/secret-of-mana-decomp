@@ -917,7 +917,7 @@ Fx_LoadEffect:
     .a16
     lda z:$05
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     sta z:$05
     tax
     lda f:Fx_EffectData,x
@@ -1213,7 +1213,7 @@ Fx_SaveVramBlocks:
     ldx #$0380
     jsr Fx_Alloc
     stx a:.loword(fxVramSave)
-    ldy #$FC6A
+    ldy #.loword(Fx_VramSaveBlocks)
     lda #$0006
     jsr Fx_QueueVramBlocks
     plp
@@ -1228,7 +1228,7 @@ Fx_RestoreVramBlocks:
     .a16
     ldx a:.loword(fxVramSave)
     .i16
-    ldy #$FC7C
+    ldy #.loword(Fx_VramRestoreBlocks)
     lda #$0006
     jsr Fx_QueueVramBlocks
     plp

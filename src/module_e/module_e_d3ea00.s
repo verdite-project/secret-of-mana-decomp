@@ -456,9 +456,9 @@ Fx_StepDarkForceParticle:
     lda f:RDDIVL
     and #$FFFE
     clc
-    adc #$F82E
+    adc #.loword(Fx_DarkForceFrames)
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     tax
     jsl Fx_SetSpriteFromFrameFar
     pla
@@ -900,9 +900,9 @@ Fx_DrawFireballTrailSprite:
     .a16
     and #$00FF
     clc
-    adc #$F859
+    adc #.loword(Fx_FireballTrailFrames)
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     txy
     tax
     lda a:FxFireballTrail::posY,y
@@ -1542,9 +1542,9 @@ Fx_DrawBouquetFlower:
     asl a
     asl a
     clc
-    adc #$FC42
+    adc #.loword(Fx_BouquetFlowerFrames)
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     tax
     lda a:FxBouquetFlower::posY,y
     pha
@@ -2833,9 +2833,9 @@ Fx_AdvanceLucentBeam:
     asl a
     asl a
     clc
-    adc #$FD5A
+    adc #.loword(Fx_BeamSegmentFrames)
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     ldy z:$05
     sta a:FxBeamSegment::frame,y
     lda #$0006
@@ -2864,7 +2864,7 @@ Fx_EndLucentBeam:
     tcs
     stx z:$01
     .i16
-    ldy #$FE3A
+    ldy #.loword(Fx_BeamEndFramesB)
     lda a:FxLucentBeam::direction,x
     bit #$0001
     beq @horizontal
@@ -2887,7 +2887,7 @@ Fx_EndLucentBeam:
     eor a:FxLucentBeam::direction,x
     and #$0002
     bne @storeEndFrames
-    ldy #$FE1A
+    ldy #.loword(Fx_BeamEndFramesA)
 @storeEndFrames:
     sty z:$07
     lda a:FxLucentBeam::direction,x
@@ -2916,7 +2916,7 @@ Fx_EndLucentBeam:
     sta a:FxBeamSegment::direction,y
     lda z:$07
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     sta a:FxBeamSegment::frame,y
     lda #$0004
     sta a:FxBeamSegment::framesLeft,y
@@ -3335,9 +3335,9 @@ Fx_MoveStreaks:
     asl a
     and #$00FF
     clc
-    adc #$FE82
+    adc #.loword(Fx_StreakFrames)
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     txy
     phx
     tax

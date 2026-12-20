@@ -8,12 +8,12 @@
 
 .export Window_Tables, Window_OpenPosition, Window_ClosePosition, Window_Origin, Window_Size
 .export Window_TextSize, Window_TilemapSize, Window_StyleColoursB, Window_StyleColoursA
-.export Window_EdgeTiles, Window_SideTiles, Text_PairTable, Text_MenuLabels, Menu_TileBlocks
-.export data_C776D1, data_C776E3, data_C776F5, data_C77703, data_C77765, data_C777C7, data_C777D1
-.export Menu_FileTileStrip, Menu_EmptySlotWord, Menu_LayoutRecords, Text_StatusScreen
-.export WeaponLevels_TypeNamePtrs, BootProgram_Lz, BootData_Lz, TitleFont_Lz, SetupFrames_C7
-.export Gfx_WorldMapCompassTiles, Mode7Scene_StripSprites, Mode7Scene_Sprites, Pal_Menu
-.export Gfx_MenuBgTiles
+.export Window_EdgeTiles, Window_SideTiles, Text_PairTable, Text_MenuLabels, Menu_Layouts
+.export Menu_TileBlocks, data_C776D1, data_C776E3, data_C776F5, data_C77703, data_C77765
+.export data_C777C7, data_C777D1, Menu_FileTileStrip, Menu_EmptySlotWord, Menu_LayoutRecords
+.export Text_StatusScreen, WeaponLevels_TypeNamePtrs, BootProgram_Lz, BootData_Lz, TitleFont_Lz
+.export SetupFrames_C7, Gfx_WorldMapCompassTiles, Mode7Scene_StripSprites, Mode7Scene_Sprites
+.export Pal_Menu, Gfx_MenuBgTiles
 
 Window_Tables:
     .incbin "assets/misc/window_tables.bin", $0, $C

@@ -1016,7 +1016,7 @@ RingMenu_UploadFrameTiles:
     pha
     phx
     clc
-    adc #$C680
+    adc #.loword(Unused_Sprites16x16)
     pha
     lda f:RingMenu_FrameTileSlots,x
     and #$00FF
@@ -2278,7 +2278,7 @@ RingMenu_OpenTextWindow:
     rep #$30
     .a16
     .i16
-    ldx #$D5D1
+    ldx #.loword(RingMenu_WindowCodes)
     bra RingMenu_PrintBankD0
 
 ; Shows the gold window ([gold]). Far.
@@ -2286,7 +2286,7 @@ RingMenu_ShowGold:
     rep #$30
     .a16
     .i16
-    ldx #$D5D5
+    ldx #.loword(RingMenu_WindowCodes+4)
     bra RingMenu_PrintBankD0
 
 ; Closes the text window ([close]) unless it was never opened. Far.
@@ -2300,7 +2300,7 @@ RingMenu_CloseTextWindow:
     .a16
     .i16
     jsl RingMenu_WaitFrameFar
-    ldx #$D5D3
+    ldx #.loword(RingMenu_WindowCodes+2)
 
 RingMenu_PrintBankD0:
     .a16

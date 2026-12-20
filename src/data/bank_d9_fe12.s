@@ -6,7 +6,9 @@
 
 .segment "BANK_D9"
 
-.export RingMenu_SettingStatusMasks, RingMenu_SpiritPulseColours, Gfx_DebugHexFont
+.export RingMenu_SettingStatusMasks, Shop_Messages, data_D9FE2D, data_D9FE49, data_D9FE65
+.export data_D9FE7E, data_D9FE96, data_D9FEB5, data_D9FED1, data_D9FEEC, RingMenu_SpiritPulseColours
+.export Gfx_DebugHexFont
 
 RingMenu_SettingStatusMasks:
     .incbin "assets/misc/ring_messages.bin", $0, $E
