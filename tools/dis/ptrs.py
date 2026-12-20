@@ -117,6 +117,7 @@ class Finder:
         self.tables = {}         # table start off -> (entries, bank, reason)
         self.tables24 = {}       # table start off -> (entries, reason)
         self.ptrimms()
+        self.jmlstubs()
         self.retaddr()
         self.ptrargs()
         self.mvn()
@@ -189,6 +190,43 @@ class Finder:
                 p.problem("error", "ptrimm %s: $%02X%04X is not a ROM address with a label" % (fa(a), bank, ins.val), f, line)
                 continue
             self.add(o, ".loword(%s)" % E, "ptrimm, %s:%d" % (os.path.basename(f), line))
+
+    def jmlstubs(self):
+        """A JML instruction built in RAM: `lda #$5C / sta cell`, `lda #lo16 / sta cell+1`,
+        `lda #bank / sta cell+3` in one routine (the NMI/IRQ trampolines at $0100: Menu_Nmi installed at
+        C0:2890). The 16-bit immediate is a code address and the bank immediate its bank byte."""
+        p = self.p
+        stores = collections.defaultdict(list)       # routine -> [(cell, ld insn, size)]
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            reg = ST_REG.get(ins.op)
+            if reg is None:
+                continue
+            ld = p.prev_insn(off)
+            if ld is None or LD_IMM.get(ld.op) != reg:
+                continue
+            c = self._cell(ins, off)
+            if c is not None:
+                stores[p.routine_of(off)].append((c, ld))
+        for r, lst in stores.items():
+            for (c, ld) in lst:
+                if ld.ln != 3:
+                    continue
+                op = [l for (cc, l) in lst if cc == c - 1 and (l.val & 0xFF) == 0x5C and l.ln == 2]
+                bk = [l for (cc, l) in lst if cc == c + 2 and l.ln == 2]
+                if not op or len(bk) != 1:
+                    continue
+                b = bk[0].val & 0xFF
+                t = to_off((b << 16) | ld.val)
+                if t is None or t >= p.n or p.kind[t] != 1:
+                    continue
+                E, V = target_expr(p, t)
+                if E is None:
+                    continue
+                self.add(ld.off, ".loword(%s)" % E, "jml stub: address of the JML built at $%04X" % (c - 1))
+                bf = _bank_byte_form(E, V, bk[0].val)
+                if bf is not None:
+                    self.add(bk[0].off, bf, "jml stub: bank of the JML built at $%04X" % (c - 1))
 
     # ---------------------------------------------------------------- pushed return addresses
     def retaddr(self):
