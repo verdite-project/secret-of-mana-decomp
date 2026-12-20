@@ -6,63 +6,70 @@
 
 .segment "BANK_00"
 
-.export Globe_Show, Field_RunMainLoop, sub_C0B21C, Actor_StartAttackFar, sub_C0B295, sub_C0B29F
-.export sub_C0B31F, sub_C0B32A, sub_C0B330
+.export Globe_Show, Field_RunMainLoop, Character_ReleaseCharge, Actor_StartAttackFar
+.export Actor_StartSwingFar, Character_StartSwing, Party_ClearBarrelStatus, Character_ChargeAttackA8
+.export Character_ChargeAttack
 
-; Field overlay state machine on $52 (called every field frame from Field_RunFrame).
-; It scrolls BG3 ($3E/$40), builds a table at 7F:FF00 from C6:7400/C6:7520 that
-; Field_NmiUploadHudAndTiles uploads, and in state 5 sets mapChangeState = $80
-; (enter the world map) and fades out. Purpose of the sequence not settled.
-sub_C0A462:
+; BG3 picture overlay, run every field frame by Field_RunFrame; state in bg3SceneState ($52),
+; which Map_Load sets from mapChangeFlags & 3 (0 = off). While it is nonzero the pads, the
+; AI (C0:F8B3, C1:8089) and C0:DFD4 are held. States 1-2 scroll BG3 ($3E, BG3HOFS) by +8 a
+; frame and expose the picture column by column (Field_DrawBg3SceneColumn); the scroll
+; wrapping to 0 moves to the next state. At scroll $C0 (24 columns shown): state 1 runs
+; Field_ShiftPartyAndPanCamera (only when lastDoor = $80FF); state 2 ends: state 0, BG
+; palette colours 1-15 cleared and colours 2-3 from D2:7E00, BG3 scroll 0, BG3SC = $58.
+; States 3-4 scroll by -8; reaching 0 in state 3 sets mapChangeState = $80 (to the world
+; map), doorMode = 0 and Fade_Out; reaching 0 in state 4 ends (state 0).
+; In: nothing (sets 8-bit A and index). D = 0, DB = 0. Out: A, X, Y changed.
+Field_UpdateBg3Scene:
     sep #$30
     .a8
     .i8
-    lda z:$52
-    bne @loc_C0A469
-@loc_C0A468:
+    lda z:bg3SceneState
+    bne @active
+@done:
     rts
-@loc_C0A469:
-    bmi @loc_C0A468
-    cmp #$03
-    bcs @loc_C0A4CA
-    lda z:$3E
+@active:
+    bmi @done
+    cmp #BG3_SCENE_SCROLL_OUT
+    bcs @scrollOut
+    lda z:bg3ScrollX
     clc
     adc #$08
-    sta z:$3E
-    beq @loc_C0A488
-    cmp #$C0
-    bne sub_C0A4EE
-    lda z:$52
+    sta z:bg3ScrollX
+    beq @scrollWrapped
+    cmp #BG3_SCENE_SHOWN_SCROLL
+    bne Field_DrawBg3SceneColumn
+    lda z:bg3SceneState
     cmp #$02
-    bcs @loc_C0A48C
-    jsr sub_C0A4EE
-    jmp sub_C0C059
-@loc_C0A488:
-    inc z:$52
-    bra sub_C0A4EE
-@loc_C0A48C:
-    stz z:$52
+    bcs @endScene
+    jsr Field_DrawBg3SceneColumn
+    jmp Field_ShiftPartyAndPanCamera
+@scrollWrapped:
+    inc z:bg3SceneState
+    bra Field_DrawBg3SceneColumn
+@endScene:
+    stz z:bg3SceneState
     ldx #$1D
     lda #$00
-@loc_C0A492:
+@clearColours:
     sta a:bgPaletteShadow+2,x
     sta f:bgPaletteCopy+2,x
     dex
-    bpl @loc_C0A492
+    bpl @clearColours
     ldx #$03
-@loc_C0A49E:
+@copyColours:
     lda f:data_D27E00,x
     sta a:bgPaletteShadow+4,x
     sta f:bgPaletteCopy+4,x
     dex
-    bpl @loc_C0A49E
-    stz z:$3E
-    stz z:$40
-    lda #$02
-    sta z:$EC
-@loc_C0A4B4:
-    bit z:$EC
-    bne @loc_C0A4B4
+    bpl @copyColours
+    stz z:bg3ScrollX
+    stz z:bg3ScrollY
+    lda #NMI_REQUEST_WAIT
+    sta z:nmiRequest
+@waitNmi:
+    bit z:nmiRequest
+    bne @waitNmi
     lda #$58
     sta a:BG3SC
     stz a:BG3HOFS
@@ -70,33 +77,40 @@ sub_C0A462:
     stz a:BG3VOFS
     stz a:BG3VOFS
     rts
-@loc_C0A4CA:
-    lda z:$3E
+@scrollOut:
+    lda z:bg3ScrollX
     sec
     sbc #$08
-    sta z:$3E
-    bne sub_C0A4EE
-    lda z:$52
+    sta z:bg3ScrollX
+    bne Field_DrawBg3SceneColumn
+    lda z:bg3SceneState
     inc a
-    sta z:$52
+    sta z:bg3SceneState
     cmp #$05
-    bcc @loc_C0A4E1
+    bcc @toWorldMap
     lda #$00
-    sta z:$52
+    sta z:bg3SceneState
     rts
-@loc_C0A4E1:
-    lda #$80
-    sta z:$FF
+@toWorldMap:
+    lda #MAP_STATE_FLIGHT
+    sta z:mapChangeState
     lda #$00
-    sta z:$E0
+    sta z:doorMode
     jsr Fade_Out
     sep #$30
 
-sub_C0A4EE:
-    lda z:$52
+; Draws the BG3 picture column that the scroll in $3E has just exposed into 7F:FF00 and
+; sets $74 = VRAM address $5D00 + column; Field_NmiUploadHudAndTiles uploads 18 tilemap
+; words from there (VMAIN $81, a vertical strip) while bg3SceneState is nonzero. Picture
+; columns are 24 wide: tile bytes from C6:7400 (24 bytes a row, $20 added, >= $80 = blank
+; tile $20), attribute nibbles from C6:7520 (12 bytes a row); columns >= 24 are cleared.
+; In odd states also sets the BG3 V scroll ($40) from the H scroll (a rise and fall).
+; In: 8-bit A and index, D = 0. Uses $00-$04; DB saved and restored.
+Field_DrawBg3SceneColumn:
+    lda z:bg3SceneState
     lsr a
-    bcc @loc_C0A500
-    lda z:$3E
+    bcc @noVScroll
+    lda z:bg3ScrollX
     bpl @loc_C0A4F9
     .a8
     eor #$FF
@@ -105,12 +119,12 @@ sub_C0A4EE:
     lsr a
     lsr a
     lsr a
-    sta z:$40
-@loc_C0A500:
-    lda z:$52
+    sta z:bg3ScrollY
+@noVScroll:
+    lda z:bg3SceneState
     cmp #$03
-    bcs @loc_C0A51E
-    lda z:$3E
+    bcs @scrollingOut
+    lda z:bg3ScrollX
     lsr a
     lsr a
     lsr a
@@ -119,58 +133,58 @@ sub_C0A4EE:
     adc #$1F
     and #$1F
     tay
-    lda z:$52
+    lda z:bg3SceneState
     cmp #$02
-    beq @loc_C0A531
+    beq @clearColumn
     .i8
     cpx #$18
-    bcs @loc_C0A531
-    bcc @loc_C0A551
-@loc_C0A51E:
-    lda z:$3E
+    bcs @clearColumn
+    bcc @attributeSet0
+@scrollingOut:
+    lda z:bg3ScrollX
     lsr a
     lsr a
     lsr a
     tay
     eor #$1F
     tax
-    lda z:$52
+    lda z:bg3SceneState
     cmp #$04
-    beq @loc_C0A531
+    beq @clearColumn
     cpx #$18
-    bcc @loc_C0A54D
-@loc_C0A531:
+    bcc @attributeSet4
+@clearColumn:
     rep #$20
     .a16
     lda #$0000
     tax
-@loc_C0A537:
+@clearLoop:
     sta f:$7FFF00,x
     inx
     inx
     cpx #$24
-    bcc @loc_C0A537
+    bcc @clearLoop
     rep #$20
     tya
     clc
     adc #$5D00
-    sta z:$74
+    sta z:bg3SceneVram
     sep #$20
     .a8
     rts
-@loc_C0A54D:
+@attributeSet4:
     lda #$04
-    bra @loc_C0A553
-@loc_C0A551:
+    bra @drawColumn
+@attributeSet0:
     lda #$00
-@loc_C0A553:
+@drawColumn:
     sta z:$04
     rep #$20
     .a16
     tya
     clc
     adc #$5D00
-    sta z:$74
+    sta z:bg3SceneVram
     stx z:$02
     rep #$10
     .i16
@@ -181,15 +195,15 @@ sub_C0A4EE:
     lda #$7F
     pha
     plb
-@loc_C0A56C:
+@tileLoop:
     lda f:data_C67400,x
-    bpl @loc_C0A576
+    bpl @tileNotBlank
     lda #$20
-    bra @loc_C0A579
-@loc_C0A576:
+    bra @storeTile
+@tileNotBlank:
     clc
     adc #$20
-@loc_C0A579:
+@storeTile:
     sta a:$FF00,y
     iny
     iny
@@ -202,7 +216,7 @@ sub_C0A4EE:
     sep #$20
     .a8
     cpy #$0024
-    bcc @loc_C0A56C
+    bcc @tileLoop
     sep #$10
     .i8
     stz z:$00
@@ -211,15 +225,15 @@ sub_C0A4EE:
     ror z:$00
     tax
     ldy #$01
-@loc_C0A599:
+@attributeLoop:
     lda f:data_C67520,x
     bit z:$00
-    bpl @loc_C0A5A5
+    bpl @lowNibble
     lsr a
     lsr a
     lsr a
     lsr a
-@loc_C0A5A5:
+@lowNibble:
     and #$0F
     eor z:$04
     sta z:$02
@@ -242,13 +256,14 @@ sub_C0A4EE:
     iny
     iny
     cpy #$18
-    bcc @loc_C0A599
+    bcc @attributeLoop
     plb
     rts
 
 ; World overview, globe view (Start during flight). Forces blank, Globe_InitPpu
 ; (BGMODE 7), installs Globe_Nmi in place of the world-map NMI (the old vector
 ; is kept on the stack), draws the map and runs Globe_Run.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp Globe_Run.
 Globe_Show:
     jsr Screen_ForceBlank
     sep #$30
@@ -261,18 +276,18 @@ Globe_Show:
     lda a:nmiVector+2
     pha
     jsr Globe_InitPpu
-    jsl sub_C2ADEE
+    jsl Map_InitMarkerSprites
     jsr WorldMap_InstallUnpacker
     jsr Globe_BuildRowTables
     rep #$20
     .a16
     sep #$10
-    lda z:$FA
+    lda z:flightX
     lsr a
     lsr a
     lsr a
     sta z:$08
-    lda z:$FC
+    lda z:flightY
     lsr a
     lsr a
     lsr a
@@ -290,6 +305,7 @@ Globe_Show:
     jmp Globe_Run
 
 ; Clears the globe map buffer and recomputes the rotation matrix (Globe_CalcMatrix).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp Globe_CalcMatrix.
 Globe_ClearMap:
     sep #$30
     .a8
@@ -312,13 +328,14 @@ Globe_ClearMap:
     jmp Globe_CalcMatrix
 
 ; Copies the jml at Globe_NmiTrampoline to nmiVector ($0100).
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Globe_InstallNmi:
     sep #$30
     .a8
     .i8
     ldx #$03
 @loc_C0A63C:
-    lda a:$A646,x
+    lda a:.loword(Globe_NmiTrampoline),x
     sta a:nmiVector,x
     dex
     bpl @loc_C0A63C
@@ -326,9 +343,11 @@ Globe_InstallNmi:
 
 ; Data: jml Globe_Nmi, copied to $0100 by Globe_InstallNmi; never executed here.
 Globe_NmiTrampoline:
-    jml Globe_Nmi
+    .byte $5C
+    .faraddr Globe_Nmi
 
 ; Globe NMI: Mode 7 matrix, fade, map upload, then C2:A801.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 Globe_Nmi:
     rep #$30
     .a16
@@ -349,10 +368,10 @@ Globe_Nmi:
     .a16
     lda #$0000
     tcd
-    lda z:$F4
+    lda z:frameCounter
     inc a
-    sta z:$F4
-    jsl sub_C2A801
+    sta z:frameCounter
+    jsl Globe_UploadMarkerOam
     sep #$20
     .a8
     lda z:$0D
@@ -382,6 +401,7 @@ Globe_Nmi:
     rti
 
 ; NMI part: writes M7A-M7D and the centre from the values of Globe_CalcMatrix.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Globe_NmiSetMatrix:
     sep #$30
     .a8
@@ -396,30 +416,31 @@ Globe_NmiSetMatrix:
     lda z:$1E
     bne @loc_C0A697
     stz z:$1F
-    lda z:$36
+    lda z:m7Cos
     sta a:M7A
-    lda z:$37
+    lda z:m7Cos+1
     sta a:M7A
-    lda z:$36
+    lda z:m7Cos
     sta a:M7D
-    lda z:$37
+    lda z:m7Cos+1
     sta a:M7D
-    lda z:$38
+    lda z:m7Sin
     sta a:M7B
-    lda z:$39
+    lda z:m7Sin+1
     sta a:M7B
-    lda z:$38
+    lda z:m7Sin
     eor #$FF
     clc
     adc #$01
     sta a:M7C
-    lda z:$39
+    lda z:m7Sin+1
     eor #$FF
     adc #$00
     sta a:M7C
     rts
 
 ; NMI part: steps the INIDISP brightness towards the target (fade in / out).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_NmiFade:
     tax
     bmi @loc_C0A6DE
@@ -448,6 +469,7 @@ Globe_NmiFade:
     rts
 
 ; NMI part: DMA of the rebuilt globe rows to VRAM.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_NmiUploadMap:
     stz a:VMAIN
     .a8
@@ -484,6 +506,7 @@ Globe_NmiUploadMap:
 
 ; Globe main loop: input, matrix, wait for NMI; L/R switches to FlatMap_Show, B
 ; returns to the flight with the saved NMI vector.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_Run:
     sep #$20
     .a8
@@ -513,14 +536,14 @@ Globe_Run:
     cmp #$01
     bcs @loc_C0A76D
     lda #$01
-    bit z:$F4
+    bit z:frameCounter
     beq @loc_C0A767
 @loc_C0A761:
-    bit z:$F4
+    bit z:frameCounter
     bne @loc_C0A761
     bra @loc_C0A750
 @loc_C0A767:
-    bit z:$F4
+    bit z:frameCounter
     beq @loc_C0A767
     bra @loc_C0A750
 @loc_C0A76D:
@@ -547,29 +570,35 @@ Globe_Run:
     pla
     sta a:nmiVector
     rts
-    .incbin "rom/C0A798.bin"
+
+Globe_ArcsinTable:
+    .byte $00, $02, $04, $06, $08, $0A, $0C, $0E, $10, $11, $14, $16, $17, $1A, $1B, $1D
+    .byte $20, $21, $23, $26, $27, $29, $2C, $2D, $2F, $32, $34, $35, $38, $3A, $3C, $3E
+    .byte $40, $43, $45, $47, $4A, $4C, $4E, $50, $53, $56, $58, $5B, $5D, $60, $62, $65
+    .byte $68, $6B, $6E, $71, $74, $78, $7B, $7F, $82, $87, $8B, $90, $95, $9A, $A2, $AB
 
 ; Globe input: reads the pad and updates the globe angle used by Globe_CalcMatrix.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_HandleInput:
     jsr Joy_PollForLeader
     sep #$30
     .a8
     .i8
     lda #$10
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0A7E7
     lda #$01
     sec
     rts
 @loc_C0A7E7:
     lda #$08
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0A7F1
     lda #$00
     sec
     rts
 @loc_C0A7F1:
-    lda z:$43
+    lda z:joypadHeld+1
     and #$03
     beq @loc_C0A803
     lda z:$1F
@@ -579,38 +608,38 @@ Globe_HandleInput:
     jsr Globe_CalcMatrix
 @loc_C0A803:
     sep #$30
-    lda z:$43
+    lda z:joypadHeld+1
     and #$0C
     bne @loc_C0A80D
     clc
     rts
 @loc_C0A80D:
     ldx #$0B
-    stx z:$5E
+    stx z:speedDivisor
     jsr WorldMap_CalcVelocity
     sep #$30
-    lda z:$43
+    lda z:joypadHeld+1
     and #$04
     rep #$20
     .a16
     beq @loc_C0A82E
     lda z:$0A
     clc
-    adc z:$68
+    adc z:velocityY
     sta z:$0A
     lda z:$08
     clc
-    adc z:$66
+    adc z:velocityX
     sta z:$08
     bra @loc_C0A83C
 @loc_C0A82E:
     lda z:$0A
     sec
-    sbc z:$68
+    sbc z:velocityY
     sta z:$0A
     lda z:$08
     sec
-    sbc z:$66
+    sbc z:velocityX
     sta z:$08
 @loc_C0A83C:
     lda #$0001
@@ -619,6 +648,7 @@ Globe_HandleInput:
 
 ; PPU set-up for the globe: BGMODE 7, Mode 7 tile data, palette, DMA channel 4
 ; parameters from C0:A92A.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_InitPpu:
     sep #$30
     .a8
@@ -696,7 +726,7 @@ Globe_InitPpu:
     ldx #$00
     ldy #$7E
 @loc_C0A8E5:
-    lda a:$A961,x
+    lda a:.loword(Globe_RowScaleTable),x
     asl a
     asl a
     asl a
@@ -710,16 +740,16 @@ Globe_InitPpu:
     bcc @loc_C0A8E5
     ldx #$00
 @loc_C0A8FB:
-    lda a:$A932,x
+    lda a:.loword(Globe_ColourHdmaTable),x
     sta a:$1080,x
-    lda a:$A93F,x
+    lda a:.loword(Globe_ColourValues),x
     sta a:$1200,x
     inx
     cpx #$30
     bcc @loc_C0A8FB
     ldx #$00
 @loc_C0A90E:
-    lda a:$A92A,x
+    lda a:.loword(Globe_ColourHdmaParams),x
     sta a:DMAP4,x
     inx
     inx
@@ -734,16 +764,34 @@ Globe_InitPpu:
     sta a:CGDATA
     rts
 
-sub_C0A92A:
-    rti
-    .incbin "rom/C0A92B.bin"
+Globe_ColourHdmaParams:
+    .byte $40, $32, $80, $10, $00, $00, $00, $00
+
+Globe_ColourHdmaTable:
+    .byte $24, $00, $12, $90, $00, $12, $77, $20, $12, $90, $10, $12, $00
+
+Globe_ColourValues:
+    .byte $EC, $EC, $EB, $EB, $EA, $EA, $E9, $E9, $E8, $E7, $E6, $E5, $E4, $E3, $E2, $E1
+    .byte $E1, $E2, $E3, $E4, $E5, $E6, $E7, $E8, $E9, $E9, $EA, $EA, $EB, $EB, $EC, $EC
+    .byte $E0, $00
+
+Globe_RowScaleTable:
+    .word $0100, $0100, $0100, $0100, $0101, $0101, $0101, $0102
+    .word $0102, $0103, $0103, $0104, $0105, $0106, $0106, $0108
+    .word $0109, $010A, $010B, $010C, $010E, $010F, $0111, $0112
+    .word $0114, $0116, $0118, $011A, $011D, $011F, $0122, $0125
+    .word $0128, $012B, $012E, $0132, $0136, $013A, $013F, $0143
+    .word $0149, $014E, $0154, $015A, $0161, $0169, $0171, $0179
+    .word $0184, $018F, $019B, $01A8, $01B9, $01CB, $01DF, $01F7
+    .word $0213, $0236, $025F, $0298, $02E5, $0350, $0411, $05BF
 
 ; Rotation / scale matrix of the globe from the current angle.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Globe_CalcMatrix:
     rep #$30
     .a16
     .i16
-    lda z:$F6
+    lda z:flightHeading
     jsr WorldMap_LookupSinCos
     jsr WorldMap_SetQuadrantSigns
     sep #$30
@@ -758,23 +806,24 @@ Globe_CalcMatrix:
     jsr WorldMap_SetRotationMatrix
     rep #$20
     .a16
-    lda z:$36
+    lda z:m7Cos
     asl a
-    ror z:$36
-    asl a
-    sec
-    sbc z:$36
-    sta z:$36
-    lda z:$38
-    asl a
-    ror z:$38
+    ror z:m7Cos
     asl a
     sec
-    sbc z:$38
-    sta z:$38
+    sbc z:m7Cos
+    sta z:m7Cos
+    lda z:m7Sin
+    asl a
+    ror z:m7Sin
+    asl a
+    sec
+    sbc z:m7Sin
+    sta z:m7Sin
     rts
 
 ; Draws the visible part of the world map onto the globe.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Globe_DrawMap:
     rep #$20
     .a16
@@ -795,7 +844,7 @@ Globe_DrawMap:
     eor #$7E
     lsr a
     tax
-    lda a:$A798,x
+    lda a:.loword(Globe_ArcsinTable),x
     rep #$20
     .a16
     and #$00FF
@@ -899,6 +948,7 @@ Globe_DrawMap:
     rts
 
 ; Builds the per-row lookup tables used by Globe_DrawMap.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 Globe_BuildRowTables:
     sep #$10
     .i8
@@ -914,7 +964,7 @@ Globe_BuildRowTables:
     eor #$7E
     lsr a
     tax
-    lda a:$AB73,x
+    lda a:.loword(Globe_ArcsinSineIndex),x
     rep #$30
     .a16
     .i16
@@ -923,16 +973,16 @@ Globe_BuildRowTables:
     eor #$01FE
     tax
     lda a:$FD22,x
-    sta z:$32
+    sta z:cosValue
     sep #$30
     .a8
     .i8
-    lda z:$33
+    lda z:cosValue+1
     beq @loc_C0AB01
     lda #$40
     bra @loc_C0AB05
 @loc_C0AB01:
-    lda z:$32
+    lda z:cosValue
     lsr a
     lsr a
 @loc_C0AB05:
@@ -970,13 +1020,13 @@ Globe_BuildRowTables:
     nop
     nop
     ldx a:RDDIVL
-    lda a:$A798,x
+    lda a:.loword(Globe_ArcsinTable),x
     sta a:WMDATA
     stz a:WMDATA
     bra @loc_C0AB28
 @loc_C0AB4F:
     ldx #$3F
-    lda a:$A798,x
+    lda a:.loword(Globe_ArcsinTable),x
     sta a:WMDATA
     stz a:WMDATA
     rep #$20
@@ -995,10 +1045,16 @@ Globe_BuildRowTables:
     jmp @loc_C0AADD
 @loc_C0AB72:
     rts
-    .incbin "rom/C0AB73.bin"
+
+Globe_ArcsinSineIndex:
+    .byte $00, $03, $06, $08, $0B, $0D, $10, $12, $15, $17, $1A, $1D, $1F, $22, $24, $27
+    .byte $2A, $2C, $2F, $32, $34, $37, $3A, $3C, $3F, $42, $45, $47, $4A, $4D, $50, $53
+    .byte $56, $59, $5C, $5F, $62, $65, $68, $6B, $6F, $72, $75, $79, $7C, $80, $83, $87
+    .byte $8B, $8F, $93, $97, $9B, $A0, $A4, $A9, $AE, $B4, $B9, $C0, $C7, $CE, $D8, $E4
 
 ; World overview, flat map (BGMODE 3). Same shape as Globe_Show: blank, PPU set-up,
 ; FlatMap_Nmi installed, map rendered to VRAM, FlatMap_Run.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp FlatMap_Run.
 FlatMap_Show:
     jsr Screen_ForceBlank
     sep #$30
@@ -1011,17 +1067,17 @@ FlatMap_Show:
     lda a:nmiVector+2
     pha
     jsr FlatMap_InitPpu
-    jsl sub_C2ADEE
+    jsl Map_InitMarkerSprites
     jsr WorldMap_InstallUnpacker
     rep #$20
     .a16
     sep #$10
-    lda z:$FA
+    lda z:flightX
     lsr a
     lsr a
     lsr a
     sta z:$08
-    lda z:$FC
+    lda z:flightY
     lsr a
     lsr a
     lsr a
@@ -1054,13 +1110,14 @@ FlatMap_Show:
     jmp FlatMap_Run
 
 ; Copies the jml at FlatMap_NmiTrampoline to nmiVector ($0100).
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_InstallNmi:
     sep #$30
     .a8
     .i8
     ldx #$03
 @loc_C0AC18:
-    lda a:$AC22,x
+    lda a:.loword(FlatMap_NmiTrampoline),x
     sta a:nmiVector,x
     dex
     bpl @loc_C0AC18
@@ -1068,9 +1125,11 @@ FlatMap_InstallNmi:
 
 ; Data: jml FlatMap_Nmi, copied to $0100 by FlatMap_InstallNmi.
 FlatMap_NmiTrampoline:
-    jml FlatMap_Nmi
+    .byte $5C
+    .faraddr FlatMap_Nmi
 
 ; Flat map NMI: fade step and the half-screen scroll.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 FlatMap_Nmi:
     sep #$20
     .a8
@@ -1094,6 +1153,7 @@ FlatMap_Nmi:
     rti
 
 ; NMI part: brightness step towards the target.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_NmiFade:
     lda a:$000C
     cmp a:$000D
@@ -1110,6 +1170,7 @@ FlatMap_NmiFade:
     rts
 
 ; Flat map main loop; L/R switches to Globe_Show, B returns to the flight.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_Run:
     sep #$30
     .a8
@@ -1119,7 +1180,7 @@ FlatMap_Run:
 @loc_C0AC64:
     bit z:$0E
     bne @loc_C0AC64
-    jsl sub_C2A852
+    jsl FlatMap_UploadMarkerOam
     jsr FlatMap_HandleInput
     bcc FlatMap_Run
     cmp #$00
@@ -1143,26 +1204,27 @@ FlatMap_Run:
     rts
 
 ; Flat map input: chooses between the upper and the lower half of the map.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_HandleInput:
     jsr Joy_PollForLeader
     sep #$30
     .a8
     .i8
     lda #$20
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0ACA4
     lda #$01
     sec
     rts
 @loc_C0ACA4:
     lda #$08
-    trb z:$CC
+    trb z:controllerNewButtons
     beq @loc_C0ACAE
     lda #$00
     sec
     rts
 @loc_C0ACAE:
-    lda z:$43
+    lda z:joypadHeld+1
     and #$03
     beq @loc_C0ACCC
     lsr a
@@ -1183,7 +1245,7 @@ FlatMap_HandleInput:
 @loc_C0ACCC:
     sep #$30
     .a8
-    lda z:$43
+    lda z:joypadHeld+1
     and #$0C
     bne @loc_C0ACD6
     clc
@@ -1229,6 +1291,7 @@ FlatMap_HandleInput:
     rts
 
 ; PPU set-up for the flat map: BGMODE 3 (256-colour BG1).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_InitPpu:
     sep #$30
     .a8
@@ -1327,6 +1390,7 @@ FlatMap_InitPpu:
     rts
 
 ; Scrolls to the lower half of the map.
+; Entered with A 16-bit, X/Y 16-bit (traced); ends with bra FlatMap_UploadHalf.
 FlatMap_ShowLowerHalf:
     sep #$20
     .a8
@@ -1338,6 +1402,7 @@ FlatMap_ShowLowerHalf:
     bra FlatMap_UploadHalf
 
 ; Scrolls to the upper half of the map.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_ShowUpperHalf:
     sep #$20
     .a8
@@ -1346,6 +1411,8 @@ FlatMap_ShowUpperHalf:
     .a16
     lda #$1000
 
+; Entry: DMA of $1000 bytes from 7F:A to VRAM (channel 7) at the next NMI ($0E = $80
+; requests it). In: A = source address in bank $7F (16-bit A).
 FlatMap_UploadHalf:
     sta a:A1TL7
     .a16
@@ -1379,6 +1446,7 @@ FlatMap_UploadHalf:
     rts
 
 ; Renders the whole flat map into VRAM, a block row at a time.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 FlatMap_RenderAll:
     rep #$20
     .a16
@@ -1388,6 +1456,8 @@ FlatMap_RenderAll:
     sta z:$14
     stz z:$10
 
+; Entry of FlatMap_RenderAll with the block row counter already set: renders the
+; rows and uploads each through channel 7 from 7F:0040.
 FlatMap_RenderRows:
     sep #$20
     .a8
@@ -1437,6 +1507,7 @@ FlatMap_RenderRows:
     rts
 
 ; Renders one row of 8x8 blocks of the flat map from the world map rows.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 FlatMap_RenderBlockRow:
     rep #$20
     .a16
@@ -1548,9 +1619,9 @@ FlatMap_RenderBlockRow:
     lsr a
     rol a:$0020,x
     lsr a
-    rol a:tmShadow,x
+    rol a:$0021,x
     lsr a
-    rol a:displaySettingByte,x
+    rol a:$0030,x
     lsr a
     rol a:$0031,x
     rep #$20
@@ -1590,10 +1661,11 @@ FlatMap_RenderBlockRow:
     rts
 
 ; Requests an NMI and waits for it.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 FlatMap_WaitNmi:
     sep #$20
     .a8
-    lda #$01
+    lda #NMI_REQUEST_FRAME
     sta z:$0E
 @loc_C0AFA9:
     bit z:$0E
@@ -1601,6 +1673,7 @@ FlatMap_WaitNmi:
     rts
 
 ; Builds the flat map: saves VRAM it overwrites, clears it, renders the rows.
+; Entered with A 8-bit, X/Y 8-bit (traced); falls through into the next routine.
 FlatMap_Build:
     jsr FlatMap_RenderTopRows
     rep #$20
@@ -1613,6 +1686,7 @@ FlatMap_Build:
     lda #$1000
 
 ; Saves the VRAM area used by the flat map so the flight can be restored.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 FlatMap_SaveVram:
     sta a:A1TL7
     .a16
@@ -1640,6 +1714,7 @@ FlatMap_SaveVram:
     rts
 
 ; Renders the first block rows (shown while the rest is built).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with brl FlatMap_RenderRows.
 FlatMap_RenderTopRows:
     rep #$20
     .a16
@@ -1652,6 +1727,7 @@ FlatMap_RenderTopRows:
     brl FlatMap_RenderRows
 
 ; Clears the VRAM area used by the flat map.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 FlatMap_ClearVram:
     sep #$20
     .a8
@@ -1684,6 +1760,7 @@ FlatMap_ClearVram:
 ; waits for vblank, NMITIMEN = $B1 (NMI + V/H IRQ + auto pad read), then per frame:
 ; Field_RunFrame, nmiRequest bit 0 and wait for Field_Nmi to clear it, then
 ; fieldFramePhase = (fieldFramePhase + 1) mod 5.
+; Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @loc_C0B070.
 Field_RunMainLoop:
     rep #$10
     .i16
@@ -1693,78 +1770,83 @@ Field_RunMainLoop:
     jsr Screen_ForceBlank
     jsr Field_ClearDirectPage
     jsr Map_Load
-    jsr sub_C0E9F8
+    jsr Party_LoadWeaponGraphics
     jsr Trigger_SetupForMap
     sep #$30
     .a8
     .i8
-@loc_C0B057:
+@waitVblank:
     bit a:RDNMI
-    bpl @loc_C0B057
+    bpl @waitVblank
     bit a:RDNMI
-    lda #$B1
+    lda #NMITIMEN_GAME
     sta a:NMITIMEN
-    lda #$02
+    lda #NMI_REQUEST_WAIT
     sta z:nmiRequest
-@loc_C0B068:
+@waitFirstNmi:
     bit z:nmiRequest
-    bne @loc_C0B068
+    bne @waitFirstNmi
     stz z:fieldFramePhase
     stz z:$57
-@loc_C0B070:
+@frameLoop:
     jsr Field_RunFrame
     sep #$20
-    lda #$01
+    lda #NMI_REQUEST_FRAME
     tsb z:nmiRequest
-@loc_C0B079:
+@waitNmi:
     bit z:nmiRequest
-    bne @loc_C0B079
+    bne @waitNmi
     lda z:fieldFramePhase
     inc a
     sta z:fieldFramePhase
-    cmp #$05
-    bcc @loc_C0B08A
+    cmp #FIELD_PHASE_COUNT
+    bcc @nextFrame
     lda #$00
     sta z:fieldFramePhase
-@loc_C0B08A:
-    bra @loc_C0B070
+@nextFrame:
+    bra @frameLoop
 
-; One field frame, in this order: C2:C786; Event_UpdateFar (when an event runs,
-; only in phase 3); Oam_BeginFrame; the $52 overlay (C0:A462);
-; Screen_UpdateEffects; C0:DB1E; Joy_Poll; Field_ApplyPads; C0:D5C0;
-; Field_UpdateMapChange; Map_UpdateScrollRequests; C1:B033; C1:BFE0; C2:BAD6;
-; C0:EB06; Field_RunPhaseTask; C0:E38E; Oam_HideUnused.
+; One field frame, in this order: Dialogue_RunFrame; Event_UpdateFar (while eventState is
+; nonzero, only in FIELD_PHASE_EVENT); Oam_BeginFrame; Field_UpdateBg3Scene;
+; Screen_UpdateEffects; Layer_AutoScroll; Joy_Poll; Field_ApplyPads; Field_MoveActors;
+; Field_UpdateMapChange (may leave the loop); Map_UpdateScrollRequests; TileAnim_Update;
+; TileAnim2_Update; PaletteAnim_Update; Party_UpdateFrame; Field_RunPhaseTask;
+; Object_DrawAll; Oam_HideUnused. D = 0, DB = 0.
+; Entered with A 8-bit, X/Y 16-bit (traced); ends with brl Oam_HideUnused.
 Field_RunFrame:
-    jsl sub_C2C786
+    jsl Dialogue_RunFrame
     sep #$20
     .a8
     lda z:eventState
     beq @loc_C0B0A0
     lda z:fieldFramePhase
-    cmp #$03
+    cmp #FIELD_PHASE_EVENT
     bne @loc_C0B0A0
     jsl Event_UpdateFar
 @loc_C0B0A0:
     jsr Oam_BeginFrame
-    jsr sub_C0A462
+    jsr Field_UpdateBg3Scene
     jsr Screen_UpdateEffects
-    jsr sub_C0DB1E
+    jsr Layer_AutoScroll
     jsr Joy_Poll
     jsr Field_ApplyPads
-    jsr sub_C0D5C0
+    jsr Field_MoveActors
     jsr Field_UpdateMapChange
     jsr Map_UpdateScrollRequests
     jsl TileAnim_Update
     jsl TileAnim2_Update
-    jsl sub_C2BAD6
-    jsr sub_C0EB06
+    jsl PaletteAnim_Update
+    jsr Party_UpdateFrame
     jsr Field_RunPhaseTask
-    jsr sub_C0E38E
+    jsr Object_DrawAll
     brl Oam_HideUnused
 
-; Spreads the slower jobs over the 5 phases: 0 C0:FC8C + C0:E8D7, 1 C0:B102 +
-; C0:FCB5, 2 C0:FCDE + Field_HandleMenuButtons, 3 C0:F4AB, 4 C2:C820 (when $2A)
-; then C0:F1AE.
+; Spreads the slower jobs over the FIELD_PHASE_COUNT phases by fieldFramePhase:
+; 0 Field_AnimateObjectsGroup1 + Object_SortDrawLists; 1 Field_EndSpellHold +
+; Field_AnimateObjectsGroup2; 2 Field_AnimateObjectsGroup3 + Field_HandleMenuButtons;
+; 3 Field_AnimateParty; 4 Palette_StepTint (only while paletteAltSource is set) +
+; Party_BuildWeaponPiecesSlots12. Each tail is a jmp. D = 0.
+; Entered with A 16-bit, X/Y 16-bit (traced); sets 8-bit A.
 Field_RunPhaseTask:
     sep #$20
     .a8
@@ -1778,22 +1860,26 @@ Field_RunPhaseTask:
     beq @loc_C0B0ED
     lda z:paletteAltSource
     beq @loc_C0B0EA
-    jsl sub_C2C820
+    jsl Palette_StepTint
 @loc_C0B0EA:
-    jmp sub_C0F1AE
+    jmp Party_BuildWeaponPiecesSlots12
 @loc_C0B0ED:
-    jmp sub_C0F4AB
+    jmp Field_AnimateParty
 @loc_C0B0F0:
-    jsr sub_C0FC8C
-    jmp sub_C0E8D7
+    jsr Field_AnimateObjectsGroup1
+    jmp Object_SortDrawLists
 @loc_C0B0F6:
-    jsr sub_C0B102
-    jmp sub_C0FCB5
+    jsr Field_EndSpellHold
+    jmp Field_AnimateObjectsGroup2
 @loc_C0B0FC:
-    jsr sub_C0FCDE
+    jsr Field_AnimateObjectsGroup3
     jmp Field_HandleMenuButtons
 
-sub_C0B102:
+; Phase 1 task: ends the spell hold. partyScriptControl bit 6 is set by the spell code (C1:8BD0,
+; (effect kind 8); it is cleared here once no active object (slots 0-5 when
+; mapEntityMode bit 7 is set, else slots 0-2) has effectState >= $C0.
+; In: D = 0. Out: A 8-bit, X 16-bit changed.
+Field_EndSpellHold:
     sep #$20
     .a8
     bit z:partyScriptControl
@@ -1808,10 +1894,10 @@ sub_C0B102:
     bmi @loc_C0B115
     ldx #$0400
 @loc_C0B115:
-    lda f:actors,x
+    lda f:actors+Actor::slotState,x
     beq @loc_C0B125
     bmi @loc_C0B125
-    lda f:actors+96,x
+    lda f:actors+Actor::effectState,x
     cmp #$C0
     bcs @loc_C0B108
 @loc_C0B125:
@@ -1830,6 +1916,7 @@ sub_C0B102:
 
 ; Menu buttons of each controller, run in phase 2: opens the ring menu
 ; (Field_OpenRingMenu) or changes the controller's character (Controller_ToggleCharacter).
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Field_HandleMenuButtons:
     sep #$30
     .a8
@@ -1856,7 +1943,7 @@ Field_HandleMenuButtons:
     ora z:partyScriptControl
     ora z:mapChangeState
     ora z:eventState
-    ora z:$52
+    ora z:bg3SceneState
     beq @loc_C0B164
     rts
 @loc_C0B164:
@@ -1964,11 +2051,16 @@ Field_HandleMenuButtons:
 @loc_C0B212:
     brl Field_OpenRingMenu
 @loc_C0B215:
-    jsl sub_C2A943
+    jsl Field_SelectNextCharacter
     bcc @loc_C0B212
     rts
 
-sub_C0B21C:
+; Attack button not held for the character with bit A (1, 2, 4): with a charge level
+; (attackLevel) falls into Actor_StartAttack ($00 = 0) to release the charged attack;
+; otherwise, when the actor is idle (actionKind 0) and chargeGauge is nonzero, clears the
+; gauge and the HUD record (Hud_ClearCharacterRecord). Nothing while effectState = $40.
+; In: A = character bit, 8-bit A. Out: X = actor offset, index 16-bit.
+Character_ReleaseCharge:
     rep #$10
     .i16
     .a8
@@ -1976,51 +2068,54 @@ sub_C0B21C:
     xba
     lda #$00
     tax
-    lda f:actors+96,x
+    lda f:actors+Actor::effectState,x
     cmp #$40
     beq @loc_C0B247
-    lda f:actors+411,x
+    lda f:actors+Actor::attackLevel,x
     bne @loc_C0B248
-    lda f:actors+28,x
+    lda f:actors+Actor::actionKind,x
     bne @loc_C0B247
-    lda f:actors+26,x
+    lda f:actors+Actor::chargeGauge,x
     beq @loc_C0B247
     lda #$00
-    sta f:actors+26,x
+    sta f:actors+Actor::chargeGauge,x
     brl Hud_ClearCharacterRecord
 @loc_C0B247:
     rts
 @loc_C0B248:
     stz z:$00
 
-; Starts an attack for actor X when it is idle (+$60, +$61, +$1C all zero):
-; +$30 = $FF, +$1C = $80, stops it, direction from C1:E40E to +$11, then
-; C1:CA04 (through C0:B313).
+; Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all zero):
+; animKey = $FF, actionKind = $80, +$36 = +$1D = 0, speeds 0, animId from C1:E40E
+; (carry = bit 7 of $00 shifted out), then Actor_SetPaletteCycleOn.
+; In: X = actor offset (16-bit index), 8-bit A, $00 = $FF from the AI / 0 from the pad
+; (Character_ReleaseCharge). DB = 0.
 Actor_StartAttack:
-    lda f:actors+96,x
-    ora f:actors+97,x
-    ora f:actors+28,x
+    lda f:actors+Actor::effectState,x
+    ora f:actors+Actor::weaponTrailActive,x
+    ora f:actors+Actor::actionKind,x
     beq @loc_C0B259
     rts
 @loc_C0B259:
     .a8
     lda #$FF
-    sta f:actors+48,x
-    lda #$80
-    sta f:actors+28,x
+    sta f:actors+Actor::animKey,x
+    lda #ACTION_CHARGED_ATTACK
+    sta f:actors+Actor::actionKind,x
     lda #$00
     sta f:actors+54,x
     sta f:actors+29,x
-    sta f:actors+6,x
-    sta f:actors+7,x
+    sta f:actors+Actor::xSpeed,x
+    sta f:actors+Actor::ySpeed,x
     asl z:$00
     jsl sub_C1E40E
     sep #$20
-    sta f:actors+17,x
-    jsr sub_C0B313
+    sta f:actors+Actor::animId,x
+    jsr Actor_SetPaletteCycleOn
     rts
 
-; Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK) with DB = 0.
+; Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK): $00 = $FF, DB = 0, then
+; Actor_StartAttack. In: X = actor. Returns with rtl.
 Actor_StartAttackFar:
     .a8
     lda #$FF
@@ -2033,17 +2128,22 @@ Actor_StartAttackFar:
     plb
     rtl
 
-sub_C0B295:
+; Far entry (jml from Ai_RunAndApplyAction for AI actions 3 and 6): DB = 0, then
+; Actor_StartSwing. In: X = actor. Returns with rtl.
+Actor_StartSwingFar:
     phb
     .a8
     lda #$00
     pha
     plb
-    jsr sub_C0B2A7
+    jsr Actor_StartSwing
     plb
     rtl
 
-sub_C0B29F:
+; Uncharged attack for the character with bit A (1, 2, 4): X = actor offset, then
+; Actor_StartSwing. Entered with brl from Field_TryTalk when nothing to talk to was found.
+; In: 8-bit A. Sets 16-bit index.
+Character_StartSwing:
     rep #$10
     .i16
     .a8
@@ -2052,22 +2152,27 @@ sub_C0B29F:
     lda #$00
     tax
 
-sub_C0B2A7:
-    lda f:actors+28,x
-    ora f:actors+97,x
+; Starts an uncharged attack (actionKind $20) for actor X when actionKind and weaponTrailActive are
+; 0: animKey = $FF, +$36 = 0, speeds 0, animId from C1:E40E (status STATUS_PYGMY:
+; alternates with frameCounter instead), Actor_SetPaletteCycleOn; then chargeGauge = 1
+; (the gauge starts filling), or, when attackRecoveryTimer is set, Hud_ClearCharacterRecord.
+; In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
+Actor_StartSwing:
+    lda f:actors+Actor::actionKind,x
+    ora f:actors+Actor::weaponTrailActive,x
     beq @loc_C0B2B2
     rts
 @loc_C0B2B2:
     .a8
     lda #$FF
-    sta f:actors+48,x
-    lda #$20
-    sta f:actors+28,x
+    sta f:actors+Actor::animKey,x
+    lda #ACTION_SWING
+    sta f:actors+Actor::actionKind,x
     lda #$00
     sta f:actors+54,x
-    sta f:actors+6,x
-    sta f:actors+7,x
-    lda f:actors+401,x
+    sta f:actors+Actor::xSpeed,x
+    sta f:actors+Actor::ySpeed,x
+    lda f:actors+Actor::status+1,x
     bit #$02
     beq @loc_C0B2DB
     lda z:frameCounter
@@ -2079,15 +2184,16 @@ sub_C0B2A7:
     jsl sub_C1E40E
     sep #$20
 @loc_C0B2E2:
-    sta f:actors+17,x
-    jsr sub_C0B313
-    lda f:actors+493,x
+    sta f:actors+Actor::animId,x
+    jsr Actor_SetPaletteCycleOn
+    lda f:actors+Actor::attackRecoveryTimer,x
     bne Hud_ClearCharacterRecord
     lda #$01
-    sta f:actors+26,x
+    sta f:actors+Actor::chargeGauge,x
     rts
 
 ; Resets the HUD record of the character in X (hudCharacters + 16 * n).
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Hud_ClearCharacterRecord:
     rep #$20
     .a16
@@ -2107,7 +2213,9 @@ Hud_ClearCharacterRecord:
     .a8
     rts
 
-sub_C0B313:
+; Character_SetPaletteCycle with carry set and DB = $7E (the attack palette effect).
+; In: X = actor. Preserves DB.
+Actor_SetPaletteCycleOn:
     phb
     .a8
     lda #$7E
@@ -2118,90 +2226,108 @@ sub_C0B313:
     plb
     rts
 
-sub_C0B31F:
+; C2:AFD0 with DB = $7E: for each character whose status has STATUS_BARREL (and not
+; STATUS_DEAD, STATUS_ENGULFED, STATUS_SPACED_OUT) clears it, cancels a running action
+; other than $20 and reloads the weapon graphics. Called by Field_TryTalk first.
+; Preserves DB; X changed.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+Party_ClearBarrelStatus:
     phb
     .a8
     lda #$7E
     pha
     plb
-    jsl sub_C2AFD0
+    jsl Party_ReloadWeaponsIfFlagged
     plb
     rts
 
-sub_C0B32A:
-    jsr sub_C0B330
+; Character_ChargeAttack, then 8-bit A. Used by Field_HandleActionButtons for a
+; character without a controller whose +$85 is set (the AI asked for a charge).
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+Character_ChargeAttackA8:
+    jsr Character_ChargeAttack
     sep #$20
     .a8
     rts
 
-sub_C0B330:
+; Fills the charge gauge of the character with bit A (1, 2, 4) while the attack button is
+; held (or the AI asked, +$85). The highest level is weaponLevel for a controlled
+; character, aiChargeLevel for an AI one (0: nothing, +$85 cleared). Nothing while
+; STATUS_PYGMY, actionKind, weaponTrailActive or attackRecoveryTimer is set. Every other frame (+$1F) chargeGauge
+; low byte steps 0-$2C; past $2C the level (high byte) goes up with sound $A8, at the
+; highest level the gauge stays full ($00 = 1); sound $A7 every 4 steps (controlled
+; characters only, Field_QueueControlledActorSound). attackLevel = level. Updates the
+; HUD gauge bytes (hudCharacters + 16 * n) and the two gauge palette colours (BG colours
+; 6-7 of the HUD row, or bgPaletteCopy while the dialogue path is active), flashing with
+; frameCounter when full. In: A = character bit, 8-bit A. Out: 16-bit A and index.
+Character_ChargeAttack:
     rep #$10
     .i16
     ldx #$0000
     txy
     lsr a
-    bcs @loc_C0B348
+    bcs @haveActor
     ldx #$0200
     ldy #$0010
     lsr a
-    bcs @loc_C0B348
+    bcs @haveActor
     ldx #$0400
     ldy #$0020
-@loc_C0B348:
-    lda f:actors+44,x
-    beq @loc_C0B35C
+@haveActor:
+    lda f:actors+Actor::controllerMask,x
+    beq @aiCharacter
     .a8
     lda #$00
     sta f:actors+133,x
-    lda f:actors+412,x
-    beq @loc_C0B380
-    bne @loc_C0B381
-@loc_C0B35C:
+    lda f:actors+Actor::weaponLevel,x
+    beq @done
+    bne @canCharge
+@aiCharacter:
     cpx #$0000
     bne @loc_C0B369
     lda f:aiChargeLevel
-    beq @loc_C0B37C
-    bne @loc_C0B381
+    beq @noCharge
+    bne @canCharge
 @loc_C0B369:
     cpx #$0200
     bne @loc_C0B376
     lda f:aiChargeLevel+1
-    beq @loc_C0B37C
-    bne @loc_C0B381
+    beq @noCharge
+    bne @canCharge
 @loc_C0B376:
     lda f:aiChargeLevel+2
-    bne @loc_C0B381
-@loc_C0B37C:
+    bne @canCharge
+@noCharge:
     sta f:actors+133,x
-@loc_C0B380:
+@done:
     rts
-@loc_C0B381:
+@canCharge:
     sta z:$01
-    lda f:actors+401,x
+    lda f:actors+Actor::status+1,x
     and #$02
-    ora f:actors+28,x
-    ora f:actors+97,x
-    ora f:actors+493,x
-    bne @loc_C0B380
+    ora f:actors+Actor::actionKind,x
+    ora f:actors+Actor::weaponTrailActive,x
+    ora f:actors+Actor::attackRecoveryTimer,x
+    bne @done
     lda f:actors+31,x
     dec a
     sta f:actors+31,x
-    bmi @loc_C0B3A5
-@loc_C0B3A2:
-    brl @loc_C0B4CB
-@loc_C0B3A5:
+    bmi @step
+@drawGauge:
+    brl @setPalette
+@step:
     stz z:$00
     lda #$01
     sta f:actors+31,x
     lda z:$01
     xba
-    lda #$2C
+    lda #CHARGE_GAUGE_MAX
     rep #$20
     .a16
-    cmp f:actors+26,x
-    beq @loc_C0B3A2
-@loc_C0B3BA:
-    lda f:actors+26,x
+    cmp f:actors+Actor::chargeGauge,x
+    beq @drawGauge
+@stepLoop:
+    lda f:actors+Actor::chargeGauge,x
     xba
     sta z:$02
     sta z:$03
@@ -2209,31 +2335,31 @@ sub_C0B330:
     sep #$20
     .a8
     inc a
-    cmp #$2D
-    bcc @loc_C0B3DF
-    lda #$A8
-    jsr sub_C0BB27
+    cmp #CHARGE_GAUGE_MAX+1
+    bcc @storeGauge
+    lda #SFX_CHARGE_LEVEL
+    jsr Field_QueueControlledActorSound
     lda #$00
     xba
     inc a
     sta z:$02
     cmp z:$01
     xba
-    bcc @loc_C0B3DF
-    lda #$2C
+    bcc @storeGauge
+    lda #CHARGE_GAUGE_MAX
     inc z:$00
-@loc_C0B3DF:
+@storeGauge:
     rep #$20
     .a16
-    sta f:actors+26,x
+    sta f:actors+Actor::chargeGauge,x
     sep #$20
     .a8
     and #$03
     cmp #$01
-    bne @loc_C0B3F2
-    lda #$A7
-    jsr sub_C0BB27
-@loc_C0B3F2:
+    bne @noTick
+    lda #SFX_CHARGE_TICK
+    jsr Field_QueueControlledActorSound
+@noTick:
     lda z:$04
     sta a:WRDIVL
     stz a:WRDIVH
@@ -2241,12 +2367,12 @@ sub_C0B330:
     sta a:WRDIVB
     lda #$00
     xba
-    sta f:actors+411,x
+    sta f:actors+Actor::attackLevel,x
     lda z:$02
     clc
     adc #$18
     sta a:hudCharacters+6,y
-    lda f:actors+412,x
+    lda f:actors+Actor::weaponLevel,x
     clc
     adc #$28
     sta a:hudCharacters+7,y
@@ -2267,11 +2393,11 @@ sub_C0B330:
     xba
     lda z:bgModeShadow
     bit #$04
-    bne @loc_C0B44F
+    bne @hudDone
     bit #$02
-    beq @loc_C0B44F
+    beq @hudDone
     cpx #$0000
-    beq @loc_C0B44F
+    beq @hudDone
     lda #$48
     cpx #$0200
     beq @loc_C0B448
@@ -2280,24 +2406,24 @@ sub_C0B330:
     clc
     adc a:hudCharacters,y
     sta a:hudCharacters,y
-@loc_C0B44F:
+@hudDone:
     ply
     xba
     cmp #$40
-    bne @loc_C0B465
+    bne @stepped
     lda z:$01
     xba
-    lda #$2C
+    lda #CHARGE_GAUGE_MAX
     rep #$20
     .a16
-    cmp f:actors+26,x
-    beq @loc_C0B465
-    brl @loc_C0B3BA
-@loc_C0B465:
+    cmp f:actors+Actor::chargeGauge,x
+    beq @stepped
+    brl @stepLoop
+@stepped:
     sep #$20
     .a8
     lda z:$00
-    beq @loc_C0B483
+    beq @notFull
     rep #$20
     .a16
     lda f:data_D27E28
@@ -2306,8 +2432,8 @@ sub_C0B330:
     lda f:data_D27E2A
     sta a:hudCharacters+12,y
     sta a:hudCharacters+14,y
-    bra @loc_C0B4CB
-@loc_C0B483:
+    bra @setPalette
+@notFull:
     lda z:$02
     asl a
     asl a
@@ -2315,7 +2441,7 @@ sub_C0B330:
     rep #$20
     and #$003F
     tax
-    bcc @loc_C0B4AB
+    bcc @oddStep
     lda f:data_D27E04,x
     sta a:hudCharacters+8,y
     lda f:data_D27E06,x
@@ -2323,41 +2449,41 @@ sub_C0B330:
     lda f:data_D27E00,x
     sta a:hudCharacters+10,y
     sta a:hudCharacters+14,y
-    bra @loc_C0B4CB
-@loc_C0B4AB:
+    bra @setPalette
+@oddStep:
     lda f:data_D27E04,x
     sta a:hudCharacters+10,y
     lda f:data_D27E06,x
     sta a:hudCharacters+14,y
     lda #$0000
     cpx #$0000
-    beq @loc_C0B4C5
+    beq @storeColours
     lda f:data_D27E00,x
-@loc_C0B4C5:
+@storeColours:
     sta a:hudCharacters+8,y
     sta a:hudCharacters+12,y
-@loc_C0B4CB:
+@setPalette:
     rep #$20
     tya
     lsr a
     tax
     lda z:frameCounter
     lsr a
-    bcc @loc_C0B4D9
+    bcc @evenFrame
     iny
     iny
     iny
     iny
-@loc_C0B4D9:
+@evenFrame:
     lda f:dialogueRequests
     and #$0020
-    bne @loc_C0B4EF
+    bne @dialoguePalette
     lda a:hudCharacters+8,y
     sta a:bgPaletteShadow+12,x
     lda a:hudCharacters+10,y
     sta a:bgPaletteShadow+14,x
     rts
-@loc_C0B4EF:
+@dialoguePalette:
     lda a:hudCharacters+8,y
     sta f:bgPaletteCopy+12,x
     lda a:hudCharacters+10,y

@@ -1,0 +1,27 @@
+# engine_7 contexts (name-j). Format: docs/database.md.
+# No routine in C2:A000-D057 changes D. The callers are field code (Field_RunFrame,
+# Field_RunPhaseTask, Map_Load, the event VM, the AI executor, the menu call), all with
+# D = $0000 (engine_2/engine_6 contexts), and the reset path (Field_StartFromFileSelect sets
+# D = 0 before it calls Ppu_ResetRegisters and Field_ResetState).
+C2:A000-C2:D057 D=$0000
+# World map: the globe / flat-map marker routines, horizon HDMA and the roaming sprite are
+# called from WorldMap_Run, WorldMap_HandleButtons, World_BuildOam and World_LoadGraphics and
+# use the world-map direct page (flightX, flightY, flightAltitude ...).
+# Globe_UploadMarkerOam / FlatMap_UploadMarkerOam are called from the globe and flat-map NMI
+# handlers, whose D is not proved; they use no direct-page variables.
+C2:A801-C2:A914 D=?
+C2:A914-C2:A943 D=$0000 scope=worldMap
+C2:ADAA-C2:AFD0 D=$0000 scope=worldMap
+C2:B091-C2:B49C D=$0000 scope=worldMap
+C2:B75E-C2:B7A4 D=$0000 scope=worldMap
+# DB = $7E: PaletteAnim_Update / PaletteAnim_Setup set it (C2:BAE7, C2:BC88); the weapon trail
+# routines are reached from AnimScript_Run, Object_UpdateScreenPos, Party_UpdateCharacter and
+# Object_UpdateOne, which run with DB = $7E; Palette_SwapFadeCopy, Palette_StepTint and
+# IrisEffect_Run set it themselves (C2:C7E5, C2:C823, C2:C979); Palette_SaveForFade is called
+# from the event VM (DB = $7E). IrisEffect_LoadSparkleGraphics switches to DB = $00 for its DMA
+# set-up (C2:CDA3-CDA6 ... plb at C2:CE0F).
+C2:BC88-C2:C7B2 DB=$7E
+C2:BAD6-C2:BC7E DB=$7E
+C2:C7DD-C2:CDA7 DB=$7E
+C2:CDA7-C2:CE0F DB=$00
+C2:CE0F-C2:CE21 DB=$7E

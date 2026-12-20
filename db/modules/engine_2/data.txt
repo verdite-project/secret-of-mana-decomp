@@ -1,0 +1,20 @@
+# engine_2 data types (name-k). Format: docs/database.md, "Data".
+# --- jml trampolines copied to nmiVector ($0100) / $0104
+C0:A646 +1 bytes
+C0:A647 +3 ptr24 to=code
+C0:AC22 +1 bytes
+C0:AC23 +3 ptr24 to=code
+C0:BC93 +1 bytes
+C0:BC94 +3 ptr24 to=code
+C0:BC97 +1 bytes
+C0:BC98 +3 ptr24 to=code
+# --- globe: arcsine table, DMA / HDMA set-up (Globe_InitPpu), arcsine-to-sine-index table
+C0:A798 +$40 bytes
+C0:A92A +8 bytes
+C0:A932 +$0D bytes
+C0:A93F +$22 bytes
+C0:A961 +$80 words
+C0:AB73 +$40 bytes
+# --- unreached rts bytes
+C0:BA8A +1 bytes
+C0:CD92 +1 bytes

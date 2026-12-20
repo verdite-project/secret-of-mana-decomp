@@ -13,12 +13,14 @@
 
 ; Far wrapper of Joy_PollSaveRegs: reads the pads and updates joypadHeld and
 ; controllerNewButtons. Called with jsl from the menu code.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rtl.
 Joy_PollFar:
     jsr Joy_PollSaveRegs
     rtl
 
 ; Emulation-mode RESET vector target (and the target of the event op that
 ; resets the game): native mode, 8-bit A/X/Y, jml to the boot code in bank $C1.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jml Boot_ResetFar.
 Reset_Entry:
     clc
     xce
@@ -44,8 +46,8 @@ Field_StartFromFileSelect:
     .a8
     pha
     plb
-    jsl sub_C2B5E7
-    jsl sub_C2AA17
+    jsl Ppu_ResetRegisters
+    jsl Field_ResetState
     rep #$30
     .a16
     pla
@@ -65,9 +67,13 @@ Field_StartFromFileSelect:
 ; Mode 7 matrix, shadow window, Flammie sprite, party OAM (World_BuildOam),
 ; pads, view fade, spin/sound; sets nmiRequest = $81 and waits for the NMI to
 ; clear bit 0. Does not return: leaves by jmp to the field (Field_RestartMainLoop).
+; Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @frameLoop.
 WorldMap_Run:
-    jsl sub_C2B0D7
+    jsl WorldMap_OrbitRoamingSprite
 
+; Restart of the world map after the ring menu or an overview screen: S = $01FF,
+; Screen_ForceBlank, WorldMap_Init, BGMODE 7, then the frame loop of WorldMap_Run.
+; Entered with jmp, 16-bit A and index; never returns.
 WorldMap_Restart:
     rep #$10
     .i16
@@ -89,7 +95,7 @@ WorldMap_Restart:
     bmi @loc_C08056
     dex
     bne @waitVblank
-    ldx #$B1
+    ldx #NMITIMEN_GAME
     stx a:NMITIMEN
     cli
 @frameLoop:
@@ -107,7 +113,7 @@ WorldMap_Restart:
     sep #$20
     lda #$81
     sta z:nmiRequest
-    lda #$01
+    lda #NMI_REQUEST_FRAME
 @waitNmi:
     bit z:nmiRequest
     bne @waitNmi
@@ -118,6 +124,7 @@ WorldMap_Restart:
 ; (flightSpin: bit 7 = landing, heading += $10 per frame, after 64 frames enters
 ; the field; bit 6 = take-off, heading -= $10, then fakes an L press to switch
 ; the view). Otherwise plays sound effect $16 every 256 frames while flying.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UpdateSpinAndSound:
     rep #$20
     .a16
@@ -185,7 +192,7 @@ WorldMap_UpdateSpinAndSound:
     lda #$00
     sta z:flightSpin
     lda #$00
-    sta z:$2D
+    sta z:shadowWindowState
     lda #$44
     sta z:flightAltitude
     rep #$10
@@ -240,6 +247,7 @@ WorldMap_UpdateSpinAndSound:
 ; If allowed: with a view fade running re-queues the press (controllerNewButtons
 ; bit 4), else starts the landing spin (flightSpin = $80; perspective view: also
 ; the view fade).
+; Entered with A 8-bit, X/Y 8-bit (traced); falls through into the next routine.
 WorldMap_TryLand:
     sep #$30
     .a8
@@ -342,6 +350,7 @@ WorldMap_TryLand:
 ; Picks the field destination for a landing from the 4x4 world region under
 ; flightX/flightY (high bits of both) and falls into WorldMap_SetDestination.
 ; Sets mapChangeFlags = 1.
+; Entered with A 8-bit, X/Y 8-bit (traced); falls through into the next routine.
 WorldMap_FindLandingDestination:
     sep #$30
     .a8
@@ -409,6 +418,7 @@ WorldMap_SetDestination:
 
 ; Lands: destination from the region under Flammie, mapChangeFlags = 0, then
 ; resets the stack and enters the field main loop. Does not return.
+; Entered with A 16-bit, X/Y 8-bit (traced); ends with jmp Field_RunMainLoop.
 WorldMap_LandAndEnterField:
     jsr WorldMap_FindLandingDestination
     sep #$20
@@ -427,12 +437,14 @@ Field_RestartMainLoop:
 
 ; Far target (jml from C2:B1DB): sets destination record A and enters the field
 ; main loop. Does not return.
+; Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Field_RunMainLoop.
 WorldMap_EnterFieldAtDestination:
     jsr WorldMap_SetDestination
     jmp Field_RunMainLoop
 
 ; If a landing spin is pending at start-up (flightSpin bit 7), clears it and
 ; starts the scripted flight (WorldMap_StartAutoFlight).
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_StartAutoFlightIfPending:
     sep #$20
     .a8
@@ -447,6 +459,7 @@ WorldMap_StartAutoFlightIfPending:
 ; $0F04 from the altitude. Fading in (flightView bit 1): viewFadeBrightness += 1
 ; up to 15. Fading out (bit 0): -= 2; at 0 flips flightView ($83: view bit 7
 ; toggles, fade-out ends, fade-in starts) and reloads the Flammie pose.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_UpdateViewFade:
     sep #$30
     .a8
@@ -505,6 +518,7 @@ WorldMap_UpdateViewFade:
 ; speed limits, tile stream pointers, H/V IRQ timer ($84, $60), then display,
 ; C2:AF7D, World_LoadGraphics, the initial view, Flammie sprites, the NMI/IRQ
 ; trampolines, the shadow window, a fade in (0 -> 15, 4 frames a step), C2:A914.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_Init:
     jsl sub_C1FDB8
     sep #$10
@@ -552,7 +566,7 @@ WorldMap_Init:
     jsr WorldMap_StartAutoFlightIfPending
     jsr WorldMap_InitSkyColumns
     jsr WorldMap_InitDisplay
-    jsl sub_C2AF7D
+    jsl WorldMap_BuildHorizonHdma
     jsl World_LoadGraphics
     jsr WorldMap_DrawInitialView
     jsr WorldMap_InitFlammieSprite
@@ -563,18 +577,19 @@ WorldMap_Init:
     ldx #$0F00
     ldy #$0401
     jsr Fade_Start
-    jsl sub_C2A914
+    jsl WorldMap_PlayMusic
     rts
 
 ; Copies the two jml instructions at WorldMap_NmiTrampoline to nmiVector ($0100)
 ; and $0104, so the native NMI and IRQ vectors reach WorldMap_Nmi / WorldMap_Irq.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InstallInterruptVectors:
     sep #$30
     .a8
     .i8
     ldx #$07
 @loc_C08354:
-    lda a:$835E,x
+    lda a:.loword(WorldMap_NmiTrampoline),x
     sta a:nmiVector,x
     dex
     bpl @loc_C08354
@@ -582,15 +597,18 @@ WorldMap_InstallInterruptVectors:
 
 ; Not called: copied to $0100 by WorldMap_InstallInterruptVectors (NMI).
 WorldMap_NmiTrampoline:
-    jml WorldMap_Nmi
+    .byte $5C
+    .faraddr WorldMap_Nmi
 
 ; Not called: copied to $0104 by WorldMap_InstallInterruptVectors (IRQ).
 WorldMap_IrqTrampoline:
-    jml WorldMap_Irq
+    .byte $5C
+    .faraddr WorldMap_Irq
 
 ; Display set-up for the world map: last cell = position & ~7, BG1 scroll,
 ; colour math (CGWSEL 2, CGADSUB $21, COLDATA, TS 2), C2:ADAA, clears the
 ; HDMA table pointers at $1000/$1100/$1200/$1400.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InitDisplay:
     sep #$10
     .i8
@@ -607,12 +625,12 @@ WorldMap_InitDisplay:
     stx a:CGWSEL
     ldx #$21
     stx a:CGADSUB
-    stx z:paletteAltSource
+    stx z:$2A
     ldx #$E0
     stx a:COLDATA
     ldx #$02
     stx a:TS
-    jsl sub_C2ADAA
+    jsl WorldMap_InitHdma
     lda #$0000
     sta a:$1100
     sta a:$1200
@@ -625,6 +643,7 @@ WorldMap_InitDisplay:
 ; WorldMap_RunAutoFlight; during a landing/take-off spin or with flightFrozen
 ; nothing happens; otherwise altitude (A/B), turning (Left/Right), speed and
 ; movement (Up/Down) and the buttons, then the BG1 scroll.
+; Entered with A 16-bit, X/Y 8-bit (traced); falls through into the next routine.
 WorldMap_UpdateFlight:
     sep #$30
     .a8
@@ -648,6 +667,7 @@ WorldMap_UpdateFlight:
 ; BG1 (Mode 7) scroll from the position: bg1HScroll = (flightX & $3FF) - $80,
 ; bg1VScroll = (flightY & $3FF) - $70; the old H value goes to bg1HScrollPrev
 ; for the horizon IRQ.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_CalcBg1Scroll:
     rep #$20
     .a16
@@ -670,6 +690,7 @@ WorldMap_CalcBg1Scroll:
 ; Turning with Left/Right (pad high byte bits 0-1): heading += / -= 4 (2 while
 ; moving backward), the sky scrolls with it, turnDirection = $80 right / 1 left.
 ; After release keeps turning for a few frames (turnHold / turnRamp).
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_Turn:
     sep #$30
     .a8
@@ -915,6 +936,7 @@ WorldMap_ScrollSky:
     rts
 
 ; Sets the sky column indices from the heading (multiplies by $E0 and $A0).
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InitSkyColumns:
     sep #$10
     .i8
@@ -950,6 +972,7 @@ WorldMap_InitSkyColumns:
 ; Altitude: A held climbs, B held descends (flightAltitude, $10-$E0), with a
 ; 4-frame ramp. Descending low in the perspective view starts the switch to the
 ; overhead view; below $10 in the overhead view tries to land (WorldMap_TryLand).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UpdateAltitude:
     sep #$30
     .a8
@@ -1058,6 +1081,7 @@ WorldMap_UpdateAltitude:
 
 ; Moves Flammie by the velocity (backward while Down is the move direction),
 ; then requests a row / column upload when the 8-pixel cell changes.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_MoveForward:
     jsr WorldMap_UpdateSpeed
     sep #$30
@@ -1084,6 +1108,8 @@ WorldMap_AddVelocity:
     sta z:flightX
     bra WorldMap_RequestLineUploads
 
+; Entry: flightX/Y -= velocityX/Y (moving backward), then falls into
+; WorldMap_RequestLineUploads. 16-bit A, 8-bit index.
 WorldMap_SubtractVelocity:
     lda z:flightY
     sec
@@ -1132,6 +1158,7 @@ WorldMap_RequestLineUploads:
 ; Speed from Up/Down (pad high byte bits 2-3): speedDivisor goes down by 3 to the
 ; limit for the direction (faster) while held, up by 4 to $FF (stopped) when
 ; released; a reversal first brakes by 8, then sets moveDirection and the pose.
+; Entered with A 16-bit, X/Y 8-bit (traced); falls through into the next routine.
 WorldMap_UpdateSpeed:
     sep #$30
     .a8
@@ -1278,6 +1305,7 @@ WorldMap_CalcVelocity:
 ; Buttons in flight (controllerNewButtons): L or R toggles the view (unless
 ; flightNoViewSwitch); Start blanks the screen (C0:A5CC), runs the ring menu
 ; (C2:B091) and restarts the world map (WorldMap_Restart).
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_HandleButtons:
     sep #$30
     .a8
@@ -1298,17 +1326,19 @@ WorldMap_HandleButtons:
     trb z:controllerNewButtons
     beq WorldMap_HandleButtonsReturn
     jsr Globe_Show
-    jsl sub_C2B091
+    jsl WorldMap_PushRoamingSprite
     jmp WorldMap_Restart
 
-sub_C087A0:
-    rts
+WorldMap_UnusedRts1:
+    .byte $60
 
+; The rts of WorldMap_HandleButtons, reached when Start was not pressed.
 WorldMap_HandleButtonsReturn:
     rts
 
 ; L/R: in the overhead view only above altitude $20; if a view fade is already
 ; running re-queues the press (controllerNewButtons bit 4).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_RequestViewToggle:
     bit z:flightView
     bpl @loc_C087AC
@@ -1326,6 +1356,7 @@ WorldMap_RequestViewToggle:
     rts
 
 ; Starts the view-switch fade out: flightView bit 0, viewFadeBrightness = 14.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_StartViewFade:
     sep #$30
     .a8
@@ -1339,6 +1370,7 @@ WorldMap_StartViewFade:
 
 ; Forced blank: INIDISP = $8F, NMITIMEN = 1 (only auto-joypad), HDMA off, windows
 ; off. 8-bit A and X on exit.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Screen_ForceBlank:
     sep #$30
     .a8
@@ -1357,13 +1389,14 @@ Screen_ForceBlank:
 ; Reads the pads for the actor eventTriggerActor drives: if its controllerMask
 ; selects controller 2 or 3, that controller's held word and new presses are
 ; copied over controller 1's after Joy_Poll.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Joy_PollForLeader:
     sep #$20
     .a8
     rep #$10
     .i16
     ldx z:eventTriggerActor
-    lda f:actors+44,x
+    lda f:actors+Actor::controllerMask,x
     bit #$02
     bne @loc_C087F8
     bit #$04
@@ -1379,7 +1412,7 @@ Joy_PollForLeader:
     sep #$20
     rep #$10
     ldx z:eventTriggerActor
-    lda f:actors+44,x
+    lda f:actors+Actor::controllerMask,x
     bit #$02
     bne @loc_C0881E
     bit #$04
@@ -1404,6 +1437,7 @@ Joy_PollForLeader:
 ; NMI part: OAM DMA ($0800, 544 bytes), 128 bytes from 7E:animTileSource to
 ; VRAM animTileVram, while arriving 64 bytes from revealTileSource to
 ; revealTileVram, then the sky columns.
+; Entered with A 16-bit, X/Y 8-bit (traced); falls through into the next routine.
 WorldMap_NmiUploadOamAndTiles:
     sep #$10
     .i8
@@ -1447,6 +1481,7 @@ WorldMap_NmiUploadOamAndTiles:
     stx a:MDMAEN
 
 ; DMA of the queued sky columns (16 bytes each, VRAM increment 32) from bank $C6.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UploadSkyColumns:
     .i8
     ldx #$01
@@ -1482,6 +1517,7 @@ WorldMap_UploadSkyColumns:
 ; Saves A/X/Y/D/DB, D = 0, DB = 0, TMW = 0, INIDISP = brightness, counts
 ; frameCounter, uploads OAM/tiles, Mode 7 lines, palette and shadow window,
 ; and when the main loop finished a frame (nmiRequest bit 0) the PPU registers.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 WorldMap_Nmi:
     rep #$30
     .a16
@@ -1511,9 +1547,9 @@ WorldMap_Nmi:
     .a8
     lda z:nmiRequest
     lsr a
-    bcc @loc_C08903
+    bcc @noPpu
     jsr WorldMap_NmiSetPpu
-@loc_C08903:
+@noPpu:
     rep #$30
     .a16
     .i16
@@ -1529,6 +1565,7 @@ WorldMap_Nmi:
 ; Mode 7 matrix from m7Cos/m7Sin and the BG1 scroll; in the perspective view
 ; BGMODE 1 above the horizon, the HDMA table pointers ($0FD8-$0FFF), the horizon
 ; IRQ line (VTIMEL) and the sky layer scroll. Finally M7X/M7Y = position.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_NmiSetPpu:
     sep #$20
     .a8
@@ -1685,6 +1722,7 @@ WorldMap_NmiSetPpu:
 
 ; World map IRQ handler (at $0104): at the horizon line in the perspective view
 ; switches to BGMODE 7 with the Mode 7 BG1 scroll (bg1HScrollPrev).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 WorldMap_Irq:
     sep #$20
     .a8
@@ -1720,6 +1758,7 @@ WorldMap_Irq:
 ; NMI part: while arriving (flightMode bit 6) uploads the full palette from
 ; bgPaletteCopy or bgPaletteShadow; runs the shadow window state: 1 -> turns
 ; on window 1 on BG1 with the HDMA from WorldMap_WindowHdmaParams, even -> off.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_NmiPaletteAndWindow:
     sep #$30
     .a8
@@ -1758,12 +1797,12 @@ WorldMap_NmiPaletteAndWindow:
     sep #$20
     .a8
 @loc_C08AC1:
-    lda z:$2D
+    lda z:shadowWindowState
     beq @loc_C08AF1
     lsr a
     bcs @loc_C08AD1
     lda #$00
-    sta z:$2D
+    sta z:shadowWindowState
     sta a:W12SEL
     bra @loc_C08AF1
 @loc_C08AD1:
@@ -1771,13 +1810,13 @@ WorldMap_NmiPaletteAndWindow:
     sta a:W12SEL
     lda #$01
     sta a:TMW
-    inc z:$2D
+    inc z:shadowWindowState
     lda z:hdmaenShadow
     ora #$80
     sta z:hdmaenShadow
     ldx #$00
 @loc_C08AE5:
-    lda a:$8AF8,x
+    lda a:.loword(WorldMap_WindowHdmaParams),x
     sta a:DMAP7,x
     inx
     cpx #$08
@@ -1791,14 +1830,19 @@ WorldMap_NmiPaletteAndWindow:
 
 ; DMA channel 7 register values (8 bytes) for the shadow window HDMA.
 WorldMap_WindowHdmaParams:
-    .byte $41, $26, $20, $18, $00, $00, $00, $00, $00, $00, $00, $00, $60
+    .byte $41, $26, $20, $18, $00, $00, $00, $00
+
+WorldMap_UnusedBytes1:
+    .byte $00, $00, $00, $00, $60
 
 ; Far wrapper of Fade_OutFast (no static caller).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
 Fade_OutFastFar:
     jsr Fade_OutFast
     rtl
 
 ; Fades to black, one step every 2 frames (Screen_UpdateEffects).
+; Entered with A 8-bit, X/Y 16-bit (traced); ends with bra Fade_StartWithDelay.
 Fade_OutFast:
     sep #$20
     .a8
@@ -1810,6 +1854,7 @@ Fade_OutFast:
     bra Fade_StartWithDelay
 
 ; Fades to black, one step every 4 frames.
+; Entered with A 8-bit, X/Y 16-bit (traced); ends with bra Fade_StartWithDelay.
 Fade_Out:
     sep #$20
     .a8
@@ -1821,6 +1866,7 @@ Fade_Out:
     bra Fade_StartWithDelay
 
 ; Fades in to full brightness, one step every 4 frames (no static caller).
+; Entered with A 8-bit, X/Y 16-bit (traced); ends with bra Fade_StartWithDelay.
 Fade_In:
     sep #$20
     .a8
@@ -1840,15 +1886,18 @@ Fade_Start:
     .i16
     stx z:brightness
 
+; Entry of Fade_Start without setting brightness: fadeDelay/fadeDelayReload = Y,
+; screenEffects |= SCREEN_FX_FADE. In: Y = delay | reload << 8 (16-bit index).
 Fade_StartWithDelay:
     sty z:fadeDelay
     .a8
-    lda #$01
+    lda #SCREEN_FX_FADE
     tsb z:screenEffects
     rts
 
 ; Starts a mosaic sweep (screenEffects bit 1): carry clear = grow from 0,
 ; carry set = shrink. Counter in $1057. (No static caller.)
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Screen_StartMosaic:
     sep #$30
     .a8
@@ -1857,12 +1906,13 @@ Screen_StartMosaic:
     ror a
     eor #$80
     sta a:effectCounter
-    lda #$02
+    lda #SCREEN_FX_MOSAIC
     tsb z:screenEffects
     rts
 
 ; Starts a flashing colour-math effect for $40 frames (screenEffects bit 2).
 ; (No static caller.)
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Screen_StartFlash:
     sep #$30
     .a8
@@ -1871,17 +1921,18 @@ Screen_StartFlash:
     sta a:effectCounter
     lda z:brightness
     sta a:$1058
-    lda #$04
+    lda #SCREEN_FX_FLASH
     tsb z:screenEffects
     rts
 
-sub_C08B5D:
-    rts
+Screen_UnusedRts:
+    .byte $60
 
 ; Runs the requested screen effects once per frame: bit 0 brightness fade
 ; toward fadeTarget; bit 1 mosaic sweep; bit 2 flash (alternate colour math);
 ; bit 3 scroll the camera 2 px toward the leader (C0:D1F9, returns carry set);
 ; bit 4 restore TS / CGADSUB when the $105A timer runs out (every 4 frames).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Screen_UpdateEffects:
     sep #$30
     .a8
@@ -1891,7 +1942,7 @@ Screen_UpdateEffects:
     rts
 @loc_C08B65:
     sep #$30
-    lda #$01
+    lda #SCREEN_FX_FADE
     bit z:screenEffects
     beq @mosaic
     dec z:fadeDelay
@@ -1918,10 +1969,10 @@ Screen_UpdateEffects:
     lda #$8F
     sta z:brightness
 @loc_C08B93:
-    lda #$01
+    lda #SCREEN_FX_FADE
     trb z:screenEffects
 @mosaic:
-    lda #$02
+    lda #SCREEN_FX_MOSAIC
     bit z:screenEffects
     beq @flash
     lda a:effectCounter
@@ -1937,7 +1988,7 @@ Screen_UpdateEffects:
     adc #$02
     bpl @loc_C08BB9
 @loc_C08BB3:
-    lda #$02
+    lda #SCREEN_FX_MOSAIC
     trb z:screenEffects
     bra @recentre
 @loc_C08BB9:
@@ -1950,14 +2001,14 @@ Screen_UpdateEffects:
     ora #$07
     sta a:MOSAIC
 @flash:
-    lda #$04
+    lda #SCREEN_FX_FLASH
     bit z:screenEffects
     beq @recentre
     lda a:effectCounter
     beq @loc_C08BEC
     dec a:effectCounter
     bne @loc_C08BEC
-    lda #$04
+    lda #SCREEN_FX_FLASH
     trb z:screenEffects
 @loc_C08BDC:
     lda #$02
@@ -1977,25 +2028,25 @@ Screen_UpdateEffects:
     lda #$FF
     sta a:COLDATA
 @recentre:
-    lda #$08
+    lda #SCREEN_FX_RECENTRE
     bit z:screenEffects
     beq @colourMathTimer
     rep #$10
     .i16
     ldx z:eventTriggerActor
-    lda f:actors+32,x
+    lda f:actors+Actor::screenX,x
     stz z:cameraStepX
     cmp #$7F
     bcc @loc_C08C29
     cmp #$82
     bcs @loc_C08C29
     stz z:cameraStepY
-    lda f:actors+34,x
+    lda f:actors+Actor::screenY,x
     cmp #$7F
     bcc @loc_C08C43
     cmp #$82
     bcs @loc_C08C43
-    lda #$08
+    lda #SCREEN_FX_RECENTRE
     trb z:screenEffects
     rts
 @loc_C08C29:
@@ -2006,7 +2057,7 @@ Screen_UpdateEffects:
     lda #$02
 @loc_C08C31:
     sta z:cameraStepX
-    lda f:actors+34,x
+    lda f:actors+Actor::screenY,x
     stz z:cameraStepY
     cmp #$7F
     bcc @loc_C08C43
@@ -2026,7 +2077,7 @@ Screen_UpdateEffects:
     sec
     rts
 @colourMathTimer:
-    lda #$10
+    lda #SCREEN_FX_COLOUR_MATH_TIMER
     bit z:screenEffects
     beq @loc_C08C77
     lda z:frameCounter
@@ -2034,7 +2085,7 @@ Screen_UpdateEffects:
     bne @loc_C08C76
     dec a:colourMathTimer
     bne @loc_C08C76
-    lda #$10
+    lda #SCREEN_FX_COLOUR_MATH_TIMER
     trb z:screenEffects
     lda z:tsShadow
     sta a:TS
@@ -2052,6 +2103,7 @@ Screen_UpdateEffects:
 ; flag 2 = flightMode bits 6-7, palette reload. Flying to a target (bit 0):
 ; steps toward it, fading out at the end and landing there (view = overhead).
 ; Otherwise spins down and lands.
+; Entered with A 8-bit, X/Y 8-bit (traced); falls through into the next routine.
 WorldMap_RunAutoFlight:
     sep #$20
     .a8
@@ -2280,6 +2332,7 @@ WorldMap_RunAutoFlight:
 
 ; One step of the straight scripted flight: adds the fixed-point step in $84-$8A,
 ; signs from autoFlightSigns, to the position (WorldMap_AddVelocity).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_AddVelocity.
 WorldMap_AutoFlightStep:
     rep #$30
     .a16
@@ -2337,6 +2390,7 @@ WorldMap_AutoFlightStep:
 ; Starts a scripted flight: arriving (flightMode bits 1-2) sets an orbit at
 ; altitude $E0 around the current position; flying to a target sets the step from
 ; the distance and aims the heading (WorldMap_AimAtTarget).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_AimAtTarget.
 WorldMap_StartAutoFlight:
     sep #$20
     .a8
@@ -2392,10 +2446,11 @@ WorldMap_StartAutoFlight:
     sta z:flightHeading+1
     jmp WorldMap_AimAtTarget
 
-sub_C08E91:
-    rts
+WorldMap_UnusedRts3:
+    .byte $60
 
 ; Entry: distance to the target, used whole as the step.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_StartDirectFlight:
     jsr WorldMap_CalcTargetDistance
     lda z:$00
@@ -2489,6 +2544,7 @@ WorldMap_CalcTargetDistance:
 ; One orbit step: position = centre + radius * (sin, cos) of the heading; the
 ; radius shrinks and the altitude drops every 8 frames; at radius $10 starts the
 ; view fade. Then reveals one more byte of the arrival tile buffer (C0:8FF3).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_OrbitStep:
     rep #$30
     .a16
@@ -2611,11 +2667,15 @@ WorldMap_OrbitStep:
     lda #$7E
     pha
     plb
-    jsr sub_C08FF3
+    jsr WorldMap_RevealArrivalByte
     plb
     rts
 
-sub_C08FF3:
+; Arrival reveal: steps autoFlightAngle by $2D (mod $400, so every offset comes up
+; once in 1024 calls) and copies that byte of the tile buffer at 7E:E800 to 7E:EC00,
+; which the NMI uploads while arriving. Called once per orbit step.
+; In: DB = $7E (the absolute operands are bank $7E). Out: A 8-bit, X = offset.
+WorldMap_RevealArrivalByte:
     rep #$20
     .a16
     lda z:autoFlightAngle
@@ -2626,6 +2686,6 @@ sub_C08FF3:
     tax
     sep #$20
     .a8
-    lda a:$E800,x
-    sta a:$EC00,x
+    lda a:.loword(arrivalTiles),x
+    sta a:.loword(arrivalTilesShown),x
     rts

@@ -15,6 +15,7 @@
 
 ; Heading toward the target from |dx| and |dy| (ratio on the divider, table
 ; WorldMap_ArctanTable), mirrored by the quadrant in flightHeading+1.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_AimAtTarget:
     rep #$20
     .a16
@@ -96,6 +97,7 @@ WorldMap_ArctanTable:
 ; signs; overhead view: rotation matrix (WorldMap_CalcFlatScale); perspective
 ; view: per-line scale tables for the HDMA, into the buffer not on screen
 ; (hdmaState bit 2 selects $1000-$13FF/$0C00 or $1400-$17FF/$0D00).
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UpdateMode7:
     rep #$20
     .a16
@@ -276,6 +278,7 @@ WorldMap_FillPerspectiveTables0:
     rts
 
 ; Fills buffer 1 and marks it ready (hdmaState = $84).
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_FillPerspectiveTables1Done:
     jsr WorldMap_FillPerspectiveTables1
     .i8
@@ -284,6 +287,7 @@ WorldMap_FillPerspectiveTables1Done:
     rts
 
 ; Fills perspective HDMA buffer 1 ($1400-$1700, $0D00-$0DC0); see buffer 0.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_FillPerspectiveTables1:
     lda z:$07
     sta a:$1700
@@ -400,6 +404,7 @@ WorldMap_FillPerspectiveTables1:
 
 ; Overhead view scale: during scripted flight from autoFlightScale (then x1.5),
 ; during the spin from its counter, else altitude + 4; then the matrix.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_SetRotationMatrix.
 WorldMap_CalcFlatScale:
     sep #$30
     .a8
@@ -451,6 +456,7 @@ WorldMap_CalcFlatScale:
 
 ; Rotation matrix for scale A: m7Cos = cos * A, m7Sin = sin * A (8x8 multiply,
 ; signs from matrixSigns); hdmaState = $80 (new data for the NMI).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_SetRotationMatrix:
     tay
     sty a:WRMPYA
@@ -499,6 +505,7 @@ WorldMap_SetRotationMatrix:
     rts
 
 ; Sets matrixSigns ($4C) and $4D from the heading quadrant in $01 (bits 0-1).
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_SetQuadrantSigns:
     sep #$30
     .a8
@@ -515,25 +522,25 @@ WorldMap_SetQuadrantSigns:
     lda #$40
     sta z:matrixSigns
     lda #$00
-    sta z:firstTriggerTile
+    sta z:matrixSigns2
     rts
 @loc_C0934D:
     lda #$C0
     sta z:matrixSigns
     lda #$80
-    sta z:firstTriggerTile
+    sta z:matrixSigns2
     rts
 @loc_C09356:
     lda #$80
     sta z:matrixSigns
     lda #$C0
-    sta z:firstTriggerTile
+    sta z:matrixSigns2
     rts
 @loc_C0935F:
     lda #$00
     sta z:matrixSigns
     lda #$40
-    sta z:firstTriggerTile
+    sta z:matrixSigns2
     rts
 
 ; Sine and cosine of a 10-bit angle from the quarter-wave table at C0:FD22.
@@ -580,6 +587,7 @@ WorldMap_LookupSinCos:
     rts
 
 ; Joy_Poll with D = 0 and DB = 0, saving P, D and DB.
+; Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
 Joy_PollSaveRegs:
     php
     phd
@@ -681,6 +689,7 @@ Joy_Poll:
     rts
 
 ; Applies controllerConfig to each pad that is held (Joy_RemapButtons).
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 Joy_ApplyButtonConfigs:
     sep #$30
     .a8
@@ -835,6 +844,7 @@ Joy_RemapButtons:
 ; Reads the pads through CF:FE00 (multitap aware). Without a multitap, a third
 ; controller that had characters is dropped: controllerCharMask+2 = 0, the first
 ; actor's controllerMask / $8C cleared, and C0:BDBB if no controller drives any.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Joy_ReadHardware:
     php
     jsl sub_CFFE00
@@ -858,8 +868,8 @@ Joy_ReadHardware:
     .i16
     lda #$00
     tax
-    stz a:$E02C,x
-    stz a:$E08C,x
+    stz a:.loword(actors+Actor::controllerMask),x
+    stz a:.loword(actors+Actor::heldControllerMask),x
     plb
     lda z:controllerCharMask+1
     ora z:controllerCharMask
@@ -872,38 +882,39 @@ Joy_ReadHardware:
 
 ; Shadow window set-up: builds the 16-line shape at $1832 from the table at
 ; C0:96E2, list headers at $1830/$1850, DMA channel 7 from C0:9594.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InitShadowWindow:
     sep #$30
     .a8
     .i8
     lda #$00
-    sta z:$2D
+    sta z:shadowWindowState
     sta a:W12SEL
     ldx #$00
     ldy #$00
 @loc_C0955D:
-    lda a:$96E2,y
+    lda a:.loword(WorldMap_ShadowScaleTables),y
     sta z:$00
     ora #$80
-    sta a:ringOamPtr+1,x
+    sta a:shadowWindowLines+3,x
     lda #$80
     sec
     sbc z:$00
-    sta a:ringOamPtr,x
+    sta a:shadowWindowLines+2,x
     inx
     inx
     iny
     cpx #$20
     bcc @loc_C0955D
     lda #$01
-    sta a:$1830
-    sta a:$1850
+    sta a:shadowWindowLines
+    sta a:shadowWindowLines+32
     lda #$00
-    sta a:$1831
-    sta a:$1851
+    sta a:shadowWindowLines+1
+    sta a:shadowWindowLines+33
     ldx #$00
 @loc_C09588:
-    lda a:$9594,x
+    lda a:.loword(WorldMap_ShadowHdmaParams),x
     sta a:DMAP7,x
     inx
     cpx #$08
@@ -912,11 +923,15 @@ WorldMap_InitShadowWindow:
 
 ; DMA channel 7 register values for the shadow window (8 bytes).
 WorldMap_ShadowHdmaParams:
-    .byte $41, $26, $20, $18, $00, $00, $00, $00, $00, $00, $00, $00
+    .byte $41, $26, $20, $18, $00, $00, $00, $00
+
+WorldMap_UnusedBytes2:
+    .byte $00, $00, $00, $00
 
 ; Shadow under Flammie in the perspective view: window table sized by the
 ; altitude (none above $70), wobbling with Up/Down, from the shape tables at
 ; C0:96B2-983A; sets shadowWindowState = 1. Skipped overhead, in scripted flight.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UpdateShadowWindow:
     sep #$10
     .i8
@@ -929,14 +944,14 @@ WorldMap_UpdateShadowWindow:
 @loc_C095A9:
     lda z:autoFlightActive
     bne @loc_C095A8
-    ldx z:$2D
+    ldx z:shadowWindowState
     bne @loc_C095A8
-    lda #$1830
-    sta a:ringTemp+1
-    sta a:ringTurnSpeed
-    lda #$1832
-    sta a:ringRunning+1
-    lda #$96E2
+    lda #shadowWindowLines
+    sta a:shadowHdmaTable+1
+    sta a:shadowHdmaTable+4
+    lda #shadowWindowLines+2
+    sta a:shadowHdmaTable+7
+    lda #.loword(WorldMap_ShadowScaleTables)
     sta z:$12
     sep #$20
     .a8
@@ -970,7 +985,7 @@ WorldMap_UpdateShadowWindow:
     bcc @loc_C095F5
     ldx #$17
 @loc_C095F5:
-    lda a:$9722,x
+    lda a:.loword(WorldMap_ShadowLineByAltitude),x
     sta z:shadowLine
     txa
     cmp #$10
@@ -985,40 +1000,29 @@ WorldMap_UpdateShadowWindow:
     rep #$20
     .a16
     and #$00FF
-    adc #$973A
+    adc #.loword(WorldMap_ShadowWidthTables)
     sta z:$0E
     sep #$20
     .a8
     lda #$00
-    sta z:eventWaitTimer
+    sta z:shadowLineHigh
     lda #$00
-    sta a:ringEntryGroup+1
+    sta a:shadowHdmaTable+9
     lda #$91
-    sta a:ringRunning
+    sta a:shadowHdmaTable+6
     lda #$7F
-    sta a:ringTemp
+    sta a:shadowHdmaTable
     lda z:shadowLine
     sec
     sbc #$8F
-    sta a:$1823
+    sta a:shadowHdmaTable+3
     lda #$20
     sta a:A1TL7
     lda #$01
-
-loc_C09634:
-    sta z:$2D
-
-loc_C09636:
+    sta z:shadowWindowState
     sep #$30
-    .a8
-    .i8
-
-loc_C09638:
     lda z:joypadHeld+1
-
-loc_C0963A:
     tay
-    .a8
     and #$03
     tax
     lda z:moveDirection
@@ -1032,17 +1036,16 @@ loc_C0963A:
     sta z:$12
 @loc_C0964E:
     rep #$20
-    lda #$96B2
-    .i8
+    lda #.loword(WorldMap_ShadowCentreTables)
     cpx #$00
     beq @loc_C09661
-    lda #$96C2
+    lda #.loword(WorldMap_ShadowCentreTables+$10)
     cpx #$02
     beq @loc_C09661
-    lda #$96D2
+    lda #.loword(WorldMap_ShadowCentreTables+$20)
 @loc_C09661:
     sta z:$10
-    lda #$1832
+    lda #shadowWindowLines+2
     sta z:$0C
     lda #$0001
     ldy #$20
@@ -1092,26 +1095,48 @@ loc_C0963A:
     bcc @loc_C09677
     rts
 
-sub_C096B2:
-    bra loc_C09634
+WorldMap_ShadowCentreTables:
+    .byte $80, $80, $80, $80, $80, $80, $80, $80, $80, $80, $80, $80, $80, $80, $80, $80
+    .byte $70, $72, $74, $76, $78, $7A, $7C, $7E, $80, $82, $84, $85, $87, $88, $89, $8A
+    .byte $90, $8E, $8C, $8A, $88, $86, $84, $82, $80, $7E, $7D, $7B, $7A, $78, $77, $75
 
-sub_C096B4:
-    bra loc_C09636
+WorldMap_ShadowScaleTables:
+    .byte $02, $03, $05, $04, $07, $0A, $05, $08, $0A, $0C, $0E, $03, $03, $02, $02, $01
+    .byte $01, $02, $02, $03, $03, $0E, $0C, $0A, $08, $05, $0A, $07, $04, $05, $03, $02
+    .byte $01, $03, $05, $04, $05, $08, $05, $06, $08, $0A, $0B, $03, $03, $02, $02, $01
+    .byte $01, $02, $02, $03, $03, $0B, $0A, $08, $06, $05, $08, $05, $04, $05, $03, $01
 
-sub_C096B6:
-    bra loc_C09638
+WorldMap_ShadowLineByAltitude:
+    .byte $97, $A6, $AC, $B1, $B5, $B9, $BD, $C1, $C4, $C8, $CB, $CF
+    .byte $D2, $D5, $D7, $D9, $DB, $DD, $DF, $E1, $E3, $E5, $E7, $E9
 
-sub_C096B8:
-    bra loc_C0963A
-    .incbin "rom/C096BA.bin"
+WorldMap_ShadowWidthTables:
+    .byte $A4, $00, $00, $AA, $00, $00, $B0, $00, $B4, $00, $B8, $00, $BC, $00, $C0, $C4
+    .byte $A0, $00, $00, $A6, $00, $00, $AC, $00, $B0, $00, $B4, $B6, $00, $BA, $BD, $C0
+    .byte $9C, $00, $00, $A2, $00, $A6, $00, $AB, $AE, $00, $B3, $B5, $00, $B8, $B9, $BA
+    .byte $98, $00, $9C, $00, $A0, $00, $A2, $A4, $00, $A8, $AA, $00, $AE, $B0, $B2, $B5
+    .byte $94, $96, $00, $9A, $9C, $00, $A0, $A3, $00, $A6, $A8, $00, $AB, $AC, $AE, $B0
+    .byte $90, $92, $00, $96, $98, $00, $9C, $9E, $00, $A1, $A2, $00, $A6, $A8, $AA, $AC
+    .byte $8C, $00, $90, $91, $00, $95, $97, $9A, $00, $9E, $A0, $A2, $A3, $A4, $A6, $A8
+    .byte $8A, $00, $8E, $90, $00, $94, $96, $98, $00, $9B, $9D, $9F, $A0, $A1, $A3, $A4
+    .byte $88, $89, $00, $8C, $8D, $8F, $90, $00, $96, $98, $99, $9C, $9D, $9E, $9F, $A0
+    .byte $86, $87, $00, $8A, $8B, $8C, $8E, $00, $92, $93, $95, $97, $98, $9A, $9B, $9C
+    .byte $83, $84, $85, $00, $88, $89, $8A, $8B, $8C, $8E, $90, $91, $92, $94, $95, $96
+    .byte $80, $81, $82, $00, $84, $85, $86, $87, $88, $89, $8A, $8B, $8C, $8D, $8E, $90
+    .byte $7C, $7D, $7D, $7E, $7F, $7F, $80, $81, $82, $82, $83, $84, $85, $85, $86, $88
+    .byte $78, $79, $7A, $7B, $7C, $7D, $7E, $7E, $7F, $7F, $80, $80, $81, $82, $83, $84
+    .byte $70, $71, $72, $73, $74, $75, $76, $77, $78, $79, $7A, $7B, $7C, $7D, $7E, $7F
+    .byte $70, $71, $72, $73, $74, $75, $76, $77, $78, $79, $7A, $7B, $7C, $7D, $7E, $7F
 
 ; Unpacks the world map row and column requested this frame (for the NMI).
+; Entered with A 16-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PrepareColumn.
 WorldMap_PrepareLineUploads:
     jsr WorldMap_PrepareRow
     jmp WorldMap_PrepareColumn
 
 ; NMI part: when the frame is finished (nmiRequest bit 7), uploads the prepared
 ; Mode 7 column and row.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_NmiUploadLines:
     sep #$20
     .a8
@@ -1124,6 +1149,7 @@ WorldMap_NmiUploadLines:
 
 ; Uploads the prepared column ($0B80, 128 bytes, VRAM increment 128) to
 ; columnUploadVram when columnDrawRequest = $FF.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UploadColumn:
     sep #$10
     .i8
@@ -1153,6 +1179,7 @@ WorldMap_UploadColumn:
 
 ; Uploads the prepared row from bank $7F (rowUploadSource) to rowUploadVram,
 ; in two parts where it wraps at 128 tiles, when rowDrawRequest = $FF.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_UploadRow:
     sep #$10
     .i8
@@ -1204,6 +1231,7 @@ WorldMap_UploadRow:
 
 ; Row request 1/2: unpacks the world map row 63 below / 64 above the position
 ; into the ring at 7F:0000, sets rowUploadSource/Vram, rowDrawRequest = $FF.
+; Entered with A 16-bit, X/Y 8-bit (traced); ends with bra @loc_C098FC.
 WorldMap_PrepareRow:
     sep #$10
     .i8
@@ -1264,6 +1292,7 @@ WorldMap_PrepareRow:
 
 ; Column request 1/2: gathers the 128 tiles of the column 63 right / 64 left
 ; from the ring (stride $200) into $0B80, columnUploadVram, columnDrawRequest = $FF.
+; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_PrepareColumn:
     rep #$20
     .a16
@@ -1315,6 +1344,7 @@ WorldMap_PrepareColumn:
     rts
 
 ; Copies WorldMap_RowUnpacker (64 bytes) to RAM $0B00.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InstallUnpacker:
     rep #$20
     .a16
@@ -1322,7 +1352,7 @@ WorldMap_InstallUnpacker:
     .i8
     ldx #$3E
 @loc_C0998B:
-    lda a:$9A60,x
+    lda a:.loword(WorldMap_RowUnpacker),x
     sta a:$0B00,x
     dex
     dex
@@ -1331,6 +1361,7 @@ WorldMap_InstallUnpacker:
 
 ; Draws the first view: installs the unpacker, unpacks and uploads 128 rows
 ; around the position, then scrolls the sky 64 steps to fill both sky layers.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_DrawInitialView:
     rep #$20
     .a16
@@ -1386,6 +1417,7 @@ WorldMap_DrawInitialView:
 
 ; Unpacks world map row A (9 bits) into the ring at 7F:(row & $7F) << 9 and
 ; falls into WorldMap_UnpackRowAt. Sets D = $0B00; returns with D = 0.
+; Entered with A 16-bit, X/Y 8-bit (traced); falls through into the next routine.
 WorldMap_UnpackRow:
     rep #$30
     .a16
@@ -1467,6 +1499,7 @@ WorldMap_UnpackRowAt:
 ; World map row unpacker; this copy is never run, it runs at RAM $0B00. Byte
 ; < $C0 = literal, else (b & $3F) + 1 copies of the next byte, to WMDATA.
 ; The two lda operands ($8400) are patched by WorldMap_UnpackRowAt.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_RowUnpacker:
     lda a:$8400,y
     .a8
@@ -1503,6 +1536,7 @@ WorldMap_RowUnpacker:
     rts
 
 ; DMA of the OAM buffer ($0800, 544 bytes) to OAM.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Oam_UploadAll:
     sep #$10
     .i8
@@ -1526,6 +1560,7 @@ Oam_UploadAll:
 ; on odd frames so each block gets the same OAM slots) from the pose and turn;
 ; overhead view -> WorldMap_DrawFlammieOverhead; party draw while flying to a
 ; target; hidden when flightFrozen.
+; Entered with A 16-bit, X/Y 8-bit (traced); ends with jmp Oam_HideRest.
 WorldMap_DrawFlammie:
     sep #$30
     .a8
@@ -1617,36 +1652,39 @@ WorldMap_DrawFlammiePart0:
     lda #$F0F4
     sta z:$08
     ldy z:$10
-    lda a:$A082,y
+    lda a:.loword(WorldMap_FlammieFramePtrs),y
     .i8
     ldy #$00
     bra WorldMap_DrawFlammiePartAt
 
 ; Flammie sprite block 3.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawFlammiePartAt.
 WorldMap_DrawFlammiePart3:
     rep #$20
     .a16
     lda #$F8F8
     sta z:$08
     ldy z:$10
-    lda a:$A09A,y
+    lda a:.loword(WorldMap_FlammieFramePtrs+$18),y
     .i8
     ldy #$03
     bra WorldMap_DrawFlammiePartAt
 
 ; Flammie sprite block 4.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawFlammiePartAt.
 WorldMap_DrawFlammiePart4:
     rep #$20
     .a16
     lda #$F8F8
     sta z:$08
     ldy z:$10
-    lda a:$A0A2,y
+    lda a:.loword(WorldMap_FlammieFramePtrs+$20),y
     .i8
     ldy #$04
     bra WorldMap_DrawFlammiePartAt
 
 ; Flammie sprite block 1 (two frames, alternating every 4 frames).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra loc_C09BB6.
 WorldMap_DrawFlammiePart1:
     rep #$20
     .a16
@@ -1659,7 +1697,7 @@ WorldMap_DrawFlammiePart1:
 @loc_C09B89:
     sta z:$08
     ldy z:$10
-    lda a:$A08A,y
+    lda a:.loword(WorldMap_FlammieFramePtrs+$08),y
     ldx #$01
     sta z:$00
     lda z:frameCounter
@@ -1668,13 +1706,14 @@ WorldMap_DrawFlammiePart1:
     bra loc_C09BB6
 
 ; Flammie sprite block 2 (alternates every 4 frames while Up/Down is held).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
 WorldMap_DrawFlammiePart2:
     rep #$20
     .a16
     lda #$F0F0
     sta z:$08
     ldy z:$10
-    lda a:$A092,y
+    lda a:.loword(WorldMap_FlammieFramePtrs+$10),y
     .i8
     ldx #$02
     sta z:$00
@@ -1702,11 +1741,11 @@ WorldMap_DrawFlammiePartAt:
     sep #$20
     .a8
     ldx a:flammieAnim,y
-    lda a:$9CD9,x
+    lda a:.loword(WorldMap_FlammieBobTable),x
     clc
     adc #$50
     sec
-    sbc z:$CF
+    sbc z:roamerContact
     clc
     adc z:$09
     sta z:$09
@@ -1729,14 +1768,15 @@ WorldMap_DrawFlammiePartAt:
     jmp WorldMap_PutSpriteBlock
 
 ; Flammie sprite block 5 (frame chosen by the slot-5 counter, table C0:9C1B).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawFlammiePartAt.
 WorldMap_DrawFlammiePart5:
     rep #$20
     .a16
     ldy z:$10
-    lda a:$A0AA,y
+    lda a:.loword(WorldMap_FlammieFramePtrs+$28),y
     sta z:$00
     ldx a:flammieAnim+5
-    lda a:$9C1B,x
+    lda a:.loword(WorldMap_FlammiePart5Frames),x
     asl a
     and #$0007
     tay
@@ -1753,6 +1793,8 @@ WorldMap_DrawFlammiePart5:
     lda ($00),y
     ldy #$05
     bra WorldMap_DrawFlammiePartAt
+
+WorldMap_FlammiePart5Frames:
     .byte $02, $01, $01, $01, $00, $00, $00, $00, $00, $01, $01, $01, $02, $02, $02, $02
 
 ; Writes a block of 8x8 sprites to oamBuffer at oamIndex. In: ($00) = block data
@@ -1842,6 +1884,7 @@ WorldMap_PutSpriteBlock:
 
 ; Hides all 128 sprites, clears the high table, uploads OAM, oamIndex = 0 and sets
 ; the Flammie pose.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_SetFlammiePoseNow.
 Oam_ClearAndUpload:
     rep #$30
     .a16
@@ -1871,9 +1914,15 @@ Oam_ClearAndUpload:
     sta z:oamIndex
     sta z:oamIndex+1
     jmp WorldMap_SetFlammiePoseNow
-    .incbin "rom/C09CD9.bin"
+
+WorldMap_FlammieBobTable:
+    .byte $00, $04, $06, $08, $09, $08, $06, $04, $00, $FC, $FA, $F8, $F7, $F8, $FA, $FC
+
+WorldMap_FlammieAnimStart:
+    .byte $00, $09, $0A, $0B, $0C, $0D
 
 ; Sprite set-up: clears OAM, initial animation counters $0A40-$0A45, no turn.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InitFlammieSprite:
     jsr Oam_ClearAndUpload
     sep #$10
@@ -1882,7 +1931,7 @@ WorldMap_InitFlammieSprite:
     .a16
     ldx #$00
 @loc_C09CF8:
-    lda a:$9CE9,x
+    lda a:.loword(WorldMap_FlammieAnimStart),x
     sta a:flammieAnim,x
     inx
     inx
@@ -1894,6 +1943,7 @@ WorldMap_InitFlammieSprite:
 
 ; Moves the six sprite block offsets ($0A46) 2 px a step toward the pose's targets
 ; ($0A4C); every 4 (6 when not moving) frames advances the animation counters.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_AnimateFlammie:
     sep #$30
     .a8
@@ -1909,13 +1959,11 @@ WorldMap_AnimateFlammie:
 @loc_C09D1E:
     stx a:WRDIVB
     ldx #$05
-
-loc_C09D23:
+@loc_C09D23:
     lda a:flammieOffset,x
     cmp a:flammieTarget,x
     beq @loc_C09D46
     bcc @loc_C09D39
-    .a8
     sbc #$02
     cmp a:flammieTarget,x
     bcs @loc_C09D43
@@ -1930,21 +1978,15 @@ loc_C09D23:
     sta a:flammieOffset,x
 @loc_C09D46:
     dex
-
-loc_C09D47:
-    bpl loc_C09D23
-
-loc_C09D49:
+    bpl @loc_C09D23
     lda a:RDMPYL
     beq @loc_C09D4F
     rts
 @loc_C09D4F:
     lda a:flammieAnim
     inc a
-    .a8
     and #$0F
     sta a:flammieAnim
-    .i8
     ldx #$05
 @loc_C09D5A:
     lda a:flammieAnim,x
@@ -1956,6 +1998,7 @@ loc_C09D49:
     rts
 
 ; Selects the pose and puts the blocks there at once.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_SetFlammiePoseNow:
     jsr WorldMap_SelectFlammiePose
     sep #$30
@@ -1971,6 +2014,7 @@ WorldMap_SetFlammiePoseNow:
 
 ; Selects the pose targets ($0A4C-$0A51) from the table at C0:9DC5 by view and
 ; turn direction (straight, left, right); the overhead view also moves the blocks.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @loc_C09D99.
 WorldMap_SelectFlammiePose:
     sep #$30
     .a8
@@ -1996,7 +2040,7 @@ WorldMap_SelectFlammiePose:
 @loc_C09D99:
     ldy #$05
 @loc_C09D9B:
-    lda a:$9DC5,x
+    lda a:.loword(WorldMap_FlammiePoseTable),x
     sta a:flammieTarget,y
     bit z:flightView
     bpl @loc_C09DA8
@@ -2021,14 +2065,16 @@ WorldMap_SelectFlammiePose:
     ldx #$23
     bra @loc_C09D99
 
-sub_C09DC5:
-    bra loc_C09D47
-
-sub_C09DC7:
-    bra loc_C09D49
-    .incbin "rom/C09DC9.bin"
+WorldMap_FlammiePoseTable:
+    .byte $80, $80, $80, $80, $80, $80
+    .byte $8C, $80, $7C, $7A, $78, $76
+    .byte $74, $80, $84, $86, $88, $8A
+    .byte $80, $80, $80, $80, $80, $80
+    .byte $82, $81, $80, $80, $81, $82
+    .byte $7E, $7F, $80, $80, $7F, $7E
 
 ; Hides the sprites from oamIndex to the end of oamBuffer (Y = $E0).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Oam_HideRest:
     rep #$20
     .a16
@@ -2047,6 +2093,7 @@ Oam_HideRest:
 
 ; Flying to a target with the party drawn: advances the party frame every 4
 ; frames (partyFlyFrame 0, $30, $60, $90) and draws the members (DB = $7E).
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_DrawPartyFlying:
     rep #$10
     .i16
@@ -2069,7 +2116,7 @@ WorldMap_DrawPartyFlying:
     sta z:partyFlyFrame
 @loc_C09E18:
     lda #$E7
-    sta z:layer1Height
+    sta z:$9D
     stz z:oamIndex
     stz z:oamIndex+1
     jsr WorldMap_DrawPartyMembers
@@ -2078,6 +2125,7 @@ WorldMap_DrawPartyFlying:
 
 ; Draws the party members that are present (actor byte 0 positive) around the
 ; screen centre: one centred, two side by side, or three.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_DrawPartyMembers:
     lda a:$E000
     beq @loc_C09E45
@@ -2170,6 +2218,7 @@ WorldMap_DrawPartyMemberCentre:
     rts
 
 ; Draws three party sprites at (128, 112), (96, 128), (160, 128).
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_DrawThreePartyMembers:
     rep #$20
     .a16
@@ -2201,6 +2250,7 @@ WorldMap_DrawThreePartyMembers:
     rts
 
 ; Draws a 4-tile party sprite at X, Y with frame A (C0:E640).
+; Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Oam_AddPieces.
 WorldMap_DrawPartySprite:
     stx z:$04
     sty z:$06
@@ -2208,9 +2258,10 @@ WorldMap_DrawPartySprite:
     .a16
     lda #$0004
     sta z:$02
-    jmp sub_C0E640
+    jmp Oam_AddPieces
 
 ; Draws Flammie in the overhead view (6 sprite blocks, alternating frames).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra @loc_C09F28.
 WorldMap_DrawFlammieOverhead:
     sep #$30
     .a8
@@ -2258,6 +2309,7 @@ WorldMap_DrawFlammieOverhead:
     bra @loc_C09F28
 
 ; Overhead Flammie block 0.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with brl WorldMap_DrawOverheadPartAt.
 WorldMap_DrawOverheadPart0:
     rep #$20
     .a16
@@ -2270,11 +2322,12 @@ WorldMap_DrawOverheadPart0:
 @loc_C09F5C:
     sta z:$08
     ldy z:$10
-    lda a:$A2BE,y
+    lda a:.loword(WorldMap_OverheadFramePtrs),y
     ldy #$00
     brl WorldMap_DrawOverheadPartAt
 
 ; Overhead Flammie block 3.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawOverheadPartAt.
 WorldMap_DrawOverheadPart3:
     rep #$20
     .a16
@@ -2287,11 +2340,12 @@ WorldMap_DrawOverheadPart3:
 @loc_C09F76:
     sta z:$08
     ldy z:$10
-    lda a:$A2D6,y
+    lda a:.loword(WorldMap_OverheadFramePtrs+$18),y
     ldy #$03
     bra WorldMap_DrawOverheadPartAt
 
 ; Overhead Flammie block 4 (shifted by the turn).
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawOverheadPartAt.
 WorldMap_DrawOverheadPart4:
     rep #$20
     .a16
@@ -2313,11 +2367,12 @@ WorldMap_DrawOverheadPart4:
 @loc_C09F9B:
     sta z:$08
     ldy z:$10
-    lda a:$A2DE,y
+    lda a:.loword(WorldMap_OverheadFramePtrs+$20),y
     ldy #$04
     bra WorldMap_DrawOverheadPartAt
 
 ; Overhead Flammie block 1.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra loc_C09FF8.
 WorldMap_DrawOverheadPart1:
     rep #$20
     .a16
@@ -2337,7 +2392,7 @@ WorldMap_DrawOverheadPart1:
 @loc_C09FC2:
     sta z:$08
     ldy z:$10
-    lda a:$A2C6,y
+    lda a:.loword(WorldMap_OverheadFramePtrs+$08),y
     ldx #$01
     sta z:$00
     lda z:frameCounter
@@ -2346,6 +2401,7 @@ WorldMap_DrawOverheadPart1:
     bra loc_C09FF8
 
 ; Overhead Flammie block 2.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
 WorldMap_DrawOverheadPart2:
     rep #$20
     .a16
@@ -2358,7 +2414,7 @@ WorldMap_DrawOverheadPart2:
 @loc_C09FE1:
     sta z:$08
     ldy z:$10
-    lda a:$A2CE,y
+    lda a:.loword(WorldMap_OverheadFramePtrs+$10),y
     ldx #$02
     sta z:$00
     txy
@@ -2385,7 +2441,7 @@ WorldMap_DrawOverheadPartAt:
     sep #$20
     .a8
     ldx a:flammieAnim,y
-    lda a:$A072,x
+    lda a:.loword(WorldMap_OverheadSwayTable),x
     ldx z:moveDirection
     .i8
     cpx #$04
@@ -2409,14 +2465,15 @@ WorldMap_DrawOverheadPartAt:
     jmp WorldMap_PutSpriteBlock
 
 ; Overhead Flammie block 5.
+; Entered with A 8-bit, X/Y 8-bit (traced); ends with bra WorldMap_DrawOverheadPartAt.
 WorldMap_DrawOverheadPart5:
     rep #$20
     .a16
     ldy z:$10
-    lda a:$A2E6,y
+    lda a:.loword(WorldMap_OverheadFramePtrs+$28),y
     sta z:$00
     ldx a:flammieAnim+5
-    lda a:$A062,x
+    lda a:.loword(WorldMap_OverheadPart5Frames),x
     asl a
     and #$0007
     tay
@@ -2442,4 +2499,205 @@ WorldMap_DrawOverheadPart5:
     lda ($00),y
     ldy #$05
     bra WorldMap_DrawOverheadPartAt
-    .incbin "rom/C0A062.bin"
+
+WorldMap_OverheadPart5Frames:
+    .byte $01, $01, $01, $00, $00, $00, $00, $01, $01, $01, $01, $02, $02, $02, $02, $01
+
+WorldMap_OverheadSwayTable:
+    .byte $00, $02, $03, $04, $04, $04, $03, $02, $00, $FE, $FD, $FC, $FC, $FC, $FD, $FE
+
+WorldMap_FlammieFramePtrs:
+    .addr .loword(WorldMap_FlammieFrames)
+    .addr .loword(data_C0A1B0)
+    .addr .loword(data_C0A146)
+    .addr .loword(data_C0A21A)
+    .addr .loword(data_C0A0C5)
+    .addr .loword(data_C0A1C3)
+    .addr .loword(data_C0A159)
+    .addr .loword(data_C0A22D)
+    .addr .loword(data_C0A0EB)
+    .addr .loword(data_C0A1D8)
+    .addr .loword(data_C0A16E)
+    .addr .loword(data_C0A263)
+    .addr .loword(data_C0A121)
+    .addr .loword(data_C0A1F5)
+    .addr .loword(data_C0A18B)
+    .addr .loword(data_C0A299)
+    .addr .loword(data_C0A12A)
+    .addr .loword(data_C0A1FE)
+    .addr .loword(data_C0A194)
+    .addr .loword(data_C0A2A2)
+    .addr .loword(data_C0A133)
+    .addr .loword(data_C0A207)
+    .addr .loword(data_C0A19D)
+    .addr .loword(data_C0A2AB)
+
+WorldMap_FlammieFrames:
+    .incbin "rom/C0A0B2.bin", $0, $13
+
+data_C0A0C5:
+    .incbin "rom/C0A0B2.bin", $13, $26
+
+data_C0A0EB:
+    .incbin "rom/C0A0B2.bin", $39, $36
+
+data_C0A121:
+    .incbin "rom/C0A0B2.bin", $6F, $9
+
+data_C0A12A:
+    .incbin "rom/C0A0B2.bin", $78, $9
+
+data_C0A133:
+    .incbin "rom/C0A0B2.bin", $81, $13
+
+data_C0A146:
+    .incbin "rom/C0A0B2.bin", $94, $13
+
+data_C0A159:
+    .incbin "rom/C0A0B2.bin", $A7, $15
+
+data_C0A16E:
+    .incbin "rom/C0A0B2.bin", $BC, $1D
+
+data_C0A18B:
+    .incbin "rom/C0A0B2.bin", $D9, $9
+
+data_C0A194:
+    .incbin "rom/C0A0B2.bin", $E2, $9
+
+data_C0A19D:
+    .incbin "rom/C0A0B2.bin", $EB, $13
+
+data_C0A1B0:
+    .incbin "rom/C0A0B2.bin", $FE, $13
+
+data_C0A1C3:
+    .incbin "rom/C0A0B2.bin", $111, $15
+
+data_C0A1D8:
+    .incbin "rom/C0A0B2.bin", $126, $1D
+
+data_C0A1F5:
+    .incbin "rom/C0A0B2.bin", $143, $9
+
+data_C0A1FE:
+    .incbin "rom/C0A0B2.bin", $14C, $9
+
+data_C0A207:
+    .incbin "rom/C0A0B2.bin", $155, $13
+
+data_C0A21A:
+    .incbin "rom/C0A0B2.bin", $168, $13
+
+data_C0A22D:
+    .incbin "rom/C0A0B2.bin", $17B, $36
+
+data_C0A263:
+    .incbin "rom/C0A0B2.bin", $1B1, $36
+
+data_C0A299:
+    .incbin "rom/C0A0B2.bin", $1E7, $9
+
+data_C0A2A2:
+    .incbin "rom/C0A0B2.bin", $1F0, $9
+
+data_C0A2AB:
+    .incbin "rom/C0A0B2.bin", $1F9, $13
+
+WorldMap_OverheadFramePtrs:
+    .addr .loword(WorldMap_OverheadFrames)
+    .addr .loword(data_C0A3A8)
+    .addr .loword(data_C0A35C)
+    .addr .loword(data_C0A3F4)
+    .addr .loword(data_C0A2FB)
+    .addr .loword(data_C0A3B5)
+    .addr .loword(data_C0A369)
+    .addr .loword(data_C0A401)
+    .addr .loword(data_C0A321)
+    .addr .loword(data_C0A3CA)
+    .addr .loword(data_C0A37E)
+    .addr .loword(data_C0A427)
+    .addr .loword(data_C0A347)
+    .addr .loword(data_C0A3DF)
+    .addr .loword(data_C0A393)
+    .addr .loword(data_C0A44D)
+    .addr .loword(data_C0A34A)
+    .addr .loword(data_C0A3E2)
+    .addr .loword(data_C0A396)
+    .addr .loword(data_C0A450)
+    .addr .loword(data_C0A34D)
+    .addr .loword(data_C0A3E5)
+    .addr .loword(data_C0A399)
+    .addr .loword(data_C0A453)
+
+WorldMap_OverheadFrames:
+    .incbin "rom/C0A2EE.bin", $0, $D
+
+data_C0A2FB:
+    .incbin "rom/C0A2EE.bin", $D, $26
+
+data_C0A321:
+    .incbin "rom/C0A2EE.bin", $33, $26
+
+data_C0A347:
+    .incbin "rom/C0A2EE.bin", $59, $3
+
+data_C0A34A:
+    .incbin "rom/C0A2EE.bin", $5C, $3
+
+data_C0A34D:
+    .incbin "rom/C0A2EE.bin", $5F, $F
+
+data_C0A35C:
+    .incbin "rom/C0A2EE.bin", $6E, $D
+
+data_C0A369:
+    .incbin "rom/C0A2EE.bin", $7B, $15
+
+data_C0A37E:
+    .incbin "rom/C0A2EE.bin", $90, $15
+
+data_C0A393:
+    .incbin "rom/C0A2EE.bin", $A5, $3
+
+data_C0A396:
+    .incbin "rom/C0A2EE.bin", $A8, $3
+
+data_C0A399:
+    .incbin "rom/C0A2EE.bin", $AB, $F
+
+data_C0A3A8:
+    .incbin "rom/C0A2EE.bin", $BA, $D
+
+data_C0A3B5:
+    .incbin "rom/C0A2EE.bin", $C7, $15
+
+data_C0A3CA:
+    .incbin "rom/C0A2EE.bin", $DC, $15
+
+data_C0A3DF:
+    .incbin "rom/C0A2EE.bin", $F1, $3
+
+data_C0A3E2:
+    .incbin "rom/C0A2EE.bin", $F4, $3
+
+data_C0A3E5:
+    .incbin "rom/C0A2EE.bin", $F7, $F
+
+data_C0A3F4:
+    .incbin "rom/C0A2EE.bin", $106, $D
+
+data_C0A401:
+    .incbin "rom/C0A2EE.bin", $113, $26
+
+data_C0A427:
+    .incbin "rom/C0A2EE.bin", $139, $26
+
+data_C0A44D:
+    .incbin "rom/C0A2EE.bin", $15F, $3
+
+data_C0A450:
+    .incbin "rom/C0A2EE.bin", $162, $3
+
+data_C0A453:
+    .incbin "rom/C0A2EE.bin", $165, $F

@@ -1,0 +1,166 @@
+# engine_7 comments (name-j). Routines run in mirror bank $02 with D = $0000 (context.txt).
+# --- tileset unpacking (stream format: docs/formats/maps.md)
+C2:A000 head Loads the tileset of the current map: Tileset_UnpackMetatiles into 7F:C000 / 7F:C800,
+C2:A000 head then Tileset_ExpandProperties (DB = $7F).
+C2:A043 head Expands the tile property bytes into the 4-byte tables at 7F:B800 / 7F:BC00.
+C2:A069 head Unpacks a metatile stream (3-byte pointer from CB:4000) with the 2-bit code loop;
+C2:A069 head bits 6 / 7 of $1C choose the destination layer.
+C2:A15B head Adds a signed 6-bit delta (sign in $01) to the previous metatile word.
+C2:A17C head Same after Tileset_ReadAttributeBits changed the attribute bits.
+C2:A19D head Reads a raw 16-bit metatile word from the bit stream.
+C2:A227 head Reads a 6-bit delta from the bit stream.
+C2:A282 head Reads new attribute bits (flip / priority / palette) from the bit stream.
+# --- actor slots and piece morphing
+C2:A2E8 head Clears an actor's motion, animation and display state (Party_InitCharacter); animKey =
+C2:A2E8 head $FF so the next frame looks its script up. In: X = actor. RTL.
+C2:A360 head Finds an object slot for a cloned object (only when mapEntityMode bit 7): from slot 5
+C2:A360 head down to 3, a free slot or one more than 32 pixels off screen, not X itself.
+C2:A360 head Out: carry set = found, Y = slot. RTL.
+C2:A39F head Copies actor X to slot Y with MVN except +$6C-$6F and +$86-$8B; keeps Y's palette bits
+C2:A39F head of oamAttr and resets its animation, effect and action state. RTL.
+C2:A407 head Steps a piece morph: moves every sprite piece toward its target position.
+C2:A480 head Starts a piece morph (C1:9233, Actor_BuildWeaponPieces).
+C2:A4A5 head Sets up the start and target pieces and the per-piece steps of a morph.
+C2:A631 head Computes one piece's step from the start / target distance.
+C2:A69C head Skips one animation-script command: 1 byte for $80-$AF, 2 for $B0-$EF, 3 for $F0-$F7,
+C2:A69C head 4 for $F8-$FE; $FF ends the scan (AnimScript_DropCaller).
+C2:A699 head Drops the caller's return address and returns to its caller.
+# --- scroll presets, world-map markers, start-up state
+C2:A6C9 head Applies the map's scroll preset (scrollPreset): clears layerScrollState, reads the 4-byte
+C2:A6C9 head record C8:0000 + 4 * n and sets the per-layer follow / auto-scroll modes and speeds.
+C2:A765 head Sets one layer axis's scroll mode and speed.
+C2:A7AD head Wave scroll: parameters from the table at C8:0000 + 2 * n.
+C2:A7D5 head Stores the wave amplitude / speed in layerScrollState.
+C2:A801 head Copies the position marker sprites to OAM on the globe screen (Globe_Nmi).
+C2:A852 head Copies the marker sprites to OAM on the flat map screen.
+C2:A8C8 head Marker position on the flat map from the world position.
+C2:A914 head Starts the world-map music (WorldMap_Init).
+C2:A943 head Picks the next character a controller can switch to (Field_HandleActionButtons).
+C2:A943 head Out: X = actor, carry.
+C2:A9F4 head Tests whether a character can be selected (present, not switched off, no blocking status).
+C2:AA17 head Resets the field state at start-up and on loading: $F2-$FC, flightMode from eventFlags + 2.
+C2:AA60 head Writes the map's display settings (displaySetting copy at $20-$28) to the PPU shadows.
+C2:AB03 head Header byte 4 handler: keeps the door number in returnDoor.
+C2:AB30 head Restores spritePaletteShadow from the copy at $C600 (Menu_CallAndApply). RTL.
+C2:AB42 head Saves spritePaletteShadow to $C600. RTL.
+C2:AB54 head Copies a piece list twice into the actor's piece buffer (7E:C000 + X / 2) and mirrors
+C2:AB54 head the first copy through the centre (x, y -> -(n + 15), both flips toggled). Out: X =
+C2:AB54 head buffer, $02 doubled. RTL.
+C2:ABA9 head Copies $02 pieces from Y to the piece buffer at 7E:C000 + X.
+C2:ABCA head Builds a swing arc: decodes a piece list from [$10] (like Actor_DecodeWeaponPieces) into
+C2:ABCA head the piece buffer, then starts Actor_StepSwingArc. RTL.
+C2:ACAC head Steps a swing arc: while +$117 counts down, copies one more piece into a ring of 10 at
+C2:ACAC head actor +$D0; afterwards removes one piece a frame, clearing +$114 and effectPieceCount at 0.
+C2:ADAA head World map HDMA set-up: WorldMap_HdmaSetup to 7E:0FD8 and the DMA channel blocks after it.
+C2:ADEE head Loads the marker sprites of the globe / flat map screens (tiles from Map_MarkerTileRows).
+C2:AE1D head Uploads the upper marker tile rows.
+C2:AE39 head Uploads the lower marker tile rows.
+C2:AE55 head Hides every sprite in oamBuffer ($E0FF) and clears oamHighBuffer.
+C2:AEA5 head DMAs oamBuffer to OAM now (channel 7, $220 bytes); for forced blank.
+C2:AEF4 head Copies AnimScript_SpeedTableRom ($70 bytes) to animSpeedTable (7E:C700).
+C2:AF05 head Speeds for animation-script commands $8F-$AA, 4 bytes each: x, y, z, unused. The x
+C2:AF05 head speed is mirrored by facing; $80 leaves a speed unchanged.
+C2:AF7D head Builds the world-map horizon HDMA table (curve from Math_SquareDiv144).
+C2:AFA9 head A * A / $90. In/out: A (8-bit).
+C2:AFD0 head Reloads the weapon of each character flagged in status + 1 bit 2. RTL.
+C2:AFE3 head Reloads one character's weapon and attack record when flagged. In: X = actor.
+C2:B01E head Ends an attack charge (AI action 7): clears attackLevel and the HUD gauge.
+C2:B053 head Stops the party if all are idle. Out: carry set when any character is busy (effectState
+C2:B053 head nonzero); otherwise zeroes their speeds and +$1D. RTL.
+# --- world map: the roaming sprite (flightMode bit 6), projection
+C2:B091 head Pushes the roaming sprite 128 units away when Flammie comes within 128 in x.
+C2:B0D7 head Moves the roaming sprite along its orbit around Flammie (roamerPhase += $37). RTL.
+C2:B10A head Draws the roaming sprite (World_BuildOam) when flightMode bit 6: random drifts, projection
+C2:B10A head (WorldMap_ProjectPoint), OAM pieces by direction. When Flammie stays within $40 of it at
+C2:B10A head flightAltitude >= $B8 for $5C frames, resets the stack and jumps to
+C2:B10A head WorldMap_EnterFieldAtDestination with destination $0A.
+C2:B1D5 eol resets the stack: the world map loop is left for good
+C2:B247 head Adds a piece list to oamBuffer at Y around the screen point ($08, $09); pieces whose
+C2:B247 head position overflows are dropped. In: X = list (bank $C2), $02 = count.
+C2:B287 head Projects the world point ($0C, $0E) to the screen with the current heading.
+C2:B287 head Out: carry set = not visible; else A = direction index 0-7, $08/$09 = screen point.
+C2:B453 head Signed multiply: X (16-bit, signed) * WRMPYA. Out: X.
+# --- items, trigger tiles, controllers, PPU reset, dash
+C2:B49C head Starts the effect of an item used on a character (C1:DC48): effect record D0:4157 + X,
+C2:B49C head effectState = $C0, the action state is saved in +$128-$135 and an action started. RTL.
+C2:B517 head Copies a layer 1 trigger tile (properties 7F:B800, metatile 7F:C000) to trigger tile
+C2:B517 head number $C0 + n (Map_NumberTriggerTiles). RTL.
+C2:B55A head Layer 2 version (7F:BC00, 7F:C800).
+C2:B59D head Tests whether a controller can take character A (actor offset high byte): present,
+C2:B59D head not switched off, no blocking status, no controller and no +$8C. Out: carry clear = yes.
+C2:B5C9 head Tests whether a controller may keep character A. Out: carry clear = yes.
+C2:B5E7 head Resets the PPU registers (forced blank, BG / window / colour math / mode 7 cleared).
+C2:B665 head Dash button: for each controller driving a character, Party_TryStartDash with that
+C2:B665 head controller's new buttons and joypadHeld.
+C2:B6CD head Starts a dash in the facing direction (speed 3, animId 2) when the character is idle
+C2:B6CD head and attackRecoveryTimer is 0. In: X = actor, $00 = new buttons, $01-$02 = held.
+C2:B75E head Loads the world-map marker sprite graphics (World_MarkerTiles to VRAM $7800, palette).
+# --- palette animation
+C2:BAD6 head Steps the map palette animations every other frame (paletteAnimCount entries at
+C2:BAD6 head 7E:D200, 16 bytes each). RTL.
+C2:BB0F head Steps one palette animation entry (rotate or blend).
+C2:BC7E head Sets up the map's palette animations from the map header.
+C2:BCD9 head Sets up one palette animation entry.
+C2:BD8D head Builds the colour steps for a blend animation.
+C2:BEB1 head Finds the colour range an animation entry works on.
+# --- weapon trails
+C2:BF1D head Starts the weapon trail of an attack (animation command $FB) when the attack record has
+C2:BF1D head a trail kind (weaponTrails + $30) and none runs. In: X = actor. RTL.
+C2:BF83 head Loads the trail tiles (Gfx_WeaponTiles).
+C2:C000 head Copies the first trail record to the other two.
+C2:C021 head Initialises a trail record from the actor.
+C2:C04D head Places a trail record at the actor's weapon position for its facing.
+C2:C148 head Sets a trail record's speed from its direction.
+C2:C171 head Adds the tile property under the trail to its height (+6).
+C2:C183 head Starts the event of a trigger tile the trail touches (property $F0, Event_TriggerFar).
+C2:C1D1 head WeaponTrail_ReadTileProperty keeping X.
+C2:C1D7 head Reads the tile property under a trail record (layer from +1 bit 7). Out: A.
+C2:C221 head Updates an actor's three trail records; when none is left clears weaponTrailActive and
+C2:C221 head attackLevel and sets attackRecoveryTimer = 50 + (100 - agility) / 2. RTL.
+C2:C26C head Moves one trail record, tests hits and tiles.
+C2:C3C1 head Draws an actor's trail records (Object_UpdateScreenPos). RTL.
+C2:C3E5 head Draws one trail record through Oam_AddPiecesFar.
+C2:C485 head Rotates the trail tile's flip bits every 4 frames.
+C2:C4C9 head Screen position of a trail record ($04 / $06) from the camera of its layer.
+C2:C526 head Hit test of a trail record; homing records steer to their target (WeaponTrail_SteerToTarget).
+C2:C54E head Tests the trail against the other side: objects test characters 0-2, characters test
+C2:C54E head slots 3-5; hits are ORed into the target's pendingHits.
+C2:C5B4 head Box test of a trail against one actor (screen position, height). Out: carry set = hit.
+C2:C64E head Tests whether the trail is within 8 pixels of the target. Out: carry.
+C2:C681 head Moves the trail toward its target with a sine-scaled step, wrapping at the layer size.
+# --- conditions, dialogue, palette fades
+C2:C757 head Tests an entity's flag condition: eventFlags byte (record +8) between the low and high
+C2:C757 head nibbles of record +9. In: Y = entityTable offset. Out: carry set = true. RTL.
+C2:C786 head Per-frame dialogue call (Field_RunFrame): runs C0:005D when no text and no event, else
+C2:C786 head Stub_Dialogue_Update and clears textBusy when dialogueRequests bit 0 is clear. RTL.
+C2:C7A4 eol original: branch to the next instruction
+C2:C7B2 head DMA channels 2 / 3 for the split-screen HDMA (window from 7E:EF00, BG mode from 7E:EF20).
+C2:C7DD head Swaps bgPaletteShadow with tintedPalette while paletteAltSource is set (Menu_CallAndApply).
+C2:C806 head Copies bgPaletteShadow to tintedPalette before a tint fade (C1:ED35). RTL.
+C2:C820 head Field phase task: builds tintedPalette = bgPaletteShadow + tintColour (or minus, when
+C2:C820 head fadeTargetColour bit 15), colours 16-255 (all 256 when paletteAltSource bit 6), and steps
+C2:C820 head tintColour toward fadeTargetColour; with paletteAltSource bit 7 it steps back to 0 and
+C2:C820 head clears paletteAltSource there. RTL.
+# --- iris effect
+C2:C976 head Circle window effect around character 0 with 20 sparkle sprites (Event_OpIncFlag):
+C2:C976 head the circle grows to full size and shrinks again, then the window is switched off. RTL.
+C2:C98B head Runs the effect frames: radius ($18) up from 0 to 255, then down to 0.
+C2:C9D7 head One frame: window table, hide sparkles, draw sparkles.
+C2:C9E0 head Scales the circle table by the radius into the HDMA window table (7E:F020), waits for
+C2:C9E0 head the NMI and sets the window / colour math registers.
+C2:CB1A head HDMA channel 2 (indirect, WH0 / WH1) and the centre (character 0's screen position).
+C2:CB6F head Builds the half-width table of the unit circle (7E:F700) from SineQuarterTable.
+C2:CBEF head Draws the 20 sparkles.
+C2:CC07 head Moves one sparkle around the circle and adds it to OAM (sprites 64 on).
+C2:CD55 head Hides OAM sprites 64-83.
+C2:CD67 head Sparkle graphics and records.
+C2:CD70 head Loads the sparkle tiles to VRAM $7200 / $7300 (DMA, DB = $00) and their colours.
+C2:CE11 head Copies IrisEffect_SparkleRecords to 7E:F640.
+# --- split screen, marker tile flash
+C2:CEC1 head Split-screen set-up at map load (Map_Load, when lastDoor = 0): tiles from C8:0380,
+C2:CEC1 head tilemap rows at $5800, HDMA tables in 7E:EF00-EFFF, windows on BG1. RTL.
+C2:CFB8 head Shows Field_FlashTileGraphics in two VRAM tiles for 64 frames, then the normal tiles
+C2:CFB8 head (Field_UpdateMapChange). RTL.
+C2:CFD5 head Waits for the next NMI (nmiRequest = 2).
+C2:CFE0 head Uploads two 16-byte tiles to VRAM $40B8 / $4140: A = 1 Field_FlashTileGraphics,
+C2:CFE0 head A = 0 the normal tiles from D2:7FF0 / D2:8100.

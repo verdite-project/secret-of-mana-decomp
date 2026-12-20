@@ -665,13 +665,13 @@ sub_C2052E:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     ldx z:$24
     ldy z:$87
     lda f:data_C205F0,x
-    ora a:$0059,y
-    sta a:$0059,y
+    ora a:oamHighBit,y
+    sta a:oamHighBit,y
     rep #$20
     .a16
     ldx z:$87
@@ -722,13 +722,13 @@ sub_C2058F:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$0059,y
-    sta a:$0059,y
+    ora a:oamHighBit,y
+    sta a:oamHighBit,y
     ldx z:$24
     ldy z:$87
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     ldx z:$87
@@ -815,7 +815,7 @@ sub_C2062D:
     .a8
     ldx z:$8B
     lda f:data_C205F0,x
-    and a:$005A,y
+    and a:oamHighIndex,y
     rep #$20
     .a16
     bne @loc_C2068C
@@ -851,8 +851,8 @@ sub_C2062D:
     sep #$20
     .a8
     lda f:data_C205F0,x
-    ora a:$005A,y
-    sta a:$005A,y
+    ora a:oamHighIndex,y
+    sta a:oamHighIndex,y
     rep #$20
     .a16
     lda #$0000
@@ -1089,7 +1089,7 @@ sub_C207C7:
     ldx z:$24
     lda f:data_C205F0,x
     ldx z:$87
-    and a:$005A,x
+    and a:oamHighIndex,x
     rep #$20
     .a16
     bne @loc_C20853
@@ -1177,7 +1177,7 @@ sub_C20855:
     .a8
     ldx z:$8B
     lda f:data_C205F0,x
-    and a:$005A,y
+    and a:oamHighIndex,y
     rep #$20
     .a16
     bne @loc_C208BA
@@ -1495,7 +1495,7 @@ sub_C20A47:
 @loc_C20A71:
     lda a:$0032,x
     clc
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C215B7
     bcs @loc_C20A85
@@ -1504,7 +1504,7 @@ sub_C20A47:
 @loc_C20A85:
     lda a:$0032,x
     sec
-    sbc a:$0040,x
+    sbc a:bg3ScrollY,x
     sta a:$0032,x
     lda z:$C3
     bit #$0001
@@ -1537,10 +1537,10 @@ sub_C20A9A:
 @loc_C20ACC:
     lda a:displaySettingByte,x
     clc
-    adc a:$003E,x
+    adc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C215B7
     bcs @loc_C20AE9
@@ -1549,10 +1549,10 @@ sub_C20A9A:
 @loc_C20AE9:
     lda a:displaySettingByte,x
     sec
-    sbc a:$003E,x
+    sbc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    sbc a:$0040,x
+    sbc a:bg3ScrollY,x
     sta a:$0032,x
 @loc_C20AFC:
     rts
@@ -1931,7 +1931,7 @@ sub_C20D53:
     lda z:$68
     sta a:$0098,x
     lda z:$66
-    stz a:$0059,x
+    stz a:oamHighBit,x
     sta a:drawnY2,x
     stz a:$0094,x
     stz a:tileAnimVram,x
@@ -2076,7 +2076,7 @@ sub_C20E6A:
     rts
 
 sub_C20E9B:
-    stz a:$0052,x
+    stz a:bg3SceneState,x
     stz a:$0055,x
     lda a:$002B,x
     sta z:$46
@@ -2111,7 +2111,7 @@ sub_C20E9B:
     .a8
     sta a:$0050,x
     lda #$80
-    sta a:$0052,x
+    sta a:bg3SceneState,x
     rep #$20
     .a16
 @loc_C20EDF:
@@ -2140,8 +2140,8 @@ sub_C20E9B:
     .a8
     sta a:$0051,x
     lda #$40
-    ora a:$0052,x
-    sta a:$0052,x
+    ora a:bg3SceneState,x
+    sta a:bg3SceneState,x
     rep #$20
     .a16
 @loc_C20F13:
@@ -2268,7 +2268,7 @@ sub_C20F91:
     lsr a
     lsr a
     sta z:$7F
-    lda a:$0059
+    lda a:oamHighBit
     sta z:$81
     lda #$0080
     sta z:$83
@@ -2287,9 +2287,9 @@ sub_C20F91:
     sep #$20
     .a8
     lda f:data_D97F2D,x
-    sta a:$0059
+    sta a:oamHighBit
     tya
-    sta a:$005A
+    sta a:oamHighIndex
     rep #$20
     .a16
     lda #$0001

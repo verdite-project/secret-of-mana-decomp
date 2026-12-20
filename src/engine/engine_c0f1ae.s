@@ -6,10 +6,12 @@
 
 .segment "BANK_00"
 
-.export sub_C0F1AE, sub_C0F4AB, sub_C0F645, sub_C0FB8F, sub_C0FC8C, sub_C0FCB5, sub_C0FCDE
-.export data_C0FD22
+.export Party_BuildWeaponPiecesSlots12, Field_AnimateParty, Sprite_ParseFrame, Object_UpdateAll
+.export Field_AnimateObjectsGroup1, Field_AnimateObjectsGroup2, Field_AnimateObjectsGroup3
+.export SineQuarterTable
 
-sub_C0F1AE:
+; Field phase task: weapon pieces of characters 1 and 2 (DB = $7E).
+Party_BuildWeaponPiecesSlots12:
     sep #$20
     .a8
     rep #$10
@@ -19,21 +21,24 @@ sub_C0F1AE:
     pha
     plb
     ldx #$0200
-    jsr sub_C0F1CF
+    jsr Actor_BuildWeaponPieces
     rep #$10
     ldx #$0400
-    jsr sub_C0F1CF
+    jsr Actor_BuildWeaponPieces
     plb
     rts
 
-sub_C0F1C7:
+; Weapon pieces of character 0.
+Party_BuildWeaponPiecesSlot0:
     rep #$30
     .a16
     .i16
     ldx #$0000
-    jmp sub_C0F1CF
+    jmp Actor_BuildWeaponPieces
 
-sub_C0F1CF:
+; Builds the extra (weapon) sprite pieces of an actor from weaponPieceTable when the frame
+; changed (frameChanged) or effectState asks for it; tiles go to VRAM $2000 + X * 8.
+Actor_BuildWeaponPieces:
     sep #$20
     .a8
     rep #$10
@@ -41,9 +46,9 @@ sub_C0F1CF:
     stx z:$14
     lda a:$E02F,x
     bne @loc_C0F21B
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     beq @loc_C0F210
-    bit z:$ED
+    bit z:mapEntityMode
     bmi @loc_C0F1E8
     cpx #$0600
     bcs @loc_C0F20C
@@ -54,7 +59,7 @@ sub_C0F1CF:
     sep #$20
     lda #$D4
     sta z:$12
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     and #$E0
     bpl @loc_C0F207
     dec z:$12
@@ -63,28 +68,28 @@ sub_C0F1CF:
     lda #$D0
     sta z:$12
 @loc_C0F207:
-    lda a:$E00C,x
+    lda a:.loword(actors+Actor::frameChanged),x
     bne @loc_C0F224
 @loc_C0F20C:
-    stz a:$E00C,x
+    stz a:.loword(actors+Actor::frameChanged),x
     rts
 @loc_C0F210:
-    lda a:$E191,x
+    lda a:.loword(actors+Actor::status+1),x
     bit #$C5
     bne @loc_C0F21B
-    bit z:$ED
+    bit z:mapEntityMode
     bpl @loc_C0F20C
 @loc_C0F21B:
-    lda a:$E00C,x
+    lda a:.loword(actors+Actor::frameChanged),x
     beq @loc_C0F20C
     lda #$D4
     sta z:$12
 @loc_C0F224:
-    stz a:$E00C,x
+    stz a:.loword(actors+Actor::frameChanged),x
     rep #$20
     .a16
     clc
-    lda a:$E06A,x
+    lda a:.loword(actors+Actor::weaponPieceTable),x
     adc a:$E026,x
     sta z:$10
     lda [$10]
@@ -96,7 +101,7 @@ sub_C0F1CF:
     clc
     adc #$2000
     sta z:$0A
-    ldy a:$E06C,x
+    ldy a:.loword(actors+Actor::effectStreamPtr),x
     sep #$20
     .a8
     stz z:$01
@@ -112,17 +117,17 @@ sub_C0F1CF:
     sta z:$05
     lda z:$04
     and #$0F
-    sta a:$E084,x
+    sta a:.loword(actors+Actor::effectPieceCount),x
     bne @loc_C0F276
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$7F
     sta z:$03
-    lda a:$E028,x
+    lda a:.loword(actors+Actor::frameFlags),x
     and #$C0
     sta z:$02
     brl @loc_C0F409
 @loc_C0F272:
-    stz a:$E084,x
+    stz a:.loword(actors+Actor::effectPieceCount),x
     rts
 @loc_C0F276:
     cmp #$0B
@@ -208,11 +213,11 @@ sub_C0F1CF:
 @loc_C0F2F9:
     rep #$30
     ldx z:$14
-    lda a:$E084,x
+    lda a:.loword(actors+Actor::effectPieceCount),x
     and #$000F
     tay
     sta z:$06
-    lda a:$E028,x
+    lda a:.loword(actors+Actor::frameFlags),x
     and #$00C0
     sta z:$02
     lda a:$E086,x
@@ -223,7 +228,7 @@ sub_C0F1CF:
     and #$30
     ora z:$0D
     sta z:$0D
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$7F
     sta z:$03
     lda a:$E025,x
@@ -248,7 +253,7 @@ sub_C0F1CF:
     ora #$F0
 @loc_C0F344:
     sta z:$0B
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     beq @loc_C0F381
     pha
     lda #$30
@@ -271,7 +276,7 @@ sub_C0F1CF:
     lsr a
 @loc_C0F369:
     tax
-    brl sub_C0F9F1
+    brl Actor_DecodeWeaponPieces
 @loc_C0F36D:
     .a8
     cmp #$C0
@@ -281,7 +286,7 @@ sub_C0F1CF:
     lda a:$E110,x
     cmp #$05
     bne @loc_C0F381
-    jsl sub_C2ABCA
+    jsl Actor_BuildSwingArc
     rts
 @loc_C0F381:
     rep #$20
@@ -379,14 +384,14 @@ sub_C0F1CF:
 @loc_C0F409:
     sep #$20
     ldx z:$14
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     beq @loc_C0F42C
     cmp #$C0
     bne @loc_C0F423
     stz a:$E114,x
     bit z:$05
     bpl @loc_C0F423
-    jsl sub_C2A480
+    jsl Sprite_StartPieceMorph
     sep #$20
 @loc_C0F423:
     lda #$00
@@ -408,7 +413,7 @@ sub_C0F1CF:
 @loc_C0F442:
     sec
     sbc z:$03
-    sbc a:$E045,x
+    sbc a:.loword(actors+Actor::height),x
     bvc @loc_C0F44C
     lda #$80
 @loc_C0F44C:
@@ -457,7 +462,7 @@ sub_C0F1CF:
 @loc_C0F48B:
     sec
     sbc z:$03
-    sbc a:$E045,x
+    sbc a:.loword(actors+Actor::height),x
     bvc @loc_C0F495
     lda #$80
 @loc_C0F495:
@@ -476,7 +481,8 @@ sub_C0F1CF:
     sta a:$E0C3,x
     rts
 
-sub_C0F4AB:
+; Field phase task: animates character 0 (DB = $7E).
+Field_AnimateParty:
     sep #$20
     .a8
     phb
@@ -486,28 +492,30 @@ sub_C0F4AB:
     rep #$10
     .i16
     ldx #$0000
-    jsr sub_C0F4CB
+    jsr Actor_UpdateAnimation
     ldx #$0200
-    jsr sub_C0F4CB
+    jsr Actor_UpdateAnimation
     ldx #$0400
-    jsr sub_C0F4CB
-    jsr sub_C0F1C7
+    jsr Actor_UpdateAnimation
+    jsr Party_BuildWeaponPiecesSlot0
     plb
     rts
 
-sub_C0F4CB:
+; Runs an actor's animation script one frame. Looks the script up again when facing /
+; animId differ from animKey (see docs/formats/animation-scripts.md), else waits animDelay.
+Actor_UpdateAnimation:
     rep #$10
     .i16
     stx z:$14
     sep #$20
     .a8
-    bit z:$F1
+    bit z:partyScriptControl
     bvs @loc_C0F4E2
-    lda a:$E000,x
+    lda a:.loword(actors+Actor::slotState),x
     bne @loc_C0F4E3
     cpx #$0600
     bcc @loc_C0F4E2
-    jmp sub_C0DFD4
+    jmp Entity_SpawnScrolledIn
 @loc_C0F4E2:
     rts
 @loc_C0F4E3:
@@ -517,7 +525,7 @@ sub_C0F4CB:
     bmi @loc_C0F4FB
     pha
     phx
-    jsr sub_C0DFD4
+    jsr Entity_SpawnScrolledIn
     plx
     sep #$20
     pla
@@ -525,45 +533,46 @@ sub_C0F4CB:
     beq @loc_C0F4FB
     rts
 @loc_C0F4FB:
-    lda a:$E041,x
+    lda a:.loword(actors+Actor::animStepActive),x
     beq @loc_C0F509
     dec a
-    sta a:$E041,x
+    sta a:.loword(actors+Actor::animStepActive),x
     lda #$FF
-    sta a:$E030,x
+    sta a:.loword(actors+Actor::animKey),x
 @loc_C0F509:
     jsl Actor_UpdateCombatIfActive
     sep #$20
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     bmi @loc_C0F4E2
-    lda a:$E02C,x
-    ora a:$E01C,x
-    ora a:$E060,x
-    bne loc_C0F52D
+    lda a:.loword(actors+Actor::controllerMask),x
+    ora a:.loword(actors+Actor::actionKind),x
+    ora a:.loword(actors+Actor::effectState),x
+    bne Actor_RunAnimScript
     lda a:$E00A,x
     ora a:$E064,x
     ora a:$E062,x
-    bne loc_C0F52D
-    jsr sub_C0F8B3
+    bne Actor_RunAnimScript
+    jsr Actor_RunAiIfIdle
 
-loc_C0F52D:
+; Reads script bytes from animScriptPos until a frame entry is shown.
+Actor_RunAnimScript:
     rep #$20
     .a16
     lda #$00D1
     sta z:$02
-    lda a:$E010,x
-    cmp a:$E030,x
-    sta a:$E030,x
+    lda a:.loword(actors+Actor::facing),x
+    cmp a:.loword(actors+Actor::animKey),x
+    sta a:.loword(actors+Actor::animKey),x
     sep #$20
     .a8
     beq @loc_C0F590
-    stz a:$E05D,x
+    stz a:.loword(actors+Actor::animCallActive),x
     stz a:$E036,x
     stz a:$E05A,x
     and #$0F
     sta z:$03
     stz z:$04
-    lda a:$E01C,x
+    lda a:.loword(actors+Actor::actionKind),x
     beq @loc_C0F574
     stz a:$E013,x
     xba
@@ -580,7 +589,7 @@ loc_C0F52D:
     adc z:$00
     adc z:$03
     asl a
-    adc a:$E065,x
+    adc a:.loword(actors+Actor::attackAnimTable),x
     bra @loc_C0F585
 @loc_C0F574:
     rep #$20
@@ -592,29 +601,29 @@ loc_C0F52D:
     adc z:$00
     adc z:$03
     asl a
-    adc a:$E075,x
+    adc a:.loword(actors+Actor::typeRecord+5),x
 @loc_C0F585:
     sta z:$00
     lda [$00]
-    sta a:$E018,x
+    sta a:.loword(actors+Actor::animScriptStart),x
     sta z:$00
     bra @loc_C0F5A1
 @loc_C0F590:
-    lda a:$E012,x
+    lda a:.loword(actors+Actor::animDelay),x
     beq @loc_C0F59A
     dec a
-    sta a:$E012,x
+    sta a:.loword(actors+Actor::animDelay),x
     rts
 @loc_C0F59A:
     rep #$20
-    lda a:$E016,x
+    lda a:.loword(actors+Actor::animScriptPos),x
     sta z:$00
 @loc_C0F5A1:
     sep #$20
     .a8
     lda [$00]
     bpl @loc_C0F5AC
-    jsr sub_C0F90B
+    jsr AnimScript_Run
     bcs @loc_C0F5A1
 @loc_C0F5AC:
     rep #$20
@@ -622,11 +631,11 @@ loc_C0F52D:
     lda z:$00
     inc a
     inc a
-    sta a:$E016,x
+    sta a:.loword(actors+Actor::animScriptPos),x
     sep #$20
     .a8
-    inc a:$E00C,x
-    lda a:$E010,x
+    inc a:.loword(actors+Actor::frameChanged),x
+    lda a:.loword(actors+Actor::facing),x
     asl a
     rep #$20
     .a16
@@ -638,21 +647,21 @@ loc_C0F52D:
 @loc_C0F5C8:
     pha
     asl a
-    sta a:$E028,x
+    sta a:.loword(actors+Actor::frameFlags),x
     pla
     and #$07
     cmp #$04
     bcc @loc_C0F5DB
     and #$03
-    sta a:$E089,x
+    sta a:.loword(actors+Actor::shadowSize),x
     lda #$00
 @loc_C0F5DB:
-    sta a:$E012,x
+    sta a:.loword(actors+Actor::animDelay),x
     lda #$D1
     sta z:$05
-    lda a:$E041,x
+    lda a:.loword(actors+Actor::animStepActive),x
     beq @loc_C0F5EB
-    lda a:$E040,x
+    lda a:.loword(actors+Actor::animStep),x
     xba
 @loc_C0F5EB:
     xba
@@ -663,11 +672,11 @@ loc_C0F52D:
     asl a
     sta a:$E026,x
     clc
-    adc a:$E02A,x
+    adc a:.loword(actors+Actor::animListPtr),x
     sta z:$00
     pla
     clc
-    adc a:$E07E,x
+    adc a:.loword(actors+Actor::typeRecord+14),x
     sta z:$03
     lda [$00]
     pha
@@ -680,13 +689,13 @@ loc_C0F52D:
     .a8
     and #$C0
     xba
-    lda a:$E041,x
+    lda a:.loword(actors+Actor::animStepActive),x
     cmp #$01
     xba
     bcs @loc_C0F61E
-    eor a:$E028,x
+    eor a:.loword(actors+Actor::frameFlags),x
 @loc_C0F61E:
-    sta a:$E088,x
+    sta a:.loword(actors+Actor::frameFlip),x
     lda #$00
     .i16
     cpx #$0000
@@ -696,23 +705,24 @@ loc_C0F52D:
     lda [$03]
 @loc_C0F62F:
     sta a:$E025,x
-    lda a:$E033,x
+    lda a:.loword(actors+Actor::frameBank),x
     sta z:$02
     sta z:$12
     rep #$20
     .a16
-    lda a:$E072,x
+    lda a:.loword(actors+Actor::typeRecord+2),x
     clc
     adc z:$00
     sta z:$00
     lda [$00]
 
-sub_C0F645:
+; Parses a sprite frame record into pieces for OAM and tile streaming (framePieceCount).
+Sprite_ParseFrame:
     rep #$20
     .a16
     ldx z:$14
     sta z:$10
-    lda a:$E080,x
+    lda a:.loword(actors+Actor::tileBase),x
     sta z:$0A
     ldy a:$E06E,x
     sep #$20
@@ -724,7 +734,7 @@ sub_C0F645:
     bne @loc_C0F661
     lda #$01
 @loc_C0F661:
-    sta a:$E083,x
+    sta a:.loword(actors+Actor::framePieceCount),x
     asl a
     asl a
     sta z:$00
@@ -786,7 +796,7 @@ sub_C0F645:
     rep #$30
     .i16
     ldx z:$14
-    lda a:$E083,x
+    lda a:.loword(actors+Actor::framePieceCount),x
     and #$000F
     tay
     sta z:$06
@@ -816,10 +826,10 @@ sub_C0F645:
     eor z:$0D
     sta z:$0D
 @loc_C0F6F6:
-    lda a:$E088,x
+    lda a:.loword(actors+Actor::frameFlip),x
     and #$C0
     sta z:$02
-    lda a:$E074,x
+    lda a:.loword(actors+Actor::typeRecord+4),x
     and #$7F
     sta z:$03
 @loc_C0F704:
@@ -908,7 +918,7 @@ sub_C0F645:
     brl @loc_C0F704
 @loc_C0F781:
     sep #$20
-    bit z:$ED
+    bit z:mapEntityMode
     bmi @loc_C0F788
     rts
 @loc_C0F788:
@@ -940,7 +950,7 @@ sub_C0F645:
     iny
     sec
     sbc z:$03
-    sbc a:$E045,x
+    sbc a:.loword(actors+Actor::height),x
     bvc @loc_C0F7BF
     lda #$80
 @loc_C0F7BF:
@@ -991,7 +1001,7 @@ sub_C0F645:
 @loc_C0F800:
     sec
     sbc z:$03
-    sbc a:$E045,x
+    sbc a:.loword(actors+Actor::height),x
     bvc @loc_C0F80A
     lda #$80
 @loc_C0F80A:
@@ -1035,7 +1045,7 @@ sub_C0F645:
     iny
     sec
     sbc z:$03
-    sbc a:$E045,x
+    sbc a:.loword(actors+Actor::height),x
     bvc @loc_C0F853
     lda #$80
 @loc_C0F853:
@@ -1085,7 +1095,7 @@ sub_C0F645:
 @loc_C0F893:
     sec
     sbc z:$03
-    sbc a:$E045,x
+    sbc a:.loword(actors+Actor::height),x
     bvc @loc_C0F89D
     lda #$80
 @loc_C0F89D:
@@ -1104,171 +1114,176 @@ sub_C0F645:
     sta a:$E0CF,x
     rts
 
-sub_C0F8B3:
+; Runs the AI when the actor is idle at the end of an animation.
+Actor_RunAiIfIdle:
     sep #$20
     .a8
-    lda z:$52
-    ora z:$FF
-    ora z:$F1
+    lda z:bg3SceneState
+    ora z:mapChangeState
+    ora z:partyScriptControl
     bne @loc_C0F8ED
-    lda z:$E8
+    lda z:mapChangeFlags
     and #$04
     bne @loc_C0F8ED
-    lda a:$E000,x
+    lda a:.loword(actors+Actor::slotState),x
     bmi @loc_C0F8ED
     .i16
     cpx #$0600
     bcs @loc_C0F8E0
-    lda a:$E00F,x
+    lda a:.loword(actors+Actor::hideTimer),x
     bne @loc_C0F8ED
-    lda a:$E191,x
+    lda a:.loword(actors+Actor::status+1),x
     bmi @loc_C0F8ED
-    bit z:$4E
+    bit z:eventGatherPending
     bpl @loc_C0F8E9
     stz a:$E067,x
     bra @loc_C0F8ED
 @loc_C0F8E0:
-    lda a:$E044,x
+    lda a:.loword(actors+Actor::entityFlags),x
     bmi @loc_C0F8ED
-    cpx z:$3A
+    cpx z:eventOtherActor
     beq @loc_C0F8ED
 @loc_C0F8E9:
     jsl Ai_RunAndApplyAction
 @loc_C0F8ED:
     rts
 
-sub_C0F8EE:
+; Forces a new script lookup (animKey = $FF) and goes back to the lookup.
+AnimScript_Restart:
     sep #$20
     .a8
     lda #$FF
-    sta a:$E030,x
-    lda a:$E02C,x
-    ora a:$E060,x
+    sta a:.loword(actors+Actor::animKey),x
+    lda a:.loword(actors+Actor::controllerMask),x
+    ora a:.loword(actors+Actor::effectState),x
     bne @loc_C0F905
     lda a:$E064,x
     bpl @loc_C0F905
-    jsr sub_C0F8B3
+    jsr Actor_RunAiIfIdle
 @loc_C0F905:
     rep #$20
     .a16
     pla
-    jmp loc_C0F52D
+    jmp Actor_RunAnimScript
 
-sub_C0F90B:
+; Animation-script command interpreter. In: A = command byte (>= $80), X = actor,
+; [$00] = script. $FB-$FF here, $80-$FA through the AnimScript_Cmd* handlers in engine_6.
+; Out: carry set = read the next byte, clear = stop for this frame.
+AnimScript_Run:
     .a8
     cmp #$FF
-    bne @loc_C0F976
+    bne @notEnd
     lda #$00
-    sta a:$E012,x
-    lda a:$E05D,x
-    beq @loc_C0F925
-    stz a:$E05D,x
+    sta a:.loword(actors+Actor::animDelay),x
+    lda a:.loword(actors+Actor::animCallActive),x
+    beq @endNoCall
+    stz a:.loword(actors+Actor::animCallActive),x
     rep #$20
     .a16
-    lda a:$E05E,x
+    lda a:.loword(actors+Actor::animReturnPos),x
     sta z:$00
     sec
     rts
-@loc_C0F925:
-    lda a:$E01C,x
-    beq sub_C0F8EE
-    bpl @loc_C0F949
+@endNoCall:
+    lda a:.loword(actors+Actor::actionKind),x
+    beq AnimScript_Restart
+    bpl @checkActionKind
     stz a:$E01A,x
     stz a:$E01B,x
-@loc_C0F932:
-    lda a:$E061,x
-    bne @loc_C0F955
-    stz a:$E19B,x
+@endAttack:
+    lda a:.loword(actors+Actor::weaponTrailActive),x
+    bne @endAction
+    stz a:.loword(actors+Actor::attackLevel),x
     .a8
     lda #$64
     sec
-    sbc a:$E189,x
+    sbc a:.loword(actors+Actor::agility),x
     lsr a
     clc
     adc #$32
-    sta a:$E1ED,x
-    bra @loc_C0F955
-@loc_C0F949:
+    sta a:.loword(actors+Actor::attackRecoveryTimer),x
+    bra @endAction
+@checkActionKind:
     cmp #$20
-    beq @loc_C0F932
+    beq @endAttack
     cmp #$30
-    bne @loc_C0F955
-    lda z:$D0
-    bne @loc_C0F96D
-@loc_C0F955:
-    stz a:$E01C,x
-    stz a:$E011,x
-    stz a:$E041,x
-    stz a:$E042,x
-    stz a:$E006,x
-    stz a:$E007,x
-    stz a:$E008,x
-    brl sub_C0F8EE
-@loc_C0F96D:
+    bne @endAction
+    lda z:eventState
+    bne @restartScript
+@endAction:
+    stz a:.loword(actors+Actor::actionKind),x
+    stz a:.loword(actors+Actor::animId),x
+    stz a:.loword(actors+Actor::animStepActive),x
+    stz a:.loword(actors+Actor::scriptedActionPending),x
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::ySpeed),x
+    stz a:.loword(actors+Actor::zSpeed),x
+    brl AnimScript_Restart
+@restartScript:
     rep #$20
     .a16
-    lda a:$E018,x
+    lda a:.loword(actors+Actor::animScriptStart),x
     sta z:$00
     sec
     rts
-@loc_C0F976:
+@notEnd:
     .a8
     cmp #$FE
-    bne @loc_C0F987
-    lda a:$E190,x
+    bne @notHold
+    lda a:.loword(actors+Actor::status),x
     and #$7B
-    bne @loc_C0F9A7
-@loc_C0F981:
+    bne @holdHere
+@continue:
     rep #$20
     .a16
     inc z:$00
     sec
     rts
-@loc_C0F987:
+@notHold:
     .a8
     cmp #$FB
-    bcc @loc_C0F9C6
-    bne @loc_C0F993
-    jsl sub_C2BF1D
-    bra @loc_C0F981
-@loc_C0F993:
+    bcc @delegate
+    bne @notTrail
+    jsl WeaponTrail_Start
+    bra @continue
+@notTrail:
     cmp #$FC
-    bne @loc_C0F9B0
-    lda a:$E060,x
+    bne @notWaitState
+    lda a:.loword(actors+Actor::effectState),x
     and #$40
-    bne @loc_C0F9A7
-    lda a:$E190,x
+    bne @holdHere
+    lda a:.loword(actors+Actor::status),x
     and #$03
-    bne @loc_C0F9A7
-    bra @loc_C0F981
-@loc_C0F9A7:
+    bne @holdHere
+    bra @continue
+@holdHere:
     rep #$20
     .a16
     lda z:$00
-    sta a:$E016,x
+    sta a:.loword(actors+Actor::animScriptPos),x
     pla
     rts
-@loc_C0F9B0:
-    lda a:$E060,x
-    beq @loc_C0F981
+@notWaitState:
+    lda a:.loword(actors+Actor::effectState),x
+    beq @continue
     .a8
     cmp #$20
-    bne @loc_C0F9A7
+    bne @holdHere
     rep #$20
     .a16
     lda z:$00
-    sta a:$E016,x
+    sta a:.loword(actors+Actor::animScriptPos),x
     pla
     jsl Spell_StartEffect
     rts
-@loc_C0F9C6:
+@delegate:
     .a8
     cmp #$B0
     bcs @loc_C0F9D7
     jsl AnimScript_Cmd1Byte
     sep #$20
-    lda a:$E000,x
-    beq @loc_C0F9A7
+    lda a:.loword(actors+Actor::slotState),x
+    beq @holdHere
     sec
     rts
 @loc_C0F9D7:
@@ -1288,7 +1303,9 @@ sub_C0F90B:
     sec
     rts
 
-sub_C0F9F1:
+; Decodes a weapon piece list (2-byte coordinates, half scale unless $05 bit 6, mirrored
+; by the $02 flip bits) into the actor's piece buffer.
+Actor_DecodeWeaponPieces:
     rep #$20
     .a16
     lda [$10]
@@ -1380,7 +1397,7 @@ sub_C0F9F1:
     inx
     dey
     beq @loc_C0FA79
-    brl sub_C0F9F1
+    brl Actor_DecodeWeaponPieces
 @loc_C0FA79:
     ldx z:$14
     sep #$20
@@ -1389,7 +1406,7 @@ sub_C0F9F1:
     beq @loc_C0FA87
     brl @loc_C0FB83
 @loc_C0FA87:
-    lda a:$E084,x
+    lda a:.loword(actors+Actor::effectPieceCount),x
     asl a
     asl a
     sta a:$E113,x
@@ -1401,7 +1418,7 @@ sub_C0F9F1:
     txa
     lsr a
     sta z:$02
-    ldy a:$E06C,x
+    ldy a:.loword(actors+Actor::effectStreamPtr),x
     lda a:$E11C,x
     asl a
     ora z:$02
@@ -1460,7 +1477,7 @@ sub_C0F9F1:
     adc a:$E133,x
     lsr a
     lsr a
-    sta a:$E084,x
+    sta a:.loword(actors+Actor::effectPieceCount),x
     rep #$20
     .a16
     lda a:$E113,x
@@ -1540,18 +1557,19 @@ sub_C0F9F1:
 @loc_C0FB8E:
     rts
 
-sub_C0FB8F:
+; Updates every object slot (Object_UpdateOne).
+Object_UpdateAll:
     rep #$10
     .i16
     sep #$20
     .a8
     ldx #$0A00
-    bit z:$ED
+    bit z:mapEntityMode
     bmi @loc_C0FB9D
     ldx #$1600
 @loc_C0FB9D:
     phx
-    jsr sub_C0FBB0
+    jsr Object_UpdateOne
     rep #$30
     .a16
     plx
@@ -1562,59 +1580,61 @@ sub_C0FB8F:
     cpx #$0600
     bcs @loc_C0FB9D
 
-loc_C0FBAF:
+Object_UpdateAllDone:
     rts
 
-sub_C0FBB0:
+; Updates one object: weapon trails, palette cycles, Effect_UpdateMotion, despawn test.
+; In: X = actor.
+Object_UpdateOne:
     sep #$20
     .a8
-    lda a:$E000,x
-    bmi loc_C0FBAF
-    beq loc_C0FBAF
-    bit z:$ED
+    lda a:.loword(actors+Actor::slotState),x
+    bmi Object_UpdateAllDone
+    beq Object_UpdateAllDone
+    bit z:mapEntityMode
     bpl @loc_C0FBEF
-    bit z:$5C
+    bit z:objectSetupMode
     bmi @loc_C0FBDD
-    lda a:$E061,x
+    lda a:.loword(actors+Actor::weaponTrailActive),x
     beq @loc_C0FBCA
-    jsl sub_C2C221
+    jsl WeaponTrail_UpdateAll
 @loc_C0FBCA:
     sep #$20
-    lda a:$E1ED,x
+    lda a:.loword(actors+Actor::attackRecoveryTimer),x
     beq @loc_C0FBD5
     dec a
-    sta a:$E1ED,x
+    sta a:.loword(actors+Actor::attackRecoveryTimer),x
 @loc_C0FBD5:
-    lda a:$E100,x
+    lda a:.loword(actors+Actor::colorCycle),x
     bpl @loc_C0FBDD
-    jsr sub_C0ED08
+    jsr Actor_StepPaletteCycle
 @loc_C0FBDD:
-    lda a:$E104,x
+    lda a:.loword(actors+Actor::colorCycle2),x
     bpl @loc_C0FBE5
-    jsr sub_C0EDD7
+    jsr Actor_StepPaletteCycle2
 @loc_C0FBE5:
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     beq @loc_C0FBEF
     jsl Effect_UpdateMotion
     rts
 @loc_C0FBEF:
     sep #$20
-    bit z:$F1
+    bit z:partyScriptControl
     bvs @loc_C0FC1E
-    bit z:$5C
+    bit z:objectSetupMode
     bmi @loc_C0FC1E
-    jsr sub_C0FC2E
+    jsr Object_DespawnIfOffscreen
     sep #$20
     lda a:$E00A,x
     beq @loc_C0FC1F
     dec a
     sta a:$E00A,x
     bne @loc_C0FC1E
-    sta a:$E011,x
-    sta a:$E042,x
-    sta a:$E006,x
-    sta a:$E007,x
-    sta a:$E008,x
+    sta a:.loword(actors+Actor::animId),x
+    sta a:.loword(actors+Actor::scriptedActionPending),x
+    sta a:.loword(actors+Actor::xSpeed),x
+    sta a:.loword(actors+Actor::ySpeed),x
+    sta a:.loword(actors+Actor::zSpeed),x
     sta a:$E064,x
     sta a:$E062,x
 @loc_C0FC1E:
@@ -1629,18 +1649,19 @@ sub_C0FBB0:
 @loc_C0FC2D:
     rts
 
-sub_C0FC2E:
+; Removes an object that went far off screen (+$32 set), else marks it on screen (+$43).
+Object_DespawnIfOffscreen:
     sep #$20
     .a8
-    lda a:$E044,x
+    lda a:.loword(actors+Actor::entityFlags),x
     and #$40
     bne @loc_C0FC4E
-    lda z:$D0
+    lda z:eventState
     bne @loc_C0FC4E
-    cpx z:$3A
+    cpx z:eventOtherActor
     beq @loc_C0FC4E
-    lda z:$BC
-    bit z:$ED
+    lda z:entityCount
+    bit z:mapEntityMode
     bpl @loc_C0FC4A
     cmp #$04
     bcs @loc_C0FC4F
@@ -1654,7 +1675,7 @@ sub_C0FC2E:
     stz a:$E043,x
     rep #$20
     .a16
-    lda a:$E020,x
+    lda a:.loword(actors+Actor::screenX),x
     bmi @loc_C0FC61
     cmp #$0140
     bcc @loc_C0FC66
@@ -1664,7 +1685,7 @@ sub_C0FC2E:
     cmp #$FFC0
     bcc @loc_C0FC5E
 @loc_C0FC66:
-    lda a:$E022,x
+    lda a:.loword(actors+Actor::screenY),x
     bmi @loc_C0FC72
     cmp #$0120
     bcc @loc_C0FC77
@@ -1679,7 +1700,7 @@ sub_C0FC2E:
     .a8
     lda a:$E032,x
     beq @loc_C0FC86
-    stz a:$E000,x
+    stz a:.loword(actors+Actor::slotState),x
     stz a:$E032,x
     rts
 @loc_C0FC86:
@@ -1687,7 +1708,9 @@ sub_C0FC2E:
     sta a:$E043,x
     rts
 
-sub_C0FC8C:
+; Field phase task (DB = $7E): animates object slots 3-5; when mapEntityMode bit 7 (only
+; slots 3-5 exist) just slot 3, through Object_AnimateOne.
+Field_AnimateObjectsGroup1:
     rep #$10
     .i16
     sep #$20
@@ -1696,23 +1719,24 @@ sub_C0FC8C:
     lda #$7E
     pha
     plb
-    bit z:$ED
+    bit z:mapEntityMode
     bpl @loc_C0FCA1
     ldx #$0600
-    jsr sub_C0FD07
+    jsr Object_AnimateOne
     plb
     rts
 @loc_C0FCA1:
     ldx #$0600
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     ldx #$0800
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     ldx #$0A00
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     plb
     rts
 
-sub_C0FCB5:
+; Field phase task: slots 6-8, or slot 4 alone when mapEntityMode bit 7.
+Field_AnimateObjectsGroup2:
     rep #$10
     .i16
     sep #$20
@@ -1721,23 +1745,24 @@ sub_C0FCB5:
     lda #$7E
     pha
     plb
-    bit z:$ED
+    bit z:mapEntityMode
     bpl @loc_C0FCCA
     ldx #$0800
-    jsr sub_C0FD07
+    jsr Object_AnimateOne
     plb
     rts
 @loc_C0FCCA:
     ldx #$0C00
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     ldx #$0E00
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     ldx #$1000
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     plb
     rts
 
-sub_C0FCDE:
+; Field phase task: slots 9-11, or slot 5 alone when mapEntityMode bit 7.
+Field_AnimateObjectsGroup3:
     rep #$10
     .i16
     sep #$20
@@ -1746,39 +1771,45 @@ sub_C0FCDE:
     lda #$7E
     pha
     plb
-    bit z:$ED
+    bit z:mapEntityMode
     bpl @loc_C0FCF3
     ldx #$0A00
-    jsr sub_C0FD07
+    jsr Object_AnimateOne
     plb
     rts
 @loc_C0FCF3:
     ldx #$1200
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     ldx #$1400
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     ldx #$1600
-    jsr sub_C0FD1F
+    jsr Object_UpdateAnimation
     plb
     rts
 
-sub_C0FD07:
-    bit z:$5C
+; Animates one object: set-up objects through C2:0003 when objectSetupMode bit 7.
+Object_AnimateOne:
+    bit z:objectSetupMode
     bpl @loc_C0FD17
-    lda a:$E060,x
+    lda a:.loword(actors+Actor::effectState),x
     bmi @loc_C0FD1C
     rep #$20
     .a16
     jsl sub_C20003
     rts
 @loc_C0FD17:
-    jsr sub_C0F4CB
+    jsr Actor_UpdateAnimation
     ldx z:$14
 @loc_C0FD1C:
-    jmp sub_C0F1CF
+    jmp Actor_BuildWeaponPieces
 
-sub_C0FD1F:
-    jmp sub_C0F4CB
+; Jump to Actor_UpdateAnimation for the object animation tasks.
+Object_UpdateAnimation:
+    jmp Actor_UpdateAnimation
+    ; words, 514 bytes: not listed (see docs/database.md, "Data")
 
-data_C0FD22:
+; Quarter sine wave: word n = sin(n * 90 / 256 degrees) * 256, n = 0-256. Callers mirror
+; the index (eor #$01FE) for the cosine and the other quadrants.
+SineQuarterTable:
     .incbin "rom/C0FD22.bin"
+    .incbin "rom/C0FF24.bin"

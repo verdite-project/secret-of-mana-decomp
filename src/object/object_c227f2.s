@@ -1641,19 +1641,19 @@ sub_C232BC:
 @loc_C232F3:
     lda z:$97
     clc
-    adc a:$0040,x
-    sta a:$0040,x
+    adc a:bg3ScrollY,x
+    sta a:bg3ScrollY,x
     bmi @loc_C23309
     cmp z:$1A
     bcc @loc_C23312
     lda z:$1A
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     bra @loc_C23312
 @loc_C23309:
     cmp z:$1C
     bcs @loc_C23312
     lda z:$1C
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
 @loc_C23312:
     rts
 
@@ -1701,7 +1701,7 @@ sub_C23313:
     lda z:$95
     sta a:$003C,x
     lda z:$97
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     rts
 
 sub_C23372:
@@ -1841,11 +1841,11 @@ sub_C23438:
     iny
     iny
     lda [$0C],y
-    sta a:$00BA,x
+    sta a:leaderActor,x
     iny
     iny
     lda [$0C],y
-    sta a:$00BC,x
+    sta a:entityCount,x
     iny
     iny
     lda [$0C],y
@@ -1951,7 +1951,7 @@ sub_C23512:
 @loc_C23528:
     jsr sub_C235BF
     ldx z:$87
-    lda a:$00BC,x
+    lda a:entityCount,x
     sta a:bg1ScrollX,x
     stz a:bg1ScrollY,x
     lda #$0002
@@ -2079,7 +2079,7 @@ sub_C23617:
     rts
 
 sub_C23622:
-    lda a:$00BA,x
+    lda a:leaderActor,x
     beq @loc_C2362C
     sta z:$0C
     jmp ($020C)
@@ -2106,7 +2106,7 @@ sub_C2362D:
     lda #$0002
     sta a:pendingRowFlags,x
     stz a:$002D,x
-    lda a:$00BA,x
+    lda a:leaderActor,x
     beq @loc_C23664
     jsr sub_C236B3
     .byte $A6, $87, $80, $03
@@ -2179,7 +2179,7 @@ sub_C236BC:
 @loc_C236DD:
     lda a:$0032,x
     clc
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C215B7
     bcs @loc_C236F1
@@ -2188,7 +2188,7 @@ sub_C236BC:
 @loc_C236F1:
     lda a:$0032,x
     sec
-    sbc a:$0040,x
+    sbc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C21571
 @loc_C236FE:
@@ -2218,10 +2218,10 @@ sub_C236FF:
 @loc_C23732:
     lda a:displaySettingByte,x
     clc
-    adc a:$003E,x
+    adc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C215B7
     bcs @loc_C2374F
@@ -2230,10 +2230,10 @@ sub_C236FF:
 @loc_C2374F:
     lda a:displaySettingByte,x
     sec
-    sbc a:$003E,x
+    sbc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    sbc a:$0040,x
+    sbc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C21571
 @loc_C23765:
@@ -2269,8 +2269,8 @@ sub_C2377A:
     stz a:tileAnimFlags,x
     stz a:eventOtherActor,x
     stz a:$003C,x
-    stz a:$003E,x
-    stz a:$0040,x
+    stz a:bg3ScrollX,x
+    stz a:bg3ScrollY,x
     stz a:layer2PixelWidth,x
     stz a:layer2PixelHeight,x
     stz a:$0014,x

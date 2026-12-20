@@ -297,7 +297,7 @@ sub_C261BA:
     lda z:$95
     sta a:$003C,x
     lda z:$97
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     rts
 
 sub_C261D0:
@@ -616,7 +616,7 @@ sub_C263D4:
     lda f:data_DCE2E7,x
     sta a:bg1ScrollY,y
     lda z:$95
-    sta a:$00BA,y
+    sta a:leaderActor,y
     inc z:$1A
     lda z:$1A
     cmp #$0006
@@ -625,7 +625,7 @@ sub_C263D4:
     rts
 
 sub_C2641D:
-    ldy a:$00BA,x
+    ldy a:leaderActor,x
     lda a:$0190,y
     bmi @loc_C2642D
     lda a:$0094,x
@@ -719,7 +719,7 @@ sub_C2649D:
     rts
 
 sub_C264BE:
-    lda a:$00BA,x
+    lda a:leaderActor,x
     tax
     lda a:$002B,x
     sta z:$99
@@ -1305,9 +1305,9 @@ sub_C26877:
     jsr sub_C22BC3
     ldx z:$87
     lda z:$58
-    sta a:$003E,x
+    sta a:bg3ScrollX,x
     lda z:$5A
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda a:$0FC0
     sta z:$46
     lda a:$0FC2
@@ -1720,7 +1720,7 @@ sub_C26BAE:
     lda z:$99
     sta a:$003C,x
     lda z:$9B
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     lda z:$9D
     sta a:cameraX1+1,x
     lda z:$9F
@@ -1881,13 +1881,13 @@ sub_C26CE0:
     lda a:$003C,x
     adc z:$97
     sta a:$003C,x
-    lda a:$003E,x
+    lda a:bg3ScrollX,x
     clc
     adc z:$99
-    sta a:$003E,x
-    lda a:$0040,x
+    sta a:bg3ScrollX,x
+    lda a:bg3ScrollY,x
     adc z:$9B
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     jsr sub_C236BC
     rts
 
@@ -1919,7 +1919,7 @@ sub_C26D2F:
     lda z:$95
     sta a:$003C,x
     lda z:$97
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     jsr sub_C236BC
     rts
 

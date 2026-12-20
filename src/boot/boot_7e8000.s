@@ -1541,16 +1541,16 @@ sub_7E88E7:
     lda #$78
     sta a:fieldFramePhase
     lda #$1F
-    sta a:$0059
+    sta a:oamHighBit
     lda #$38
-    sta a:$005C
+    sta a:objectSetupMode
     lda #$01
     sta a:shakeOffsetY
     stz a:$0062
     rep #$20
     .a16
     stz a:$0057
-    stz a:$005A
+    stz a:oamHighIndex
     stz a:$005D
     stz a:$0060
     lda #$0005
@@ -1580,7 +1580,7 @@ sub_7E88E7:
     jsr sub_7E886E
     lda #$05
     jsr Dma_AllocRequest
-    stx a:$0040
+    stx a:bg3ScrollY
     rep #$20
     .a16
     lda #$5C75
@@ -1617,7 +1617,7 @@ sub_7E88E7:
     .a8
     lda #$05
     jsr Dma_AllocRequest
-    stx a:$003E
+    stx a:bg3ScrollX
     rep #$20
     .a16
     lda a:$0054
@@ -1638,7 +1638,7 @@ sub_7E88E7:
     ldy #$5C53
     phy
     jsr Mem_Alloc
-    stx a:$0052
+    stx a:bg3SceneState
     lda #$7F
     pha
     phx
@@ -1656,7 +1656,7 @@ sub_7E88E7:
     stx a:$003C
     rep #$20
     .a16
-    lda a:$0052
+    lda a:bg3SceneState
     sta a:$0002,x
     sep #$20
     .a8
@@ -1784,7 +1784,7 @@ sub_7E8AB5:
     jsr sub_7E8A54
     lda #$05
     jsr Dma_AllocRequest
-    stx a:$0040
+    stx a:bg3ScrollY
     rep #$20
     .a16
     lda #$5D63
@@ -1931,7 +1931,7 @@ sub_7E8BA5:
     jmp @loc_7E8C42
 @loc_7E8BC8:
     sep #$20
-    ldx a:$0052
+    ldx a:bg3SceneState
     lda #$FF
     sta a:$0003,x
     ldx a:$0054
@@ -1986,7 +1986,7 @@ sub_7E8BA5:
     bne @loc_7E8C22
     bra @loc_7E8C9D
 @loc_7E8C42:
-    ldx a:$0052
+    ldx a:bg3SceneState
     stz a:$0003,x
     ldx a:$0054
     .a8
@@ -2053,9 +2053,9 @@ sub_7E8CA6:
     jsr sub_7E88CF
     ldx #$0042
     jsr sub_7E88CF
-    ldx a:$0040
+    ldx a:bg3ScrollY
     jsr Dma_FreeRequest
-    ldx a:$003E
+    ldx a:bg3ScrollX
     jsr Dma_FreeRequest
     ldx a:$003C
     jsr Dma_FreeRequest
@@ -2185,7 +2185,7 @@ sub_7E8DAC:
     jsr sub_7E88CF
     ldx #$0042
     jsr sub_7E88CF
-    ldx a:$0040
+    ldx a:bg3ScrollY
     jsr Dma_FreeRequest
     plp
     pld

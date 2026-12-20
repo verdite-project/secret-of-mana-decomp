@@ -1118,7 +1118,7 @@ Fx_ResetOamBuffer:
     lda #$0060
     sta f:oamIndex
     lda #$0006
-    sta f:$00005A
+    sta f:oamHighIndex
     plb
     sep #$20
     .a8

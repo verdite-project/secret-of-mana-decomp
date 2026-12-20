@@ -1,0 +1,13 @@
+# engine_3 RAM symbols (name-j). Format: docs/database.md.
+7E:0059 1 oamHighBit          note=bit of the current sprite in its oamHighBuffer byte (Oam_AddPieces rotates it)
+7E:005A 1 oamHighIndex        note=byte index into oamHighBuffer for the current sprite (Oam_RedrawObjectsForMenu sets $10 = sprite 64)
+7E:005C 1 objectSetupMode     note=bit 7: map objects are run by the object set-up interpreter (C2:0000/0003/0006/000C) instead of the normal move/draw/animate path
+7E:00BA 2 leaderActor         note=actor offset of the character the others follow (Party_FollowLeader)
+7E:00BC 1 entityCount         note=entries in entityTable (Entity_LoadList; hangs above 48)
+7E:00BD 1 entityScanIndex     note=entity Entity_SpawnScrolledIn looks at next
+7E:0500 $40 drawList          note=objects drawn in screenY order (layerFlags bit 0 clear): words, count at +$3E (Object_SortDrawLists)
+7E:0540 $40 drawListUpper     note=same for layerFlags bit 0 set; drawn first (Object_DrawAll)
+7E:0A80 $40 layerScrollState  note=four 16-byte blocks: auto-scroll / camera-follow mode and speed per layer axis (Map_ApplyScrollPreset, Layer_AutoScroll)
+7E:C800 $300 entityTable      note=16 bytes x 48 map entities: +0 state (1 listed, $81 spawned), +2 object offset, +7 flags, +8..+F the map record
+7E:E800 2 entityListCount     note=entities in the map's list (Map_LoadHeader)
+7E:E802 3 entityListPointer   note=long address of the map's entity list

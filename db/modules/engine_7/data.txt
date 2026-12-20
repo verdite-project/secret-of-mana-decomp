@@ -1,0 +1,10 @@
+# engine_7 small tables next to code (name-j). Layout notes: docs/modules/engine_7.md.
+C2:AD52-C2:AD7A bytes cols=8        # WorldMap_HdmaSetup: 40 bytes copied to 7E:0FD8 by WorldMap_InitHdma
+C2:AD7A-C2:ADAA bytes cols=8        # six 8-byte DMA channel set-ups read by WorldMap_InitHdma
+C2:AF05-C2:AF75 bytes cols=4        # AnimScript_SpeedTableRom: 28 x (x, y, z, unused) speeds for commands $8F-$AA; $80 = keep
+C2:AF75-C2:AF7D bytes cols=8        # HDMA table head used by WorldMap_BuildHorizonHdma
+C2:B7A4-C2:B7B4 ptr16               # WorldMap_RoamerPieceLists: 8 directions
+C2:B7B4-C2:B7BC ptr16               # WorldMap_RoamerBlinkLists: 4 animation frames
+C2:B7BC-C2:B7DA words               # World_MarkerPalette: 15 colours
+C2:B7DA-C2:B8D6 bytes cols=4        # piece lists: count byte, then 4-byte OAM pieces (y, x, tile, attributes)
+C2:CE21-C2:CEC1 bytes cols=8        # IrisEffect_SparkleRecords: 20 x 8 bytes copied to 7E:F640

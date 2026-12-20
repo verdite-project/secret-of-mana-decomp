@@ -1,0 +1,17 @@
+# engine_3 contexts (name-j). Format: docs/database.md.
+# Field object code runs with D = $0000 (engine_2/context.txt): every routine here is reached
+# from Field_RunFrame / Field_RunPhaseTask (C0:B03F-D1FE, D = 0), the event VM (D = 0) or the
+# AI and menu code that engine_4/engine_5 give D = 0. They read eventState, mapEntityMode,
+# objectSetupMode, cameraX1 ... as z: operands next to a:$00xx uses of the same variables.
+C0:D1FE-C0:FFB0 D=$0000
+# Object_SortDrawLists points D at the draw list it inserts into (C0:E909-E911 lda #$0500 or
+# #$0540 / tcd) until the pld at C0:E933.
+C0:E911-C0:E933 D=?
+# Map entity list and object removal run with DB = $7E: Entity_LoadList sets it (C0:DCDF-DCE2
+# lda #$7E / pha / plb); Object_Remove is called from the event VM (DB = $7E, engine_6
+# contexts); Entity_SpawnScrolledIn from Actor_UpdateAnimation, whose callers set DB = $7E
+# (Field_AnimateParty C0:F4AB, Field_AnimateObjectsGroup1-3). They read entityTable
+# (7E:C800), entityListCount (7E:E800) and the saved positions at 7E:CD70 as a: operands.
+C0:DCDC-C0:E1A2 DB=$7E
+C0:E1A8-C0:E2A8 DB=$7E
+C0:E2E1-C0:E324 DB=$7E

@@ -1,12 +1,13 @@
 # Module `engine_2` (C0:A462-D1FE)
 
-Runs in mirror bank `$00`, D = 0 (`context.txt` for the field part). 105 of 125 routines
-are named; 20 are left automatic (list below). The frame model (which loop, NMI and IRQ
+Runs in mirror bank `$00`, D = 0 (`context.txt`; the overview screens with `scope=worldMap`).
+All 120 routines are named (name-h, finished by name-k); the stray `rts` bytes, the `jml`
+trampolines and the globe tables are data. The frame model (which loop, NMI and IRQ
 runs when) is in `engine_1.md`; this file covers the field routines in more detail.
 
 | Range | Content | Proposed file |
 |---|---|---|
-| `A462-A5CC` | the `$52` field overlay state machine (not understood) | `field/overlay.s` |
+| `A462-A5CC` | BG3 picture overlay (`Field_UpdateBg3Scene`, `bg3SceneState`) | `field/bg3_scene.s` |
 | `A5CC-AB73` | world overview, globe (Mode 7): `Globe_*` | `world/globe.s` |
 | `ABB3-B03F` | world overview, flat map (BGMODE 3): `FlatMap_*` | `world/flat_map.s` |
 | `B03F-B136` | field main loop, frame body, phase tasks | `field/main_loop.s` |
@@ -29,18 +30,46 @@ See `engine_1.md`, "Field frame". `Field_RunFrame` is the fixed per-frame order;
   jumps to `WorldMap_Run`;
 - bit 6: a door, `Door_StartTransition` by `doorMode & $1F` (`$1F` restarts the loop at
   once);
-- bit 5: `C0:B9B6` (clears `mapChangeState` and `$E1` when the triggering actor's `+$0A`
-  is 0);
-- otherwise the party's trigger tiles: actor `+$4A` set -> `C0:BBD1`; else the tile under
-  the actor (`+$4B`) >= `firstTriggerTile` -> trigger word from `Map_TriggerPointers`
-  -> `Event_TriggerFar`, `eventTriggerActor` = the actor.
+- bit 5: `Door_FinishWalk` (clears `mapChangeState` and `doorWalkMode` when the walk timer
+  `+$0A` of `eventTriggerActor` is 0);
+- otherwise the party's trigger tiles: actor `returnTileFlag` set -> `Field_ReturnToSavedMap`
+  (reloads the map saved at 7E:CE00 with its camera); else `triggerTile` >=
+  `firstTriggerTile` -> trigger word from `Map_TriggerPointers` -> `Event_TriggerFar`,
+  `eventTriggerActor` = the actor.
+
+Door modes (`doorMode & $1F`, `Door_StartTransition`): 0 fade at once; 1-4 the party walks
+`$20` frames in a direction (`MAP_STATE_DOOR_WALK`); 5-`$0A` sound (`Door_QueueModeSound`),
+walk up, fade, then `Door_ReplaceTilesAbove` writes metatiles `$B2/$B3`/`$B6/$B7` into the
+layer map above the actor and queues the row; `$0B-$1D` walk in one of six directions, fast
+fade; `$1E` wait for the walk timer; `$1F` restart the loop once the fade ends.
+
+## BG3 picture overlay
+
+`Map_Load` copies `mapChangeFlags & 3` to `bg3SceneState` (`$52`). While it is nonzero, pads,
+AI and C0:DFD4 are held. `Field_UpdateBg3Scene` scrolls BG3 (`bg3ScrollX`) 8 pixels a frame
+and `Field_DrawBg3SceneColumn` draws the exposed column of a 24-column picture (tiles
+C6:7400, attribute nibbles C6:7520) into 7F:FF00 for the NMI (`bg3SceneVram`). State 1
+pans the camera once (`Field_ShiftPartyAndPanCamera`, only on `lastDoor = $80FF`), state 2
+ends with the palette set from D2:7E00, states 3-4 scroll out and send the party to the world
+map. After the Mode 7 scene the loop restarts with `mapChangeFlags = $83` (state 3). Which
+scenes use it is not settled (event data).
+
+## Attacks
+
+`Field_HandleActionButtons`: B new press -> `Field_TryTalk` (party barrel status cleared by
+`Party_ClearBarrelStatus` first); nothing to talk to -> `Character_StartSwing` /
+`Actor_StartSwing` (`actionKind = $20`, `chargeGauge = 1`). B held -> `Character_ChargeAttack`
+(gauge `chargeGauge` 0-`$2C` per level up to `weaponLevel` / `aiChargeLevel`, HUD gauge and
+its two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttack`
+(`actionKind = $80`, `attackLevel` = level). AI actions 2 (`Actor_StartAttackFar`) and 3 / 6
+(`Actor_StartSwingFar`) reach the same routines.
 
 ## Controllers and characters
 
 `controllerCharMask` (`$D9-$DB`) holds the character bit each controller drives; the
-actor's `controllerMask` (`+$2C`) holds the controller number (1, 2, 4), and `+$8C`
-appears to hold a second, queued value (`Controller_TakeCharacter` stores it there when the
-character is busy; not settled). `Controller_ToggleCharacter` (Select, the multitap
+actor's `controllerMask` (`+$2C`) holds the controller number (1, 2, 4); while the actor
+is frozen or petrified Actor_ApplyRefreshFlags (C1:939C) moves it to `heldControllerMask` (`+$8C`), which also blocks
+`Controller_TakeCharacter`. `Controller_ToggleCharacter` (Select, the multitap
 change in `Joy_ReadHardware`, and `Event_OpPartyRemove`) drops or takes a character;
 released characters go back to their AI (`Actor_RestartAi` -> `Ai_StartFar`).
 `Hud_DrawControllerMarks` writes the controller digit (BG3 tiles `$21-$23`, `$16` = none)
@@ -80,28 +109,28 @@ animation counters, `queuedSound`). The world map sets `layer1PixelHeight` (`$C2
 (`paletteAltSource`) in `WorldMap_InitDisplay`; the world map has its own NMI, so the field
 meaning of `$2A` does not apply there.
 
-## Left automatic (with reason)
+## Data, constants, RAM (name-k)
 
-| Address | What is known | Why not named |
-|---|---|---|
-| `A462`, `A4EE` | `$52` overlay state machine (BG3 scroll, `7F:FF00` table from `C6:7400`/`C6:7520`, state 5 -> world map + fade) | which scene it is is not settled |
-| `A92A` | `rti` byte: start of DMA channel 4 parameters for `Globe_InitPpu` (data) | data decoded as code |
-| `B102` | clears bit 6 of `partyScriptControl` when the party actors are idle | meaning of bit 6 unclear |
-| `B21C` | per button of `Field_HandleActionButtons`: clears actor `+$1A` and the HUD record, or (with `attackLevel`) falls into `Actor_StartAttack` | `+$1A` unknown |
-| `B295`, `B29F`, `B2A7` | far entry (AI actions 3 / 6), entry from `Field_TryTalk`, body: actor `+$1C = $20`, `+$30 = $FF`, stop, direction, `+$1A = 1` | action `$20` unknown |
-| `B313`, `B31F` | DB = `$7E` wrappers of C1:CA04 (carry set) and C2:AFD0 | callees not named |
-| `B32A`, `B330` | button handler of `Field_HandleActionButtons` (462 bytes) | not read in full |
-| `B9B6` | see "Field loop" | small, meaning of actor `+$0A` unclear |
-| `BA8A` | stray `rts` start (data) | |
-| `BAD5`, `BB27`, `BB32`, `BBD1` | door transition helpers / actor `+$4A` handler | not read in full |
-| `C059` | when `lastDoor = $80FF`: `Party_WrapX`, then 128 camera steps with the party facing 8 | purpose not settled |
-| `CD92` | lone `rts` | |
+- `data.txt`: the `jml` trampolines (`Globe_NmiTrampoline`, `FlatMap_NmiTrampoline`,
+  `Field_NmiTrampoline`, `Field_IrqTrampoline`: opcode byte + `ptr24`), `Globe_ArcsinTable`
+  (`A798`, arcsin(i/64) at 384/pi units), `Globe_ColourHdmaParams` / `Globe_ColourHdmaTable` /
+  `Globe_ColourValues` (`A92A-A961`, COLDATA through indirect HDMA), `Globe_RowScaleTable`
+  (`A961`, 256/sqrt(1-(i/64)^2)), `Globe_ArcsinSineIndex` (`AB73`, arcsin in sine-table
+  steps), unreached `rts` at `BA8A`, `CD92`.
+- `consts.txt`: `NMITIMEN_GAME`, `FIELD_PHASE_*`, `MAP_CHANGE_*`, `MAP_STATE_*` (values of
+  `mapChangeState`), `DOOR_MODE_*`, `ACTION_SWING` / `ACTION_CHARGED_ATTACK`,
+  `CHARGE_GAUGE_MAX`, `SFX_CHARGE_*`, `BG3_SCENE_*`.
+- RAM: `bg3ScrollX/Y` (`$3E/$40`), `bg3SceneState` (`$52`), `bg3SceneVram` (`$74`),
+  `doorWalkMode` (`$E1`). Actor fields added to `struct Actor`: `chargeGauge` (`$1A`),
+  `returnTileFlag` (`$4A`), `heldControllerMask` (`$8C`); `actionKind` (`$1C`) and
+  `triggerTile` (`$4B`) were added by others meanwhile and are used here. Actor fields are
+  bound through `operands.txt`.
 
-## Tracer notes (for the tools owner)
+## Left automatic
 
-- `C0:A92A` (`rti`) and the tables at `A932`, `A93F`, `A961`: DMA parameters and data.
-- `C0:A798-A7D8` and `C0:AB73-ABB3`: 64-byte data blocks between routines.
-- `C0:BA8A`: stray `rts` start inside door transition code (tier-2).
-- `C0:CD92`: lone `rts`.
-- `C0:A646`, `C0:AC22`, `C0:BC93`, `C0:BC97` are `jml` instructions used as data (copied
-  to `$0100` / `$0104`).
+Nothing.
+
+## Tracer notes
+
+Done by name-k: `notcode` for the trampolines, the globe tables `A92A-A9E1` and the stray
+`rts` bytes; `trace.py --check` shows no change elsewhere.

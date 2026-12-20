@@ -197,14 +197,14 @@ sub_C27938:
     cmp a:$007E,x
     beq @loc_C279B7
 @loc_C2797B:
-    lda a:$00BA,x
+    lda a:leaderActor,x
     sta a:bg2ScrollY,x
-    lda a:$00BC,x
+    lda a:entityCount,x
     sta a:mapHeaderFlags,x
     lda a:$00BE,x
-    sta a:$00BA,x
+    sta a:leaderActor,x
     lda a:row1Vram,x
-    sta a:$00BC,x
+    sta a:entityCount,x
     lda a:column1Vram,x
     sta a:$00BE,x
     lda a:$007A,x
@@ -422,7 +422,7 @@ sub_C27B0F:
     stz a:bg2ScrollY,x
     stz a:mapHeaderFlags,x
     stz a:$003C,x
-    stz a:$0040,x
+    stz a:bg3ScrollY,x
     lda #$0006
     sta a:$001E,x
     jsr sub_C23224
@@ -516,8 +516,8 @@ sub_C27BC0:
 @loc_C27BFE:
     lda #$0004
     sta a:$0094,x
-    stz a:$003E,x
-    stz a:$0040,x
+    stz a:bg3ScrollX,x
+    stz a:bg3ScrollY,x
     clc
     rts
 
@@ -537,7 +537,7 @@ sub_C27C0C:
 
 sub_C27C22:
     ldx z:$87
-    stz a:$003E,x
+    stz a:bg3ScrollX,x
     jsr sub_C20B50
     bcc @loc_C27C37
     ldx z:$87
@@ -660,7 +660,7 @@ sub_C27CAB:
     lda #$0120
     jsr sub_C21394
     lda #$8000
-    sta a:$003E,x
+    sta a:bg3ScrollX,x
 @loc_C27D0A:
     rts
 
@@ -768,7 +768,7 @@ sub_C27DB5:
     rts
 
 sub_C27DE7:
-    lda a:$003E,x
+    lda a:bg3ScrollX,x
     beq @loc_C27E07
     jsr sub_C27E08
     ldx z:$87
@@ -787,10 +787,10 @@ sub_C27DE7:
 sub_C27E08:
     lda a:displaySettingByte,x
     clc
-    adc a:$003E,x
+    adc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    adc a:$0040,x
+    adc a:bg3ScrollY,x
     sta a:$0032,x
     jsr sub_C215B7
     bcs @loc_C27E25
@@ -799,10 +799,10 @@ sub_C27E08:
 @loc_C27E25:
     lda a:displaySettingByte,x
     sec
-    sbc a:$003E,x
+    sbc a:bg3ScrollX,x
     sta a:displaySettingByte,x
     lda a:$0032,x
-    sbc a:$0040,x
+    sbc a:bg3ScrollY,x
     sta a:$0032,x
 @loc_C27E38:
     rts
@@ -1059,7 +1059,7 @@ sub_C2801B:
     .a8
     stz a:joypadHeld+4,x
     stz a:joypadHeld+5,x
-    stz a:$0074,x
+    stz a:bg3SceneVram,x
     lda #$01
     sta a:$0010,x
     rep #$20
@@ -1417,7 +1417,7 @@ sub_C282C0:
     ldx z:$87
     sep #$20
     .a8
-    stz a:$005A,x
+    stz a:oamHighIndex,x
     rep #$20
     .a16
     lda a:bg1ScrollX,x
@@ -1954,7 +1954,7 @@ sub_C286E4:
     ldx z:$87
     sep #$20
     .a8
-    stz a:$005A,x
+    stz a:oamHighIndex,x
     rep #$20
     .a16
     lda a:bg1ScrollX,x
@@ -1992,7 +1992,7 @@ sub_C286E4:
     lda #$0001
     sta a:$0070,x
     stz a:$003C,x
-    stz a:$0040,x
+    stz a:bg3ScrollY,x
     rts
 
 data_C28746:
