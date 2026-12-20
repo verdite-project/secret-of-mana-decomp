@@ -58,7 +58,7 @@ Field_UpdateBg3Scene:
     bpl @clearColours
     ldx #$03
 @copyColours:
-    lda f:data_D27E00,x
+    lda f:Pal_HudColours,x
     sta a:bgPaletteShadow+4,x
     sta f:bgPaletteCopy+4,x
     dex
@@ -2426,10 +2426,10 @@ Character_ChargeAttack:
     beq @notFull
     rep #$20
     .a16
-    lda f:data_D27E00+40
+    lda f:Pal_HudColours+40
     sta a:hudCharacters+8,y
     sta a:hudCharacters+10,y
-    lda f:data_D27E00+42
+    lda f:Pal_HudColours+42
     sta a:hudCharacters+12,y
     sta a:hudCharacters+14,y
     bra @setPalette
@@ -2442,23 +2442,23 @@ Character_ChargeAttack:
     and #$003F
     tax
     bcc @oddStep
-    lda f:data_D27E00+4,x
+    lda f:Pal_HudColours+4,x
     sta a:hudCharacters+8,y
-    lda f:data_D27E00+6,x
+    lda f:Pal_HudColours+6,x
     sta a:hudCharacters+12,y
-    lda f:data_D27E00,x
+    lda f:Pal_HudColours,x
     sta a:hudCharacters+10,y
     sta a:hudCharacters+14,y
     bra @setPalette
 @oddStep:
-    lda f:data_D27E00+4,x
+    lda f:Pal_HudColours+4,x
     sta a:hudCharacters+10,y
-    lda f:data_D27E00+6,x
+    lda f:Pal_HudColours+6,x
     sta a:hudCharacters+14,y
     lda #$0000
     cpx #$0000
     beq @storeColours
-    lda f:data_D27E00,x
+    lda f:Pal_HudColours,x
 @storeColours:
     sta a:hudCharacters+8,y
     sta a:hudCharacters+12,y

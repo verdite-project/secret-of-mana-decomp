@@ -36,7 +36,7 @@ Menu_LoadSpriteTiles:
     phy
     ldy #$0008
 @copyPlanes:
-    lda f:data_D2D880+432,x
+    lda f:Gfx_MenuFrameTiles+432,x
     sta a:VMDATAL
     inx
     inx
@@ -57,7 +57,7 @@ Menu_LoadSpriteTiles:
     ldy #$0006
     ldx #$0030
 @copyColour:
-    lda f:data_D2DBC0,x
+    lda f:Pal_MenuColourSets,x
     sta a:CGDATA
     inx
     dey
@@ -155,9 +155,9 @@ Menu_Nmi:
 ; extra colours of modes 4/5 (A = menu mode), then DMAs 64 colours to CGRAM 0.
 Menu_LoadPalette:
     pha
-    lda f:data_C7FBE0
+    lda f:Pal_Menu
     sta a:.loword(menuTilemap)
-    lda f:data_C7FBE0+1
+    lda f:Pal_Menu+1
     sta a:.loword(menuTilemap+1)
     .i16
     ldx #$0000
@@ -169,7 +169,7 @@ Menu_LoadPalette:
     lda #$06
 @copyByte:
     xba
-    lda f:data_D2DBC0,x
+    lda f:Pal_MenuColourSets,x
     sta a:.loword(menuTilemap),y
     inx
     iny
@@ -206,7 +206,7 @@ Menu_LoadModeColours:
     phy
 @copyFirstSet:
     xba
-    lda f:data_D2DBC0,x
+    lda f:Pal_MenuColourSets,x
     sta a:.loword(menuTilemap+24),y
     sta a:.loword(menuTilemap+40),y
     inx
@@ -219,7 +219,7 @@ Menu_LoadModeColours:
     lda #$06
 @copySecondSet:
     xba
-    lda f:data_D2DBC0,x
+    lda f:Pal_MenuColourSets,x
     sta a:.loword(menuTilemap+16),y
     sta a:.loword(menuTilemap+32),y
     inx
@@ -302,7 +302,7 @@ Menu_CopyFrameTiles:
     lda #$10
 @copyByte:
     xba
-    lda f:data_D2D880,x
+    lda f:Gfx_MenuFrameTiles,x
     sta a:.loword(menuTilemap),x
     inx
     xba
@@ -349,7 +349,7 @@ Menu_RedrawLayout:
     stx a:.loword(uiTemp3)
 @drawWidgets:
     jsr Menu_DrawLayoutWidgets
-    jsr sub_C02985
+    jsr WeaponLevels_FillTopStrip
     jsr Menu_UploadTilemap
     rts
 
@@ -1022,7 +1022,9 @@ Menu_WidgetControllerBlock:
     ply
     rts
 
-sub_C0266D:
+; Widget 4: reads the tilemap position from the widget record at Y (Y += 2) and draws the 4x4 tile
+; block C7:76AF (Menu_DrawTileBlock). Used by the file, window-edit and controller screens.
+Menu_WidgetBlock4x4:
     ldx a:$0000,y
     iny
     iny
@@ -1033,7 +1035,9 @@ sub_C0266D:
     ply
     rts
 
-sub_C0267B:
+; Widget 5: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76E3; only the magic levels screen's
+; widget list uses it.
+Menu_WidgetMagicLevelsBlock:
     ldx a:$0000,y
     iny
     iny
@@ -1044,7 +1048,9 @@ sub_C0267B:
     ply
     rts
 
-sub_C02689:
+; Widget 6: as Menu_WidgetBlock4x4 with the 4x2 tile block C7:76D1 (same tiles as C7:76E3); only the
+; weapon levels screen's widget list uses it.
+Menu_WidgetWeaponLevelsBlock:
     ldx a:$0000,y
     iny
     iny
@@ -1069,7 +1075,9 @@ Menu_WidgetOptionPicture:
     ply
     rts
 
-sub_C026A5:
+; Widget 8: as Menu_WidgetBlock4x4 with the 9x1 tile block C7:77D1 (end, ticks, centre mark, end);
+; the window-edit screen draws it three times, rows 4, 6 and 8, beside its colour widgets.
+Menu_WidgetSliderTrack:
     ldx a:$0000,y
     iny
     iny
@@ -1497,7 +1505,9 @@ Menu_FindCharacterController:
     plb
     rts
 
-sub_C02985:
+; From Menu_RedrawLayout: on the weapon levels screen (menuState 9) with menuCharacter 0, fills
+; two 10-word strips of menuTilemap (offset $68 and $A8, row 1-2 from column 20) with $1414.
+WeaponLevels_FillTopStrip:
     lda a:.loword(menuState)
     .a8
     cmp #MENU_STATE_WEAPON_LEVELS
@@ -1651,11 +1661,11 @@ Menu_WidgetHandlers:
     .addr .loword(Menu_WidgetFrame)
     .addr .loword(Menu_WidgetBlockWithAttr)
     .addr .loword(Menu_WidgetControllerBlock)
-    .addr .loword(sub_C0266D)
-    .addr .loword(sub_C0267B)
-    .addr .loword(sub_C02689)
+    .addr .loword(Menu_WidgetBlock4x4)
+    .addr .loword(Menu_WidgetMagicLevelsBlock)
+    .addr .loword(Menu_WidgetWeaponLevelsBlock)
     .addr .loword(Menu_WidgetOptionPicture)
-    .addr .loword(sub_C026A5)
+    .addr .loword(Menu_WidgetSliderTrack)
     .addr .loword(Menu_WidgetCheckerGrid)
 
 ; Set-up routine of each menuState (JSL into bank C7).

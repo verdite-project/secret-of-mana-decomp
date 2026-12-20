@@ -6,10 +6,10 @@
 
 .segment "BANK_D9"
 
-.export RingMenu_SettingStatusMasks, data_D9FF08
+.export RingMenu_SettingStatusMasks, Gfx_DebugHexFont
 
 RingMenu_SettingStatusMasks:
     .incbin "assets/misc/ring_messages.bin"
 
-data_D9FF08:
+Gfx_DebugHexFont:
     .incbin "assets/gfx/ui/unused_hexfont_D9FF08.bin"

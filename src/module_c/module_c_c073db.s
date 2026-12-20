@@ -923,7 +923,7 @@ RingMenu_MarkSelectedEntry:
     dec a
     tay
     lda a:ringEntryWords,x
-    cmp f:data_D8FF16
+    cmp f:RingMenu_DiscardEntryWord
     bne @done
     ldy #$FE
 @done:

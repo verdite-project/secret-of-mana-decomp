@@ -208,7 +208,7 @@ WindowEdit_CopyColourTriple:
     lda #$06
 @copyByte:
     xba
-    lda f:data_D2DB80,x
+    lda f:Pal_WindowColourSets,x
     sta a:.loword(textLineBuffer+2),y
     iny
     inx
@@ -238,7 +238,7 @@ WindowEdit_CopyPreviewTiles:
     lda #$10
 @copyPattern:
     xba
-    lda f:data_D2D480,x
+    lda f:Gfx_TextBlendMasks,x
     sta a:.loword(menuTilemap),y
     inx
     iny
@@ -259,7 +259,7 @@ WindowEdit_CopyPreviewTiles:
     lda #$10
 @copyByte:
     xba
-    lda f:data_D2D080,x
+    lda f:Gfx_SpriteWindowTiles,x
     sta a:.loword(menuTilemap),y
     inx
     iny
@@ -2584,7 +2584,7 @@ LevelsPage_InitSprites:
     stz a:.loword(levelsIconIndex)
     rep #$20
     .a16
-    lda f:data_C0640C
+    lda f:RingMenu_EntrySpritesAddr
     sta a:.loword(uiTemp2)
     sep #$20
     .a8

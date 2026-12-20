@@ -6,60 +6,60 @@
 
 .segment "BANK_DA"
 
-data_DA0000:
+Gfx_ObjTiles_Type0F:
     .incbin "assets/gfx/sprites/DA0000.bin"
 
-data_DA0600:
+Gfx_ObjTiles_TypeFA:
     .incbin "assets/gfx/sprites/DA0600.bin"
 
-data_DA0900:
+Gfx_ObjTiles_TypeFB:
     .incbin "assets/gfx/sprites/DA0900.bin"
     .res 672, $00
 
-data_DA1000:
+SetupGfx_Entry24:
     .incbin "assets/gfx/packed/mh_DA1000.bin"
 
-data_DA37F8:
+SetupGfx_Entry25:
     .incbin "assets/gfx/packed/mh_DA37F8.bin"
 
-data_DA652B:
+SetupGfx_Entry22:
     .incbin "assets/gfx/packed/mh_DA652B.bin"
 
-data_DA848A:
+SetupGfx_Entry37:
     .incbin "assets/gfx/packed/mh_DA848A.bin"
 
-data_DA88FB:
+SetupGfx_Entry19:
     .incbin "assets/gfx/packed/mh_DA88FB.bin"
 
-data_DA9BC9:
+SetupGfx_Entry13:
     .incbin "assets/gfx/packed/mh_DA9BC9.bin"
 
-data_DAB63A:
+SetupGfx_Entry03:
     .incbin "assets/lz/lz_DAB63A.lz"
 
-data_DABC9C:
+SetupGfx_Entry04:
     .incbin "assets/lz/lz_DABC9C.lz"
 
-data_DAC294:
+SetupGfx_Entry01:
     .incbin "assets/lz/lz_DAC294.lz"
 
-data_DACEF6:
+SetupGfx_Entry02:
     .incbin "assets/lz/lz_DACEF6.lz"
 
-data_DADA27:
+SetupGfx_Entry11:
     .incbin "assets/lz/lz_DADA27.lz"
 
-data_DAE598:
+SetupGfx_Entry00:
     .incbin "assets/lz/lz_DAE598.lz"
 
-data_DAF3C7:
+SetupGfx_Entry15:
     .incbin "assets/gfx/packed/mh_DAF3C7.bin"
 
-data_DAF593:
+SetupGfx_Entry16:
     .incbin "assets/gfx/packed/mh_DAF593.bin"
 
-data_DAF74A:
+SetupGfx_Entry27:
     .incbin "assets/gfx/packed/mh_DAF74A.bin"
 
-data_DAFE0A:
+SetupGfx_Entry30:
     .incbin "assets/gfx/packed/mh_DAFE0A.bin"

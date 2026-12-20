@@ -93,9 +93,10 @@ Fx_RunSpellEffectFar:
 ; their automatic names.
     .incbin "rom/C1003C.bin"
 
-; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-sub_C10085:
+; C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except the jsr operand ($26E0 instead of
+; $263C, the older address of Ai_Restart), reached by nothing. This label is 5 bytes into the copy of
+; Ai_OpEnd (the tracer started at the jsr).
+Unused_OldCopy_Ai_OpEnd:
     jsr Ai_CommitCallDepth
     ply
     .a8
@@ -104,9 +105,8 @@ sub_C10085:
     lda #$00
     rts
 
-; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-sub_C10091:
+; Older copy of Ai_AdvanceAndYield (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+Unused_OldCopy_Ai_AdvanceAndYield:
     rep #$20
     .a16
     and #$00FF
@@ -116,9 +116,8 @@ sub_C10091:
     lda #$0000
     rts
 
-; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-sub_C100A1:
+; Older copy of Ai_Advance1 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+Unused_OldCopy_Ai_Advance1:
     rep #$20
     .a16
     tyx
@@ -126,9 +125,8 @@ sub_C100A1:
     lda #$FFFF
     rts
 
-; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-sub_C100AB:
+; Older copy of Ai_Advance2 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+Unused_OldCopy_Ai_Advance2:
     rep #$20
     .a16
     lda a:Actor::aiScriptPos,y
@@ -138,9 +136,8 @@ sub_C100AB:
     lda #$FFFF
     rts
 
-; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-sub_C100BB:
+; Older copy of Ai_Advance3 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+Unused_OldCopy_Ai_Advance3:
     rep #$20
     .a16
     lda a:Actor::aiScriptPos,y
@@ -150,9 +147,8 @@ sub_C100BB:
     lda #$FFFF
     rts
 
-; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-sub_C100CB:
+; Older copy of Ai_Advance4 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+Unused_OldCopy_Ai_Advance4:
     rep #$20
     .a16
     lda a:Actor::aiScriptPos,y
@@ -162,9 +158,8 @@ sub_C100CB:
     lda #$FFFF
     rts
 
-; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-sub_C100DB:
+; Older copy of Ai_GetCounter0 (C1:0080-00FF repeats C1:0100-017F); unreferenced.
+Unused_OldCopy_Ai_GetCounter0:
     phd
     php
     rep #$20
@@ -178,9 +173,9 @@ sub_C100DB:
     rts
     .byte $0B, $08, $C2, $20, $E2, $20, $B9
 
-; Unreferenced stale copy of an AI flow helper (same code shape as Ai_OpEnd / Ai_AdvanceAndYield / Ai_Advance1-4 /
-; the counter getters at C1:0100-0197; tier 2/3, partly overlapping). Left automatic (review-c).
-sub_C100F0:
+; Unreachable bytes of the older copy of Ai_GetCounter1 (which begins at C1:00E9): decoded 7 bytes in,
+; off the instruction grid ($46 $01 is the operand of lda $0146,y).
+Unused_OldCopy_Ai_GetCounter1Part:
     lsr z:$01
     lsr a
     lsr a

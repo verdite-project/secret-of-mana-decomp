@@ -793,13 +793,12 @@ Ai_HighestSetBit:
     plp
     pld
     rts
-
-; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-sub_C12728:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
-; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-sub_C12729:
+; Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+Unused_OldCopy_Ai_HighestSetBit:
     phd
     php
     rep #$30
@@ -823,8 +822,8 @@ sub_C12729:
     rts
     .incbin "rom/C12741.bin"
 
-; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-sub_C1275A:
+; Byte-identical copy of Ai_Random (C1:26FB); unreferenced.
+Unused_OldCopy_Ai_Random:
     phd
     php
     rep #$30
@@ -844,8 +843,8 @@ sub_C1275A:
     pld
     rts
 
-; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-sub_C1276F:
+; Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+Unused_OldCopy2_Ai_HighestSetBit:
     phd
     php
     rep #$30
@@ -868,8 +867,9 @@ sub_C1276F:
     pld
     rts
 
-; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-sub_C12787:
+; Older copy of Ai_CommitCallDepth from its bcs (C1:26E3) on, byte for byte except the jsr operand
+; ($26E0 instead of $263C); unreferenced. C1:2741-2759 holds another copy (jsr $269B).
+Unused_OldCopy_Ai_CommitCallDepth:
     bcs @commit
     sta a:Actor::aiCallDepth,y
     bra @return
@@ -888,8 +888,8 @@ sub_C12787:
     pld
     rts
 
-; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-sub_C1279F:
+; Byte-identical copy of Ai_Random (C1:26FB); unreferenced.
+Unused_OldCopy2_Ai_Random:
     phd
     php
     rep #$30
@@ -909,8 +909,8 @@ sub_C1279F:
     pld
     rts
 
-; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
-sub_C127B4:
+; Byte-identical copy of Ai_HighestSetBit (C1:2710); unreferenced.
+Unused_OldCopy3_Ai_HighestSetBit:
     phd
     php
     rep #$30
@@ -1010,8 +1010,9 @@ Fx_FreeDmaQueue:
     pld
     rts
 
-; Unreferenced; its loop never advances X. Left automatic.
-sub_C1286C:
+; Unreferenced: scans fxDmaGroupCounts for a group with no live descriptor (up to 32), counts it as
+; used and returns its number in A. The loop never advances X, so only the first group is tested.
+Unused_Fx_FindFreeDmaGroup:
     phd
     php
     rep #$20

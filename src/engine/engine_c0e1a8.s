@@ -1606,15 +1606,15 @@ Party_UpdateAttackGauge:
     lda f:dialogueRequests
     bit #$0020
     bne @paletteCopy
-    lda f:data_D27E00
+    lda f:Pal_HudColours
     sta a:bgPaletteShadow+12,y
-    lda f:data_D27E00+2
+    lda f:Pal_HudColours+2
     sta a:bgPaletteShadow+14,y
     bra @checkCycle
 @paletteCopy:
-    lda f:data_D27E00
+    lda f:Pal_HudColours
     sta a:.loword(bgPaletteCopy+12),y
-    lda f:data_D27E00+2
+    lda f:Pal_HudColours+2
     sta a:.loword(bgPaletteCopy+14),y
 @checkCycle:
     sep #$20

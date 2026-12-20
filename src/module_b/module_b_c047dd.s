@@ -646,8 +646,8 @@ Stats_ClampAttributes:
     bne @nextAttribute
     ldx z:<statsActor
     rts
-
-sub_C04BF7:
+    ; REP #$10 falling into the next routine; nothing branches, jumps or points here.
+@unreachedIndex16:
     rep #$10
     .i16
 

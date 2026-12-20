@@ -1253,7 +1253,7 @@ Debug_UploadHexDigit:
     phx
     sep #$20
     .a8
-    lda f:data_D9FF08,x
+    lda f:Gfx_DebugHexFont,x
     tyx
     sta f:savedIconPalettes+1,x
     sta f:savedIconPalettes+16,x

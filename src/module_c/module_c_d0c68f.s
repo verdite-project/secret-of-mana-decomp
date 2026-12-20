@@ -126,9 +126,9 @@ Icons_LoadEntryWords:
     and #$00FF
     asl a
     clc
-    adc f:data_D8FD60+2
+    adc f:RingMenu_EntryGroupOffsets+2
     tax
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
 @storeWord:
     plx
     sta z:$00,x
@@ -1322,7 +1322,7 @@ RingMenu_LoadRingEntries:
     rep #$30
     .a16
     .i16
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
     sta a:ringEntryGroup
     ldy #$1880
     jsr RingMenu_CollectEntries
@@ -1420,7 +1420,7 @@ RingMenu_LoadSpellEntries:
     txa
     asl a
     tax
-    lda f:data_D8FD70,x
+    lda f:RingMenu_SpiritSpellGroups,x
     sta a:ringEntryGroup
     pla
     ldx #$0000
@@ -1620,7 +1620,7 @@ RingMenu_LoadSpiritEntries:
     dex
     dex
 @storeEntry:
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
     sta a:$0000,y
     iny
     iny
@@ -1652,7 +1652,7 @@ RingMenu_LoadSettingEntries:
     lda #$0007
 @copyLoop:
     pha
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
     sta a:$0000,y
     iny
     iny
@@ -1770,7 +1770,7 @@ RingMenu_AddEntry:
     clc
     adc a:ringEntryGroup
     tax
-    lda f:data_D8FD60,x
+    lda f:RingMenu_EntryGroupOffsets,x
     sta a:$0000,y
     iny
     iny
@@ -1964,7 +1964,7 @@ RingMenu_RotateToCursor:
     bra @findEnd
 @addDiscard:
     sta a:ringEntryWords+2,x
-    lda f:data_D8FF16
+    lda f:RingMenu_DiscardEntryWord
     sta a:ringEntryWords,x
     lda #$FFFF
     sta a:ringEntryWords+2,x

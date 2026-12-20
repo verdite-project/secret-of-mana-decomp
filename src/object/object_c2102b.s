@@ -3133,9 +3133,8 @@ Setup_OpClearBgMap:
     cpx #$0800
     bne @fillVram
     rts
-
-; Unreferenced RTS.
-sub_C22389:
+    ; Lone RTS after the routine's last return; nothing branches, jumps or points here.
+@unreachedRts:
     rts
 
 ; Opcode: clears records 7-11 (7E:EC00-FC7F) and the busy bytes (7E:0E60, $200 bytes).

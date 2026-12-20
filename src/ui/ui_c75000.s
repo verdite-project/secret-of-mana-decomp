@@ -1557,7 +1557,7 @@ Menu_LoadHighlightColours:
     lda #$06
 @copyByte:
     xba
-    lda f:data_D2DBC0,x
+    lda f:Pal_MenuColourSets,x
     sta f:CGDATA
     inx
     xba
@@ -2372,7 +2372,7 @@ Menu_LoadCharacterSprites:
     ldy #$0080
     ldx #$0000
 @copyStatusColour:
-    lda f:data_CCFD80,x
+    lda f:Pal_MenuCharacters,x
     sta f:CGDATA
     inx
     dey

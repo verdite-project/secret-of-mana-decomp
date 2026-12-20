@@ -997,7 +997,7 @@ TileAnim2_Setup:
     tax
     lda f:data_C80602,x
     sec
-    sbc f:data_C80600,x
+    sbc f:TileAnim2_FramePtrs,x
     lsr a
     cmp #$0011
     bcc @storeCount
@@ -1009,7 +1009,7 @@ TileAnim2_Setup:
     sta z:tileAnim2Count
     rep #$20
     .a16
-    lda f:data_C80600,x
+    lda f:TileAnim2_FramePtrs,x
     tax
     lda #$8400
     sta z:tileAnimSrcFrame

@@ -94,8 +94,8 @@ Fx_CapturePalettes:
     pld
     rts
 
-; Unreferenced: JSL RingMenu_DimPaletteEntry with 8-bit A, saving D and P. Left automatic (no caller).
-sub_C13312:
+; Unreferenced: JSL RingMenu_DimPaletteEntry with 8-bit A, saving D and P.
+Unused_Fx_DimRingMenuPalette:
     phd
     php
     rep #$20
@@ -107,8 +107,8 @@ sub_C13312:
     pld
     rts
 
-; Unreferenced: JSL RingMenu_RestorePaletteEntry with 8-bit A, saving D and P. Left automatic (no caller).
-sub_C1331F:
+; Unreferenced: JSL RingMenu_RestorePaletteEntry with 8-bit A, saving D and P.
+Unused_Fx_RestoreRingMenuPalette:
     phd
     php
     rep #$20

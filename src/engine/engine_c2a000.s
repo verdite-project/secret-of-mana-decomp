@@ -2166,7 +2166,8 @@ WorldMap_HdmaSetup:
     .byte $02, $12, $A0, $80, $0C, $00, $60, $00
     .byte $13, $FF, $02, $13, $A0, $C0, $0C, $00
 
-data_C2AD7A:
+; Register blocks of DMA channels 0-5 (8 bytes each, DMAPn..), copied by WorldMap_InitHdma.
+WorldMap_HdmaChannelRegs:
     .byte $42, $1B, $D8, $0F, $00, $00, $00, $00
     .byte $42, $1C, $E2, $0F, $00, $00, $00, $00
     .byte $42, $1D, $EC, $0F, $00, $00, $00, $00
@@ -2190,17 +2191,17 @@ WorldMap_InitHdma:
     bpl @copySetup
     ldx #$06
 @copyChannels:
-    lda f:data_C2AD7A,x
+    lda f:WorldMap_HdmaChannelRegs,x
     sta a:DMAP0,x
-    lda f:data_C2AD7A+8,x
+    lda f:WorldMap_HdmaChannelRegs+8,x
     sta a:DMAP1,x
-    lda f:data_C2AD7A+16,x
+    lda f:WorldMap_HdmaChannelRegs+16,x
     sta a:DMAP2,x
-    lda f:data_C2AD7A+24,x
+    lda f:WorldMap_HdmaChannelRegs+24,x
     sta a:DMAP3,x
-    lda f:data_C2AD7A+32,x
+    lda f:WorldMap_HdmaChannelRegs+32,x
     sta a:DMAP4,x
-    lda f:data_C2AD7A+40,x
+    lda f:WorldMap_HdmaChannelRegs+40,x
     sta a:DMAP5,x
     dex
     dex

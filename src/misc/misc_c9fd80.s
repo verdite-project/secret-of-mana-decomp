@@ -8,7 +8,7 @@
 
 .export CreditsDup_LoadFont, CreditsDup_ClearScreen, CreditsDup_PrintLine, CreditsDup_CharColumn
 .export CreditsDup_CharSkip, CreditsDup_CharEndBlock, CreditsDup_CharEndRow, CreditsDup_CharGlyph
-.export CreditsDup_ScrollLine, CreditsDup_ScrollOut, CreditsDup_Finish, sub_C9FF21
+.export CreditsDup_ScrollLine, CreditsDup_ScrollOut, CreditsDup_Finish, CreditsDup_LoadTiles
 
 ; Dead duplicate of Credits_Update (CC:0900), relocated with its own tables at C9:FFE1 and
 ; C9:FFEF and colours at C9:FFDB; nothing in the ROM calls it.
@@ -27,7 +27,7 @@ CreditsDup_Update:
     lda a:.loword(creditsStep)
     asl a
     tax
-    jsr (.loword(data_C9FFE1),x)
+    jsr (.loword(CreditsDup_StepHandlers),x)
     plb
     rtl
 
@@ -36,9 +36,9 @@ CreditsDup_LoadFont:
     .a8
     lda #$7E
     xba
-    lda #^data_C7C1C0
+    lda #^TitleFont_Lz
     .i16
-    ldx #.loword(data_C7C1C0)
+    ldx #.loword(TitleFont_Lz)
     ldy #$9400
     jsl Lz_DecompressFar
     rep #$20
@@ -87,7 +87,7 @@ CreditsDup_ClearScreen:
     lda #$06
 @colourLoop:
     xba
-    lda f:data_C9FFDB,x
+    lda f:CreditsDup_Colours,x
     sta a:bgPaletteShadow+2,y
     inx
     iny
@@ -116,7 +116,7 @@ CreditsDup_PrintLine:
 @callHandler:
     asl a
     tax
-    jsr (.loword(data_C9FFEF),x)
+    jsr (.loword(CreditsDup_CharHandlers),x)
     bcc @charLoop
     sty a:.loword(uiScratch)
     lda #$03
@@ -266,8 +266,8 @@ CreditsDup_Finish:
     .a8
     rts
 
-; Dead duplicate of CC:0AA1 (left automatic like it).
-sub_C9FF21:
+; Dead duplicate of Credits_LoadTiles in the duplicate credits engine.
+CreditsDup_LoadTiles:
     jsl Fx_InitFieldEffectFar
     stz a:.loword(creditsStep)
     .i16
@@ -280,7 +280,7 @@ sub_C9FF21:
     lda #$20
 @copyLoop:
     xba
-    lda f:data_DCFF80,x
+    lda f:Gfx_CreditsTiles,x
     sta a:.loword(creditsTilemap),y
     inx
     iny

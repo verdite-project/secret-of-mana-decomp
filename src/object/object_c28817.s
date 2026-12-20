@@ -3219,10 +3219,9 @@ Projectile_RegisterHit:
     rep #$20
     .a16
     rts
-
-sub_C29FF8:
+    ; Repeats the last three instructions of the routine (sta struckMask,y / rep #$20 / rts); unreached.
+@unreachedTail:
     sta a:Actor::struckMask,y
     rep #$20
-    .a16
     rts
     .byte $FF, $00

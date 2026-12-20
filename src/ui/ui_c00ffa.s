@@ -823,13 +823,13 @@ Text_BlendTilePair:
     sec
     sbc a:.loword(uiTileStaging),y
     pha
-    and f:data_D2D480,x
+    and f:Gfx_TextBlendMasks,x
     ora a:.loword(uiTileStaging),y
     sta a:.loword(textGlyphRows),y
     inx
     iny
     pla
-    and f:data_D2D480,x
+    and f:Gfx_TextBlendMasks,x
     ora a:.loword(uiTileStaging),y
     sta a:.loword(textGlyphRows),y
     inx
@@ -852,13 +852,13 @@ Text_BlendTilePair:
     sec
     sbc a:.loword(uiTileStaging),y
     pha
-    and f:data_D2D480,x
+    and f:Gfx_TextBlendMasks,x
     ora a:.loword(uiTileStaging),y
     sta a:.loword(textGlyphRows),y
     iny
     inx
     pla
-    and f:data_D2D480,x
+    and f:Gfx_TextBlendMasks,x
     ora a:.loword(uiTileStaging),y
     sta a:.loword(textGlyphRows),y
     iny
@@ -2462,7 +2462,7 @@ Menu_LoadGraphics:
     sta f:VMADDL
     lda #$0400
     sta a:.loword(uiDmaSize)
-    lda #.loword(data_C7FC00)
+    lda #.loword(Gfx_MenuBgTiles)
     sta a:.loword(uiDmaSource)
     sep #$20
     .a8
@@ -2470,7 +2470,7 @@ Menu_LoadGraphics:
     lda #$20
     sta f:CGADD
     .i16
-    ldx #.loword(data_C7FBE0)
+    ldx #.loword(Pal_Menu)
     stx a:.loword(uiDmaSource)
     ldx #$0020
     stx a:.loword(uiDmaSize)

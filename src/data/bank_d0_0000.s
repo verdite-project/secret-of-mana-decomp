@@ -6,8 +6,8 @@
 
 .segment "BANK_D0"
 
-.export Ai_TypeTable, Stats_Weapons, Stats_Monsters, data_D02A80, Stats_Spells, Stats_MonsterDrops
-.export Stats_Armor, Stats_Items, Stats_CharacterLevels, Stats_ExpToNextLevel
+.export Ai_TypeTable, Stats_Weapons, Stats_Monsters, Spell_SpiritCasterTable, Stats_Spells
+.export Stats_MonsterDrops, Stats_Armor, Stats_Items, Stats_CharacterLevels, Stats_ExpToNextLevel
 
 Ai_TypeTable:
     .incbin "assets/vm/ai_types.bin", $0, $2
@@ -1726,19 +1726,22 @@ Stats_Weapons:
 Stats_Monsters:
     .incbin "assets/tables/monsters.bin"
 
-data_D02A80:
+; 8 records of 4 bytes by spellSpirit: caster colour-set nibbles and piece table (Spell_StartEffect).
+Spell_SpiritCasterTable:
     .incbin "assets/tables/spell_2a80.bin"
 
 Stats_Spells:
     .incbin "assets/tables/spells.bin"
 
-data_D03A30:
+; 16 words, mostly 0 with single bits set, between the spell filler and Stats_MonsterDrops; no reader.
+Unused_Stats_FlagWords:
     .incbin "assets/tables/unref_3a30.bin"
 
 Stats_MonsterDrops:
     .incbin "assets/tables/drops.bin"
 
-data_D03CD0:
+; 256 words rising from 0 to $FFFF (0, 1, 2, ... up to steps of about 500); no reader.
+Unused_Stats_RisingWords:
     .incbin "assets/tables/unref_3cd0.bin"
 
 Stats_Armor:

@@ -7526,7 +7526,7 @@ Anim_Scripts:
     .incbin "assets/anim/scripts.bin", $945E, $A3
     .incbin "rom/D1F101.bin"
 
-data_D1F118:
+Gfx_EffectDigitTiles:
     .incbin "assets/gfx/sprites/D1F118.bin"
 
 Gfx_MirroredObjectTiles:

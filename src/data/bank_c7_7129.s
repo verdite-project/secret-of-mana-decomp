@@ -7,8 +7,8 @@
 .segment "BANK_C7"
 
 .export Window_Tables, Text_MenuLabels, Menu_Layouts, Text_StatusScreen, WeaponLevels_TypeNamePtrs
-.export BootProgram_Lz, BootData_Lz, data_C7C1C0, SetupFrames_C7, data_C7FB00
-.export Mode7Scene_StripSprites, data_C7FBE0, data_C7FC00
+.export BootProgram_Lz, BootData_Lz, TitleFont_Lz, SetupFrames_C7, Gfx_WorldMapCompassTiles
+.export Mode7Scene_StripSprites, Pal_Menu, Gfx_MenuBgTiles
 
 Window_Tables:
     .incbin "assets/misc/window_tables.bin"
@@ -66,7 +66,8 @@ BootData_Lz:
     .incbin "assets/lz/boot_data.lz"
     .incbin "rom/C7C1BD.bin"
 
-data_C7C1C0:
+; LZ blob: 64 2bpp tiles, the text font of the title and of the staff roll (Credits_LoadFont).
+TitleFont_Lz:
     .incbin "assets/lz/lz_C7C1C0.lz"
 
 SetupFrames_C7:
@@ -169,15 +170,15 @@ SetupFrames_C7:
     .incbin "assets/setup/frames_c7.bin", $2CFD, $830
     .incbin "rom/C7FA22.bin"
 
-data_C7FB00:
+Gfx_WorldMapCompassTiles:
     .incbin "assets/gfx/world/compass_tiles_C7FB00.bin"
 
 Mode7Scene_StripSprites:
     .incbin "assets/misc/mode7_scene_sprites.bin"
     .incbin "rom/C7FBD0.bin"
 
-data_C7FBE0:
+Pal_Menu:
     .incbin "assets/gfx/ui/menu_colours_C7FBE0.bin"
 
-data_C7FC00:
+Gfx_MenuBgTiles:
     .incbin "assets/gfx/ui/menu_bg_C7FC00.bin"

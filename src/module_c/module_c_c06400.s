@@ -6,8 +6,8 @@
 
 .segment "BANK_C0"
 
-.export RingMenu_InitEntry, RingMenu_RunEntry, Icons_UploadListEntry, data_C0640C, Shop_OpenBuyEntry
-.export Shop_OpenSellEntry, Shop_OpenForgeEntry, RingMenu_DimPaletteEntry
+.export RingMenu_InitEntry, RingMenu_RunEntry, Icons_UploadListEntry, RingMenu_EntrySpritesAddr
+.export Shop_OpenBuyEntry, Shop_OpenSellEntry, Shop_OpenForgeEntry, RingMenu_DimPaletteEntry
 .export RingMenu_RestorePaletteEntry, Inventory_AddItemEntry, Inventory_AddEquippedItemEntry
 .export Inventory_GetWeaponIdEntry, RingMenu_ReturnFar, Inventory_GetWeaponId
 .export RingMenu_ZeroDpAndBank, RingMenu_ReopenFar, RingMenu_AnimateUntilIdle
@@ -36,7 +36,9 @@ Inventory_AdjustItemCountEntry:
 Icons_UploadListEntry:
     jmp Icons_UploadListFar
 
-data_C0640C:
+; Word $18C0, the address of ringEntrySprites; LevelsPage_InitSprites loads it as its sprite list
+; pointer (uiTemp2).
+RingMenu_EntrySpritesAddr:
     .byte $C0, $18
 
 Icons_ExpandTileEntry:
@@ -2259,7 +2261,7 @@ RingMenu_CountEntries:
     beq @done
     lda a:ringEntryWords
     sec
-    sbc f:data_D8FF16
+    sbc f:RingMenu_DiscardEntryWord
 @done:
     rts
 

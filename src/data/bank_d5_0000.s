@@ -6,8 +6,8 @@
 
 .segment "BANK_D5"
 
-data_D50000:
+Gfx_ObjTiles_Type2E:
     .incbin "assets/gfx/sprites/D50000.bin"
 
-data_D58000:
+Gfx_ObjTiles_Type3F:
     .incbin "assets/gfx/sprites/D58000.bin"

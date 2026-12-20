@@ -368,7 +368,7 @@ Effect_RestoreTargetState:
     cmp #$01
     bne @notKind1
     lda a:.loword(actors+289),x
-    jsl sub_C00033
+    jsl Stub_Combat_NoOp
     bra @restoreFields
 @notKind1:
     jsl Stub_Spell_HandleOrbOrManaMagic
@@ -600,9 +600,8 @@ Effect_UpdateMotion:
     sta a:.loword(actors+287),x
     bcc Effect_EndNumberPopup
     bra Effect_CloseNumberDigits
-
-; Lone rtl; nothing branches or jumps here.
-sub_C18380:
+    ; Lone RTL after the routine's last instruction; nothing branches, jumps or points here.
+@unreachedRtl:
     rtl
 
 ; Moves the number pop-up along an arc: offset = sine (C0:FD22, phase $11E) *
@@ -1233,9 +1232,9 @@ Spell_StartEffect:
     asl a
     asl a
     tax
-    lda f:data_D02A80+2,x
+    lda f:Spell_SpiritCasterTable+2,x
     sta a:.loword(actors+Actor::weaponPieceTable),y
-    lda f:data_D02A80,x
+    lda f:Spell_SpiritCasterTable,x
     sta z:ram_7E0000
     sep #$20
     .a8

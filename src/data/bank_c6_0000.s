@@ -6,13 +6,13 @@
 
 .segment "BANK_C6"
 
-.export data_C62000
+.export Gfx_WorldBgTiles
 
 Gfx_WorldMode7Tiles:
     .incbin "assets/gfx/world/mode7_tiles.bin"
 
-data_C62000:
+Gfx_WorldBgTiles:
     .incbin "assets/gfx/world/C62000.bin"
 
-data_C63000:
+Gfx_WorldSpriteTiles:
     .incbin "assets/gfx/world/C63000.bin"

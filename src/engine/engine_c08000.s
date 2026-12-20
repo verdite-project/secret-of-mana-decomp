@@ -520,7 +520,7 @@ WorldMap_UpdateViewFade:
 ; trampolines, the shadow window, a fade in (0 -> 15, 4 frames a step), C2:A914.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_Init:
-    jsl sub_C1FDB8
+    jsl WorldMap_UploadCompassTiles
     sep #$10
     .i8
     rep #$20
@@ -851,7 +851,7 @@ WorldMap_ScrollSky:
     asl a
     asl a
     asl a
-    adc #.loword(data_C65700)
+    adc #.loword(WorldMap_SkyColumns)
     sta z:skyColumnSource
 @layer2:
     ldx #$A0
