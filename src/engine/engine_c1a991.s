@@ -751,7 +751,8 @@ Sprite_StreamObjects9To11Tiles:
     pld
     rtl
 
-; Per-frame map tile animation: steps every entry of the list at 7F:8000.
+; Per-frame map tile animation: steps one entry of the list at 7F:8000 per frame, entry
+; (frameCounter & 7), then sets tileAnimFlags = $C0. Skipped unless tileAnimFlags bit 6.
 ; Entered with jsl (Field_RunFrame); D = $0000.
 TileAnim_Update:
     sep #$30
@@ -877,7 +878,7 @@ TileAnim_StepEntry:
     bra @setSource
 
 ; Sets up the list-mode tile animation for a new map (map header byte 0 bit 7).
-; Entered with jsl (C0:C481).
+; Entered with jsl (Map_LoadHeader).
 TileAnim_Setup:
     sep #$30
     .a8
@@ -900,8 +901,8 @@ TileAnim_Setup:
     bne @storeCount
     lda #$02
 @storeCount:
-    sta z:ram_7E0001
-    stz z:ram_7E0000
+    sta z:tileAnimEntriesLeft
+    stz z:tileAnimEntryIndex
     lda f:TileAnim_Sets,x
     rep #$30
     .a16
@@ -926,8 +927,8 @@ TileAnim_Setup:
     lda f:TileAnim_Entries,x            ; next entry
     jsr TileAnim_AddEntry
     inx
-    inc z:ram_7E0000
-    dec z:ram_7E0001
+    inc z:tileAnimEntryIndex
+    dec z:tileAnimEntriesLeft
     bne @nextEntry
     plb
     rtl
@@ -952,7 +953,7 @@ TileAnim_AddEntry:
     sta a:.loword(tileAnimEntries),y
     iny
     iny
-    lda z:ram_7E0000
+    lda z:tileAnimEntryIndex
     and #$0007
     xba
     lsr a

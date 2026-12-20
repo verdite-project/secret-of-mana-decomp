@@ -26,7 +26,7 @@ C1:D5CB head bit 6/5, $88 clear its high nibble, $89 clear slotState and +$43, $
 C1:D5CB head $8D stop colour cycle 2 (via command $C0), $8F-$AA speeds from animSpeedTable. RTL.
 C1:D6DC head Animation-script command with 1 operand byte ($B0-$EF); steps the script and
 C1:D6DC head runs AnimScript_ExecCmd2Byte. In: A = command, X = actor.
-C1:D6EF head Runs a 2-byte animation command (also called from C1:CB30).
+C1:D6EF head Runs a 2-byte animation command (also called from AnimScript_ExecCmdFar).
 # --- palettes, AI actions
 C1:D8F3 head Copies the actor's 15 palette colours back from spritePaletteCopy to
 C1:D8F3 head spritePaletteShadow (row paletteOffset). In: X = actor.
@@ -275,7 +275,9 @@ C1:FB79 head animListPtr[animStep], frame pointer from typeRecord+2 in frameBank
 C1:FB79 head   In: X = actor.
 C1:FBDC head DMAs the frame's tile rows to the actor's VRAM slot.
 C1:FC49 head DMAs tile rows using up to 8 channels at once.
-C1:FCA3 head Copies the pieces of a frame into place.
+C1:FCA3 head Copies the 8 framePieces words of actor X (4 pieces) to worldPartyFramePieces + framePieceOffset,
+C1:FCA3 head after padding the pieces beyond framePieceCount (1-3) in the actor with $7F7F, and adds $10 to
+C1:FCA3 head framePieceOffset. X comes back + $10.
 C1:FCF7 head Loads the palettes of the three characters for the world map.
 C1:FD10 head Loads one sprite palette row.
 C1:FD37 head Wraps the party's X positions around the world map.

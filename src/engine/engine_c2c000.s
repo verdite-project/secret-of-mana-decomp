@@ -245,7 +245,7 @@ WeaponTrail_CheckTileTrigger:
     beq @noTrigger
     lda z:eventState
     bne @noTrigger
-    lda f:ram_7F0002,x
+    lda f:$7F0002,x
     and #$F0
     cmp #$F0
     beq @trigger
@@ -259,9 +259,9 @@ WeaponTrail_CheckTileTrigger:
 @return:
     rts
 @trigger:
-    lda f:ram_7F0003,x
+    lda f:$7F0003,x
     xba
-    lda f:ram_7F0002,x
+    lda f:$7F0002,x
     asl a
     asl a
     asl a
@@ -297,16 +297,16 @@ WeaponTrail_ReadTileProperty:
     .a8
     .i16
     ldx #$B800
-    stx z:ram_7E000A
+    stx z:trailPropTable
     ldx #$0000
     lda a:.loword(weaponTrails+1),y
     asl a
     bcc @storeCellPtr
     ldx #$BC00
-    stx z:ram_7E000A
+    stx z:trailPropTable
     ldx #$4000
 @storeCellPtr:
-    stx z:ram_7E000C
+    stx z:trailLayerCells
     rep #$20
     .a16
     lda a:.loword(weaponTrails+2),y
@@ -314,26 +314,26 @@ WeaponTrail_ReadTileProperty:
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E000E
+    sta z:trailCellColumn
     lda a:.loword(weaponTrails+4),y
     and #$0FF0
     asl a
     asl a
     asl a
-    ora z:ram_7E000E
+    ora z:trailCellColumn
     clc
-    adc z:ram_7E000C
+    adc z:trailLayerCells
     tax
-    lda f:ram_7F0000,x
+    lda f:$7F0000,x
     and #$00FF
     asl a
     asl a
     clc
-    adc z:ram_7E000A
+    adc z:trailPropTable
     tax
     sep #$20
     .a8
-    lda f:ram_7F0000,x
+    lda f:$7F0000,x
     and #$30
     rts
 
@@ -629,7 +629,7 @@ WeaponTrail_Draw:
     jsr WeaponTrail_ToScreen
     .a16
     lda #$0001
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     tya
     clc
     adc #$000C
@@ -640,7 +640,7 @@ WeaponTrail_Draw:
 @drawDouble:
     jsr WeaponTrail_ToScreen
     lda #$0002
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     tya
     and #$03C0
     ora #$D038
@@ -1144,21 +1144,21 @@ Object_CheckFlagCondition:
     tax
     lda a:.loword(eventFlags),x
     plx
-    sta z:ram_7E0000
+    sta z:condFlagValue
     lda a:.loword(entityTable+9),y
     pha
     and #$0F
-    sta z:ram_7E0001
+    sta z:condFlagMax
     pla
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0002
-    lda z:ram_7E0000
-    cmp z:ram_7E0002
+    sta z:condFlagMin
+    lda z:condFlagValue
+    cmp z:condFlagMin
     bcc @false
-    cmp z:ram_7E0001
+    cmp z:condFlagMax
     beq @true
     bcs @false
 @true:
@@ -1276,9 +1276,9 @@ Palette_SaveForFade:
     rtl
 
 ; Field phase task: builds tintedPalette = bgPaletteShadow + tintColour (or minus, when
-; fadeTargetColour bit 15), colours 16-255 (all 256 when paletteAltSource bit 6), and steps
-; tintColour toward fadeTargetColour; with paletteAltSource bit 7 it steps back to 0 and
-; clears paletteAltSource there. RTL.
+; fadeTargetColour bit 15) for colours 16-127 (16-255 when paletteAltSource bit 6); colours
+; 1-15 are copied untinted and colour 0 takes tinted colour 16. Steps tintColour toward
+; fadeTargetColour; with paletteAltSource bit 7 it steps back to 0 and clears paletteAltSource there. RTL.
 Palette_StepTint:
     sep #$20
     .a8
@@ -2053,7 +2053,7 @@ IrisEffect_Init:
 IrisEffect_LoadSparkleGraphics:
     .i16
     ldy #$0200
-    sty z:ram_7E0014
+    sty z:effectActor
     sep #$20
     .a8
     lda #$83

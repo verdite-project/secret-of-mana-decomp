@@ -34,7 +34,7 @@
 7E:0004 2 pieceNextTile        in=C0:FA79-C0:FB8F note=tile number given to the next copied piece (+2, skipping odd rows)
 # --- Actor_UpdateAnimation / Actor_RunAnimScript (ctx2-a); all pointers are long, bank $D1 unless noted
 7E:0000 3 animTableEntryPtr    in=C0:F52D-C0:F589 note=pointer to the entry of the animation table (attackAnimTable or type record +5) for this animation and facing; bank $D1 in $02
-7E:0003 1 animFacingIndex      in=C0:F54C-C0:F585 note=facing & $0F: picks the script of the animation for this direction (3 per animation)
+7E:0003 2 animFacingIndex      in=C0:F54C-C0:F585 note=word (high byte cleared at C0:F54E, added with 16-bit adc) = facing & $0F: picks the script of the animation for this direction (3 per animation)
 7E:0000 3 animStepPtr          in=C0:F5F1-C0:F60B note=pointer to this step's entry in the actor's animation list (animListPtr + step * 2)
 7E:0000 3 animFrameEntry       in=C0:F60B-C0:F645 note=frame number * 2; then, with bank frameBank, pointer to the frame's entry in the type's frame table
 7E:0003 3 animWeaponOffsetPtr  in=C0:F5DE-C0:F645 note=pointer to the step's weapon offset byte (type record +14 list)
@@ -53,12 +53,12 @@
 7E:0000 1 spawnOffsetX         in=Entity_SetScrollWindow,Entity_SetSpawnWindow note=signed column offset of the window from the camera
 7E:0001 1 spawnWidthArg        in=C0:E058-C0:E11B note=window width as handed to Entity_ClampSpawnWindow (moved to spawnWidth)
 7E:0001 1 spawnOffsetY         in=C0:E11B-C0:E1A2 note=signed row offset of the window from the camera
-7E:0004 1 spawnLeft1           in=Entity_SetSpawnWindow,Entity_IsInWindow note=left column of the window on layer 1
-7E:0005 1 spawnTop1            in=Entity_SetSpawnWindow,Entity_IsInWindow note=top row of the window on layer 1
-7E:0006 1 spawnLeft2           in=Entity_SetSpawnWindow,Entity_IsInWindow note=left column of the window on layer 2 (entities with flag bit 3)
-7E:0007 1 spawnTop2            in=Entity_SetSpawnWindow,Entity_IsInWindow note=top row of the window on layer 2
-7E:0008 1 spawnWidth           in=Entity_SetSpawnWindow,Entity_IsInWindow note=window width in cells ($FF = everything: few entities)
-7E:0009 1 spawnHeight          in=Entity_SetSpawnWindow,Entity_IsInWindow note=window height in cells
+7E:0004 1 spawnLeft1           in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=left column of the window on layer 1
+7E:0005 1 spawnTop1            in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=top row of the window on layer 1
+7E:0006 1 spawnLeft2           in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=left column of the window on layer 2 (entities with flag bit 3)
+7E:0007 1 spawnTop2            in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=top row of the window on layer 2
+7E:0008 1 spawnWidth           in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=window width in cells ($FF = everything: few entities)
+7E:0009 1 spawnHeight          in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=window height in cells
 # --- Actor_ApplyGroundEffects (ctx3-a)
 7E:0000 1 groundEffectCopy       in=C0:D35C-C0:D3E0 note=copy of Actor+$48: high nibble the ground effect ($20 drift, $30 conveyor, $40 sound), low nibble its parameter
 7E:0000 1 conveyorStep           in=C0:D3EC-C0:D444 note=conveyor push: (parameter >> 2) + 1, added to or subtracted from the signed-magnitude speeds
@@ -75,7 +75,52 @@
 7E:000D 3 cycleColourSource      in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=long pointer to the colours being copied (Pal_Sprites / Anim_ColorSets + set * size)
 # --- Actor_CheckTargetTile (ctx3-a)
 7E:0008 2 targetCellIndex        in=C0:D81C-C0:D84C note=x / 16 of the target point, then or-ed with its row offset: index into moveLayerCells
-7E:0006 2 targetTileNumber       in=C0:D851-C0:D856 note=tile number of the target cell (index into moveTileProps, 4 bytes a tile)
-7E:0000 2 targetTileProps        in=C0:D858-C0:D87B note=tile properties bytes 0-1: bit 3 = layer switch, bits 0-2 = level
-7E:0004 2 targetTileProps2       in=C0:D85E-C0:D860 note=tile properties bytes 2-3
+7E:0006 2 targetTileNumber       in=C0:D851-C0:D856,Party_MoveWithCollision note=tile number of the target cell (index into moveTileProps, 4 bytes a tile)
+7E:0000 2 targetTileProps        in=C0:D858-C0:D87B,Party_MoveWithCollision,Object_Move note=tile properties bytes 0-1: bit 3 = layer switch, bits 0-2 = level
+7E:0004 2 targetTileProps2       in=C0:D85E-C0:D860,Actor_ApplyMove note=tile properties bytes 2-3
 7E:0000 1 targetLayerLevel       in=C0:D884-C0:D88C note=new level bits (0-7), or-ed into moveLayerFlags
+# --- shadows (ctx4): Object_DrawShadow passes the y offset in $04 and the priority word in $0E; Oam_AddShadowPiece
+# takes the tile word in A and the x offset in Y
+7E:0004 2 shadowOffsetY          in=Object_DrawShadow,Oam_AddShadowPiece note=y offset of the shadow pieces from Actor::screenY (-8)
+7E:000E 2 shadowPriority         in=Object_DrawShadow,Oam_AddShadowPiece note=word or-ed into each piece's tile / attribute word: low byte 0, high byte the priority bits (actor +$8E << 4, else oamAttr) & $30
+7E:0000 2 shadowPieceTile        in=Oam_AddShadowPiece note=the piece's OAM tile / attribute word (A | spritePaletteShift | shadowPriority)
+7E:0002 2 shadowPieceX           in=Oam_AddShadowPiece note=x offset of the piece (Y on entry), then added to Actor::screenX
+7E:0008 1 shadowPieceY           in=Oam_AddShadowPiece note=screen y of the piece (wrapped by the layer height)
+# --- attack gauge percentage (ctx4)
+7E:0000 1 gaugeSlotNumber        in=C0:EC18-C0:EC23 note=actor slot number (X / $200): the percentage is redrawn when frameCounter & 3 equals it
+7E:0000 1 gaugeDivisor           in=C0:EC2D-C0:EC41 note=(100 - agility) / 2 + 50: charge * 100 is divided by it
+7E:0000 1 percentOnes            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=ones digit of the percentage ($0B = blank; +8 = HUD tile)
+7E:0001 1 percentTens            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=tens digit ($0B = blank)
+7E:0002 1 percentHundreds        in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=hundreds digit ($0B = blank)
+# --- Actor_LoadAttackRecord (ctx4); weaponTileSource is passed to Actor_LoadWeaponGraphics
+7E:0000 2 attackRecordTimes4     in=C0:EA4D-C0:EA54 note=attackRecord * 4, subtracted from * 16: * 12 = the Stats_Weapons record
+7E:0000 2 attackAnimRowBase      in=C0:EA98-C0:EAA6 note=actor +$68 byte * 256, from which * 16 is subtracted: * 240 into the type's attack-animation table
+7E:0000 2 weaponTileSource       in=C0:EAB9-C0:EB02,C0:EA2D-C0:EA2F note=Pieces_Weapons word * 24: offset of the weapon's 3bpp tiles (bank $D4), Y for Gfx_ExpandTilesForActor
+# --- entity list copy (ctx4)
+7E:000D 3 entityRecordPtr        in=Entity_LoadList,Object_ClearAll,Entity_CopyList,Entity_CopyRecord note=long pointer to the next 8-byte record of the map's entity list (entityListPointer; bank stored by Entity_LoadList), +8 per record
+7E:0004 1 entityRecordsLeft      in=Entity_CopyList note=records still to copy (entityCount)
+7E:0000 1 entityXFlagBit         in=Entity_CopyRecord note=record byte 2 >> 1: its bit 6 (byte 2 bit 7) becomes entityTable+7 bit 6, bit 7 comes from byte 3
+# --- camera scrolling (ctx4)
+7E:0000 1 layerStepIn            in=Camera_ScaleStepForLayer note=A on entry: the camera step, bit 7 = direction, bits 0-6 = pixels; scaled by the layer's follow mode (sign put back from bit 7)
+7E:0000 2 scrollBackDistance     in=Camera_ScrollLayer1X,Camera_ScrollLayer1Y,Camera_ScrollLayer2X,Camera_ScrollLayer2Y note=pixels to scroll left / up (step & $7F), subtracted from the BG scroll and the camera (wrapped by the layer size)
+# --- Palette_RotateColours (ctx4)
+7E:000E 2 rotateRowBase          in=C0:EDA8-C0:EDBE note=Y on entry: offset of the palette row in spritePaletteShadow; A low / high nibble = first / last colour of the range
+7E:000E 2 rotateRangeEnd         in=C0:EDBE-C0:EDD7 note=offset of the last colour of the range: the first colour moves there, the others shift down by one
+# --- screen window test (ctx4): Move_TestLeaveScreenX/Y leave the negated step for Move_CancelIfOtherLeavesX/Y
+7E:0000 2 leaveStepX             in=Move_TestLeaveScreenX,Move_CancelIfOtherLeavesX note=moveSpeedX as a signed word; negated when the step leaves the window: the shift the other characters get on screen when the camera follows
+7E:0000 2 leaveStepY             in=Move_TestLeaveScreenY,Move_CancelIfOtherLeavesY note=the same for moveSpeedY
+# --- Entity_TrySpawn (ctx4, audit name oamAttrBits checked)
+7E:0000 1 oamAttrBits            in=Entity_TrySpawn,Object_SetSpritePriority note=bits merged into Actor::oamAttr: palette bits (entity +$3C bits 4-5 >> 3) in Entity_TrySpawn, priority bits in Object_SetSpritePriority
+7E:0300 2 setupSpawnX            in=Entity_TrySpawn note=pixel x of a set-up object's entity ((entity +10 & $7F) * 16), stored before Setup_RunMapObjectsFar; its reader in the set-up code is not traced
+7E:0302 2 setupSpawnY            in=Entity_TrySpawn note=pixel y ((entity +11 & $7F) * 16)
+# --- entity scan (ctx4): Object_Remove sets the window to the whole map ($FF wide) before rescanning
+7E:000C 1 entityScanLeft         in=Entity_FindSpawnable,Entity_SpawnInitial,Entity_SpawnScrolledIn,Object_Remove note=entities still to look at in this scan (entityCount, or fewer for the scrolled-in scan)
+# --- Entity_SavePosition / Entity_StorePosition (ctx4)
+7E:0000 2 entityCellX            in=C0:E2ED-C0:E2FC,C1:CCCA-C1:CCD9 note=xPos / 16 (0-$7F), or-ed with the cell y in the high byte into entityTable +10
+7E:0000 1 entityLayerBit         in=C0:E30E-C0:E317,C1:CCE7-C1:CCF0 note=layerFlags bit 7 moved to bit 3: the layer-2 bit of entityTable +12
+# --- Party_ComputeFollowSpeed (ctx4)
+7E:0000 2 followDistDoubled      in=Party_ComputeFollowSpeed note=2 * |leader - follower| when it reaches the layer size: the distance is taken the other way round the wrapping layer (2 * size - it)
+# --- Sprite_ParseFrame (ctx4)
+7E:0001 1 pieceRaisePriority     in=Sprite_ParseFrame note=bit 7 set when actor +$8E is 1-3: pieces with frameOffsetSigns bit 7 get +$10 (one priority level) in their attribute byte
+7E:0000 2 wavePhase              in=Layer_AutoScrollWave note=the layer's wave phase (layerScrollState +10, 0-$3FF): bit 8 mirrors the quarter-wave index, bit 9 gives the sign of the step
+7E:0000 1 recoveryTimerCopy      in=C0:EB54-C0:EB60 note=attackRecoveryTimer, kept while actionKind is tested; stored back minus 1

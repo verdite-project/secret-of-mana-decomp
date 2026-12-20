@@ -42,3 +42,7 @@ C1:B17E-C1:B1D0 scope=tileAnim2,mapHeader
 C1:CD4E-C1:D42A scope=partyContact
 # TileAnim_Setup is called from Map_LoadHeader with the header byte in $1C (scope mapHeader, ctx-a).
 C1:B0EC-C1:B147 scope=mapHeader
+# Gfx_ExpandTilesForActor: arguments of the effect-tile loaders (scope effectTiles, engine_4; ctx4)
+C1:C599-C1:C5D1 scope=+effectTiles
+# AnimScript_ExecCmdFar puts the stacked operand byte in animCmdOperands for AnimScript_ExecCmd1Byte / 2Byte
+C1:CB12-C1:CB38 scope=+animScript

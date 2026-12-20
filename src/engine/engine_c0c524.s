@@ -60,8 +60,8 @@ Map_CopySpritePalette:
     lda #$1E
     sta f:WRMPYB
     lda #$0F
-    sta z:ram_7E0000
-    stz z:ram_7E0001
+    sta z:rowColoursLeft
+    stz z:rowColoursLeft+1
     rep #$20
     .a16
     lda z:spritePaletteShift
@@ -80,7 +80,7 @@ Map_CopySpritePalette:
     iny
     inx
     inx
-    dec z:ram_7E0000
+    dec z:rowColoursLeft
     bne @copyLoop
     plx
     rts
@@ -427,7 +427,7 @@ Map_BuildRows:
     bcs @setOffset
     lda #$00F0
 @setOffset:
-    sta z:ram_7E0000
+    sta z:buildEdgeOffset
     jsr Map_BuildRowLayer1
     sep #$20
     .a8
@@ -448,7 +448,7 @@ Map_BuildRows:
     bcs @setOffset2
     lda #$00F0
 @setOffset2:
-    sta z:ram_7E0000
+    sta z:buildEdgeOffset
     jsr Map_BuildRowLayer2
     sep #$20
     .a8
@@ -468,7 +468,7 @@ Map_BuildPendingRow:
     .a16
     lda z:pendingRowOffset
     and #$00FF
-    sta z:ram_7E0000
+    sta z:buildEdgeOffset
     sep #$20
     .a8
     sec
@@ -506,7 +506,7 @@ Map_BuildRowLayer1:
     .a16
     lda z:cameraY1
     clc
-    adc z:ram_7E0000
+    adc z:buildEdgeOffset
     cmp z:layer1PixelHeight
     bcc @rowWrapped
     sbc z:layer1PixelHeight
@@ -524,10 +524,10 @@ Map_BuildRowLayer1:
     lsr a
     sep #$20
     .a8
-    sta z:ram_7E0004
+    sta z:buildCellX
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:buildEdgeOffset
     clc
     adc z:bg1ScrollY
     and #$00F0
@@ -562,14 +562,14 @@ Map_BuildRowLayer1:
     ldx #$00
 @cellLoop:
     sep #$30
-    ldy z:ram_7E0004
+    ldy z:buildCellX
     tya
     inc a
-    sta z:ram_7E0004
+    sta z:buildCellX
     cmp z:layer1Width
     bcc @columnWrapped
     sbc z:layer1Width
-    sta z:ram_7E0004
+    sta z:buildCellX
 @columnWrapped:
     lda (buildCellPtr),y
     rep #$30
@@ -638,7 +638,7 @@ Map_BuildColumns:
     bcs @setOffset
     lda #$0100
 @setOffset:
-    sta z:ram_7E0000
+    sta z:buildEdgeOffset
     jsr Map_BuildColumnLayer1
     sep #$20
     .a8
@@ -659,7 +659,7 @@ Map_BuildColumns:
     bcs @setOffset2
     lda #$0100
 @setOffset2:
-    sta z:ram_7E0000
+    sta z:buildEdgeOffset
     jsr Map_BuildColumnLayer2
     sep #$20
     .a8
@@ -677,7 +677,7 @@ Map_BuildColumnLayer1:
     .a16
     lda z:cameraY1
     and #$07F0
-    sta z:ram_7E0004
+    sta z:columnTopY
     asl a
     asl a
     asl a
@@ -685,15 +685,15 @@ Map_BuildColumnLayer1:
     sta z:buildCellPtr
     lda z:layer1PixelHeight
     sec
-    sbc z:ram_7E0004
+    sbc z:columnTopY
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0004
+    sta z:columnRowsBeforeWrap
     lda z:cameraX1
     clc
-    adc z:ram_7E0000
+    adc z:buildEdgeOffset
     cmp z:layer1PixelWidth
     bcc @columnIndex
     sbc z:layer1PixelWidth
@@ -711,7 +711,7 @@ Map_BuildColumnLayer1:
     .a16
     lda z:bg1ScrollX
     clc
-    adc z:ram_7E0000
+    adc z:buildEdgeOffset
     sep #$20
     .a8
     lsr a
@@ -727,8 +727,8 @@ Map_BuildColumnLayer1:
 @storeVramHigh:
     sta z:column1Vram+1
     lda #$10
-    sta z:ram_7E0000
-    stz z:ram_7E0001
+    sta z:columnCellsLeft
+    stz z:columnCellsLeft+1
     lda z:bg1ScrollY
     lsr a
     lsr a
@@ -748,7 +748,7 @@ Map_BuildColumnLayer1:
     clc
     adc #$0080
     sta z:buildCellPtr
-    dec z:ram_7E0004
+    dec z:columnRowsBeforeWrap
     bne @copyMetatile
     lda z:layer1Origin
     ora z:buildColumn
@@ -770,7 +770,7 @@ Map_BuildColumnLayer1:
     bcc @nextCell
     ldx #$0000
 @nextCell:
-    dec z:ram_7E0000
+    dec z:columnCellsLeft
     bne @cellLoop
     rts
 
@@ -973,8 +973,8 @@ Map_RefreshLayersFar:
     php
     ldx #$000E
 @saveLoop:
-    lda z:ram_7E0020,x
-    sta a:ram_7E05F0,x
+    lda z:displayStateBlock,x
+    sta a:savedDisplayState,x
     dex
     dex
     bpl @saveLoop
@@ -983,8 +983,8 @@ Map_RefreshLayersFar:
     rep #$30
     ldx #$000E
 @restoreLoop:
-    lda a:ram_7E05F0,x
-    sta z:ram_7E0020,x
+    lda a:savedDisplayState,x
+    sta z:displayStateBlock,x
     dex
     dex
     bpl @restoreLoop
@@ -1008,7 +1008,7 @@ Map_RefreshLayers:
     jsr Map_ClearStampTable
     rep #$20
     .a16
-    stz z:ram_7E0016
+    stz z:stampPlaceCount
     jsr Map_DrawPiece
     plb
 
@@ -1218,18 +1218,18 @@ Map_LoadFrame:
     and #$40
     sta z:pieceRowAddr+1
     lda [frameListPtr],y
-    sta z:ram_7E0000
+    sta z:drawPieceId
     iny
     lda [frameListPtr],y
     lsr a
-    ror z:ram_7E0001
+    ror z:drawPieceId+1
     asl a
     sta z:pieceRowAddr
     iny
     lda [frameListPtr],y
     lsr a
-    rol z:ram_7E0001
-    rol z:ram_7E0001
+    rol z:drawPieceId+1
+    rol z:drawPieceId+1
     lsr a
     ora z:pieceRowAddr+1
     sta z:pieceRowAddr+1
@@ -1240,7 +1240,7 @@ Map_LoadFrame:
 Map_DrawPiece:
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:drawPieceId
     and #$03FF
     .i8
     ldx #$CD
@@ -1267,15 +1267,15 @@ Map_DrawPiece:
     ldy #$00
     lda [pieceDataPtr],y
     lsr a
-    ror z:ram_7E0000
+    ror z:pieceStampFlags
     inc a
     sta z:pieceWidth
     iny
     lda [pieceDataPtr],y
     iny
     lsr a
-    rol z:ram_7E0000
-    rol z:ram_7E0000
+    rol z:pieceStampFlags
+    rol z:pieceStampFlags
     inc a
     sta z:pieceRowsLeft
     lda z:layer2Present
@@ -1331,7 +1331,7 @@ Map_DrawPiece:
 @sizeSet:
     rep #$10
     .i16
-    lda z:ram_7E0000
+    lda z:pieceStampFlags
     and #$03
     beq @decodePiece
     ldx #$0000
@@ -1487,8 +1487,8 @@ Map_DecodePieceTokens:
     ldy z:pieceColumn
     pha
     and #$80
-    sta z:ram_7E0000
-    stz z:ram_7E0001
+    sta z:copyRowBack
+    stz z:copyRowBack+1
     pla
     and #$7F
     tax
@@ -1496,7 +1496,7 @@ Map_DecodePieceTokens:
     .a16
     lda z:pieceRowAddr
     sec
-    sbc z:ram_7E0000
+    sbc z:copyRowBack
     sbc #$0080
     sta z:pieceSourceRow
     sep #$20
@@ -1963,7 +1963,7 @@ Map_BuildRowLayer2:
     .a16
     lda z:cameraY2
     clc
-    adc z:ram_7E0000
+    adc z:buildEdgeOffset
     cmp z:layer2PixelHeight
     bcc @rowAddress
     sbc z:layer2PixelHeight
@@ -1981,10 +1981,10 @@ Map_BuildRowLayer2:
     lsr a
     sep #$20
     .a8
-    sta z:ram_7E0004
+    sta z:buildCellX
     rep #$20
     .a16
-    lda z:ram_7E0000
+    lda z:buildEdgeOffset
     clc
     adc z:bg2ScrollY
     and #$00F0
@@ -2019,14 +2019,14 @@ Map_BuildRowLayer2:
     ldx #$00
 @cellLoop:
     sep #$30
-    ldy z:ram_7E0004
+    ldy z:buildCellX
     tya
     inc a
-    sta z:ram_7E0004
+    sta z:buildCellX
     cmp z:layer2Width
     bcc @copyMetatile
     sbc z:layer2Width
-    sta z:ram_7E0004
+    sta z:buildCellX
 @copyMetatile:
     lda (buildCellPtr),y
     rep #$30
@@ -2063,7 +2063,7 @@ Map_BuildColumnLayer2:
     .a16
     lda z:cameraY2
     and #$07F0
-    sta z:ram_7E0004
+    sta z:columnTopY
     asl a
     asl a
     asl a
@@ -2071,15 +2071,15 @@ Map_BuildColumnLayer2:
     sta z:buildCellPtr
     lda z:layer2PixelHeight
     sec
-    sbc z:ram_7E0004
+    sbc z:columnTopY
     lsr a
     lsr a
     lsr a
     lsr a
-    sta z:ram_7E0004
+    sta z:columnRowsBeforeWrap
     lda z:cameraX2
     clc
-    adc z:ram_7E0000
+    adc z:buildEdgeOffset
     cmp z:layer2PixelWidth
     bcc @columnIndex
     sbc z:layer2PixelWidth
@@ -2097,7 +2097,7 @@ Map_BuildColumnLayer2:
     .a16
     lda z:bg2ScrollX
     clc
-    adc z:ram_7E0000
+    adc z:buildEdgeOffset
     sep #$20
     .a8
     lsr a
@@ -2113,8 +2113,8 @@ Map_BuildColumnLayer2:
 @storeVramHigh:
     sta z:column2Vram+1
     lda #$10
-    sta z:ram_7E0000
-    stz z:ram_7E0001
+    sta z:columnCellsLeft
+    stz z:columnCellsLeft+1
     lda z:bg2ScrollY
     lsr a
     lsr a
@@ -2134,7 +2134,7 @@ Map_BuildColumnLayer2:
     clc
     adc #$0080
     sta z:buildCellPtr
-    dec z:ram_7E0004
+    dec z:columnRowsBeforeWrap
     bne @copyMetatile
     lda z:layer2Origin
     ora z:buildColumn
@@ -2156,7 +2156,7 @@ Map_BuildColumnLayer2:
     bcc @nextCell
     ldx #$0000
 @nextCell:
-    dec z:ram_7E0000
+    dec z:columnCellsLeft
     bne @cellLoop
     rts
 

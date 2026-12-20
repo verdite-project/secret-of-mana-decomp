@@ -6,12 +6,13 @@ C1:A991 head Handler of Sprite_StreamTiles; D = $4300, returns with rtl.
 C1:ABC7 head Streams the frame and effect tiles of objects 6-8 (9-object maps).
 C1:ADFD head Streams the frame and effect tiles of objects 9-11 (9-object maps).
 # --- map tile animation, list mode (map header byte 0 bit 7, list at 7F:8000)
-C1:B033 head Per-frame map tile animation: steps every entry of the list at 7F:8000.
+C1:B033 head Per-frame map tile animation: steps one entry of the list at 7F:8000 per frame, entry
+C1:B033 head (frameCounter & 7), then sets tileAnimFlags = $C0. Skipped unless tileAnimFlags bit 6.
 C1:B033 head Entered with jsl (Field_RunFrame); D = $0000.
 C1:B052 head Steps one tile animation entry: counts down its delay, then copies the next
 C1:B052 head frame's tiles to the VRAM upload list.
 C1:B0EC head Sets up the list-mode tile animation for a new map (map header byte 0 bit 7).
-C1:B0EC head Entered with jsl (C0:C481).
+C1:B0EC head Entered with jsl (Map_LoadHeader).
 C1:B147 head Adds one entry to the tile animation list.
 C1:B137 eol next entry
 # --- generated tile animation (map header byte 0 bit 6; records 7F:8200, frames 7F:8400)
@@ -115,12 +116,12 @@ C1:CAAC head Restores the actor's palette when $100 bit 7 is set and reloads its
 C1:CAAC head set when $104 bit 7 is set (objects in the $5C bit 7 mode skipped).
 C1:CACD head Clears $1A/$1B and attackLevel, sets $1ED = (100 - agility) / 2 + 50, clears $63.
 C1:CB12 head Far (stub C1:8003): runs one animation-script command. In: A = command,
-C1:CB12 head stacked byte = z:$0C operand. Sets D = $0000, DB = $7E; commands < $B0 go to
+C1:CB12 head stacked byte = operand, put in animCmdOperands. Sets D = $0000, DB = $7E; commands < $B0 go to
 C1:CB12 head AnimScript_ExecCmd1Byte, the rest to AnimScript_ExecCmd2Byte.
 # --- menu call and camera save
 C1:CB38 head Opens a menu from the field: remaps sprite palettes, waits for NMI, calls the
 C1:CB38 head menu (C2:C7DD) with paletteAltSource cleared and applies the result.
-C1:CB38 head   In: X, Y = menu arguments (kept in z:$10/$12). Entered with jsl.
+C1:CB38 head   In: X, Y = menu arguments (kept in menuArgX / menuArgY). Entered with jsl.
 C1:CB82 head Sets DB = $7E and falls into Oam_RemapSpritePalettes (restores DB on return).
 C1:CB88 head Remaps the palette bits of the sprites in the OAM buffer for the menu.
 C1:CBCB head Far: saves the camera state to cameraSaveState. Entered with jsl.

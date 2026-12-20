@@ -137,3 +137,34 @@
 # sweep (ctx3-a item 7E:011E/011F): Map_SetHeaderByte4 keeps the last two header bytes 4 as one word
 7E:011E 1 prevMapHeaderByte4     note=header byte 4 of the previous map: Map_SetHeaderByte4 stores the old mapHeaderByte4 here (16-bit store of old/new); bit 5 of the two decides returnDoor
 7E:011F 1 mapHeaderByte4         note=header byte 4 of the current map (Map_SetHeaderByte4; not while mapChangeFlags = $83); RingMenu_UseFieldItem allows item 7 only with bit 7 set and item 6 only with bit 6 set; $FF after Title_RunFileSelect, $FE after Save_LoadSlot
+# --- Tileset_Load (ctx4): each tileset has two blocks of $C0 property indexes; the header byte 1 bits pick the order
+7E:0010 2 tilesetPropsFirst      in=Tileset_Load note=offset of the tileset's first block of $C0 property indexes (tileset * $180)
+7E:0012 2 tilesetPropsSecond     in=Tileset_Load note=offset of the second block (tilesetPropsFirst + $C0)
+7E:0014 2 propertyTableDest      in=Tileset_Load,Tileset_ExpandProperties note=address in bank $7F of the 4-byte property records being written: $B800 (layer 1 table), then $BC00
+# --- WeaponTrail_ReadTileProperty (ctx4)
+7E:000A 2 trailPropTable         in=WeaponTrail_ReadTileProperty note=address in bank $7F of the layer's property records: layer1TileProps or layer2TileProps (trail +1 bit 7)
+7E:000C 2 trailLayerCells        in=WeaponTrail_ReadTileProperty note=offset of the layer's cell map in bank $7F: 0 (layer 1) or $4000 (layer 2)
+7E:000E 2 trailCellColumn        in=WeaponTrail_ReadTileProperty note=trail x / 16, or-ed with (y & $FF0) * 8 into the cell offset
+# --- map display settings (ctx4): Map_ApplyDisplaySettings copies the Map_DisplaySettings entry (9 bytes) to $20-$28
+7E:0000 2 displaySettingIndex    in=Map_ApplyDisplaySettings note=displaySettingByte & $3F, added to * 8: * 9 = the Map_DisplaySettings entry
+7E:0020 1 mosaicShadow           in=Map_ApplyDisplaySettings,Screen_ReloadState,Screen_UpdateEffects note=the map's MOSAIC value (entry byte 0); written back when the mosaic effect ends
+7E:0027 2 backdropColour         in=Map_ApplyDisplaySettings,Screen_ReloadState note=entry word 7: colour 0, stored in bgPaletteShadow and bgPaletteCopy (again after a screen reload)
+7E:0091 1 obselShadow            in=Map_ApplyDisplaySettings,Screen_ReloadState note=OBSEL value ($63), written again by Screen_ReloadState
+# --- Object_CheckFlagCondition (ctx4)
+7E:0000 1 condFlagValue          in=Object_CheckFlagCondition note=value of the event flag named by entity record +8
+7E:0001 1 condFlagMax            in=Object_CheckFlagCondition note=record +9 low nibble: highest value that passes
+7E:0002 1 condFlagMin            in=Object_CheckFlagCondition note=record +9 high nibble: lowest value that passes
+# --- Tileset_ReadAttributeBits (ctx4)
+7E:0001 1 attrBitsPlaced         in=C2:A2AD-C2:A2C6 note=the 4 new attribute bits moved to bits 2-4 (palette) or, for values >= 8, to bits 5-7 (priority, flips) of the metatile word's high byte
+7E:0001 1 attrPairFromOldByte    in=C2:A2CD-C2:A2E6 note=the code pair left in the old stream byte, moved to bits 2-3; the next byte's top pair is or-ed below it
+# --- WeaponTrail_LoadTiles (ctx4)
+7E:000A 2 trailActor             in=C2:BF84-C2:BFCE note=X on entry: the actor whose trail tiles are loaded
+7E:000A 2 trailTileBase          in=C2:BFCE-C2:C000 note=actor * 8 + $2000: tile word of the actor's effect tile block (priority bit set); + tile number * 32 per stream entry ($CB00 = blank)
+# --- metatile deltas (ctx4)
+7E:0001 1 deltaSign              in=C2:A13C-C2:A141,C2:A15B-C2:A16E note=extended code 0 / 1: bit 0 set = subtract the 6-bit delta (Tileset_AddDelta)
+7E:0001 1 deltaMagnitude         in=C2:A16E-C2:A17C,C2:A18F-C2:A19D note=a negative delta made positive ($40 - value), subtracted from tilesetPrevWord
+7E:0001 2 rawWord                in=Tileset_ReadRawWord note=the next stream byte (low; the word write to tilesetCodeBits put it here) and the old code byte (high, stored first): shifted by the code bits already used into tilesetPrevWord
+7E:0002 1 deltaHighBits          in=Tileset_ReadDelta note=the delta bits left in the old code byte, moved up; the next byte's top bits are or-ed below them
+7E:0000 1 morphDelay             in=C2:A5C8-C2:A5D0 note=the actor's animDelay: morphStepDivisor = delay * 5 + 5
+7E:0000 2 cloneSourceActor       in=C2:A36F-C2:A375 note=X (the actor being cloned): its own slot is skipped
+7E:0000 1 clonePriorityBits      in=Object_CloneActor note=the source's oamAttr & $F0 (flips, priority); the target keeps its palette bits

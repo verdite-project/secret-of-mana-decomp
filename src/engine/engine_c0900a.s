@@ -411,8 +411,8 @@ WorldMap_CalcFlatScale:
     .i8
     lda #$00
     xba
-    stz z:ram_7E0000
-    stz z:ram_7E0001
+    stz z:matrixUnitTerm
+    stz z:matrixUnitTerm+1
     lda z:autoFlightActive
     beq @notTargetFlight
     lda z:flightMode
@@ -448,10 +448,10 @@ WorldMap_CalcFlatScale:
     bvs WorldMap_SetRotationMatrix
     lsr a
     lsr a
-    sta z:ram_7E0002
+    sta z:spinScaleQuarter
     lsr a
     sec
-    adc z:ram_7E0002
+    adc z:spinScaleQuarter
     bra WorldMap_SetRotationMatrix
 
 ; Rotation matrix for scale A: m7Cos = cos * A, m7Sin = sin * A (8x8 multiply,
@@ -894,12 +894,12 @@ WorldMap_InitShadowWindow:
     ldy #$00
 @lineLoop:
     lda a:.loword(WorldMap_ShadowScaleTables),y
-    sta z:ram_7E0000
+    sta z:shadowHalfWidth
     ora #$80
     sta a:shadowWindowLines+3,x
     lda #$80
     sec
-    sbc z:ram_7E0000
+    sbc z:shadowHalfWidth
     sta a:shadowWindowLines+2,x
     inx
     inx
@@ -1167,7 +1167,7 @@ WorldMap_UploadColumn:
     sta a:DMAP7
     ldx #$00
     stx a:A1B7
-    lda #$0B80
+    lda #.loword(columnTileBuffer)
     sta a:A1TL7
     lda z:columnUploadVram
     sta a:VMADDL
@@ -1322,21 +1322,21 @@ WorldMap_PrepareColumn:
     sbc #$0040
 @setColumn:
     and #$01FF
-    sta z:ram_7E0000
+    sta z:columnGatherPtr
     and #$007F
     sta z:columnUploadVram
     sep #$30
     .a8
     lda #$7F
-    sta z:ram_7E0002
+    sta z:columnGatherPtr+2
     ldx #$00
 @gatherLoop:
-    lda [ram_7E0000]
-    sta a:ram_7E0B80,x
-    lda z:ram_7E0001
+    lda [columnGatherPtr]
+    sta a:columnTileBuffer,x
+    lda z:columnGatherPtr+1
     clc
     adc #$02
-    sta z:ram_7E0001
+    sta z:columnGatherPtr+1
     inx
     bpl @gatherLoop
     ldx #$FF
@@ -1353,7 +1353,7 @@ WorldMap_InstallUnpacker:
     ldx #$3E
 @copyLoop:
     lda a:.loword(WorldMap_RowUnpacker),x
-    sta a:ram_7E0B00,x
+    sta a:rowUnpackerRam,x
     dex
     dex
     bpl @copyLoop
@@ -1394,7 +1394,7 @@ WorldMap_DrawInitialView:
     and #$03FF
     sta z:flightHeading
     ldx #$40
-    stx z:ram_7E0011
+    stx z:skyStepsLeft
 @skyLoop:
     rep #$20
     sep #$10
@@ -1411,7 +1411,7 @@ WorldMap_DrawInitialView:
     jsr WorldMap_UploadSkyColumns
     sep #$20
     .a8
-    dec z:ram_7E0011
+    dec z:skyStepsLeft
     bne @skyLoop
     rts
 
@@ -1444,11 +1444,11 @@ WorldMap_UnpackRowAt:
     tax
     .a16
     and #$FF00
-    sta z:<ram_7E0B01
-    sta z:<ram_7E0B17
+    sta z:<unpackLiteralSrc
+    sta z:<unpackRunSrc
     txa
     and #$00FF
-    sta z:<ram_7E0B3A
+    sta z:<unpackRowStart
     tya
     lsr a
     lsr a
@@ -1460,15 +1460,15 @@ WorldMap_UnpackRowAt:
     lda #$01
     sta a:WMADDH
     lda f:WorldMap_RowBanks,x
-    sta z:<ram_7E0B3C
+    sta z:<unpackRowBankBits
     tya
     and #$07
     tax
     bne @shiftBit
-    lda z:<ram_7E0B3C
+    lda z:<unpackRowBankBits
     bra @setBank
 @shiftBit:
-    lda z:<ram_7E0B3C
+    lda z:<unpackRowBankBits
 @shiftLoop:
     lsr a
     dex
@@ -1476,18 +1476,18 @@ WorldMap_UnpackRowAt:
 @setBank:
     and #$01
     ora #$C6
-    sta z:<ram_7E0B3E
+    sta z:<unpackRowBank
     sep #$30
-    lda z:<ram_7E0B3E
+    lda z:<unpackRowBank
     phb
     pha
     plb
     rep #$10
     .i16
-    ldy z:<ram_7E0B3A
+    ldy z:<unpackRowStart
     ldx #$01FF
-    stz z:<ram_7E0B3B
-    jsr $0B00
+    stz z:<(unpackRowStart+1)
+    jsr .loword(rowUnpackerRam)
     sep #$20
     plb
     rep #$20
@@ -1512,12 +1512,12 @@ WorldMap_RowUnpacker:
     bmi @done
 @run:
     and #$3F
-    sta z:$3A
+    sta z:<unpackRunLength
     iny
     lda a:$8400,y
     iny
     phy
-    ldy z:$3A
+    ldy z:<unpackRunLength
 @runLoop:
     sta f:WMDATA
     dey
@@ -1527,7 +1527,7 @@ WorldMap_RowUnpacker:
     .a16
     txa
     clc
-    sbc z:$3A
+    sbc z:<unpackRunLength
     tax
     sep #$20
     .a8
@@ -2254,12 +2254,12 @@ WorldMap_DrawThreePartyMembers:
 ; Draws a 4-tile party sprite at X, Y with frame A (C0:E640).
 ; Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Oam_AddPieces.
 WorldMap_DrawPartySprite:
-    stx z:ram_7E0004
-    sty z:ram_7E0006
+    stx z:drawOriginX
+    sty z:drawOriginY
     tax
     .a16
     lda #$0004
-    sta z:ram_7E0002
+    sta z:drawPieceCount
     jmp Oam_AddPieces
 
 ; Draws Flammie in the overhead view (6 sprite blocks, alternating frames).

@@ -53,3 +53,13 @@ C1:DA6C-C1:DA6F X=Actor:aiSpawn
 C1:DA94-C1:DA97 X=Actor:aiSpawn
 C1:DC65-C1:DC68 Y=Actor:onTarget
 C1:FCC4-C1:FCE3 X=Actor:frame
+# Actor_DmaFrameTiles reads the actor from spriteActor, stored by Actor_LoadAnimFrameTiles (ctx4).
+C1:FBDC-C1:FC49 scope=+spriteFrame
+# World_BuildOam runs in the world map loop (jsl from WorldMap_Run): flightHeading at $F6 (ctx4).
+C1:FDE4-C1:FEE2 scope=+worldMap
+# Menu_ApplyItemResult / Menu_StartItemEffect load effect tiles for the item user (scope effectTiles, engine_4; ctx4)
+C1:DBC6-C1:DC8F scope=+effectTiles
+# Event_OpDrawMapPiece sets the piece destination for Map_RefreshLayersFar (scope mapFrames, engine_2; ctx4)
+C1:F10E-C1:F140 scope=+mapFrames
+# TileGfx_LoadAnimatedTiles and Map_LoadBgPalettes are called by Map_LoadTileGraphics with the header bytes in mapHeaderArg / mapHeaderByte1 (scope mapHeader, engine_2; ctx4)
+C1:F5CE-C1:F69B scope=+mapHeader
