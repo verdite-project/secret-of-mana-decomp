@@ -9,6 +9,9 @@
 7F:006C 2   dmaQueuedCount
 7F:006E 2   dmaActiveCount        note=requests latched for the current frame
 7F:0070 1   hdmaEnableShadow      note=written to HDMAEN at the end of Dma_RunQueue
+7F:007C 2   altStarList           note=16 star sprite objects of the second sequence (AltSeq_SpawnStars)
+7F:007E 2   altSceneSprites       note=4 sprite objects (AltSeq_PlaceSceneSprites)
+7F:008A 2   huffTree              note=$600-byte Huffman node table of the picture decoder
 7F:008C 1   irqUseCount           note=Irq_Install increments, Irq_Release decrements
 7F:0090 1   nmitimenShadow
 7F:0092 2   joyPads               note=5 records of 16 bytes
@@ -31,7 +34,11 @@
 7F:02C8 2   sprObjects            note=128 records of 16 bytes
 7F:02CA 2   sprGroups             note=32 records of 16 bytes
 7F:02CC 2   sprOamBuffer          note=$220 bytes, sent to OAM every frame
+7F:02CE 1   sprSingleObjects      note=non-zero: Spr_Alloc hands out single objects, else groups of four
+7F:02CF 1   sprKeepHighTable      note=non-zero: Spr_WriteOam leaves the OAM high table alone
+7F:02D0 1   sprOrderDirty         note=set by Spr_SetGroupOrder, cleared by Spr_ApplyOrder
 7F:02D2 2   palBuffers            note=16 palettes of 16 colours
+7F:02D4 2   picTilemap            note=tilemap of the decoded picture (Pic_InitOutput)
 7F:02D6 2   ppuWritePool          note=64 nodes of 4 bytes
 7F:02D8 2   ppuWriteFreeHead
 7F:02DA 2   ppuFlushList
@@ -47,3 +54,27 @@
 7F:0310 1   titleTextAttribute
 7F:0315 1   titleSoundTaskId
 7F:0316 1   titleSoundReady
+# Added by name-l
+7F:0016 2   tileAreas             note=8 tile-memory area records of 8 bytes (Tile_InitAreas)
+7F:0018 2   picSearchOffsets      note=$34-byte list of lookup search offsets (Pic_InitColours)
+7F:001A 2   picPalette            note=232 colours of 4 bytes (Pic_ReadPalette)
+7F:001C 2   picPackedPalette      note=CGRAM image of the picture palette (Pic_UploadPalette)
+7F:0032 2   viewBuffer            note=32-byte block allocated by View_Init, not otherwise used
+7F:0068 2   dmaGroups             note=32-byte table of group allocation bytes (Dma_AllocGroup)
+7F:0094 2   joyForcedBits         note=ORed into every pad read
+7F:0096 1   joyTapStatus          note=multitap detection bits 5-6 (Joy_PollTapStatus); bit 6 = pause condition
+7F:0097 1   joyNotifyTask         note=task that gets tap-status messages
+7F:02F4 2   tmapRecords           note=4 tilemap records of 8 bytes
+7F:02F6 2   deferPool             note=32 deferred-write nodes of 8 bytes
+7F:02F8 2   deferFreeHead
+7F:02FA 2   deferPersistentHead   note=list applied every interrupt and kept
+7F:02FE 2   deferOnceHead         note=list applied once and freed
+7F:0300 2   deferOnceTail
+7F:030C 2   titleBandHdmaTable    note=TM HDMA table of Title_SetLayerBand
+7F:030E 2   titleBandHdma         note=its DMA request, 0 = not started
+7F:0311 1   titlePictureTaskId
+7F:0312 1   titleCaptionTaskId    note=caption or crawl task
+7F:0314 1   titleExitTaskId       note=task 7E:6492 once a button was pressed
+7F:0317 1   titleShown            note=set when stage 1 has shown the title
+7F:0318 20  titleChildTasks       note=ids of flyer tasks, 0 = free
+7F:032C 2   vramOwners            note=32 owner bytes, one per 1K-word VRAM unit

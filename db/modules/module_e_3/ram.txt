@@ -1,0 +1,2 @@
+# RAM used by module_e_3 (Fx engine variables live at 7E:8200-8437, module_e_2/ram.txt).
+7E:8434 2 fxStreakOffset note=added to the start x of the last streak of a target, then multiplied by 16 (Fx_SpawnStreak)

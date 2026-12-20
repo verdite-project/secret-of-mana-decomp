@@ -847,7 +847,7 @@ Joy_RemapButtons:
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Joy_ReadHardware:
     php
-    jsl sub_CFFE00
+    jsl Joy_ReadMultitap
     plp
     .a8
     and #$FF

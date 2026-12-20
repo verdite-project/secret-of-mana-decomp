@@ -8,10 +8,11 @@
 
 .export Ppu_InitQueue, Ppu_LoadDefaults, Ppu_GetShadow, Ppu_BeginWrite, Ppu_QueueWrite
 .export Ppu_CountQueued, Ppu_FlushQueue, Ppu_CommitShadow, Rng_Below, Rng_Seed, Util_BitMask
-.export Util_HighestBit, Util_Fill, Util_Copy, Util_CopyFar, sub_7EC6B1, sub_7EC76D, sub_7EC826
-.export sub_7EC870, sub_7EC8C8, sub_7EC9E5, Timer_InitPool, Timer_Alloc, Timer_Free
+.export Util_HighestBit, Util_Fill, Util_Copy, Util_CopyFar, Tmap_Init, Tmap_Alloc, Tmap_Free
+.export Tmap_Upload, Defer_Init, Defer_RunAll, Timer_InitPool, Timer_Alloc, Timer_Free
 .export Timer_FreeOwnedBy, Timer_Start, Timer_Stop, Timer_Resume, Timer_TickBeforeVblank
-.export Timer_TickRemaining, sub_7ED52F, sub_7ED5C4, sub_7ED5F3, sub_7ED678, sub_7ED6B3
+.export Timer_TickRemaining, Title_UpdatePauseMarker, Vram_Init, Vram_AllocUnits, Vram_FreeUnits
+.export Vram_GetOwner
 
 Ppu_InitQueue:
     phd
@@ -33,24 +34,24 @@ Ppu_InitQueue:
     lda #$0000
     ldx #$0060
     jsr Mem_AllocFilled
-    stx a:$02E2
+    stx a:.loword(ppuShadow)
     sep #$20
     .a8
     lda #$0F
     sta a:$0000,x
     lda #$30
-    sta a:displaySettingByte,x
+    sta a:$0030,x
     lda #$E0
-    sta a:$0032,x
+    sta a:.loword(viewBuffer),x
     ldx #$0100
     jsr Mem_Alloc
     rep #$20
     .a16
-    stx a:$02D6
+    stx a:.loword(ppuWritePool)
     txa
     clc
     adc #$0004
-    sta a:$02D8
+    sta a:.loword(ppuWriteFreeHead)
     tax
     ldy #$003E
 @loc_7EBFB2:
@@ -61,12 +62,12 @@ Ppu_InitQueue:
     dey
     bne @loc_7EBFB2
     stz a:$0000,x
-    stz a:$02DE
+    stz a:.loword(ppuQueuedList)
     lda #$02DE
-    sta a:$02E0
-    stz a:$02DA
+    sta a:.loword(ppuQueuedTail)
+    stz a:.loword(ppuFlushList)
     lda #$02DA
-    sta a:$02DC
+    sta a:.loword(ppuFlushTail)
     plb
     sep #$20
     .a8
@@ -134,7 +135,7 @@ Ppu_GetShadow:
     lda #$7F
     pha
     plb
-    ldx a:$02E2
+    ldx a:.loword(ppuShadow)
     plb
     plp
     pld
@@ -156,19 +157,19 @@ Ppu_BeginWrite:
     pla
     rep #$20
     .a16
-    ldx a:$02D8
+    ldx a:.loword(ppuWriteFreeHead)
     beq @loc_7EC073
     php
     sei
     and #$00FF
     pha
     lda a:$0000,x
-    sta a:$02D8
+    sta a:.loword(ppuWriteFreeHead)
     pla
     sta a:$0000,x
     txy
     tax
-    lda f:effectTileBuffer+16446,x
+    lda f:$7E603E,x
     and #$00FF
     beq @loc_7EC065
     cmp #$0001
@@ -177,7 +178,7 @@ Ppu_BeginWrite:
 @loc_7EC065:
     txa
     clc
-    adc a:$02E2
+    adc a:.loword(ppuShadow)
     tax
     lda a:$0000,x
     sta a:$0002,y
@@ -207,9 +208,9 @@ Ppu_CancelWrite:
     beq @loc_7EC093
     php
     sei
-    lda a:$02D8
+    lda a:.loword(ppuWriteFreeHead)
     sta a:$0000,x
-    stx a:$02D8
+    stx a:.loword(ppuWriteFreeHead)
     plp
 @loc_7EC093:
     plb
@@ -236,15 +237,15 @@ Ppu_QueueWrite:
     php
     sei
     sec
-    sbc a:$02D6
+    sbc a:.loword(ppuWritePool)
     sep #$20
     .a8
-    ldy a:$02E0
+    ldy a:.loword(ppuQueuedTail)
     sta a:$0001,y
     stz a:$0001,x
     rep #$20
     .a16
-    stx a:$02E0
+    stx a:.loword(ppuQueuedTail)
     plp
 @loc_7EC0BE:
     plb
@@ -273,7 +274,7 @@ Ppu_CountQueued:
     and #$00FF
     beq @loc_7EC0E5
     clc
-    adc a:$02D6
+    adc a:.loword(ppuWritePool)
     tay
     inx
     bra @loc_7EC0D5
@@ -284,7 +285,7 @@ Ppu_CountQueued:
     and #$00FF
     beq @loc_7EC0F8
     clc
-    adc a:$02D6
+    adc a:.loword(ppuWritePool)
     tay
     inx
     bra @loc_7EC0E8
@@ -324,7 +325,7 @@ Ppu_FlushQueue:
     and #$00FF
     beq @loc_7EC14E
     clc
-    adc a:$02D6
+    adc a:.loword(ppuWritePool)
     tay
     pha
     lda a:$0000,y
@@ -335,7 +336,7 @@ Ppu_FlushQueue:
     .a8
     txy
     sta [$01],y
-    lda f:effectTileBuffer+16446,x
+    lda f:$7E603E,x
     beq @loc_7EC149
     cmp #$01
     bne @loc_7EC146
@@ -355,7 +356,7 @@ Ppu_FlushQueue:
     and #$00FF
     beq @loc_7EC181
     clc
-    adc a:$02D6
+    adc a:.loword(ppuWritePool)
     tay
     pha
     lda a:$0000,y
@@ -366,7 +367,7 @@ Ppu_FlushQueue:
     .a8
     txy
     sta [$01],y
-    lda f:effectTileBuffer+16446,x
+    lda f:$7E603E,x
     beq @loc_7EC17C
     cmp #$01
     bne @loc_7EC179
@@ -408,7 +409,7 @@ Ppu_CommitShadow:
     plb
     rep #$20
     .a16
-    lda a:$02E2
+    lda a:.loword(ppuShadow)
     sta z:$01
     ldy #$02DA
 @loc_7EC1A3:
@@ -416,7 +417,7 @@ Ppu_CommitShadow:
     and #$00FF
     beq @loc_7EC1E7
     clc
-    adc a:$02D6
+    adc a:.loword(ppuWritePool)
     tax
     pha
     lda a:$0000,x
@@ -427,7 +428,7 @@ Ppu_CommitShadow:
     .a8
     sta ($01),y
     tyx
-    lda f:effectTileBuffer+16446,x
+    lda f:$7E603E,x
     beq @loc_7EC1E2
     cmp #$01
     bne @loc_7EC1D0
@@ -440,7 +441,7 @@ Ppu_CommitShadow:
     rep #$20
     .a16
     pha
-    lda f:effectTileBuffer+16446,x
+    lda f:$7E603E,x
     and #$00FF
     tay
     pla
@@ -459,14 +460,14 @@ Ppu_CommitShadow:
     and #$00FF
     beq @loc_7EC23C
     clc
-    adc a:$02D6
+    adc a:.loword(ppuWritePool)
     tax
     pha
     cpy #$02DE
     beq @loc_7EC206
-    lda a:$02D8
+    lda a:.loword(ppuWriteFreeHead)
     sta a:$0000,y
-    sty a:$02D8
+    sty a:.loword(ppuWriteFreeHead)
 @loc_7EC206:
     lda a:$0000,x
     and #$00FF
@@ -476,7 +477,7 @@ Ppu_CommitShadow:
     .a8
     sta ($01),y
     tyx
-    lda f:effectTileBuffer+16446,x
+    lda f:$7E603E,x
     beq @loc_7EC237
     cmp #$01
     bne @loc_7EC225
@@ -489,7 +490,7 @@ Ppu_CommitShadow:
     rep #$20
     .a16
     pha
-    lda f:effectTileBuffer+16446,x
+    lda f:$7E603E,x
     and #$00FF
     tay
     pla
@@ -504,13 +505,13 @@ Ppu_CommitShadow:
 @loc_7EC23C:
     cpy #$02DE
     beq @loc_7EC24A
-    lda a:$02D8
+    lda a:.loword(ppuWriteFreeHead)
     sta a:$0000,y
-    sty a:$02D8
+    sty a:.loword(ppuWriteFreeHead)
 @loc_7EC24A:
-    stz a:$02DE
+    stz a:.loword(ppuQueuedList)
     lda #$02DE
-    sta a:$02E0
+    sta a:.loword(ppuQueuedTail)
     plb
     sep #$20
     .a8
@@ -534,7 +535,7 @@ Rng_Step:
     plb
     lda #$00
     xba
-    lda a:$02E4
+    lda a:.loword(rngIndex)
     tay
     sep #$20
     inc a
@@ -542,12 +543,12 @@ Rng_Step:
     bcc @loc_7EC276
     lda #$00
 @loc_7EC276:
-    sta a:$02E4
+    sta a:.loword(rngIndex)
     tax
-    lda a:$02E5,y
+    lda a:.loword(rngState),y
     sec
-    sbc a:$02E5,x
-    sta a:$02E5,x
+    sbc a:.loword(rngState),x
+    sta a:.loword(rngState),x
     plb
     plp
     pld
@@ -683,7 +684,7 @@ Rng_Seed:
     bne @loc_7EC336
     cmp #$FF
     bne @loc_7EC2F5
-    stz a:$02E4
+    stz a:.loword(rngIndex)
     plb
     pla
     pla
@@ -1016,7 +1017,10 @@ loc_7EC4D2:
     pld
     rts
 
-sub_7EC4DC:
+; In: X = source, Y = destination, A = bytes. Copies from the end backwards (safe for
+; overlapping blocks with the destination higher); $15 bytes or more through an MVP
+; built on the stack. Code after the stack call continues at 7E:C537.
+Util_CopyBackward:
     phd
     php
     rep #$30
@@ -1144,7 +1148,9 @@ loc_7EC57A:
     pld
     rts
 
-sub_7EC583:
+; In: X = sorted word array, A = count, Y = value. Binary search. Out: X = position of
+; the value or where it would go, Y = the value if found, else 0.
+Util_SearchSorted:
     phd
     php
     rep #$30
@@ -1203,7 +1209,9 @@ sub_7EC583:
     pld
     rts
 
-sub_7EC5D1:
+; In: X = sorted word array, A = count, Y = value. Inserts the value in order, moving
+; the tail up one word (Util_CopyBackward). Unreferenced.
+Util_InsertSorted:
     phd
     php
     rep #$30
@@ -1231,7 +1239,7 @@ sub_7EC5D1:
     sta z:$05
     cmp #$0000
     beq @loc_7EC60F
-    jsr sub_7EC583
+    jsr Util_SearchSorted
     txa
     sec
     sbc z:$01
@@ -1246,7 +1254,7 @@ sub_7EC5D1:
     iny
     iny
     phx
-    jsr sub_7EC4DC
+    jsr Util_CopyBackward
     plx
 @loc_7EC60F:
     lda z:$03
@@ -1262,7 +1270,9 @@ sub_7EC5D1:
     pld
     rts
 
-sub_7EC621:
+; In: X, Y = rectangles (+0 left, +2 top, +4 right, +6 bottom), A = result. Writes
+; their intersection and returns 1, or zeroes and 0 when they do not overlap. Unreferenced.
+Util_IntersectRects:
     phd
     php
     rep #$30
@@ -1344,7 +1354,9 @@ sub_7EC621:
     pld
     rts
 
-sub_7EC6B1:
+; Allocates the 4 tilemap records (8 bytes each) into 7F:02F4: +0 VRAM unit, +1 size
+; code, +2 buffer, +4/+6 not used here.
+Tmap_Init:
     phd
     php
     rep #$30
@@ -1359,13 +1371,14 @@ sub_7EC6B1:
     lda #$00
     ldx #$0020
     jsr Mem_AllocFilled
-    stx a:$02F4
+    stx a:.loword(tmapRecords)
     plb
     plp
     pld
     rts
 
-sub_7EC6CB:
+; Frees every tilemap buffer and its VRAM units, then the records. Unreferenced.
+Tmap_Shutdown:
     phd
     php
     rep #$30
@@ -1380,7 +1393,7 @@ sub_7EC6CB:
     lda #$7F
     pha
     plb
-    ldy a:$02F4
+    ldy a:.loword(tmapRecords)
     beq @loc_7EC70A
     lda #$04
     sta z:$01
@@ -1394,7 +1407,7 @@ sub_7EC6CB:
     lda a:$0000,y
     beq @loc_7EC6F6
     phy
-    jsr sub_7ED678
+    jsr Vram_FreeUnits
     ply
 @loc_7EC6F6:
     clc
@@ -1407,7 +1420,7 @@ sub_7EC6CB:
     .a8
     dec z:$01
     bne @loc_7EC6E2
-    ldx a:$02F4
+    ldx a:.loword(tmapRecords)
     jsr Mem_Free
 @loc_7EC70A:
     plb
@@ -1417,7 +1430,8 @@ sub_7EC6CB:
     pld
     rts
 
-sub_7EC710:
+; In: A = layer code. Out: A = the tilemap record of its BG (bits 2-3).
+Tmap_GetRecord:
     phd
     php
     rep #$30
@@ -1446,12 +1460,13 @@ sub_7EC710:
     .a16
     and #$00FF
     clc
-    adc a:$02F4
+    adc a:.loword(tmapRecords)
     plp
     pld
     rts
 
-sub_7EC73B:
+; In: X = buffer. Out: X = the tilemap record using it, 0 if none.
+Tmap_FindByBuffer:
     phd
     php
     rep #$30
@@ -1465,7 +1480,7 @@ sub_7EC73B:
     lda #$0004
     sta z:$01
     stx z:$03
-    ldx a:$02F4
+    ldx a:.loword(tmapRecords)
 @loc_7EC750:
     lda a:$0002,x
     cmp z:$03
@@ -1488,7 +1503,10 @@ sub_7EC73B:
     pld
     rts
 
-sub_7EC76D:
+; In: A = layer code | size (bits 0-1: 0 = 32x32, 1/2 = 64x32 or 32x64, 3 = 64x64).
+; Allocates a zeroed buffer ($800/$1000/$2000 bytes) and VRAM units, queues the BGnSC
+; register and zero scroll registers. Out: X = buffer.
+Tmap_Alloc:
     phd
     php
     rep #$30
@@ -1512,7 +1530,7 @@ sub_7EC76D:
     rep #$20
     .a16
     sta z:$01
-    jsr sub_7EC710
+    jsr Tmap_GetRecord
     sta z:$02
     sep #$20
     .a8
@@ -1550,7 +1568,7 @@ sub_7EC76D:
     lda z:$01
     and #$FC
     xba
-    jsr sub_7ED5F3
+    jsr Vram_AllocUnits
     ldx z:$02
     sta a:$0000,x
     asl a
@@ -1598,7 +1616,8 @@ sub_7EC76D:
     pld
     rts
 
-sub_7EC826:
+; In: X = buffer. Frees a tilemap buffer and its VRAM units.
+Tmap_Free:
     phd
     php
     rep #$30
@@ -1615,7 +1634,7 @@ sub_7EC826:
     plb
     rep #$20
     .a16
-    jsr sub_7EC73B
+    jsr Tmap_FindByBuffer
     stx z:$01
     ldy a:$0002,x
     stz a:$0002,x
@@ -1624,7 +1643,7 @@ sub_7EC826:
     ldx z:$01
     lda a:$0000,x
     stz a:$0000,x
-    jsr sub_7ED678
+    jsr Vram_FreeUnits
     plb
     sep #$20
     .a8
@@ -1634,7 +1653,8 @@ sub_7EC826:
     pld
     rts
 
-sub_7EC858:
+; In: A = layer code. Out: X = the BG's tilemap buffer. Unreferenced.
+Tmap_GetBuffer:
     phd
     php
     rep #$30
@@ -1648,7 +1668,7 @@ sub_7EC858:
     pha
     plb
     pla
-    jsr sub_7EC710
+    jsr Tmap_GetRecord
     ldy a:$0002,x
     tyx
     plb
@@ -1656,7 +1676,8 @@ sub_7EC858:
     pld
     rts
 
-sub_7EC870:
+; In: X = buffer. Queues the DMA of a tilemap buffer to its VRAM units.
+Tmap_Upload:
     phd
     php
     rep #$30
@@ -1676,7 +1697,7 @@ sub_7EC870:
     rep #$20
     .a16
     stx z:$03
-    jsr sub_7EC73B
+    jsr Tmap_FindByBuffer
     lda a:$0000,x
     and #$00FF
     xba
@@ -1711,7 +1732,10 @@ sub_7EC870:
     pld
     rts
 
-sub_7EC8C8:
+; Allocates the 32 deferred-write nodes of 8 bytes (7F:02F6, free list 7F:02F8) and
+; empties the two lists: persistent (head 7F:02FA) and one-shot (head 7F:02FE, tail
+; 7F:0300). Links are byte offsets into the node block.
+Defer_Init:
     phd
     php
     rep #$30
@@ -1730,11 +1754,11 @@ sub_7EC8C8:
     .a16
     ldx #$0100
     jsr Mem_Alloc
-    stx a:$02F6
+    stx a:.loword(deferPool)
     txa
     clc
     adc #$0008
-    sta a:$02F8
+    sta a:.loword(deferFreeHead)
     tax
     ldy #$001E
 @loc_7EC8ED:
@@ -1745,10 +1769,10 @@ sub_7EC8C8:
     dey
     bne @loc_7EC8ED
     stz a:$0000,x
-    stz a:$02FE
+    stz a:.loword(deferOnceHead)
     lda #$02FE
-    sta a:$0300
-    stz a:$02FA
+    sta a:.loword(deferOnceTail)
+    stz a:.loword(deferPersistentHead)
     lda #$02FA
     sta a:$02FC
     plb
@@ -1760,7 +1784,8 @@ sub_7EC8C8:
     pld
     rts
 
-sub_7EC915:
+; Out: X = a free node, 0 if none (bank byte +3 preset to $7F).
+Defer_AllocNode:
     phd
     php
     rep #$30
@@ -1774,12 +1799,12 @@ sub_7EC915:
     plb
     rep #$20
     .a16
-    ldx a:$02F8
+    ldx a:.loword(deferFreeHead)
     beq @loc_7EC936
     php
     sei
     lda a:$0000,x
-    sta a:$02F8
+    sta a:.loword(deferFreeHead)
     lda #$007F
     sta a:$0003,x
     plp
@@ -1789,7 +1814,8 @@ sub_7EC915:
     pld
     rts
 
-sub_7EC93A:
+; In: X = node. Returns it to the free list.
+Defer_FreeNode:
     phd
     php
     rep #$30
@@ -1807,9 +1833,9 @@ sub_7EC93A:
     beq @loc_7EC956
     php
     sei
-    lda a:$02F8
+    lda a:.loword(deferFreeHead)
     sta a:$0000,x
-    stx a:$02F8
+    stx a:.loword(deferFreeHead)
     plp
 @loc_7EC956:
     plb
@@ -1817,7 +1843,8 @@ sub_7EC93A:
     pld
     rts
 
-sub_7EC95A:
+; In: X = node. Appends it to the one-shot list.
+Defer_Queue:
     phd
     php
     rep #$30
@@ -1836,15 +1863,15 @@ sub_7EC95A:
     php
     sei
     sec
-    sbc a:$02F6
+    sbc a:.loword(deferPool)
     sep #$20
     .a8
-    ldy a:$0300
+    ldy a:.loword(deferOnceTail)
     sta a:$0000,y
     stz a:$0000,x
     rep #$20
     .a16
-    stx a:$0300
+    stx a:.loword(deferOnceTail)
     plp
 @loc_7EC981:
     plb
@@ -1852,7 +1879,9 @@ sub_7EC95A:
     pld
     rts
 
-sub_7EC985:
+; In: X = node: +1 24-bit destination, +4 count (0 = 256); up to 3 bytes are stored in
+; the node from +5, larger blocks are copied from the 24-bit source at +5.
+Defer_Apply:
     phd
     php
     rep #$30
@@ -1915,7 +1944,9 @@ sub_7EC985:
     pld
     rts
 
-sub_7EC9E5:
+; Applies every node of the persistent list, then every node of the one-shot list,
+; freeing those. Called from the interrupt.
+Defer_RunAll:
     phd
     php
     rep #$30
@@ -1939,10 +1970,10 @@ sub_7EC9E5:
     and #$00FF
     beq @loc_7ECA0D
     clc
-    adc a:$02F6
+    adc a:.loword(deferPool)
     tax
     phx
-    jsr sub_7EC985
+    jsr Defer_Apply
     plx
     bra @loc_7EC9F9
 @loc_7ECA0D:
@@ -1952,21 +1983,21 @@ sub_7EC9E5:
     beq @loc_7ECA2F
 @loc_7ECA18:
     clc
-    adc a:$02F6
+    adc a:.loword(deferPool)
     tax
     phx
-    jsr sub_7EC985
+    jsr Defer_Apply
     plx
     lda a:$0000,x
     pha
-    jsr sub_7EC93A
+    jsr Defer_FreeNode
     pla
     and #$00FF
     bne @loc_7ECA18
 @loc_7ECA2F:
-    stz a:$02FE
+    stz a:.loword(deferOnceHead)
     lda #$02FE
-    sta a:$0300
+    sta a:.loword(deferOnceTail)
     plb
     sep #$20
     .a8
@@ -1977,7 +2008,9 @@ sub_7EC9E5:
     pld
     rts
 
-sub_7ECA41:
+; Main of task record 7E:60BE (started by AltSeq_Init): loads a BG2 layer and fades
+; it in from white; does not return.
+AltLayer_TaskMain:
     phd
     php
     rep #$30
@@ -1989,14 +2022,15 @@ sub_7ECA41:
     lda #$7F
     pha
     plb
-    jsr sub_7ECAF8
-    jsr sub_7ECB2B
+    jsr AltLayer_Init
+    jsr AltLayer_FadeFromWhite
     plb
     plp
     pld
     rtl
 
-sub_7ECA56:
+; Exit routine of task 7E:60BE: does nothing. RTL.
+AltLayer_TaskExit:
     phd
     php
     rep #$30
@@ -2013,7 +2047,9 @@ sub_7ECA56:
     pld
     rtl
 
-sub_7ECA65:
+; Loads the layer: $11 4bpp tiles from 7E:57C0 ($220 bytes), palette from 7E:51A0,
+; a 32x32 tilemap of which 29 rows come from the bytes at 7E:60C8 (tile numbers).
+AltLayer_Load:
     phd
     php
     rep #$30
@@ -2026,7 +2062,7 @@ sub_7ECA65:
     tcs
     lda #$0042
     ldx #$0011
-    jsr sub_7E809B
+    jsr Tile_AllocArea
     stx z:$07
     lda #$0001
     jsr Dma_AllocRequest
@@ -2058,7 +2094,7 @@ sub_7ECA65:
     rep #$20
     .a16
     lda #$0010
-    jsr sub_7EC76D
+    jsr Tmap_Alloc
     stx z:$03
     txy
     ldx #$0000
@@ -2071,7 +2107,7 @@ sub_7ECA65:
     sta z:$09
     lda z:$05
 @loc_7ECAD1:
-    lda f:effectTileBuffer+16584,x
+    lda f:$7E60C8,x
     inx
     sta a:$0000,y
     iny
@@ -2083,7 +2119,7 @@ sub_7ECA65:
     dec z:$01
     bne @loc_7ECACB
     ldx z:$03
-    jsr sub_7EC870
+    jsr Tmap_Upload
     rep #$20
     .a16
     tsc
@@ -2094,7 +2130,9 @@ sub_7ECA65:
     pld
     rts
 
-sub_7ECAF8:
+; Loads the layer and sets colour math: CGWSEL 0, CGADSUB $81 (add to BG1), COLDATA $FF
+; (white at full intensity).
+AltLayer_Init:
     phd
     php
     rep #$30
@@ -2102,7 +2140,7 @@ sub_7ECAF8:
     .i16
     sep #$20
     .a8
-    jsr sub_7ECA65
+    jsr AltLayer_Load
     lda #$30
     jsr Ppu_BeginWrite
     lda #$00
@@ -2122,7 +2160,8 @@ sub_7ECAF8:
     pld
     rts
 
-sub_7ECB2B:
+; Waits 360 frames, then lowers the COLDATA intensity by one every 4 frames, for ever.
+AltLayer_FadeFromWhite:
     phd
     php
     rep #$30
@@ -2167,7 +2206,7 @@ Timer_InitPool:
     lda #$00
     ldx #$0080
     jsr Mem_AllocFilled
-    stx a:$0302
+    stx a:.loword(timerPool)
     plb
     plp
     pld
@@ -2185,7 +2224,7 @@ Timer_FreePool:
     lda #$7F
     pha
     plb
-    ldx a:$0302
+    ldx a:.loword(timerPool)
     jsr Mem_Free
     plb
     plp
@@ -2214,7 +2253,7 @@ Timer_Alloc:
     pla
     sta z:$01
     ldy #$0020
-    ldx a:$0302
+    ldx a:.loword(timerPool)
     php
     sei
 @loc_7ECBA3:
@@ -2285,7 +2324,7 @@ Timer_FreeOwnedBy:
     pla
     sta z:$01
     ldy #$0020
-    ldx a:$0302
+    ldx a:.loword(timerPool)
     php
     sei
 @loc_7ECBF9:
@@ -2392,7 +2431,8 @@ Timer_Resume:
     pld
     rts
 
-sub_7ECC78:
+; Same as Timer_Stop (stores 1 in +0 of the timer). Unreferenced.
+Timer_StopAlt:
     phd
     php
     rep #$30
@@ -2455,7 +2495,7 @@ Timer_TickBeforeVblank:
     lda #$7F
     pha
     plb
-    ldx a:$0302
+    ldx a:.loword(timerPool)
     lda #$20
     sta z:$01
 @loc_7ECCCC:
@@ -2485,7 +2525,7 @@ Timer_TickBeforeVblank:
     bne @loc_7ECCCC
 @loc_7ECCFB:
     lda z:$01
-    sta a:$0304
+    sta a:.loword(timerTickRemaining)
     plb
     pla
     plp
@@ -2509,7 +2549,7 @@ Timer_TickRemaining:
     plb
     rep #$20
     .a16
-    lda a:$0304
+    lda a:.loword(timerTickRemaining)
     beq @loc_7ECD48
     sta z:$01
     sec
@@ -2519,7 +2559,7 @@ Timer_TickRemaining:
     asl a
     asl a
     clc
-    adc a:$0302
+    adc a:.loword(timerPool)
     tax
 @loc_7ECD2B:
     lda a:$0000,x
@@ -2565,12 +2605,12 @@ Title_TaskMain:
     lda #$0000
     ldx #$0100
     ldy #$00E0
-    jsr sub_7E87DF
+    jsr View_Init
     jsr Title_LoadGraphics
-    jsr sub_7ECE62
-    jsr sub_7EA4C2
+    jsr Title_EmptyHook
+    jsr Joy_SetNotifyTask
     jsr Title_RunSequence
-    jsr sub_7EA4D7
+    jsr Joy_ClearNotifyTask
     plb
     plp
     pld
@@ -2588,16 +2628,16 @@ Title_DrawTextPage:
     tcd
     sep #$20
     .a8
-    lda a:$0310
+    lda a:.loword(titleTextAttribute)
     sta z:$03
-    ldy a:$0306
+    ldy a:.loword(titleTilemap)
     lda #$1D
     sta z:$02
 @loc_7ECD98:
     lda #$20
     sta z:$01
 @loc_7ECD9C:
-    lda f:effectTileBuffer+17574,x
+    lda f:$7E64A6,x
     inx
     sta a:$0000,y
     iny
@@ -2608,8 +2648,8 @@ Title_DrawTextPage:
     bne @loc_7ECD9C
     dec z:$02
     bne @loc_7ECD98
-    ldx a:$0306
-    jsr sub_7EC870
+    ldx a:.loword(titleTilemap)
+    jsr Tmap_Upload
     pla
     pla
     pla
@@ -2631,9 +2671,9 @@ Title_LoadGraphics:
     .a8
     lda #$46
     ldx #$0080
-    jsr sub_7E809B
+    jsr Tile_AllocArea
     lda #$46
-    jsr sub_7E81D6
+    jsr Tile_AllocTile
     stx a:$0308
     rep #$20
     .a16
@@ -2663,17 +2703,17 @@ Title_LoadGraphics:
     asl a
     asl a
     ora #$20
-    sta a:$0310
+    sta a:.loword(titleTextAttribute)
     lda #$14
-    jsr sub_7EC76D
-    stx a:$0306
+    jsr Tmap_Alloc
+    stx a:.loword(titleTilemap)
     rep #$20
     .a16
-    lda a:$0306
+    lda a:.loword(titleTilemap)
     clc
     adc #$0740
     tax
-    jsr sub_7E9716
+    jsr Title_InitTilemapAndPalettes
     sep #$20
     .a8
     lda #$2C
@@ -2690,7 +2730,7 @@ Title_LoadGraphics:
     ldx #$0009
     lda #$00
     jsr Mem_AllocFilled
-    stx a:$030C
+    stx a:.loword(titleBandHdmaTable)
     pla
     pla
     pla
@@ -2698,7 +2738,8 @@ Title_LoadGraphics:
     pld
     rts
 
-sub_7ECE62:
+; Empty routine called by Title_TaskMain.
+Title_EmptyHook:
     phd
     php
     rep #$30
@@ -2710,7 +2751,10 @@ sub_7ECE62:
     pld
     rts
 
-sub_7ECE6B:
+; In: X = band height, Y = centre / 2. Builds a TM HDMA table at 7F:030C through
+; deferred writes: BG1 and objects (TM bits $11) hidden above and below the band, shown
+; inside it; starts the HDMA channel once (7F:030E). Out: X = top line, Y = bottom.
+Title_SetLayerBand:
     phd
     php
     rep #$30
@@ -2747,7 +2791,7 @@ sub_7ECE6B:
     lda #$002C
     jsr Ppu_BeginWrite
     stx z:$07
-    ldy a:$030C
+    ldy a:.loword(titleBandHdmaTable)
     sep #$20
     .a8
     lda z:$01
@@ -2758,7 +2802,7 @@ sub_7ECE6B:
     lda a:$0002,x
     and #$EE
     pha
-    jsr sub_7EC915
+    jsr Defer_AllocNode
     lda #$7F
     sta a:$0005,x
     pla
@@ -2771,7 +2815,7 @@ sub_7ECE6B:
     sta a:$0001,x
     sep #$20
     .a8
-    jsr sub_7EC95A
+    jsr Defer_Queue
     ldx z:$07
     ply
     iny
@@ -2786,7 +2830,7 @@ sub_7ECE6B:
     and #$EE
     pha
     sta a:$0002,x
-    jsr sub_7EC915
+    jsr Defer_AllocNode
     pla
     sta a:$0006,x
     pla
@@ -2799,7 +2843,7 @@ sub_7ECE6B:
     sta a:$0001,x
     sep #$20
     .a8
-    jsr sub_7EC95A
+    jsr Defer_Queue
     ldx z:$07
     ply
     iny
@@ -2825,7 +2869,7 @@ sub_7ECE6B:
     lda a:$0002,x
     ora #$11
     pha
-    jsr sub_7EC915
+    jsr Defer_AllocNode
     pla
     sta a:$0006,x
     lda #$7F
@@ -2838,7 +2882,7 @@ sub_7ECE6B:
     sta a:$0001,x
     sep #$20
     .a8
-    jsr sub_7EC95A
+    jsr Defer_Queue
     ldx z:$07
     ply
     iny
@@ -2852,7 +2896,7 @@ sub_7ECE6B:
     lda a:$0002,x
     ora #$11
     pha
-    jsr sub_7EC915
+    jsr Defer_AllocNode
     pla
     sta a:$0006,x
     pla
@@ -2865,13 +2909,13 @@ sub_7ECE6B:
     sta a:$0001,x
     sep #$20
     .a8
-    jsr sub_7EC95A
+    jsr Defer_Queue
     ply
     iny
     iny
 @loc_7ECF7E:
     phy
-    jsr sub_7EC915
+    jsr Defer_AllocNode
     ldy z:$07
     lda #$01
     sta a:$0005,x
@@ -2886,18 +2930,18 @@ sub_7ECE6B:
     sta a:$0001,x
     sep #$20
     .a8
-    jsr sub_7EC95A
+    jsr Defer_Queue
     ply
     ldx z:$07
     jsr Ppu_QueueWrite
-    ldx a:$030E
+    ldx a:.loword(titleBandHdma)
     bne @loc_7ECFD3
     rep #$20
     .a16
     lda #$0005
     jsr Dma_AllocRequest
-    stx a:$030E
-    lda a:$030C
+    stx a:.loword(titleBandHdma)
+    lda a:.loword(titleBandHdmaTable)
     sta a:$0002,x
     sep #$20
     .a8
@@ -2921,7 +2965,9 @@ sub_7ECE6B:
     pld
     rts
 
-sub_7ECFE2:
+; Picture task message: types 1, 2, 4 are returned in A; type 3 (row request) is
+; answered (payload 1 for row 4) and A = 0.
+Title_OnPictureMessage:
     phd
     php
     rep #$30
@@ -2951,7 +2997,7 @@ sub_7ECFE2:
     lda #$01
     sta a:$0003,x
 @loc_7ED014:
-    lda a:$0311
+    lda a:.loword(titlePictureTaskId)
     jsr Msg_Send
     lda #$00
 @loc_7ED01C:
@@ -2962,7 +3008,8 @@ sub_7ECFE2:
     pld
     rts
 
-sub_7ED023:
+; A flyer task ended: removes its id from the child list at 7F:0318.
+Title_OnFlyerDone:
     phd
     php
     rep #$30
@@ -2996,7 +3043,8 @@ sub_7ED023:
     pld
     rts
 
-sub_7ED051:
+; Starts 10 flyer tasks (7E:5F1C) and enters their ids in free slots of 7F:0318.
+Title_StartFlyers:
     phd
     php
     rep #$30
@@ -3033,7 +3081,9 @@ sub_7ED051:
     pld
     rts
 
-sub_7ED081:
+; Caption task message: type 1 is answered with the title tilemap (7F:0306); any other
+; clears the caption task id (7F:0312).
+Title_OnCaptionMessage:
     phd
     php
     rep #$30
@@ -3047,24 +3097,26 @@ sub_7ED081:
     pla
     cmp #$01
     beq @loc_7ED098
-    stz a:$0312
+    stz a:.loword(titleCaptionTaskId)
     bra @loc_7ED0AB
 @loc_7ED098:
     jsr Msg_Alloc
     rep #$20
     .a16
-    lda a:$0306
+    lda a:.loword(titleTilemap)
     sta a:$0004,x
     sep #$20
     .a8
-    lda a:$0312
+    lda a:.loword(titleCaptionTaskId)
     jsr Msg_Send
 @loc_7ED0AB:
     plp
     pld
     rts
 
-sub_7ED0AE:
+; The sound task is ready: claims the controllers (pad 5 = all), mask $F0F0, sets
+; titleSoundReady.
+Title_OnSoundTaskReady:
     phd
     php
     rep #$30
@@ -3079,12 +3131,15 @@ sub_7ED0AE:
     ldx #$F0F0
     jsr Joy_SetMask
     lda #$01
-    sta a:$0316
+    sta a:.loword(titleSoundReady)
     plp
     pld
     rts
 
-sub_7ED0CC:
+; Main of task record 7E:6492 (started on a button press): unless the title is up
+; (7F:0317), fades down, draws text page 0, fades up and waits 30 frames; then fades
+; out one step every 4 frames and tells its creator. RTL.
+Title_ExitTaskMain:
     phd
     php
     rep #$30
@@ -3092,7 +3147,7 @@ sub_7ED0CC:
     .i16
     sep #$20
     .a8
-    lda a:$0317
+    lda a:.loword(titleShown)
     bne @loc_7ED121
 @loc_7ED0D7:
     lda #$00
@@ -3150,7 +3205,9 @@ sub_7ED0CC:
     pld
     rtl
 
-sub_7ED14C:
+; A button was pressed: once only (7F:0314 = exit task id), sound command $80 $20 if the
+; sound task is ready, starts task 7E:6492, releases the controllers.
+Title_OnButtonPress:
     phd
     php
     rep #$30
@@ -3158,9 +3215,9 @@ sub_7ED14C:
     .i16
     sep #$20
     .a8
-    lda a:$0314
+    lda a:.loword(titleExitTaskId)
     bne @loc_7ED17C
-    lda a:$0316
+    lda a:.loword(titleSoundReady)
     beq @loc_7ED16C
     lda #$80
     sta f:soundCommand
@@ -3171,7 +3228,7 @@ sub_7ED14C:
     lda #$7E
     ldx #$6492
     jsr Task_Spawn
-    sta a:$0314
+    sta a:.loword(titleExitTaskId)
     lda #$05
     jsr Joy_Release
 @loc_7ED17C:
@@ -3191,41 +3248,41 @@ Title_WaitFrames:
 @loc_7ED187:
     ldx #$0000
 @loc_7ED18A:
-    jsr sub_7EAEC4
+    jsr Title_WaitForMessage
     cpx #$0000
     beq @loc_7ED1CB
     lda a:$0002,x
-    cmp a:$0312
+    cmp a:.loword(titleCaptionTaskId)
     beq @loc_7ED1BA
-    cmp a:$0314
+    cmp a:.loword(titleExitTaskId)
     beq @loc_7ED1BF
-    cmp a:$0315
+    cmp a:.loword(titleSoundTaskId)
     beq @loc_7ED1C6
-    cmp a:$0311
+    cmp a:.loword(titlePictureTaskId)
     beq @loc_7ED1AE
-    jsr sub_7ED023
+    jsr Title_OnFlyerDone
     bra @loc_7ED187
 @loc_7ED1AE:
-    jsr sub_7ECFE2
+    jsr Title_OnPictureMessage
     cmp #$00
     beq @loc_7ED187
     ldx #$0000
     bra @loc_7ED1D7
 @loc_7ED1BA:
-    jsr sub_7ED081
+    jsr Title_OnCaptionMessage
     bra @loc_7ED187
 @loc_7ED1BF:
-    stz a:$0314
+    stz a:.loword(titleExitTaskId)
     lda #$00
     bra @loc_7ED1D7
 @loc_7ED1C6:
-    jsr sub_7ED0AE
+    jsr Title_OnSoundTaskReady
     bra @loc_7ED187
 @loc_7ED1CB:
     cmp #$00
     bne @loc_7ED1D7
-    jsr sub_7ED14C
-    lda a:$0314
+    jsr Title_OnButtonPress
+    lda a:.loword(titleExitTaskId)
     bne @loc_7ED187
 @loc_7ED1D7:
     plp
@@ -3245,7 +3302,7 @@ Title_FadeOut:
     jsr Title_WaitFrames
     cmp #$00
     beq @loc_7ED20A
-    lda a:$0314
+    lda a:.loword(titleExitTaskId)
     bne @loc_7ED1E0
     lda #$00
     jsr Ppu_BeginWrite
@@ -3279,7 +3336,7 @@ Title_FadeIn:
     jsr Title_WaitFrames
     cmp #$00
     beq @loc_7ED23B
-    lda a:$0314
+    lda a:.loword(titleExitTaskId)
     bne @loc_7ED213
     lda #$00
     jsr Ppu_BeginWrite
@@ -3298,7 +3355,11 @@ Title_FadeIn:
     pld
     rts
 
-sub_7ED23E:
+; Stage 1: starts the picture task, draws text page $3A0, fades in, waits for the sound
+; task, sound command 01 2D 0B 0F, waits for the picture task's report, replies, waits
+; 270 frames, fades out, text page 0, sound command 01 2C 0F 0F, fades in, sets
+; 7F:0317 and starts the caption task. A = 0 if a button ended it.
+Title_ShowPicture:
     phd
     php
     rep #$30
@@ -3309,7 +3370,7 @@ sub_7ED23E:
     ldx #$5F12
     lda #$7E
     jsr Task_Spawn
-    sta a:$0311
+    sta a:.loword(titlePictureTaskId)
     ldx #$03A0
     jsr Title_DrawTextPage
     jsr Title_FadeIn
@@ -3318,14 +3379,14 @@ sub_7ED23E:
 @loc_7ED25C:
     jmp @loc_7ED2F9
 @loc_7ED25F:
-    lda a:$0316
+    lda a:.loword(titleSoundReady)
     bne @loc_7ED273
 @loc_7ED264:
     ldx #$0001
     jsr Title_WaitFrames
     cmp #$00
     beq @loc_7ED25C
-    lda a:$0316
+    lda a:.loword(titleSoundReady)
     beq @loc_7ED264
 @loc_7ED273:
     lda #$01
@@ -3343,7 +3404,7 @@ sub_7ED23E:
     beq @loc_7ED2F9
     jsr Msg_Free
     jsr Msg_Alloc
-    lda a:$0311
+    lda a:.loword(titlePictureTaskId)
     jsr Msg_Send
     ldx #$010E
     jsr Title_WaitFrames
@@ -3371,17 +3432,19 @@ sub_7ED23E:
     cmp #$00
     beq @loc_7ED2F9
     lda #$01
-    sta a:$0317
+    sta a:.loword(titleShown)
     ldx #$5EAA
     lda #$7E
     jsr Task_Spawn
-    sta a:$0312
+    sta a:.loword(titleCaptionTaskId)
 @loc_7ED2F9:
     plp
     pld
     rts
 
-sub_7ED2FC:
+; Sets BG1VOFS to $2F, starts the crawl task, then opens the TM band (centre line $70)
+; from 2 to $40 lines, 2 lines every 3 frames.
+Title_OpenBand:
     phd
     php
     rep #$30
@@ -3401,7 +3464,7 @@ sub_7ED2FC:
     ldx #$5EA0
     lda #$7E
     jsr Task_Spawn
-    sta a:$0312
+    sta a:.loword(titleCaptionTaskId)
     ldx #$0000
     stx z:$02
 @loc_7ED323:
@@ -3414,7 +3477,7 @@ sub_7ED2FC:
 @loc_7ED32E:
     stx z:$02
     ldy #$0070
-    jsr sub_7ECE6B
+    jsr Title_SetLayerBand
     ldx #$0003
     jsr Title_WaitFrames
     cmp #$00
@@ -3428,7 +3491,9 @@ sub_7ED2FC:
     pld
     rts
 
-sub_7ED348:
+; Scrolls BG1 up one line every 8 frames until BG1VOFS = -16. Out: A = 0 if a button
+; ended it.
+Title_ScrollBg1Up:
     phd
     php
     rep #$30
@@ -3456,7 +3521,8 @@ sub_7ED348:
     pld
     rts
 
-sub_7ED377:
+; Widens the band one line every 3 frames until its top is line $10.
+Title_WidenBand:
     phd
     php
     rep #$30
@@ -3475,7 +3541,7 @@ sub_7ED377:
     inx
     stx z:$02
     ldy #$0070
-    jsr sub_7ECE6B
+    jsr Title_SetLayerBand
     lda #$01
     cpx #$0010
     beq @loc_7ED3A2
@@ -3492,7 +3558,9 @@ sub_7ED377:
     pld
     rts
 
-sub_7ED3AA:
+; Frees the band's HDMA request, hides BG1 (TM bit 0) and kills the 20 child tasks of
+; 7F:0318.
+Title_StopChildren:
     phd
     php
     rep #$30
@@ -3503,10 +3571,10 @@ sub_7ED3AA:
     tcd
     sep #$20
     .a8
-    ldx a:$030E
+    ldx a:.loword(titleBandHdma)
     jsr Dma_FreeRequest
-    stz a:$030E
-    stz a:$030F
+    stz a:.loword(titleBandHdma)
+    stz a:.loword(titleBandHdma+1)
     lda #$2C
     jsr Ppu_BeginWrite
     lda a:$0002,x
@@ -3542,20 +3610,22 @@ Title_TaskCleanup:
     lda #$7F
     pha
     plb
-    ldx a:$030E
+    ldx a:.loword(titleBandHdma)
     beq @loc_7ED3FD
-    jsr sub_7ED3AA
+    jsr Title_StopChildren
 @loc_7ED3FD:
-    lda a:$0312
+    lda a:.loword(titleCaptionTaskId)
     jsr Task_Kill
-    lda a:$0311
+    lda a:.loword(titlePictureTaskId)
     jsr Task_Kill
     plb
     plp
     pld
     rtl
 
-sub_7ED40D:
+; Stage 4: fades out, waits 4 frames, tells the picture task, clears the task ids,
+; Title_StopChildren, waits 180 frames.
+Title_EndRound:
     phd
     php
     rep #$30
@@ -3574,11 +3644,11 @@ sub_7ED40D:
     cmp #$00
     beq @loc_7ED43F
     jsr Msg_Alloc
-    lda a:$0311
+    lda a:.loword(titlePictureTaskId)
     jsr Msg_Send
-    stz a:$0312
-    stz a:$0311
-    jsr sub_7ED3AA
+    stz a:.loword(titleCaptionTaskId)
+    stz a:.loword(titlePictureTaskId)
+    jsr Title_StopChildren
     ldx #$00B4
     jsr Title_WaitFrames
 @loc_7ED43F:
@@ -3605,10 +3675,10 @@ Title_CheckRegion:
     lda #$0F
     sta a:$0002,x
     jsr Ppu_QueueWrite
-    ldx a:$0306
-    jsr sub_7E8EA6
-    ldx a:$0306
-    jsr sub_7EC870
+    ldx a:.loword(titleTilemap)
+    jsr Title_DrawRegionMessage
+    ldx a:.loword(titleTilemap)
+    jsr Tmap_Upload
 @loc_7ED46E:
     bra @loc_7ED46E
 @loc_7ED470:
@@ -3630,32 +3700,32 @@ Title_RunSequence:
     lda #$7E
     ldx #$649C
     jsr Task_Spawn
-    sta a:$0315
-    stz a:$0316
+    sta a:.loword(titleSoundTaskId)
+    stz a:.loword(titleSoundReady)
     jsr Title_CheckRegion
 @loc_7ED48D:
-    jsr sub_7ED23E
+    jsr Title_ShowPicture
     cmp #$00
     beq @loc_7ED4F5
     ldx #$0564
     jsr Title_WaitFrames
     cmp #$00
     beq @loc_7ED4F5
-    jsr sub_7ED2FC
+    jsr Title_OpenBand
     cmp #$00
     beq @loc_7ED4F5
     ldx #$00F0
     jsr Title_WaitFrames
     cmp #$00
     beq @loc_7ED4F5
-    jsr sub_7ED348
+    jsr Title_ScrollBg1Up
     cmp #$00
     beq @loc_7ED4F5
     ldx #$00C6
     jsr Title_WaitFrames
     cmp #$00
     beq @loc_7ED4F5
-    jsr sub_7ED377
+    jsr Title_WidenBand
     cmp #$00
     beq @loc_7ED4F5
     lda #$02
@@ -3664,7 +3734,7 @@ Title_RunSequence:
     lda #$03
     sta z:$02
 @loc_7ED4CF:
-    jsr sub_7ED051
+    jsr Title_StartFlyers
     ldx #$012C
     jsr Title_WaitFrames
     cmp #$00
@@ -3677,40 +3747,42 @@ Title_RunSequence:
     beq @loc_7ED4F5
     dec z:$01
     bne @loc_7ED4CB
-    jsr sub_7ED40D
+    jsr Title_EndRound
     cmp #$00
     bne @loc_7ED48D
 @loc_7ED4F5:
-    lda a:$0316
+    lda a:.loword(titleSoundReady)
     beq @loc_7ED503
-    lda a:$0315
+    lda a:.loword(titleSoundTaskId)
     jsr Task_Kill
-    stz a:$0315
+    stz a:.loword(titleSoundTaskId)
 @loc_7ED503:
     jsr Title_FadeOut
 @loc_7ED506:
-    lda a:$0316
+    lda a:.loword(titleSoundReady)
     bne @loc_7ED513
     ldx #$0001
     jsr Title_WaitFrames
     bra @loc_7ED506
 @loc_7ED513:
-    lda a:$0315
+    lda a:.loword(titleSoundTaskId)
     jsr Task_Kill
-    lda a:$0311
+    lda a:.loword(titlePictureTaskId)
     beq @loc_7ED527
     jsr Task_Kill
-    lda a:$0312
+    lda a:.loword(titleCaptionTaskId)
     jsr Task_Kill
 @loc_7ED527:
-    jsr sub_7ED3AA
+    jsr Title_StopChildren
     pla
     pla
     plp
     pld
     rts
 
-sub_7ED52F:
+; In: A = 0 hide / non-zero show. Draws or removes the pause marker in the title
+; tilemap and uploads it.
+Title_UpdatePauseMarker:
     phd
     php
     rep #$30
@@ -3724,10 +3796,10 @@ sub_7ED52F:
     pha
     plb
     pla
-    ldx a:$0306
-    jsr sub_7E8EE0
-    ldx a:$0306
-    jsr sub_7EC870
+    ldx a:.loword(titleTilemap)
+    jsr Title_DrawPauseMarker
+    ldx a:.loword(titleTilemap)
+    jsr Tmap_Upload
     plb
     plp
     pld
@@ -3791,7 +3863,8 @@ sub_7ED5B1:
     pld
     rtl
 
-sub_7ED5B5:
+; Exit routine of the sound task (7E:649C): does nothing. RTL.
+Title_SoundTaskExit:
     phd
     php
     rep #$30
@@ -3808,7 +3881,8 @@ sub_7ED5B5:
     pld
     rtl
 
-sub_7ED5C4:
+; Allocates the 32 owner bytes of the VRAM allocator (one per 1K-word unit, 7F:032C).
+Vram_Init:
     phd
     php
     rep #$30
@@ -3823,13 +3897,14 @@ sub_7ED5C4:
     lda #$00
     ldx #$0020
     jsr Mem_AllocFilled
-    stx a:$032C
+    stx a:.loword(vramOwners)
     plb
     plp
     pld
     rts
 
-sub_7ED5DE:
+; Frees the owner bytes. Unreferenced.
+Vram_Shutdown:
     phd
     php
     rep #$30
@@ -3841,14 +3916,16 @@ sub_7ED5DE:
     lda #$7F
     pha
     plb
-    ldx a:$032C
+    ldx a:.loword(vramOwners)
     jsr Mem_Free
     plb
     plp
     pld
     rts
 
-sub_7ED5F3:
+; In: A = units | owner << 8 (the owner's high nibble also sets the alignment). Finds
+; enough free consecutive units and marks them. Out: A = first unit, $FF if none.
+Vram_AllocUnits:
     phd
     php
     rep #$30
@@ -3881,7 +3958,7 @@ sub_7ED5F3:
     lda #$20
     sta z:$01
     lda z:$05
-    ldx a:$032C
+    ldx a:.loword(vramOwners)
 @loc_7ED620:
     lsr a
     bcs @loc_7ED627
@@ -3927,7 +4004,7 @@ sub_7ED5F3:
     .a16
     lda z:$07
     sec
-    sbc a:$032C
+    sbc a:.loword(vramOwners)
     sep #$20
     .a8
 @loc_7ED669:
@@ -3944,7 +4021,8 @@ sub_7ED5F3:
     pld
     rts
 
-sub_7ED678:
+; In: A = unit. Frees every unit with the same owner byte.
+Vram_FreeUnits:
     phd
     php
     rep #$30
@@ -3968,14 +4046,14 @@ sub_7ED678:
     .a16
     and #$00FF
     clc
-    adc a:$032C
+    adc a:.loword(vramOwners)
     tax
     sep #$20
     .a8
     lda #$20
     sta z:$01
     lda a:$0000,x
-    ldx a:$032C
+    ldx a:.loword(vramOwners)
 @loc_7ED6A1:
     cmp a:$0000,x
     bne @loc_7ED6A9
@@ -3990,7 +4068,8 @@ sub_7ED678:
     pld
     rts
 
-sub_7ED6B3:
+; In: X = VRAM word address. Out: A = the owner byte of its 1K-word unit.
+Vram_GetOwner:
     phd
     php
     rep #$30
@@ -4010,7 +4089,7 @@ sub_7ED6B3:
     lsr a
     lsr a
     clc
-    adc a:$032C
+    adc a:.loword(vramOwners)
     tax
     lda a:$0000,x
     plb

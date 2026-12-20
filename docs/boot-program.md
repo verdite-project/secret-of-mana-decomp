@@ -113,15 +113,15 @@ Tasks in the program (records in the data section):
 |---|---|---|---|---|---|
 | `6488` | `CD50` `Title_TaskMain` | `D3EA` | `$70` | `Boot_Main` | the title sequence, see below |
 | `649C` | `D54C` `Title_SoundTaskMain` | `D5B5` | `$72` | `Title_RunSequence` | `JSL C3:0000` with `$1E00=$F0` (sound driver upload), reports to its creator, then every 6 frames sends 8 bytes of a palette buffer to CGRAM |
-| `6492` | `D0CC` | none | `$74` | `D14C` | fades the screen out, draws text page 0, fades in, waits, fades out, reports to its creator |
-| `5F12` | `968D` | `9675` | `$90` | `D23E` | decodes the picture at `D2:E536` (Huffman + DCT, 232 colours) block row by block row |
-| `5EA0` | `8D1A` | `8DA0` | `$78` | `D2FC` | not analysed (text/graphics from `7E:5C53-5CFB`) |
-| `5EAA` | `8DCD` | `8E94` | `$78` | `D23E` | not analysed (`7E:5D63-5D86`) |
-| `5F1C` | `98AF` | `990D` | `$80` | `D051`, 10 at a time | one sprite object each (`B6D0`), uses `Rng_Below` |
-| `5EC3` | `934F` | `9364` | `$80` | `Boot_MainAlternate` | second sequence; starts `601E` and `60BE`, then randomly starts `6014` |
-| `601E` | `B949` | `B96B` | `$70` | `9558` | sends the tiles at `7E:2000-3FFF` to VRAM and builds their tilemap (`BA7F`); 9 sprite objects placed from the table at `7E:6028`, changed at random intervals |
-| `60BE` | `CA41` | `CA56` | `$80` | `9558` | not analysed |
-| `6014` | `B312` | `B333` | `$80` | `95E8` | one sprite object, uses `Rng_Below` |
+| `6492` | `D0CC` `Title_ExitTaskMain` | none | `$74` | `Title_OnButtonPress` | unless the title is already up (`7F:0317`): fades out, draws text page 0, fades in, waits 30 frames; then fades out and reports to its creator |
+| `5F12` | `968D` `Pic_TaskMain` | `9675` | `$90` | `D23E` | decodes the picture at `D2:E536` (Huffman + DCT, 232 colours) block row by block row |
+| `5EA0` | `8D1A` `Crawl_TaskMain` | `8DA0` | `$78` | `Title_OpenBand` | text crawl: lines from `7E:59F8` scrolled up through BG2VOFS HDMA with a colour gradient (`7E:5C53-5CFB`) |
+| `5EAA` | `8DCD` `Caption_TaskMain` | `8E94` | `$78` | `Title_ShowPicture` | caption lines with a colour HDMA (`7E:5D63-5D86`) |
+| `5F1C` | `98AF` `Flyer_TaskMain` | `990D` | `$80` | `Title_StartFlyers`, 10 at a time | a 9-piece sprite group rising from below the screen with a random velocity, 10 animation frames (`7E:5F26`) |
+| `5EC3` | `934F` `AltSeq_TaskMain` | `9364` | `$80` | `Boot_MainAlternate` | second sequence: a night sky (per-band background colour by HDMA, 16 twinkling stars, 4 scene sprites); starts `601E` and `60BE`, then at random a shooting star `6014` |
+| `601E` | `B949` `AltScene_TaskMain` | `B96B` | `$70` | `9558` | sends the tiles at `7E:2000-3FFF` to VRAM and builds their tilemap (`BA7F`); 9 sprite objects placed from the table at `7E:6028`, changed at random intervals |
+| `60BE` | `CA41` `AltLayer_TaskMain` | `CA56` | `$80` | `9558` | a BG2 layer (`7E:57C0`, tilemap bytes `7E:60C8`) faded in from white by colour addition after 360 frames |
+| `6014` | `B312` `ShootStar_TaskMain` | `B333` | `$80` | `AltSeq_TwinkleStars` | one sprite moving down-left with a tile animation (shooting star) |
 | `600A` | `A8BE` `Task_IdleMain` | none | `$FF` | `Task_RunScheduler`, `Task_Yield` | waits until no task is left |
 
 ## The title sequence (`CD50-D5C3`)
@@ -160,13 +160,13 @@ Ranges are code ranges; "vars" are the module's variables in bank `$7F`.
 |---|---|---|---|---|
 | `8000-833D` | 830 | tile-memory areas | `$16` | 8 areas; `809B` allocates VRAM for a number of tiles of a given depth and programs the base registers, `81D6` hands out tiles, `82D4` uploads |
 | `833E-87DE` | 1,185 | picture colours | `$18-$1C` | palette of the decoded picture, RGB -> nearest palette entry (lookup at `7F:8000`) |
-| `87DF-881F` | 65 | `87DF` | `$1E-$34` | one routine, called with `X=$100`, `Y=$E0` by the two sequence tasks; not analysed |
-| `8820-8F07` | 1,768 | tasks `8D1A`, `8DCD` | `$3A-$63` | not analysed |
+| `87DF-881F` | 65 | `View_Init` | `$1E-$34` | stores origin and size (`X=$100`, `Y=$E0`) and allocates a 32-byte block; nothing reads them |
+| `8820-8F07` | 1,768 | tasks `8D1A`, `8DCD` | `$3A-$63` | text crawl and caption: text lines, HDMA scroll and colour tables, pause marker |
 | `8F08-934E` | 1,095 | DMA request queue | `$64-$7B` | 32 requests of 16 bytes; types 1 VRAM, 2 CGRAM, 3 WRAM, 4 OAM, 5 HDMA channel |
 | `934F-964A` | 764 | task `934F` | `$7C-$7E` | second sequence |
 | `964B-9715` | 203 | task `968D` | | picture decoding driver |
 | `9716-9792` | 125 | helpers | | copy fixed tile blocks from the data section into a tilemap |
-| `9793-995B` | 457 | task `98AF` | | |
+| `9793-995B` | 457 | task `98AF` | | rising sprite groups (`Flyer_*`) |
 | `995C-A060` | 1,797 | picture decoder | `00:0110-0116`, `00:1600-1DFF` | coefficient reader, dequantise, inverse transform, colour conversion |
 | `A061-A1E1` | 385 | Huffman reader | `$8A` | |
 | `A1E2-A2EA` | 265 | interrupt | `$8C-$90` | |
@@ -175,17 +175,17 @@ Ranges are code ranges; "vars" are the module's variables in bank `$7F`.
 | `AD75-AF3B` | 455 | boot | | `Boot_Init`, pause handling, the two entries |
 | `AF3C-B128` | 493 | heap | `$C0-$2C3` | 256 blocks of 128 bytes, run-length and owner maps |
 | `B129-B311` | 489 | messages | `$2C4-$2C6` | 256 messages of 8 bytes: `+0` link, `+2` type or sender, `+3..` payload |
-| `B312-B42A` | 281 | task `B312` | | |
+| `B312-B42A` | 281 | task `B312` | | shooting star |
 | `B42B-B948` | 1,310 | sprites | `$2C8-$2D0` | 128 objects, 32 groups, `$220`-byte OAM buffer |
-| `B949-BB66` | 542 | task `B949` | | |
+| `B949-BB66` | 542 | task `B949` | | second-sequence scene: background from `7E:2000-3FFF`, 9 animated sprite objects |
 | `BB67-BE5A` | 756 | palettes | `$2D2` | 16 buffers of 16 colours, upload through the DMA queue |
 | `BE5B-BF6D` | 275 | picture output | `$2D4` | tile memory and upload for the decoded picture |
 | `BF6E-C25A` | 749 | PPU register queue | `$2D6-$2E2` | writes are queued and applied in vertical blank; 96-byte shadow block: `$2100-$2133` plus the second bytes of the write-twice registers |
 | `C25B-C34C` | 242 | random numbers | `$2E4-$2F3` | 15-byte subtractive generator |
 | `C34D-C6B0` | 868 | helpers | | bit mask, highest bit, fill, copy, far copy (the copies build `MVN / RTL` on the stack) |
-| `C6B1-C8C7` | 535 | tilemaps | `$2F4` | |
+| `C6B1-C8C7` | 535 | tilemaps | `$2F4` | 4 records (one per BG): buffer, VRAM units, BGnSC |
 | `C8C8-CA40` | 377 | deferred memory writes | `$2F6-$300` | small writes or block copies queued for vertical blank |
-| `CA41-CB56` | 278 | task `CA41` | | |
+| `CA41-CB56` | 278 | task `CA41` | | second-sequence BG2 layer fading in from white |
 | `CB57-CD4F` | 505 | timers | `$302-$304` | 32 timers of 4 bytes, one per task; expiry sends message type `$FF` |
 | `CD50-D5C3` | 2,164 | title sequence | `$306-$32B` | |
 | `D5C4-D6D2` | 271 | VRAM allocator | `$32C` | 32 units with owner bytes |
@@ -361,9 +361,15 @@ non-code ranges and the tracer's diagnostics, `--dis ADDR [N]` a listing with fl
 - The data section (`7E:5000-6BE5`) is rebuilt from its binary. Only the objects listed
   in `dataseg.txt` are identified; the rest (palettes, sprite and tile tables for the
   tasks) is not mapped.
-- Tasks `8D1A`, `8DCD`, `CA41`, the sprite internals (`B53D-B803`), the tilemap module and
-  the picture colour mapping were not read routine by routine; their routines keep
-  automatic names.
+- All 295 routines but 7 have names (the 190 added by name-l are in
+  `db/modules/boot/labels.txt`, with headers in `db/modules/boot/comments.txt`). The 7
+  left are not routines: `C412`, `C4A6`, `C537` are where `Util_Copy`, `Util_CopyFar` and
+  `Util_CopyBackward` continue after the `MVN`/`MVP` built on the stack returns, and
+  `9646`, `BA1C`, `CB54`, `D5B1` are the epilogues after endless loops.
+- What the second sequence (`Boot_MainAlternate`, reached from an event-script handler at
+  `C1:EBEE`) is in the game was not checked in an emulator; the code shows a night sky
+  with twinkling stars and shooting stars, a 9-sprite animated scene and a layer fading in
+  from white.
 - The end of the picture stream at `D2:E536` and its exact entropy coding are not
   determined.
 - Nothing here was checked in an emulator; all of it is static reading of the code.

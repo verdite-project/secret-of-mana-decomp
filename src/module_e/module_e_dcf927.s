@@ -6,13 +6,18 @@
 
 .segment "BANK_DC"
 
-.export sub_DCF927, sub_DCFA04, sub_DCFA6A
+.export Fx_StartEvilGateFar, Fx_FreeEvilGateFar, Fx_StepEvilGateFar
 
-sub_DCF927:
-    jsr sub_DCF92B
+; Far wrapper of Fx_StartEvilGate (Fx_SpellKindHandlers kind 2, spell $24).
+Fx_StartEvilGateFar:
+    jsr Fx_StartEvilGate
     rtl
 
-sub_DCF92B:
+; Starts Evil Gate (kind 2, spell $24). One time in 64 (Fx_RandomBelow(64) = 0) it
+; runs Fx_StartStreaks instead. Otherwise loads effect DC:F8D7 into slot 3 with the
+; palette layer, frame limit $10E, and gives every target slot an Evil Gate record
+; with the step / end thunks C1:2C01 / C1:2BFC. In: Y = FxSpellEffect.
+Fx_StartEvilGate:
     phd
     php
     rep #$20
@@ -36,8 +41,8 @@ sub_DCF92B:
     ldy z:$02
     tax
     bne @loc_DCF953
-    jsl sub_D3FD3F
-    bra @loc_DCF9A5
+    jsl Fx_StartStreaksFar
+    bra @done
 @loc_DCF953:
     .i16
     ldx #$F8D7
@@ -45,31 +50,31 @@ sub_DCF92B:
     stx z:$07
     txa
     ldx z:$02
-    sta a:$001A,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$010E
-    sta a:paletteAltSource,x
+    sta a:FxSpellEffect::frameLimit,x
     lda #$3711
-    sta a:$001C,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #$345A
-    sta a:$001E,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
-    lda a:$0027,x
+    lda a:FxSpellEffect::targetCount,x
     sta z:$01
-@loc_DCF97B:
+@nextTarget:
     stx z:$04
-    lda a:$0000,x
+    lda a:FxEffectSlot::target,x
     ldx z:$07
-    jsr sub_DCF9B1
+    jsr Fx_AllocEvilGate
     rep #$20
     .a16
     txa
     ldx z:$04
-    sta a:$0002,x
+    sta a:FxEffectSlot::arg,x
     lda #$2C01
-    sta a:$0004,x
+    sta a:FxEffectSlot::stepHandler,x
     lda #$2BFC
-    sta a:$0006,x
+    sta a:FxEffectSlot::endHandler,x
     clc
     txa
     adc #$0008
@@ -77,8 +82,8 @@ sub_DCF92B:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_DCF97B
-@loc_DCF9A5:
+    bne @nextTarget
+@done:
     plb
     rep #$20
     .a16
@@ -90,7 +95,10 @@ sub_DCF92B:
     pld
     rts
 
-sub_DCF9B1:
+; Allocates an Evil Gate record: target position, a list of 16 sprites, phase =
+; target slot & 1. In: A = target slot, X = loaded effect (palette from its byte $18).
+; Out: X = FxEvilGate.
+Fx_AllocEvilGate:
     phd
     php
     rep #$30
@@ -130,7 +138,7 @@ sub_DCF9B1:
     ldx z:$02
     lda z:$01
     and #$01
-    sta a:$0024,x
+    sta a:FxEvilGate::phase,x
     lda z:$04
     xba
     lda #$10
@@ -144,11 +152,13 @@ sub_DCF9B1:
     pld
     rts
 
-sub_DCFA04:
-    jsr sub_DCFA08
+; Far wrapper of Fx_FreeEvilGate (end-handler thunk C1:2BFC).
+Fx_FreeEvilGateFar:
+    jsr Fx_FreeEvilGate
     rtl
 
-sub_DCFA08:
+; End handler of Evil Gate: frees the sprite list and the record. In: X = FxEvilGate.
+Fx_FreeEvilGate:
     phd
     php
     rep #$20
@@ -169,7 +179,9 @@ sub_DCFA08:
     pld
     rts
 
-sub_DCFA25:
+; Draws the 16 sprites of an Evil Gate at its position with picture frame phase
+; (32-byte frame sets from DC:F8E7). In: X = FxEvilGate. Stack frame without locals.
+Fx_DrawEvilGateFrame:
     phd
     php
     rep #$20
@@ -180,7 +192,7 @@ sub_DCFA25:
     tcd
     sep #$20
     .a8
-    lda a:$0024,x
+    lda a:FxEvilGate::phase,x
     asl a
     asl a
     asl a
@@ -195,22 +207,22 @@ sub_DCFA25:
     sbc #$F800
     txy
     tax
-    lda a:$0020,y
+    lda a:FxEvilGate::posY,y
     pha
-    lda a:tsShadow,y
+    lda a:FxEvilGate::posX,y
     pha
     sep #$20
     .a8
     lda #$10
     sta z:$01
-@loc_DCFA54:
+@nextSprite:
     sty z:$02
     jsl Fx_SetSpriteFromFrameFar
     ldy z:$02
     iny
     iny
     dec z:$01
-    bne @loc_DCFA54
+    bne @nextSprite
     ply
     ply
     pla
@@ -220,11 +232,14 @@ sub_DCFA25:
     pld
     rts
 
-sub_DCFA6A:
-    jsr sub_DCFA6E
+; Far wrapper of Fx_StepEvilGate (step-handler thunk C1:2C01).
+Fx_StepEvilGateFar:
+    jsr Fx_StepEvilGate
     rtl
 
-sub_DCFA6E:
+; Step handler of Evil Gate: draws the picture and toggles the frame. Always
+; returns $FF (the frame limit ends the effect). In: X = FxEvilGate. No frame.
+Fx_StepEvilGate:
     phd
     php
     rep #$20
@@ -232,15 +247,15 @@ sub_DCFA6E:
     sep #$20
     .a8
     phx
-    jsr sub_DCFA25
+    jsr Fx_DrawEvilGateFrame
     plx
-    lda a:$0024,x
+    lda a:FxEvilGate::phase,x
     inc a
     cmp #$02
     bcc @loc_DCFA83
     lda #$00
 @loc_DCFA83:
-    sta a:$0024,x
+    sta a:FxEvilGate::phase,x
     lda #$FF
     plp
     pld

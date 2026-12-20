@@ -195,6 +195,48 @@
                          .res 1
 .endstruct
 
+.struct FxBeamSegment
+    sprite               .res 2
+    posY                 .res 2
+    posX                 .res 2
+    frame                .res 2
+    frameTimer           .res 2
+    direction            .res 2
+    framesLeft           .res 2
+                         .res 2
+.endstruct
+
+.struct FxBouquetFlower
+    sprites              .res 8
+    posY                 .res 2
+    posX                 .res 2
+.endstruct
+
+.struct FxBouquetGroup
+    flowerA              .res 12
+    flowerB              .res 12
+    frameTimer           .res 2
+    frame                .res 2
+.endstruct
+
+.struct FxDarkForce
+    particles            .res 80
+    targetY              .res 2
+    targetX              .res 2
+    lifetime             .res 2
+    order                .res 1
+                         .res 1
+.endstruct
+
+.struct FxDarkForceParticle
+    sprite               .res 2
+    posY                 .res 3
+    posX                 .res 3
+    velY                 .res 3
+    velX                 .res 3
+    age                  .res 2
+.endstruct
+
 .struct FxDma
     dmap                 .res 1
     bbad                 .res 1
@@ -214,6 +256,92 @@
     arg                  .res 2
     stepHandler          .res 2
     endHandler           .res 2
+.endstruct
+
+.struct FxEvilGate
+    sprites              .res 32
+    posY                 .res 2
+    posX                 .res 2
+    phase                .res 1
+                         .res 1
+.endstruct
+
+.struct FxFieldDrift
+    velY                 .res 3
+    velX                 .res 3
+.endstruct
+
+.struct FxFieldParticle
+    sprite               .res 2
+    posY                 .res 3
+    posX                 .res 3
+    driftSet             .res 1
+                         .res 1
+.endstruct
+
+.struct FxFieldParticles
+    particles            .res 240
+    drift                .res 18
+    driftChange          .res 6
+    activeCount          .res 2
+    nextParticle         .res 2
+    spawnTimer           .res 2
+    spawnInterval        .res 2
+    driftTimer           .res 1
+                         .res 1
+.endstruct
+
+.struct FxFireBouquet
+    groups               .res 224
+    centreY              .res 2
+    centreX              .res 2
+    angle                .res 2
+    angleStep            .res 2
+    launchTimer          .res 2
+    groupIndex           .res 2
+    round                .res 2
+.endstruct
+
+.struct FxFireball
+    trail                .res 80
+    history              .res 480
+    targetY              .res 2
+    targetX              .res 2
+    posY                 .res 3
+    posX                 .res 3
+    heading              .res 1
+    historyIndex         .res 1
+    turn                 .res 1
+    phase                .res 1
+    distance             .res 2
+.endstruct
+
+.struct FxFireballTrail
+    sprite               .res 2
+    posY                 .res 2
+    posX                 .res 2
+    frameBase            .res 1
+    historyIndex         .res 1
+.endstruct
+
+.struct FxLucentBeam
+    segments             .res 320
+    targetY              .res 2
+    targetX              .res 2
+    posY                 .res 2
+    posX                 .res 2
+    velY                 .res 2
+    velX                 .res 2
+    direction            .res 2
+    segmentLength        .res 2
+    segmentIndex         .res 2
+    phaseTimer           .res 2
+    phase                .res 2
+.endstruct
+
+.struct FxPosition
+    posY                 .res 2
+    posX                 .res 2
 .endstruct
 
 .struct FxSpellEffect
@@ -251,6 +379,28 @@
                          .res 2
     priority             .res 1
                          .res 4
+.endstruct
+
+.struct FxStreak
+    sprite               .res 2
+    posY                 .res 2
+    posX                 .res 2
+    posXFraction         .res 1
+                         .res 1
+    velX                 .res 2
+    velXFraction         .res 1
+                         .res 1
+    frame                .res 2
+    frameTimer           .res 2
+.endstruct
+
+.struct FxStreaks
+    streaks              .res 320
+    targetY              .res 2
+    targetX              .res 2
+    nextStreak           .res 2
+    spawnsLeft           .res 2
+    spawnTimer           .res 2
 .endstruct
 
 .struct RingEntrySprite

@@ -1,0 +1,208 @@
+# Names of the boot program added by name-l (the first 105 are in db/boot/labels.txt).
+# Tile-memory areas (8000-833D)
+7E:8000 routine Tile_InitAreas
+7E:801A routine Tile_FreeAreas
+7E:805F routine Tile_GetArea
+7E:809B routine Tile_AllocArea
+7E:81AA routine Tile_FreeArea
+7E:81D6 routine Tile_AllocTile
+7E:8277 routine Tile_FreeTile
+7E:82D4 routine Tile_UploadTile
+# Picture colours (833E-87DE)
+7E:833E routine Pic_InitColours
+7E:8363 routine Pic_FreeColours
+7E:837E routine Pic_ReadColourComponent
+7E:83AD routine Pic_ReadPalette
+7E:83E2 routine Pic_GetLookupIndex
+7E:8411 routine Pic_PackColour
+7E:8444 routine Pic_SpreadOffset
+7E:84AE routine Pic_FindOffset
+7E:84EB routine Pic_SpreadOffsetSigns
+7E:8577 routine Pic_SpreadOffsetRotations
+7E:8607 routine Pic_ClearLookup
+7E:8621 routine Pic_BuildLookup
+7E:8686 routine Pic_UploadPalette
+7E:86F1 routine Pic_FindNearestColour
+7E:87C9 routine Pic_MapColour
+# Text crawl and captions (8820-8F07)
+7E:8820 routine Title_DrawTextLine
+7E:886E routine Crawl_StartColourHdma
+7E:88CF routine Title_StopHdmaTable
+7E:88E7 routine Crawl_StartHdma
+7E:8A54 routine Caption_StartColourHdma
+7E:8AB5 routine Caption_StartHdma
+7E:8B00 routine Title_WaitFramesWhilePaused
+7E:8B15 routine Crawl_SetColourStep
+7E:8B5D routine Caption_SetColourStep
+7E:8BA5 routine Crawl_ScrollLine
+7E:8CA6 routine Crawl_StopHdma
+7E:8D1A routine Crawl_TaskMain
+7E:8DA0 routine Crawl_TaskExit
+7E:8DAC routine Caption_StopHdma
+7E:8DCD routine Caption_TaskMain
+7E:8E94 routine Caption_TaskExit
+7E:8EA6 routine Title_DrawRegionMessage
+7E:8EE0 routine Title_DrawPauseMarker
+# DMA queue
+7E:8F65 routine Dma_AllocGroup
+7E:9193 routine Dma_LatchQueue
+7E:91A2 routine Dma_RunQueueNow
+# Second sequence, task 934F (934F-964A)
+7E:934F routine AltSeq_TaskMain
+7E:9364 routine AltSeq_TaskExit
+7E:9373 routine AltSeq_PlaceSceneSprites
+7E:93F4 routine AltSeq_LoadSpriteGraphics
+7E:945D routine AltSeq_SpawnStars
+7E:94BF routine AltSeq_StartGradientHdma
+7E:9558 routine AltSeq_Init
+7E:95C0 routine AltSeq_FadeIn
+7E:95E8 routine AltSeq_TwinkleStars
+# Picture task 968D and its helpers (964B-9792)
+7E:964B routine Pic_BeginDecode
+7E:9660 routine Pic_EndDecode
+7E:9675 routine Pic_TaskExit
+7E:968D routine Pic_TaskMain
+7E:9716 routine Title_InitTilemapAndPalettes
+7E:9763 routine Pic_CopyTilemapRows
+# Rising sprite group, task 98AF (9793-995B)
+7E:9793 routine Flyer_PlaceObjects
+7E:97EF routine Flyer_FreeObjects
+7E:9808 routine Flyer_Init
+7E:9875 routine Flyer_Move
+7E:98AF routine Flyer_TaskMain
+7E:990D routine Flyer_TaskExit
+# Picture decoder (991C-A060)
+7E:991C routine Pic_CopyQuantTable
+7E:994D routine Pic_EndQuantTable
+7E:995C routine Pic_ReadCoefficients
+7E:9AA4 routine Pic_Dequantise
+7E:9AD4 routine Pic_InverseTransform
+7E:9D0E routine Pic_DecodeBlock
+7E:9D1E routine Pic_EmitBlockTiles
+7E:9DB6 routine Pic_DecodeMacroblock
+7E:9DF5 routine Pic_ComputeColourOffsets
+7E:9E3D routine Pic_ConvertBlockPixels
+7E:9F74 routine Pic_ConvertMacroblock
+7E:9FA4 routine Pic_RequestRow
+7E:A009 routine Pic_Decode
+# Huffman reader (A061-A1E1)
+7E:A061 routine Huff_AllocTree
+7E:A07B routine Huff_FreeTree
+7E:A090 routine Huff_BuildTree
+7E:A12E routine Huff_InitStream
+7E:A14E routine Huff_DecodeSymbol
+7E:A1A7 routine Huff_ReadValue
+# Picture output (BE5B-BF6D)
+7E:BE5B routine Pic_InitOutput
+7E:BEDD routine Pic_StartRowTiles
+7E:BF10 routine Pic_FreeOutput
+7E:BF2A routine Pic_UploadBlockTiles
+# Shooting star, task 6014 (B312-B42A)
+7E:B312 routine ShootStar_TaskMain
+7E:B333 routine ShootStar_TaskExit
+7E:B342 routine ShootStar_Create
+7E:B3A8 routine ShootStar_Run
+7E:B3D3 routine ShootStar_Step
+7E:B416 routine ShootStar_Free
+# Sprite internals (B51C-B948)
+7E:B51C routine Spr_Shutdown
+7E:B53D routine Spr_WriteOam
+7E:B612 routine Spr_FindFreeObject
+7E:B671 routine Spr_FindFreeGroup
+7E:B6D0 routine Spr_Alloc
+7E:B731 routine Spr_Hide
+7E:B75F routine Spr_ReleaseObject
+7E:B786 routine Spr_Free
+7E:B7B9 routine Spr_Update
+7E:B7CB routine Spr_SetGroupOrder
+7E:B840 routine Spr_RebuildOam
+7E:B8CF routine Spr_ApplyOrder
+# Second sequence scene, task 601E (B949-BB66)
+7E:B949 routine AltScene_TaskMain
+7E:B96B routine AltScene_TaskExit
+7E:B97A routine AltScene_Create
+7E:BA01 routine AltScene_Run
+7E:BA21 routine AltScene_Animate
+7E:BA7F routine AltScene_LoadBackground
+# Palettes, unreferenced helpers (BBE7-BE5A)
+7E:BBE7 routine Pal_Free
+7E:BC43 routine Pal_ReadBack
+7E:BD09 routine Pal_UploadFixed
+7E:BD4F routine Pal_RotateDown
+7E:BDA7 routine Pal_RotateUp
+7E:BE01 routine Pal_GetNumber
+7E:BE1F routine Pal_SaveCopy
+7E:BE3C routine Pal_RestoreCopy
+# View parameters (87DF-881F)
+7E:87DF routine View_Init
+# Controllers (A335-A825)
+7E:A335 routine Joy_SetPadOwner
+7E:A45F routine Joy_SetSecondMask
+7E:A4C2 routine Joy_SetNotifyTask
+7E:A4D7 routine Joy_ClearNotifyTask
+7E:A4E9 routine Joy_PollTapStatus
+7E:A5A4 routine Joy_ReadPort1Data2
+7E:A603 routine Joy_ReadPort1None
+7E:A646 routine Joy_ReadPort2Data2
+7E:A6A5 routine Joy_ReadPort2None
+7E:A814 routine Joy_GetTapStatus
+# Tasks and boot (ABAD-AF3B)
+7E:ABAD routine Task_WaitOnTimer
+7E:AD4B routine Task_GetPrivateBlock
+7E:AD60 routine Task_GetTimer
+7E:AE28 routine Boot_Finish
+7E:AE37 routine Title_HandlePause
+7E:AEC4 routine Title_WaitForMessage
+# Helpers (C4DC-C6B0)
+7E:C4DC routine Util_CopyBackward
+7E:C583 routine Util_SearchSorted
+7E:C5D1 routine Util_InsertSorted
+7E:C621 routine Util_IntersectRects
+# Tilemaps (C6B1-C8C7)
+7E:C6B1 routine Tmap_Init
+7E:C6CB routine Tmap_Shutdown
+7E:C710 routine Tmap_GetRecord
+7E:C73B routine Tmap_FindByBuffer
+7E:C76D routine Tmap_Alloc
+7E:C826 routine Tmap_Free
+7E:C858 routine Tmap_GetBuffer
+7E:C870 routine Tmap_Upload
+# Deferred memory writes (C8C8-CA40)
+7E:C8C8 routine Defer_Init
+7E:C915 routine Defer_AllocNode
+7E:C93A routine Defer_FreeNode
+7E:C95A routine Defer_Queue
+7E:C985 routine Defer_Apply
+7E:C9E5 routine Defer_RunAll
+# Second sequence layer, task 60BE (CA41-CB56)
+7E:CA41 routine AltLayer_TaskMain
+7E:CA56 routine AltLayer_TaskExit
+7E:CA65 routine AltLayer_Load
+7E:CAF8 routine AltLayer_Init
+7E:CB2B routine AltLayer_FadeFromWhite
+# Timers
+7E:CC78 routine Timer_StopAlt
+# Title sequence (CE62-D5C3)
+7E:CE62 routine Title_EmptyHook
+7E:CE6B routine Title_SetLayerBand
+7E:CFE2 routine Title_OnPictureMessage
+7E:D023 routine Title_OnFlyerDone
+7E:D051 routine Title_StartFlyers
+7E:D081 routine Title_OnCaptionMessage
+7E:D0AE routine Title_OnSoundTaskReady
+7E:D0CC routine Title_ExitTaskMain
+7E:D14C routine Title_OnButtonPress
+7E:D23E routine Title_ShowPicture
+7E:D2FC routine Title_OpenBand
+7E:D348 routine Title_ScrollBg1Up
+7E:D377 routine Title_WidenBand
+7E:D3AA routine Title_StopChildren
+7E:D40D routine Title_EndRound
+7E:D52F routine Title_UpdatePauseMarker
+7E:D5B5 routine Title_SoundTaskExit
+# VRAM allocator (D5C4-D6D2)
+7E:D5C4 routine Vram_Init
+7E:D5DE routine Vram_Shutdown
+7E:D5F3 routine Vram_AllocUnits
+7E:D678 routine Vram_FreeUnits
+7E:D6B3 routine Vram_GetOwner

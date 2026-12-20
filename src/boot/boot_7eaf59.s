@@ -8,8 +8,8 @@
 
 .export Mem_Alloc, Mem_AllocFilled, Mem_Free, Mem_FreeOwnedBy, Msg_InitPool, Msg_FreeHeldBy
 .export Msg_Alloc, Msg_Free, Msg_Take, Msg_FreeQueue, Msg_Send, Msg_SendFront, Msg_Receive, Spr_Init
-.export sub_7EB6D0, sub_7EB786, sub_7EB7B9, Spr_QueueOamUpload, Pal_Init, Pal_Alloc, Pal_Upload
-.export Pal_Load, sub_7EBE5B, sub_7EBEDD, sub_7EBF10, sub_7EBF2A
+.export Spr_Alloc, Spr_Free, Spr_Update, Spr_QueueOamUpload, Pal_Init, Pal_Alloc, Pal_Upload
+.export Pal_Load, Pic_InitOutput, Pic_StartRowTiles, Pic_FreeOutput, Pic_UploadBlockTiles
 
 Mem_AllocBlocks:
     phd
@@ -36,16 +36,16 @@ Mem_AllocBlocks:
     stz z:$03
     jsr Task_GetCurrentId
     sta z:$07
-    ldx a:layer1PixelHeight
+    ldx a:.loword(heapFirstFree)
     stx z:$04
     lda #$00
     sec
-    sbc a:layer1PixelHeight
+    sbc a:.loword(heapFirstFree)
     sta z:$01
     lda z:$02
     sta z:$06
 @loc_7EAF8A:
-    lda a:layer2PixelWidth,x
+    lda a:.loword(heapBlockRun),x
     bne @loc_7EAF95
     dec z:$06
     beq @loc_7EAFA5
@@ -64,15 +64,15 @@ Mem_AllocBlocks:
     lda #$00
     sec
     sbc z:$01
-    cmp a:layer1PixelWidth
+    cmp a:.loword(heapPeakBlocks)
     beq @loc_7EAFB4
     bcc @loc_7EAFB4
-    sta a:layer1PixelWidth
+    sta a:.loword(heapPeakBlocks)
 @loc_7EAFB4:
     rep #$20
     .a16
     lda z:$04
-    cmp a:layer1PixelHeight
+    cmp a:.loword(heapFirstFree)
     bne @loc_7EAFD8
     clc
     adc z:$02
@@ -80,14 +80,14 @@ Mem_AllocBlocks:
     sep #$20
     .a8
 @loc_7EAFC3:
-    lda a:layer2PixelWidth,y
+    lda a:.loword(heapBlockRun),y
     beq @loc_7EAFD0
     iny
     dec z:$01
     bne @loc_7EAFC3
     ldy #$0000
 @loc_7EAFD0:
-    sty a:layer1PixelHeight
+    sty a:.loword(heapFirstFree)
     rep #$20
     .a16
     lda z:$04
@@ -102,9 +102,9 @@ Mem_AllocBlocks:
     sta z:$01
 @loc_7EAFE2:
     lda z:$01
-    sta a:layer2PixelWidth,x
+    sta a:.loword(heapBlockRun),x
     lda z:$07
-    sta a:$01C4,x
+    sta a:.loword(heapBlockOwner),x
     inx
     dec z:$01
     bne @loc_7EAFE2
@@ -172,15 +172,15 @@ Mem_FreeBlocks:
     tax
     sep #$20
     .a8
-    lda a:layer2PixelWidth,x
+    lda a:.loword(heapBlockRun),x
     sta z:$04
     beq @loc_7EB076
-    lda a:layer2PixelWidth,x
+    lda a:.loword(heapBlockRun),x
     sta z:$06
     phx
 @loc_7EB04E:
-    stz a:layer2PixelWidth,x
-    stz a:$01C4,x
+    stz a:.loword(heapBlockRun),x
+    stz a:.loword(heapBlockOwner),x
     inx
     dec z:$06
     bne @loc_7EB04E
@@ -188,18 +188,18 @@ Mem_FreeBlocks:
     lda z:$04
 @loc_7EB05C:
     dex
-    lda a:layer2PixelWidth,x
+    lda a:.loword(heapBlockRun),x
     sec
     sbc z:$04
     beq @loc_7EB06C
     bcc @loc_7EB06C
-    sta a:layer2PixelWidth,x
+    sta a:.loword(heapBlockRun),x
     bra @loc_7EB05C
 @loc_7EB06C:
     lda z:$01
-    cmp a:layer1PixelHeight
+    cmp a:.loword(heapFirstFree)
     bcs @loc_7EB076
-    sta a:layer1PixelHeight
+    sta a:.loword(heapFirstFree)
 @loc_7EB076:
     rep #$20
     .a16
@@ -327,10 +327,10 @@ Mem_FreeOwnedBy:
     txy
 @loc_7EB104:
     dex
-    cmp a:$01C4,x
+    cmp a:.loword(heapBlockOwner),x
     bne @loc_7EB111
-    stz a:layer2PixelWidth,x
-    stz a:$01C4,x
+    stz a:.loword(heapBlockRun),x
+    stz a:.loword(heapBlockOwner),x
     txy
 @loc_7EB111:
     dec z:$01
@@ -338,9 +338,9 @@ Mem_FreeOwnedBy:
     cpy #$0100
     beq @loc_7EB123
     tya
-    cmp a:layer1PixelHeight
+    cmp a:.loword(heapFirstFree)
     bcs @loc_7EB123
-    sta a:layer1PixelHeight
+    sta a:.loword(heapFirstFree)
 @loc_7EB123:
     plb
     pla
@@ -364,8 +364,8 @@ Msg_InitPool:
     lda #$00
     ldx #$0800
     jsr Mem_AllocFilled
-    stx a:$02C4
-    stx a:$02C6
+    stx a:.loword(msgPool)
+    stx a:.loword(msgFreeHead)
     ldy #$00FF
     rep #$20
     .a16
@@ -395,7 +395,7 @@ Msg_FreePool:
     lda #$7F
     pha
     plb
-    ldx a:$02C4
+    ldx a:.loword(msgPool)
     jsr Mem_Free
     plb
     plp
@@ -426,7 +426,7 @@ Msg_FreeHeldBy:
     and #$00FF
     sta z:$01
     ldy #$0100
-    ldx a:$02C4
+    ldx a:.loword(msgPool)
 @loc_7EB18E:
     lda a:$0000,x
     cmp z:$01
@@ -467,9 +467,9 @@ Msg_Alloc:
     .a16
     php
     sei
-    ldx a:$02C6
+    ldx a:.loword(msgFreeHead)
     lda a:$0000,x
-    sta a:$02C6
+    sta a:.loword(msgFreeHead)
     stz a:$0000,x
     stx z:$01
     jsr Task_GetCurrentId
@@ -506,14 +506,14 @@ Msg_Free:
     beq @loc_7EB207
     php
     sei
-    lda a:$02C6
+    lda a:.loword(msgFreeHead)
     sta a:$0000,x
     sep #$20
     .a8
     stz a:$0002,x
     rep #$20
     .a16
-    stx a:$02C6
+    stx a:.loword(msgFreeHead)
     plp
 @loc_7EB207:
     plb
@@ -724,7 +724,9 @@ Msg_Receive:
     pld
     rts
 
-sub_7EB312:
+; Main of task record 7E:6014 (started by AltSeq_TwinkleStars): creates a sprite,
+; runs it to the end and frees it. RTL.
+ShootStar_TaskMain:
     phd
     php
     rep #$30
@@ -739,11 +741,11 @@ sub_7EB312:
     lda #$7F
     pha
     plb
-    jsr sub_7EB342
+    jsr ShootStar_Create
     stx z:$01
-    jsr sub_7EB3A8
+    jsr ShootStar_Run
     ldx z:$01
-    jsr sub_7EB416
+    jsr ShootStar_Free
     plb
     pla
     pla
@@ -751,7 +753,8 @@ sub_7EB312:
     pld
     rtl
 
-sub_7EB333:
+; Exit routine of task 7E:6014: does nothing. RTL.
+ShootStar_TaskExit:
     phd
     php
     rep #$30
@@ -768,7 +771,9 @@ sub_7EB333:
     pld
     rtl
 
-sub_7EB342:
+; Allocates the 6-byte star record (+0 sprite object, +2 phase, +4 hold counter) and a
+; sprite object of type $0B: palette 4, tile $20, y $38-$67, x $80-$EF, hold 1-16.
+ShootStar_Create:
     phd
     php
     rep #$30
@@ -786,7 +791,7 @@ sub_7EB342:
     jsr Mem_AllocFilled
     stx z:$01
     lda #$0B
-    jsr sub_7EB6D0
+    jsr Spr_Alloc
     stx z:$03
     lda #$08
     sta a:$0001,x
@@ -825,7 +830,8 @@ sub_7EB342:
     pld
     rts
 
-sub_7EB3A8:
+; In: X = star record. Once a frame: Spr_Update, ShootStar_Step, until phase $0F.
+ShootStar_Run:
     phd
     php
     rep #$30
@@ -840,11 +846,11 @@ sub_7EB3A8:
 @loc_7EB3B3:
     ldy a:$0000,x
     tyx
-    jsr sub_7EB7B9
+    jsr Spr_Update
     ldx #$0001
     jsr Task_WaitMessage
     ldx z:$01
-    jsr sub_7EB3D3
+    jsr ShootStar_Step
     ldx z:$01
     lda a:$0002,x
     cmp #$0F
@@ -855,7 +861,9 @@ sub_7EB3A8:
     pld
     rts
 
-sub_7EB3D3:
+; One step of the star: phases 0-6 move it down-left by one pixel and advance its tile;
+; phase 7 keeps moving until the hold counter runs out; phases 8-$0E step the tile back.
+ShootStar_Step:
     phd
     php
     rep #$30
@@ -894,7 +902,8 @@ sub_7EB3D3:
     pld
     rts
 
-sub_7EB416:
+; Frees the star's sprite object and record.
+ShootStar_Free:
     phd
     php
     rep #$30
@@ -905,7 +914,7 @@ sub_7EB416:
     phx
     ldy a:$0000,x
     tyx
-    jsr sub_7EB786
+    jsr Spr_Free
     plx
     jsr Mem_Free
     plp
@@ -935,26 +944,26 @@ Spr_Init:
     pla
     pha
     and #$02
-    sta a:$02CF
+    sta a:.loword(sprKeepHighTable)
     pla
     and #$01
-    sta a:$02CE
+    sta a:.loword(sprSingleObjects)
     xba
     sta z:$03
-    stz a:$02D0
+    stz a:.loword(sprOrderDirty)
     lda #$00
     ldx #$0800
     jsr Mem_AllocFilled
-    stx a:$02C8
+    stx a:.loword(sprObjects)
     ldx #$0220
     lda #$00
     jsr Mem_AllocFilled
-    stx a:$02CC
+    stx a:.loword(sprOamBuffer)
     lda #$00
     ldx #$0200
     jsr Mem_AllocFilled
-    stx a:$02CA
-    ldx a:$02C8
+    stx a:.loword(sprGroups)
+    ldx a:.loword(sprObjects)
     lda #$80
     sta z:$01
 @loc_7EB47C:
@@ -975,7 +984,7 @@ Spr_Init:
     lsr a
     sta a:$000B,x
     stz a:$0008,x
-    jsr sub_7EB53D
+    jsr Spr_WriteOam
     plx
     clc
     rep #$20
@@ -987,8 +996,8 @@ Spr_Init:
     .a8
     dec z:$01
     bne @loc_7EB47C
-    ldx a:$02CA
-    ldy a:$02C8
+    ldx a:.loword(sprGroups)
+    ldy a:.loword(sprObjects)
     rep #$20
     .a16
     lda #$0020
@@ -1055,7 +1064,8 @@ Spr_Init:
     pld
     rts
 
-sub_7EB51C:
+; Frees the three sprite pools (objects, groups, OAM buffer). Unreferenced.
+Spr_Shutdown:
     phd
     php
     rep #$30
@@ -1067,18 +1077,24 @@ sub_7EB51C:
     lda #$7F
     pha
     plb
-    ldx a:$02C8
+    ldx a:.loword(sprObjects)
     jsr Mem_Free
-    ldx a:$02CA
+    ldx a:.loword(sprGroups)
     jsr Mem_Free
-    ldx a:$02CC
+    ldx a:.loword(sprOamBuffer)
     jsr Mem_Free
     plb
     plp
     pld
     rts
 
-sub_7EB53D:
+; In: X = sprite object. Writes it to its OAM buffer entry (+A = slot): y, x, tile and
+; attributes from the record (+0 bits 6-7 flip, +1 palette, +7 bit 0 tile page, +B bits
+; 0-1 priority); hidden (y $F0) if not in use or off screen. Unless 7F:02CF is set, also
+; updates the entry's two bits in the high table (+0 bit 1 size, +5 bit 0 x bit 8).
+; Object record (16 bytes): +0 flags, +1 palette, +2 y, +4 x, +6 tile, +8 in use,
+; +A OAM slot, +B type.
+Spr_WriteOam:
     phd
     php
     rep #$30
@@ -1099,7 +1115,7 @@ sub_7EB53D:
     asl a
     asl a
     clc
-    adc a:$02CC
+    adc a:.loword(sprOamBuffer)
     tax
     lda a:$0008,y
     and #$00FF
@@ -1147,7 +1163,7 @@ sub_7EB53D:
     sta a:$0001,x
     lda a:$0004,y
     sta a:$0000,x
-    lda a:$02CF
+    lda a:.loword(sprKeepHighTable)
     bne @loc_7EB60B
     lda a:$0000,y
     and #$02
@@ -1183,7 +1199,7 @@ sub_7EB53D:
     .a16
     and #$001F
     clc
-    adc a:$02CC
+    adc a:.loword(sprOamBuffer)
     tax
     sep #$20
     .a8
@@ -1201,7 +1217,9 @@ sub_7EB53D:
     pld
     rts
 
-sub_7EB612:
+; In: A = type. Returns a free sprite object, preferring one last used with that type;
+; X = 0 if none of the 128 is free.
+Spr_FindFreeObject:
     phd
     php
     rep #$30
@@ -1215,7 +1233,7 @@ sub_7EB612:
     phb
     sep #$20
     .a8
-    ldx a:$02C8
+    ldx a:.loword(sprObjects)
     beq @loc_7EB66D
     sta z:$01
     clc
@@ -1273,7 +1291,8 @@ sub_7EB612:
     pld
     rts
 
-sub_7EB671:
+; As Spr_FindFreeObject for the 32 groups of four objects.
+Spr_FindFreeGroup:
     phd
     php
     rep #$30
@@ -1287,7 +1306,7 @@ sub_7EB671:
     phb
     sep #$20
     .a8
-    ldx a:$02CA
+    ldx a:.loword(sprGroups)
     beq @loc_7EB6CC
     sta z:$01
     clc
@@ -1345,7 +1364,9 @@ sub_7EB671:
     pld
     rts
 
-sub_7EB6D0:
+; In: A = type. Allocates a sprite object (7F:02CE set) or a group of four objects
+; and marks it in use with that type. Out: X = record, 0 if none.
+Spr_Alloc:
     phd
     php
     rep #$30
@@ -1365,10 +1386,10 @@ sub_7EB6D0:
     plb
     pla
     sta z:$02
-    lda a:$02CE
+    lda a:.loword(sprSingleObjects)
     beq @loc_7EB6FF
     lda z:$02
-    jsr sub_7EB612
+    jsr Spr_FindFreeObject
     cpx #$0000
     beq @loc_7EB72B
     lda #$01
@@ -1378,7 +1399,7 @@ sub_7EB6D0:
     bra @loc_7EB72B
 @loc_7EB6FF:
     lda z:$02
-    jsr sub_7EB671
+    jsr Spr_FindFreeGroup
     cpx #$0000
     beq @loc_7EB72B
     lda #$01
@@ -1406,7 +1427,8 @@ sub_7EB6D0:
     pld
     rts
 
-sub_7EB731:
+; Hides a sprite object (y -16, x 0, OAM y $F0) without freeing it. Unreferenced.
+Spr_Hide:
     phd
     php
     rep #$30
@@ -1428,7 +1450,7 @@ sub_7EB731:
     asl a
     asl a
     clc
-    adc a:$02CC
+    adc a:.loword(sprOamBuffer)
     tax
     sep #$20
     .a8
@@ -1439,7 +1461,8 @@ sub_7EB731:
     pld
     rts
 
-sub_7EB75F:
+; Hides a sprite object and marks it free.
+Spr_ReleaseObject:
     phd
     php
     rep #$30
@@ -1454,7 +1477,7 @@ sub_7EB75F:
     asl a
     asl a
     clc
-    adc a:$02CC
+    adc a:.loword(sprOamBuffer)
     tax
     sep #$20
     .a8
@@ -1464,7 +1487,8 @@ sub_7EB75F:
     pld
     rts
 
-sub_7EB786:
+; Frees a sprite object or, in group mode, a group and its four objects.
+Spr_Free:
     phd
     php
     rep #$30
@@ -1479,9 +1503,9 @@ sub_7EB786:
     lda #$7F
     pha
     plb
-    lda a:$02CE
+    lda a:.loword(sprSingleObjects)
     beq @loc_7EB79E
-    jsr sub_7EB75F
+    jsr Spr_ReleaseObject
     bra @loc_7EB7B4
 @loc_7EB79E:
     stz a:$0008,x
@@ -1491,7 +1515,7 @@ sub_7EB786:
 @loc_7EB7A6:
     phy
     ldx a:$0000,y
-    jsr sub_7EB75F
+    jsr Spr_ReleaseObject
     ply
     iny
     iny
@@ -1504,7 +1528,8 @@ sub_7EB786:
     pld
     rts
 
-sub_7EB7B9:
+; In: X = sprite object. Writes it to the OAM buffer (Spr_WriteOam) with DB = $7F.
+Spr_Update:
     phd
     php
     rep #$30
@@ -1516,13 +1541,15 @@ sub_7EB7B9:
     lda #$7F
     pha
     plb
-    jsr sub_7EB53D
+    jsr Spr_WriteOam
     plb
     plp
     pld
     rts
 
-sub_7EB7CB:
+; In: A = order, X = group. Stores the order in the group (+B) and its four objects
+; (A / 4) and marks the OAM order dirty (7F:02D0). Unreferenced.
+Spr_SetGroupOrder:
     phd
     php
     rep #$30
@@ -1559,7 +1586,7 @@ sub_7EB7CB:
     dec z:$01
     bne @loc_7EB7EE
     lda #$01
-    sta a:$02D0
+    sta a:.loword(sprOrderDirty)
 @loc_7EB7FF:
     plb
     pla
@@ -1579,7 +1606,7 @@ Spr_QueueOamUpload:
     lda #$7F
     pha
     plb
-    ldx a:$02CC
+    ldx a:.loword(sprOamBuffer)
     beq @loc_7EB83C
     lda #$FF
     xba
@@ -1591,7 +1618,7 @@ Spr_QueueOamUpload:
     sta a:$0004,x
     rep #$20
     .a16
-    lda a:$02CC
+    lda a:.loword(sprOamBuffer)
     sta a:$0002,x
     lda #$0220
     sta a:$0005,x
@@ -1605,7 +1632,9 @@ Spr_QueueOamUpload:
     pld
     rts
 
-sub_7EB840:
+; Rewrites the OAM buffer in group order: copies it, then moves each group's four
+; entries and high-table byte to the slot given by the group's +9.
+Spr_RebuildOam:
     phd
     php
     rep #$30
@@ -1624,12 +1653,12 @@ sub_7EB840:
     beq @loc_7EB8C6
     stx z:$05
     txy
-    ldx a:$02CC
+    ldx a:.loword(sprOamBuffer)
     rep #$20
     .a16
     lda #$0220
     jsr Util_Copy
-    ldx a:$02CA
+    ldx a:.loword(sprGroups)
     lda #$0020
     sta z:$01
 @loc_7EB86E:
@@ -1652,7 +1681,7 @@ sub_7EB840:
     asl a
     asl a
     clc
-    adc a:$02CC
+    adc a:.loword(sprOamBuffer)
     tax
     lda #$0008
     sta z:$03
@@ -1667,7 +1696,7 @@ sub_7EB840:
     bne @loc_7EB893
     pla
     clc
-    adc a:$02CC
+    adc a:.loword(sprOamBuffer)
     tay
     pla
     clc
@@ -1697,7 +1726,9 @@ sub_7EB840:
     pld
     rts
 
-sub_7EB8CF:
+; If the order is dirty, gives the groups consecutive slots by their order values and
+; rebuilds the OAM buffer (Spr_RebuildOam). Unreferenced.
+Spr_ApplyOrder:
     phd
     php
     rep #$30
@@ -1714,9 +1745,9 @@ sub_7EB8CF:
     lda #$7F
     pha
     plb
-    lda a:$02D0
+    lda a:.loword(sprOrderDirty)
     beq @loc_7EB93D
-    stz a:$02D0
+    stz a:.loword(sprOrderDirty)
     ldx #$0100
     lda #$00
     jsr Mem_AllocFilled
@@ -1727,7 +1758,7 @@ sub_7EB8CF:
     .a16
     lda #$0020
     sta z:$01
-    ldx a:$02C8
+    ldx a:.loword(sprObjects)
 @loc_7EB902:
     lda a:$000A,x
     lsr a
@@ -1762,7 +1793,7 @@ sub_7EB8CF:
     bne @loc_7EB922
     ldx z:$03
     jsr Mem_Free
-    jsr sub_7EB840
+    jsr Spr_RebuildOam
 @loc_7EB93D:
     plb
     rep #$20
@@ -1775,7 +1806,9 @@ sub_7EB8CF:
     pld
     rts
 
-sub_7EB949:
+; Main of task record 7E:601E (started by AltSeq_Init): builds the scene and animates
+; it for ever (AltScene_Run does not return).
+AltScene_TaskMain:
     phd
     php
     rep #$30
@@ -1792,10 +1825,10 @@ sub_7EB949:
     plb
     rep #$20
     .a16
-    jsr sub_7EB97A
+    jsr AltScene_Create
     stx z:$01
     ldx z:$01
-    jsr sub_7EBA01
+    jsr AltScene_Run
     plb
     sep #$20
     .a8
@@ -1805,7 +1838,8 @@ sub_7EB949:
     pld
     rtl
 
-sub_7EB96B:
+; Exit routine of task 7E:601E: does nothing. RTL.
+AltScene_TaskExit:
     phd
     php
     rep #$30
@@ -1822,7 +1856,11 @@ sub_7EB96B:
     pld
     rtl
 
-sub_7EB97A:
+; Loads the background (AltScene_LoadBackground), allocates the 24-byte scene record
+; (+0 nine sprite objects, +$12 frame, +$14 frames to wait, +$16 palette) and creates
+; its 9 sprite objects with the palette from 7E:5180 at the positions of the table at
+; 7E:6028 (y + $86, x + $60). Out: X = record.
+AltScene_Create:
     phd
     php
     rep #$30
@@ -1835,7 +1873,7 @@ sub_7EB97A:
     tcs
     sep #$20
     .a8
-    jsr sub_7EBA7F
+    jsr AltScene_LoadBackground
     ldx #$0018
     lda #$00
     jsr Mem_AllocFilled
@@ -1851,7 +1889,7 @@ sub_7EB97A:
     plx
     jsr Pal_Upload
     ldx z:$03
-    sta a:$0016,x
+    sta a:.loword(tileAreas),x
     sta z:$05
     lda #$09
     sta z:$01
@@ -1859,18 +1897,18 @@ sub_7EB97A:
     stz z:$08
 @loc_7EB9B8:
     stx z:$09
-    jsr sub_7EB6D0
+    jsr Spr_Alloc
     lda z:$05
     sta a:$0001,x
     stz a:$0003,x
     txy
     ldx z:$07
-    lda f:effectTileBuffer+16424,x
+    lda f:$7E6028,x
     inx
     clc
     adc #$86
     sta a:$0002,y
-    lda f:effectTileBuffer+16424,x
+    lda f:$7E6028,x
     rep #$20
     .a16
     and #$00FF
@@ -1899,7 +1937,8 @@ sub_7EB97A:
     pld
     rts
 
-sub_7EBA01:
+; In: X = scene record. Endless: AltScene_Animate, then wait +$14 frames.
+AltScene_Run:
     phd
     php
     rep #$30
@@ -1913,7 +1952,7 @@ sub_7EBA01:
     stx z:$01
 @loc_7EBA0C:
     ldx z:$01
-    jsr sub_7EBA21
+    jsr AltScene_Animate
     ldx z:$01
     ldy a:$0014,x
     tyx
@@ -1927,7 +1966,9 @@ sub_7EBA1C:
     pld
     rts
 
-sub_7EBA21:
+; Steps the scene's frame 0-3; after the last it goes back to 0 and picks a wait of 8
+; (one time in 4) or 16 frames. Sets the 9 objects' tiles from the table at 7E:603A.
+AltScene_Animate:
     phd
     php
     rep #$30
@@ -1959,7 +2000,7 @@ sub_7EBA21:
     tax
     lda #$0009
     sta z:$01
-    lda f:effectTileBuffer+16442,x
+    lda f:$7E603A,x
     and #$00FF
     ldx z:$03
 @loc_7EBA61:
@@ -1968,7 +2009,7 @@ sub_7EBA21:
     phx
     pha
     tyx
-    jsr sub_7EB7B9
+    jsr Spr_Update
     pla
     plx
     inc a
@@ -1986,7 +2027,11 @@ sub_7EBA21:
     pld
     rts
 
-sub_7EBA7F:
+; Allocates a BG3 tile area of $200 tiles and queues 7E:2000-3FFF to it, loads a
+; palette from 7E:5150, fills a tilemap: 14 rows of 16 tiles counting up (each row
+; doubled below with the other tile page), the rest $210F; uploads it and queues PPU
+; writes $12 = $FFC8 and $11 = 0 (BG3 scroll).
+AltScene_LoadBackground:
     phd
     php
     rep #$30
@@ -1999,7 +2044,7 @@ sub_7EBA7F:
     tcs
     lda #$0049
     ldx #$0200
-    jsr sub_7E809B
+    jsr Tile_AllocArea
     stx z:$07
     lda #$0001
     jsr Dma_AllocRequest
@@ -2050,7 +2095,7 @@ sub_7EBA7F:
     .a16
     sta z:$05
     lda #$0019
-    jsr sub_7EC76D
+    jsr Tmap_Alloc
     stx z:$03
     lda #$000E
     sta z:$01
@@ -2083,7 +2128,7 @@ sub_7EBA7F:
     dey
     bne @loc_7EBB33
     ldx z:$03
-    jsr sub_7EC870
+    jsr Tmap_Upload
     lda #$0012
     jsr Ppu_BeginWrite
     lda #$FFC8
@@ -2119,7 +2164,7 @@ Pal_Init:
     ldx #$0400
     lda #$0000
     jsr Mem_AllocFilled
-    stx a:$02D2
+    stx a:.loword(palBuffers)
     ldy #$0010
 @loc_7EBB83:
     lda #$8000
@@ -2147,7 +2192,7 @@ Pal_Shutdown:
     lda #$7F
     pha
     plb
-    ldx a:$02D2
+    ldx a:.loword(palBuffers)
     jsr Mem_Free
     plb
     plp
@@ -2177,7 +2222,7 @@ Pal_Alloc:
     asl a
     asl a
     clc
-    adc a:$02D2
+    adc a:.loword(palBuffers)
     tax
     ldy #$0008
 @loc_7EBBCA:
@@ -2200,7 +2245,8 @@ Pal_Alloc:
     pld
     rts
 
-sub_7EBBE7:
+; Marks a palette buffer free (first word $8000). Unreferenced.
+Pal_Free:
     phd
     php
     rep #$30
@@ -2247,7 +2293,7 @@ Pal_Upload:
     sta a:$0002,x
     lda z:$01
     sec
-    sbc a:$02D2
+    sbc a:.loword(palBuffers)
     lsr a
     sep #$20
     .a8
@@ -2269,7 +2315,9 @@ Pal_Upload:
     pld
     rts
 
-sub_7EBC43:
+; In: X = palette buffer. Queues a DMA that reads the buffer's 16 colours back from
+; CGRAM, marks the buffer used. Out: A = palette number. Unreferenced.
+Pal_ReadBack:
     phd
     php
     rep #$30
@@ -2295,7 +2343,7 @@ sub_7EBC43:
     sta a:$0002,x
     lda z:$01
     sec
-    sbc a:$02D2
+    sbc a:.loword(palBuffers)
     lsr a
     sep #$20
     .a8
@@ -2387,7 +2435,9 @@ data_7EBCE9:
     .word $0000, $7FFF, $0000, $0000, $0000, $0000, $0000, $0000
     .word $0000, $0000, $0000, $0000, $0000, $0000, $0000, $0000
 
-sub_7EBD09:
+; As Pal_ReadBack, but writes the 16 colours at 7E:BCE9 to the buffer's CGRAM slot.
+; Unreferenced.
+Pal_UploadFixed:
     phd
     php
     rep #$30
@@ -2413,7 +2463,7 @@ sub_7EBD09:
     sta a:$0002,x
     lda z:$01
     sec
-    sbc a:$02D2
+    sbc a:.loword(palBuffers)
     lsr a
     sep #$20
     .a8
@@ -2435,7 +2485,9 @@ sub_7EBD09:
     pld
     rts
 
-sub_7EBD4F:
+; In: X = palette buffer, A = first | last << 8. Rotates the colours first..last down
+; by one place (the first moves to the last). Unreferenced.
+Pal_RotateDown:
     phd
     php
     rep #$30
@@ -2496,7 +2548,8 @@ sub_7EBD4F:
     pld
     rts
 
-sub_7EBDA7:
+; As Pal_RotateDown in the other direction. Unreferenced.
+Pal_RotateUp:
     phd
     php
     rep #$30
@@ -2558,7 +2611,8 @@ sub_7EBDA7:
     pld
     rts
 
-sub_7EBE01:
+; In: X = palette buffer. Out: A = its number 0-7. Unreferenced.
+Pal_GetNumber:
     phd
     php
     rep #$30
@@ -2574,7 +2628,7 @@ sub_7EBE01:
     .a16
     txa
     sec
-    sbc a:$02D2
+    sbc a:.loword(palBuffers)
     lsr a
     lsr a
     lsr a
@@ -2586,7 +2640,8 @@ sub_7EBE01:
     pld
     rts
 
-sub_7EBE1F:
+; Copies the 32 bytes of the palette buffer at X to X + $200. Unreferenced.
+Pal_SaveCopy:
     phd
     php
     rep #$30
@@ -2611,7 +2666,8 @@ sub_7EBE1F:
     pld
     rts
 
-sub_7EBE3C:
+; Copies X + $200 back to the palette buffer at X. Unreferenced.
+Pal_RestoreCopy:
     phd
     php
     rep #$30
@@ -2640,7 +2696,9 @@ sub_7EBE3C:
 data_7EBE5A:
     .byte $07
 
-sub_7EBE5B:
+; Picture output set-up: BG1 tile area of $180 8bpp tiles, a tilemap (7F:02D4) whose 12
+; block rows of 16 entries count up from the bottom, the 7E:50C0 rows below it, uploaded.
+Pic_InitOutput:
     phd
     php
     rep #$30
@@ -2661,11 +2719,11 @@ sub_7EBE5B:
     .a16
     lda #$0043
     ldx #$0180
-    jsr sub_7E809B
+    jsr Tile_AllocArea
     stx z:$05
     lda #$0010
-    jsr sub_7EC76D
-    stx a:$02D4
+    jsr Tmap_Alloc
+    stx a:.loword(picTilemap)
     clc
     txa
     adc #$0600
@@ -2686,9 +2744,9 @@ sub_7EBE5B:
 @loc_7EBEA2:
     sta a:$0000,x
     inc a
-    sta a:bg3ScrollY,x
+    sta a:$0040,x
     inc a
-    sta a:joypadHeld,x
+    sta a:$0042,x
     inc a
     sta a:$0002,x
     inc a
@@ -2702,13 +2760,13 @@ sub_7EBE5B:
     ldx z:$09
     dec z:$03
     bne @loc_7EBE93
-    lda a:$02D4
+    lda a:.loword(picTilemap)
     clc
     adc #$0600
     tax
-    jsr sub_7E9763
-    ldx a:$02D4
-    jsr sub_7EC870
+    jsr Pic_CopyTilemapRows
+    ldx a:.loword(picTilemap)
+    jsr Tmap_Upload
     plb
     tsc
     clc
@@ -2718,7 +2776,8 @@ sub_7EBE5B:
     pld
     rts
 
-sub_7EBEDD:
+; In: X = tiles. Frees and re-allocates the picture's tile area and claims X tiles.
+Pic_StartRowTiles:
     phd
     php
     rep #$30
@@ -2737,13 +2796,13 @@ sub_7EBEDD:
     .a16
     stx z:$01
     lda #$0043
-    jsr sub_7E81AA
+    jsr Tile_FreeArea
     lda #$0043
     ldx #$0300
-    jsr sub_7E809B
+    jsr Tile_AllocArea
 @loc_7EBEFE:
     lda #$0043
-    jsr sub_7E81D6
+    jsr Tile_AllocTile
     dec z:$01
     bne @loc_7EBEFE
     plb
@@ -2755,7 +2814,8 @@ sub_7EBEDD:
     pld
     rts
 
-sub_7EBF10:
+; Frees the picture's tilemap and tile area.
+Pic_FreeOutput:
     phd
     php
     rep #$30
@@ -2767,16 +2827,17 @@ sub_7EBF10:
     lda #$7F
     pha
     plb
-    ldx a:$02D4
-    jsr sub_7EC826
+    ldx a:.loword(picTilemap)
+    jsr Tmap_Free
     lda #$43
-    jsr sub_7E81AA
+    jsr Tile_FreeArea
     plb
     plp
     pld
     rts
 
-sub_7EBF2A:
+; In: A:X = 64-byte tile. Copies it to the heap, claims a picture tile and uploads it.
+Pic_UploadBlockTiles:
     phd
     php
     rep #$30
@@ -2815,12 +2876,12 @@ sub_7EBF2A:
     sep #$20
     .a8
     lda #$43
-    jsr sub_7E81D6
+    jsr Tile_AllocTile
     lda #$FF
     xba
     lda #$7F
     ldy z:$01
-    jsr sub_7E82D4
+    jsr Tile_UploadTile
     plb
     pla
     pla

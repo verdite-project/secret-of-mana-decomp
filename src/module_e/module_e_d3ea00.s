@@ -6,15 +6,23 @@
 
 .segment "BANK_D3"
 
-.export sub_D3EA00, sub_D3EBFF, sub_D3ED09, sub_D3EE14, sub_D3EE5C, sub_D3F159, sub_D3F228
-.export sub_D3F306, sub_D3F4AF, sub_D3F4F1, sub_D3F79F, sub_D3F831, sub_D3F97F, sub_D3FD0D
-.export sub_D3FD3F, sub_D3FE39, sub_D3FFB9
+.export Fx_StartDarkForceFar, Fx_FreeDarkForceFar, Fx_StepDarkForceFar, Fx_FreeFireballFar
+.export Fx_StartFireballFar, Fx_StepFireballFar, Fx_StartFireBouquetFar, Fx_FreeFireBouquetFar
+.export Fx_StepFireBouquetFar, Fx_InitFieldParticles, Fx_UpdateFieldParticles, Fx_StartLucentBeamFar
+.export Fx_FreeLucentBeamFar, Fx_StepLucentBeamFar, Fx_StartStreaksFar, Fx_FreeStreaksFar
+.export Fx_StepStreaksFar
 
-sub_D3EA00:
-    jsr sub_D3EA04
+; Far wrapper of Fx_StartDarkForce (Fx_SpellKindHandlers kind 3, spell $25).
+Fx_StartDarkForceFar:
+    jsr Fx_StartDarkForce
     rtl
 
-sub_D3EA04:
+; Starts Dark Force (kind 3, spell $25). First round: loads effect DC:F81E into
+; slot 3 with the palette layer handlers, sets repeat, and gives every target slot
+; a Dark Force record (Fx_AllocDarkForce) with the step / end thunks C1:2805 /
+; C1:280A. Second round (repeat set): starts the target bursts and clears repeat.
+; In: Y = FxSpellEffect.
+Fx_StartDarkForce:
     phd
     php
     rep #$20
@@ -32,14 +40,14 @@ sub_D3EA04:
     plb
     rep #$20
     .a16
-    lda a:hdmaenShadow,y
-    beq @loc_D3EA28
+    lda a:FxSpellEffect::repeat,y
+    beq @firstRound
     phy
     jsl Fx_StartTargetBurstsFar
     plx
-    stz a:hdmaenShadow,x
-    bra @loc_D3EA87
-@loc_D3EA28:
+    stz a:FxSpellEffect::repeat,x
+    bra @done
+@firstRound:
     sty z:$02
     .i16
     ldx #$F81E
@@ -47,35 +55,35 @@ sub_D3EA04:
     stx z:$06
     txa
     ldx z:$02
-    sta a:$001A,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0001
-    sta a:hdmaenShadow,x
+    sta a:FxSpellEffect::repeat,x
     lda #$0000
-    sta a:paletteAltSource,x
+    sta a:FxSpellEffect::frameLimit,x
     lda #$3711
-    sta a:$001C,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #$345A
-    sta a:$001E,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
-    lda a:$0027,x
+    lda a:FxSpellEffect::targetCount,x
     sta z:$01
-@loc_D3EA58:
+@nextTarget:
     stx z:$04
-    lda a:$0000,x
+    lda a:FxEffectSlot::target,x
     ldx z:$06
-    jsr sub_D3EB83
+    jsr Fx_AllocDarkForce
     lda z:$01
-    sta a:fieldFramePhase,x
+    sta a:FxDarkForce::order,x
     rep #$20
     .a16
     txa
     ldx z:$04
-    sta a:$0002,x
+    sta a:FxEffectSlot::arg,x
     lda #$2805
-    sta a:$0004,x
+    sta a:FxEffectSlot::stepHandler,x
     lda #$280A
-    sta a:$0006,x
+    sta a:FxEffectSlot::endHandler,x
     clc
     txa
     adc #$0008
@@ -83,8 +91,8 @@ sub_D3EA04:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_D3EA58
-@loc_D3EA87:
+    bne @nextTarget
+@done:
     plb
     rep #$20
     .a16
@@ -96,7 +104,12 @@ sub_D3EA04:
     pld
     rts
 
-sub_D3EA93:
+; Respawns one Dark Force particle at a random angle (multiple of 16) $60 pixels from
+; the target, with a velocity that brings it to the target in 20 frames when it is
+; added 1, 2, ... 20 times (1+2+...+20 = 210 = $D2). When the record's lifetime has
+; run out the particle is marked finished (age $8000) instead.
+; In: X = FxDarkForce, Y = FxDarkForceParticle.
+Fx_RespawnDarkForceParticle:
     phd
     php
     rep #$20
@@ -106,22 +119,22 @@ sub_D3EA93:
     sbc #$000B
     tcd
     tcs
-    lda a:$0054,x
-    bne @loc_D3EAAC
+    lda a:FxDarkForce::lifetime,x
+    bne @respawn
     lda #$8000
-    sta a:$000E,y
-    jmp @loc_D3EB7A
-@loc_D3EAAC:
+    sta a:FxDarkForceParticle::age,y
+    jmp @done
+@respawn:
     dec a
-    sta a:$0054,x
+    sta a:FxDarkForce::lifetime,x
     sty z:$01
     stx z:$08
-    lda a:bg3SceneState,x
+    lda a:FxDarkForce::targetX,x
     sta z:$03
-    lda a:$0050,x
+    lda a:FxDarkForce::targetY,x
     sta z:$05
     lda #$0000
-    sta a:$000E,y
+    sta a:FxDarkForceParticle::age,y
     sep #$20
     .a8
     jsl Fx_RandomBelowFar
@@ -137,7 +150,7 @@ sub_D3EA93:
     clc
     adc z:$05
     ldy z:$01
-    sta a:$0003,y
+    sta a:FxDarkForceParticle::posY+1,y
     ldx #$0060
     lda z:$07
     jsl Fx_ScaleByCosineFar
@@ -145,12 +158,12 @@ sub_D3EA93:
     clc
     adc z:$03
     ldy z:$01
-    sta a:$0006,y
+    sta a:FxDarkForceParticle::posX+1,y
     ldx z:$08
-    lda a:$0050,x
+    lda a:FxDarkForce::targetY,x
     stz z:$0A
     sec
-    sbc a:$0003,y
+    sbc a:FxDarkForceParticle::posY+1,y
     bmi @loc_D3EB05
     bvc @loc_D3EB0D
     bra @loc_D3EB07
@@ -179,17 +192,17 @@ sub_D3EA93:
     eor #$FFFF
     inc a
 @loc_D3EB2C:
-    sta a:$0008,y
+    sta a:FxDarkForceParticle::velY,y
     sep #$20
     .a8
     lda z:$0A
-    sta a:$000A,y
+    sta a:FxDarkForceParticle::velY+2,y
     rep #$20
     .a16
-    lda a:bg3SceneState,x
+    lda a:FxDarkForce::targetX,x
     stz z:$0A
     sec
-    sbc a:$0006,y
+    sbc a:FxDarkForceParticle::posX+1,y
     bmi @loc_D3EB47
     bvc @loc_D3EB4F
     bra @loc_D3EB49
@@ -218,14 +231,14 @@ sub_D3EA93:
     eor #$FFFF
     inc a
 @loc_D3EB6E:
-    sta a:$000B,y
+    sta a:FxDarkForceParticle::velX,y
     sep #$20
     .a8
     lda z:$0A
-    sta a:$000D,y
+    sta a:FxDarkForceParticle::velX+2,y
     rep #$20
     .a16
-@loc_D3EB7A:
+@done:
     tsc
     clc
     adc #$000B
@@ -234,7 +247,10 @@ sub_D3EA93:
     pld
     rts
 
-sub_D3EB83:
+; Allocates a Dark Force record for one target: target position, lifetime 50, and
+; five particles with a sprite each, spawned with random delays of up to 128 frames.
+; In: A = target slot, X = loaded effect (palette from its byte $18). Out: X = record.
+Fx_AllocDarkForce:
     phd
     php
     rep #$30
@@ -264,7 +280,7 @@ sub_D3EB83:
     rep #$20
     .a16
     lda #$0032
-    sta a:$0054,x
+    sta a:FxDarkForce::lifetime,x
     clc
     txa
     adc #$0050
@@ -274,27 +290,27 @@ sub_D3EB83:
     ldx z:$02
     lda #$0005
     sta z:$07
-@loc_D3EBC6:
+@nextParticle:
     stx z:$04
     lda #$000F
     jsl Fx_AllocSpriteFar
     txa
     ldy z:$04
-    sta a:$0000,y
+    sta a:FxDarkForceParticle::sprite,y
     ldx z:$02
-    jsr sub_D3EA93
+    jsr Fx_RespawnDarkForceParticle
     lda #$0080
     jsl Fx_RandomBelowFar
     eor #$FFFF
     inc a
     ldx z:$04
-    sta a:$000E,x
+    sta a:FxDarkForceParticle::age,x
     clc
     txa
     adc #$0010
     tax
     dec z:$07
-    bne @loc_D3EBC6
+    bne @nextParticle
     ldx z:$02
     tsc
     clc
@@ -304,11 +320,13 @@ sub_D3EB83:
     pld
     rts
 
-sub_D3EBFF:
-    jsr sub_D3EC03
+; Far wrapper of Fx_FreeDarkForce (reached through the end-handler thunk C1:280A).
+Fx_FreeDarkForceFar:
+    jsr Fx_FreeDarkForce
     rtl
 
-sub_D3EC03:
+; End handler of Dark Force: frees the five sprites and the record. In: X = FxDarkForce.
+Fx_FreeDarkForce:
     phd
     php
     rep #$20
@@ -330,9 +348,9 @@ sub_D3EC03:
     txy
     lda #$0005
     sta z:$01
-@loc_D3EC1F:
+@nextParticle:
     sty z:$05
-    ldx a:$0000,y
+    ldx a:FxDarkForceParticle::sprite,y
     jsl Fx_FreeSpriteFar
     ldy z:$05
     clc
@@ -340,7 +358,7 @@ sub_D3EC03:
     adc #$0010
     tay
     dec z:$01
-    bne @loc_D3EC1F
+    bne @nextParticle
     ldx z:$03
     jsl Fx_FreeFar
     plb
@@ -352,7 +370,12 @@ sub_D3EC03:
     pld
     rts
 
-sub_D3EC44:
+; Moves one Dark Force particle: while its age is negative it counts up hidden;
+; otherwise adds its velocity (age+1) times, picks the animation frame from age^2/37
+; (entries from DC:F82E), and respawns it after 20 frames.
+; In: X = FxDarkForce, Y = particle. Out: A = 0 when the particle is waiting or
+; finished, $FFFF when it moved.
+Fx_StepDarkForceParticle:
     phd
     php
     rep #$20
@@ -362,57 +385,57 @@ sub_D3EC44:
     sbc #$0006
     tcd
     tcs
-    lda a:$000E,y
-    bpl @loc_D3EC65
+    lda a:FxDarkForceParticle::age,y
+    bpl @move
     inc a
-    sta a:$000E,y
-    ldx a:$0000,y
+    sta a:FxDarkForceParticle::age,y
+    ldx a:FxDarkForceParticle::sprite,y
     jsl Fx_HideSpriteFar
     lda #$0000
-    jmp @loc_D3ECFD
-@loc_D3EC65:
+    jmp @return
+@move:
     stx z:$03
     sty z:$05
     inc a
     sta z:$01
-@loc_D3EC6C:
+@addVelY:
     sep #$20
     .a8
-    lda a:$0002,y
+    lda a:FxDarkForceParticle::posY,y
     clc
-    adc a:$0008,y
-    sta a:$0002,y
+    adc a:FxDarkForceParticle::velY,y
+    sta a:FxDarkForceParticle::posY,y
     rep #$20
     .a16
-    lda a:$0003,y
-    adc a:$0009,y
-    sta a:$0003,y
+    lda a:FxDarkForceParticle::posY+1,y
+    adc a:FxDarkForceParticle::velY+1,y
+    sta a:FxDarkForceParticle::posY+1,y
     dec z:$01
-    bne @loc_D3EC6C
+    bne @addVelY
     pha
-    lda a:$000E,y
+    lda a:FxDarkForceParticle::age,y
     inc a
     sta z:$01
-@loc_D3EC8E:
+@addVelX:
     sep #$20
     .a8
-    lda a:$0005,y
+    lda a:FxDarkForceParticle::posX,y
     clc
-    adc a:$000B,y
-    sta a:$0005,y
+    adc a:FxDarkForceParticle::velX,y
+    sta a:FxDarkForceParticle::posX,y
     rep #$20
     .a16
-    lda a:$0006,y
-    adc a:$000C,y
-    sta a:$0006,y
+    lda a:FxDarkForceParticle::posX+1,y
+    adc a:FxDarkForceParticle::velX+1,y
+    sta a:FxDarkForceParticle::posX+1,y
     dec z:$01
-    bne @loc_D3EC8E
+    bne @addVelX
     pha
-    lda a:$000E,y
+    lda a:FxDarkForceParticle::age,y
     sep #$20
     .a8
     xba
-    lda a:$000E,y
+    lda a:FxDarkForceParticle::age,y
     rep #$20
     .a16
     sta f:WRMPYA
@@ -441,16 +464,16 @@ sub_D3EC44:
     pla
     pla
     ldy z:$05
-    lda a:$000E,y
+    lda a:FxDarkForceParticle::age,y
     inc a
-    sta a:$000E,y
+    sta a:FxDarkForceParticle::age,y
     cmp #$0014
-    bcc @loc_D3ECFA
+    bcc @running
     ldx z:$03
-    jsr sub_D3EA93
-@loc_D3ECFA:
+    jsr Fx_RespawnDarkForceParticle
+@running:
     lda #$FFFF
-@loc_D3ECFD:
+@return:
     sta $05,s
     tsc
     clc
@@ -461,11 +484,14 @@ sub_D3EC44:
     pld
     rts
 
-sub_D3ED09:
-    jsr sub_D3ED0D
+; Far wrapper of Fx_StepDarkForce (step-handler thunk C1:2805).
+Fx_StepDarkForceFar:
+    jsr Fx_StepDarkForce
     rtl
 
-sub_D3ED0D:
+; Step handler of Dark Force: moves the five particles.
+; In: X = FxDarkForce. Out: A = $FF while particles move or lifetime remains, else 0.
+Fx_StepDarkForce:
     phd
     php
     rep #$20
@@ -486,14 +512,14 @@ sub_D3ED0D:
     lda #$05
     sta z:$01
     stz z:$02
-@loc_D3ED28:
+@nextParticle:
     sty z:$06
     ldx z:$04
-    jsr sub_D3EC44
+    jsr Fx_StepDarkForceParticle
     cmp #$00
-    beq @loc_D3ED35
+    beq @counted
     inc z:$02
-@loc_D3ED35:
+@counted:
     ldy z:$06
     clc
     rep #$20
@@ -504,13 +530,13 @@ sub_D3ED0D:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_D3ED28
+    bne @nextParticle
     ldx z:$04
-    lda a:$0054,x
+    lda a:FxDarkForce::lifetime,x
     ora z:$02
-    beq @loc_D3ED50
+    beq @return
     lda #$FF
-@loc_D3ED50:
+@return:
     plb
     rep #$20
     .a16
@@ -524,7 +550,12 @@ sub_D3ED0D:
     pld
     rts
 
-sub_D3ED5F:
+; Allocates a fireball for one target ($240 bytes filled with $F0): start position,
+; heading, target position and ten trail sprites, whose frame bases and start delays
+; come from DC:F88F / DC:F899.
+; In: A low = heading, A high = target slot, X low = start x, X high = start y,
+; Y = loaded effect (palette from its byte $18). Out: X = FxFireball.
+Fx_AllocFireball:
     phd
     php
     rep #$30
@@ -550,21 +581,21 @@ sub_D3ED5F:
     jsl Fx_AllocFilledFar
     stx z:$04
     lda z:$01
-    sta a:$023A,x
-    stz a:$023B,x
-    stz a:$023C,x
-    stz a:$0237,x
-    stz a:$0234,x
+    sta a:FxFireball::heading,x
+    stz a:FxFireball::historyIndex,x
+    stz a:FxFireball::turn,x
+    stz a:FxFireball::posX,x
+    stz a:FxFireball::posY,x
     lda z:$02
     rep #$20
     .a16
     and #$00FF
-    sta a:bg3SceneState,x
-    sta a:$0238,x
+    sta a:FxFireball::history+2,x
+    sta a:FxFireball::posX+1,x
     lda z:$03
     and #$00FF
-    sta a:$0050,x
-    sta a:$0235,x
+    sta a:FxFireball::history,x
+    sta a:FxFireball::posY+1,x
     clc
     txa
     adc #$0230
@@ -583,27 +614,27 @@ sub_D3ED5F:
     and #$07
     sta z:$09
     ldy z:$04
-@loc_D3EDCE:
+@nextTrailSprite:
     phy
     lda #$03
     jsl Fx_AllocSpriteFar
     lda z:$09
-    sta a:$0001,x
+    sta a:FxSprite::palette,x
     lda #$F0
-    sta a:$0002,x
+    sta a:FxSprite::posY,x
     rep #$20
     .a16
     txa
     ply
-    sta a:$0000,y
+    sta a:FxFireballTrail::sprite,y
     ldx z:$06
     dex
     sep #$20
     .a8
     lda f:data_DCF88F,x
-    sta a:$0006,y
+    sta a:FxFireballTrail::frameBase,y
     lda f:data_DCF899,x
-    sta a:$0007,y
+    sta a:FxFireballTrail::historyIndex,y
     clc
     rep #$20
     .a16
@@ -613,7 +644,7 @@ sub_D3ED5F:
     sep #$20
     .a8
     dec z:$06
-    bne @loc_D3EDCE
+    bne @nextTrailSprite
     ldx z:$04
     rep #$20
     .a16
@@ -625,11 +656,14 @@ sub_D3ED5F:
     pld
     rts
 
-sub_D3EE14:
-    jsr sub_D3EE18
+; Far wrapper of Fx_FreeFireball (end-handler thunk C1:2BF2).
+Fx_FreeFireballFar:
+    jsr Fx_FreeFireball
     rtl
 
-sub_D3EE18:
+; End handler of a fireball: frees the ten trail sprites and the record.
+; In: X = FxFireball.
+Fx_FreeFireball:
     phd
     php
     rep #$20
@@ -653,16 +687,16 @@ sub_D3EE18:
     txa
     clc
     adc #$0000
-@loc_D3EE38:
+@nextTrailSprite:
     sta z:$05
     tay
-    ldx a:$0000,y
+    ldx a:FxFireballTrail::sprite,y
     jsl Fx_FreeSpriteFar
     lda z:$05
     clc
     adc #$0008
     dec z:$01
-    bne @loc_D3EE38
+    bne @nextTrailSprite
     ldx z:$03
     jsl Fx_FreeFar
     plb
@@ -674,11 +708,18 @@ sub_D3EE18:
     pld
     rts
 
-sub_D3EE5C:
-    jsr sub_D3EE60
+; Far wrapper of Fx_StartFireball (Fx_SpellKindHandlers kind 0, spell $0C).
+Fx_StartFireballFar:
+    jsr Fx_StartFireball
     rtl
 
-sub_D3EE60:
+; Starts Fireball (kind 0, spell $0C): loads effect DC:F8A3 into slot 3 with the
+; palette layer, frame limit $F0, and launches one fireball per target from the
+; caster, headings flipBits+$C0, +$100, +$140, ... Slots 1 and 2 get a fireball
+; (aimed at the slot's target) even when the cast had fewer targets, so there are
+; always three; their phase counters start at 2, 3 and 6 to stagger them.
+; In: Y = FxSpellEffect.
+Fx_StartFireball:
     phd
     php
     rep #$20
@@ -704,18 +745,18 @@ sub_D3EE60:
     inc a:$0012,x
     txa
     ldx z:$02
-    sta a:$001A,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$00F0
-    sta a:paletteAltSource,x
+    sta a:FxSpellEffect::frameLimit,x
     lda #$3711
-    sta a:$001C,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #$345A
-    sta a:$001E,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
     lda #$C0
     sta z:$06
-    lda a:$0027,x
+    lda a:FxSpellEffect::targetCount,x
     sta z:$01
     clc
     rep #$20
@@ -725,31 +766,31 @@ sub_D3EE60:
     tax
     sep #$20
     .a8
-@loc_D3EEAF:
+@nextTarget:
     stx z:$04
-    lda a:$0000,x
+    lda a:FxEffectSlot::target,x
     xba
     ldx z:$02
-    lda a:$0024,x
+    lda a:FxSpellEffect::flipBits,x
     clc
     adc z:$06
     tay
-    lda a:$0020,x
+    lda a:FxSpellEffect::posY,x
     xba
-    lda a:tsShadow,x
+    lda a:FxSpellEffect::posX,x
     rep #$20
     .a16
     tax
     tya
     ldy z:$07
-    jsr sub_D3ED5F
+    jsr Fx_AllocFireball
     txa
     ldx z:$04
-    sta a:$0002,x
+    sta a:FxEffectSlot::arg,x
     lda #$2BED
-    sta a:$0004,x
+    sta a:FxEffectSlot::stepHandler,x
     lda #$2BF2
-    sta a:$0006,x
+    sta a:FxEffectSlot::endHandler,x
     clc
     txa
     adc #$0008
@@ -761,65 +802,65 @@ sub_D3EE60:
     adc #$40
     sta z:$06
     dec z:$01
-    bne @loc_D3EEAF
+    bne @nextTarget
     ldx z:$02
-    ldy a:$0002,x
+    ldy a:FxSpellEffect::slots+FxEffectSlot::arg,x
     lda #$02
-    sta a:$023D,y
-    ldy a:$000A,x
-    bne @loc_D3EF2C
-    lda a:$0020,x
+    sta a:FxFireball::phase,y
+    ldy a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
+    bne @haveSecond
+    lda a:FxSpellEffect::posY,x
     xba
-    lda a:tsShadow,x
+    lda a:FxSpellEffect::posX,x
     tay
-    lda a:$0008,x
+    lda a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::target,x
     xba
-    lda a:$0024,x
+    lda a:FxSpellEffect::flipBits,x
     tyx
-    jsr sub_D3ED5F
+    jsr Fx_AllocFireball
     rep #$20
     .a16
     txa
     ldx z:$02
-    sta a:$000A,x
+    sta a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     tay
     lda #$2BED
-    sta a:$000C,x
+    sta a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #$2BF2
-    sta a:$000E,x
+    sta a:FxSpellEffect::slots+1*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
-@loc_D3EF2C:
+@haveSecond:
     lda #$03
-    sta a:$023D,y
-    ldy a:$0012,x
-    bne @loc_D3EF63
-    lda a:$0020,x
+    sta a:FxFireball::phase,y
+    ldy a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
+    bne @haveThird
+    lda a:FxSpellEffect::posY,x
     xba
-    lda a:tsShadow,x
+    lda a:FxSpellEffect::posX,x
     tay
-    lda a:$0010,x
+    lda a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::target,x
     xba
-    lda a:$0024,x
+    lda a:FxSpellEffect::flipBits,x
     clc
     adc #$40
     tyx
-    jsr sub_D3ED5F
+    jsr Fx_AllocFireball
     rep #$20
     .a16
     txa
     ldx z:$02
-    sta a:$0012,x
+    sta a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     tay
     lda #$2BED
-    sta a:$0014,x
+    sta a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #$2BF2
-    sta a:$0016,x
+    sta a:FxSpellEffect::slots+2*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
-@loc_D3EF63:
+@haveThird:
     lda #$06
-    sta a:$023D,y
+    sta a:FxFireball::phase,y
     plb
     rep #$20
     .a16
@@ -831,7 +872,10 @@ sub_D3EE60:
     pld
     rts
 
-sub_D3EF74:
+; Draws one trail sprite of a fireball: frame (A*3 + frameBase)*2 from DC:F859 at
+; the trail entry's position. Stack frame without locals (D = S+1).
+; In: A = frame step (0-8), X = FxFireballTrail.
+Fx_DrawFireballTrailSprite:
     phd
     php
     rep #$30
@@ -850,7 +894,7 @@ sub_D3EF74:
     clc
     adc z:$01
     clc
-    adc a:$0006,x
+    adc a:FxFireballTrail::frameBase,x
     asl a
     rep #$20
     .a16
@@ -861,9 +905,9 @@ sub_D3EF74:
     sbc #$F800
     txy
     tax
-    lda a:$0002,y
+    lda a:FxFireballTrail::posY,y
     pha
-    lda a:$0004,y
+    lda a:FxFireballTrail::posX,y
     pha
     jsl Fx_SetSpriteFromFrameFar
     pla
@@ -875,7 +919,9 @@ sub_D3EF74:
     pld
     rts
 
-sub_D3EFAE:
+; Returns the address of an entry of the fireball's position history.
+; In: A = entry index (0-119), X = FxFireball. Out: Y = FxFireball::history + 4*A.
+Fx_GetFireballHistoryEntry:
     phd
     php
     rep #$30
@@ -895,7 +941,12 @@ sub_D3EFAE:
     pld
     rts
 
-sub_D3EFC4:
+; Moves a fireball A pixels along its heading (Fx_ScaleByteBySine / Cosine into the
+; fixed position), writes the new position into the history ring, and moves each
+; started trail sprite to the history entry it follows; the first seven use frame
+; step 8, the last three the heading's octant.
+; In: A = speed, X = FxFireball.
+Fx_MoveFireball:
     phd
     php
     rep #$30
@@ -912,7 +963,7 @@ sub_D3EFC4:
     .a8
     stx z:$03
     xba
-    lda a:$023A,x
+    lda a:FxFireball::heading,x
     rep #$20
     .a16
     pha
@@ -923,8 +974,8 @@ sub_D3EFC4:
     sta z:$09
     ldx z:$03
     clc
-    adc a:$0237,x
-    sta a:$0237,x
+    adc a:FxFireball::posX,x
+    sta a:FxFireball::posX,x
     sep #$20
     .a8
     lda z:$0A
@@ -932,14 +983,14 @@ sub_D3EFC4:
     beq @loc_D3EFFD
     lda #$FF
 @loc_D3EFFD:
-    adc a:$0239,x
-    sta a:$0239,x
+    adc a:FxFireball::posX+2,x
+    sta a:FxFireball::posX+2,x
     rep #$20
     .a16
     lda z:$07
     clc
-    adc a:$0234,x
-    sta a:$0234,x
+    adc a:FxFireball::posY,x
+    sta a:FxFireball::posY,x
     sep #$20
     .a8
     lda z:$08
@@ -947,9 +998,9 @@ sub_D3EFC4:
     beq @loc_D3F018
     lda #$FF
 @loc_D3F018:
-    adc a:$0236,x
-    sta a:$0236,x
-    lda a:$023A,x
+    adc a:FxFireball::posY+2,x
+    sta a:FxFireball::posY+2,x
+    lda a:FxFireball::heading,x
     clc
     adc #$10
     lsr a
@@ -958,20 +1009,20 @@ sub_D3EFC4:
     lsr a
     lsr a
     sta z:$0B
-    lda a:$023B,x
+    lda a:FxFireball::historyIndex,x
     inc a
     cmp #$78
     bcc @loc_D3F035
     lda #$00
 @loc_D3F035:
-    sta a:$023B,x
-    jsr sub_D3EFAE
+    sta a:FxFireball::historyIndex,x
+    jsr Fx_GetFireballHistoryEntry
     rep #$20
     .a16
-    lda a:$0238,x
-    sta a:$0002,y
-    lda a:$0235,x
-    sta a:$0000,y
+    lda a:FxFireball::posX+1,x
+    sta a:FxPosition::posX,y
+    lda a:FxFireball::posY+1,x
+    sta a:FxPosition::posY,y
     lda #$000A
     sta z:$01
     ldx z:$03
@@ -979,19 +1030,19 @@ sub_D3EFC4:
     txa
     adc #$0000
     tax
-@loc_D3F056:
+@nextTrailSprite:
     stx z:$05
-    lda a:$0007,x
+    lda a:FxFireballTrail::historyIndex,x
     and #$00FF
     bit #$0080
-    bne @loc_D3F087
+    bne @advanceAge
     ldx z:$03
-    jsr sub_D3EFAE
+    jsr Fx_GetFireballHistoryEntry
     ldx z:$05
-    lda a:$0002,y
-    sta a:$0004,x
-    lda a:$0000,y
-    sta a:$0002,x
+    lda a:FxPosition::posX,y
+    sta a:FxFireballTrail::posX,x
+    lda a:FxPosition::posY,y
+    sta a:FxFireballTrail::posY,x
     lda z:$01
     cmp #$0004
     bcc @loc_D3F082
@@ -1000,12 +1051,12 @@ sub_D3EFC4:
 @loc_D3F082:
     lda z:$0B
 @loc_D3F084:
-    jsr sub_D3EF74
-@loc_D3F087:
+    jsr Fx_DrawFireballTrailSprite
+@advanceAge:
     ldx z:$05
     sep #$20
     .a8
-    lda a:$0007,x
+    lda a:FxFireballTrail::historyIndex,x
     inc a
     cmp #$78
     bcc @loc_D3F099
@@ -1013,7 +1064,7 @@ sub_D3EFC4:
     bne @loc_D3F099
     lda #$00
 @loc_D3F099:
-    sta a:$0007,x
+    sta a:FxFireballTrail::historyIndex,x
     rep #$20
     .a16
     clc
@@ -1021,7 +1072,7 @@ sub_D3EFC4:
     adc #$0008
     tax
     dec z:$01
-    bne @loc_D3F056
+    bne @nextTrailSprite
     tsc
     clc
     adc #$000C
@@ -1030,7 +1081,11 @@ sub_D3EFC4:
     pld
     rts
 
-sub_D3F0B1:
+; Plays sound $52 (panned by the fireball's x) and turns the offset from the
+; fireball to its target into the fireball's own frame of reference.
+; In: X = FxFireball. Out: X = distance ahead (along the heading), Y = sideways
+; distance (signed).
+Fx_GetFireballTargetOffset:
     phd
     php
     rep #$20
@@ -1043,16 +1098,16 @@ sub_D3F0B1:
     sep #$20
     .a8
     stx z:$01
-    lda a:$0238,x
+    lda a:FxFireball::posX+1,x
     xba
     lda #$52
     jsl Fx_PlaySoundFar
     rep #$20
     .a16
     ldx z:$01
-    lda a:$0230,x
+    lda a:FxFireball::targetY,x
     sec
-    sbc a:$0235,x
+    sbc a:FxFireball::posY+1,x
     stz z:$03
     bit #$8000
     beq @loc_D3F0E2
@@ -1064,7 +1119,7 @@ sub_D3F0B1:
     .a8
     lsr a
     xba
-    lda a:$023A,x
+    lda a:FxFireball::heading,x
     rep #$20
     .a16
     pha
@@ -1084,9 +1139,9 @@ sub_D3F0B1:
 @loc_D3F107:
     sta z:$07
     ldx z:$01
-    lda a:$0232,x
+    lda a:FxFireball::targetX,x
     sec
-    sbc a:$0238,x
+    sbc a:FxFireball::posX+1,x
     stz z:$03
     bit #$8000
     beq @loc_D3F11F
@@ -1098,7 +1153,7 @@ sub_D3F0B1:
     .a8
     lsr a
     xba
-    lda a:$023A,x
+    lda a:FxFireball::heading,x
     rep #$20
     .a16
     pha
@@ -1132,11 +1187,17 @@ sub_D3F0B1:
     pld
     rts
 
-sub_D3F159:
-    jsr sub_D3F15D
+; Far wrapper of Fx_StepFireball (step-handler thunk C1:2BED).
+Fx_StepFireballFar:
+    jsr Fx_StepFireball
     rtl
 
-sub_D3F15D:
+; Step handler of a fireball: on four of every six frames (phase 5, 4, 3, 1) it
+; steers toward the target: when no turn is pending and sideways*256/ahead is
+; below $20 it starts a turn of 32 (applied 8 per update), otherwise it turns 8 at
+; once; then moves 5 pixels, or 2 when the distance ahead has stopped shrinking. Always returns A = $FF (the frame limit ends
+; the effect). In: X = FxFireball.
+Fx_StepFireball:
     phd
     php
     rep #$20
@@ -1152,22 +1213,22 @@ sub_D3F15D:
     lda #$7E
     pha
     plb
-    lda a:$023D,x
+    lda a:FxFireball::phase,x
     dec a
-    sta a:$023D,x
+    sta a:FxFireball::phase,x
     bne @loc_D3F180
     lda #$06
-    sta a:$023D,x
-    jmp @loc_D3F215
+    sta a:FxFireball::phase,x
+    jmp @return
 @loc_D3F180:
     cmp #$02
     bne @loc_D3F187
-    jmp @loc_D3F215
+    jmp @return
 @loc_D3F187:
     stx z:$01
-    lda a:$023C,x
-    bne @loc_D3F1D8
-    jsr sub_D3F0B1
+    lda a:FxFireball::turn,x
+    bne @applyTurn
+    jsr Fx_GetFireballTargetOffset
     rep #$20
     .a16
     txa
@@ -1201,50 +1262,50 @@ sub_D3F15D:
     cmp #$0020
     sep #$20
     .a8
-    bcs @loc_D3F1F0
+    bcs @turnFull
     lda #$20
     asl z:$03
     bcs @loc_D3F1D5
     eor #$FF
     inc a
 @loc_D3F1D5:
-    sta a:$023C,x
-@loc_D3F1D8:
+    sta a:FxFireball::turn,x
+@applyTurn:
     bit #$80
     bne @loc_D3F1E6
     sec
     sbc #$08
-    sta a:$023C,x
+    sta a:FxFireball::turn,x
     lda #$08
-    bra @loc_D3F1F8
+    bra @addTurn
 @loc_D3F1E6:
     clc
     adc #$08
-    sta a:$023C,x
+    sta a:FxFireball::turn,x
     lda #$F8
-    bra @loc_D3F1F8
-@loc_D3F1F0:
+    bra @addTurn
+@turnFull:
     lda #$08
     asl z:$03
-    bcc @loc_D3F1F8
+    bcc @addTurn
     lda #$F8
-@loc_D3F1F8:
+@addTurn:
     clc
-    adc a:$023A,x
-    sta a:$023A,x
+    adc a:FxFireball::heading,x
+    sta a:FxFireball::heading,x
     rep #$20
     .a16
     .i16
     ldy #$0005
     lda z:$05
-    cmp a:$023E,x
+    cmp a:FxFireball::distance,x
     bcc @loc_D3F20E
     ldy #$0002
 @loc_D3F20E:
-    sta a:$023E,x
+    sta a:FxFireball::distance,x
     tya
-    jsr sub_D3EFC4
-@loc_D3F215:
+    jsr Fx_MoveFireball
+@return:
     sep #$20
     .a8
     lda #$FF
@@ -1261,11 +1322,15 @@ sub_D3F15D:
     pld
     rts
 
-sub_D3F228:
-    jsr sub_D3F22C
+; Far wrapper of Fx_StartFireBouquet (Fx_SpellKindHandlers kind 4, spell $10).
+Fx_StartFireBouquetFar:
+    jsr Fx_StartFireBouquet
     rtl
 
-sub_D3F22C:
+; Starts Fire Bouquet (kind 4, spell $10): loads effect DC:FC32 into slot 3 with the
+; palette layer, frame limit $EB, and puts one Fire Bouquet record on slot 0's
+; target with the step / end thunks C1:2EE7 / C1:2EE2. In: Y = FxSpellEffect.
+Fx_StartFireBouquet:
     phd
     php
     rep #$20
@@ -1290,23 +1355,23 @@ sub_D3F22C:
     stx z:$03
     txa
     ldx z:$01
-    sta a:$001A,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$00EB
-    sta a:paletteAltSource,x
+    sta a:FxSpellEffect::frameLimit,x
     lda #$3711
-    sta a:$001C,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #$345A
-    sta a:$001E,x
-    lda a:$0000,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
+    lda a:FxSpellEffect::slots+FxEffectSlot::target,x
     ldx z:$03
-    jsr sub_D3F287
+    jsr Fx_AllocFireBouquet
     txa
     ldx z:$01
-    sta a:$0002,x
+    sta a:FxSpellEffect::slots+FxEffectSlot::arg,x
     lda #$2EE7
-    sta a:$0004,x
+    sta a:FxSpellEffect::slots+FxEffectSlot::stepHandler,x
     lda #$2EE2
-    sta a:$0006,x
+    sta a:FxSpellEffect::slots+FxEffectSlot::endHandler,x
     plb
     sep #$20
     .a8
@@ -1318,7 +1383,11 @@ sub_D3F22C:
     pld
     rts
 
-sub_D3F287:
+; Allocates the Fire Bouquet record: target position, eight groups of two flowers
+; of four sprites each, angle step 16, first launch next frame.
+; In: A = target slot, X = loaded effect (palette from its byte $18).
+; Out: X = FxFireBouquet.
+Fx_AllocFireBouquet:
     phd
     php
     rep #$30
@@ -1360,11 +1429,11 @@ sub_D3F287:
     .a16
     lda #$0008
     sta z:$03
-@loc_D3F2C8:
+@nextGroup:
     phx
     lda #$0002
     sta z:$01
-@loc_D3F2CE:
+@nextList:
     phx
     lda z:$07
     xba
@@ -1376,19 +1445,19 @@ sub_D3F287:
     adc #$000C
     tax
     dec z:$01
-    bne @loc_D3F2CE
+    bne @nextList
     plx
     clc
     txa
     adc #$001C
     tax
     dec z:$03
-    bne @loc_D3F2C8
+    bne @nextGroup
     ldx z:$05
     lda #$0001
-    sta a:mapChangeFlags,x
+    sta a:FxFireBouquet::launchTimer,x
     lda #$0010
-    sta a:brightness,x
+    sta a:FxFireBouquet::angleStep,x
     tsc
     clc
     adc #$0008
@@ -1397,11 +1466,14 @@ sub_D3F287:
     pld
     rts
 
-sub_D3F306:
-    jsr sub_D3F30A
+; Far wrapper of Fx_FreeFireBouquet (end-handler thunk C1:2EE2).
+Fx_FreeFireBouquetFar:
+    jsr Fx_FreeFireBouquet
     rtl
 
-sub_D3F30A:
+; End handler of Fire Bouquet: frees the 16 sprite lists and the record.
+; In: X = FxFireBouquet.
+Fx_FreeFireBouquet:
     phd
     php
     rep #$20
@@ -1446,7 +1518,10 @@ sub_D3F30A:
     pld
     rts
 
-sub_D3F34F:
+; Draws one flower: frame A (0-4, 8-byte entries from DC:FC42) on its four sprites
+; around the flower's centre; frame 5 and later draw nothing.
+; In: A = frame, X = FxBouquetFlower. Stack frame without locals.
+Fx_DrawBouquetFlower:
     phd
     php
     rep #$30
@@ -1460,7 +1535,7 @@ sub_D3F34F:
     phx
     and #$00FF
     cmp #$0005
-    bcs @loc_D3F390
+    bcs @return
     phx
     txy
     asl a
@@ -1471,28 +1546,28 @@ sub_D3F34F:
     sec
     sbc #$F800
     tax
-    lda a:$0008,y
+    lda a:FxBouquetFlower::posY,y
     pha
-    lda a:$000A,y
+    lda a:FxBouquetFlower::posX,y
     pha
     sep #$20
     .a8
     lda #$04
     sta z:$01
-@loc_D3F37D:
+@nextSprite:
     sty z:$02
     jsl Fx_SetSpriteFromFrameFar
     ldy z:$02
     iny
     iny
     dec z:$01
-    bne @loc_D3F37D
+    bne @nextSprite
     ply
     ply
     plx
     rep #$20
     .a16
-@loc_D3F390:
+@return:
     sep #$20
     .a8
     pla
@@ -1502,7 +1577,12 @@ sub_D3F34F:
     pld
     rts
 
-sub_D3F398:
+; Launches the next group every 5 frames: advances the angle by angleStep and
+; places the group's two flowers $30 pixels from the centre on opposite sides.
+; After eight groups a round ends; at the third round sound $49 plays and the
+; direction is reversed, and from round 2 on nothing more is launched.
+; In: X = FxFireBouquet.
+Fx_LaunchBouquetFlowers:
     phd
     php
     rep #$20
@@ -1514,48 +1594,48 @@ sub_D3F398:
     tcs
     stx z:$07
     lda #$0005
-    sta a:mapChangeFlags,x
-    lda a:joypadPrevious+1,x
+    sta a:FxFireBouquet::launchTimer,x
+    lda a:FxFireBouquet::groupIndex,x
     sta z:$03
     inc a
     cmp #$0008
-    bcc @loc_D3F3E2
-    lda a:nmiRequest,x
+    bcc @storeGroup
+    lda a:FxFireBouquet::round,x
     inc a
     cmp #$0003
     bcc @loc_D3F3DC
     sep #$20
     .a8
-    lda a:screenEffects,x
+    lda a:FxFireBouquet::centreX,x
     xba
     lda #$49
     rep #$20
     .a16
     jsl Fx_PlaySoundFar
     ldx z:$07
-    lda a:brightness,x
+    lda a:FxFireBouquet::angleStep,x
     eor #$FFFF
     inc a
-    sta a:brightness,x
+    sta a:FxFireBouquet::angleStep,x
     lda #$0000
 @loc_D3F3DC:
-    sta a:nmiRequest,x
+    sta a:FxFireBouquet::round,x
     lda #$0000
-@loc_D3F3E2:
-    sta a:joypadPrevious+1,x
-    lda a:nmiRequest,x
+@storeGroup:
+    sta a:FxFireBouquet::groupIndex,x
+    lda a:FxFireBouquet::round,x
     cmp #$0002
     bcc @loc_D3F3F0
-    jmp @loc_D3F473
+    jmp @return
 @loc_D3F3F0:
-    lda a:fadeDelay,x
+    lda a:FxFireBouquet::angle,x
     sta z:$09
     clc
-    adc a:brightness,x
-    sta a:fadeDelay,x
-    lda a:doorMode,x
+    adc a:FxFireBouquet::angleStep,x
+    sta a:FxFireBouquet::angle,x
+    lda a:FxFireBouquet::centreY,x
     sta z:$0D
-    lda a:screenEffects,x
+    lda a:FxFireBouquet::centreX,x
     sta z:$0B
     lda #$001C
     sep #$20
@@ -1576,8 +1656,8 @@ sub_D3F398:
     adc #$000C
     sta z:$05
     lda #$0001
-    sta a:$0018,x
-    stz a:$001A,x
+    sta a:FxBouquetGroup::frameTimer,x
+    stz a:FxBouquetGroup::frame,x
     .i16
     ldx #$0030
     lda z:$09
@@ -1589,12 +1669,12 @@ sub_D3F398:
     clc
     adc z:$0D
     ldx z:$05
-    sta a:$0008,x
+    sta a:FxBouquetFlower::posY,x
     lda z:$0F
     clc
     adc z:$0D
     ldx z:$03
-    sta a:$0008,x
+    sta a:FxBouquetFlower::posY,x
     ldx #$0030
     lda z:$09
     jsl Fx_ScaleByCosineFar
@@ -1605,13 +1685,13 @@ sub_D3F398:
     clc
     adc z:$0B
     ldx z:$05
-    sta a:$000A,x
+    sta a:FxBouquetFlower::posX,x
     lda z:$0F
     clc
     adc z:$0B
     ldx z:$03
-    sta a:$000A,x
-@loc_D3F473:
+    sta a:FxBouquetFlower::posX,x
+@return:
     tsc
     clc
     adc #$0010
@@ -1620,7 +1700,9 @@ sub_D3F398:
     pld
     rts
 
-sub_D3F47C:
+; Draws both flowers of a group at its current frame, advances the frame and waits
+; 6 frames. In: X = FxBouquetGroup.
+Fx_AnimateBouquetFlowers:
     phd
     php
     rep #$20
@@ -1631,10 +1713,10 @@ sub_D3F47C:
     sep #$20
     .a8
     stx z:$01
-    lda a:$001A,x
-    jsr sub_D3F34F
+    lda a:FxBouquetGroup::frame,x
+    jsr Fx_DrawBouquetFlower
     ldx z:$01
-    ldy a:$001A,x
+    ldy a:FxBouquetGroup::frame,x
     clc
     rep #$20
     .a16
@@ -1644,22 +1726,25 @@ sub_D3F47C:
     sep #$20
     .a8
     tya
-    jsr sub_D3F34F
+    jsr Fx_DrawBouquetFlower
     ldx z:$01
-    inc a:$001A,x
+    inc a:FxBouquetGroup::frame,x
     lda #$06
-    sta a:$0018,x
+    sta a:FxBouquetGroup::frameTimer,x
     pla
     pla
     plp
     pld
     rts
 
-sub_D3F4AF:
-    jsr sub_D3F4B3
+; Far wrapper of Fx_StepFireBouquet (step-handler thunk C1:2EE7).
+Fx_StepFireBouquetFar:
+    jsr Fx_StepFireBouquet
     rtl
 
-sub_D3F4B3:
+; Step handler of Fire Bouquet: launches groups (Fx_LaunchBouquetFlowers) and
+; animates the eight groups. Always returns $FF. In: X = FxFireBouquet.
+Fx_StepFireBouquet:
     phd
     php
     rep #$20
@@ -1670,18 +1755,18 @@ sub_D3F4B3:
     tcd
     tcs
     stx z:$03
-    dec a:mapChangeFlags,x
+    dec a:FxFireBouquet::launchTimer,x
     bne @loc_D3F4C8
-    jsr sub_D3F398
+    jsr Fx_LaunchBouquetFlowers
 @loc_D3F4C8:
     lda #$0008
     sta z:$01
     ldx z:$03
-@loc_D3F4CF:
-    dec a:$0018,x
+@nextGroup:
+    dec a:FxBouquetGroup::frameTimer,x
     bne @loc_D3F4D9
     phx
-    jsr sub_D3F47C
+    jsr Fx_AnimateBouquetFlowers
     plx
 @loc_D3F4D9:
     clc
@@ -1689,7 +1774,7 @@ sub_D3F4B3:
     adc #$001C
     tax
     dec z:$01
-    bne @loc_D3F4CF
+    bne @nextGroup
     lda #$00FF
     sep #$20
     .a8
@@ -1702,7 +1787,11 @@ sub_D3F4B3:
     pld
     rts
 
-sub_D3F4F1:
+; Allocates the field particle record (called with JSL by Fx_InitFieldEffect, which
+; keeps it in fxFieldEffect): reserves 40 sprites it never uses, then one sprite for
+; each of the 24 particles. Ends with RTL.
+; Out: X and A = FxFieldParticles.
+Fx_InitFieldParticles:
     phd
     php
     rep #$30
@@ -1730,34 +1819,34 @@ sub_D3F4F1:
     jsl Fx_AllocFilledFar
     stx z:$03
     lda #$FFFF
-    sta a:fadeTargetColour,x
+    sta a:FxFieldParticles::spawnTimer,x
     lda #$0001
-    sta a:$0110,x
+    sta a:FxFieldParticles::driftTimer,x
     stx z:$05
     lda #$0028
     sta z:$01
-@loc_D3F529:
+@reserveSprites:
     lda #$000F
     jsl Fx_AllocSpriteFar
     dec z:$01
-    bne @loc_D3F529
+    bne @reserveSprites
     lda #$0018
     sta z:$01
-@loc_D3F539:
+@nextParticle:
     lda #$000F
     jsl Fx_AllocSpriteFar
     lda #$0000
-    sta a:$0000,x
+    sta a:FxSprite::flags,x
     txa
     ldx z:$05
-    sta a:$0000,x
+    sta a:FxFieldParticle::sprite,x
     clc
     txa
     adc #$000A
     tax
     stx z:$05
     dec z:$01
-    bne @loc_D3F539
+    bne @nextParticle
     ldx z:$03
     plb
     sta $05,s
@@ -1770,7 +1859,10 @@ sub_D3F4F1:
     pld
     rtl
 
-sub_D3F567:
+; Adds the current drift change to one drift velocity: $100 plus the random byte to
+; the y velocity (clearing its top byte on overflow), the signed random byte to the
+; x velocity. In: X = FxFieldDrift, Y = FxFieldParticles::driftChange.
+Fx_AccelerateFieldDrift:
     phd
     php
     rep #$20
@@ -1784,20 +1876,20 @@ sub_D3F567:
     .a8
     lda #$01
     sta z:$04
-    lda a:$0000,y
+    lda a:FxFieldDrift::velY,y
     sta z:$03
     rep #$20
     .a16
-    lda a:$0000,x
+    lda a:FxFieldDrift::velY,x
     clc
     adc z:$03
-    sta a:$0000,x
+    sta a:FxFieldDrift::velY,x
     sep #$20
     .a8
     bcc @loc_D3F58F
-    stz a:$0002,x
+    stz a:FxFieldDrift::velY+2,x
 @loc_D3F58F:
-    lda a:$0003,y
+    lda a:FxFieldDrift::velX,y
     sta z:$01
     stz z:$02
     bit #$80
@@ -1806,15 +1898,15 @@ sub_D3F567:
 @loc_D3F59C:
     rep #$20
     .a16
-    lda a:$0003,x
+    lda a:FxFieldDrift::velX,x
     clc
     adc z:$01
-    sta a:$0003,x
+    sta a:FxFieldDrift::velX,x
     sep #$20
     .a8
-    lda a:$0005,x
+    lda a:FxFieldDrift::velX+2,x
     adc z:$02
-    sta a:$0005,x
+    sta a:FxFieldDrift::velX+2,x
     pla
     pla
     pla
@@ -1823,7 +1915,11 @@ sub_D3F567:
     pld
     rts
 
-sub_D3F5B8:
+; Damps a drift velocity: estimates its length as (max + min/2)/2 of |vx| and |vy|,
+; scales it by A with the Mode 7 multiplier (M7A/M7B -> MPYL) and multiplies both
+; components by the resulting factor (out of 128).
+; In: A = damping factor (3-5), X = FxFieldDrift.
+Fx_DampFieldDrift:
     phd
     php
     rep #$30
@@ -1838,13 +1934,13 @@ sub_D3F5B8:
     lda $09,s
     and #$00FF
     sta z:$09
-    lda a:$0003,x
+    lda a:FxFieldDrift::velX,x
     bpl @loc_D3F5D4
     eor #$FFFF
     inc a
 @loc_D3F5D4:
     sta z:$01
-    lda a:$0000,x
+    lda a:FxFieldDrift::velY,x
     bpl @loc_D3F5DF
     eor #$FFFF
     inc a
@@ -1887,7 +1983,7 @@ sub_D3F5B8:
     inc a
     and #$007F
     sta z:$09
-    lda a:$0003,x
+    lda a:FxFieldDrift::velX,x
     asl a
     sep #$20
     .a8
@@ -1902,10 +1998,10 @@ sub_D3F5B8:
     lda f:MPYL
     lda f:MPYM
     bne @loc_D3F64C
-    stz a:$0004,x
+    stz a:FxFieldDrift::velX+1,x
 @loc_D3F64C:
-    sta a:$0003,x
-    lda a:$0000,x
+    sta a:FxFieldDrift::velX,x
+    lda a:FxFieldDrift::velY,x
     asl a
     sep #$20
     .a8
@@ -1920,9 +2016,9 @@ sub_D3F5B8:
     lda f:MPYL
     lda f:MPYM
     bne @loc_D3F677
-    stz a:$0001,x
+    stz a:FxFieldDrift::velY+1,x
 @loc_D3F677:
-    sta a:$0000,x
+    sta a:FxFieldDrift::velY,x
     tsc
     clc
     adc #$000A
@@ -1931,44 +2027,48 @@ sub_D3F5B8:
     pld
     rts
 
-sub_D3F683:
+; Moves a field particle by its drift velocity and draws its sprite there.
+; In: X = FxFieldParticle, Y = FxFieldDrift. No frame (D unchanged).
+Fx_MoveFieldParticle:
     phd
     php
     rep #$20
     .a16
     sep #$20
     .a8
-    lda a:$0003,y
+    lda a:FxFieldDrift::velX,y
     clc
-    adc a:$0005,x
-    sta a:$0005,x
+    adc a:FxFieldParticle::posX,x
+    sta a:FxFieldParticle::posX,x
     rep #$20
     .a16
-    lda a:$0004,y
-    adc a:$0006,x
-    sta a:$0006,x
+    lda a:FxFieldDrift::velX+1,y
+    adc a:FxFieldParticle::posX+1,x
+    sta a:FxFieldParticle::posX+1,x
     sep #$20
     .a8
-    lda a:$0000,y
+    lda a:FxFieldDrift::velY,y
     clc
-    adc a:$0002,x
-    sta a:$0002,x
+    adc a:FxFieldParticle::posY,x
+    sta a:FxFieldParticle::posY,x
     rep #$20
     .a16
-    lda a:$0001,y
-    adc a:$0003,x
-    sta a:$0003,x
-    ldy a:$0000,x
-    sta a:$0002,y
-    lda a:$0006,x
-    sta a:$0004,y
+    lda a:FxFieldDrift::velY+1,y
+    adc a:FxFieldParticle::posY+1,x
+    sta a:FxFieldParticle::posY+1,x
+    ldy a:FxFieldParticle::sprite,x
+    sta a:FxSprite::posY,y
+    lda a:FxFieldParticle::posX+1,x
+    sta a:FxSprite::posX,y
     tyx
     jsl Fx_DrawSpriteFar
     plp
     pld
     rts
 
-sub_D3F6C9:
+; Every 1-16 frames (random) picks a new random drift change and applies it to the
+; three drift velocities, damping them by 5, 4 and 3. In: X = FxFieldParticles.
+Fx_UpdateFieldDrift:
     phd
     php
     rep #$20
@@ -1980,22 +2080,22 @@ sub_D3F6C9:
     tcs
     sep #$20
     .a8
-    dec a:$0110,x
-    bne @loc_D3F73E
+    dec a:FxFieldParticles::driftTimer,x
+    bne @return
     stx z:$03
     lda #$10
     jsl Fx_RandomBelowFar
     ldx z:$03
     inc a
-    sta a:$0110,x
+    sta a:FxFieldParticles::driftTimer,x
     lda #$00
     jsl Fx_RandomBelowFar
     ldx z:$03
-    sta a:$0105,x
+    sta a:FxFieldParticles::driftChange+3,x
     lda #$00
     jsl Fx_RandomBelowFar
     ldx z:$03
-    sta a:nmiVector+2,x
+    sta a:FxFieldParticles::driftChange,x
     txy
     rep #$20
     .a16
@@ -2010,7 +2110,7 @@ sub_D3F6C9:
     lda #$0003
     sta z:$01
 @loc_D3F713:
-    jsr sub_D3F567
+    jsr Fx_AccelerateFieldDrift
     clc
     txa
     adc #$0006
@@ -2028,14 +2128,14 @@ sub_D3F6C9:
     lda z:$01
     inc a
     inc a
-    jsr sub_D3F5B8
+    jsr Fx_DampFieldDrift
     clc
     txa
     adc #$0006
     tax
     dec z:$01
     bne @loc_D3F72D
-@loc_D3F73E:
+@return:
     sep #$20
     .a8
     pla
@@ -2046,7 +2146,10 @@ sub_D3F6C9:
     pld
     rts
 
-sub_D3F747:
+; Respawns a field particle at y = -16 and a random x, with a random one of four
+; tiles ($144 + 2n) and a random drift set (0-2; tile 3 gets a random set too).
+; In: X = FxFieldParticle. Stack frame without locals.
+Fx_SpawnFieldParticle:
     phd
     php
     rep #$30
@@ -2062,15 +2165,15 @@ sub_D3F747:
     .a8
     stx z:$01
     lda #$FF
-    sta a:$0004,x
+    sta a:FxFieldParticle::posY+2,x
     rep #$20
     .a16
     lda #$F000
-    sta a:$0002,x
+    sta a:FxFieldParticle::posY,x
     lda #$0000
     jsl Fx_RandomBelowFar
     ldx z:$01
-    sta a:$0006,x
+    sta a:FxFieldParticle::posX+1,x
     lda #$0004
     jsl Fx_RandomBelowFar
     pha
@@ -2078,8 +2181,8 @@ sub_D3F747:
     clc
     adc #$0144
     ldx z:$01
-    ldy a:$0000,x
-    sta a:$0006,y
+    ldy a:FxFieldParticle::sprite,x
+    sta a:FxSprite::tile,y
     pla
     cmp #$0003
     bcc @loc_D3F792
@@ -2087,7 +2190,7 @@ sub_D3F747:
     jsl Fx_RandomBelowFar
     ldx z:$01
 @loc_D3F792:
-    sta a:$0008,x
+    sta a:FxFieldParticle::driftSet,x
     sep #$20
     .a8
     sta $03,s
@@ -2098,7 +2201,11 @@ sub_D3F747:
     pld
     rts
 
-sub_D3F79F:
+; Updates the field particles each frame (called with JSL by Fx_UpdateFieldEffect):
+; every spawnInterval frames the next particle is respawned and the active count
+; grows by one up to 24; the drift is updated; each active particle moves. Ends
+; with RTL. In: X = FxFieldParticles.
+Fx_UpdateFieldParticles:
     phd
     php
     rep #$20
@@ -2117,21 +2224,21 @@ sub_D3F79F:
     rep #$20
     .a16
     stx z:$03
-    dec a:fadeTargetColour,x
-    bne @loc_D3F7F7
-    lda a:lastDoor,x
-    sta a:fadeTargetColour,x
-    lda a:returnDoor,x
+    dec a:FxFieldParticles::spawnTimer,x
+    bne @updateDrift
+    lda a:FxFieldParticles::spawnInterval,x
+    sta a:FxFieldParticles::spawnTimer,x
+    lda a:FxFieldParticles::activeCount,x
     cmp #$0018
     bcs @loc_D3F7CC
     inc a
-    sta a:returnDoor,x
+    sta a:FxFieldParticles::activeCount,x
 @loc_D3F7CC:
-    lda a:tintColour,x
-    cmp a:returnDoor,x
+    lda a:FxFieldParticles::nextParticle,x
+    cmp a:FxFieldParticles::activeCount,x
     bcc @loc_D3F7DA
     lda #$0000
-    sta a:tintColour,x
+    sta a:FxFieldParticles::nextParticle,x
 @loc_D3F7DA:
     sep #$20
     .a8
@@ -2146,37 +2253,37 @@ sub_D3F79F:
     clc
     adc z:$03
     tax
-    jsr sub_D3F747
+    jsr Fx_SpawnFieldParticle
     ldx z:$03
-    inc a:tintColour,x
-@loc_D3F7F7:
-    jsr sub_D3F6C9
+    inc a:FxFieldParticles::nextParticle,x
+@updateDrift:
+    jsr Fx_UpdateFieldDrift
     ldx z:$03
     txa
     clc
     adc #$00F0
     sta z:$07
-    lda a:returnDoor,x
-    beq @loc_D3F827
+    lda a:FxFieldParticles::activeCount,x
+    beq @return
     sta z:$01
-@loc_D3F80A:
+@nextParticle:
     stx z:$05
-    lda a:$0008,x
+    lda a:FxFieldParticle::driftSet,x
     asl a
     clc
-    adc a:$0008,x
+    adc a:FxFieldParticle::driftSet,x
     asl a
     clc
     adc z:$07
     tay
-    jsr sub_D3F683
+    jsr Fx_MoveFieldParticle
     lda z:$05
     clc
     adc #$000A
     tax
     dec z:$01
-    bne @loc_D3F80A
-@loc_D3F827:
+    bne @nextParticle
+@return:
     plb
     tsc
     clc
@@ -2186,11 +2293,16 @@ sub_D3F79F:
     pld
     rtl
 
-sub_D3F831:
-    jsr sub_D3F835
+; Far wrapper of Fx_StartLucentBeam (Fx_SpellKindHandlers kind 6, spell $28).
+Fx_StartLucentBeamFar:
+    jsr Fx_StartLucentBeam
     rtl
 
-sub_D3F835:
+; Starts Lucent Beam (kind 6, spell $28): loads effect DC:FD4A into slot 3 with the
+; palette layer, and gives every target slot a beam that starts at the caster,
+; first direction from flipBits + $40 per target, with the step / end thunks
+; C1:480B / C1:4806. In: Y = FxSpellEffect.
+Fx_StartLucentBeam:
     phd
     php
     rep #$20
@@ -2215,43 +2327,43 @@ sub_D3F835:
     stx z:$07
     txa
     ldx z:$02
-    sta a:$001A,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0000
-    sta a:paletteAltSource,x
+    sta a:FxSpellEffect::frameLimit,x
     lda #$3711
-    sta a:$001C,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #$345A
-    sta a:$001E,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
-    lda a:$0027,x
+    lda a:FxSpellEffect::targetCount,x
     sta z:$01
-    lda a:$0024,x
+    lda a:FxSpellEffect::flipBits,x
     sta z:$06
-    lda a:tsShadow,x
+    lda a:FxSpellEffect::posX,x
     sta z:$09
-    lda a:$0020,x
+    lda a:FxSpellEffect::posY,x
     sta z:$0A
-@loc_D3F882:
+@nextTarget:
     stx z:$04
     lda z:$06
     clc
     adc #$40
     sta z:$06
     xba
-    lda a:$0000,x
+    lda a:FxEffectSlot::target,x
     ldx z:$07
     ldy z:$09
-    jsr sub_D3F8C2
+    jsr Fx_AllocLucentBeam
     rep #$20
     .a16
     txa
     ldx z:$04
-    sta a:$0002,x
+    sta a:FxEffectSlot::arg,x
     lda #$480B
-    sta a:$0004,x
+    sta a:FxEffectSlot::stepHandler,x
     lda #$4806
-    sta a:$0006,x
+    sta a:FxEffectSlot::endHandler,x
     clc
     txa
     adc #$0008
@@ -2259,7 +2371,7 @@ sub_D3F835:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_D3F882
+    bne @nextTarget
     plb
     rep #$20
     .a16
@@ -2271,7 +2383,12 @@ sub_D3F835:
     pld
     rts
 
-sub_D3F8C2:
+; Allocates a Lucent Beam record: target position, head at the start position, the
+; first direction (heading / 64) with its 16-pixel velocity, a first segment of 2-5
+; steps, and 20 segment sprites.
+; In: A low = target slot, A high = heading, Y low = start x, Y high = start y,
+; X = loaded effect (palette from its byte $18). Out: X = FxLucentBeam.
+Fx_AllocLucentBeam:
     phd
     php
     rep #$30
@@ -2319,19 +2436,19 @@ sub_D3F8C2:
     jsl Fx_GetActorPositionFar
     ldx z:$02
     lda z:$06
-    sta a:$0146,x
+    sta a:FxLucentBeam::posX,x
     lda z:$07
-    sta a:$0144,x
+    sta a:FxLucentBeam::posY,x
     lda #$01
-    sta a:$0152,x
+    sta a:FxLucentBeam::phaseTimer,x
     lda #$04
     jsl Fx_RandomBelowFar
     inc a
     inc a
     ldx z:$02
-    sta a:$014E,x
+    sta a:FxLucentBeam::segmentLength,x
     lda z:$05
-    sta a:$014C,x
+    sta a:FxLucentBeam::direction,x
     rep #$20
     .a16
     and #$00FF
@@ -2341,37 +2458,37 @@ sub_D3F8C2:
     dec a
     beq @loc_D3F94D
     lda #$FFF0
-    sta a:$0148,x
+    sta a:FxLucentBeam::velY,x
     bra @loc_D3F953
 @loc_D3F93D:
     lda #$0010
-    sta a:$014A,x
+    sta a:FxLucentBeam::velX,x
     bra @loc_D3F953
 @loc_D3F945:
     lda #$0010
-    sta a:$0148,x
+    sta a:FxLucentBeam::velY,x
     bra @loc_D3F953
 @loc_D3F94D:
     lda #$FFF0
-    sta a:$014A,x
+    sta a:FxLucentBeam::velX,x
 @loc_D3F953:
     lda #$0014
     sta z:$08
-@loc_D3F958:
+@nextSegment:
     phx
     lda #$000F
     jsl Fx_AllocSpriteFar
     lda z:$04
-    sta a:$0001,x
+    sta a:FxSprite::palette,x
     txa
     plx
-    sta a:$0000,x
+    sta a:FxBeamSegment::sprite,x
     clc
     txa
     adc #$0010
     tax
     dec z:$08
-    bne @loc_D3F958
+    bne @nextSegment
     ldx z:$02
     tsc
     clc
@@ -2381,11 +2498,14 @@ sub_D3F8C2:
     pld
     rts
 
-sub_D3F97F:
-    jsr sub_D3F983
+; Far wrapper of Fx_FreeLucentBeam (end-handler thunk C1:4806).
+Fx_FreeLucentBeamFar:
+    jsr Fx_FreeLucentBeam
     rtl
 
-sub_D3F983:
+; End handler of Lucent Beam: frees the 20 segment sprites and the record.
+; In: X = FxLucentBeam.
+Fx_FreeLucentBeam:
     phd
     php
     rep #$20
@@ -2400,7 +2520,7 @@ sub_D3F983:
     lda #$0014
     sta z:$01
 @loc_D3F996:
-    ldx a:$0000,y
+    ldx a:FxBeamSegment::sprite,y
     phy
     jsl Fx_FreeSpriteFar
     ply
@@ -2422,7 +2542,10 @@ sub_D3F983:
     pld
     rts
 
-sub_D3F9B8:
+; Animates the beam segments: when a segment's frame timer runs out it draws the
+; next frame; after the third-last frame it holds for 32 frames, after the last the
+; segment stops. In: X = first FxBeamSegment. Out: A = number of frames drawn.
+Fx_AnimateLucentBeam:
     phd
     php
     rep #$20
@@ -2435,32 +2558,32 @@ sub_D3F9B8:
     stz z:$05
     lda #$0014
     sta z:$01
-@loc_D3F9CA:
-    dec a:$0008,x
+@nextSegment:
+    dec a:FxBeamSegment::frameTimer,x
     bne @loc_D3FA04
     inc z:$05
     txy
-    ldx a:$0006,y
-    lda a:$0002,y
+    ldx a:FxBeamSegment::frame,y
+    lda a:FxBeamSegment::posY,y
     pha
-    lda a:$0004,y
+    lda a:FxBeamSegment::posX,y
     pha
     sty z:$03
     jsl Fx_SetSpriteFromFrameFar
     txa
     ldx z:$03
-    sta a:$0006,x
+    sta a:FxBeamSegment::frame,x
     ply
     ply
-    dec a:$000C,x
+    dec a:FxBeamSegment::framesLeft,x
     beq @loc_D3FA04
     lda #$0001
-    sta a:$0008,x
-    lda a:$000C,x
+    sta a:FxBeamSegment::frameTimer,x
+    lda a:FxBeamSegment::framesLeft,x
     cmp #$0003
     bne @loc_D3FA04
     lda #$0020
-    sta a:$0008,x
+    sta a:FxBeamSegment::frameTimer,x
 @loc_D3FA04:
     clc
     txa
@@ -2468,7 +2591,7 @@ sub_D3F9B8:
     tax
     tax
     dec z:$01
-    bne @loc_D3F9CA
+    bne @nextSegment
     lda z:$05
     sta $05,s
     tsc
@@ -2480,7 +2603,10 @@ sub_D3F9B8:
     pld
     rts
 
-sub_D3FA1D:
+; Turns the beam 90 degrees toward the target: when moving vertically it picks right
+; or left by the target's x, otherwise down or up by its y. The old direction moves
+; to bits 2-3. In: X = FxLucentBeam. Stack frame without locals.
+Fx_TurnLucentBeam:
     phd
     php
     rep #$20
@@ -2488,13 +2614,13 @@ sub_D3FA1D:
     phx
     tsc
     tcd
-    lda a:$014C,x
+    lda a:FxLucentBeam::direction,x
     and #$0003
     sta z:$01
     and #$0001
     beq @loc_D3FA49
-    lda a:$0142,x
-    cmp a:$0146,x
+    lda a:FxLucentBeam::targetX,x
+    cmp a:FxLucentBeam::posX,x
     bmi @loc_D3FA3D
     bvs @loc_D3FA44
     bra @loc_D3FA3F
@@ -2507,8 +2633,8 @@ sub_D3FA1D:
     lda #$0002
     bra @loc_D3FA5F
 @loc_D3FA49:
-    lda a:$0140,x
-    cmp a:$0144,x
+    lda a:FxLucentBeam::targetY,x
+    cmp a:FxLucentBeam::posY,x
     bmi @loc_D3FA55
     bvs @loc_D3FA5C
     bra @loc_D3FA57
@@ -2523,7 +2649,7 @@ sub_D3FA1D:
     asl z:$01
     asl z:$01
     ora z:$01
-    sta a:$014C,x
+    sta a:FxLucentBeam::direction,x
     sep #$20
     .a8
     pla
@@ -2532,7 +2658,10 @@ sub_D3FA1D:
     pld
     rts
 
-sub_D3FA6F:
+; Sets the beam velocity for its direction and the length of the next straight run
+; (2-5 segments, one more or less when the target is 16-31 pixels away on the
+; other axis). In: X = FxLucentBeam. Out: A = velY.
+Fx_SetLucentBeamVelocity:
     phd
     php
     rep #$30
@@ -2553,13 +2682,13 @@ sub_D3FA6F:
     inc a
     inc a
     plx
-    sta a:$014E,x
+    sta a:FxLucentBeam::segmentLength,x
     asl a
     asl a
     asl a
     asl a
     sta z:$01
-    lda a:$014C,x
+    lda a:FxLucentBeam::direction,x
     and #$0003
     beq @loc_D3FB09
     dec a
@@ -2569,74 +2698,74 @@ sub_D3FA6F:
     lda #$FFF0
     sta z:$05
     clc
-    adc a:$0144,x
+    adc a:FxLucentBeam::posY,x
     sec
-    sbc a:$0140,x
+    sbc a:FxLucentBeam::targetY,x
     bcs @loc_D3FAD8
     eor #$FFFF
     inc a
 @loc_D3FAB6:
     cmp #$0020
-    bcs @loc_D3FB29
+    bcs @store
     cmp #$0010
-    bcc @loc_D3FB29
-    inc a:$014E,x
-    bra @loc_D3FB29
+    bcc @store
+    inc a:FxLucentBeam::segmentLength,x
+    bra @store
 @loc_D3FAC5:
     lda #$0010
     sta z:$05
     clc
-    adc a:$0144,x
+    adc a:FxLucentBeam::posY,x
     sec
-    sbc a:$0140,x
+    sbc a:FxLucentBeam::targetY,x
     bcs @loc_D3FAB6
     eor #$FFFF
     inc a
 @loc_D3FAD8:
     cmp #$0020
-    bcs @loc_D3FB29
+    bcs @store
     cmp #$0010
-    bcc @loc_D3FB29
-    dec a:$014E,x
-    bra @loc_D3FB29
+    bcc @store
+    dec a:FxLucentBeam::segmentLength,x
+    bra @store
 @loc_D3FAE7:
     lda #$FFF0
     sta z:$03
     clc
-    adc a:$0146,x
+    adc a:FxLucentBeam::posX,x
     sec
-    sbc a:$0142,x
+    sbc a:FxLucentBeam::targetX,x
     bcs @loc_D3FB1C
     eor #$FFFF
     inc a
 @loc_D3FAFA:
     cmp #$0020
-    bcs @loc_D3FB29
+    bcs @store
     cmp #$0010
-    bcc @loc_D3FB29
-    inc a:$014E,x
-    bra @loc_D3FB29
+    bcc @store
+    inc a:FxLucentBeam::segmentLength,x
+    bra @store
 @loc_D3FB09:
     lda #$0010
     sta z:$03
     clc
-    adc a:$0146,x
+    adc a:FxLucentBeam::posX,x
     sec
-    sbc a:$0142,x
+    sbc a:FxLucentBeam::targetX,x
     bcs @loc_D3FAFA
     eor #$FFFF
     inc a
 @loc_D3FB1C:
     cmp #$0020
-    bcs @loc_D3FB29
+    bcs @store
     cmp #$0010
-    bcc @loc_D3FB29
-    dec a:$014E,x
-@loc_D3FB29:
+    bcc @store
+    dec a:FxLucentBeam::segmentLength,x
+@store:
     lda z:$03
-    sta a:$014A,x
+    sta a:FxLucentBeam::velX,x
     lda z:$05
-    sta a:$0148,x
+    sta a:FxLucentBeam::velY,x
     sta $05,s
     tsc
     clc
@@ -2647,7 +2776,11 @@ sub_D3FA6F:
     pld
     rts
 
-sub_D3FB3F:
+; Lays the next beam segment: when the straight run is used up it turns and picks a
+; new run, and the segment gets the corner frame for the old and new directions;
+; otherwise the straight frame (DC:FD5A + 12 * frame number). Six frames.
+; In: X = FxLucentBeam. Out: Y = the segment.
+Fx_AdvanceLucentBeam:
     phd
     php
     rep #$20
@@ -2658,16 +2791,16 @@ sub_D3FB3F:
     tcd
     tcs
     stx z:$01
-    lda a:$014C,x
+    lda a:FxLucentBeam::direction,x
     and #$0003
     sta z:$03
-    lda a:$0150,x
+    lda a:FxLucentBeam::segmentIndex,x
     inc a
     cmp #$0014
     bcc @loc_D3FB60
     lda #$0000
 @loc_D3FB60:
-    sta a:$0150,x
+    sta a:FxLucentBeam::segmentIndex,x
     asl a
     asl a
     asl a
@@ -2675,23 +2808,23 @@ sub_D3FB3F:
     clc
     adc z:$01
     sta z:$05
-    dec a:$014E,x
-    bne @loc_D3FB83
-    jsr sub_D3FA1D
-    lda a:$014C,x
+    dec a:FxLucentBeam::segmentLength,x
+    bne @straight
+    jsr Fx_TurnLucentBeam
+    lda a:FxLucentBeam::direction,x
     ldy z:$05
-    sta a:$000A,y
+    sta a:FxBeamSegment::direction,y
     sta z:$03
-    jsr sub_D3FA6F
+    jsr Fx_SetLucentBeamVelocity
     bra @loc_D3FB90
-@loc_D3FB83:
+@straight:
     lda z:$03
     asl a
     asl a
     ora z:$03
     sta z:$03
     ldy z:$05
-    sta a:$000A,y
+    sta a:FxBeamSegment::direction,y
 @loc_D3FB90:
     lda z:$03
     asl a
@@ -2704,9 +2837,9 @@ sub_D3FB3F:
     sec
     sbc #$F800
     ldy z:$05
-    sta a:$0006,y
+    sta a:FxBeamSegment::frame,y
     lda #$0006
-    sta a:$000C,y
+    sta a:FxBeamSegment::framesLeft,y
     ldx z:$01
     tsc
     clc
@@ -2716,7 +2849,10 @@ sub_D3FB3F:
     pld
     rts
 
-sub_D3FBB6:
+; Lays the last segment when the head reaches the target (end frame from DC:FE3A or
+; DC:FE1A by approach side), stops the head and moves to phase 1 after 120 frames.
+; In: X = FxLucentBeam. Out: Y = the segment.
+Fx_EndLucentBeam:
     phd
     php
     rep #$20
@@ -2729,17 +2865,17 @@ sub_D3FBB6:
     stx z:$01
     .i16
     ldy #$FE3A
-    lda a:$014C,x
+    lda a:FxLucentBeam::direction,x
     bit #$0001
     beq @loc_D3FBD7
-    lda a:$0144,x
+    lda a:FxLucentBeam::posY,x
     sec
-    sbc a:$0140,x
+    sbc a:FxLucentBeam::targetY,x
     bra @loc_D3FBDE
 @loc_D3FBD7:
-    lda a:$0146,x
+    lda a:FxLucentBeam::posX,x
     sec
-    sbc a:$0142,x
+    sbc a:FxLucentBeam::targetX,x
 @loc_D3FBDE:
     lsr a
     lsr a
@@ -2748,13 +2884,13 @@ sub_D3FBB6:
     lsr a
     lsr a
     xba
-    eor a:$014C,x
+    eor a:FxLucentBeam::direction,x
     and #$0002
     bne @loc_D3FBF0
     ldy #$FE1A
 @loc_D3FBF0:
     sty z:$07
-    lda a:$014C,x
+    lda a:FxLucentBeam::direction,x
     and #$0003
     asl a
     asl a
@@ -2762,13 +2898,13 @@ sub_D3FBB6:
     clc
     adc z:$07
     sta z:$07
-    lda a:$0150,x
+    lda a:FxLucentBeam::segmentIndex,x
     inc a
     cmp #$0014
     bcc @loc_D3FC0C
     lda #$0000
 @loc_D3FC0C:
-    sta a:$0150,x
+    sta a:FxLucentBeam::segmentIndex,x
     asl a
     asl a
     asl a
@@ -2776,19 +2912,19 @@ sub_D3FBB6:
     clc
     adc z:$01
     tay
-    lda a:$014C,x
-    sta a:$000A,y
+    lda a:FxLucentBeam::direction,x
+    sta a:FxBeamSegment::direction,y
     lda z:$07
     sec
     sbc #$F800
-    sta a:$0006,y
+    sta a:FxBeamSegment::frame,y
     lda #$0004
-    sta a:$000C,y
-    stz a:$014A,x
-    stz a:$0148,x
+    sta a:FxBeamSegment::framesLeft,y
+    stz a:FxLucentBeam::velX,x
+    stz a:FxLucentBeam::velY,x
     lda #$0078
-    sta a:$0152,x
-    inc a:$0154,x
+    sta a:FxLucentBeam::phaseTimer,x
+    inc a:FxLucentBeam::phase,x
     tsc
     clc
     adc #$0008
@@ -2797,7 +2933,10 @@ sub_D3FBB6:
     pld
     rts
 
-sub_D3FC44:
+; Phase 0 of Lucent Beam: moves the head one step and lays a segment there, or the
+; end segment once it is within 16 pixels of the target on both axes.
+; In: Y = FxLucentBeam. Stack frame without locals.
+Fx_LucentBeamTravel:
     phd
     php
     rep #$20
@@ -2807,12 +2946,12 @@ sub_D3FC44:
     tcd
     tyx
     stz z:$01
-    lda a:$0146,x
+    lda a:FxLucentBeam::posX,x
     clc
-    adc a:$014A,x
-    sta a:$0146,x
+    adc a:FxLucentBeam::velX,x
+    sta a:FxLucentBeam::posX,x
     sec
-    sbc a:$0142,x
+    sbc a:FxLucentBeam::targetX,x
     bcs @loc_D3FC62
     eor #$FFFF
     inc a
@@ -2821,31 +2960,31 @@ sub_D3FC44:
     bcs @loc_D3FC69
     inc z:$01
 @loc_D3FC69:
-    lda a:$0144,x
+    lda a:FxLucentBeam::posY,x
     clc
-    adc a:$0148,x
-    sta a:$0144,x
+    adc a:FxLucentBeam::velY,x
+    sta a:FxLucentBeam::posY,x
     sec
-    sbc a:$0140,x
+    sbc a:FxLucentBeam::targetY,x
     bcs @loc_D3FC7D
     eor #$FFFF
     inc a
 @loc_D3FC7D:
     cmp #$0010
-    bcs @loc_D3FC8B
+    bcs @advance
     ldy z:$01
-    beq @loc_D3FC8B
-    jsr sub_D3FBB6
+    beq @advance
+    jsr Fx_EndLucentBeam
     bra @loc_D3FC8E
-@loc_D3FC8B:
-    jsr sub_D3FB3F
+@advance:
+    jsr Fx_AdvanceLucentBeam
 @loc_D3FC8E:
-    lda a:$0146,x
-    sta a:$0004,y
-    lda a:$0144,x
-    sta a:$0002,y
+    lda a:FxLucentBeam::posX,x
+    sta a:FxBeamSegment::posX,y
+    lda a:FxLucentBeam::posY,x
+    sta a:FxBeamSegment::posY,y
     lda #$0001
-    sta a:$0008,y
+    sta a:FxBeamSegment::frameTimer,y
     sep #$20
     .a8
     pla
@@ -2854,7 +2993,9 @@ sub_D3FC44:
     pld
     rts
 
-sub_D3FCA7:
+; Phase 1: plays sound $C1 (panned by the target x) and sets CGADSUB = $03 (add to
+; BG1 and BG2) through the per-frame register list. In: X = FxLucentBeam (also Y).
+Fx_LucentBeamColourAdd:
     phd
     php
     rep #$20
@@ -2862,7 +3003,7 @@ sub_D3FCA7:
     sep #$20
     .a8
     phy
-    lda a:$0142,x
+    lda a:FxLucentBeam::targetX,x
     xba
     lda #$C1
     jsl Fx_PlaySoundFar
@@ -2873,13 +3014,15 @@ sub_D3FCA7:
     jsl Fx_SubmitRegisterWriteFar
     plx
     lda #$01
-    sta a:$0152,x
-    inc a:$0154,x
+    sta a:FxLucentBeam::phaseTimer,x
+    inc a:FxLucentBeam::phase,x
     plp
     pld
     rts
 
-sub_D3FCD3:
+; Phase 2: sets CGADSUB = $83 (subtract) through the register list.
+; In: X = FxLucentBeam (also Y).
+Fx_LucentBeamColourSubtract:
     phd
     php
     rep #$20
@@ -2894,13 +3037,14 @@ sub_D3FCD3:
     jsl Fx_SubmitRegisterWriteFar
     plx
     lda #$01
-    sta a:$0152,x
-    inc a:$0154,x
+    sta a:FxLucentBeam::phaseTimer,x
+    inc a:FxLucentBeam::phase,x
     plp
     pld
     rts
 
-sub_D3FCF5:
+; Phase 3: ends the beam (phase 4). In: Y = FxLucentBeam.
+Fx_LucentBeamFinish:
     phd
     php
     rep #$20
@@ -2908,41 +3052,46 @@ sub_D3FCF5:
     sep #$20
     .a8
     tyx
-    stz a:$0152,x
-    inc a:$0154,x
+    stz a:FxLucentBeam::phaseTimer,x
+    inc a:FxLucentBeam::phase,x
     plp
     pld
     rts
 
-data_D3FD05:
-    .addr .loword(sub_D3FC44)
-    .addr .loword(sub_D3FCA7)
-    .addr .loword(sub_D3FCD3)
-    .addr .loword(sub_D3FCF5)
+; Phase handlers of Lucent Beam, indexed by FxLucentBeam::phase (Fx_StepLucentBeam).
+Fx_LucentBeamPhaseHandlers:
+    .addr .loword(Fx_LucentBeamTravel)
+    .addr .loword(Fx_LucentBeamColourAdd)
+    .addr .loword(Fx_LucentBeamColourSubtract)
+    .addr .loword(Fx_LucentBeamFinish)
 
-sub_D3FD0D:
-    jsr sub_D3FD11
+; Far wrapper of Fx_StepLucentBeam (step-handler thunk C1:480B).
+Fx_StepLucentBeamFar:
+    jsr Fx_StepLucentBeam
     rtl
 
-sub_D3FD11:
+; Step handler of Lucent Beam: every phaseTimer frames (2 after each call) runs the
+; phase handler, then animates the segments.
+; In: X = FxLucentBeam. Out: A = 0 in phase 4, else $FFFF. No frame.
+Fx_StepLucentBeam:
     phd
     php
     rep #$20
     .a16
-    dec a:$0152,x
-    bne @loc_D3FD29
+    dec a:FxLucentBeam::phaseTimer,x
+    bne @animate
     lda #$0002
-    sta a:$0152,x
+    sta a:FxLucentBeam::phaseTimer,x
     txy
-    lda a:$0154,x
+    lda a:FxLucentBeam::phase,x
     asl a
     tax
-    jsr (.loword(data_D3FD05),x)
-@loc_D3FD29:
+    jsr (.loword(Fx_LucentBeamPhaseHandlers),x)
+@animate:
     phx
-    jsr sub_D3F9B8
+    jsr Fx_AnimateLucentBeam
     plx
-    lda a:$0154,x
+    lda a:FxLucentBeam::phase,x
     and #$0004
     beq @loc_D3FD39
     lda #$FFFF
@@ -2952,11 +3101,17 @@ sub_D3FD11:
     pld
     rts
 
-sub_D3FD3F:
-    jsr sub_D3FD43
+; Far wrapper of Fx_StartStreaks (from Fx_StartEvilGate, and the unreferenced thunk
+; C1:4810).
+Fx_StartStreaksFar:
+    jsr Fx_StartStreaks
     rtl
 
-sub_D3FD43:
+; Starts the streaks effect, which Fx_StartEvilGate runs instead of its own one time
+; in 64: loads effect DC:FE72 into slot 3 with the palette layer, resets
+; fxStreakOffset to 1 and gives every target slot a streaks record with the
+; step / end thunks C1:481A / C1:4815. In: Y = FxSpellEffect.
+Fx_StartStreaks:
     phd
     php
     rep #$20
@@ -2975,7 +3130,7 @@ sub_D3FD43:
     rep #$20
     .a16
     lda #$0001
-    sta a:$8434
+    sta a:.loword(fxStreakOffset)
     sty z:$02
     .i16
     ldx #$FE72
@@ -2983,31 +3138,31 @@ sub_D3FD43:
     stx z:$07
     txa
     ldx z:$02
-    sta a:$001A,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0000
-    sta a:paletteAltSource,x
+    sta a:FxSpellEffect::frameLimit,x
     lda #$3711
-    sta a:$001C,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #$345A
-    sta a:$001E,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
-    lda a:$0027,x
+    lda a:FxSpellEffect::targetCount,x
     sta z:$01
-@loc_D3FD87:
+@nextTarget:
     stx z:$04
-    lda a:$0000,x
+    lda a:FxEffectSlot::target,x
     ldx z:$07
-    jsr sub_D3FDBD
+    jsr Fx_AllocStreaks
     rep #$20
     .a16
     txa
     ldx z:$04
-    sta a:$0002,x
+    sta a:FxEffectSlot::arg,x
     lda #$481A
-    sta a:$0004,x
+    sta a:FxEffectSlot::stepHandler,x
     lda #$4815
-    sta a:$0006,x
+    sta a:FxEffectSlot::endHandler,x
     clc
     txa
     adc #$0008
@@ -3015,7 +3170,7 @@ sub_D3FD43:
     sep #$20
     .a8
     dec z:$01
-    bne @loc_D3FD87
+    bne @nextTarget
     plb
     rep #$20
     .a16
@@ -3027,7 +3182,11 @@ sub_D3FD43:
     pld
     rts
 
-sub_D3FDBD:
+; Allocates a streaks record: target position, 20 streak sprites (all unused),
+; 20 streaks to spawn, the first next frame.
+; In: A = target slot, X = loaded effect (palette from its byte $18).
+; Out: X = FxStreaks.
+Fx_AllocStreaks:
     phd
     php
     rep #$30
@@ -3070,28 +3229,28 @@ sub_D3FDBD:
     .a16
     lda #$0014
     sta z:$01
-@loc_D3FE00:
+@nextStreak:
     phx
     lda #$000F
     jsl Fx_AllocSpriteFar
     lda z:$06
-    sta a:$0001,x
+    sta a:FxSprite::palette,x
     txa
     plx
-    sta a:$0000,x
+    sta a:FxStreak::sprite,x
     lda #$FFFF
-    sta a:$000C,x
+    sta a:FxStreak::frame,x
     clc
     txa
     adc #$0010
     tax
     dec z:$01
-    bne @loc_D3FE00
+    bne @nextStreak
     ldx z:$04
     lda #$0001
-    sta a:$0148,x
+    sta a:FxStreaks::spawnTimer,x
     lda #$0014
-    sta a:$0146,x
+    sta a:FxStreaks::spawnsLeft,x
     tsc
     clc
     adc #$0007
@@ -3100,11 +3259,13 @@ sub_D3FDBD:
     pld
     rts
 
-sub_D3FE39:
-    jsr sub_D3FE3D
+; Far wrapper of Fx_FreeStreaks (end-handler thunk C1:4815).
+Fx_FreeStreaksFar:
+    jsr Fx_FreeStreaks
     rtl
 
-sub_D3FE3D:
+; End handler of the streaks: frees the 20 sprites and the record. In: X = FxStreaks.
+Fx_FreeStreaks:
     phd
     php
     rep #$20
@@ -3118,8 +3279,8 @@ sub_D3FE3D:
     txy
     lda #$0014
     sta z:$01
-@loc_D3FE50:
-    ldx a:$0000,y
+@nextStreak:
+    ldx a:FxStreak::sprite,y
     phy
     jsl Fx_FreeSpriteFar
     pla
@@ -3127,7 +3288,7 @@ sub_D3FE3D:
     adc #$0010
     tay
     dec z:$01
-    bne @loc_D3FE50
+    bne @nextStreak
     ldx z:$03
     jsl Fx_FreeFar
     sep #$20
@@ -3140,7 +3301,10 @@ sub_D3FE3D:
     pld
     rts
 
-sub_D3FE71:
+; Moves the streaks left by their velocity and animates them (4 frames from DC:FE82,
+; 4 frames each); a streak whose x passes -8 is retired.
+; In: X = first FxStreak. Out: A = number of streaks drawn.
+Fx_MoveStreaks:
     phd
     php
     rep #$20
@@ -3153,21 +3317,21 @@ sub_D3FE71:
     stz z:$03
     lda #$0014
     sta z:$01
-@loc_D3FE83:
-    lda a:$000C,x
+@nextStreak:
+    lda a:FxStreak::frame,x
     inc a
-    beq @loc_D3FEE4
-    dec a:$000E,x
+    beq @skip
+    dec a:FxStreak::frameTimer,x
     bne @loc_D3FE9F
     cmp #$0004
     bcc @loc_D3FE96
     lda #$0000
 @loc_D3FE96:
-    sta a:$000C,x
+    sta a:FxStreak::frame,x
     lda #$0004
-    sta a:$000E,x
+    sta a:FxStreak::frameTimer,x
 @loc_D3FE9F:
-    lda a:$000C,x
+    lda a:FxStreak::frame,x
     asl a
     and #$00FF
     clc
@@ -3177,25 +3341,25 @@ sub_D3FE71:
     txy
     phx
     tax
-    lda a:$0002,y
+    lda a:FxStreak::posY,y
     pha
     sep #$20
     .a8
-    lda a:$000A,y
+    lda a:FxStreak::velXFraction,y
     clc
-    adc a:$0006,y
-    sta a:$0006,y
+    adc a:FxStreak::posXFraction,y
+    sta a:FxStreak::posXFraction,y
     rep #$20
     .a16
-    lda a:$0004,y
-    adc a:$0008,y
+    lda a:FxStreak::posX,y
+    adc a:FxStreak::velX,y
     pha
-    sta a:$0004,y
+    sta a:FxStreak::posX,y
     clc
     adc #$0008
     bpl @loc_D3FEDB
     lda #$FFFF
-    sta a:$000C,y
+    sta a:FxStreak::frame,y
     bra @loc_D3FEE1
 @loc_D3FEDB:
     inc z:$03
@@ -3204,13 +3368,13 @@ sub_D3FE71:
     ply
     ply
     plx
-@loc_D3FEE4:
+@skip:
     clc
     txa
     adc #$0010
     tax
     dec z:$01
-    bne @loc_D3FE83
+    bne @nextStreak
     lda z:$03
     sep #$20
     .a8
@@ -3223,7 +3387,12 @@ sub_D3FE71:
     pld
     rts
 
-sub_D3FEFB:
+; Spawns the next streak at x = $110 (right of the screen), y = target y +/- 32 at
+; random, moving left at 1-2 pixels plus a random fraction; the next spawn follows in
+; 4-35 frames. The last streak starts fxStreakOffset further right with no fraction,
+; and fxStreakOffset is multiplied by 16 for the next target.
+; In: X = FxStreaks.
+Fx_SpawnStreak:
     phd
     php
     rep #$20
@@ -3234,13 +3403,13 @@ sub_D3FEFB:
     tcd
     tcs
     stx z:$01
-    lda a:$0144,x
+    lda a:FxStreaks::nextStreak,x
     inc a
     cmp #$0014
     bcc @loc_D3FF14
     lda #$0000
 @loc_D3FF14:
-    sta a:$0144,x
+    sta a:FxStreaks::nextStreak,x
     sep #$20
     .a8
     xba
@@ -3254,21 +3423,21 @@ sub_D3FEFB:
     clc
     adc z:$01
     tay
-    lda a:$000C,y
+    lda a:FxStreak::frame,y
     inc a
-    bne @loc_D3FFAE
-    sta a:$000C,y
+    bne @return
+    sta a:FxStreak::frame,y
     lda #$0110
-    sta a:$0004,y
+    sta a:FxStreak::posX,y
     lda #$0001
-    sta a:$000E,y
+    sta a:FxStreak::frameTimer,y
     sty z:$03
     sep #$20
     .a8
     lda #$00
     jsl Fx_RandomBelowFar
     ldy z:$03
-    sta a:$000A,y
+    sta a:FxStreak::velXFraction,y
     lda #$01
     jsl Fx_RandomBelowFar
     rep #$20
@@ -3277,7 +3446,7 @@ sub_D3FEFB:
     clc
     adc #$0001
     eor #$FFFF
-    sta a:$0008,y
+    sta a:FxStreak::velX,y
     lda #$0040
     jsl Fx_RandomBelowFar
     sec
@@ -3285,31 +3454,31 @@ sub_D3FEFB:
     ldx z:$01
     ldy z:$03
     clc
-    adc a:$0140,x
-    sta a:$0002,y
+    adc a:FxStreaks::targetY,x
+    sta a:FxStreak::posY,y
     lda #$0020
     jsl Fx_RandomBelowFar
     clc
     adc #$0004
     ldx z:$01
-    sta a:$0148,x
-    dec a:$0146,x
-    bne @loc_D3FFAE
-    stz a:$0148,x
+    sta a:FxStreaks::spawnTimer,x
+    dec a:FxStreaks::spawnsLeft,x
+    bne @return
+    stz a:FxStreaks::spawnTimer,x
     ldy z:$03
-    lda a:$8434
+    lda a:.loword(fxStreakOffset)
     clc
     adc #$0110
-    sta a:$0004,y
-    lda a:$8434
+    sta a:FxStreak::posX,y
+    lda a:.loword(fxStreakOffset)
     asl a
     asl a
     asl a
     asl a
-    sta a:$8434
+    sta a:.loword(fxStreakOffset)
     lda #$0000
-    sta a:$000A,y
-@loc_D3FFAE:
+    sta a:FxStreak::velXFraction,y
+@return:
     ldx z:$01
     sep #$20
     .a8
@@ -3321,26 +3490,30 @@ sub_D3FEFB:
     pld
     rts
 
-sub_D3FFB9:
-    jsr sub_D3FFBD
+; Far wrapper of Fx_StepStreaks (step-handler thunk C1:481A).
+Fx_StepStreaksFar:
+    jsr Fx_StepStreaks
     rtl
 
-sub_D3FFBD:
+; Step handler of the streaks: spawns when the timer runs out and moves them.
+; In: X = FxStreaks. Out: A = $FFFF while streaks are drawn or left to spawn, else 0.
+; No frame.
+Fx_StepStreaks:
     phd
     php
     rep #$20
     .a16
-    dec a:$0148,x
+    dec a:FxStreaks::spawnTimer,x
     bne @loc_D3FFCF
     lda #$0001
-    sta a:$0148,x
-    jsr sub_D3FEFB
+    sta a:FxStreaks::spawnTimer,x
+    jsr Fx_SpawnStreak
 @loc_D3FFCF:
     phx
-    jsr sub_D3FE71
+    jsr Fx_MoveStreaks
     plx
     clc
-    adc a:$0146,x
+    adc a:FxStreaks::spawnsLeft,x
     beq @loc_D3FFDD
     lda #$FFFF
 @loc_D3FFDD:
