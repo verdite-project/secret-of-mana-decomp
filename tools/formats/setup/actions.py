@@ -208,11 +208,11 @@ EXTRA_FORMATS = [ActionFormat, SymbolWordFormat]
 # =======================================================================================
 
 RANGES = [
-    (0xC2D080, 0xC2D3F9, "actions_a", "ScriptedObj_Data",
+    (0xC2D080, 0xC2D3F9, "actions_a", "Mantis_Record",
      "scripted-object records 0 and 2: record, lists, action table, scripts (C2:3438, C2:377A)", "act"),
-    (0xC2D451, 0xC2EFBE, "actions_b", "ScriptedObj_Data_b",
+    (0xC2D451, 0xC2EFBE, "actions_b", "KettleKin_Record",
      "scripted-object records 6, 1, 14, 12, 5, 3, 9, 13, 4, 8, 7, 10 (C2:3438, C2:377A)", "act"),
-    (0xC2F00C, 0xC2F19C, "actions_c", "ScriptedObj_Data_c",
+    (0xC2F00C, 0xC2F19C, "actions_c", "Dragon_Record",
      "scripted-object record 11 (C2:3438, C2:377A)", "act"),
     (0xD0BC34, 0xD0BC52, "record_table", "ScriptedObj_Records",
      "15 record addresses in bank C2 (SetupObj_SpawnFromRecord C2:3438)", "rectab"),

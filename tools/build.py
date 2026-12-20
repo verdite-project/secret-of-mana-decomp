@@ -32,7 +32,13 @@
                       references follow the link), fix the header checksum, print a report of what
                       changed. Not compared with baserom.sfc. Fails, naming the range and the area,
                       where a size change is not possible (`fixed` file, unit, no room).
-    --assets DIR      with --mod: the asset tree to build from (default assets/)
+    --assets DIR      the asset tree to build from (default assets/). A normal build still
+                      compares every codec output with the ROM; use it to test another tree.
+
+Before the codec steps the asset tree is checked against its extraction record
+(tools/assettree.py, docs/database.md "The extraction record"): after a codec change, unedited
+files are re-extracted; an edited file the codecs now extract differently is never touched and
+stops a --mod or --strict-assets build with a message naming it and the command that migrates it.
 
 Steps: load db/ -> analyse -> generate ca65 source under DIR/src -> cut the data slices from
 baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/som.sfc -> compare
@@ -63,6 +69,7 @@ import analysis                    # noqa: E402
 import gen                         # noqa: E402
 import shiftcheck                  # noqa: E402
 import modbuild                    # noqa: E402
+import assettree                   # noqa: E402
 
 ROM_SHA1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
 INCBIN_RE = re.compile(r'^\s*\.incbin\s+"([^"]+)"', re.M)
@@ -105,7 +112,7 @@ def resolve_assets(prog, build_dir, args, quiet):
         cmdline = cmd.replace("{build}", rel_build).replace("{python}", sys.executable.replace("\\", "/"))
         try:
             r = subprocess.run(shlex.split(cmdline), cwd=ROOT, capture_output=True, text=True, timeout=600,
-                               env=modbuild.default_env())
+                               env=modbuild.default_env(args.assets and os.path.abspath(args.assets)))
             if r.returncode != 0:
                 failed.add(codec)
                 warns.append("codec %s: build step failed (exit %d): %s" % (
@@ -195,6 +202,10 @@ def build(args):
     prog = analysis.Program(img, database)
     t1 = time.time()
 
+    if not args.no_assets:
+        rc_ = check_tree(build_dir, args, quiet)
+        if rc_ is not None:
+            return rc_
     mod = None
     if args.mod:
         asset_files, mod = mod_resolve(prog, build_dir, args, quiet)
@@ -428,6 +439,33 @@ def build(args):
     return 0 if ok else 1
 
 
+def check_tree(build_dir, args, quiet):
+    """The extraction record of the asset tree (tools/assettree.py). -> exit code or None."""
+    tree = os.path.abspath(args.assets or os.path.join(ROOT, "assets"))
+    if args.mod and not os.path.isdir(tree):
+        return None                                  # mod_resolve says so
+    if not args.mod:
+        modbuild.select_tree(build_dir, tree, False)
+    try:
+        res = assettree.sync(tree, build_dir, mod=args.mod, quiet=quiet)
+    except assettree.TreeError as e:
+        print("error: asset tree %s: %s" % (tree, e))
+        print("%s: the asset tree could not be checked" % ("MOD BUILD FAILED" if args.mod else "BUILD FAILED"))
+        return 1
+    for n in res.notes():
+        print("note:", n)
+    if not res.conflicts:
+        return None
+    print(assettree.conflict_message(res, args.mod, args.assets))
+    if args.mod:
+        print("MOD BUILD FAILED: the asset tree needs migrating; no ROM was written")
+        return 1
+    if args.strict_assets:
+        print("MISMATCH: --strict-assets and the asset tree needs migrating")
+        return 1
+    return None
+
+
 def boot_two_pass(prog, asset_files, build_dir, relink, mod=None):
     """The boot program (7E:8000, image `boot`) is linked with everything else; its compressed
     form at C7:7C00 must come from those assembled bytes. Compress <build>/boot.bin, put the
@@ -610,8 +648,6 @@ def main():
     ap.add_argument("--mod", action="store_true")
     ap.add_argument("--assets", metavar="DIR")
     args = ap.parse_args()
-    if args.assets and not args.mod:
-        ap.error("--assets needs --mod (the normal build always uses assets/)")
     if args.mod and (args.shift or args.write_src or args.no_assets):
         ap.error("--mod does not go with --shift, --write-src or --no-assets")
     if args.mod:

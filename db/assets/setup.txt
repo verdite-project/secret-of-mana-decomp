@@ -13,11 +13,11 @@ DB:FCA0    +$02EA      {build}/assets/setup/frames_db.bin         label=SetupFra
 CA:B57C    +$0884      {build}/assets/setup/frames_ca_old.bin     label=SetupFrames_CA_Unused    note=sprite frames no script refers to (the start repeats CA:BE58); decoded where they parse
 CA:BE58    +$4118      {build}/assets/setup/frames_ca.bin         label=SetupFrames_CA           note=sprite frames of bank CA, the default frame bank (SetupObj_BuildFrame C2:1C37)
 C7:C4F5    +$352D      {build}/assets/setup/frames_c7.bin         label=SetupFrames_C7           note=sprite frames of bank C7 (SetupObj_BuildFrame C2:1C37); 11 bytes of $FF first
-C2:D080    +$0379      {build}/assets/setup/actions_a.bin         label=ScriptedObj_Data         note=scripted-object records 0 and 2: record, lists, action table, scripts (C2:3438, C2:377A)
-C2:D451    +$1B6D      {build}/assets/setup/actions_b.bin         label=ScriptedObj_Data_b       note=scripted-object records 6, 1, 14, 12, 5, 3, 9, 13, 4, 8, 7, 10 (C2:3438, C2:377A)
-C2:F00C    +$0190      {build}/assets/setup/actions_c.bin         label=ScriptedObj_Data_c       note=scripted-object record 11 (C2:3438, C2:377A)
+C2:D080    +$0379      {build}/assets/setup/actions_a.bin         label=Mantis_Record            note=scripted-object records 0 and 2: record, lists, action table, scripts (C2:3438, C2:377A)
+C2:D451    +$1B6D      {build}/assets/setup/actions_b.bin         label=KettleKin_Record         note=scripted-object records 6, 1, 14, 12, 5, 3, 9, 13, 4, 8, 7, 10 (C2:3438, C2:377A)
+C2:F00C    +$0190      {build}/assets/setup/actions_c.bin         label=Dragon_Record            note=scripted-object record 11 (C2:3438, C2:377A)
 D0:BC34    +$001E      {build}/assets/setup/record_table.bin      label=ScriptedObj_Records      note=15 record addresses in bank C2 (SetupObj_SpawnFromRecord C2:3438)
 DC:E000    +$0800      {build}/assets/setup/boss_pool.bin         label=ScriptedObj_ConstPool    note=constant tables of the boss routines (bosses): action-list tables, speeds, ...
 D0:BAC0    +$0174      {build}/assets/setup/gfx_sets.bin          label=SetupGfx_Sets            note=graphics sets (C2:2476): set offsets, block lists, DB block addresses; then palette ids -> C2 (C2:26AC)
 D0:BC52    +$016F      {build}/assets/setup/gfx_entries.bin       label=SetupGfx_Entries         note=45 graphics entries of 8 bytes and 7 bytes of a 46th (C2:24C3, C2:2614)
-C2:F19C    +$0E40      {build}/assets/setup/palettes.bin          label=SetupPal_Rows            note=114 palettes of 16 colours for the set-up objects (Setup_LoadPaletteRow C2:26AC)
+C2:F19C    +$0E40      {build}/assets/setup/palettes.bin          label=Setup_PaletteRowData     note=114 palettes of 16 colours for the set-up objects (Setup_LoadPaletteRow C2:26AC)

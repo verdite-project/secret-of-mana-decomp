@@ -11,6 +11,10 @@
     python tools/show.py --dp 12 [--module M]   instructions with direct-page operand $12
     python tools/show.py --refs <address|name>  only the cross-references
     python tools/show.py --unnamed <module>     routines still carrying an automatic name, most-called first
+    python tools/show.py <address> --ram        7E:8000-D6D3 (the boot program image, also game RAM): the RAM
+                                                references; --boot: the boot program listing. Without either,
+                                                an address inside a game RAM symbol shows its references, any
+                                                other the boot program, and both name the other command.
 
 Margin of the listing:  address, `?`/`??` for heuristic code (tier 2/3), A/index width in
 bits, the bytes. Addresses are canonical ROM addresses (C0-DF), the keys the database uses.
@@ -124,6 +128,9 @@ def xrefs_rom(prog, off):
                 out.append((s, kind, OPS[ins.op][0].lower()))
             else:
                 out.append((site, kind, "pointer"))
+    for site in prog.override_refs().get(off, ()):
+        if site in prog.insn:
+            out.append((site, "operand", OPS[prog.insn[site].op][0].lower()))
     return sorted(set(out))
 
 
@@ -235,8 +242,10 @@ def show_routine(prog, g, off, maxlines, exact):
         print(line)
 
 
-def resolve(prog, text):
-    """-> ('rom', off) | ('ram', key, size, name) | ('hw', addr, name) | None"""
+def resolve(prog, text, ram_first=None):
+    """-> ('rom', off) | ('ram', key, size, name) | ('hw', addr, name) | None; an address of the
+    boot program image that is also game RAM carries the other reading as a last element.
+    ram_first: True / False to force the RAM / boot program reading of such an address."""
     lab = prog.label_by_name.get(text)
     if lab is not None:
         return ("rom", lab.off)
@@ -266,7 +275,14 @@ def resolve(prog, text):
     if off is not None and off < prog.n and prog.region_of(off) is not None and (a >> 16) not in (0x7E, 0x7F):
         return ("rom", off)
     if off is not None and off >= ROMSIZE and prog.kind[off]:
-        return ("rom", off)
+        key = prog.ram_key(a)
+        if key is not None and ram_first is not False:
+            # 7E:8000-D6D3: the boot program runs there before the game uses the same RAM
+            syms = [r for r in prog.ram_syms if r.addr <= key < r.addr + max(r.size, 1)]
+            if ram_first or syms:
+                exact = [r for r in syms if r.addr == key]
+                return ("ram", key, 1, exact[0].name if exact else None, ("boot", off))
+        return ("rom", off, ("ram", key)) if key is not None else ("rom", off)
     key = prog.ram_key(a)
     if key is not None:
         hit = prog.ram_lookup(key, None)
@@ -335,6 +351,8 @@ def main():
     ap.add_argument("--modules", action="store_true")
     ap.add_argument("--dp", metavar="HEX")
     ap.add_argument("--module", metavar="MODULE")
+    ap.add_argument("--ram", action="store_true", help="7E:8000-D6D3: the RAM references, not the boot program")
+    ap.add_argument("--boot", action="store_true", help="7E:8000-D6D3: the boot program, not the RAM references")
     args = ap.parse_args()
     database, prog, g = load()
     if args.modules:
@@ -360,7 +378,7 @@ def main():
     if not args.target:
         ap.print_help()
         return 1
-    r = resolve(prog, args.target)
+    r = resolve(prog, args.target, True if args.ram else (False if args.boot else None))
     if r is None:
         print("cannot resolve %r (want an address like C0:012C or $1D01, or a name)" % args.target)
         return 1
@@ -376,6 +394,10 @@ def main():
         show_ram(prog, g, r[1], r[2], r[3], False, args.n)
     else:
         show_ram(prog, g, r[1], 1, r[2], True, args.n)
+    if r[0] in ("rom", "ram") and isinstance(r[-1], tuple):
+        other = "the RAM references" if r[-1][0] == "ram" else "the boot program listing"
+        print("; %s is both boot program code/data and game RAM (7E:8000-D6D3); for %s: python tools/show.py %s %s" % (
+            args.target, other, args.target, "--ram" if r[-1][0] == "ram" else "--boot"))
     return 0
 
 

@@ -95,7 +95,7 @@ ROM"): **2,466 bytes** in the current tree. They are the 26 `.incbin "rom/..."` 
 generated source (files under `<build>/rom/`), listed below. The `--strict-assets` build
 reports 0 codec ranges falling back to the ROM, so nothing else is cut from the ROM.
 
-`C2:D077-D07F` (9 bytes, in `object`'s file before `ScriptedObj_Data`) and `D0:DEFB-DEFF`
+`C2:D077-D07F` (9 bytes, in `object`'s file before `Mantis_Record`) and `D0:DEFB-DEFF`
 (5 bytes, `ringmenu`) are raw pieces of their own because a module boundary falls next to them;
 `D0:DEEC-DEFA` is typed by `ringmenu`.
 
