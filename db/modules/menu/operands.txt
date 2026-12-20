@@ -250,7 +250,6 @@ C0:30AF .hibyte(JOY_Y|JOY_B)
 C0:30BC JOY_X|JOY_A
 C0:30C2 .hibyte(JOY_Y|JOY_B)
 C0:30C4 .hibyte(JOY_Y)
-C0:310E JOY_X|JOY_A
 C0:315E .hibyte(JOY_RIGHT)
 C0:3171 .hibyte(JOY_LEFT)
 C0:3194 .hibyte(JOY_B)

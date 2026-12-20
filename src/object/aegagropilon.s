@@ -102,7 +102,7 @@ Aegagropilon_AttackRoutines:
 
 ; Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
 ; (SetupObj_GetTargetDistance16) < 2: Aegagropilon_AttackList04; else when the 8-way direction to the target is 4 or
-; more: Aegagropilon_AttackList02; else without Actor::combatFlags bit 6: Aegagropilon_AttackList01; else when the target's status
+; more: Aegagropilon_AttackList02; else without COMBAT_FLAG_WALL in Actor::combatFlags: Aegagropilon_AttackList01; else when the target's status
 ; is clear one of the two words of Aegagropilon_WallAttackLists at random, otherwise Aegagropilon_IdleList02.
 ; Out: carry clear, A = list.
 Aegagropilon_AttackMode0:
@@ -304,7 +304,7 @@ Aegagropilon_MarkHitOnTarget:
     ldx z:<setupCurObject
     rts
 
-; Lets the target go: reaction $0E (unless the target has an effect, or bit 7 of self's status low byte is
+; Lets the target go: reaction REACTION_RELEASED (unless the target has an effect, or bit 7 of self's status low byte is
 ; set), flinchTimer 1, displayFlags bit 7 cleared. Op $10 of Aegagropilon_Action16. In: X = self.
 Aegagropilon_ReleaseTarget:
     lda a:BossObject::targetSlot,x

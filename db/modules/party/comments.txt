@@ -3,7 +3,7 @@ C0:BCF3 head (0 -> 1, 2; 1 -> 2, 0; 2 or none -> 0, 1) through Controller_TakeCh
 C0:BCF3 head switchFromActor = the actor it drove. In: Y = controller, DB saved. Out: 16-bit index; rts.
 C0:BD3D head Gives character X (actor offset) to controller Y when its slot is live, status has none of $C160
 C0:BD3D head and it has no controllerMask / heldControllerMask: controllerCharMask[Y] = character bit, actor
-C0:BD3D head controllerMask = controller bit (1, 2, 4), actor byte $13 = 0; the old actor (switchFromActor)
+C0:BD3D head controllerMask = controller bit (1, 2, 4), diagonalMove = 0; the old actor (switchFromActor)
 C0:BD3D head loses both masks and, when it had no heldControllerMask, gets its AI back (Actor_RestartAi);
 C0:BD3D head then Hud_DrawControllerMarks (DB = 0). Carry set on success, clear on failure.
 C0:BD3D head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
@@ -35,7 +35,7 @@ C0:BDD0 head busy (actionKind / effectState; for character bit 4 it reads actor 
 C0:BDD0 head else drops it (controllerCharMask = 0, Controller_ReleaseCharacterN) when another controller
 C0:BDD0 head still drives someone. With none: takes the first character Controller_CanTakeCharacter, then
 C0:BDD0 head Controller_CanKeepCharacter allows (carry clear; tried 0, 1, 2): controllerCharMask = its bit,
-C0:BDD0 head controllerNewButtons cleared, actor controllerMask = controller bit (1, 2, 4) and byte $13 = 0,
+C0:BDD0 head controllerNewButtons cleared, actor controllerMask = controller bit (1, 2, 4) and diagonalMove = 0,
 C0:BDD0 head or heldControllerMask when status has bits $60 or status+1 bits $41.
 C0:BDD0 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:BEAA head After a map load: when event flag 0 is still clear and mapEntityMode bit 7 is set, clears that bit

@@ -148,7 +148,7 @@ Ai_GetCounter3:
     pld
     rts
 
-; Sets counter c0 to A & 15; A is preserved. In: Y = actor. Saves P and D.
+; Sets counter c0 to A & 15. In: Y = actor. Out: A = A & 15 (the low byte is masked). Saves P and D.
 Ai_SetCounter0:
     phd
     php
@@ -192,7 +192,7 @@ Ai_SetCounter1:
     pld
     rts
 
-; Sets counter c2 to A & 15; A is preserved. In: Y = actor. Saves P and D.
+; Sets counter c2 to A & 15. In: Y = actor. Out: A = A & 15 (the low byte is masked). Saves P and D.
 Ai_SetCounter2:
     phd
     php
@@ -312,7 +312,7 @@ Ai_SkipBranchAt5:
     rts
 
 ; Decodes the branch operand at Ai_Scripts + X and sets aiScriptPos to the byte
-; after the operand plus the displacement: 1xxxxxxx = +0..127, 11xxxxxx = -64..-1,
+; after the operand plus the displacement: 10xxxxxx = +0..63, 11xxxxxx = -64..-1,
 ; 0sxxxxxx yyyyyyyy = 15-bit signed. Frame: stack local $01 = operand end.
 ; In: X = script address of the operand, Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
 Ai_TakeBranch:

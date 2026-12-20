@@ -38,7 +38,7 @@ Brambler_States:
     .addr .loword(Brambler_Rest)
     .addr .loword(Brambler_Die)
 
-; State 0: slotState 1, groundOffset 0, screenY = mapY, sprite script 0, sizeIndex 2, record word $92 = $3000,
+; State 0: slotState 1, groundOffset 0, screenY = mapY, sprite script 0, sizeIndex 2, framePieces+2 = $3000,
 ; z and speeds 0, facing 1, Stats_InitActor $67, attack entry $1E, state 3.
 Brambler_Start:
     ldx z:<setupCurObject
@@ -135,7 +135,8 @@ Brambler_EndAttack:
     clc
     rts
 
-; A = nearest character slot (SetupObj_FindNearestCharacter); X = setupCurObject.
+; A = nearest character slot (SetupObj_FindNearestCharacter); X = setupCurObject, or slot 2's record (7E:E400)
+; when slot 2 was skipped (not active or dead).
 Brambler_FindTarget:
     jsr SetupObj_FindNearestCharacter
     rts

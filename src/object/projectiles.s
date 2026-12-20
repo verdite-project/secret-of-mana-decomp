@@ -10,7 +10,7 @@
 .export ProjectileAllEffect_Update, ProjectileFlash_Update, ProjectilePull_Update
 .export ProjectileNoCellTiles_Update, ProjectileDrop_Update
 
-; slotState 1, mapXSub / mapYSub / zSub / z 0, layer byte $0B = 1.
+; slotState 1, mapXSub / mapYSub / zSub / z 0, Actor::layerFlags = 1.
 Projectile_InitRecord:
     .a16
     lda #SLOT_ACTIVE
@@ -356,7 +356,7 @@ Projectile_PlayHitSound:
     ldx z:<setupCurObject
     rts
 
-; Shot state 1: when the start animation ends: state 2, layer byte 0, aims (ProjectileShot_Aim).
+; Shot state 1: when the start animation ends: state 2, Actor::layerFlags 0, aims (ProjectileShot_Aim).
 ProjectileShot_WaitStartAnim:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -888,7 +888,7 @@ ProjectileNoCellTiles_Hold:
 
 ; Kind 30 state 0: Stub_BattleMsg_QueueAttackName with A = kind, script $126, state 1, z $200, word $22
 ; (Actor::screenY) = $07FF, SETUPOBJ_CELL_TILES cleared, drawFlags = SETUPOBJ_DRAW_GRAVITY, slotState 1,
-; layer byte 1, hit sound, animation command $8B00. Carry clear.
+; Actor::layerFlags 1, hit sound, animation command $8B00. Carry clear.
 ProjectileDrop_Start:
     ldx z:<setupCurObject
     lda a:Projectile::kind,x

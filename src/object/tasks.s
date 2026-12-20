@@ -365,7 +365,8 @@ SetupObj_FindNearestCharacter:
     rts
 
 ; Farthest character (as SetupObj_FindNearestCharacter, largest distance). Out: A = slot (0 if none),
-; bestDistance = distance, bestSlot = A, X = setupCurObject.
+; bestDistance = distance, bestSlot = A; X = setupCurObject only when slot 2 was measured, else slot 2's
+; record (7E:E400). Ties go to the later slot (bcc after cmp bestDistance).
 SetupObj_FindFarthestCharacter:
     .i16
     ldy #$0000

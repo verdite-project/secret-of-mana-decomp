@@ -193,7 +193,10 @@ Globe_NmiSetMatrix:
     sta a:M7C
     rts
 
-; NMI part: steps the INIDISP brightness towards the target (fade in / out).
+; NMI part: one fade step driven by globeFadeCounter (In: A = its value). 1-$3F (fade in):
+; counter + 1 (& $3F, so it ends at 0), INIDISP = old value / 4. $80-$FF (fade out): counter + 1
+; up to 0; INIDISP = (old value ^ $FF) / 4 when that is below $40; the step that reaches 0
+; writes nothing.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_NmiFade:
     tax
@@ -413,7 +416,7 @@ Globe_HandleInput:
 ; blank one; colour $F1 white, colour 0 black, colour $B0 = $7000; M7X/M7Y = $200, BGMODE 7,
 ; BG1 scroll ($180, $190); globeRowScales from Globe_RowScaleTable (x8, mirrored), the colour
 ; HDMA tables (globeColourHdma, globeColourValues) and DMA channel 4 from Globe_ColourHdmaParams.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit A.
+; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 8-bit A/X/Y.
 Globe_InitPpu:
     sep #$30
     .a8
@@ -588,8 +591,8 @@ Globe_CalcMatrix:
     sta z:m7Sin
     rts
 
-; Draws the visible part of the world map onto the globe tilemap at 7F:0000: for each of the 64
-; rows (globeDrawRow -$80..+$7E in steps of 2) the map row globeViewY -/+ Globe_ArcsinTable is
+; Draws the visible part of the world map onto the globe tilemap at 7F:0000: for each of the 128
+; rows (globeDrawRow -$80..+$7E in steps of 2; the 64 row tables are used for both halves) the map row globeViewY -/+ Globe_ArcsinTable is
 ; unpacked into globeRowCells (WorldMap_UnpackRowAt, WMADDL = $FE00), then the row's columns
 ; (globeRowTables / globeRowHalfWidths) are picked around globeViewX and written through WMDATA,
 ; centred in the 128-tile row. Then globeUploadPart + 1 (the NMI uploads it) and globeRedrawing =

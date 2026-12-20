@@ -183,7 +183,7 @@ WorldMap_DrawFlammiePart1:
     bra WorldMap_PickFlammieFrame
 
 ; Flammie sprite block 2 (two frames switching every 8 frames while Up/Down is held, else the
-; first).
+; second: Y = X = 2).
 ; Entered with A 8-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PutSpriteBlock.
 WorldMap_DrawFlammiePart2:
     rep #$20
@@ -283,7 +283,8 @@ WorldMap_FlammiePart5Frames:
 ; Writes a block of 8x8 sprites to oamBuffer at oamIndex. In: spriteBlockPtr = block data (first
 ; byte: width in the low nibble, rows in the high nibble; then 2-byte tile/attribute words),
 ; spriteBlockX/Y = x/y of the top left. A block of width 4 is skewed: it starts
-; 2 * spriteBlockSkew higher and each column moves down by spriteBlockSkew (twice after the first).
+; 2 * spriteBlockSkew higher and each column moves down by spriteBlockSkew (twice from the second
+; column to the third).
 ; Out: oamIndex advanced.
 WorldMap_PutSpriteBlock:
     sep #$30

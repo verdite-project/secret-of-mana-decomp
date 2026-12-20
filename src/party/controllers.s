@@ -61,7 +61,7 @@ Controller_SwitchCharacter:
 
 ; Gives character X (actor offset) to controller Y when its slot is live, status has none of $C160
 ; and it has no controllerMask / heldControllerMask: controllerCharMask[Y] = character bit, actor
-; controllerMask = controller bit (1, 2, 4), actor byte $13 = 0; the old actor (switchFromActor)
+; controllerMask = controller bit (1, 2, 4), diagonalMove = 0; the old actor (switchFromActor)
 ; loses both masks and, when it had no heldControllerMask, gets its AI back (Actor_RestartAi);
 ; then Hud_DrawControllerMarks (DB = 0). Carry set on success, clear on failure.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
@@ -198,7 +198,7 @@ Controller_ReassignAndMark:
 ; else drops it (controllerCharMask = 0, Controller_ReleaseCharacterN) when another controller
 ; still drives someone. With none: takes the first character Controller_CanTakeCharacter, then
 ; Controller_CanKeepCharacter allows (carry clear; tried 0, 1, 2): controllerCharMask = its bit,
-; controllerNewButtons cleared, actor controllerMask = controller bit (1, 2, 4) and byte $13 = 0,
+; controllerNewButtons cleared, actor controllerMask = controller bit (1, 2, 4) and diagonalMove = 0,
 ; or heldControllerMask when status has bits $60 or status+1 bits $41.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Controller_ReassignCharacter:

@@ -56,7 +56,7 @@ Dialogue_UploadTilemap:
     .i16
     ldx #$5820
     lda a:dialogueDmaFlags
-    and #DIALOGUE_DMA_TILEMAP
+    and #DIALOGUE_DMA_STAGING_TILEMAP
     beq @windowTilemap
     ldx #$5800
     stx a:VMADDL

@@ -54,7 +54,7 @@ C2:4143 head Action handler: position of the parent, screenY 8 above the parent'
 C2:415D head Handler of a colour-rotating task (spawned from set-up scripts, Setup_Scripts): ColorRotateTask_States.
 C2:4165 head States of the colour-rotating task.
 C2:4169 head State 0: state + 1, stateTimer = 0.
-C2:4173 head State 1: every 2nd frame rotates sprite colours 12-15 of row 6 (spritePaletteShadow + $D8..$DE) up by one
+C2:4173 head State 1: on every update (stateTimer reads 1 each time, as it is reset to 0 after each rotation) rotates sprite colours 12-15 of row 6 (spritePaletteShadow + $D8..$DE) up by one
 C2:4173 head   (colour 15 moves to 12).
 C2:41A0 head Handler of a blinking task (spawned from a set-up script, Setup_Scripts): BlinkTask_States[state].
 C2:41A8 head States of the blinking task.
@@ -154,7 +154,7 @@ C2:4AEA head State $10: SetupObj_DeathFade, then triggers defeatEvent and frees 
 C2:4AFB head Handler of a Brambler (spawned by Tropicallo): counts the parent's params+10 up every frame (Tropicallo_Ready
 C2:4AFB head   clears it), Y = piece-list offset, Brambler_States[state].
 C2:4B13 head States of the Brambler.
-C2:4B27 head State 0: slotState 1, groundOffset 0, screenY = mapY, sprite script 0, sizeIndex 2, record word $92 = $3000,
+C2:4B27 head State 0: slotState 1, groundOffset 0, screenY = mapY, sprite script 0, sizeIndex 2, framePieces+2 = $3000,
 C2:4B27 head   z and speeds 0, facing 1, Stats_InitActor $67, attack entry $1E, state 3.
 C2:4B7F head State 1: counts the parent's params+12 up; when the sprite script ends: state 4, sizeIndex 2, segment
 C2:4B7F head   count (params+2) and vine end (params+4 / +6) cleared, params+8 = address of piece 0's tile word
@@ -162,7 +162,8 @@ C2:4B7F head   (setupCurPieces + 3), vine direction params+10 = 6, params+12 = 0
 C2:4B7F head   pendingHits = 0. In: Y = piece-list offset.
 C2:4BC5 head State 2: counts the parent's params+12 up; when the sprite script ends: state 3, speeds 0, sprite script 0,
 C2:4BC5 head   sizeIndex 0.
-C2:4BEC head A = nearest character slot (SetupObj_FindNearestCharacter); X = setupCurObject.
+C2:4BEC head A = nearest character slot (SetupObj_FindNearestCharacter); X = setupCurObject, or slot 2's record (7E:E400)
+C2:4BEC head when slot 2 was skipped (not active or dead).
 C2:4BF0 head State 3: after 36 frames: sprite script $77, state 1.
 C2:4C0D head State 4: counts the parent's params+12 up; unless hit (Brambler_TestHit), every 4 frames adds a vine
 C2:4C0D head   segment (Brambler_AddVineSegment) up to 12; then weaponBoxSize = 0 and state 5.

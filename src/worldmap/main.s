@@ -343,7 +343,7 @@ WorldMap_FindLandingDestination:
 
 ; Loads destination record A (3 bytes at WorldMap_Destinations + 3 * A): mapId = the first word
 ; & $1FF, lastDoor = mapId | $8000, doorTargetX = byte 1 >> 1, doorTargetY = byte 2,
-; doorMode = $E0. In: A (16-bit) = record index, X 16-bit. Uses z:$00. Returns with rts.
+; doorMode = $E0. In: A (16-bit) = record index, X 16-bit. Uses destinationIndex (z:$00). Returns with rts.
 WorldMap_SetDestination:
     sta z:destinationIndex
     lda z:destinationIndex
@@ -644,7 +644,7 @@ WorldMap_CalcBg1Scroll:
 ; Turning with Left/Right (pad high byte bits 1/0): Left adds 4 to flightHeading (2 while
 ; moveDirection is Down), scrolls the sky with X = 0 and sets turnDirection = $80; Right
 ; subtracts, scrolls with X = $20, turnDirection = 1. After release, turns on for a few frames by
-; 2 (turnHold / turnRamp), not in a view with flightView bit 7; turnDirection = 0 then.
+; 2 (turnHold / turnRamp), not in a view with flightView bit 7; turnDirection = 0 once no turn is applied.
 ; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit index.
 WorldMap_Turn:
     sep #$30
@@ -718,7 +718,8 @@ WorldMap_Turn:
 ; = 0 to scroll left (skyScrollX decreases), else right; X is also added to the column index
 ; (callers pass $20, the column at the right edge). Y = 4 for full speed ($700 / $500 per frame
 ; in 1/256 pixel), anything else half. Updates skyScrollX and skyScroll2X and sets
-; skyColumnSource/Vram and sky2ColumnSource/Vram (source 0 = no new column). Uses z:$00-$05.
+; skyColumnSource/Vram and sky2ColumnSource/Vram (source 0 = no new column). Uses z:$00-$05 (skyScrollDir,
+; skyScrollStep, sky2ScrollStep).
 WorldMap_ScrollSky:
     rep #$20
     .a16
@@ -928,7 +929,7 @@ WorldMap_InitSkyColumns:
     rts
 
 ; Altitude: A held climbs, B held descends (flightAltitude), 2 per frame (1 below $30, and
-; below $20 only on some frames), with a short coast after release (altitudeCoast /
+; below $20, unless A is held, only on some frames), with a short coast after release (altitudeCoast /
 ; altitudeCoastMask). Climbing to $E0 or more turns into a descent. Going below $2B in the
 ; perspective view (flightView bit 7 clear, no fade running) sets lowFlightViewSwitch bit 4 and
 ; jumps to WorldMap_StartViewFade; below $10 in the overhead view it jumps to WorldMap_TryLand

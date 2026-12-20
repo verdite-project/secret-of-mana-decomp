@@ -1,6 +1,6 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-D0:CE08 .loword(RingMenu_FrameTiles)  # ptrimm, seeds.txt:210
-D0:D594 .loword(RingMenu_WindowCodes)  # ptrimm, seeds.txt:215
-D0:D59B .loword(RingMenu_WindowCodes+4)  # ptrimm, seeds.txt:216
-D0:D5AF .loword(RingMenu_WindowCodes+2)  # ptrimm, seeds.txt:217
+D0:CE08 .loword(RingMenu_FrameTiles)  # ptrimm, seeds.txt:217
+D0:D594 .loword(RingMenu_WindowCodes)  # ptrimm, seeds.txt:222
+D0:D59B .loword(RingMenu_WindowCodes+4)  # ptrimm, seeds.txt:223
+D0:D5AF .loword(RingMenu_WindowCodes+2)  # ptrimm, seeds.txt:224

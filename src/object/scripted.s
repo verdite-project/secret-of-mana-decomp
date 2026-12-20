@@ -61,7 +61,8 @@ SetupObj_SpawnShadow:
 ; by z / 2). Handler = word Projectile_HandlersByKind[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
 ; target = target actor record, targetSlot = Y, kind = A, paletteId = word Projectile_PaletteIds[kind] (struct
 ; Projectile, object); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
-; colour row 15. Out: carry set (from SetupObj_Allocate) if no record was free, else X = projectile.
+; colour row 15. Out: carry set either way (from SetupObj_Allocate when no record was free, else from
+; Setup_CopyPaletteRow's last cpy); X is not the projectile on exit (CopyPaletteRow leaves X = paletteId * 2).
 SetupObj_SpawnProjectile:
     sta z:<shotKind
     sty z:<shotTargetSlot

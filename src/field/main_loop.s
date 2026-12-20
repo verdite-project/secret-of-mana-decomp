@@ -347,7 +347,7 @@ Character_ReleaseCharge:
     stz z:useAiTarget
 
 ; Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all
-; zero): animKey = $FF, actionKind = ACTION_CHARGED_ATTACK, actor bytes $36 and $1D = 0, xSpeed /
+; zero): animKey = $FF, actionKind = ACTION_CHARGED_ATTACK, moveSkipDelay and padButtons = 0, xSpeed /
 ; ySpeed = 0, animId from AttackAnim_Choose (carry = bit 7 of useAiTarget, shifted out), then
 ; Actor_SetPaletteCycleOn. In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the
 ; AI / 0 from the pad (Character_ReleaseCharge). DB = 0.
@@ -414,7 +414,7 @@ Character_StartSwing:
     tax
 
 ; Starts an uncharged attack (ACTION_SWING) for actor X when actionKind and weaponTrailActive are 0:
-; animKey = $FF, actor byte $36 = 0, speeds 0, animId from AttackAnim_Choose with carry clear (status
+; animKey = $FF, moveSkipDelay = 0, speeds 0, animId from AttackAnim_Choose with carry clear (status
 ; STATUS_PYGMY: 0/1 alternating with frameCounter instead), Actor_SetPaletteCycleOn; then
 ; chargeGauge = 1 (the gauge starts filling), or, when attackRecoveryTimer is set, branches into
 ; Hud_ClearCharacterRecord. In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
@@ -504,7 +504,7 @@ Party_ClearBarrelStatus:
     rts
 
 ; Character_ChargeAttack, then 8-bit A. Used by Field_HandleActionButtons for a
-; character without a controller whose +$85 is set (the AI asked for a charge).
+; character without a controller whose aiHoldCharge is set (the AI asked for a charge).
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Character_ChargeAttackA8:
     jsr Character_ChargeAttack
@@ -513,8 +513,8 @@ Character_ChargeAttackA8:
     rts
 
 ; Fills the charge gauge of the character with bit A (1, 2, 4) while the attack button is held (or the
-; AI asked, actor byte $85). The highest level is weaponLevel for a controlled character (byte $85
-; cleared), aiChargeLevel[slot] for an AI one (0: nothing, $85 cleared). Nothing while STATUS_PYGMY,
+; AI asked, aiHoldCharge). The highest level is weaponLevel for a controlled character (aiHoldCharge
+; cleared), aiChargeLevel[slot] for an AI one (0: nothing, aiHoldCharge cleared). Nothing while STATUS_PYGMY,
 ; actionKind, weaponTrailActive or attackRecoveryTimer is set. Every other frame (actor byte $1F)
 ; the chargeGauge low byte steps 0-CHARGE_GAUGE_MAX; past it the level (high byte) goes up with
 ; SFX_CHARGE_LEVEL, and at the highest level the gauge stays full (chargeFull = 1); SFX_CHARGE_TICK
@@ -522,7 +522,7 @@ Character_ChargeAttackA8:
 ; attackLevel = level. Updates the HUD gauge bytes (hudCharacters + 16 * slot) and two gauge colours
 ; (BG colours 6-7 for slot 0, 10-11 slot 1, 14-15 slot 2, in bgPaletteShadow, or bgPaletteCopy
 ; while dialogueRequests bit 5 is set), alternating with frameCounter. In: A = character bit,
-; 8-bit A. Out: 16-bit A and index.
+; 8-bit A. Out: 16-bit index; A 16-bit, or still 8-bit when nothing is charged (the early rts).
 Character_ChargeAttack:
     rep #$10
     .i16

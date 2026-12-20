@@ -9,11 +9,12 @@
 .export Ai_RunAndApplyAction, Menu_ApplyResult
 
 ; Runs the actor's AI script (Ai_RunFar) and carries out the action it leaves in aiAction / aiActionArgs.
-; In: X = actor. Clears Actor +$64 first. Actions: 1 stop moving (if +$67 set), 2 attack (Actor_StartAttackFar),
+; In: X = actor offset from actors (slot * .sizeof(Actor)). Clears aiWaitAnimEnd first. Actions: 1 stop moving
+; (if aiMoveActive set), 2 attack (Actor_StartAttackFar),
 ; 3/6 swing (characters only, with mapEntityMode bit 7 and no charge), 4 free own slot, 5 clone self,
 ; 7 Actor_ResetAttackCharge, $40 play animation args, $43 spawn a clone of type args, $44 cast spell args,
 ; $81 turn into type args+1, $C0 sound command from args, $C1 move in direction args (facing from
-; Ai_DirectionToFacing, animation args+1, +$62 = args+2); others nothing. Entered with jsl, but the $C0 path
+; Ai_DirectionToFacing, animation args+1, aiMoveFrames = args+2); others nothing. Entered with jsl, but the $C0 path
 ; ends with rts (see the inline comment).
 Ai_RunAndApplyAction:
     sep #$20
@@ -239,7 +240,7 @@ Ai_RunAndApplyAction:
     rtl
 
 ; Converts the direction bits in aiActionArgs to a facing in A: bit 0 -> 2, bit 1 -> $82, else
-; bit 2 -> 1, bit 3 or none -> 0. With bit 0 or 1 plus bit 2 or 3 (a diagonal) it also sets +$13
+; bit 2 -> 1, bit 3 or none -> 0. With bit 0 or 1 plus bit 2 or 3 (a diagonal) it also sets diagonalMove
 ; to 1 or $80. In: X = actor, 8-bit A. RTS.
 Ai_DirectionToFacing:
     lda a:.loword(actors+Actor::aiActionArgs),x
@@ -356,7 +357,7 @@ Menu_ReloadCharacterWeapon:
     rts
 
 ; Menu result kind 0 (item used). In: menuResultId, menuResultCharacters. Item 7: the user (menuResultCharacters
-; bits 0-1, also effectActor) stops, gets effect colour set $7F and Actor +$2F = 5; the whole party stops,
+; bits 0-1, also effectActor) stops, gets effect colour set $7F and forcedAnimId = 5; the whole party stops,
 ; frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
 ; $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Menu_StartItemEffect (X preserved). RTS.
 Menu_ApplyItemResult:

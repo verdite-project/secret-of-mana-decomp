@@ -552,7 +552,7 @@ Actor_SelectMoveAnimation:
 @testSlowStatus:
     lda a:.loword(actors+Actor::status),x
     ora a:.loword(actors+Actor::status+1),x
-    bit #STATUS_TANGLED
+    bit #$04
     beq @statusFacing
     lda z:moveSpeedX
     asl a
