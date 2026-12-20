@@ -6,8 +6,8 @@
 
 .segment "BANK_01"
 
-.export sub_C1E40E, sub_C1E61D, sub_C1E6A8, sub_C1E6B6, sub_C1E753, sub_C1E76D, sub_C1E8C7
-.export sub_C1F29C, sub_C1F403
+.export sub_C1E40E, Hud_DrawIconSpritesFar, Hud_LoadIconTilesSyncedFar, Hud_LoadIconTiles
+.export Event_TriggerFarResetDP, Event_TriggerFar, Event_UpdateFar, sub_C1F29C, Map_LoadTileGraphics
 
 sub_C1E40E:
     sep #$20
@@ -73,7 +73,7 @@ sub_C1E40E:
     .i16
     cpy #$0600
     bcc @loc_C1E4A7
-    lda a:$E180,y
+    lda a:.loword(actors+Actor::typeId),y
     sta f:WRMPYA
     lda #$20
     sta f:WRMPYB
@@ -297,14 +297,16 @@ sub_C1E4CC:
 @loc_C1E61C:
     rts
 
-sub_C1E61D:
-    jsr sub_C1E621
+; Far entry of Hud_DrawIconSprites.
+Hud_DrawIconSpritesFar:
+    jsr Hud_DrawIconSprites
     rtl
 
-sub_C1E621:
+; Adds the HUD icon sprites of the three characters to oamBuffer.
+Hud_DrawIconSprites:
     sep #$20
     .a8
-    lda f:$7ECF00
+    lda f:eventFlags
     bne @loc_C1E62A
     rts
 @loc_C1E62A:
@@ -318,30 +320,32 @@ sub_C1E621:
     lda z:$E8
     cmp #$03
     beq @loc_C1E630
-    lda a:$0A55
+    lda a:hudCharacters+5
     beq @loc_C1E647
     xba
     ldy #$01E8
-    lda f:$7EE093
-    jsr sub_C1E668
+    lda f:actors+147
+    jsr Hud_AddIconSprite
 @loc_C1E647:
-    lda a:$0A65
+    lda a:hudCharacters+21
     beq @loc_C1E657
     xba
     ldy #$01EA
-    lda f:$7EE293
-    jsr sub_C1E668
+    lda f:actors+659
+    jsr Hud_AddIconSprite
 @loc_C1E657:
-    lda a:$0A75
+    lda a:hudCharacters+37
     beq @loc_C1E667
     xba
     ldy #$01EC
-    lda f:$7EE493
-    jsr sub_C1E668
+    lda f:actors+1171
+    jsr Hud_AddIconSprite
 @loc_C1E667:
     rts
 
-sub_C1E668:
+; Adds one 16x16 HUD icon sprite at oamIndex (y = $C7, tiles $1E8/$1EA/$1EC,
+; palette from the type record), sets its high-table bits.
+Hud_AddIconSprite:
     xba
     .a8
     and #$1F
@@ -361,9 +365,9 @@ sub_C1E668:
     tya
     ldy z:$7C
     ora z:$00
-    sta a:$0802,y
+    sta a:oamBuffer+2,y
     lda z:$02
-    sta a:$0800,y
+    sta a:oamBuffer,y
     tya
     clc
     adc #$0004
@@ -382,14 +386,16 @@ sub_C1E668:
     rts
 
 sub_C1E6A4:
-    jsr sub_C1E6B6
+    jsr Hud_LoadIconTiles
     rtl
 
-sub_C1E6A8:
-    jsr sub_C1E6AC
+; Far entry of Hud_LoadIconTilesSynced.
+Hud_LoadIconTilesSyncedFar:
+    jsr Hud_LoadIconTilesSynced
     rtl
 
-sub_C1E6AC:
+; Hud_LoadIconTiles between two NMIs.
+Hud_LoadIconTilesSynced:
     sep #$20
     .a8
     lda #$02
@@ -398,7 +404,8 @@ sub_C1E6AC:
     bit z:$EC
     bne @loc_C1E6B2
 
-sub_C1E6B6:
+; Loads the HUD icon tiles of the three characters to VRAM $7E80.
+Hud_LoadIconTiles:
     sep #$20
     .a8
     rep #$10
@@ -407,15 +414,16 @@ sub_C1E6B6:
     sta a:VMAIN
     ldy #$7E80
     sty z:$00
-    lda f:$7EE180
-    jsr sub_C1E6DA
-    lda f:$7EE380
-    jsr sub_C1E6DA
-    lda f:$7EE580
-    jsr sub_C1E6DA
+    lda f:actors+Actor::typeId
+    jsr Hud_LoadIconForType
+    lda f:actors+1*.sizeof(Actor)+Actor::typeId
+    jsr Hud_LoadIconForType
+    lda f:actors+2*.sizeof(Actor)+Actor::typeId
+    jsr Hud_LoadIconForType
     rts
 
-sub_C1E6DA:
+; Loads the icon of one type (D2:C600 + type * size). In: X = actor.
+Hud_LoadIconForType:
     .a8
     cmp #$EC
     bcs @loc_C1E6E2
@@ -435,17 +443,17 @@ sub_C1E6DA:
     lda z:$00
     sta a:VMADDL
     lda f:data_D2C600,x
-    jsr sub_C1E723
+    jsr Hud_DmaTile
     lda f:data_D2C602,x
-    jsr sub_C1E723
+    jsr Hud_DmaTile
     lda z:$00
     clc
     adc #$0100
     sta a:VMADDL
     lda f:data_D2C604,x
-    jsr sub_C1E723
+    jsr Hud_DmaTile
     lda f:data_D2C606,x
-    jsr sub_C1E723
+    jsr Hud_DmaTile
     lda z:$00
     clc
     adc #$0020
@@ -454,7 +462,8 @@ sub_C1E6DA:
     .a8
     rts
 
-sub_C1E723:
+; Queues a DMA of one tile to VRAM.
+Hud_DmaTile:
     pha
     .a16
     and #$07FF
@@ -486,7 +495,9 @@ sub_C1E723:
     .a16
     rts
 
-sub_C1E753:
+; Far entry of Event_Trigger for code that runs with another D or DB: sets
+; D = 0 and DB = $7E. In: A (16 bit) = script id.
+Event_TriggerFarResetDP:
     php
     phd
     phb
@@ -503,13 +514,14 @@ sub_C1E753:
     rep #$20
     .a16
     pla
-    jsr sub_C1E77B
+    jsr Event_Trigger
     plb
     pld
     plp
     rtl
 
-sub_C1E76D:
+; Far entry of Event_Trigger: sets DB = $7E. In: A = script id.
+Event_TriggerFar:
     sep #$20
     .a8
     phb
@@ -518,19 +530,23 @@ sub_C1E76D:
     pha
     plb
     pla
-    jsr sub_C1E77B
+    jsr Event_Trigger
     plb
     rtl
 
-sub_C1E77B:
+; Starts event script A unless one is already running (state other than idle
+; or in-call). Ids below EVENT_ID_DOOR are scripts in banks $C9/$CA; $0800-$0BFF
+; take a door (C8:3000); $0C00-$0CFF and $0D00-$0D7F use records at C6:7A80/C6:7C80.
+; In: A (16 bit) = id. Sets eventScriptPtr and eventState = RUNNING.
+Event_Trigger:
     rep #$30
     .a16
     .i16
     phx
-    cmp #$0800
+    cmp #EVENT_ID_DOOR
     bcs @loc_C1E7C9
     sta z:$00
-    lda z:$D0
+    lda z:eventState
     and #$00FF
     beq @loc_C1E794
     cmp #$00FF
@@ -538,7 +554,7 @@ sub_C1E77B:
     brl @loc_C1E881
 @loc_C1E794:
     lda z:$00
-    cmp #$0400
+    cmp #EVENT_ID_SECOND_BANK
     php
     and #$03FF
     asl a
@@ -546,22 +562,22 @@ sub_C1E77B:
     plp
     bcs @loc_C1E7AE
     lda f:EventScripts_Low,x
-    sta z:$D1
+    sta z:eventScriptPtr
     sep #$20
     .a8
     lda #$C9
     bra @loc_C1E7B8
 @loc_C1E7AE:
     lda f:EventScripts_High,x
-    sta z:$D1
+    sta z:eventScriptPtr
     sep #$20
     lda #$CA
 @loc_C1E7B8:
-    sta z:$D3
-    lda z:$D0
-    cmp #$01
-    lda #$01
-    sta z:$D0
+    sta z:eventScriptPtr+2
+    lda z:eventState
+    cmp #EVENT_STATE_RUNNING
+    lda #EVENT_STATE_RUNNING
+    sta z:eventState
     bcc @loc_C1E7C6
     plx
     rts
@@ -576,11 +592,11 @@ sub_C1E77B:
     rep #$20
     pla
     and #$03FF
-    sta a:$010E
+    sta a:lastDoor
     asl a
     asl a
     tax
-    lda f:data_C83000,x
+    lda f:Map_Doors,x
     and #$01FF
     sta z:$DC
     lda f:data_C83001,x
@@ -592,7 +608,7 @@ sub_C1E77B:
     sep #$20
     .a8
     lda #$40
-    sta z:$FF
+    sta z:mapChangeState
     stz z:$E8
     brl @loc_C1E881
 @loc_C1E803:
@@ -604,7 +620,7 @@ sub_C1E77B:
     and #$00FF
     asl a
     tax
-    lda f:data_C67A80,x
+    lda f:Map_SpotsC00,x
     sta z:$00
     and #$00FF
     asl a
@@ -637,7 +653,7 @@ sub_C1E77B:
     asl a
     asl a
     tax
-    lda f:data_C67C80,x
+    lda f:Map_SpotsD00,x
     sta z:$00
     and #$00FF
     asl a
@@ -669,20 +685,20 @@ sub_C1E77B:
     rep #$10
     sep #$20
     .a8
-    stz z:$CC
-    stz z:$CD
-    stz z:$CE
+    stz z:controllerNewButtons
+    stz z:controllerNewButtons+1
+    stz z:controllerNewButtons+2
     plx
     rts
 @loc_C1E88D:
     rep #$10
     sep #$20
-    stz z:$CC
-    stz z:$CD
-    stz z:$CE
-    ldx z:$D4
+    stz z:controllerNewButtons
+    stz z:controllerNewButtons+1
+    stz z:controllerNewButtons+2
+    ldx z:eventTriggerActor
     ldy #$0000
-    lda a:$E02C,x
+    lda a:.loword(actors+Actor::controllerMask),x
     and #$07
     beq @loc_C1E8B3
     lsr a
@@ -692,278 +708,297 @@ sub_C1E77B:
     beq @loc_C1E8AB
     iny
 @loc_C1E8AB:
-    lda a:$00D9,y
+    lda a:controllerCharMask,y
     ora #$80
-    sta a:$00D9,y
+    sta a:controllerCharMask,y
 @loc_C1E8B3:
-    lda z:$FF
+    lda z:mapChangeState
     bne @loc_C1E8C2
     rep #$20
     .a16
     lda #$0000
-    sta a:$E006,x
-    sta a:$E008,x
+    sta a:.loword(actors+Actor::xSpeed),x
+    sta a:.loword(actors+Actor::zSpeed),x
 @loc_C1E8C2:
-    jsr sub_C1F390
+    jsr Event_ResetActorState
     plx
     rts
 
-sub_C1E8C7:
+; Far entry of Event_Update: sets DB = $7E.
+Event_UpdateFar:
     sep #$20
     .a8
     phb
     lda #$7E
     pha
     plb
-    jsr sub_C1E8D3
+    jsr Event_Update
     plb
     rtl
 
-sub_C1E8D3:
+; Runs the event VM for one frame: a wait state's handler while eventState
+; has bit 7 set, otherwise the handler of the next opcode (all opcodes $50
+; and up are text). Handlers run with A/X/Y 8 bit and jump back here to
+; continue, or rts to end the frame. Skipped during map changes.
+Event_Update:
     sep #$30
     .a8
     .i8
     lda z:$E2
     and #$01
-    ora z:$FF
+    ora z:mapChangeState
     ora z:$52
     beq @loc_C1E8E0
-@loc_C1E8DF:
+@done:
     rts
 @loc_C1E8E0:
     lda z:$E8
     and #$04
-    bne @loc_C1E8DF
-    lda z:$D0
-    bpl @loc_C1E8EF
+    bne @done
+    lda z:eventState
+    bpl @runOpcode
     asl a
     tax
-    jmp (.loword(data_C1E902),x)
-@loc_C1E8EF:
+    jmp (.loword(Event_WaitHandlers),x)
+@runOpcode:
     rep #$20
     .a16
-    lda [$D1]
-    sta z:$04
+    lda [eventScriptPtr]
+    sta z:eventOpcode
     sep #$20
     .a8
     cmp #$50
-    bcc @loc_C1E8FD
+    bcc @dispatchOpcode
     lda #$50
-@loc_C1E8FD:
+@dispatchOpcode:
     asl a
     tax
-    jmp (.loword(data_C1E922),x)
+    jmp (.loword(Event_OpcodeHandlers),x)
 
-data_C1E902:
-    .addr .loword(sub_C1F2E9)
-    .addr .loword(sub_C1F2F5)
-    .addr .loword(sub_C1F310)
-    .addr .loword(sub_C1F31C)
-    .addr .loword(sub_C1F341)
-    .addr .loword(sub_C1F348)
-    .addr .loword(sub_C1F37B)
-    .addr .loword(sub_C1F389)
-    .addr .loword(sub_C1F389)
-    .addr .loword(sub_C1F389)
-    .addr .loword(sub_C1F389)
-    .addr .loword(sub_C1F389)
-    .addr .loword(sub_C1F389)
-    .addr .loword(sub_C1F389)
-    .addr .loword(sub_C1F389)
-    .addr .loword(sub_C1F389)
+Event_WaitHandlers:
+    ; handlers of eventState $80-$8F
+    .addr .loword(Event_WaitGather)
+    .addr .loword(Event_WaitText)
+    .addr .loword(Event_WaitTimer)
+    .addr .loword(Event_WaitButton)
+    .addr .loword(Event_WaitNone)
+    .addr .loword(Event_WaitMovesDone)
+    .addr .loword(Event_WaitScreenRequest)
+    .addr .loword(Event_WaitNoneUnused)
+    .addr .loword(Event_WaitNoneUnused)
+    .addr .loword(Event_WaitNoneUnused)
+    .addr .loword(Event_WaitNoneUnused)
+    .addr .loword(Event_WaitNoneUnused)
+    .addr .loword(Event_WaitNoneUnused)
+    .addr .loword(Event_WaitNoneUnused)
+    .addr .loword(Event_WaitNoneUnused)
+    .addr .loword(Event_WaitNoneUnused)
 
-data_C1E922:
-    .addr .loword(sub_C1E9C4)
-    .addr .loword(sub_C1E9E7)
-    .addr .loword(sub_C1E9EC)
-    .addr .loword(sub_C1E9FB)
+Event_OpcodeHandlers:
+    ; handlers of opcodes $00-$50
+    .addr .loword(Event_OpEnd)
+    .addr .loword(Event_OpYield)
+    .addr .loword(Event_OpReturn)
+    .addr .loword(Event_OpGatherParty)
     .addr .loword(sub_C1EA26)
     .addr .loword(sub_C1EA26)
-    .addr .loword(sub_C1EA43)
-    .addr .loword(sub_C1EA4E)
-    .addr .loword(sub_C1EA59)
-    .addr .loword(sub_C1EA62)
+    .addr .loword(Event_OpHoldParty)
+    .addr .loword(Event_OpReleaseParty)
+    .addr .loword(Event_OpWaitMoves)
+    .addr .loword(Event_OpRefreshObjects)
     .addr .loword(sub_C1EA99)
-    .addr .loword(sub_C1EAA3)
-    .addr .loword(sub_C1EAAD)
-    .addr .loword(sub_C1EAB4)
-    .addr .loword(sub_C1EAC1)
-    .addr .loword(sub_C1EAD6)
-    .addr .loword(sub_C1EAF0)
-    .addr .loword(sub_C1EAF0)
-    .addr .loword(sub_C1EAF0)
-    .addr .loword(sub_C1EAF0)
-    .addr .loword(sub_C1EAF0)
-    .addr .loword(sub_C1EAF0)
-    .addr .loword(sub_C1EAF0)
-    .addr .loword(sub_C1EAF0)
-    .addr .loword(sub_C1EB07)
-    .addr .loword(sub_C1EB07)
-    .addr .loword(sub_C1EB07)
-    .addr .loword(sub_C1EB07)
+    .addr .loword(Event_OpSaveMap)
+    .addr .loword(Event_OpClearSavedMap)
+    .addr .loword(Event_OpWarpSavedMap)
+    .addr .loword(Event_OpShopSell)
+    .addr .loword(Event_OpShopForge)
+    .addr .loword(Event_OpJump)
+    .addr .loword(Event_OpJump)
+    .addr .loword(Event_OpJump)
+    .addr .loword(Event_OpJump)
+    .addr .loword(Event_OpJump)
+    .addr .loword(Event_OpJump)
+    .addr .loword(Event_OpJump)
+    .addr .loword(Event_OpJump)
+    .addr .loword(Event_OpWarp)
+    .addr .loword(Event_OpWarp)
+    .addr .loword(Event_OpWarp)
+    .addr .loword(Event_OpWarp)
     .addr .loword(sub_C1EB19)
     .addr .loword(sub_C1EB2F)
-    .addr .loword(sub_C1EB50)
-    .addr .loword(sub_C1EB63)
-    .addr .loword(sub_C1EBF2)
-    .addr .loword(sub_C1EBF2)
-    .addr .loword(sub_C1EBF2)
-    .addr .loword(sub_C1EBF2)
-    .addr .loword(sub_C1EBF2)
-    .addr .loword(sub_C1EBF2)
-    .addr .loword(sub_C1EBF2)
-    .addr .loword(sub_C1EBF2)
-    .addr .loword(sub_C1EC1A)
-    .addr .loword(sub_C1EC46)
-    .addr .loword(sub_C1EC7F)
-    .addr .loword(sub_C1ECA0)
-    .addr .loword(sub_C1ED01)
+    .addr .loword(Event_OpGiveItem)
+    .addr .loword(Event_OpSystem)
+    .addr .loword(Event_OpCall)
+    .addr .loword(Event_OpCall)
+    .addr .loword(Event_OpCall)
+    .addr .loword(Event_OpCall)
+    .addr .loword(Event_OpCall)
+    .addr .loword(Event_OpCall)
+    .addr .loword(Event_OpCall)
+    .addr .loword(Event_OpCall)
+    .addr .loword(Event_OpWait)
+    .addr .loword(Event_OpIncFlag)
+    .addr .loword(Event_OpDecFlag)
+    .addr .loword(Event_OpPartyAdd)
+    .addr .loword(Event_OpPartyRemove)
     .addr .loword(sub_C1ED35)
-    .addr .loword(sub_C1EDD2)
-    .addr .loword(sub_C1EDEF)
-    .addr .loword(sub_C1EE8C)
-    .addr .loword(sub_C1EEA9)
-    .addr .loword(sub_C1EEEA)
-    .addr .loword(sub_C1EFB8)
-    .addr .loword(sub_C1EFD1)
-    .addr .loword(sub_C1EFDF)
-    .addr .loword(sub_C1EFE7)
-    .addr .loword(sub_C1EFE7)
-    .addr .loword(sub_C1EFFA)
-    .addr .loword(sub_C1F010)
-    .addr .loword(sub_C1F04B)
-    .addr .loword(sub_C1F06F)
-    .addr .loword(sub_C1F0C6)
-    .addr .loword(sub_C1F0E9)
-    .addr .loword(sub_C1F0EA)
-    .addr .loword(sub_C1F0EB)
-    .addr .loword(sub_C1F0EC)
+    .addr .loword(Event_OpShopBuy)
+    .addr .loword(Event_OpRestore)
+    .addr .loword(Event_OpSetFlag)
+    .addr .loword(Event_OpStartAction)
+    .addr .loword(Event_OpWalk)
+    .addr .loword(Event_OpSetBackdrop)
+    .addr .loword(Event_OpStartActionNoWait)
+    .addr .loword(Event_OpRedrawHud)
+    .addr .loword(Event_OpAddSubGold)
+    .addr .loword(Event_OpAddSubGold)
+    .addr .loword(Event_OpIfTrigger)
+    .addr .loword(Event_OpSetActorByte)
+    .addr .loword(Event_OpSetAnimStep)
+    .addr .loword(Event_OpIfController)
+    .addr .loword(Event_OpIfPlayerCount)
+    .addr .loword(Event_OpStall3D)
+    .addr .loword(Event_OpStall3E)
+    .addr .loword(Event_OpStall3F)
+    .addr .loword(Event_OpSound)
     .addr .loword(sub_C1F10E)
-    .addr .loword(sub_C1F140)
-    .addr .loword(sub_C1F16F)
-    .addr .loword(sub_C1F1CB)
-    .addr .loword(sub_C1F1CC)
-    .addr .loword(sub_C1F1CD)
-    .addr .loword(sub_C1F1CE)
-    .addr .loword(sub_C1F1CF)
-    .addr .loword(sub_C1F1F1)
-    .addr .loword(sub_C1F1F1)
-    .addr .loword(sub_C1F1F1)
-    .addr .loword(sub_C1F1F1)
-    .addr .loword(sub_C1F1F1)
-    .addr .loword(sub_C1F1F1)
-    .addr .loword(sub_C1F279)
-    .addr .loword(sub_C1F27A)
+    .addr .loword(Event_OpIfFlagInRange)
+    .addr .loword(Event_OpCombineFlag)
+    .addr .loword(Event_OpStall44)
+    .addr .loword(Event_OpStall45)
+    .addr .loword(Event_OpStall46)
+    .addr .loword(Event_OpStall47)
+    .addr .loword(Event_OpCombineFlags)
+    .addr .loword(Event_OpIfActorByte)
+    .addr .loword(Event_OpIfActorByte)
+    .addr .loword(Event_OpIfActorByte)
+    .addr .loword(Event_OpIfActorByte)
+    .addr .loword(Event_OpIfActorByte)
+    .addr .loword(Event_OpIfActorByte)
+    .addr .loword(Event_OpStall4F)
+    .addr .loword(Event_OpText)
 
-sub_C1E9C4:
-    stz z:$F1
-    stz z:$D0
-    stz z:$4E
-    stz z:$3A
-    stz z:$3B
-    stz z:$CC
-    stz z:$CD
-    stz z:$CE
-    lda z:$D9
+; Opcode $00: ends the script and releases the party (clears eventState,
+; partyScriptControl, eventGatherPending, eventOtherActor, bit 7 of
+; controllerCharMask).
+Event_OpEnd:
+    stz z:partyScriptControl
+    stz z:eventState
+    stz z:eventGatherPending
+    stz z:eventOtherActor
+    stz z:eventOtherActor+1
+    stz z:controllerNewButtons
+    stz z:controllerNewButtons+1
+    stz z:controllerNewButtons+2
+    lda z:controllerCharMask
     .a8
     and #$7F
-    sta z:$D9
-    lda z:$DA
+    sta z:controllerCharMask
+    lda z:controllerCharMask+1
     and #$7F
-    sta z:$DA
-    lda z:$DB
+    sta z:controllerCharMask+1
+    lda z:controllerCharMask+2
     and #$7F
-    sta z:$DB
+    sta z:controllerCharMask+2
     rts
 
-sub_C1E9E7:
+; Opcode $01: skips the opcode and ends the frame.
+Event_OpYield:
     rep #$20
     .a16
-    inc z:$D1
+    inc z:eventScriptPtr
     rts
 
-sub_C1E9EC:
-    lda z:$D6
-    sta z:$D1
-    lda z:$D7
-    sta z:$D2
-    lda z:$D8
-    sta z:$D3
-    brl sub_C1E8D3
+; Opcode $02: returns from a script call (eventReturnPtr).
+Event_OpReturn:
+    lda z:eventReturnPtr
+    sta z:eventScriptPtr
+    lda z:eventReturnPtr+1
+    sta z:eventScriptPtr+1
+    lda z:eventReturnPtr+2
+    sta z:eventScriptPtr+2
+    brl Event_Update
 
-sub_C1E9FB:
+; Opcode $03: walks the other two characters to the leader and waits.
+Event_OpGatherParty:
     .a8
-    lda #$80
-    sta z:$4E
-    sta z:$D0
+    lda #EVENT_WAIT_GATHER
+    sta z:eventGatherPending
+    sta z:eventState
     rep #$10
     .i16
     ldx #$0000
-    cpx z:$D4
+    cpx z:eventTriggerActor
     beq @loc_C1EA0D
     jsr sub_C1CA6C
 @loc_C1EA0D:
     ldx #$0200
-    cpx z:$D4
+    cpx z:eventTriggerActor
     beq @loc_C1EA17
     jsr sub_C1CA6C
 @loc_C1EA17:
     ldx #$0400
-    cpx z:$D4
+    cpx z:eventTriggerActor
     beq @loc_C1EA21
     jsr sub_C1CA6C
 @loc_C1EA21:
     rep #$20
     .a16
-    inc z:$D1
+    inc z:eventScriptPtr
     rts
 
 sub_C1EA26:
-    lda a:$E00E
+    lda a:.loword(actors+14)
     .a8
     eor #$80
-    sta a:$E00E
-    lda a:$E20E
+    sta a:.loword(actors+14)
+    lda a:.loword(actors+526)
     eor #$80
-    sta a:$E20E
-    lda a:$E40E
+    sta a:.loword(actors+526)
+    lda a:.loword(actors+1038)
     eor #$80
-    sta a:$E40E
+    sta a:.loword(actors+1038)
     rep #$20
     .a16
-    inc z:$D1
+    inc z:eventScriptPtr
     rts
 
-sub_C1EA43:
+; Opcode $06: takes control of the party (partyScriptControl bit 7) once it
+; stands still (C2:B053).
+Event_OpHoldParty:
     .a8
     lda #$80
-    tsb z:$F1
+    tsb z:partyScriptControl
     jsl sub_C2B053
-    bcc loc_C1EA54
+    bcc Event_YieldNext
     rts
 
-sub_C1EA4E:
-    lda z:$F1
+; Opcode $07: gives the party back to the player.
+Event_OpReleaseParty:
+    lda z:partyScriptControl
     .a8
     and #$7F
-    sta z:$F1
+    sta z:partyScriptControl
 
-loc_C1EA54:
+; Steps over the opcode and ends the frame.
+Event_YieldNext:
     rep #$20
     .a16
-    inc z:$D1
+    inc z:eventScriptPtr
     rts
 
-sub_C1EA59:
+; Opcode $08: waits until scripted moves are done.
+Event_OpWaitMoves:
     .a8
-    lda #$85
-    sta z:$D0
+    lda #EVENT_WAIT_MOVES
+    sta z:eventState
     rep #$20
     .a16
-    inc z:$D1
+    inc z:eventScriptPtr
     rts
 
-sub_C1EA62:
+; Opcode $09: refreshes the objects of the map (Event_RefreshObject each).
+Event_OpRefreshObjects:
     rep #$10
     .i16
     ldx #$1600
@@ -972,7 +1007,7 @@ sub_C1EA62:
     ldx #$0A00
 @loc_C1EA6E:
     stx z:$10
-    jsr sub_C1EA84
+    jsr Event_RefreshObject
     rep #$20
     .a16
     lda z:$10
@@ -981,15 +1016,17 @@ sub_C1EA62:
     tax
     cmp #$0600
     bcs @loc_C1EA6E
-    inc z:$D1
+    inc z:eventScriptPtr
     rts
 
-sub_C1EA84:
+; Re-evaluates one object's flag condition (C2:C757); removes it (C0:E00C)
+; when the condition fails. In: X = object.
+Event_RefreshObject:
     sep #$20
     .a8
-    lda a:$E000,x
+    lda a:.loword(actors),x
     beq @loc_C1EA94
-    ldy a:$E034,x
+    ldy a:.loword(actors+52),x
     jsl sub_C2C757
     bcs @loc_C1EA98
 @loc_C1EA94:
@@ -1000,149 +1037,159 @@ sub_C1EA84:
 sub_C1EA99:
     rep #$20
     .a16
-    inc z:$D1
+    inc z:eventScriptPtr
     sec
     jsl sub_C0CAFF
     rts
 
-sub_C1EAA3:
+; Opcode $0B: stores lastDoor in returnDoor.
+Event_OpSaveMap:
     rep #$20
     .a16
-    lda a:$010E
-    sta a:$0108
-    bra sub_C1EAEB
+    lda a:lastDoor
+    sta a:returnDoor
+    bra Event_AdvanceYield
 
-sub_C1EAAD:
+; Opcode $0C: clears returnDoor.
+Event_OpClearSavedMap:
     rep #$20
     .a16
-    stz a:$0108
-    bra sub_C1EAEB
+    stz a:returnDoor
+    bra Event_AdvanceYield
 
-sub_C1EAB4:
+; Opcode $0D: changes map to returnDoor.
+Event_OpWarpSavedMap:
     rep #$20
     .a16
-    inc z:$D1
-    lda a:$0108
+    inc z:eventScriptPtr
+    lda a:returnDoor
     ora #$0800
-    brl sub_C1E77B
+    brl Event_Trigger
 
-sub_C1EAC1:
+; Opcode $0E: opens the sell menu (C0:004B).
+Event_OpShopSell:
     rep #$30
     .a16
     .i16
-    inc z:$D1
-    ldx z:$3A
-    jsr sub_C1F3F3
+    inc z:eventScriptPtr
+    ldx z:eventOtherActor
+    jsr Event_BeginShopMenu
     lda z:$99
     and #$00FF
     jsl sub_C0004B
-    brl sub_C1F3EA
+    brl Event_EndShopMenu
 
-sub_C1EAD6:
+; Opcode $0F: opens the forge menu (C0:004E).
+Event_OpShopForge:
     rep #$30
     .a16
     .i16
-    inc z:$D1
-    ldx z:$3A
-    jsr sub_C1F3F3
+    inc z:eventScriptPtr
+    ldx z:eventOtherActor
+    jsr Event_BeginShopMenu
     lda z:$99
     and #$00FF
     jsl sub_C0004E
-    brl sub_C1F3EA
+    brl Event_EndShopMenu
 
-sub_C1EAEB:
+; Steps over the opcode and ends the frame.
+Event_AdvanceYield:
     rep #$20
     .a16
-    inc z:$D1
+    inc z:eventScriptPtr
     rts
 
-sub_C1EAF0:
-    stz z:$D0
+; Opcodes $10-$17: jump to the script id in the low 3 bits and the operand.
+Event_OpJump:
+    stz z:eventState
     rep #$20
     .a16
-    lda z:$04
+    lda z:eventOpcode
     xba
     and #$07FF
-    jsr sub_C1E77B
+    jsr Event_Trigger
     sep #$20
     .a8
-    lda z:$D0
+    lda z:eventState
     bne @loc_C1EB04
     rts
 @loc_C1EB04:
-    brl sub_C1E8D3
+    brl Event_Update
 
-sub_C1EB07:
+; Opcodes $18-$1B: change map (id $0800 + low bits and operand).
+Event_OpWarp:
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
-    lda z:$04
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
+    lda z:eventOpcode
     xba
     and #$03FF
     ora #$0800
-    brl sub_C1E77B
+    brl Event_Trigger
 
 sub_C1EB19:
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
-    lda z:$05
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
+    lda z:eventOperand
     and #$00FF
     ora #$0C00
-    jsr sub_C1E77B
+    jsr Event_Trigger
     sep #$20
     .a8
-    brl sub_C1E9C4
+    brl Event_OpEnd
 
 sub_C1EB2F:
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
     sep #$20
     .a8
     lda z:$E3
     and #$F0
-    bit z:$05
+    bit z:eventOperand
     bvc @loc_C1EB41
     ora #$01
 @loc_C1EB41:
     sta z:$E3
     rep #$20
     .a16
-    lda z:$05
+    lda z:eventOperand
     and #$003F
     ora #$0D00
-    brl sub_C1E77B
+    brl Event_Trigger
 
-sub_C1EB50:
+; Opcode $1E: gives an item (operand) to the party.
+Event_OpGiveItem:
     rep #$10
     .i16
-    ldx z:$D1
+    ldx z:eventScriptPtr
     inx
     inx
-    stx z:$D1
-    ldx z:$D4
-    lda z:$05
+    stx z:eventScriptPtr
+    ldx z:eventTriggerActor
+    lda z:eventOperand
     jsl sub_C00051
-    brl sub_C1E8D3
+    brl Event_Update
 
-sub_C1EB63:
+; Opcode $1F: system sub-commands selected by the operand.
+Event_OpSystem:
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
     sep #$20
     .a8
-    lda z:$05
+    lda z:eventOperand
     cmp #$03
     bcs @loc_C1EB7C
     tax
     lda #$00
     jsl sub_C0000F
-    jsr sub_C1FF3A
+    jsr Screen_RestoreAfterMenu
     rts
 @loc_C1EB7C:
     cmp #$05
@@ -1172,7 +1219,7 @@ sub_C1EB63:
 @loc_C1EBA6:
     sta z:$E3
     jsl sub_C0BC01
-    brl sub_C1E9C4
+    brl Event_OpEnd
 @loc_C1EBAF:
     bne @loc_C1EBB2
     rts
@@ -1181,9 +1228,9 @@ sub_C1EB63:
     bne @loc_C1EBC3
     rep #$20
     .a16
-    lda a:$010E
+    lda a:lastDoor
     jsl sub_C0000C
-    jsr sub_C1FF3A
+    jsr Screen_RestoreAfterMenu
     rts
 @loc_C1EBC3:
     .a8
@@ -1200,8 +1247,8 @@ sub_C1EB63:
     rep #$30
     .a16
     .i16
-    lda z:$D4
-    ldx z:$3A
+    lda z:eventTriggerActor
+    ldx z:eventOtherActor
     jsl sub_C00066
     rts
 @loc_C1EBE1:
@@ -1210,48 +1257,50 @@ sub_C1EB63:
     bne @loc_C1EBEE
     rep #$30
     .a16
-    lda z:$D4
+    lda z:eventTriggerActor
     jsl sub_C00072
     rts
 @loc_C1EBEE:
     jml sub_C00075
 
-sub_C1EBF2:
-    lda z:$D3
-    sta z:$D8
+; Opcodes $20-$27: call a script and come back (one level; eventReturnPtr).
+Event_OpCall:
+    lda z:eventScriptPtr+2
+    sta z:eventReturnPtr+2
     .a8
     lda #$FF
-    sta z:$D0
+    sta z:eventState
     rep #$20
     .a16
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0002
-    sta z:$D6
+    sta z:eventReturnPtr
     sep #$20
     .a8
-    lda z:$04
+    lda z:eventOpcode
     and #$07
     xba
-    lda z:$05
-    jsr sub_C1E77B
+    lda z:eventOperand
+    jsr Event_Trigger
     sep #$20
-    lda z:$D0
+    lda z:eventState
     bne @loc_C1EC17
     rts
 @loc_C1EC17:
-    brl sub_C1E8D3
+    brl Event_Update
 
-sub_C1EC1A:
-    lda z:$05
+; Opcode $28: operand 0 waits for a button, otherwise waits that many frames.
+Event_OpWait:
+    lda z:eventOperand
     bne @loc_C1EC39
     .a8
-    lda #$83
-    sta z:$D0
+    lda #EVENT_WAIT_BUTTON
+    sta z:eventState
     rep #$10
     .i16
-    ldx z:$D4
-    lda a:$E02C,x
+    ldx z:eventTriggerActor
+    lda a:.loword(actors+Actor::controllerMask),x
     dec a
     cmp #$03
     bne @loc_C1EC30
@@ -1260,23 +1309,24 @@ sub_C1EC1A:
     sep #$20
     tax
     lda #$00
-    sta z:$CC,x
+    sta z:controllerNewButtons,x
     bra @loc_C1EC3F
 @loc_C1EC39:
-    sta z:$4F
-    lda #$82
-    sta z:$D0
+    sta z:eventWaitTimer
+    lda #EVENT_WAIT_TIMER
+    sta z:eventState
 @loc_C1EC3F:
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
     rts
 
-sub_C1EC46:
-    ldx z:$05
+; Opcode $29: increments the 4-bit value of event flag n (stops at 15).
+Event_OpIncFlag:
+    ldx z:eventOperand
     beq @loc_C1EC58
-    lda a:$CF00,x
+    lda a:.loword(eventFlags),x
 @loc_C1EC4D:
     inc a
     .a8
@@ -1285,31 +1335,32 @@ sub_C1EC46:
     lda #$0F
 @loc_C1EC54:
     sta z:$00
-    bra loc_C1EC8D
+    bra Event_StoreFlagNibble
 @loc_C1EC58:
-    lda a:$CF00,x
+    lda a:.loword(eventFlags),x
     bne @loc_C1EC4D
     lda z:$ED
     bmi @loc_C1EC6F
     eor #$80
     sta z:$ED
-    stz z:$CC
-    stz z:$CD
-    stz z:$CE
+    stz z:controllerNewButtons
+    stz z:controllerNewButtons+1
+    stz z:controllerNewButtons+2
     stz z:$00
-    bra loc_C1EC8D
+    bra Event_StoreFlagNibble
 @loc_C1EC6F:
-    inc a:$CF00,x
+    inc a:.loword(eventFlags),x
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
     jsl sub_C2C976
-    jmp sub_C1E0DB
+    jmp Hud_RebuildSynced
 
-sub_C1EC7F:
-    ldx z:$05
-    lda a:$CF00,x
+; Opcode $2A: decrements the 4-bit value of event flag n (stops at 0).
+Event_OpDecFlag:
+    ldx z:eventOperand
+    lda a:.loword(eventFlags),x
     .a8
     and #$0F
     dec a
@@ -1318,49 +1369,51 @@ sub_C1EC7F:
 @loc_C1EC8B:
     sta z:$00
 
-loc_C1EC8D:
-    lda a:$CF00,x
+; Stores the new value in the low nibble of eventFlags,x and continues.
+Event_StoreFlagNibble:
+    lda a:.loword(eventFlags),x
     .a8
     and #$F0
     ora z:$00
-    sta a:$CF00,x
+    sta a:.loword(eventFlags),x
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
-    brl sub_C1E8D3
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
+    brl Event_Update
 
-sub_C1ECA0:
+; Opcode $2B: adds a character to the party.
+Event_OpPartyAdd:
     rep #$30
     .a16
     .i16
-    ldy z:$D4
-    lda z:$04
+    ldy z:eventTriggerActor
+    lda z:eventOpcode
     and #$0F00
     asl a
     tax
     lda #$0001
-    sta a:$E000,x
-    ldy z:$3A
-    lda a:$E002,y
-    sta a:$E002,x
-    lda a:$E004,y
-    sta a:$E004,x
+    sta a:.loword(actors),x
+    ldy z:eventOtherActor
+    lda a:.loword(actors+Actor::xPos),y
+    sta a:.loword(actors+Actor::xPos),x
+    lda a:.loword(actors+Actor::yPos),y
+    sta a:.loword(actors+Actor::yPos),x
     lda #$0000
-    sta a:$E006,x
-    sta a:$E008,x
-    ldy z:$D4
-    inc z:$D1
-    inc z:$D1
+    sta a:.loword(actors+Actor::xSpeed),x
+    sta a:.loword(actors+Actor::zSpeed),x
+    ldy z:eventTriggerActor
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
     sep #$20
     .a8
-    lda a:$E00B,y
-    sta a:$E00B,x
-    lda a:$E08E,y
-    sta a:$E08E,x
-    lda a:$E04C,y
-    sta a:$E04C,x
-    lda a:$E010,y
+    lda a:.loword(actors+11),y
+    sta a:.loword(actors+11),x
+    lda a:.loword(actors+142),y
+    sta a:.loword(actors+142),x
+    lda a:.loword(actors+Actor::groundTile),y
+    sta a:.loword(actors+Actor::groundTile),x
+    lda a:.loword(actors+Actor::facing),y
     cmp #$02
     bcc @loc_C1ECED
     eor #$80
@@ -1368,30 +1421,31 @@ sub_C1ECA0:
 @loc_C1ECED:
     eor #$01
 @loc_C1ECEF:
-    sta a:$E010,x
+    sta a:.loword(actors+Actor::facing),x
     lda #$FF
-    sta a:$E030,x
-    lda a:$E180,x
+    sta a:.loword(actors+48),x
+    lda a:.loword(actors+Actor::typeId),x
     jsl sub_C10020
-    jmp sub_C1E0DB
+    jmp Hud_RebuildSynced
 
-sub_C1ED01:
+; Opcode $2C: removes a character from the party.
+Event_OpPartyRemove:
     rep #$30
     .a16
     .i16
-    lda z:$04
+    lda z:eventOpcode
     and #$0F00
     asl a
     tax
     lda #$0080
-    sta a:$E000,x
-    inc z:$D1
-    inc z:$D1
+    sta a:.loword(actors),x
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
     sep #$20
     .a8
-    lda a:$E02C,x
+    lda a:.loword(actors+Actor::controllerMask),x
     beq @loc_C1ED32
-    stz a:$E02C,x
+    stz a:.loword(actors+Actor::controllerMask),x
     and #$0F
     dec a
     cmp #$03
@@ -1402,13 +1456,13 @@ sub_C1ED01:
     .i8
     tax
     lda #$00
-    sta z:$D9,x
+    sta z:controllerCharMask,x
     jsl sub_C0BDBB
 @loc_C1ED32:
-    jmp sub_C1E0DB
+    jmp Hud_RebuildSynced
 
 sub_C1ED35:
-    lda z:$05
+    lda z:eventOperand
     bpl @loc_C1ED44
     .a8
     cmp #$90
@@ -1467,13 +1521,13 @@ sub_C1ED35:
     .a16
     .i8
     ldy #$02
-    lda [$D1],y
-    sta a:$010C
+    lda [eventScriptPtr],y
+    sta a:fadeTargetColour
     stz a:$010A
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0004
-    sta z:$D1
+    sta z:eventScriptPtr
     rts
 @loc_C1EDA8:
     .a8
@@ -1486,8 +1540,8 @@ sub_C1ED35:
 @loc_C1EDB4:
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
     rts
 @loc_C1EDBB:
     .a8
@@ -1495,41 +1549,44 @@ sub_C1ED35:
     bne @loc_C1EDC9
     lda #$08
     tsb z:$E2
-    lda #$86
-    sta z:$D0
+    lda #EVENT_WAIT_SCREEN
+    sta z:eventState
     bra @loc_C1EDB4
 @loc_C1EDC9:
     rep #$20
     .a16
-    inc z:$D1
-    inc z:$D1
-    brl sub_C1E8D3
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
+    brl Event_Update
 
-sub_C1EDD2:
+; Opcode $2E: opens the buy menu (C0:0048).
+Event_OpShopBuy:
     rep #$30
     .a16
     .i16
-    inc z:$D1
-    inc z:$D1
-    lda z:$05
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
+    lda z:eventOperand
     and #$00FF
     tay
-    ldx z:$3A
-    jsr sub_C1F3F3
+    ldx z:eventOtherActor
+    jsr Event_BeginShopMenu
     lda z:$99
     and #$00FF
     jsl sub_C00048
-    brl sub_C1F3EA
+    brl Event_EndShopMenu
 
-sub_C1EDEF:
+; Opcode $2F: restores the party: bit 0 HP (hp = hpMax), bit 7 MP
+; (mp = mpMax), bit 6 status (C1:80BA with A = $FF).
+Event_OpRestore:
     rep #$10
     .i16
-    ldy z:$D1
+    ldy z:eventScriptPtr
     iny
     iny
-    sty z:$D1
-    ldx z:$D4
-    lda z:$05
+    sty z:eventScriptPtr
+    ldx z:eventTriggerActor
+    lda z:eventOperand
     bmi @loc_C1EE2F
     .a8
     cmp #$40
@@ -1546,17 +1603,17 @@ sub_C1EDEF:
 @loc_C1EE0F:
     rep #$20
     .a16
-    lda a:$E184,x
-    sta a:$E182,x
+    lda a:.loword(actors+Actor::hpMax),x
+    sta a:.loword(actors+Actor::hp),x
     bra @loc_C1EE57
 @loc_C1EE19:
     rep #$20
-    lda a:$E184
-    sta a:$E182
-    lda a:$E384
-    sta a:$E382
-    lda a:$E584
-    sta a:$E582
+    lda a:.loword(actors+Actor::hpMax)
+    sta a:.loword(actors+Actor::hp)
+    lda a:.loword(actors+1*.sizeof(Actor)+Actor::hpMax)
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::hp)
+    lda a:.loword(actors+2*.sizeof(Actor)+Actor::hpMax)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::hp)
     bra @loc_C1EE57
 @loc_C1EE2F:
     .a8
@@ -1570,18 +1627,18 @@ sub_C1EDEF:
     lda #$00
     tax
 @loc_C1EE3D:
-    lda a:$E187,x
-    sta a:$E186,x
+    lda a:.loword(actors+Actor::mpMax),x
+    sta a:.loword(actors+Actor::mp),x
     bra @loc_C1EE57
 @loc_C1EE45:
-    lda a:$E187
-    sta a:$E186
-    lda a:$E387
-    sta a:$E386
-    lda a:$E587
-    sta a:$E586
+    lda a:.loword(actors+Actor::mpMax)
+    sta a:.loword(actors+Actor::mp)
+    lda a:.loword(actors+1*.sizeof(Actor)+Actor::mpMax)
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::mp)
+    lda a:.loword(actors+2*.sizeof(Actor)+Actor::mpMax)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::mp)
 @loc_C1EE57:
-    brl sub_C1E8D3
+    brl Event_Update
 @loc_C1EE5A:
     and #$3F
     beq @loc_C1EE68
@@ -1594,7 +1651,7 @@ sub_C1EDEF:
     tax
 @loc_C1EE68:
     jsr sub_C1EE83
-    brl sub_C1E8D3
+    brl Event_Update
 @loc_C1EE6E:
     ldx #$0000
     jsr sub_C1EE83
@@ -1602,7 +1659,7 @@ sub_C1EDEF:
     jsr sub_C1EE83
     ldx #$0400
     jsr sub_C1EE83
-    brl sub_C1E8D3
+    brl Event_Update
 
 sub_C1EE83:
     sep #$20
@@ -1611,47 +1668,52 @@ sub_C1EE83:
     jsl sub_C180BA
     rts
 
-sub_C1EE8C:
+; Opcode $30: sets event flag n to the 4-bit value in the operand.
+Event_OpSetFlag:
     .i8
     ldy #$02
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$00
-    ldx z:$05
-    lda a:$CF00,x
+    ldx z:eventOperand
+    lda a:.loword(eventFlags),x
     .a8
     and #$F0
     ora z:$00
-    sta a:$CF00,x
+    sta a:.loword(eventFlags),x
     rep #$20
     .a16
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0003
-    sta z:$D1
+    sta z:eventScriptPtr
     rts
 
-sub_C1EEA9:
-    jsr sub_C1EEAF
-    brl sub_C1E8D3
+; Opcode $31: starts an action on an actor and waits for it (Event_StartActorAction).
+Event_OpStartAction:
+    jsr Event_StartActorAction
+    brl Event_Update
 
-sub_C1EEAF:
+; Starts a scripted action on the actor named by the operand: stops it (C1:CA6C),
+; sets $1C = $40, $11 = action, $30 = $FF and scriptedActionPending = 1.
+; Out: X = actor.
+Event_StartActorAction:
     .i8
     ldy #$02
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$02
     rep #$30
     .a16
     .i16
-    ldy z:$D1
+    ldy z:eventScriptPtr
     iny
     iny
     iny
-    sty z:$D1
-    ldx z:$D4
-    lda z:$05
+    sty z:eventScriptPtr
+    ldx z:eventTriggerActor
+    lda z:eventOperand
     and #$00FF
     beq @loc_C1EED2
-    ldx z:$3A
+    ldx z:eventOtherActor
     bit #$0080
     bne @loc_C1EED2
     dec a
@@ -1662,31 +1724,32 @@ sub_C1EEAF:
     jsr sub_C1CA6C
     .a8
     lda #$40
-    sta a:$E01C,x
+    sta a:.loword(actors+28),x
     lda z:$02
-    sta a:$E011,x
+    sta a:.loword(actors+17),x
     lda #$FF
-    sta a:$E030,x
+    sta a:.loword(actors+48),x
     lda #$01
-    sta a:$E042,x
+    sta a:.loword(actors+Actor::scriptedActionPending),x
     rts
 
-sub_C1EEEA:
+; Opcode $32: walks an actor to a position.
+Event_OpWalk:
     rep #$10
     .i16
     ldy #$0002
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$00
-    ldy z:$D1
+    ldy z:eventScriptPtr
     iny
     iny
     iny
-    sty z:$D1
-    ldx z:$D4
-    lda z:$05
+    sty z:eventScriptPtr
+    ldx z:eventTriggerActor
+    lda z:eventOperand
     beq @loc_C1EF0C
     bpl @loc_C1EF06
-    ldx z:$3A
+    ldx z:eventOtherActor
     bra @loc_C1EF0C
 @loc_C1EF06:
     dec a
@@ -1696,8 +1759,8 @@ sub_C1EEEA:
     lda #$00
     tax
 @loc_C1EF0C:
-    stz a:$E01C,x
-    stz a:$E013,x
+    stz a:.loword(actors+28),x
+    stz a:.loword(actors+19),x
     lda #$FF
     sta z:$01
     lda z:$00
@@ -1706,10 +1769,10 @@ sub_C1EEEA:
     stz z:$01
     lda #$01
 @loc_C1EF20:
-    sta a:$E00A,x
-    stz a:$E067,x
+    sta a:.loword(actors+10),x
+    stz a:.loword(actors+103),x
     lda #$01
-    sta a:$E042,x
+    sta a:.loword(actors+Actor::scriptedActionPending),x
     lda z:$00
     and #$C0
     beq @loc_C1EF69
@@ -1719,55 +1782,55 @@ sub_C1EEEA:
     beq @loc_C1EF51
     lda #$82
     and z:$01
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     lda #$82
-    sta a:$E010,x
+    sta a:.loword(actors+Actor::facing),x
     cpx #$0600
     bcc @loc_C1EFB5
     bra @loc_C1EF97
 @loc_C1EF51:
     lda #$02
     and z:$01
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     lda #$00
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     lda #$02
-    sta a:$E010,x
+    sta a:.loword(actors+Actor::facing),x
     cpx #$0600
     bcc @loc_C1EFB5
     bra @loc_C1EF97
 @loc_C1EF69:
     lda #$00
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     lda #$82
     and z:$01
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     lda #$00
-    sta a:$E010,x
+    sta a:.loword(actors+Actor::facing),x
     cpx #$0600
     bcc @loc_C1EFB5
     bra @loc_C1EF97
 @loc_C1EF81:
     lda #$00
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     lda #$02
     and z:$01
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     lda #$01
-    sta a:$E010,x
+    sta a:.loword(actors+Actor::facing),x
     cpx #$0600
     bcc @loc_C1EFB5
 @loc_C1EF97:
     lda #$FF
-    sta a:$E030,x
-    lda a:$E071,x
+    sta a:.loword(actors+48),x
+    lda a:.loword(actors+Actor::typeRecord+1),x
     and #$60
     beq @loc_C1EFAE
     and #$40
     beq @loc_C1EFAA
-    stz a:$E010,x
+    stz a:.loword(actors+Actor::facing),x
 @loc_C1EFAA:
     lda #$00
     bra @loc_C1EFB2
@@ -1775,88 +1838,94 @@ sub_C1EEEA:
     lda #$01
     and z:$01
 @loc_C1EFB2:
-    sta a:$E011,x
+    sta a:.loword(actors+17),x
 @loc_C1EFB5:
-    brl sub_C1E8D3
+    brl Event_Update
 
-sub_C1EFB8:
+; Opcode $33: sets the backdrop colour (bgPaletteShadow colour 0, fadeTargetColour).
+Event_OpSetBackdrop:
     rep #$10
     .i16
     ldy #$0002
-    lda [$D1],y
+    lda [eventScriptPtr],y
     xba
-    ldy z:$D1
+    ldy z:eventScriptPtr
     iny
     iny
     iny
-    sty z:$D1
-    lda z:$05
+    sty z:eventScriptPtr
+    lda z:eventOperand
     rep #$20
     .a16
-    sta a:$0600
-    brl sub_C1E8D3
+    sta a:bgPaletteShadow
+    brl Event_Update
 
-sub_C1EFD1:
-    jsr sub_C1EEAF
+; Opcode $34: starts an action on an actor without waiting for it.
+Event_OpStartActionNoWait:
+    jsr Event_StartActorAction
     .a8
     lda #$30
-    sta a:$E01C,x
-    stz a:$E042,x
-    brl sub_C1E8D3
+    sta a:.loword(actors+28),x
+    stz a:.loword(actors+Actor::scriptedActionPending),x
+    brl Event_Update
 
-sub_C1EFDF:
+; Opcode $35: redraws the HUD numbers.
+Event_OpRedrawHud:
     rep #$20
     .a16
-    inc z:$D1
-    jsr sub_C1E326
+    inc z:eventScriptPtr
+    jsr Hud_RedrawNumbers
     rts
 
-sub_C1EFE7:
+; Opcodes $36/$37: add or subtract gold.
+Event_OpAddSubGold:
     rep #$20
     .a16
     .i8
     ldy #$01
-    lda [$D1],y
-    inc z:$D1
-    inc z:$D1
-    inc z:$D1
-    ldx z:$04
+    lda [eventScriptPtr],y
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
+    inc z:eventScriptPtr
+    ldx z:eventOpcode
     jsl sub_C00057
     rts
 
-sub_C1EFFA:
+; Opcode $38: jumps if the script was started by a given trigger.
+Event_OpIfTrigger:
     rep #$10
     .i16
     sta z:$00
-    ldy z:$D1
+    ldy z:eventScriptPtr
     iny
     iny
-    lda z:$D5
+    lda z:eventTriggerActor+1
     lsr a
-    cmp z:$05
+    cmp z:eventOperand
     beq @loc_C1F00B
     iny
     iny
 @loc_C1F00B:
-    sty z:$D1
-    brl sub_C1E8D3
+    sty z:eventScriptPtr
+    brl Event_Update
 
-sub_C1F010:
+; Opcode $39: writes a byte into an actor record.
+Event_OpSetActorByte:
     rep #$30
     .a16
     .i16
     ldy #$0002
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$00
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0004
-    sta z:$D1
-    ldx z:$D4
-    lda z:$05
+    sta z:eventScriptPtr
+    ldx z:eventTriggerActor
+    lda z:eventOperand
     and #$00FF
     beq @loc_C1F035
-    ldx z:$3A
+    ldx z:eventOtherActor
     bit #$0080
     bne @loc_C1F035
     dec a
@@ -1874,22 +1943,23 @@ sub_C1F010:
     sep #$20
     .a8
     lda z:$01
-    sta a:$E000,x
+    sta a:.loword(actors),x
     rts
 
-sub_C1F04B:
+; Opcode $3A: sets animStep of the trigger actor (operand 0) or character n-1.
+Event_OpSetAnimStep:
     rep #$30
     .a16
     .i16
     ldy #$0002
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$00
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0004
-    sta z:$D1
-    ldx z:$D4
-    lda z:$05
+    sta z:eventScriptPtr
+    ldx z:eventTriggerActor
+    lda z:eventOperand
     and #$00FF
     beq @loc_C1F069
     dec a
@@ -1898,11 +1968,12 @@ sub_C1F04B:
     tax
 @loc_C1F069:
     lda z:$00
-    sta a:$E040,x
+    sta a:.loword(actors+Actor::animStep),x
     rts
 
-sub_C1F06F:
-    lda z:$05
+; Opcode $3B: jumps on which controller drives a character.
+Event_OpIfController:
+    lda z:eventOperand
     .a8
     and #$0F
     cmp #$03
@@ -1910,30 +1981,30 @@ sub_C1F06F:
     lda #$04
 @loc_C1F079:
     sta z:$02
-    lda z:$05
+    lda z:eventOperand
     lsr a
     lsr a
     lsr a
     lsr a
     bne @loc_C1F08F
-    lda z:$D9
+    lda z:controllerCharMask
     bmi @loc_C1F079
-    lda z:$DA
+    lda z:controllerCharMask+1
     bmi @loc_C1F079
-    lda z:$DB
+    lda z:controllerCharMask+2
     bra @loc_C1F09F
 @loc_C1F08F:
     dec a
     bne @loc_C1F096
-    lda z:$D9
+    lda z:controllerCharMask
     bra @loc_C1F09F
 @loc_C1F096:
     dec a
     bne @loc_C1F09D
-    lda z:$DA
+    lda z:controllerCharMask+1
     bra @loc_C1F09F
 @loc_C1F09D:
-    lda z:$DB
+    lda z:controllerCharMask+2
 @loc_C1F09F:
     sta z:$03
     lda z:$02
@@ -1947,90 +2018,95 @@ sub_C1F06F:
 @loc_C1F0AF:
     rep #$20
     .a16
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0004
     bra @loc_C1F0C1
 @loc_C1F0B9:
     rep #$20
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0002
 @loc_C1F0C1:
-    sta z:$D1
-    brl sub_C1E8D3
+    sta z:eventScriptPtr
+    brl Event_Update
 
-sub_C1F0C6:
+; Opcode $3C: jumps on the number of players.
+Event_OpIfPlayerCount:
     .i8
     ldx #$00
-    lda z:$D9
+    lda z:controllerCharMask
     beq @loc_C1F0D7
     inx
-    lda z:$DA
+    lda z:controllerCharMask+1
     beq @loc_C1F0D7
     inx
-    lda z:$DB
+    lda z:controllerCharMask+2
     beq @loc_C1F0D7
     inx
 @loc_C1F0D7:
     txa
     rep #$10
     .i16
-    ldy z:$D1
+    ldy z:eventScriptPtr
     iny
     iny
-    cmp z:$05
+    cmp z:eventOperand
     beq @loc_C1F0E4
     iny
     iny
 @loc_C1F0E4:
-    sty z:$D1
-    brl sub_C1E8D3
+    sty z:eventScriptPtr
+    brl Event_Update
 
-sub_C1F0E9:
+; Opcode $3D: unused, rts without stepping (the VM stops on it).
+Event_OpStall3D:
     rts
 
-sub_C1F0EA:
+; Opcode $3E: unused, rts without stepping.
+Event_OpStall3E:
     rts
 
-sub_C1F0EB:
+; Opcode $3F: unused, rts without stepping.
+Event_OpStall3F:
     rts
 
-sub_C1F0EC:
-    lda z:$05
-    sta a:$1E00
+; Opcode $40: sends a sound command (soundCommand = operand, then two bytes).
+Event_OpSound:
+    lda z:eventOperand
+    sta a:soundCommand
     .i8
     ldy #$02
-    lda [$D1],y
-    sta a:$1E01
+    lda [eventScriptPtr],y
+    sta a:soundOperands
     rep #$20
     .a16
     ldy #$03
-    lda [$D1],y
-    sta a:$1E02
-    lda z:$D1
+    lda [eventScriptPtr],y
+    sta a:soundOperands+1
+    lda z:eventScriptPtr
     clc
     adc #$0005
-    sta z:$D1
-    jsl sub_C30004
+    sta z:eventScriptPtr
+    jsl Sound_Command
     rts
 
 sub_C1F10E:
-    lda z:$05
+    lda z:eventOperand
     sta z:$00
     .i8
     ldy #$02
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$01
     iny
     rep #$20
     .a16
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$02
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0005
-    sta z:$D1
+    sta z:eventScriptPtr
     lda z:$02
     sep #$20
     .a8
@@ -2048,10 +2124,11 @@ sub_C1F10E:
     jsl sub_C0CAFF
     rts
 
-sub_C1F140:
+; Opcode $42: jumps if event flag n is in a range.
+Event_OpIfFlagInRange:
     .i8
     ldy #$02
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$01
     .a8
     and #$0F
@@ -2062,14 +2139,14 @@ sub_C1F140:
     lsr a
     lsr a
     sta z:$01
-    ldx z:$05
+    ldx z:eventOperand
     rep #$10
     .i16
-    ldy z:$D1
+    ldy z:eventScriptPtr
     iny
     iny
     iny
-    lda a:$CF00,x
+    lda a:.loword(eventFlags),x
     cmp z:$01
     bcc @loc_C1F168
     cmp z:$00
@@ -2079,22 +2156,26 @@ sub_C1F140:
     iny
     iny
 @loc_C1F16A:
-    sty z:$D1
-    brl sub_C1E8D3
+    sty z:eventScriptPtr
+    brl Event_Update
 
-sub_C1F16F:
+; Opcode $43: combines the 4-bit value of event flag n with the operand (or /
+; eor per the operand bits), stores it when bit 7 is set, and jumps when the
+; result is not zero.
+Event_OpCombineFlag:
     .i8
     ldy #$02
-    lda [$D1],y
-    sta z:$04
+    lda [eventScriptPtr],y
+    sta z:eventOpcode
 
-loc_C1F175:
-    ldx z:$04
-    lda a:$CF00,x
+; In: $04 = flag index, eventOperand = operation and value.
+Event_CombineFlag:
+    ldx z:eventOpcode
+    lda a:.loword(eventFlags),x
     .a8
     and #$0F
     sta z:$02
-    lda z:$05
+    lda z:eventOperand
     lsr a
     lsr a
     lsr a
@@ -2105,98 +2186,102 @@ loc_C1F175:
     bcs @loc_C1F193
     lsr a
     bcc @loc_C1F1A1
-    lda z:$05
+    lda z:eventOperand
     eor z:$02
     bra @loc_C1F19D
 @loc_C1F193:
-    lda z:$05
+    lda z:eventOperand
     ora z:$02
     bra @loc_C1F19D
 @loc_C1F199:
-    lda z:$05
+    lda z:eventOperand
     ora z:$02
 @loc_C1F19D:
     and #$0F
     sta z:$02
 @loc_C1F1A1:
-    lda z:$05
+    lda z:eventOperand
     bpl @loc_C1F1AF
-    lda a:$CF00,x
+    lda a:.loword(eventFlags),x
     and #$F0
     ora z:$02
-    sta a:$CF00,x
+    sta a:.loword(eventFlags),x
 @loc_C1F1AF:
     lda z:$02
     beq @loc_C1F1BD
     rep #$20
     .a16
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0003
-    bra loc_C1F1C6
+    bra Event_StorePtrContinue
 @loc_C1F1BD:
     rts
 
 sub_C1F1BE:
     rep #$20
     .a16
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0005
 
-loc_C1F1C6:
-    sta z:$D1
-    brl sub_C1E8D3
+; Stores A in eventScriptPtr and continues with the next opcode.
+Event_StorePtrContinue:
+    sta z:eventScriptPtr
+    brl Event_Update
 
-sub_C1F1CB:
+; Opcodes $44-$47: unused, rts without stepping.
+Event_OpStall44:
     rts
 
-sub_C1F1CC:
+Event_OpStall45:
     rts
 
-sub_C1F1CD:
+Event_OpStall46:
     rts
 
-sub_C1F1CE:
+Event_OpStall47:
     rts
 
-sub_C1F1CF:
+; Opcode $48: as Event_OpCombineFlag with the value taken from a second flag.
+Event_OpCombineFlags:
     .i8
     ldy #$02
-    lda [$D1],y
-    sta z:$04
+    lda [eventScriptPtr],y
+    sta z:eventOpcode
     iny
-    lda [$D1],y
+    lda [eventScriptPtr],y
     tax
-    lda z:$05
+    lda z:eventOperand
     .a8
     and #$F0
-    sta z:$05
-    lda a:$CF00,x
+    sta z:eventOperand
+    lda a:.loword(eventFlags),x
     and #$0F
-    ora z:$05
-    sta z:$05
+    ora z:eventOperand
+    sta z:eventOperand
     rep #$20
     .a16
-    inc z:$D1
+    inc z:eventScriptPtr
     sep #$20
     .a8
-    brl loc_C1F175
+    brl Event_CombineFlag
 
-sub_C1F1F1:
+; Opcodes $49-$4E: jump on a byte of an actor record.
+Event_OpIfActorByte:
     .i8
     ldy #$02
     rep #$20
     .a16
-    lda [$D1],y
+    lda [eventScriptPtr],y
     sta z:$02
     rep #$10
     .i16
-    ldx z:$D4
-    lda z:$05
+    ldx z:eventTriggerActor
+    lda z:eventOperand
     and #$00FF
     beq @loc_C1F20F
-    ldx z:$3A
+    ldx z:eventOtherActor
     cmp #$0080
     bcs @loc_C1F20F
     dec a
@@ -2210,9 +2295,9 @@ sub_C1F1F1:
     .a8
     lda z:$02
     tax
-    lda a:$E000,x
+    lda a:.loword(actors),x
     sta z:$02
-    lda z:$04
+    lda z:eventOpcode
     and #$07
     dec a
     beq @loc_C1F240
@@ -2256,30 +2341,33 @@ sub_C1F1F1:
 @loc_C1F260:
     rep #$20
     .a16
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0006
-    sta z:$D1
+    sta z:eventScriptPtr
     bra @loc_C1F274
 @loc_C1F26C:
     rep #$20
-    lda z:$D1
+    lda z:eventScriptPtr
     clc
     adc #$0004
 @loc_C1F274:
-    sta z:$D1
-    brl sub_C1E8D3
+    sta z:eventScriptPtr
+    brl Event_Update
 
-sub_C1F279:
+; Opcode $4F: unused, rts without stepping.
+Event_OpStall4F:
     rts
 
-sub_C1F27A:
-    lda z:$D1
-    sta a:$1D01
-    lda z:$D2
-    sta a:$1D02
-    lda z:$D3
-    sta a:$1D03
+; Opcodes $50 and up: text. Points textStreamPtr at the script, sets textBusy
+; and waits until the dialogue engine is done (EVENT_WAIT_TEXT).
+Event_OpText:
+    lda z:eventScriptPtr
+    sta a:textStreamPtr
+    lda z:eventScriptPtr+1
+    sta a:textStreamPtr+1
+    lda z:eventScriptPtr+2
+    sta a:textStreamPtr+2
     lda z:$B8
     asl a
     rol a
@@ -2288,9 +2376,9 @@ sub_C1F27A:
     and #$03
     sta a:$1D05
     lda #$01
-    sta z:$48
-    lda #$81
-    sta z:$D0
+    sta z:textBusy
+    lda #EVENT_WAIT_TEXT
+    sta z:eventState
     rts
 
 sub_C1F29C:
@@ -2309,71 +2397,75 @@ sub_C1F29C:
 sub_C1F2AC:
     rep #$20
     .a16
-    lda a:$0602
-    sta a:$DE02
-    lda a:$0604
-    sta a:$DE04
-    lda a:$0606
-    sta a:$DE06
-    lda a:$0608
-    sta a:$DE08
-    lda a:$060A
-    sta a:$DE0A
-    lda a:$060C
-    sta a:$DE0C
-    lda a:$060E
-    sta a:$DE0E
+    lda a:bgPaletteShadow+2
+    sta a:.loword(bgPaletteCopy+2)
+    lda a:bgPaletteShadow+4
+    sta a:.loword(bgPaletteCopy+4)
+    lda a:bgPaletteShadow+6
+    sta a:.loword(bgPaletteCopy+6)
+    lda a:bgPaletteShadow+8
+    sta a:.loword(bgPaletteCopy+8)
+    lda a:bgPaletteShadow+10
+    sta a:.loword(bgPaletteCopy+10)
+    lda a:bgPaletteShadow+12
+    sta a:.loword(bgPaletteCopy+12)
+    lda a:bgPaletteShadow+14
+    sta a:.loword(bgPaletteCopy+14)
     phb
     rep #$30
     .i16
-    ldx #$F3C9
+    ldx #.loword(data_C1F3C9)
     ldy #$05D0
     lda #$0027
     mvn $010000,$7E0000
     plb
     rts
 
-sub_C1F2E9:
-    lda z:$4E
+; Wait $80: until the party has gathered.
+Event_WaitGather:
+    lda z:eventGatherPending
     beq @loc_C1F2EE
     rts
 @loc_C1F2EE:
     .a8
     lda #$01
-    sta z:$D0
-    brl sub_C1E8D3
+    sta z:eventState
+    brl Event_Update
 
-sub_C1F2F5:
-    lda z:$48
+; Wait $81: until the text is printed; the script continues after it.
+Event_WaitText:
+    lda z:textBusy
     beq @loc_C1F2FA
     rts
 @loc_C1F2FA:
-    lda a:$1D01
-    sta z:$D1
-    lda a:$1D02
-    sta z:$D2
-    lda a:$1D03
-    sta z:$D3
+    lda a:textStreamPtr
+    sta z:eventScriptPtr
+    lda a:textStreamPtr+1
+    sta z:eventScriptPtr+1
+    lda a:textStreamPtr+2
+    sta z:eventScriptPtr+2
     .a8
     lda #$01
-    sta z:$D0
-    brl sub_C1E8D3
+    sta z:eventState
+    brl Event_Update
 
-sub_C1F310:
-    dec z:$4F
+; Wait $82: until eventWaitTimer runs out.
+Event_WaitTimer:
+    dec z:eventWaitTimer
     beq @loc_C1F315
     rts
 @loc_C1F315:
     .a8
     lda #$01
-    sta z:$D0
-    brl sub_C1E8D3
+    sta z:eventState
+    brl Event_Update
 
-sub_C1F31C:
+; Wait $83: until a button is pressed.
+Event_WaitButton:
     rep #$10
     .i16
-    ldx z:$D4
-    lda a:$E02C,x
+    ldx z:eventTriggerActor
+    lda a:.loword(actors+Actor::controllerMask),x
     beq @loc_C1F32C
     dec a
     .a8
@@ -2385,23 +2477,25 @@ sub_C1F31C:
     .i8
     tax
     lda #$FC
-    bit z:$CC,x
+    bit z:controllerNewButtons,x
     bne @loc_C1F336
     rts
 @loc_C1F336:
     lda #$00
-    sta z:$CC,x
+    sta z:controllerNewButtons,x
     lda #$01
-    sta z:$D0
-    brl sub_C1E8D3
+    sta z:eventState
+    brl Event_Update
 
-sub_C1F341:
+; Wait $84: continues at once.
+Event_WaitNone:
     .a8
     lda #$01
-    sta z:$D0
-    brl sub_C1E8D3
+    sta z:eventState
+    brl Event_Update
 
-sub_C1F348:
+; Wait $85: until no character has scriptedActionPending.
+Event_WaitMovesDone:
     rep #$10
     .i16
     ldx #$1600
@@ -2412,10 +2506,10 @@ sub_C1F348:
     bpl @loc_C1F35B
     ldx #$0400
 @loc_C1F35B:
-    lda a:$E000,x
+    lda a:.loword(actors),x
     beq @loc_C1F368
     bmi @loc_C1F368
-    lda a:$E042,x
+    lda a:.loword(actors+Actor::scriptedActionPending),x
     beq @loc_C1F368
     rts
 @loc_C1F368:
@@ -2429,10 +2523,11 @@ sub_C1F348:
     .a8
     bpl @loc_C1F35B
     lda #$01
-    sta z:$D0
-    brl sub_C1E8D3
+    sta z:eventState
+    brl Event_Update
 
-sub_C1F37B:
+; Wait $86: until the screen request ($E2 bit 3) is served.
+Event_WaitScreenRequest:
     lda z:$E2
     .a8
     bit #$08
@@ -2440,16 +2535,19 @@ sub_C1F37B:
     rts
 @loc_C1F382:
     lda #$01
-    sta z:$D0
-    brl sub_C1E8D3
+    sta z:eventState
+    brl Event_Update
 
-sub_C1F389:
+; Waits $87-$8F: not used; continue at once.
+Event_WaitNoneUnused:
     .a8
     lda #$01
-    sta z:$D0
-    brl sub_C1E8D3
+    sta z:eventState
+    brl Event_Update
 
-sub_C1F390:
+; Clears the action state of actor X (the one that triggered the script) and its
+; hudCharacters record. In: X = actor.
+Event_ResetActorState:
     rep #$20
     .a16
     txa
@@ -2459,32 +2557,38 @@ sub_C1F390:
     asl a
     tay
     lda #$0000
-    sta a:$0A50,y
-    sta a:$0A52,y
-    sta a:$0A53,y
-    sta a:$E01A,x
+    sta a:hudCharacters,y
+    sta a:hudCharacters+2,y
+    sta a:hudCharacters+3,y
+    sta a:.loword(actors+26),x
     lda #$2817
-    sta a:$0A56,y
+    sta a:hudCharacters+6,y
     sep #$20
     .a8
     lda #$00
-    sta a:$E041,x
-    sta a:$E01C,x
-    sta a:$E01D,x
-    sta a:$E011,x
-    sta a:$E013,x
+    sta a:.loword(actors+65),x
+    sta a:.loword(actors+28),x
+    sta a:.loword(actors+29),x
+    sta a:.loword(actors+17),x
+    sta a:.loword(actors+19),x
     lda #$FF
-    sta a:$E030,x
-    stz a:$E063,x
+    sta a:.loword(actors+48),x
+    stz a:.loword(actors+99),x
     rts
-    .incbin "rom/C1F3C9.bin"
 
-sub_C1F3EA:
+data_C1F3C9:
+    .byte $7F, $20, $06, $20, $20, $06, $8F, $02, $DE, $00, $00
+    .byte $7F, $10, $20, $10, $8F, $01, $02, $03, $04, $05, $06
+    .byte $07, $08, $09, $0A, $0B, $0C, $0D, $0E, $0F, $00, $00
+
+; After a shop menu opened by a script: C0:E351, C2:AB30.
+Event_EndShopMenu:
     jsl sub_C0E351
     jsl sub_C2AB30
     rts
 
-sub_C1F3F3:
+; Before a shop menu opened by a script: C0:E328, C1:CB88. Keeps X and Y.
+Event_BeginShopMenu:
     phy
     phx
     jsl sub_C0E328
@@ -2497,10 +2601,12 @@ sub_C1F3F3:
     ply
     rts
 
-sub_C1F403:
-    jsr sub_C1F5CE
-    jsr sub_C1F62D
-    jsr sub_C1F69B
-    jsr sub_C1F702
-    jsr sub_C1F413
+; Loads the graphics of the current map: animated tiles, BG palettes, BG3, object
+; tiles, then the tile graphics list. In: $1C / $1B = map header bytes 0 / 1.
+Map_LoadTileGraphics:
+    jsr TileGfx_LoadAnimatedTiles
+    jsr Map_LoadBgPalettes
+    jsr Map_InitBg3
+    jsr Obj_LoadMirroredTiles
+    jsr TileGfx_LoadList
     rtl

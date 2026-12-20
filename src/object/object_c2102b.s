@@ -197,7 +197,7 @@ sub_C21135:
     ldy #$0000
 @loc_C2115F:
     lda [$76],y
-    sta a:$0602,x
+    sta a:bgPaletteShadow+2,x
     inx
     inx
     iny
@@ -252,18 +252,18 @@ sub_C21187:
     sec
     sbc #$0002
     tax
-    lda a:$0600,y
+    lda a:bgPaletteShadow,y
     sta z:$95
 @loc_C211B2:
-    lda a:$0600,x
-    sta a:$0600,y
+    lda a:bgPaletteShadow,x
+    sta a:bgPaletteShadow,y
     txy
     dex
     dex
     cpy z:$5E
     bne @loc_C211B2
     lda z:$95
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     sep #$20
     .a8
     rts
@@ -308,7 +308,7 @@ sub_C211F4:
     beq @loc_C211FF
     jsr sub_C21226
 @loc_C211FF:
-    lda f:$7ECFFF
+    lda f:eventFlags+255
     bit #$0001
     bne @loc_C21225
     lda a:$1D04
@@ -475,7 +475,7 @@ sub_C212E2:
     rts
 
 sub_C2133F:
-    lda a:$007C
+    lda a:oamIndex
     lsr a
     lsr a
     sta z:$7F
@@ -516,7 +516,7 @@ sub_C2133F:
     lda z:$7F
     asl a
     asl a
-    sta a:$007C
+    sta a:oamIndex
     lda #$0001
     sta a:$0FAC
     rts
@@ -765,7 +765,7 @@ sub_C214AA:
     rts
 
 sub_C2152B:
-    lda a:$004E,x
+    lda a:eventGatherPending,x
     .a16
     bit #$0002
     bne @loc_C21552
@@ -802,7 +802,7 @@ sub_C2152B:
     rts
 
 sub_C21571:
-    lda a:$004E,x
+    lda a:eventGatherPending,x
     .a16
     bit #$0001
     bne @loc_C21598
@@ -1034,13 +1034,13 @@ sub_C21706:
     tax
     lda f:data_D97EE0,x
     ldx z:$87
-    and a:$004E,x
-    sta a:$004E,x
+    and a:eventGatherPending,x
+    sta a:eventGatherPending,x
     rep #$20
     .a16
     lda z:$70
-    ora a:$004E,x
-    sta a:$004E,x
+    ora a:eventGatherPending,x
+    sta a:eventGatherPending,x
     rts
 
 sub_C21723:
@@ -2151,12 +2151,12 @@ sub_C21E06:
     iny
     iny
     lda [$79],y
-    sta a:$00CE,x
+    sta a:controllerNewButtons+2,x
     beq @loc_C21E37
     iny
     iny
     lda [$79],y
-    sta a:$00CC,x
+    sta a:controllerNewButtons,x
 @loc_C21E37:
     sep #$20
     .a8
@@ -2171,10 +2171,10 @@ sub_C21E06:
     eor #$FF
     inc a
     sta a:$00C8,x
-    lda a:$00CC,x
+    lda a:controllerNewButtons,x
     eor #$FF
     inc a
-    sta a:$00CC,x
+    sta a:controllerNewButtons,x
 @loc_C21E5B:
     lda a:$0098,x
     bit #$80
@@ -2187,10 +2187,10 @@ sub_C21E06:
     eor #$FF
     inc a
     sta a:$00C9,x
-    lda a:$00CD,x
+    lda a:controllerNewButtons+1,x
     eor #$FF
     inc a
-    sta a:$00CD,x
+    sta a:controllerNewButtons+1,x
 @loc_C21E7D:
     rep #$20
     .a16
@@ -2548,7 +2548,7 @@ sub_C22095:
     sbc #$0120
     bpl @loc_C220BC
     lda z:$97
-    sta a:$0800,x
+    sta a:oamBuffer,x
     sta z:$99
     clc
     rts
@@ -2575,12 +2575,12 @@ sub_C220C0:
     sbc #$0100
     bpl @loc_C220E3
     lda z:$97
-    sta a:$0801,x
+    sta a:oamBuffer+1,x
     clc
     rts
 @loc_C220E3:
     lda #$00E0
-    sta a:$0801,x
+    sta a:oamBuffer+1,x
     dec z:$85
     sec
     rts
@@ -2594,7 +2594,7 @@ sub_C220ED:
     ora #$2000
     sta z:$97
     lda z:$97
-    sta a:$0802,x
+    sta a:oamBuffer+2,x
     sep #$30
     .a8
     .i8
@@ -2608,8 +2608,8 @@ sub_C220ED:
     lsr a
     tax
     tya
-    and a:$0A00,x
-    sta a:$0A00,x
+    and a:oamHighBuffer,x
+    sta a:oamHighBuffer,x
     lda z:$9A
     asl a
     bcc @loc_C22131
@@ -2623,8 +2623,8 @@ sub_C220ED:
     lsr a
     tax
     tya
-    ora a:$0A00,x
-    sta a:$0A00,x
+    ora a:oamHighBuffer,x
+    sta a:oamHighBuffer,x
 @loc_C22131:
     lda z:$9C
     bit #$20
@@ -2639,8 +2639,8 @@ sub_C220ED:
     lsr a
     tax
     tya
-    ora a:$0A00,x
-    sta a:$0A00,x
+    ora a:oamHighBuffer,x
+    sta a:oamHighBuffer,x
 @loc_C2214D:
     rep #$30
     .a16
@@ -2656,7 +2656,7 @@ sub_C22150:
     and #$DFFF
     sta z:$97
     lda z:$97
-    sta a:$0802,x
+    sta a:oamBuffer+2,x
     sep #$30
     .a8
     .i8
@@ -2670,8 +2670,8 @@ sub_C22150:
     lsr a
     tax
     tya
-    and a:$0A00,x
-    sta a:$0A00,x
+    and a:oamHighBuffer,x
+    sta a:oamHighBuffer,x
     lda z:$9A
     asl a
     bcc @loc_C22194
@@ -2685,8 +2685,8 @@ sub_C22150:
     lsr a
     tax
     tya
-    ora a:$0A00,x
-    sta a:$0A00,x
+    ora a:oamHighBuffer,x
+    sta a:oamHighBuffer,x
 @loc_C22194:
     lda z:$9C
     bit #$20
@@ -2701,8 +2701,8 @@ sub_C22150:
     lsr a
     tax
     tya
-    ora a:$0A00,x
-    sta a:$0A00,x
+    ora a:oamHighBuffer,x
+    sta a:oamHighBuffer,x
 @loc_C221B0:
     rep #$30
     .a16

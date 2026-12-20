@@ -147,10 +147,10 @@ sub_D9FCC1:
     lda f:$7ECC54,x
     cmp #$FF
     beq @loc_D9FCEB
-    lda f:$7ECFB0,x
+    lda f:eventFlags+176,x
     cmp #$08
     bcs @loc_D9FCE6
-    cmp f:$7ECFB8,x
+    cmp f:eventFlags+184,x
     bcc @loc_D9FCE9
 @loc_D9FCE6:
     jsr sub_D9FDFD
@@ -269,7 +269,7 @@ loc_D9FD82:
     tax
     sep #$20
     .a8
-    lda f:$7EE01C,x
+    lda f:actors+28,x
     plx
     cmp #$00
     beq @loc_D9FDDB

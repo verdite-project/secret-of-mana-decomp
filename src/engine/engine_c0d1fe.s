@@ -392,7 +392,7 @@ sub_C0D2E0:
     lsr a
     and #$0FF0
     ora z:$00
-    jsl sub_C1E76D
+    jsl Event_TriggerFar
 @loc_C0D479:
     rts
 
@@ -1306,8 +1306,8 @@ sub_C0DA6E:
 @loc_C0DA74:
     rts
 @loc_C0DA75:
-    lda a:$010E
-    ora a:$010F
+    lda a:lastDoor
+    ora a:lastDoor+1
     beq @loc_C0DA74
     lda z:$1B
     bmi loc_C0DAB6
@@ -1971,7 +1971,7 @@ sub_C0DDE3:
     sta a:$E033,x
     lda #$00
     sta a:$E083,x
-    jsl sub_C1DFCF
+    jsl Object_LoadTypeRecordFar
     rep #$20
     .a16
     lda f:data_D0FFF0
@@ -2075,7 +2075,7 @@ sub_C0DDE3:
     jsr sub_C0DF55
 
 sub_C0DF48:
-    jsl sub_C1E01E
+    jsl Actor_LoadPaletteFar
     jsr sub_C0E038
     sec
     rts
@@ -2096,7 +2096,7 @@ sub_C0DF55:
     and #$CF
     ora #$20
     sta a:$E08B,x
-    jsl sub_C1DF22
+    jsl Actor_ReadGroundTileFar
     rts
 @loc_C0DF71:
     and #$03

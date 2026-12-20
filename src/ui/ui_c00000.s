@@ -215,7 +215,7 @@ sub_C000C9:
     .a8
     lda #$00
     sta f:$0019FD
-    sta f:$7ECFF6
+    sta f:eventFlags+246
     lda f:$7EA212
     ora #$10
     sta f:$7EA212
@@ -309,8 +309,8 @@ loc_C00165:
 @loc_C0018E:
     lda #$01
     tsb a:$1D04
-    lda a:$1D03
-    ldy a:$1D01
+    lda a:textStreamPtr+2
+    ldy a:textStreamPtr
     pha
     plb
     lda f:$7EA170
@@ -355,7 +355,7 @@ loc_C00165:
     rep #$20
     .a16
     lda f:$7EA1D5
-    sta a:$1D01
+    sta a:textStreamPtr
     sep #$20
     .a8
 @loc_C001ED:
@@ -389,7 +389,7 @@ loc_C00165:
 sub_C00229:
     tyx
     inx
-    lda f:$001D03
+    lda f:textStreamPtr+2
     phb
     pha
     plb
@@ -961,7 +961,7 @@ sub_C005C3:
     asl a
     tax
     lda a:$A23E,x
-    sta f:$0007E4
+    sta f:spritePaletteShadow+228
     sep #$20
     .a8
     rts
@@ -1059,9 +1059,9 @@ sub_C006A8:
     bne @loc_C006C9
     rep #$20
     .a16
-    lda f:$001D01
+    lda f:textStreamPtr
     inc a
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
 @loc_C006C9:
@@ -1101,7 +1101,7 @@ sub_C006EA:
     and #$DF
     sta f:$001D12
 @loc_C00714:
-    lda f:$001D03
+    lda f:textStreamPtr+2
     iny
     phb
     pha
@@ -1315,9 +1315,9 @@ sub_C008C3:
     bne @loc_C008F5
     rep #$20
     .a16
-    lda f:$001D01
+    lda f:textStreamPtr
     inc a
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
 @loc_C008F5:
@@ -1420,7 +1420,7 @@ sub_C00968:
     rep #$20
     .a16
     lda #$7C1F
-    sta f:$000616
+    sta f:bgPaletteShadow+22
     sep #$20
     .a8
     rts
@@ -1891,9 +1891,9 @@ sub_C00D51:
     sta f:$001D10
     rep #$20
     .a16
-    lda f:$001D01
+    lda f:textStreamPtr
     inc a
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     jsr sub_C00F2C
@@ -1980,7 +1980,7 @@ sub_C00DFC:
 @loc_C00E03:
     xba
     lda a:$DB80,y
-    sta f:$000602,x
+    sta f:bgPaletteShadow+2,x
     xba
     inx
     iny
@@ -1994,8 +1994,8 @@ sub_C00DFC:
     asl a
     tax
     lda a:$A23E,x
-    sta f:$000604
-    sta f:$000614
+    sta f:bgPaletteShadow+4
+    sta f:bgPaletteShadow+20
     sep #$20
     .a8
     rts
@@ -2139,12 +2139,12 @@ sub_C00F08:
     beq @loc_C00F2B
     rep #$20
     .a16
-    lda f:$001D01
+    lda f:textStreamPtr
     inc a
     sta a:$A1D1
     sep #$20
     .a8
-    lda f:$001D03
+    lda f:textStreamPtr+2
     sta a:$A1D3
     lda f:$7EA162
     sta f:$7EA188
@@ -2167,11 +2167,11 @@ sub_C00F2C:
     rep #$20
     .a16
     lda a:$A1D1
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     lda a:$A1D3
-    sta f:$001D03
+    sta f:textStreamPtr+2
 @loc_C00F57:
     plb
     rts
@@ -2254,8 +2254,8 @@ sub_C00FAA:
 sub_C00FD5:
     .a16
     lda #$2080
-    sta f:$001E00
-    jsl sub_C30004
+    sta f:soundCommand
+    jsl Sound_Command
     rts
 
 sub_C00FE1:

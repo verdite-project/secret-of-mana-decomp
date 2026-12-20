@@ -2155,7 +2155,7 @@ sub_C12F5E:
     bne @loc_C12FD8
     lda f:RDNMI
     lda #$00
-    sta f:$0000EC
+    sta f:nmiRequest
     lda #$80
     sta f:INIDISP
     jsr sub_C12A1E

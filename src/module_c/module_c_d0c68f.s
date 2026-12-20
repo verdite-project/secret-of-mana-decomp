@@ -771,7 +771,7 @@ sub_D0CD35:
     bne @loc_D0CD53
     jsr sub_D0CD5C
 @loc_D0CD45:
-    lda a:$0600,x
+    lda a:bgPaletteShadow,x
     sta f:$7E8000,x
     inx
     inx
@@ -784,12 +784,12 @@ sub_D0CD35:
     rts
 
 sub_D0CD5C:
-    lda a:$0600,x
+    lda a:bgPaletteShadow,x
     sta f:$7E8000,x
     lsr a
     .a16
     and #$3DEF
-    sta a:$0600,x
+    sta a:bgPaletteShadow,x
     inx
     inx
     rts
@@ -800,11 +800,11 @@ sub_D0CD6D:
     .i16
     ldx #$0000
     lda f:$7E8000,x
-    sta a:$0600,x
+    sta a:bgPaletteShadow,x
     ldx #$0020
 @loc_D0CD7C:
     lda f:$7E8000,x
-    sta a:$0600,x
+    sta a:bgPaletteShadow,x
     inx
     inx
     cpx #$0100
@@ -822,7 +822,7 @@ sub_D0CD8E:
     ldx #$0000
 @loc_D0CD9B:
     lda f:data_C81E6A,x
-    sta a:$0702,x
+    sta a:spritePaletteShadow+2,x
     inx
     inx
     cpx #$001E
@@ -844,7 +844,7 @@ loc_D0CDB2:
     ldx a:$183E
     sep #$20
     .a8
-    lda f:$7EE180,x
+    lda f:actors+384,x
     sta a:$185B
     sta a:M7A
     stz a:M7A
@@ -867,7 +867,7 @@ loc_D0CDB2:
     lda f:data_C81000,x
     phx
     tyx
-    sta a:$0702,x
+    sta a:spritePaletteShadow+2,x
     plx
     inx
     inx
@@ -1026,13 +1026,13 @@ sub_D0CEBF:
 sub_D0CEDF:
     sep #$20
     .a8
-    sta a:$1E01
+    sta a:soundOperands
     lda #$02
-    sta a:$1E00
+    sta a:soundCommand
     lda #$0F
-    sta a:$1E02
-    stz a:$1E03
-    jsl sub_C30004
+    sta a:soundOperands+1
+    stz a:soundOperands+2
+    jsl Sound_Command
     plp
     pla
     rtl
@@ -1156,7 +1156,7 @@ sub_D0CF61:
     dec a
     asl a
     tax
-    lda f:data_D8FD7E,x
+    lda f:RingMenu_Entries,x
     sta a:$0000,y
     iny
     iny
@@ -1341,7 +1341,7 @@ sub_D0D0B0:
 @loc_D0D0C1:
     pha
 @loc_D0D0C2:
-    lda f:$7EE3C8,x
+    lda f:actors+968,x
     inx
     and #$38
     beq @loc_D0D0C2
@@ -1349,7 +1349,7 @@ sub_D0D0B0:
     dec a
     bne @loc_D0D0C1
     dex
-    lda f:$7EE3C8,x
+    lda f:actors+968,x
     lsr a
     lsr a
     lsr a
@@ -1368,7 +1368,7 @@ sub_D0D0DA:
 @loc_D0D0E5:
     pha
 @loc_D0D0E6:
-    lda f:$7EE5C8,x
+    lda f:actors+1480,x
     inx
     and #$07
     beq @loc_D0D0E6
@@ -1376,7 +1376,7 @@ sub_D0D0DA:
     dec a
     bne @loc_D0D0E5
     dex
-    lda f:$7EE5C8,x
+    lda f:actors+1480,x
     rep #$20
     .a16
     rtl
@@ -1424,13 +1424,13 @@ sub_D0D128:
     lda a:$1808
     dec a
     bne @loc_D0D151
-    lda f:$7EE3C8,x
+    lda f:actors+968,x
     cpx #$0006
     bne @loc_D0D155
-    lda f:$7EE3C9,x
+    lda f:actors+969,x
     bra @loc_D0D155
 @loc_D0D151:
-    lda f:$7EE5C8,x
+    lda f:actors+1480,x
 @loc_D0D155:
     inx
     rep #$20
@@ -2139,8 +2139,8 @@ sub_D0D5D7:
 @loc_D0D5E8:
     plx
     pla
-    sta a:$1D03
-    stx a:$1D01
+    sta a:textStreamPtr+2
+    stx a:textStreamPtr
     rep #$20
     .a16
     rts

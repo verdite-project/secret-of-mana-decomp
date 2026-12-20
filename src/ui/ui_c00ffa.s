@@ -498,13 +498,13 @@ sub_C0133C:
     lda a:$0001,y
     sec
     sbc #$98
-    sta f:$000800,x
+    sta f:oamBuffer,x
     lda a:$0002,y
-    sta f:$000801,x
+    sta f:oamBuffer+1,x
     lda a:$0003,y
-    sta f:$000802,x
+    sta f:oamBuffer+2,x
     lda a:$0004,y
-    sta f:$000803,x
+    sta f:oamBuffer+3,x
     iny
     iny
     iny
@@ -516,14 +516,14 @@ sub_C0133C:
     xba
     dec a
     bne @loc_C01357
-    lda f:$000A00
+    lda f:oamHighBuffer
     ora #$80
-    sta f:$000A00
+    sta f:oamHighBuffer
     lda #$AA
-    sta f:$000A01
-    lda f:$000A02
+    sta f:oamHighBuffer+1
+    lda f:oamHighBuffer+2
     ora #$2A
-    sta f:$000A02
+    sta f:oamHighBuffer+2
 @loc_C0139D:
     sep #$20
     rts
@@ -1010,8 +1010,8 @@ sub_C016B8:
     sbc a:$A181
     sta a:$A1CA
     stz a:$A1CE
-    lda a:$1D03
-    ldy a:$1D01
+    lda a:textStreamPtr+2
+    ldy a:textStreamPtr
     phb
     pha
     plb
@@ -1102,14 +1102,14 @@ sub_C016B8:
     and #$F7
     sta f:$001D00
     lda f:$7EA1D3
-    sta f:$001D03
+    sta f:textStreamPtr+2
     pha
     plb
     rep #$20
     .a16
     lda f:$7EA1D1
     inc a
-    sta f:$001D01
+    sta f:textStreamPtr
     tay
     sep #$20
     .a8
@@ -1139,7 +1139,7 @@ loc_C017BA:
     rep #$20
     .a16
     tya
-    sta a:$1D01
+    sta a:textStreamPtr
     sep #$20
     .a8
     stz a:$A1D0
@@ -1175,7 +1175,7 @@ sub_C017C7:
     sep #$20
     .a8
     lda f:$7EA1D3
-    sta f:$001D03
+    sta f:textStreamPtr+2
     bra sub_C0179E
 @loc_C01803:
     rts
@@ -1207,7 +1207,7 @@ sub_C0181E:
 sub_C0182B:
     rep #$20
     .a16
-    lda f:$001D02
+    lda f:textStreamPtr+1
     sta f:$7EA1D2
     tya
     sta f:$7EA1D1
@@ -1230,7 +1230,7 @@ sub_C0182B:
     adc a:$A199
     tax
     lda #$A22F
-    sta f:$001D01
+    sta f:textStreamPtr
     tay
     sep #$20
     .a8
@@ -1350,7 +1350,7 @@ sub_C018FB:
 sub_C0190A:
     rep #$20
     .a16
-    lda f:$001D02
+    lda f:textStreamPtr+1
     sta f:$7EA1D2
     tya
     sta f:$7EA1D1
@@ -1361,7 +1361,7 @@ sub_C0190A:
     adc f:$7EA1D5
     tax
     lda f:EventScripts_High,x
-    sta f:$001D01
+    sta f:textStreamPtr
     tay
     sep #$20
     .a8
@@ -1441,11 +1441,11 @@ sub_C01999:
     rep #$20
     .a16
     lda #$A1E0
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     lda #$7E
-    sta f:$001D03
+    sta f:textStreamPtr+2
     rts
 
 sub_C019C7:
@@ -1627,7 +1627,7 @@ sub_C01ACF:
     clc
     adc a:$A1D5
     sta a:$A1D5
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     inc a:$A160
@@ -1641,7 +1641,7 @@ sub_C01AF1:
     pha
     ldx a:$A1D5
     phb
-    lda a:$1D03
+    lda a:textStreamPtr+2
     pha
     plb
     lda a:$0000,x
@@ -1650,7 +1650,7 @@ sub_C01AF1:
     rep #$20
     .a16
     lda f:$7EA1D5
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     lda f:$7EA160
@@ -2142,7 +2142,7 @@ sub_C01D97:
     sta f:$001D00
     lda a:$A21F
     sta f:$0019FE
-    lda f:$7ECFF6
+    lda f:eventFlags+246
     beq @loc_C01E90
     jsl data_C7D000
 @loc_C01E90:

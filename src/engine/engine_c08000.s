@@ -41,7 +41,7 @@ sub_C0800C:
     .a16
     pla
     ora #$0800
-    jsl sub_C1E76D
+    jsl Event_TriggerFar
     sep #$20
     .a8
     stz z:$FF
@@ -84,7 +84,7 @@ loc_C0803C:
     jsr sub_C0908B
     jsr sub_C095A0
     jsr sub_C09AB8
-    jsl sub_C1FDE4
+    jsl World_BuildOam
     jsr sub_C087E0
     jsr sub_C08272
     jsr sub_C08093
@@ -204,13 +204,13 @@ sub_C08093:
 @loc_C08142:
     sep #$20
     .a8
-    sta a:$1E01
+    sta a:soundOperands
     lda #$02
-    sta a:$1E00
-    stz a:$1E02
+    sta a:soundCommand
+    stz a:soundOperands+1
     lda z:$F5
-    sta a:$1E03
-    jsl sub_C30004
+    sta a:soundOperands+2
+    jsl Sound_Command
     rts
 
 sub_C08159:
@@ -362,7 +362,7 @@ sub_C08223:
     and #$01FF
     sta z:$DC
     ora #$8000
-    sta a:$010E
+    sta a:lastDoor
     sep #$20
     .a8
     lda f:data_C67781,x
@@ -505,7 +505,7 @@ sub_C082C4:
     jsr sub_C08566
     jsr sub_C08366
     jsl sub_C2AF7D
-    jsl sub_C1F828
+    jsl World_LoadGraphics
     jsr sub_C09996
     jsr sub_C09CEF
     jsr sub_C08350
@@ -1268,7 +1268,7 @@ sub_C087E0:
     rep #$10
     .i16
     ldx z:$D4
-    lda f:$7EE02C,x
+    lda f:actors+44,x
     bit #$02
     bne @loc_C087F8
     bit #$04
@@ -1284,7 +1284,7 @@ sub_C087E0:
     sep #$20
     rep #$10
     ldx z:$D4
-    lda f:$7EE02C,x
+    lda f:actors+44,x
     bit #$02
     bne @loc_C0881E
     bit #$04
@@ -1593,8 +1593,8 @@ sub_C08A4B:
     sep #$10
     .i8
     lda #$07
-    ldx a:$003A
-    ldy a:$003B
+    ldx a:eventOtherActor
+    ldy a:eventOtherActor+1
     sta a:BGMODE
     stx a:BG1HOFS
     sty a:BG1HOFS
@@ -1853,14 +1853,14 @@ sub_C08B5E:
     rep #$10
     .i16
     ldx z:$D4
-    lda f:$7EE020,x
+    lda f:actors+32,x
     stz z:$84
     cmp #$7F
     bcc @loc_C08C29
     cmp #$82
     bcs @loc_C08C29
     stz z:$86
-    lda f:$7EE022,x
+    lda f:actors+34,x
     cmp #$7F
     bcc @loc_C08C43
     cmp #$82
@@ -1876,7 +1876,7 @@ sub_C08B5E:
     lda #$02
 @loc_C08C31:
     sta z:$84
-    lda f:$7EE022,x
+    lda f:actors+34,x
     stz z:$86
     cmp #$7F
     bcc @loc_C08C43
@@ -1955,7 +1955,7 @@ sub_C08C78:
     .a8
     bne @loc_C08CFF
     lda #$0D
-    stz a:$1E02
+    stz a:soundOperands+1
     lda z:$E3
     stz z:$E3
     and #$02
@@ -1963,11 +1963,11 @@ sub_C08C78:
     bcs @loc_C08CC1
     lda #$03
 @loc_C08CC1:
-    sta a:$1E01
+    sta a:soundOperands
     ror z:$E3
     bmi @loc_C08CD1
     lda #$0B
-    sta a:$1E02
+    sta a:soundOperands+1
     lda #$40
     tsb z:$E3
 @loc_C08CD1:
@@ -1977,17 +1977,17 @@ sub_C08C78:
     rol a
     rol a
     and #$03
-    sta f:$7ECF02
+    sta f:eventFlags+2
     lda #$01
-    sta a:$1E00
+    sta a:soundCommand
     lda #$0F
-    sta a:$1E03
+    sta a:soundOperands+2
     stz a:NMITIMEN
     bit z:$E3
     bvc @loc_C08CF3
-    jsl sub_C1F8E5
+    jsl World_LoadPaletteFar
 @loc_C08CF3:
-    jsl sub_C30004
+    jsl Sound_Command
     sep #$20
     lda #$B1
     sta a:NMITIMEN

@@ -1520,7 +1520,7 @@ sub_D3F398:
     inc a
     cmp #$0008
     bcc @loc_D3F3E2
-    lda a:$00EC,x
+    lda a:nmiRequest,x
     inc a
     cmp #$0003
     bcc @loc_D3F3DC
@@ -1539,11 +1539,11 @@ sub_D3F398:
     sta a:$00E6,x
     lda #$0000
 @loc_D3F3DC:
-    sta a:$00EC,x
+    sta a:nmiRequest,x
     lda #$0000
 @loc_D3F3E2:
     sta a:$00EA,x
-    lda a:$00EC,x
+    lda a:nmiRequest,x
     cmp #$0002
     bcc @loc_D3F3F0
     jmp @loc_D3F473
@@ -1730,7 +1730,7 @@ sub_D3F4F1:
     jsl sub_C12E78
     stx z:$03
     lda #$FFFF
-    sta a:$010C,x
+    sta a:fadeTargetColour,x
     lda #$0001
     sta a:$0110,x
     stx z:$05
@@ -2117,18 +2117,18 @@ sub_D3F79F:
     rep #$20
     .a16
     stx z:$03
-    dec a:$010C,x
+    dec a:fadeTargetColour,x
     bne @loc_D3F7F7
-    lda a:$010E,x
-    sta a:$010C,x
-    lda a:$0108,x
+    lda a:lastDoor,x
+    sta a:fadeTargetColour,x
+    lda a:returnDoor,x
     cmp #$0018
     bcs @loc_D3F7CC
     inc a
-    sta a:$0108,x
+    sta a:returnDoor,x
 @loc_D3F7CC:
     lda a:$010A,x
-    cmp a:$0108,x
+    cmp a:returnDoor,x
     bcc @loc_D3F7DA
     lda #$0000
     sta a:$010A,x
@@ -2156,7 +2156,7 @@ sub_D3F79F:
     clc
     adc #$00F0
     sta z:$07
-    lda a:$0108,x
+    lda a:returnDoor,x
     beq @loc_D3F827
     sta z:$01
 @loc_D3F80A:

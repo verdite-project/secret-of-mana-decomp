@@ -8,7 +8,8 @@
 
 .export Ai_ReactionScripts, Ai_Scripts, data_D04F16, data_D04F17, data_D04F18, data_D0BAC0
 .export data_D0BADF, data_D0BB0C, data_D0BB24, data_D0BC34, data_D0BC52, data_D0BC53, data_D0BC54
-.export data_D0BC56, data_D0BC58, data_D0BDC1, data_D0BDC3, data_D0BDC4, data_D0BDC5, data_D0BDC7
+.export data_D0BC56, data_D0BC58, Stats_SpecialAttacks, data_D0BDC3, data_D0BDC4, data_D0BDC5
+.export data_D0BDC7
 
     .incbin "rom/D04ED0.bin"
 
@@ -57,17 +58,18 @@ data_D0BC56:
 data_D0BC58:
     .incbin "rom/D0BAC0.bin", $198, $169
 
-data_D0BDC1:
-    .incbin "rom/D0BAC0.bin", $301, $2
+Stats_SpecialAttacks:
+    .incbin "assets/tables/attacks.bin", $0, $2
 
 data_D0BDC3:
-    .incbin "rom/D0BAC0.bin", $303, $1
+    .incbin "assets/tables/attacks.bin", $2, $1
 
 data_D0BDC4:
-    .incbin "rom/D0BAC0.bin", $304, $1
+    .incbin "assets/tables/attacks.bin", $3, $1
 
 data_D0BDC5:
-    .incbin "rom/D0BAC0.bin", $305, $2
+    .incbin "assets/tables/attacks.bin", $4, $2
 
 data_D0BDC7:
-    .incbin "rom/D0BAC0.bin", $307, $8C8
+    .incbin "assets/tables/attacks.bin", $6, $31F
+    .incbin "rom/D0C0E6.bin"

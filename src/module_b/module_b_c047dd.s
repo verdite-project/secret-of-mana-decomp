@@ -777,7 +777,7 @@ sub_C04CB8:
     tax
     sep #$20
     .a8
-    lda f:data_D01000,x
+    lda f:Stats_Weapons,x
     cmp z:$AC
     beq @loc_C04D27
 @loc_C04D21:
@@ -2151,7 +2151,7 @@ sub_C055EC:
     lda z:$B2
     sta a:$E180,y
     sta a:$E1E7,y
-    lda f:data_D01C00,x
+    lda f:Stats_Monsters,x
     sta a:$E181,y
     lda f:data_D01C03,x
     sta a:$E186,y
@@ -2210,7 +2210,7 @@ sub_C055EC:
     sep #$20
     .a8
     ldy z:$83
-    lda f:data_D03A50,x
+    lda f:Stats_MonsterDrops,x
     sta a:$E1CE,y
     ldx z:$83
     lda a:$E1FB,x

@@ -1076,20 +1076,20 @@ sub_C14848:
     rep #$20
     .a16
     lda #$F0F0
-    sta a:$0800
+    sta a:oamBuffer
     .i16
     ldx #$0800
     ldy #$0801
     lda #$005E
     mvn $000000,$000000
     lda #$0000
-    sta a:$0A00
+    sta a:oamHighBuffer
     ldx #$0A00
     ldy #$0A01
     lda #$0004
     mvn $000000,$000000
     lda #$0060
-    sta f:$00007C
+    sta f:oamIndex
     lda #$0006
     sta f:$00005A
     plb
@@ -1117,7 +1117,7 @@ sub_C14892:
     pla
     rep #$20
     .a16
-    lda f:$7ECFF7
+    lda f:eventFlags+247
     and #$000F
     beq @loc_C148D5
     dec a
@@ -1125,19 +1125,19 @@ sub_C14892:
     tax
     lda f:data_DCFE8A,x
     ldx a:$8436
-    sta a:$010E,x
-    cmp a:$010C,x
+    sta a:lastDoor,x
+    cmp a:fadeTargetColour,x
     bcs @loc_C148BF
-    sta a:$010C,x
+    sta a:fadeTargetColour,x
 @loc_C148BF:
     sep #$20
     .a8
     jsr sub_C14848
     ldx a:$8436
     jsl sub_D3F79F
-    lda f:$0000EC
+    lda f:nmiRequest
     ora #$08
-    sta f:$0000EC
+    sta f:nmiRequest
 @loc_C148D5:
     plb
     plp

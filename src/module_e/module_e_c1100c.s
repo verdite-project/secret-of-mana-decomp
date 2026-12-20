@@ -1135,7 +1135,7 @@ sub_C11673:
     sep #$20
     .a8
     tax
-    lda f:data_D01000,x
+    lda f:Stats_Weapons,x
     ora a:$01E4,y
     sta a:$01E4,y
     tyx

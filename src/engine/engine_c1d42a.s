@@ -6,11 +6,16 @@
 
 .segment "BANK_01"
 
-.export sub_C1D42A, sub_C1D48D, sub_C1D517, sub_C1D52A, sub_C1D5C0, sub_C1D5CB, sub_C1D6DC
-.export sub_C1D6EF, sub_C1D8F3, sub_C1D90D, sub_C1D942, sub_C1DB6B, sub_C1DC8F, sub_C1DF22
-.export sub_C1DFCF, sub_C1DFD3, sub_C1E01E, sub_C1E022, sub_C1E0D7, sub_C1E0DB, sub_C1E326
+.export Collision_TestBoxOverlap, AnimScript_Cmd4Byte, Actor_ScreenXToPan, AnimScript_Cmd3Byte
+.export AnimScript_Cmd1Byte, AnimScript_ExecCmd1Byte, AnimScript_Cmd2Byte, AnimScript_ExecCmd2Byte
+.export Actor_RestorePalette, Actor_LoadPaletteById, Ai_RunAndApplyAction, Menu_ApplyResult
+.export Party_InitForMap, Actor_ReadGroundTileFar, Object_LoadTypeRecordFar, Object_LoadTypeRecord
+.export Actor_LoadPaletteFar, Actor_LoadPalette, Hud_RebuildFar, Hud_RebuildSynced
+.export Hud_RedrawNumbers
 
-sub_C1D42A:
+; Tests whether two actors' collision boxes overlap.
+; Out: carry clear = overlap, carry set = apart.
+Collision_TestBoxOverlap:
     sep #$20
     .a8
     lda z:$12
@@ -81,7 +86,11 @@ sub_C1D42A:
     cmp z:$13
     rts
 
-sub_C1D48D:
+; Animation-script command with 3 operand bytes ($F8-$FF; the interpreter at
+; C0:F90B handles $FB-$FF itself). In: A = command, X = actor, [$00] = script.
+; $F8: set xSpeed (mirrored by facing bit 7), ySpeed, zSpeed.
+; $F9: play sound effect (operands: effect, volume) panned by the actor's X.
+AnimScript_Cmd4Byte:
     pha
     rep #$20
     .a16
@@ -102,8 +111,8 @@ sub_C1D48D:
     cmp #$F8
     bne @loc_C1D4DE
     lda z:$0E
-    sta a:$E008,x
-    lda a:$E010,x
+    sta a:.loword(actors+Actor::zSpeed),x
+    lda a:.loword(actors+Actor::facing),x
     and #$80
     sta z:$0F
     lda z:$0D
@@ -117,7 +126,7 @@ sub_C1D48D:
     bne @loc_C1D4C8
     lda #$00
 @loc_C1D4C8:
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     lda z:$0C
     bpl @loc_C1D4D4
     eor #$FF
@@ -128,48 +137,54 @@ sub_C1D48D:
     bne @loc_C1D4DA
     lda #$00
 @loc_C1D4DA:
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     rtl
 @loc_C1D4DE:
     cmp #$F9
     bne @loc_C1D502
-    lda #$02
-    sta a:$1E00
+    lda #SOUND_CMD_PLAY_SFX
+    sta a:soundCommand
     lda z:$0C
-    sta a:$1E01
+    sta a:soundOperands
     lda z:$0D
-    sta a:$1E02
-    jsr sub_C1D503
-    sta a:$1E03
+    sta a:soundOperands+1
+    jsr AnimScript_GetSoundPan
+    sta a:soundOperands+2
     rep #$20
     .a16
     dec z:$00
     sep #$20
     .a8
-    jsl sub_C30004
+    jsl Sound_Command
     rtl
 @loc_C1D502:
     rtl
 
-sub_C1D503:
-    beq sub_C1D517
-    lda a:$E020,x
+; Sound pan for AnimScript $F9. In: Z set = use this actor's screenX.
+; Out: A = pan byte. Note: the other branch loads Y from $E10C,x and then
+; reads screenX,x again, so both branches give the same result.
+AnimScript_GetSoundPan:
+    beq Actor_ScreenXToPan
+    lda a:.loword(actors+Actor::screenX),x
     .a8
     and #$F0
     sta a:$0118
     phy
     ldy a:$E10C,x
-    lda a:$E020,x
+    lda a:.loword(actors+Actor::screenX),x
     ply
-    bra loc_C1D51F
+    bra Actor_StorePan
 
-sub_C1D517:
-    lda a:$E020,x
+; Turns the high nibble of the actor's screenX into a pan byte with that nibble
+; in both halves. In: X = actor. Out: A and $0119 = pan byte, $0118 = nibble.
+Actor_ScreenXToPan:
+    lda a:.loword(actors+Actor::screenX),x
     .a8
     and #$F0
     sta a:$0118
 
-loc_C1D51F:
+; In: A = nibble in bits 4-7, also stored in $0118.
+Actor_StorePan:
     lsr a
     lsr a
     lsr a
@@ -178,7 +193,10 @@ loc_C1D51F:
     sta a:$0119
     rts
 
-sub_C1D52A:
+; Animation-script command with 2 operand bytes ($F0-$F7). In: A = command,
+; X = actor. $F0: speeds from nibbles; $F1: call a routine with $5D/$5E;
+; others: colour math set-up (TS, CGADSUB, COLDATA, $105A, $E2 bit 4).
+AnimScript_Cmd3Byte:
     pha
     rep #$20
     .a16
@@ -203,8 +221,8 @@ sub_C1D52A:
     eor #$F7
     inc a
 @loc_C1D54D:
-    sta a:$E008,x
-    lda a:$E010,x
+    sta a:.loword(actors+Actor::zSpeed),x
+    lda a:.loword(actors+Actor::facing),x
     and #$80
     sta z:$0F
     lda z:$0C
@@ -220,7 +238,7 @@ sub_C1D52A:
     bne @loc_C1D56C
     lda #$00
 @loc_C1D56C:
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     lda z:$0C
     lsr a
     lsr a
@@ -236,7 +254,7 @@ sub_C1D52A:
     bne @loc_C1D584
     lda #$00
 @loc_C1D584:
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     rtl
 @loc_C1D588:
     cmp #$F1
@@ -268,7 +286,9 @@ sub_C1D52A:
     tsb z:$E2
     rtl
 
-sub_C1D5C0:
+; Animation-script command without operand ($00-$AF); steps the script and runs
+; AnimScript_ExecCmd1Byte. In: A = command, X = actor.
+AnimScript_Cmd1Byte:
     pha
     rep #$20
     .a16
@@ -279,7 +299,8 @@ sub_C1D5C0:
     .a8
     pla
 
-sub_C1D5CB:
+; Runs a 1-byte animation command (also called from C1:CB2A).
+AnimScript_ExecCmd1Byte:
     .a8
     cmp #$8F
     bcc @loc_C1D5D2
@@ -323,7 +344,7 @@ sub_C1D5CB:
     jsr sub_C1859B
     rtl
 @loc_C1D613:
-    jsr sub_C1D8F3
+    jsr Actor_RestorePalette
     rtl
 @loc_C1D617:
     stz a:$E104,x
@@ -385,7 +406,7 @@ sub_C1D5CB:
     lda a:$E069,x
     sta z:$0C
     lda #$C0
-    brl sub_C1D6EF
+    brl AnimScript_ExecCmd2Byte
 @loc_C1D681:
     rtl
 @loc_C1D682:
@@ -401,7 +422,7 @@ sub_C1D5CB:
     tay
     sep #$20
     .a8
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     and #$80
     sta z:$0F
     lda a:$C700,y
@@ -412,7 +433,7 @@ sub_C1D5CB:
     bne @loc_C1D6A9
     lda #$00
 @loc_C1D6A9:
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     xba
     lda a:$E013,x
     beq @loc_C1D6BD
@@ -422,17 +443,17 @@ sub_C1D5CB:
     bcc @loc_C1D6BA
     eor #$80
 @loc_C1D6BA:
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
 @loc_C1D6BD:
     lda a:$C701,y
     cmp #$80
     beq @loc_C1D6C7
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
 @loc_C1D6C7:
     lda a:$C702,y
     cmp #$80
     beq @loc_C1D6D1
-    sta a:$E008,x
+    sta a:.loword(actors+Actor::zSpeed),x
 @loc_C1D6D1:
     rtl
 @loc_C1D6D2:
@@ -442,7 +463,9 @@ sub_C1D5CB:
     sta a:$E037,x
     rtl
 
-sub_C1D6DC:
+; Animation-script command with 1 operand byte ($B0-$EF); steps the script and
+; runs AnimScript_ExecCmd2Byte. In: A = command, X = actor.
+AnimScript_Cmd2Byte:
     pha
     .i16
     ldy #$0001
@@ -458,7 +481,8 @@ sub_C1D6DC:
     .a8
     pla
 
-sub_C1D6EF:
+; Runs a 2-byte animation command (also called from C1:CB30).
+AnimScript_ExecCmd2Byte:
     .a8
     cmp #$C0
     bcc @loc_C1D704
@@ -501,7 +525,7 @@ sub_C1D6EF:
     rtl
 @loc_C1D73B:
     stz a:$E100,x
-    jsr sub_C1D90D
+    jsr Actor_LoadPaletteById
     rtl
 @loc_C1D742:
     stz a:$E104,x
@@ -651,12 +675,12 @@ sub_C1D6EF:
     lsr a
     ora #$80
     sta a:$E100,x
-    jsr sub_C1D90D
+    jsr Actor_LoadPaletteById
     rtl
 @loc_C1D83C:
     cmp #$D0
     bne @loc_C1D878
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     and #$80
     sta z:$0F
     lda z:$0C
@@ -672,7 +696,7 @@ sub_C1D6EF:
     bne @loc_C1D85C
     lda #$00
 @loc_C1D85C:
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     lda z:$0C
     lsr a
     lsr a
@@ -688,7 +712,7 @@ sub_C1D6EF:
     bne @loc_C1D874
     lda #$00
 @loc_C1D874:
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     rtl
 @loc_C1D878:
     cmp #$D4
@@ -714,21 +738,21 @@ sub_C1D6EF:
     cmp #$D1
     bne @loc_C1D8A1
     lda z:$0C
-    sta a:$E007,x
+    sta a:.loword(actors+Actor::ySpeed),x
     rtl
 @loc_C1D8A1:
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     and #$80
     eor z:$0C
     cmp #$80
     bne @loc_C1D8AE
     lda #$00
 @loc_C1D8AE:
-    sta a:$E006,x
+    sta a:.loword(actors+Actor::xSpeed),x
     rtl
 @loc_C1D8B2:
     lda z:$0C
-    sta a:$E008,x
+    sta a:.loword(actors+Actor::zSpeed),x
     rtl
 @loc_C1D8B8:
     bne @loc_C1D8F1
@@ -740,12 +764,12 @@ sub_C1D6EF:
 @loc_C1D8C6:
     rep #$20
     .a16
-    lda a:$E002,x
-    sta a:$E002,y
-    lda a:$E004,x
-    sta a:$E004,y
+    lda a:.loword(actors+Actor::xPos),x
+    sta a:.loword(actors+Actor::xPos),y
+    lda a:.loword(actors+Actor::yPos),x
+    sta a:.loword(actors+Actor::yPos),y
     lda #$0000
-    sta a:$E006,y
+    sta a:.loword(actors+Actor::xSpeed),y
     sep #$20
     .a8
     lda z:$0C
@@ -762,23 +786,27 @@ sub_C1D6EF:
 @loc_C1D8F2:
     rtl
 
-sub_C1D8F3:
+; Copies the actor's 15 palette colours back from spritePaletteCopy to
+; spritePaletteShadow (row paletteOffset). In: X = actor.
+Actor_RestorePalette:
     rep #$20
     .a16
     lda #$000F
     sta z:$0A
     stz a:$E100,x
-    ldy a:$E0F8,x
+    ldy a:.loword(actors+Actor::paletteOffset),x
 @loc_C1D900:
     lda a:$DF00,y
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     iny
     iny
     dec z:$0A
     bne @loc_C1D900
     rts
 
-sub_C1D90D:
+; Loads palette A (15 colours, C8:1000 + A * 30) into the actor's palette row.
+; In: A = palette id, X = actor.
+Actor_LoadPaletteById:
     lda z:$0C
     sta f:WRMPYA
     .a8
@@ -787,7 +815,7 @@ sub_C1D90D:
     lda #$0F
     sta z:$0A
     stz z:$0B
-    ldy a:$E0F8,x
+    ldy a:.loword(actors+Actor::paletteOffset),x
     lda #$C8
     sta z:$0F
     rep #$20
@@ -798,7 +826,7 @@ sub_C1D90D:
     sta z:$0D
 @loc_C1D932:
     lda [$0D]
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     inc z:$0D
     inc z:$0D
     iny
@@ -807,7 +835,10 @@ sub_C1D90D:
     bne @loc_C1D932
     rts
 
-sub_C1D942:
+; Runs the actor's AI routine (jsl C1:0028) and carries out the action it leaves
+; in aiAction / aiActionArgs (move, attack, cast, sound effect, ...).
+; In: X = actor. Entered with jsl; note the rts at C1:DADC on the $C0 path.
+Ai_RunAndApplyAction:
     sep #$20
     .a8
     phx
@@ -815,7 +846,7 @@ sub_C1D942:
     jsl sub_C10028
     plx
     sep #$20
-    lda a:$E140,x
+    lda a:.loword(actors+Actor::aiAction),x
     bne @loc_C1D955
     rtl
 @loc_C1D955:
@@ -865,9 +896,9 @@ sub_C1D942:
 @loc_C1D9A7:
     lda a:$E067,x
     beq @loc_C1D9C3
-    stz a:$E006,x
-    stz a:$E007,x
-    stz a:$E008,x
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::ySpeed),x
+    stz a:.loword(actors+Actor::zSpeed),x
     stz a:$E013,x
     stz a:$E011,x
     stz a:$E067,x
@@ -881,7 +912,7 @@ sub_C1D942:
     phx
     jsl sub_C2A39F
     jsl sub_C0E1A2
-    jsr sub_C1E022
+    jsr Actor_LoadPalette
     sep #$20
     lda #$01
     sta a:$E032,x
@@ -902,7 +933,7 @@ sub_C1D942:
     sta a:$E085,x
     jml sub_C0B295
 @loc_C1DA00:
-    lda a:$E141,x
+    lda a:.loword(actors+Actor::aiActionArgs),x
     sta a:$E011,x
     lda #$40
     sta a:$E01C,x
@@ -910,9 +941,9 @@ sub_C1D942:
     sta a:$E064,x
     lda #$FF
     sta a:$E030,x
-    stz a:$E006,x
-    stz a:$E007,x
-    stz a:$E008,x
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::ySpeed),x
+    stz a:.loword(actors+Actor::zSpeed),x
     jsr sub_C188C7
     rtl
 @loc_C1DA22:
@@ -926,7 +957,7 @@ sub_C1D942:
     beq @loc_C1DA54
     bra @loc_C1DA00
 @loc_C1DA34:
-    lda a:$E141,x
+    lda a:.loword(actors+Actor::aiActionArgs),x
     sta a:$E011,x
     lda #$40
     sta a:$E01C,x
@@ -934,9 +965,9 @@ sub_C1D942:
     sta a:$E064,x
     lda #$FF
     sta a:$E030,x
-    stz a:$E006,x
-    stz a:$E007,x
-    stz a:$E008,x
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::ySpeed),x
+    stz a:.loword(actors+Actor::zSpeed),x
     rtl
 @loc_C1DA53:
     rtl
@@ -946,28 +977,28 @@ sub_C1D942:
     phx
     jsl sub_C2A39F
     sep #$20
-    lda a:$E141,x
+    lda a:.loword(actors+Actor::aiActionArgs),x
     sta a:$E03D,x
-    sta a:$E180,x
+    sta a:.loword(actors+Actor::typeId),x
     lda #$01
     sta a:$E032,x
     sta a:$E000,x
     lda #$00
     sta a:$E043,x
     jsl sub_C0E1A2
-    jsr sub_C1DFD3
+    jsr Object_LoadTypeRecord
     jsl sub_C0DF51
     plx
     rtl
 @loc_C1DA84:
     lda #$00
     sta a:$E043,x
-    lda a:$E142,x
+    lda a:.loword(actors+Actor::aiActionArgs+1),x
     sta a:$E03D,x
-    sta a:$E180,x
+    sta a:.loword(actors+Actor::typeId),x
     lda #$01
     sta a:$E032,x
-    jsr sub_C1DFD3
+    jsr Object_LoadTypeRecord
     jsl sub_C0DF51
     sep #$20
     lda #$FF
@@ -984,54 +1015,55 @@ sub_C1D942:
 @loc_C1DABE:
     cmp #$C0
     bne @loc_C1DADD
-    lda a:$E141,x
-    sta a:$1E00
-    lda a:$E142,x
-    sta a:$1E01
-    lda a:$E143,x
-    sta a:$1E02
+    lda a:.loword(actors+Actor::aiActionArgs),x
+    sta a:soundCommand
+    lda a:.loword(actors+Actor::aiActionArgs+1),x
+    sta a:soundOperands
+    lda a:.loword(actors+Actor::aiActionArgs+2),x
+    sta a:soundOperands+1
     phx
-    jsl sub_C30004
+    jsl Sound_Command
     rep #$10
     plx
-    rts
+    rts                                 ; rts in a routine entered with jsl (retail bug or unreachable path)
 @loc_C1DADD:
     lda #$80
     sta a:$E067,x
     stz a:$E013,x
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     sta z:$0C
     lda a:$E011,x
     sta z:$0D
-    lda a:$E142,x
+    lda a:.loword(actors+Actor::aiActionArgs+1),x
     sta a:$E011,x
-    lda a:$E143,x
+    lda a:.loword(actors+Actor::aiActionArgs+2),x
     bne @loc_C1DB01
     lda #$80
     sta a:$E064,x
     lda #$00
 @loc_C1DB01:
     sta a:$E062,x
-    jsr sub_C1DB27
-    sta a:$E010,x
+    jsr Ai_DirectionToFacing
+    sta a:.loword(actors+Actor::facing),x
     lda a:$E030,x
     cmp #$FF
     rep #$20
     .a16
     beq @loc_C1DB1D
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     cmp z:$0C
     beq @loc_C1DB26
     lda #$00FF
 @loc_C1DB1D:
     sta a:$E030,x
-    stz a:$E006,x
-    stz a:$E008,x
+    stz a:.loword(actors+Actor::xSpeed),x
+    stz a:.loword(actors+Actor::zSpeed),x
 @loc_C1DB26:
     rtl
 
-sub_C1DB27:
-    lda a:$E141,x
+; Converts the direction in A (0-7) to the actor's facing and sprite flip.
+Ai_DirectionToFacing:
+    lda a:.loword(actors+Actor::aiActionArgs),x
     .a8
     bit #$01
     beq @loc_C1DB42
@@ -1078,7 +1110,8 @@ sub_C1DB27:
     lda #$00
     rts
 
-sub_C1DB6B:
+; Applies the result of a menu call (C0:0015 from C1:CB38): reads $19F0-$19F3.
+Menu_ApplyResult:
     sep #$20
     .a8
     lda a:$19F0
@@ -1086,7 +1119,7 @@ sub_C1DB6B:
     cmp #$C0
     bne @loc_C1DB7C
     stz a:$1D04
-    jmp sub_C1FF3A
+    jmp Screen_RestoreAfterMenu
 @loc_C1DB7C:
     rts
 @loc_C1DB7D:
@@ -1157,12 +1190,12 @@ sub_C1DBC6:
     sta a:$E02F,x
     stz a:$E00C,x
     stz a:$E084,x
-    stz a:$E006
-    stz a:$E007
-    stz a:$E206
-    stz a:$E207
-    stz a:$E406
-    stz a:$E407
+    stz a:.loword(actors+Actor::xSpeed)
+    stz a:.loword(actors+Actor::ySpeed)
+    stz a:.loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
+    stz a:.loword(actors+1*.sizeof(Actor)+Actor::ySpeed)
+    stz a:.loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
+    stz a:.loword(actors+2*.sizeof(Actor)+Actor::ySpeed)
     lda z:$F4
     and #$1F
     ora #$20
@@ -1182,7 +1215,7 @@ sub_C1DBC6:
     lda z:$DC
     and #$00FF
     ora #$0C00
-    jsl sub_C1E76D
+    jsl Event_TriggerFar
     rts
 @loc_C1DC31:
     phx
@@ -1247,7 +1280,10 @@ sub_C1DC48:
     jsl sub_C2B49C
     jmp sub_C185D8
 
-sub_C1DC8F:
+; Places the party when a map is entered (from C0:BC20): positions the three
+; characters at the entrance, loads their type records and palettes, reads the
+; ground under them and starts the walk-in.
+Party_InitForMap:
     jsl sub_C2AEF4
     sep #$20
     .a8
@@ -1302,13 +1338,13 @@ sub_C1DC8F:
     lda #$018C
     eor z:$98
     sta a:$E486
-    jsr sub_C1DF96
+    jsr Party_InitPaletteOffsets
     ldx #$0000
-    jsr sub_C1E06F
+    jsr Party_InitCharacter
     ldx #$0200
-    jsr sub_C1E06F
+    jsr Party_InitCharacter
     ldx #$0400
-    jsr sub_C1E06F
+    jsr Party_InitCharacter
     sep #$20
     .a8
     lda #$08
@@ -1318,20 +1354,20 @@ sub_C1DC8F:
     lda #$00
     sta a:$E41E
     lda #$01
-    jsr sub_C1DF0A
-    sta a:$E02C
+    jsr Party_FindControllerOfCharacter
+    sta a:.loword(actors+Actor::controllerMask)
     lda #$02
-    jsr sub_C1DF0A
-    sta a:$E22C
+    jsr Party_FindControllerOfCharacter
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::controllerMask)
     lda #$04
-    jsr sub_C1DF0A
-    sta a:$E42C
-    jsr sub_C1DF26
-    jsr sub_C1DD66
-    jsr sub_C1DE00
+    jsr Party_FindControllerOfCharacter
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::controllerMask)
+    jsr Party_ReadGroundTiles
+    jsr Party_StartEntryWalk
+    jsr Party_StartAiForUncontrolled
     rep #$20
     .a16
-    lda a:$010E
+    lda a:lastDoor
     bne @loc_C1DD64
     sep #$20
     .a8
@@ -1343,7 +1379,8 @@ sub_C1DC8F:
     plb
     rtl
 
-sub_C1DD66:
+; Starts the entrance walk of the party in the entrance's direction.
+Party_StartEntryWalk:
     sep #$20
     .a8
     rep #$10
@@ -1364,7 +1401,7 @@ sub_C1DD66:
     bcs @loc_C1DDA9
     lda z:$E0
     bmi @loc_C1DD91
-    lda a:$E010,x
+    lda a:.loword(actors+Actor::facing),x
     bmi @loc_C1DDA6
     beq @loc_C1DD95
     lsr a
@@ -1374,21 +1411,21 @@ sub_C1DD66:
     and #$60
     bne @loc_C1DD98
 @loc_C1DD95:
-    brl sub_C1DE87
+    brl Party_EnterFromBottom
 @loc_C1DD98:
     cmp #$20
     bne @loc_C1DD9F
 @loc_C1DD9C:
-    brl sub_C1DE69
+    brl Party_EnterFromTop
 @loc_C1DD9F:
     cmp #$40
     bne @loc_C1DDA6
 @loc_C1DDA3:
-    brl sub_C1DEAF
+    brl Party_EnterFromLeft
 @loc_C1DDA6:
-    brl sub_C1DECD
+    brl Party_EnterFromRight
 @loc_C1DDA9:
-    brl sub_C1DE27
+    brl Party_SetEntryDirection
 @loc_C1DDAC:
     and #$02
     bne @loc_C1DDB4
@@ -1405,8 +1442,8 @@ sub_C1DD66:
     cmp #$02
     beq @loc_C1DDDA
     lda #$82
-    sta a:$E206
-    sta a:$E006
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
+    sta a:.loword(actors+Actor::xSpeed)
     lda #$08
     sta a:$E00A
     lda #$12
@@ -1414,8 +1451,8 @@ sub_C1DD66:
     rts
 @loc_C1DDDA:
     lda #$82
-    sta a:$E406
-    sta a:$E006
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
+    sta a:.loword(actors+Actor::xSpeed)
     lda #$08
     sta a:$E00A
     lda #$12
@@ -1423,37 +1460,41 @@ sub_C1DD66:
     rts
 @loc_C1DDED:
     lda #$82
-    sta a:$E206
-    sta a:$E406
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
     lda #$08
     sta a:$E40A
     lda #$12
     sta a:$E20A
     rts
 
-sub_C1DE00:
+; Starts the AI of every character no controller drives.
+Party_StartAiForUncontrolled:
     rep #$10
     .i16
     ldx #$0000
-    jsr sub_C1DE11
+    jsr Actor_StartAiIfUncontrolled
     ldx #$0200
-    jsr sub_C1DE11
+    jsr Actor_StartAiIfUncontrolled
     ldx #$0400
 
-sub_C1DE11:
+; Starts the actor's AI if controllerMask is 0. In: X = actor.
+Actor_StartAiIfUncontrolled:
     sep #$20
     .a8
     lda a:$E000,x
     beq @loc_C1DE26
     bmi @loc_C1DE26
-    lda a:$E02C,x
+    lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C1DE26
-    lda a:$E180,x
+    lda a:.loword(actors+Actor::typeId),x
     jsl sub_C10020
 @loc_C1DE26:
     rts
 
-sub_C1DE27:
+; Sets the party's entry direction from the entrance record and dispatches to
+; Party_EnterFrom*.
+Party_SetEntryDirection:
     rep #$10
     .i16
     ldy #$8200
@@ -1477,9 +1518,9 @@ sub_C1DE27:
     rep #$20
     .a16
     tya
-    sta a:$E006
-    sta a:$E206
-    sta a:$E406
+    sta a:.loword(actors+Actor::xSpeed)
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
     sep #$20
     .a8
     lda #$0C
@@ -1488,7 +1529,8 @@ sub_C1DE27:
     sta a:$E40A
     rts
 
-sub_C1DE69:
+; Entry from the top edge: puts the party on the top of the view, walking down.
+Party_EnterFromTop:
     rep #$10
     .i16
     ldx z:$D4
@@ -1500,13 +1542,14 @@ sub_C1DE69:
     bcc @loc_C1DE79
     lda z:$AE
 @loc_C1DE79:
-    sta a:$E004
-    sta a:$E204
-    sta a:$E404
+    sta a:.loword(actors+Actor::yPos)
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::yPos)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::yPos)
     lda #$0200
-    bra loc_C1DEF3
+    bra Party_SetEntryVelocity
 
-sub_C1DE87:
+; Entry from the bottom edge: puts the party at the view top + $E0, walking up.
+Party_EnterFromBottom:
     rep #$10
     .i16
     ldx z:$D4
@@ -1524,13 +1567,14 @@ sub_C1DE87:
     bcc @loc_C1DEA1
     sbc z:$C2
 @loc_C1DEA1:
-    sta a:$E004
-    sta a:$E204
-    sta a:$E404
+    sta a:.loword(actors+Actor::yPos)
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::yPos)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::yPos)
     lda #$8200
-    bra loc_C1DEF3
+    bra Party_SetEntryVelocity
 
-sub_C1DEAF:
+; Entry from the left edge: puts the party on the left of the view, walking right.
+Party_EnterFromLeft:
     rep #$10
     .i16
     ldx z:$D4
@@ -1542,13 +1586,14 @@ sub_C1DEAF:
     bcc @loc_C1DEBF
     lda z:$AC
 @loc_C1DEBF:
-    sta a:$E002
-    sta a:$E202
-    sta a:$E402
+    sta a:.loword(actors+Actor::xPos)
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::xPos)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::xPos)
     lda #$0002
-    bra loc_C1DEF3
+    bra Party_SetEntryVelocity
 
-sub_C1DECD:
+; Entry from the right edge: puts the party at the view left + $100, walking left.
+Party_EnterFromRight:
     rep #$10
     .i16
     ldx z:$D4
@@ -1566,15 +1611,16 @@ sub_C1DECD:
     bcc @loc_C1DEE7
     sbc z:$C0
 @loc_C1DEE7:
-    sta a:$E002
-    sta a:$E202
-    sta a:$E402
+    sta a:.loword(actors+Actor::xPos)
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::xPos)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::xPos)
     lda #$0082
 
-loc_C1DEF3:
-    sta a:$E006
-    sta a:$E206
-    sta a:$E406
+; Common tail of Party_EnterFrom*: stores the walk speeds for all three characters.
+Party_SetEntryVelocity:
+    sta a:.loword(actors+Actor::xSpeed)
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
     sep #$20
     .a8
     lda #$24
@@ -1583,7 +1629,9 @@ loc_C1DEF3:
     sta a:$E40A
     rts
 
-sub_C1DF0A:
+; Finds the controller that drives character A.
+; In: A = character bit. Out: X = controller (0-2), carry set if none.
+Party_FindControllerOfCharacter:
     bit z:$D9
     bne @loc_C1DF19
     bit z:$DA
@@ -1603,30 +1651,34 @@ sub_C1DF0A:
     lda #$04
     rts
 
-sub_C1DF22:
-    jsr sub_C1DF37
+; Far entry of Actor_ReadGroundTile.
+Actor_ReadGroundTileFar:
+    jsr Actor_ReadGroundTile
     rtl
 
-sub_C1DF26:
+; Reads the ground tile under each of the three characters.
+Party_ReadGroundTiles:
     rep #$10
     .i16
     ldx #$0000
-    jsr sub_C1DF37
+    jsr Actor_ReadGroundTile
     ldx #$0200
-    jsr sub_C1DF37
+    jsr Actor_ReadGroundTile
     ldx #$0400
 
-sub_C1DF37:
+; Reads the map tile under the actor (7F:0000 / 7F:4000 tile maps, attributes
+; 7F:B800 / 7F:BC00) and stores layer flags, $8E and groundTile. In: X = actor.
+Actor_ReadGroundTile:
     rep #$30
     .a16
     .i16
-    lda a:$E002,x
+    lda a:.loword(actors+Actor::xPos),x
     lsr a
     lsr a
     lsr a
     lsr a
     sta z:$00
-    lda a:$E004,x
+    lda a:.loword(actors+Actor::yPos),x
     and #$0FF0
     asl a
     asl a
@@ -1670,10 +1722,11 @@ sub_C1DF37:
     and #$07
     sta a:$E08E,x
     lda z:$00
-    sta a:$E04C,x
+    sta a:.loword(actors+Actor::groundTile),x
     rts
 
-sub_C1DF96:
+; Gives the three characters their palette rows (paletteOffset).
+Party_InitPaletteOffsets:
     rep #$30
     .a16
     .i16
@@ -1682,13 +1735,13 @@ sub_C1DF96:
     beq @loc_C1DFA2
     eor #$0080
 @loc_C1DFA2:
-    sta a:$E0F8
+    sta a:.loword(actors+Actor::paletteOffset)
     clc
     adc #$0020
-    sta a:$E2F8
+    sta a:.loword(actors+1*.sizeof(Actor)+Actor::paletteOffset)
     clc
     adc #$0020
-    sta a:$E4F8
+    sta a:.loword(actors+2*.sizeof(Actor)+Actor::paletteOffset)
     lda #$0002
     ldy z:$98
     beq @loc_C1DFBD
@@ -1703,17 +1756,21 @@ sub_C1DF96:
     sta a:$E4FA
     rts
 
-sub_C1DFCF:
-    jsr sub_C1DFD3
+; Far entry of Object_LoadTypeRecord.
+Object_LoadTypeRecordFar:
+    jsr Object_LoadTypeRecord
     rtl
 
-sub_C1DFD3:
+; Copies the 16-byte type record of typeId from Ai_TypeTable into typeRecord and
+; derives tileBase (record word 0 & $3FF, * $40) and tileBank ($D5 + bits 2-4 of
+; record byte 1). In: X = actor.
+Object_LoadTypeRecord:
     rep #$20
     .a16
     phy
     lda #$0008
     sta z:$00
-    lda a:$E180,x
+    lda a:.loword(actors+Actor::typeId),x
     and #$00FF
     asl a
     asl a
@@ -1724,7 +1781,7 @@ sub_C1DFD3:
     tax
 @loc_C1DFE8:
     lda f:Ai_TypeTable,x
-    sta a:$E070,y
+    sta a:.loword(actors+Actor::typeRecord),y
     inx
     inx
     iny
@@ -1732,9 +1789,9 @@ sub_C1DFD3:
     dec z:$00
     bne @loc_C1DFE8
     plx
-    lda a:$E077,x
+    lda a:.loword(actors+Actor::typeRecord+7),x
     sta a:$E065,x
-    lda a:$E070,x
+    lda a:.loword(actors+Actor::typeRecord),x
     and #$03FF
     asl a
     asl a
@@ -1742,24 +1799,26 @@ sub_C1DFD3:
     asl a
     asl a
     asl a
-    sta a:$E080,x
+    sta a:.loword(actors+Actor::tileBase),x
     sep #$20
     .a8
-    lda a:$E071,x
+    lda a:.loword(actors+Actor::typeRecord+1),x
     lsr a
     lsr a
     and #$07
     clc
     adc #$D5
-    sta a:$E082,x
+    sta a:.loword(actors+Actor::tileBank),x
     ply
     rts
 
-sub_C1E01E:
-    jsr sub_C1E022
+; Far entry of Actor_LoadPalette.
+Actor_LoadPaletteFar:
+    jsr Actor_LoadPalette
     rtl
 
-sub_C1E022:
+; Loads the actor's palette from its type record into its palette row.
+Actor_LoadPalette:
     sep #$20
     .a8
     phy
@@ -1777,13 +1836,13 @@ sub_C1E022:
     adc #$E7
     bra @loc_C1E040
 @loc_C1E03A:
-    lda a:$E180,x
+    lda a:.loword(actors+Actor::typeId),x
     stz a:$E100,x
 @loc_C1E040:
     sta f:WRMPYA
     lda #$1E
     sta f:WRMPYB
-    ldy a:$E0F8,x
+    ldy a:.loword(actors+Actor::paletteOffset),x
     rep #$20
     .a16
     lda #$000F
@@ -1793,7 +1852,7 @@ sub_C1E022:
     tax
 @loc_C1E05A:
     lda f:data_C81000,x
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     sta a:$DF00,y
     iny
     iny
@@ -1805,9 +1864,11 @@ sub_C1E022:
     ply
     rts
 
-sub_C1E06F:
-    jsr sub_C1E022
-    jsr sub_C1DFD3
+; Sets up one character: type record, frame bank, palette, HUD entry.
+; In: X = actor.
+Party_InitCharacter:
+    jsr Actor_LoadPalette
+    jsr Object_LoadTypeRecord
     jsl sub_C2A2E8
     sep #$20
     .a8
@@ -1824,13 +1885,13 @@ sub_C1E06F:
     bne @loc_C1E091
     lda #$82
 @loc_C1E091:
-    sta a:$E010,x
+    sta a:.loword(actors+Actor::facing),x
 @loc_C1E094:
     sep #$20
     lda #$01
     sta a:$E083,x
     lda #$D2
-    sta a:$E033,x
+    sta a:.loword(actors+Actor::frameBank),x
     lda z:$BF
     bit z:$E8
     bpl @loc_C1E0A9
@@ -1853,7 +1914,7 @@ sub_C1E06F:
     bcc @loc_C1E0C5
     sbc z:$C0
 @loc_C1E0C5:
-    sta a:$E002,x
+    sta a:.loword(actors+Actor::xPos),x
     tya
     clc
     adc #$0072
@@ -1861,31 +1922,34 @@ sub_C1E06F:
     bcc @loc_C1E0D3
     sbc z:$C2
 @loc_C1E0D3:
-    sta a:$E004,x
+    sta a:.loword(actors+Actor::yPos),x
     rts
 
-sub_C1E0D7:
-    jsr sub_C1E104
+; Far entry of Hud_RebuildSynced.
+Hud_RebuildFar:
+    jsr Hud_Rebuild
     rtl
 
-sub_C1E0DB:
-    jsr sub_C1E2FE
+; Rebuilds the HUD with the screen blanked between two NMIs.
+Hud_RebuildSynced:
+    jsr Hud_ResetRecords
     sep #$20
     .a8
     phb
     lda #$00
     pha
     plb
-    jsr sub_C1E0F9
-    jsr sub_C1E2E5
-    jsr sub_C1E113
-    jsr sub_C1E0F9
-    jsr sub_C1E339
-    jsr sub_C1E6B6
+    jsr Nmi_RequestAndWait
+    jsr Hud_ClearTilemap
+    jsr Hud_DrawFrames
+    jsr Nmi_RequestAndWait
+    jsr Hud_DrawNumbers
+    jsr Hud_LoadIconTiles
     plb
     rts
 
-sub_C1E0F9:
+; Sets nmiRequest = 2 and waits until the NMI handler clears it.
+Nmi_RequestAndWait:
     sep #$20
     .a8
     lda #$02
@@ -1895,133 +1959,136 @@ sub_C1E0F9:
     bne @loc_C1E0FF
     rts
 
-sub_C1E104:
-    jsr sub_C1E2FE
-    jsr sub_C1E2E5
-    jsr sub_C1E113
-    jsr sub_C1E339
-    jmp sub_C1E6B6
+; Redraws the HUD: frames, numbers, icons.
+Hud_Rebuild:
+    jsr Hud_ResetRecords
+    jsr Hud_ClearTilemap
+    jsr Hud_DrawFrames
+    jsr Hud_DrawNumbers
+    jmp Hud_LoadIconTiles
 
-sub_C1E113:
+; Draws the HUD frames for the characters in the party.
+Hud_DrawFrames:
     sep #$20
     .a8
-    lda f:$7ECF00
+    lda f:eventFlags
     bne @loc_C1E11C
     rts
 @loc_C1E11C:
     rep #$10
     .i16
-    lda f:$7EE000
+    lda f:actors
     bmi @loc_C1E126
     bne @loc_C1E137
 @loc_C1E126:
-    lda f:$7EE200
+    lda f:actors+512
     bmi @loc_C1E12E
     bne @loc_C1E154
 @loc_C1E12E:
-    lda f:$7EE400
+    lda f:actors+1024
     bmi @loc_C1E136
     bne @loc_C1E17A
 @loc_C1E136:
     rts
 @loc_C1E137:
-    lda f:$7EE200
+    lda f:actors+512
     bmi @loc_C1E13F
     bne @loc_C1E149
 @loc_C1E13F:
-    lda f:$7EE400
+    lda f:actors+1024
     bmi @loc_C1E15E
     bne @loc_C1E1AF
     beq @loc_C1E15E
 @loc_C1E149:
-    lda f:$7EE400
+    lda f:actors+1024
     bmi @loc_C1E18C
     beq @loc_C1E18C
     brl @loc_C1E1F5
 @loc_C1E154:
-    lda f:$7EE400
+    lda f:actors+1024
     bmi @loc_C1E16C
     bne @loc_C1E1D2
     beq @loc_C1E16C
 @loc_C1E15E:
     lda #$4D
-    sta a:$0A55
-    lda f:$7EE02C
+    sta a:hudCharacters+5
+    lda f:actors+Actor::controllerMask
     ldy #$0024
     bra @loc_C1E186
 @loc_C1E16C:
     lda #$4D
-    sta a:$0A65
-    lda f:$7EE22C
+    sta a:hudCharacters+21
+    lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
     ldy #$0028
     bra @loc_C1E186
 @loc_C1E17A:
     lda #$4D
-    sta a:$0A75
-    lda f:$7EE42C
+    sta a:hudCharacters+37
+    lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
     ldy #$002C
 @loc_C1E186:
     ldx #$5B2B
-    brl sub_C1E228
+    brl Hud_DrawFrame
 @loc_C1E18C:
     lda #$48
-    sta a:$0A55
+    sta a:hudCharacters+5
     lda #$52
-    sta a:$0A65
-    lda f:$7EE02C
+    sta a:hudCharacters+21
+    lda f:actors+Actor::controllerMask
     ldx #$5B26
     ldy #$0024
-    jsr sub_C1E228
-    lda f:$7EE22C
+    jsr Hud_DrawFrame
+    lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
     ldx #$5B30
     ldy #$0028
-    bra sub_C1E228
+    bra Hud_DrawFrame
 @loc_C1E1AF:
     lda #$48
-    sta a:$0A55
+    sta a:hudCharacters+5
     lda #$52
-    sta a:$0A75
-    lda f:$7EE02C
+    sta a:hudCharacters+37
+    lda f:actors+Actor::controllerMask
     ldx #$5B26
     ldy #$0024
-    jsr sub_C1E228
-    lda f:$7EE42C
+    jsr Hud_DrawFrame
+    lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
     ldx #$5B30
     ldy #$002C
-    bra sub_C1E228
+    bra Hud_DrawFrame
 @loc_C1E1D2:
     lda #$48
-    sta a:$0A65
+    sta a:hudCharacters+21
     lda #$52
-    sta a:$0A75
-    lda f:$7EE22C
+    sta a:hudCharacters+37
+    lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
     ldx #$5B26
     ldy #$0028
-    jsr sub_C1E228
-    lda f:$7EE42C
+    jsr Hud_DrawFrame
+    lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
     ldx #$5B30
     ldy #$002C
-    bra sub_C1E228
+    bra Hud_DrawFrame
 @loc_C1E1F5:
     lda #$43
-    sta a:$0A55
+    sta a:hudCharacters+5
     lda #$4D
-    sta a:$0A65
+    sta a:hudCharacters+21
     lda #$57
-    sta a:$0A75
-    lda f:$7EE02C
+    sta a:hudCharacters+37
+    lda f:actors+Actor::controllerMask
     ldx #$5B21
     ldy #$0024
-    jsr sub_C1E228
-    lda f:$7EE22C
+    jsr Hud_DrawFrame
+    lda f:actors+1*.sizeof(Actor)+Actor::controllerMask
     ldx #$5B2B
     ldy #$0028
-    jsr sub_C1E228
-    lda f:$7EE42C
+    jsr Hud_DrawFrame
+    lda f:actors+2*.sizeof(Actor)+Actor::controllerMask
     ldx #$5B35
     ldy #$002C
 
-sub_C1E228:
+; Copies one HUD frame (tiles from D2:7E30) to VRAM. In: X = character.
+Hud_DrawFrame:
     pha
     stx z:$00
     stx a:VMADDL
@@ -2120,9 +2187,9 @@ sub_C1E2BC:
     lda a:$E000,x
     beq @loc_C1E2D7
     bmi @loc_C1E2D7
-    lda a:$E02C,x
+    lda a:.loword(actors+Actor::controllerMask),x
     bne @loc_C1E2D7
-    jsr sub_C1E2E5
+    jsr Hud_ClearTilemap
 @loc_C1E2D7:
     rep #$20
     .a16
@@ -2134,7 +2201,8 @@ sub_C1E2BC:
     plb
     rts
 
-sub_C1E2E5:
+; Clears the HUD tilemap ($60 words at VRAM $5B20).
+Hud_ClearTilemap:
     sep #$20
     .a8
     lda #$80
@@ -2151,7 +2219,8 @@ sub_C1E2E5:
     bne @loc_C1E2F7
     rts
 
-sub_C1E2FE:
+; Clears hudCharacters so every HUD entry is redrawn.
+Hud_ResetRecords:
     sep #$10
     .i8
     rep #$20
@@ -2159,65 +2228,69 @@ sub_C1E2FE:
     ldx #$2E
     lda #$0000
 @loc_C1E307:
-    sta a:$0A50,x
+    sta a:hudCharacters,x
     dex
     bpl @loc_C1E307
     sep #$20
     .a8
     lda #$17
-    sta a:$0A56
-    sta a:$0A66
-    sta a:$0A76
+    sta a:hudCharacters+6
+    sta a:hudCharacters+22
+    sta a:hudCharacters+38
     lda #$28
-    sta a:$0A57
-    sta a:$0A67
-    sta a:$0A77
+    sta a:hudCharacters+7
+    sta a:hudCharacters+23
+    sta a:hudCharacters+39
     rts
 
-sub_C1E326:
+; Redraws the HUD numbers (far-callable through C1:80BA).
+Hud_RedrawNumbers:
     sep #$20
     .a8
     phb
     lda #$00
     pha
     plb
-    jsr sub_C1E0F9
-    jsr sub_C1E339
+    jsr Nmi_RequestAndWait
+    jsr Hud_DrawNumbers
     plb
     rts
 
 sub_C1E335:
-    jsr sub_C1E339
+    jsr Hud_DrawNumbers
     rtl
 
-sub_C1E339:
+; Draws the HP numbers of the characters whose values changed. Does nothing
+; while event flag 0 is clear.
+Hud_DrawNumbers:
     sep #$20
     .a8
-    lda f:$7ECF00
+    lda f:eventFlags
     bne @loc_C1E342
     rts
 @loc_C1E342:
     rep #$10
     .i16
     stz a:VMAIN
-    lda a:$0A55
+    lda a:hudCharacters+5
     beq @loc_C1E352
     ldx #$0000
-    jsr sub_C1E369
+    jsr Hud_DrawHpPair
 @loc_C1E352:
-    lda a:$0A65
+    lda a:hudCharacters+21
     beq @loc_C1E35D
     ldx #$0200
-    jsr sub_C1E369
+    jsr Hud_DrawHpPair
 @loc_C1E35D:
-    lda a:$0A75
+    lda a:hudCharacters+37
     beq @loc_C1E368
     ldx #$0400
-    jsr sub_C1E369
+    jsr Hud_DrawHpPair
 @loc_C1E368:
     rts
 
-sub_C1E369:
+; Draws "hp/hpMax" for one character. In: X = actor.
+Hud_DrawHpPair:
     rep #$20
     .a16
     stz z:$08
@@ -2226,8 +2299,8 @@ sub_C1E369:
     sec
     sbc #$0020
     sta a:VMADDL
-    lda f:$7EE182,x
-    jsr sub_C1E390
+    lda f:actors+Actor::hp,x
+    jsr Hud_DrawNumber
     .a8
     lda #$12
     sta a:VMDATAL
@@ -2235,17 +2308,18 @@ sub_C1E369:
     stz z:$09
     rep #$20
     .a16
-    lda f:$7EE184,x
+    lda f:actors+Actor::hpMax,x
 
-sub_C1E390:
+; Draws a decimal number into the HUD tilemap. In: A = value.
+Hud_DrawNumber:
     tay
     sep #$20
     .a8
-    jsr sub_C1E3FA
+    jsr Math_DivideBy10
     sta z:$01
     stz z:$00
     ldy a:RDDIVL
-    jsr sub_C1E3FA
+    jsr Math_DivideBy10
     sta z:$02
     lda a:RDDIVL
     bne @loc_C1E3B6
@@ -2297,7 +2371,9 @@ sub_C1E390:
 @loc_C1E3F9:
     rts
 
-sub_C1E3FA:
+; Divides A by 10 with the hardware divider.
+; Out: A = remainder, RDDIVL = quotient.
+Math_DivideBy10:
     sty a:WRDIVL
     .a8
     lda #$0A

@@ -3163,10 +3163,10 @@ sub_7ED14C:
     lda a:$0316
     beq @loc_7ED16C
     lda #$80
-    sta f:$001E00
+    sta f:soundCommand
     lda #$20
-    sta f:$001E01
-    jsl sub_C30004
+    sta f:soundOperands
+    jsl Sound_Command
 @loc_7ED16C:
     lda #$7E
     ldx #$6492
@@ -3329,14 +3329,14 @@ sub_7ED23E:
     beq @loc_7ED264
 @loc_7ED273:
     lda #$01
-    sta f:$001E00
+    sta f:soundCommand
     lda #$2D
-    sta f:$001E01
+    sta f:soundOperands
     lda #$0B
-    sta f:$001E02
+    sta f:soundOperands+1
     lda #$0F
-    sta f:$001E03
-    jsl sub_C30004
+    sta f:soundOperands+2
+    jsl Sound_Command
     ldx #$7FFF
     jsr Title_WaitFrames
     cmp #$00
@@ -3359,14 +3359,14 @@ sub_7ED23E:
     cmp #$00
     beq @loc_7ED2F9
     lda #$01
-    sta f:$001E00
+    sta f:soundCommand
     lda #$2C
-    sta f:$001E01
+    sta f:soundOperands
     lda #$0F
-    sta f:$001E02
+    sta f:soundOperands+1
     lda #$0F
-    sta f:$001E03
-    jsl sub_C30004
+    sta f:soundOperands+2
+    jsl Sound_Command
     jsr Title_FadeIn
     cmp #$00
     beq @loc_7ED2F9
@@ -3748,8 +3748,8 @@ Title_SoundTaskMain:
     rep #$20
     .a16
     lda #$00F0
-    sta f:$001E00
-    jsl sub_C30000
+    sta f:soundCommand
+    jsl Sound_Init
     jsr Task_GetParentId
     pha
     jsr Msg_Alloc

@@ -337,7 +337,7 @@ sub_C02227:
     stz a:$A181
     .a8
     lda #$C7
-    sta f:$001D03
+    sta f:textStreamPtr+2
     phb
     pha
     plb
@@ -348,7 +348,7 @@ sub_C02227:
     lda f:$7EA20D
     tay
     lda a:$0000,y
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     plb
@@ -392,7 +392,7 @@ sub_C02293:
     stz a:$A163
     .a8
     lda #$C0
-    sta f:$001D03
+    sta f:textStreamPtr+2
     rep #$20
     .a16
     stz a:$A1A0
@@ -408,9 +408,9 @@ sub_C02293:
     adc a:$A173
     tax
     lda f:data_C033B6,x
-    sta f:$001D02
+    sta f:textStreamPtr+1
     lda f:data_C033B5,x
-    sta f:$001D01
+    sta f:textStreamPtr
     sep #$20
     .a8
     stz a:$A1C5
@@ -1489,14 +1489,14 @@ sub_C029D2:
 @loc_C029E8:
     xba
     lda f:data_C02A34,x
-    sta a:$1E00,y
+    sta a:soundCommand,y
     inx
     iny
     xba
     dec a
     bne @loc_C029E8
     plb
-    jsl sub_C30004
+    jsl Sound_Command
     rts
 
 sub_C029FC:

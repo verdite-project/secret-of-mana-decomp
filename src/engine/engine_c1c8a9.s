@@ -148,7 +148,7 @@ sub_C1CA04:
     .a8
     bit #$08
     beq @loc_C1CA15
-    jsr sub_C1D8F3
+    jsr Actor_RestorePalette
 @loc_C1CA15:
     sep #$20
 @loc_C1CA17:
@@ -182,7 +182,7 @@ sub_C1CA04:
     sta a:$E100,x
 
 loc_C1CA49:
-    jsr sub_C1D90D
+    jsr Actor_LoadPaletteById
     sep #$20
     .a8
     rtl
@@ -252,7 +252,7 @@ sub_C1CAAC:
 @loc_C1CAB5:
     lda a:$E100,x
     bpl @loc_C1CABF
-    jsr sub_C1D8F3
+    jsr Actor_RestorePalette
     sep #$20
     .a8
 @loc_C1CABF:
@@ -328,10 +328,10 @@ sub_C1CB12:
     pla
     cmp #$B0
     bcs @loc_C1CB30
-    jsl sub_C1D5CB
+    jsl AnimScript_ExecCmd1Byte
     bra @loc_C1CB34
 @loc_C1CB30:
-    jsl sub_C1D6EF
+    jsl AnimScript_ExecCmd2Byte
 @loc_C1CB34:
     plb
     pld
@@ -370,7 +370,7 @@ sub_C1CB38:
     sta z:$2A
     jsl sub_C2C7DD
     jsl sub_C2AB30
-    jsr sub_C1DB6B
+    jsr Menu_ApplyResult
     plb
     sep #$20
     lda #$06
@@ -400,23 +400,23 @@ sub_C1CB88:
     asl a
     sta z:$00
 @loc_C1CB99:
-    lda a:$0802,y
+    lda a:oamBuffer+2,y
     and #$0E00
     bit z:$00
     bpl @loc_C1CBB3
     cmp #$0800
     bcs @loc_C1CBC1
-    lda a:$0802,y
+    lda a:oamBuffer+2,y
     and #$F1FF
     ora #$0800
     bra @loc_C1CBBE
 @loc_C1CBB3:
     cmp #$0800
     bcc @loc_C1CBC1
-    lda a:$0802,y
+    lda a:oamBuffer+2,y
     and #$F1FF
 @loc_C1CBBE:
-    sta a:$0802,y
+    sta a:oamBuffer+2,y
 @loc_C1CBC1:
     iny
     iny
@@ -731,7 +731,7 @@ sub_C1CD4E:
     rep #$20
     lda z:$0E
     and #$0FFF
-    jsl sub_C1E76D
+    jsl Event_TriggerFar
 @loc_C1CDCC:
     rtl
 
@@ -1247,7 +1247,7 @@ sub_C1D14A:
     sta z:$12
     lda a:$E0C0,y
     sta z:$10
-    jsr sub_C1D42A
+    jsr Collision_TestBoxOverlap
     bcs @loc_C1D18A
     sep #$20
     .a8
@@ -1270,7 +1270,7 @@ sub_C1D14A:
     sta z:$12
     lda a:$E0C8,y
     sta z:$10
-    jsr sub_C1D42A
+    jsr Collision_TestBoxOverlap
     bcs @loc_C1D1C9
     sep #$20
     .a8
@@ -1302,7 +1302,7 @@ sub_C1D14A:
     sta z:$12
     lda a:$E0CC,y
     sta z:$10
-    jsr sub_C1D42A
+    jsr Collision_TestBoxOverlap
     bcs @loc_C1D1F8
     sep #$20
     .a8
@@ -1336,7 +1336,7 @@ sub_C1D14A:
     sta z:$12
     lda a:$E0C8,x
     sta z:$10
-    jsr sub_C1D42A
+    jsr Collision_TestBoxOverlap
     bcs @loc_C1D24C
     sep #$20
     .a8
@@ -1367,7 +1367,7 @@ sub_C1D14A:
     sta z:$12
     lda a:$E0CC,x
     sta z:$10
-    jsr sub_C1D42A
+    jsr Collision_TestBoxOverlap
     bcs @loc_C1D27B
     sep #$20
     .a8
@@ -1389,7 +1389,7 @@ sub_C1D285:
     bit z:$95
     bmi @loc_C1D28E
     sta z:$95
-    brl sub_C1D517
+    brl Actor_ScreenXToPan
 @loc_C1D28E:
     rts
 

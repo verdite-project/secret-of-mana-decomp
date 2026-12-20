@@ -41,15 +41,15 @@ sub_C0A462:
     ldx #$1D
     lda #$00
 @loc_C0A492:
-    sta a:$0602,x
-    sta f:$7EDE02,x
+    sta a:bgPaletteShadow+2,x
+    sta f:bgPaletteCopy+2,x
     dex
     bpl @loc_C0A492
     ldx #$03
 @loc_C0A49E:
     lda f:data_D27E00,x
-    sta a:$0604,x
-    sta f:$7EDE04,x
+    sta a:bgPaletteShadow+4,x
+    sta f:bgPaletteCopy+4,x
     dex
     bpl @loc_C0A49E
     stz z:$3E
@@ -1693,7 +1693,7 @@ sub_C0B08C:
     lda z:$56
     cmp #$03
     bne @loc_C0B0A0
-    jsl sub_C1E8C7
+    jsl Event_UpdateFar
 @loc_C0B0A0:
     jsr sub_C0BCCC
     jsr sub_C0A462
@@ -1755,10 +1755,10 @@ sub_C0B102:
     bmi @loc_C0B115
     ldx #$0400
 @loc_C0B115:
-    lda f:$7EE000,x
+    lda f:actors,x
     beq @loc_C0B125
     bmi @loc_C0B125
-    lda f:$7EE060,x
+    lda f:actors+96,x
     cmp #$C0
     bcs @loc_C0B108
 @loc_C0B125:
@@ -1779,7 +1779,7 @@ sub_C0B136:
     sep #$30
     .a8
     .i8
-    lda f:$7ECF00
+    lda f:eventFlags
     bne @loc_C0B13F
     rts
 @loc_C0B13F:
@@ -1921,17 +1921,17 @@ sub_C0B21C:
     xba
     lda #$00
     tax
-    lda f:$7EE060,x
+    lda f:actors+96,x
     cmp #$40
     beq @loc_C0B247
-    lda f:$7EE19B,x
+    lda f:actors+411,x
     bne @loc_C0B248
-    lda f:$7EE01C,x
+    lda f:actors+28,x
     bne @loc_C0B247
-    lda f:$7EE01A,x
+    lda f:actors+26,x
     beq @loc_C0B247
     lda #$00
-    sta f:$7EE01A,x
+    sta f:actors+26,x
     brl sub_C0B2F6
 @loc_C0B247:
     rts
@@ -1939,26 +1939,26 @@ sub_C0B21C:
     stz z:$00
 
 sub_C0B24A:
-    lda f:$7EE060,x
-    ora f:$7EE061,x
-    ora f:$7EE01C,x
+    lda f:actors+96,x
+    ora f:actors+97,x
+    ora f:actors+28,x
     beq @loc_C0B259
     rts
 @loc_C0B259:
     .a8
     lda #$FF
-    sta f:$7EE030,x
+    sta f:actors+48,x
     lda #$80
-    sta f:$7EE01C,x
+    sta f:actors+28,x
     lda #$00
-    sta f:$7EE036,x
-    sta f:$7EE01D,x
-    sta f:$7EE006,x
-    sta f:$7EE007,x
+    sta f:actors+54,x
+    sta f:actors+29,x
+    sta f:actors+6,x
+    sta f:actors+7,x
     asl z:$00
     jsl sub_C1E40E
     sep #$20
-    sta f:$7EE011,x
+    sta f:actors+17,x
     jsr sub_C0B313
     rts
 
@@ -1994,21 +1994,21 @@ sub_C0B29F:
     tax
 
 sub_C0B2A7:
-    lda f:$7EE01C,x
-    ora f:$7EE061,x
+    lda f:actors+28,x
+    ora f:actors+97,x
     beq @loc_C0B2B2
     rts
 @loc_C0B2B2:
     .a8
     lda #$FF
-    sta f:$7EE030,x
+    sta f:actors+48,x
     lda #$20
-    sta f:$7EE01C,x
+    sta f:actors+28,x
     lda #$00
-    sta f:$7EE036,x
-    sta f:$7EE006,x
-    sta f:$7EE007,x
-    lda f:$7EE191,x
+    sta f:actors+54,x
+    sta f:actors+6,x
+    sta f:actors+7,x
+    lda f:actors+401,x
     bit #$02
     beq @loc_C0B2DB
     lda z:$F4
@@ -2020,12 +2020,12 @@ sub_C0B2A7:
     jsl sub_C1E40E
     sep #$20
 @loc_C0B2E2:
-    sta f:$7EE011,x
+    sta f:actors+17,x
     jsr sub_C0B313
-    lda f:$7EE1ED,x
+    lda f:actors+493,x
     bne sub_C0B2F6
     lda #$01
-    sta f:$7EE01A,x
+    sta f:actors+26,x
     rts
 
 sub_C0B2F6:
@@ -2038,11 +2038,11 @@ sub_C0B2F6:
     asl a
     tay
     lda #$2817
-    sta a:$0A56,y
+    sta a:hudCharacters+6,y
     lda #$0000
-    sta a:$0A50,y
-    sta a:$0A52,y
-    sta a:$0A53,y
+    sta a:hudCharacters,y
+    sta a:hudCharacters+2,y
+    sta a:hudCharacters+3,y
     sep #$20
     .a8
     rts
@@ -2088,12 +2088,12 @@ sub_C0B330:
     ldx #$0400
     ldy #$0020
 @loc_C0B348:
-    lda f:$7EE02C,x
+    lda f:actors+44,x
     beq @loc_C0B35C
     .a8
     lda #$00
-    sta f:$7EE085,x
-    lda f:$7EE19C,x
+    sta f:actors+133,x
+    lda f:actors+412,x
     beq @loc_C0B380
     bne @loc_C0B381
 @loc_C0B35C:
@@ -2112,36 +2112,36 @@ sub_C0B330:
     lda f:$7ECC7F
     bne @loc_C0B381
 @loc_C0B37C:
-    sta f:$7EE085,x
+    sta f:actors+133,x
 @loc_C0B380:
     rts
 @loc_C0B381:
     sta z:$01
-    lda f:$7EE191,x
+    lda f:actors+401,x
     and #$02
-    ora f:$7EE01C,x
-    ora f:$7EE061,x
-    ora f:$7EE1ED,x
+    ora f:actors+28,x
+    ora f:actors+97,x
+    ora f:actors+493,x
     bne @loc_C0B380
-    lda f:$7EE01F,x
+    lda f:actors+31,x
     dec a
-    sta f:$7EE01F,x
+    sta f:actors+31,x
     bmi @loc_C0B3A5
 @loc_C0B3A2:
     brl @loc_C0B4CB
 @loc_C0B3A5:
     stz z:$00
     lda #$01
-    sta f:$7EE01F,x
+    sta f:actors+31,x
     lda z:$01
     xba
     lda #$2C
     rep #$20
     .a16
-    cmp f:$7EE01A,x
+    cmp f:actors+26,x
     beq @loc_C0B3A2
 @loc_C0B3BA:
-    lda f:$7EE01A,x
+    lda f:actors+26,x
     xba
     sta z:$02
     sta z:$03
@@ -2165,7 +2165,7 @@ sub_C0B330:
 @loc_C0B3DF:
     rep #$20
     .a16
-    sta f:$7EE01A,x
+    sta f:actors+26,x
     sep #$20
     .a8
     and #$03
@@ -2181,15 +2181,15 @@ sub_C0B330:
     sta a:WRDIVB
     lda #$00
     xba
-    sta f:$7EE19B,x
+    sta f:actors+411,x
     lda z:$02
     clc
     adc #$18
-    sta a:$0A56,y
-    lda f:$7EE19C,x
+    sta a:hudCharacters+6,y
+    lda f:actors+412,x
     clc
     adc #$28
-    sta a:$0A57,y
+    sta a:hudCharacters+7,y
     tya
     clc
     adc a:RDDIVL
@@ -2203,7 +2203,7 @@ sub_C0B330:
     adc z:$03
     adc #$38
     adc a:RDMPYL
-    sta a:$0A50,y
+    sta a:hudCharacters,y
     xba
     lda z:$29
     bit #$04
@@ -2218,8 +2218,8 @@ sub_C0B330:
     lda #$90
 @loc_C0B448:
     clc
-    adc a:$0A50,y
-    sta a:$0A50,y
+    adc a:hudCharacters,y
+    sta a:hudCharacters,y
 @loc_C0B44F:
     ply
     xba
@@ -2230,7 +2230,7 @@ sub_C0B330:
     lda #$2C
     rep #$20
     .a16
-    cmp f:$7EE01A,x
+    cmp f:actors+26,x
     beq @loc_C0B465
     brl @loc_C0B3BA
 @loc_C0B465:
@@ -2241,11 +2241,11 @@ sub_C0B330:
     rep #$20
     .a16
     lda f:data_D27E28
-    sta a:$0A58,y
-    sta a:$0A5A,y
+    sta a:hudCharacters+8,y
+    sta a:hudCharacters+10,y
     lda f:data_D27E2A
-    sta a:$0A5C,y
-    sta a:$0A5E,y
+    sta a:hudCharacters+12,y
+    sta a:hudCharacters+14,y
     bra @loc_C0B4CB
 @loc_C0B483:
     lda z:$02
@@ -2257,25 +2257,25 @@ sub_C0B330:
     tax
     bcc @loc_C0B4AB
     lda f:data_D27E04,x
-    sta a:$0A58,y
+    sta a:hudCharacters+8,y
     lda f:data_D27E06,x
-    sta a:$0A5C,y
+    sta a:hudCharacters+12,y
     lda f:data_D27E00,x
-    sta a:$0A5A,y
-    sta a:$0A5E,y
+    sta a:hudCharacters+10,y
+    sta a:hudCharacters+14,y
     bra @loc_C0B4CB
 @loc_C0B4AB:
     lda f:data_D27E04,x
-    sta a:$0A5A,y
+    sta a:hudCharacters+10,y
     lda f:data_D27E06,x
-    sta a:$0A5E,y
+    sta a:hudCharacters+14,y
     lda #$0000
     cpx #$0000
     beq @loc_C0B4C5
     lda f:data_D27E00,x
 @loc_C0B4C5:
-    sta a:$0A58,y
-    sta a:$0A5C,y
+    sta a:hudCharacters+8,y
+    sta a:hudCharacters+12,y
 @loc_C0B4CB:
     rep #$20
     tya
@@ -2292,14 +2292,14 @@ sub_C0B330:
     lda f:$001D04
     and #$0020
     bne @loc_C0B4EF
-    lda a:$0A58,y
-    sta a:$060C,x
-    lda a:$0A5A,y
-    sta a:$060E,x
+    lda a:hudCharacters+8,y
+    sta a:bgPaletteShadow+12,x
+    lda a:hudCharacters+10,y
+    sta a:bgPaletteShadow+14,x
     rts
 @loc_C0B4EF:
-    lda a:$0A58,y
-    sta f:$7EDE0C,x
-    lda a:$0A5A,y
-    sta f:$7EDE0E,x
+    lda a:hudCharacters+8,y
+    sta f:bgPaletteCopy+12,x
+    lda a:hudCharacters+10,y
+    sta f:bgPaletteCopy+14,x
     rts

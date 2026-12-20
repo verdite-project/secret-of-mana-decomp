@@ -9,7 +9,7 @@
 .export sub_C1A185, loc_C1A3B0, sub_C1A58B, loc_C1A7B6
 
 sub_C1A185:
-    lda f:$7EE883
+    lda f:actors+2179
     tax
     bne @loc_C1A18F
     brl loc_C1A3B0
@@ -25,7 +25,7 @@ sub_C1A185:
     sta z:$62
     lda a:$0ECA
     sta z:$72
-    lda f:$7EE882
+    lda f:actors+2178
     and #$00FF
     ora #$2000
     sta z:$44
@@ -259,7 +259,7 @@ sub_C1A185:
     sty a:MDMAEN
 
 loc_C1A3B0:
-    lda f:$7EE884
+    lda f:actors+2180
     tax
     bne @loc_C1A3BA
     brl @loc_C1A576
@@ -463,11 +463,11 @@ loc_C1A3B0:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1A576:
-    lda f:$7EE88D
+    lda f:actors+2189
     tax
     beq @loc_C1A589
     and #$FF00
-    sta f:$7EE88D
+    sta f:actors+2189
     ldx #$04
     brl @loc_C1A524
 @loc_C1A589:
@@ -475,7 +475,7 @@ loc_C1A3B0:
     rtl
 
 sub_C1A58B:
-    lda f:$7EEA83
+    lda f:actors+2691
     tax
     bne @loc_C1A595
     brl loc_C1A7B6
@@ -491,7 +491,7 @@ sub_C1A58B:
     sta z:$62
     lda a:$0F2A
     sta z:$72
-    lda f:$7EEA82
+    lda f:actors+2690
     and #$00FF
     ora #$2000
     sta z:$44
@@ -725,7 +725,7 @@ sub_C1A58B:
     sty a:MDMAEN
 
 loc_C1A7B6:
-    lda f:$7EEA84
+    lda f:actors+2692
     tax
     bne @loc_C1A7C0
     brl @loc_C1A97C
@@ -929,11 +929,11 @@ loc_C1A7B6:
     ldy #$F0
     sty a:MDMAEN
 @loc_C1A97C:
-    lda f:$7EEA8D
+    lda f:actors+2701
     tax
     beq @loc_C1A98F
     and #$FF00
-    sta f:$7EEA8D
+    sta f:actors+2701
     ldx #$04
     brl @loc_C1A92A
 @loc_C1A98F:

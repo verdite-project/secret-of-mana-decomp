@@ -1,1 +1,58 @@
 ; Constants (db/**/consts.txt).
+
+; EventId
+EVENT_ID_SECOND_BANK         = $400
+EVENT_ID_DOOR                = $800
+
+; EventState
+EVENT_STATE_IDLE             = $00
+EVENT_STATE_RUNNING          = $01
+EVENT_STATE_WAIT             = $80
+EVENT_WAIT_GATHER            = $80
+EVENT_WAIT_TEXT              = $81
+EVENT_WAIT_TIMER             = $82
+EVENT_WAIT_BUTTON            = $83
+EVENT_WAIT_NONE              = $84
+EVENT_WAIT_MOVES             = $85
+EVENT_WAIT_SCREEN            = $86
+EVENT_STATE_IN_CALL          = $FF
+
+; SoundAram
+SOUND_ECHO_BUFFER_END_HI     = $FA
+SOUND_ARAM_DRIVER            = $200
+SOUND_SONG_SIZE_LIMIT        = $1200
+SOUND_ARAM_STATIC_TUNING     = $1800
+SOUND_ARAM_SONG_TUNING       = $1840
+SOUND_ARAM_STATIC_ADSR       = $1880
+SOUND_ARAM_SONG_ADSR         = $18C0
+SOUND_ARAM_STATIC_DIRECTORY  = $1900
+SOUND_ARAM_SONG_DIRECTORY    = $1980
+SOUND_ARAM_SONG              = $1A00
+SOUND_ARAM_SFX_TABLE         = $2C00
+SOUND_ARAM_BOOT_SAMPLES      = $4800
+
+; SoundCommand
+SOUND_CMD_NONE               = $00
+SOUND_CMD_PLAY_SONG          = $01
+SOUND_CMD_PLAY_SFX           = $02
+SOUND_CMD_BUILTIN_SFX        = $10
+SOUND_CMD_MACRO              = $70
+SOUND_CMD_MUSIC_VOLUME       = $80
+SOUND_CMD_MUSIC_FADE_REPORT  = $83
+SOUND_CMD_TEMPO              = $86
+SOUND_CMD_PITCH              = $89
+SOUND_CMD_STOP_ALL           = $F0
+SOUND_CMD_STOP_MUSIC         = $F1
+SOUND_CMD_STOP_SFX           = $F2
+SOUND_CMD_STEREO             = $F3
+SOUND_CMD_MONO               = $F4
+SOUND_CMD_MUTE_VOICES        = $F5
+SOUND_CMD_PAUSE              = $F6
+SOUND_CMD_RESUME             = $F7
+SOUND_CMD_FAST_FORWARD       = $F8
+SOUND_CMD_FAST_FORWARD_2     = $F9
+SOUND_CMD_FAST_FORWARD_OFF   = $FA
+SOUND_CMD_SIGNAL             = $FB
+SOUND_CMD_SWAP_SFX_SIDES     = $FC
+SOUND_CMD_TRANSFER           = $FE
+SOUND_CMD_LEVEL_METER        = $FF

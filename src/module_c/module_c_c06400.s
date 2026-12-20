@@ -276,7 +276,7 @@ sub_C064D1:
 @loc_C0658D:
     lda #$00
 @loc_C0658F:
-    sta f:$7ECF0F
+    sta f:eventFlags+15
     rts
 
 sub_C06594:
@@ -1064,7 +1064,7 @@ sub_C06AA5:
     and #$00FF
     asl a
     clc
-    adc f:data_D8FB80
+    adc f:Shop_Data
     tax
     lda f:data_D80000,x
     sta a:$183C
@@ -1939,7 +1939,7 @@ sub_C070A3:
     xba
     phx
     tax
-    lda f:$7EE000,x
+    lda f:actors,x
     plx
     and #$00FF
     dec a
@@ -2021,13 +2021,13 @@ sub_C07108:
     bra loc_C0715D
 
 sub_C07134:
-    lda f:$7EE020,x
+    lda f:actors+32,x
     sec
     .a16
     sbc #$0008
     sta a:$181A
     phy
-    lda f:$7EE022,x
+    lda f:actors+34,x
     clc
     adc $01,s
     sta a:$181C
@@ -2068,7 +2068,7 @@ loc_C0715D:
     dec a
     asl a
     tax
-    lda f:data_D8FF18,x
+    lda f:RingMenu_Angles,x
     sta a:$180E
     lda a:$1808
     and #$00FF
@@ -2382,7 +2382,7 @@ sub_C073AC:
     bne @loc_C073CF
     ldx #$0386
 @loc_C073CF:
-    lda f:$7EE200,x
+    lda f:actors+512,x
     sec
     sbc a:$1843
     bcs @loc_C073DA

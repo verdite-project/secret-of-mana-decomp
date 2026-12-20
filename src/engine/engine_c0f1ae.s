@@ -1133,7 +1133,7 @@ sub_C0F8B3:
     cpx z:$3A
     beq @loc_C0F8ED
 @loc_C0F8E9:
-    jsl sub_C1D942
+    jsl Ai_RunAndApplyAction
 @loc_C0F8ED:
     rts
 
@@ -1265,7 +1265,7 @@ sub_C0F90B:
     .a8
     cmp #$B0
     bcs @loc_C0F9D7
-    jsl sub_C1D5C0
+    jsl AnimScript_Cmd1Byte
     sep #$20
     lda a:$E000,x
     beq @loc_C0F9A7
@@ -1274,17 +1274,17 @@ sub_C0F90B:
 @loc_C0F9D7:
     cmp #$F0
     bcs @loc_C0F9E1
-    jsl sub_C1D6DC
+    jsl AnimScript_Cmd2Byte
     sec
     rts
 @loc_C0F9E1:
     cmp #$F8
     bcs @loc_C0F9EB
-    jsl sub_C1D52A
+    jsl AnimScript_Cmd3Byte
     sec
     rts
 @loc_C0F9EB:
-    jsl sub_C1D48D
+    jsl AnimScript_Cmd4Byte
     sec
     rts
 

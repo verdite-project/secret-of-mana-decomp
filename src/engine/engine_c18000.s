@@ -11,7 +11,7 @@
 .export sub_C18707, sub_C188C7
 
 sub_C18000:
-    jmp sub_C1E753
+    jmp Event_TriggerFarResetDP
 
 sub_C18003:
     jmp sub_C1CB12
@@ -181,7 +181,7 @@ sub_C180BA:
 @loc_C180F3:
     cmp #$03
     bne @loc_C180FE
-    jsr sub_C1E326
+    jsr Hud_RedrawNumbers
     rep #$10
     .i16
     plx
@@ -254,7 +254,7 @@ sub_C1810E:
     jsr sub_C18425
     cpx #$0600
     bcs @loc_C1818A
-    jsr sub_C1E326
+    jsr Hud_RedrawNumbers
 @loc_C1818A:
     rep #$10
     ldx z:$14
@@ -310,10 +310,10 @@ sub_C181AF:
     bne @loc_C181F1
     rep #$20
     .a16
-    lda a:$0108
+    lda a:returnDoor
     beq @loc_C181ED
     ora #$0800
-    jsl sub_C1E76D
+    jsl Event_TriggerFar
 @loc_C181ED:
     sep #$20
     .a8
@@ -495,23 +495,23 @@ sub_C182F9:
     .a8
     cmp #$B0
     bcs @loc_C18320
-    jsl sub_C1D5C0
+    jsl AnimScript_Cmd1Byte
     sec
     rts
 @loc_C18320:
     cmp #$F0
     bcs @loc_C1832A
-    jsl sub_C1D6DC
+    jsl AnimScript_Cmd2Byte
     sec
     rts
 @loc_C1832A:
     cmp #$F8
     bcs @loc_C18334
-    jsl sub_C1D52A
+    jsl AnimScript_Cmd3Byte
     sec
     rts
 @loc_C18334:
-    jsl sub_C1D48D
+    jsl AnimScript_Cmd4Byte
     sec
     rts
 
@@ -891,15 +891,15 @@ sub_C1859B:
     lda f:RDMPYL
     tax
     lda f:data_D1F600,x
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     lda f:data_D1F602,x
-    sta a:$0702,y
+    sta a:spritePaletteShadow+2,y
     lda f:data_D1F604,x
-    sta a:$0704,y
+    sta a:spritePaletteShadow+4,y
     lda f:data_D1F606,x
-    sta a:$0706,y
+    sta a:spritePaletteShadow+6,y
     lda f:data_D1F608,x
-    sta a:$0708,y
+    sta a:spritePaletteShadow+8,y
     plx
     sep #$20
     .a8
@@ -1017,7 +1017,7 @@ sub_C18654:
     clc
     adc z:$08
     tax
-    lda f:data_D02AA0,x
+    lda f:Stats_Spells,x
 
 loc_C18686:
     ldx z:$14
@@ -1136,7 +1136,7 @@ sub_C18707:
     asl a
     tax
     rep #$20
-    lda f:data_D02AA0,x
+    lda f:Stats_Spells,x
     sta a:$E0FC,y
     lda a:$E177,y
     and #$0007
@@ -1183,7 +1183,7 @@ sub_C18775:
     txy
     tax
     sep #$20
-    lda f:data_D02AA0,x
+    lda f:Stats_Spells,x
     sta a:$E04F,y
     lda #$E0
     sta a:$E060,y
@@ -1239,7 +1239,7 @@ sub_C187C2:
     tax
     sep #$20
     .a8
-    lda f:data_D02AA0,x
+    lda f:Stats_Spells,x
     sta a:$E04F,y
     lda #$C0
     sta a:$E060,y

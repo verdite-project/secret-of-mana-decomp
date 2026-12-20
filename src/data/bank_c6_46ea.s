@@ -7,7 +7,8 @@
 .segment "BANK_C6"
 
 .export data_C64780, data_C67400, data_C67520, data_C675B0, data_C67600, data_C67780, data_C67781
-.export data_C67782, data_C67A80, data_C67C80, data_C67C82, data_C67D80, data_C67FC0, data_C68000
+.export data_C67782, Map_SpotsC00, Map_SpotsD00, data_C67C82, data_C67D80, WorldMap_RowBanks
+.export WorldMap_RowPointers
 
     .incbin "rom/C646EA.bin", $0, $96
 
@@ -58,24 +59,27 @@ data_C67781:
 data_C67782:
     .incbin "rom/C675D0.bin", $1B2, $2FE
 
-data_C67A80:
-    .incbin "rom/C675D0.bin", $4B0, $200
+Map_SpotsC00:
+    .incbin "assets/maps/world_spots_1.bin"
 
-data_C67C80:
-    .incbin "rom/C675D0.bin", $6B0, $2
+Map_SpotsD00:
+    .incbin "assets/maps/world_spots_2.bin", $0, $2
 
 data_C67C82:
-    .incbin "rom/C675D0.bin", $6B2, $FE
+    .incbin "assets/maps/world_spots_2.bin", $2, $BE
+    .incbin "rom/C67D40.bin", $0, $40
 
 data_C67D80:
-    .incbin "rom/C675D0.bin", $7B0, $80
+    .incbin "rom/C67D40.bin", $40, $80
 
 Pal_World:
     .incbin "assets/gfx/world/palette.bin"
 
-data_C67FC0:
-    .res 44, $00
-    .incbin "rom/C67FEC.bin", $0, $14
+WorldMap_RowBanks:
+    .incbin "assets/maps/world_row_banks.bin"
 
-data_C68000:
-    .incbin "rom/C67FEC.bin", $14, $8000
+WorldMap_RowPointers:
+    .incbin "assets/maps/world_row_pointers.bin"
+
+WorldMap_Rows:
+    .incbin "assets/maps/world_rows_C6.bin"

@@ -34,14 +34,14 @@ sub_D0D66F:
     lda a:$1808
     and #$0001
     beq @loc_D0D6B1
-    lda f:$7EE386
+    lda f:actors+902
     jsr sub_D0D787
-    lda f:$7EE387
+    lda f:actors+903
     bra @loc_D0D6BC
 @loc_D0D6B1:
-    lda f:$7EE586
+    lda f:actors+1414
     jsr sub_D0D787
-    lda f:$7EE587
+    lda f:actors+1415
 @loc_D0D6BC:
     jsr sub_D0D7A9
 
@@ -56,9 +56,9 @@ sub_D0D6C0:
     lda #$1559
     sta a:$19D4
     ldx a:$1849
-    lda f:$7EE1E8,x
+    lda f:actors+488,x
     pha
-    lda f:$7EE198,x
+    lda f:actors+408,x
     ldx #$19D6
     jsr sub_D0D787
     phx
@@ -81,19 +81,19 @@ sub_D0D6C0:
     jsl sub_D0D1FB
     ldx a:$1849
     sep #$20
-    sta f:$7EE1E8,x
+    sta f:actors+488,x
     jsr sub_D0D9CE
     rep #$20
     .a16
     ldx a:$1849
-    lda f:$7EE198,x
+    lda f:actors+408,x
     plx
     jsr sub_D0D7A9
     pla
     ldx a:$1849
     sep #$20
     .a8
-    sta f:$7EE1E8,x
+    sta f:actors+488,x
     jmp sub_D0D9CE
 
 sub_D0D720:
@@ -109,7 +109,7 @@ sub_D0D720:
     lda #$1559
     sta a:$19D4
     ldx a:$184B
-    lda f:$7EE180,x
+    lda f:actors+384,x
     jsr sub_D0D9DE
     ldx #$19D6
     jsr sub_D0D787
@@ -1043,11 +1043,11 @@ sub_D0DD44:
 sub_D0DD8F:
     sep #$20
     .a8
-    lda f:$7EE020,x
+    lda f:actors+32,x
     sec
     sbc #$08
     sta a:$0000,y
-    lda f:$7EE022,x
+    lda f:actors+34,x
     sec
     sbc #$18
     sta a:$0001,y
@@ -1144,14 +1144,14 @@ sub_D0DE29:
     rep #$30
     .a16
     .i16
-    lda f:$7ECFF5
+    lda f:eventFlags+245
     and #$00FF
     beq @loc_D0DE81
     lda #$B010
-    sta a:$09FC
+    sta a:oamBuffer+508
     lda #$3350
-    sta a:$09FE
-    lda f:$7EE002
+    sta a:oamBuffer+510
+    lda f:actors+2
     jsr sub_D0DEE1
     sep #$30
     .a8
@@ -1161,7 +1161,7 @@ sub_D0DE29:
     rep #$30
     .a16
     .i16
-    lda f:$7EE004
+    lda f:actors+4
     jsr sub_D0DEE1
     sep #$30
     .a8

@@ -1860,7 +1860,7 @@ Task_InitStack:
     sta a:$00FC,x
     lda a:$0002,y
     sta a:$00F9,x
-    sta a:$00FF,x
+    sta a:mapChangeState,x
     plb
     plp
     pld
@@ -2522,8 +2522,8 @@ sub_7EAE37:
     cmp #$0F
     bne @loc_7EAEBD
     lda #$F6
-    sta f:$001E00
-    jsl sub_C30004
+    sta f:soundCommand
+    jsl Sound_Command
     jsr Task_GetCurrentId
     jsr Timer_Alloc
     stx z:$02
@@ -2568,8 +2568,8 @@ sub_7EAE37:
     ldx z:$02
     jsr Timer_Free
     lda #$F7
-    sta f:$001E00
-    jsl sub_C30004
+    sta f:soundCommand
+    jsl Sound_Command
 @loc_7EAEBD:
     plx
     pla

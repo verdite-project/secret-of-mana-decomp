@@ -1555,7 +1555,7 @@ sub_7E88E7:
     stz a:$0060
     lda #$0005
     jsr Dma_AllocRequest
-    stx a:$003A
+    stx a:eventOtherActor
     lda #$0056
     sta a:$0002,x
     sep #$20
@@ -1851,7 +1851,7 @@ sub_7E8B15:
 @loc_7E8B46:
     ldx z:$01
     lda f:$7E5E60,x
-    ldx a:$004E
+    ldx a:eventGatherPending
     beq @loc_7E8B54
     sta a:$0004,x
 @loc_7E8B54:
@@ -1893,7 +1893,7 @@ sub_7E8B5D:
 @loc_7E8B8E:
     ldx z:$01
     lda f:$7E5E60,x
-    ldx a:$004E
+    ldx a:eventGatherPending
     beq @loc_7E8B9C
     sta a:$0007,x
 @loc_7E8B9C:
@@ -2045,7 +2045,7 @@ sub_7E8CA6:
     .i16
     sep #$20
     .a8
-    ldx a:$003A
+    ldx a:eventOtherActor
     jsr Dma_FreeRequest
     ldx #$004A
     jsr sub_7E88CF

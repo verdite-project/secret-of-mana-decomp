@@ -268,7 +268,7 @@ sub_C2C183:
     plx
     stx z:$D4
     phy
-    jsl sub_C1E76D
+    jsl Event_TriggerFar
     ply
     sep #$20
     .a8
@@ -1163,7 +1163,7 @@ sub_C2C786:
     plb
     rep #$20
     .a16
-    lda a:$010E
+    lda a:lastDoor
     bne @loc_C2C7A6
 @loc_C2C7A6:
     sep #$20
@@ -1214,10 +1214,10 @@ sub_C2C7DD:
 @loc_C2C7EF:
     lda a:$BE00,y
     pha
-    lda a:$0600,y
+    lda a:bgPaletteShadow,y
     sta a:$BE00,y
     pla
-    sta a:$0600,y
+    sta a:bgPaletteShadow,y
     dey
     dey
     bpl @loc_C2C7EF
@@ -1234,13 +1234,13 @@ sub_C2C806:
     rep #$20
     .a16
 @loc_C2C80D:
-    lda a:$0600,x
+    lda a:bgPaletteShadow,x
     sta a:$BE00,x
     dex
     dex
     bpl @loc_C2C80D
-    lda a:$0600
-    sta a:$0620
+    lda a:bgPaletteShadow
+    sta a:bgPaletteShadow+32
     sep #$30
     .a8
     .i8
@@ -1271,11 +1271,11 @@ sub_C2C820:
     lda a:$010A
     and #$7C00
     sta z:$04
-    lda a:$010C
+    lda a:fadeTargetColour
     bpl @loc_C2C855
     brl @loc_C2C892
 @loc_C2C855:
-    lda a:$0600,x
+    lda a:bgPaletteShadow,x
     pha
     sep #$20
     .a8
@@ -1313,7 +1313,7 @@ sub_C2C820:
     bcs @loc_C2C855
     bra @loc_C2C8C8
 @loc_C2C892:
-    lda a:$0600,x
+    lda a:bgPaletteShadow,x
     pha
     sep #$20
     .a8
@@ -1348,7 +1348,7 @@ sub_C2C820:
     cpx #$0020
     bcs @loc_C2C892
 @loc_C2C8C8:
-    lda a:$0600,x
+    lda a:bgPaletteShadow,x
     sta a:$BE00,x
     dex
     dex
@@ -1361,7 +1361,7 @@ sub_C2C820:
     bmi @loc_C2C936
     rep #$20
     .a16
-    lda a:$010C
+    lda a:fadeTargetColour
     and #$03E0
     beq @loc_C2C8FE
     sta z:$00
@@ -1376,7 +1376,7 @@ sub_C2C820:
 @loc_C2C8FE:
     sep #$20
     .a8
-    lda a:$010C
+    lda a:fadeTargetColour
     and #$1F
     beq @loc_C2C919
     sta z:$00
@@ -1388,7 +1388,7 @@ sub_C2C820:
     inc a
     sta a:$010A
 @loc_C2C919:
-    lda a:$010D
+    lda a:fadeTargetColour+1
     and #$7C
     beq @loc_C2C934
     sta z:$00
@@ -1972,9 +1972,9 @@ sub_C2CC07:
     sta z:$03
     ldx z:$08
     lda z:$02
-    sta a:$0900,x
+    sta a:oamBuffer+256,x
     lda a:$F646,y
-    sta a:$0902,x
+    sta a:oamBuffer+258,x
     inx
     inx
     inx
@@ -1989,7 +1989,7 @@ sub_C2CD55:
     ldx #$004C
     lda #$E0FF
 @loc_C2CD5D:
-    sta a:$0900,x
+    sta a:oamBuffer+256,x
     dex
     dex
     dex
@@ -2015,15 +2015,15 @@ sub_C2CD70:
     jsl sub_C1864D
     rep #$20
     .a16
-    lda a:$078C
+    lda a:spritePaletteShadow+140
     sta a:$BF8C
-    lda a:$078E
+    lda a:spritePaletteShadow+142
     sta a:$BF8E
-    lda a:$0790
+    lda a:spritePaletteShadow+144
     sta a:$BF90
-    lda a:$0792
+    lda a:spritePaletteShadow+146
     sta a:$BF92
-    lda a:$0794
+    lda a:spritePaletteShadow+148
     sta a:$BF94
     sep #$20
     .a8
@@ -2157,40 +2157,40 @@ sub_C2CEC1:
     ldx #$00
 @loc_C2CF3E:
     lda f:data_C80340,x
-    sta f:$7EEF80,x
+    sta f:actors+3968,x
     inx
     inx
     cpx #$80
     bcc @loc_C2CF3E
     lda #$0001
-    sta f:$7EEF80
+    sta f:actors+3968
     lda #$EF80
-    sta f:$7EEF01
-    sta f:$7EEF04
-    sta f:$7EEF0A
+    sta f:actors+3841
+    sta f:actors+3844
+    sta f:actors+3850
     lda #$EF82
-    sta f:$7EEF07
+    sta f:actors+3847
     lda #$0960
-    sta f:$7EEF20
+    sta f:actors+3872
     lda #$0160
-    sta f:$7EEF22
+    sta f:actors+3874
     lda #$0000
-    sta f:$7EEF24
+    sta f:actors+3876
     jsr sub_C2C7B2
     sep #$20
     .a8
     lda #$00
-    sta f:$7EEF0C
+    sta f:actors+3852
     lda f:data_C80340
     asl a
     asl a
-    sta f:$7EEF00
+    sta f:actors+3840
     dec a
-    sta f:$7EEF03
+    sta f:actors+3843
     lda #$9F
-    sta f:$7EEF06
+    sta f:actors+3846
     lda #$40
-    sta f:$7EEF09
+    sta f:actors+3849
     lda #$0C
     sta z:$2C
     lda #$22

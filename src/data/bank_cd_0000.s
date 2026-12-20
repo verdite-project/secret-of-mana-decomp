@@ -6,15 +6,13 @@
 
 .segment "BANK_CD"
 
-.export data_CD0000, data_CD0002, data_CD0004
+.export MapPieces_TableAndData, data_CD0002, data_CD0004
 
-data_CD0000:
-    .incbin "rom/CD0000.bin", $0, $2
+MapPieces_TableAndData:
+    .incbin "assets/maps/pieces_CD.bin", $0, $2
 
 data_CD0002:
-    .incbin "rom/CD0000.bin", $2, $2
+    .incbin "assets/maps/pieces_CD.bin", $2, $2
 
 data_CD0004:
-    .incbin "rom/CD0000.bin", $4, $710
-    .res 240, $FF
-    .incbin "rom/CD0804.bin"
+    .incbin "assets/maps/pieces_CD.bin", $4, $FFFC

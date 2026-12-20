@@ -6,8 +6,7 @@
 
 .segment "BANK_C7"
 
-.export data_C70000
+.export WorldMap_Rows_C7
 
-data_C70000:
-    .incbin "rom/C70000.bin"
-    .res 3451, $FF
+WorldMap_Rows_C7:
+    .incbin "assets/maps/world_rows_C7.bin"

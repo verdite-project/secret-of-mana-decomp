@@ -6,5 +6,7 @@
 
 .segment "BANK_C8"
 
-    .incbin "rom/C8EFF0.bin"
-    .res 298, $FF
+    .res 16, $FF
+
+Tilesets_Data_C8:
+    .incbin "assets/maps/tilesets_C8.bin"

@@ -227,7 +227,7 @@ sub_C0E355:
     ldx #$0000
     lda #$E0FF
 @loc_C0E35D:
-    sta a:$0800,x
+    sta a:oamBuffer,x
     inx
     inx
     inx
@@ -240,7 +240,7 @@ sub_C0E355:
     ldx #$3F
     lda #$00
 @loc_C0E36F:
-    sta a:$0A00,x
+    sta a:oamHighBuffer,x
     dex
     bpl @loc_C0E36F
     stz z:$7C
@@ -263,7 +263,7 @@ sub_C0E382:
     rts
 
 sub_C0E38E:
-    jsl sub_C1E61D
+    jsl Hud_DrawIconSpritesFar
     sep #$20
     .a8
     phb
@@ -675,7 +675,7 @@ sub_C0E640:
 @loc_C0E668:
     sep #$20
     .a8
-    sta a:$0801,y
+    sta a:oamBuffer+1,y
     lda #$00
     xba
     lda a:$0000,x
@@ -696,22 +696,22 @@ sub_C0E640:
 @loc_C0E68B:
     sep #$20
     .a8
-    sta a:$0800,y
+    sta a:oamBuffer,y
     xba
     beq @loc_C0E6A3
     lda #$00
     xba
     lda z:$5A
     tay
-    lda a:$0A00,y
+    lda a:oamHighBuffer,y
     eor z:$59
-    sta a:$0A00,y
+    sta a:oamHighBuffer,y
     ldy z:$7C
 @loc_C0E6A3:
     rep #$20
     .a16
     lda a:$0002,x
-    sta a:$0802,y
+    sta a:oamBuffer+2,y
     tya
     clc
     adc #$0004
@@ -944,24 +944,24 @@ sub_C0E807:
     .i16
     cpy #$0200
     bcs @loc_C0E83C
-    sta a:$0800,y
+    sta a:oamBuffer,y
     lda z:$08
-    sta a:$0801,y
+    sta a:oamBuffer+1,y
     xba
     beq @loc_C0E86D
     lda #$00
     xba
     lda z:$5A
     tay
-    lda a:$0A00,y
+    lda a:oamHighBuffer,y
     eor z:$59
-    sta a:$0A00,y
+    sta a:oamHighBuffer,y
     ldy z:$7C
 @loc_C0E86D:
     rep #$20
     .a16
     lda z:$00
-    sta a:$0802,y
+    sta a:oamBuffer+2,y
     tya
     clc
     adc #$0004
@@ -1263,7 +1263,7 @@ sub_C0EA41:
     lda f:data_D01004,x
     sta a:$E069,y
 @loc_C0EA63:
-    lda f:data_D01000,x
+    lda f:Stats_Weapons,x
     sta a:$E068,y
     xba
     lda f:data_D01003,x
@@ -1471,7 +1471,7 @@ sub_C0EBB6:
     asl a
     tay
     lda #$2817
-    sta a:$0A56,y
+    sta a:hudCharacters+6,y
     sep #$20
     .a8
     pla
@@ -1492,11 +1492,11 @@ sub_C0EBB6:
     lda #$00
     bra @loc_C0EC07
 @loc_C0EBE8:
-    sta a:$0A50,y
-    sta a:$0A51,y
-    sta a:$0A52,y
-    sta a:$0A53,y
-    sta a:$0A54,y
+    sta a:hudCharacters,y
+    sta a:hudCharacters+1,y
+    sta a:hudCharacters+2,y
+    sta a:hudCharacters+3,y
+    sta a:hudCharacters+4,y
     sec
     jsl sub_C1CA04
     lda a:$E02C,x
@@ -1539,23 +1539,23 @@ sub_C0EBB6:
     lda z:$00
     sta f:WRDIVB
     lda #$14
-    sta a:$0A50,y
+    sta a:hudCharacters,y
     inc a
-    sta a:$0A54,y
+    sta a:hudCharacters+4,y
     jsr sub_C0ECB1
     sep #$20
     lda z:$02
     clc
     adc #$08
-    sta a:$0A51,y
+    sta a:hudCharacters+1,y
     lda z:$01
     clc
     adc #$08
-    sta a:$0A52,y
+    sta a:hudCharacters+2,y
     lda z:$00
     clc
     adc #$08
-    sta a:$0A53,y
+    sta a:hudCharacters+3,y
     rep #$20
     .a16
     tya
@@ -1565,9 +1565,9 @@ sub_C0EBB6:
     bit #$0020
     bne @loc_C0EC85
     lda f:data_D27E00
-    sta a:$060C,y
+    sta a:bgPaletteShadow+12,y
     lda f:data_D27E02
-    sta a:$060E,y
+    sta a:bgPaletteShadow+14,y
     bra @loc_C0EC93
 @loc_C0EC85:
     lda f:data_D27E00
@@ -1718,7 +1718,7 @@ sub_C0ED08:
     sta z:$0A
 @loc_C0ED96:
     lda [$0D]
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     inc z:$0D
     inc z:$0D
     iny
@@ -1746,17 +1746,17 @@ sub_C0EDA8:
     clc
     adc z:$0E
     sta z:$0E
-    lda a:$0700,y
+    lda a:spritePaletteShadow,y
     pha
 @loc_C0EDC4:
-    lda a:$0702,y
-    sta a:$0700,y
+    lda a:spritePaletteShadow+2,y
+    sta a:spritePaletteShadow,y
     iny
     iny
     cpy z:$0E
     bcc @loc_C0EDC4
     pla
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     sep #$20
     .a8
     rts
@@ -1851,7 +1851,7 @@ sub_C0EDD7:
     sta z:$0A
 @loc_C0EE7A:
     lda [$0D]
-    sta a:$0700,y
+    sta a:spritePaletteShadow,y
     inc z:$0D
     inc z:$0D
     iny
