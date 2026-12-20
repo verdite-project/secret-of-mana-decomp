@@ -6,10 +6,14 @@
 
 .segment "BANK_DB"
 
-.export SetupGfx_Block00, SetupGfx_Block01, SetupGfx_Block02, SetupGfx_Block03, SetupGfx_Block04
-.export SetupGfx_Block05, SetupGfx_Block06, SetupGfx_Block07, SetupGfx_Block08, SetupGfx_Block09
-.export SetupGfx_Block10, SetupGfx_Block11, data_DBF7BC, data_DBF7DC, data_DBF7FC, data_DBF81C
-.export data_DBF83C, data_DBF85C, data_DBF87C, data_DBF89C, data_DBF8BC, data_DBF8DC, data_DBF8FC
+.export SetupGfx_Entry26, SetupGfx_Entry08, SetupGfx_Entry17, SetupGfx_Entry34, SetupGfx_Entry21
+.export SetupGfx_Entry14, SetupGfx_Entry12, SetupGfx_Entry07, SetupGfx_Entry06, SetupGfx_Entry09
+.export SetupGfx_Entry10, SetupGfx_Entry28, SetupGfx_Entry29, SetupGfx_Entry20, SetupGfx_Entry23
+.export SetupGfx_Entry05, SetupGfx_Entry35, SetupGfx_Entry39, SetupGfx_Block00, SetupGfx_Block01
+.export SetupGfx_Block02, SetupGfx_Block03, SetupGfx_Block04, SetupGfx_Block05, SetupGfx_Block06
+.export SetupGfx_Block07, SetupGfx_Block08, SetupGfx_Block09, SetupGfx_Block10, SetupGfx_Block11
+.export data_DBF7BC, data_DBF7DC, data_DBF7FC, data_DBF81C, data_DBF83C, data_DBF85C, data_DBF87C
+.export data_DBF89C, data_DBF8BC, data_DBF8DC, data_DBF8FC
 
 SetupGfx_Entry26:
     .incbin "assets/lz/lz_DB0000.lz"

@@ -14,7 +14,7 @@ C1:F6EC ^Gfx_Bg3ExtraTiles  # ptr24 bank byte of the pointer at C1:F6DA
 C1:F77C .loword(Gfx_Bg3Tiles)  # ptr24 low word to C1:F77C, used by [$4372]
 C1:F788 ^Gfx_Bg3Tiles  # ptr24 bank byte of the pointer at C1:F77C
 C1:F8F7 .loword(Pal_World)  # xptr X holds the address, used as the index of C1:F90A
-C1:F8FE .loword(Unused_ColourGradients)  # xptr X holds the address, used as the index of C1:F90A
+C1:F8FE .loword(Pal_WorldAlt)  # xptr X holds the address, used as the index of C1:F90A
 C1:F9C7 ^Gfx_WorldBgTiles  # ptrarg bank (DMA source bank register) of the call at C1:F9DD
 C1:F9D7 .loword(Gfx_WorldBgTiles)  # ptrarg X of the call at C1:F9DD
 C1:FDCD .loword(Gfx_WorldMapCompassTiles)  # ptr24 low word to C1:FDCD, used by [$4372]

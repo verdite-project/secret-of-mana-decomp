@@ -186,7 +186,97 @@ ScriptedObj_Records:
     .addr .loword(ScriptedObj_Data_b+1159)
 
 SetupGfx_Entries:
-    .incbin "assets/setup/gfx_entries.bin"
+    .incbin "assets/setup/gfx_entries.bin", $0, $2
+    .addr .loword(SetupGfx_Entry00)
+    .incbin "assets/setup/gfx_entries.bin", $4, $6
+    .addr .loword(SetupGfx_Entry01)
+    .incbin "assets/setup/gfx_entries.bin", $C, $6
+    .addr .loword(SetupGfx_Entry02)
+    .incbin "assets/setup/gfx_entries.bin", $14, $6
+    .addr .loword(SetupGfx_Entry03)
+    .incbin "assets/setup/gfx_entries.bin", $1C, $6
+    .addr .loword(SetupGfx_Entry04)
+    .incbin "assets/setup/gfx_entries.bin", $24, $6
+    .addr .loword(SetupGfx_Entry05)
+    .incbin "assets/setup/gfx_entries.bin", $2C, $6
+    .addr .loword(SetupGfx_Entry06)
+    .incbin "assets/setup/gfx_entries.bin", $34, $6
+    .addr .loword(SetupGfx_Entry07)
+    .incbin "assets/setup/gfx_entries.bin", $3C, $6
+    .addr .loword(SetupGfx_Entry08)
+    .incbin "assets/setup/gfx_entries.bin", $44, $6
+    .addr .loword(SetupGfx_Entry09)
+    .incbin "assets/setup/gfx_entries.bin", $4C, $6
+    .addr .loword(SetupGfx_Entry10)
+    .incbin "assets/setup/gfx_entries.bin", $54, $6
+    .addr .loword(SetupGfx_Entry11)
+    .incbin "assets/setup/gfx_entries.bin", $5C, $6
+    .addr .loword(SetupGfx_Entry12)
+    .incbin "assets/setup/gfx_entries.bin", $64, $6
+    .addr .loword(SetupGfx_Entry13)
+    .incbin "assets/setup/gfx_entries.bin", $6C, $6
+    .addr .loword(SetupGfx_Entry14)
+    .incbin "assets/setup/gfx_entries.bin", $74, $6
+    .addr .loword(SetupGfx_Entry15)
+    .incbin "assets/setup/gfx_entries.bin", $7C, $6
+    .addr .loword(SetupGfx_Entry16)
+    .incbin "assets/setup/gfx_entries.bin", $84, $6
+    .addr .loword(SetupGfx_Entry17)
+    .incbin "assets/setup/gfx_entries.bin", $8C, $6
+    .addr .loword(SetupGfx_Entry11)
+    .incbin "assets/setup/gfx_entries.bin", $94, $6
+    .addr .loword(SetupGfx_Entry19)
+    .incbin "assets/setup/gfx_entries.bin", $9C, $6
+    .addr .loword(SetupGfx_Entry20)
+    .incbin "assets/setup/gfx_entries.bin", $A4, $6
+    .addr .loword(SetupGfx_Entry21)
+    .incbin "assets/setup/gfx_entries.bin", $AC, $6
+    .addr .loword(SetupGfx_Entry22)
+    .incbin "assets/setup/gfx_entries.bin", $B4, $6
+    .addr .loword(SetupGfx_Entry23)
+    .incbin "assets/setup/gfx_entries.bin", $BC, $6
+    .addr .loword(SetupGfx_Entry24)
+    .incbin "assets/setup/gfx_entries.bin", $C4, $6
+    .addr .loword(SetupGfx_Entry25)
+    .incbin "assets/setup/gfx_entries.bin", $CC, $6
+    .addr .loword(SetupGfx_Entry26)
+    .incbin "assets/setup/gfx_entries.bin", $D4, $6
+    .addr .loword(SetupGfx_Entry27)
+    .incbin "assets/setup/gfx_entries.bin", $DC, $6
+    .addr .loword(SetupGfx_Entry28)
+    .incbin "assets/setup/gfx_entries.bin", $E4, $6
+    .addr .loword(SetupGfx_Entry29)
+    .incbin "assets/setup/gfx_entries.bin", $EC, $6
+    .addr .loword(SetupGfx_Entry30)
+    .incbin "assets/setup/gfx_entries.bin", $F4, $6
+    .addr .loword(SetupGfx_Entry24)
+    .incbin "assets/setup/gfx_entries.bin", $FC, $6
+    .addr .loword(SetupGfx_Entry25)
+    .incbin "assets/setup/gfx_entries.bin", $104, $6
+    .addr .loword(SetupGfx_Entry17)
+    .incbin "assets/setup/gfx_entries.bin", $10C, $6
+    .addr .loword(SetupGfx_Entry34)
+    .incbin "assets/setup/gfx_entries.bin", $114, $6
+    .addr .loword(SetupGfx_Entry35)
+    .incbin "assets/setup/gfx_entries.bin", $11C, $6
+    .addr .loword(SetupGfx_Entry36)
+    .incbin "assets/setup/gfx_entries.bin", $124, $6
+    .addr .loword(SetupGfx_Entry37)
+    .incbin "assets/setup/gfx_entries.bin", $12C, $6
+    .addr .loword(SetupGfx_Entry23)
+    .incbin "assets/setup/gfx_entries.bin", $134, $6
+    .addr .loword(SetupGfx_Entry39)
+    .incbin "assets/setup/gfx_entries.bin", $13C, $6
+    .addr .loword(SetupGfx_Entry25)
+    .incbin "assets/setup/gfx_entries.bin", $144, $6
+    .addr .loword(SetupGfx_Entry17)
+    .incbin "assets/setup/gfx_entries.bin", $14C, $6
+    .addr .loword(SetupGfx_Entry34)
+    .incbin "assets/setup/gfx_entries.bin", $154, $6
+    .addr .loword(SetupGfx_Entry35)
+    .incbin "assets/setup/gfx_entries.bin", $15C, $6
+    .addr .loword(SetupGfx_Entry36)
+    .incbin "assets/setup/gfx_entries.bin", $164, $B
 
 Stats_SpecialAttacks:
     .byte $00, $00, $63

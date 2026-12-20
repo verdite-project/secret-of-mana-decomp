@@ -931,7 +931,7 @@ WorldMap_ScrollSky:
     asl a
     asl a
     asl a
-    adc #.loword(Unused_C6Map0)
+    adc #.loword(WorldMap_Sky2Columns)
     sta z:sky2ColumnSource
     rts
 

@@ -6,6 +6,11 @@
 
 .segment "BANK_DA"
 
+.export SetupGfx_Entry24, SetupGfx_Entry25, SetupGfx_Entry22, SetupGfx_Entry37, SetupGfx_Entry19
+.export SetupGfx_Entry13, SetupGfx_Entry03, SetupGfx_Entry04, SetupGfx_Entry01, SetupGfx_Entry02
+.export SetupGfx_Entry11, SetupGfx_Entry00, SetupGfx_Entry15, SetupGfx_Entry16, SetupGfx_Entry27
+.export SetupGfx_Entry30
+
 Gfx_ObjTiles_Type0F:
     .incbin "assets/gfx/sprites/DA0000.bin"
 
