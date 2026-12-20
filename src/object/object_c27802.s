@@ -6,9 +6,9 @@
 
 .segment "BANK_C2"
 
-.export sub_C27802, sub_C2785D, sub_C27886, sub_C2789C, sub_C27AF4, sub_C281B9, sub_C281C7
-.export sub_C281D5, sub_C2820D, sub_C282A4, sub_C282AB, sub_C282B2, sub_C282B9, sub_C28455
-.export sub_C287A6
+.export sub_C27802, sub_C27831, sub_C2785D, sub_C27886, sub_C2789C, sub_C27938, sub_C27AF4
+.export sub_C281B9, sub_C281C7, sub_C281D5, sub_C2820D, sub_C282A4, sub_C282AB, sub_C282B2
+.export sub_C282B9, sub_C28455
 
 sub_C27802:
     ldx z:<setupCurObject
@@ -32,14 +32,14 @@ sub_C27802:
     rts
 
 sub_C27831:
-    ldx z:$87
+    ldx z:<setupCurObject
     ldy a:bg1ScrollX,x
     lda a:ram_7E0094,y
     .a16
     cmp #$0007
     bcs @loc_C27855
     jsr sub_C278AA
-    ldx z:$87
+    ldx z:<setupCurObject
     lda a:bg1ScrollX,x
     cmp #$E600
     bne @loc_C27850
@@ -106,24 +106,24 @@ sub_C2789C:
 sub_C278AA:
     ldy a:bg1ScrollX,x
     lda a:ram_7E002B,x
-    sta z:$46
+    sta z:<ram_7E0246
     lda a:ram_7E0032,x
-    sta z:$4E
+    sta z:<ram_7E024E
     lda a:ram_7E002B,y
-    sta z:$56
+    sta z:<ram_7E0256
     lda a:ram_7E0032,y
-    sta z:$5E
+    sta z:<ram_7E025E
     jsr Math_Direction4
-    lda z:$6A
+    lda z:<ram_7E026A
     asl a
     tax
     lda f:data_DCE595,x
-    sta z:$95
-    ldx z:$87
+    sta z:<ram_7E0295
+    ldx z:<setupCurObject
     lda a:ram_7E0098,x
     .a16
     and #$FF3F
-    ora z:$95
+    ora z:<ram_7E0295
     sta a:ram_7E0098,x
     rts
 
@@ -222,7 +222,7 @@ sub_C27938:
     rts
 
 sub_C279B8:
-    ldx z:$87
+    ldx z:<setupCurObject
     ldy a:bg1ScrollX,x
     lda a:pendingRowFlags,x
     sta a:ram_7E0014,x
@@ -230,7 +230,7 @@ sub_C279B8:
     sta a:pendingRowFlags,x
     lda a:bg2ScrollX,y
     sta a:scrollPreset,x
-    lda z:$C5
+    lda z:<setupZero
     sta a:bg2ScrollX,y
     lda a:ram_7E0014,x
     .a16
@@ -2075,13 +2075,10 @@ sub_C28778:
     sta a:mapHeaderFlags,x
     lda #$0004
     sta z:<ram_7E0246
-
-sub_C287A6:
     lda z:<ram_7E0256
     sta z:<ram_7E024E
     jsr Math_Multiply16
     lda z:<ram_7E0257
-    .a16
     cmp #$0004
     bcc @loc_C287B7
     lda #$0004

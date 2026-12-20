@@ -133,6 +133,14 @@ HP_CHANGE_MP_GAINED          = $E8
 ; Interrupts
 NMITIMEN_GAME                = $B1
 
+; JabberHead
+JABBERHEAD_IDLE              = $01
+JABBERHEAD_RECOIL            = $02
+JABBERHEAD_LUNGE             = $03
+JABBERHEAD_DIE               = $04
+JABBERHEAD_RETURN            = $05
+JABBERHEAD_WITHER            = $06
+
 ; MapChangeFlags
 MAP_CHANGE_BG3_SCENE         = $03
 MAP_CHANGE_MODE7_SCENE       = $04

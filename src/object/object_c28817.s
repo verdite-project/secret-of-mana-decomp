@@ -380,8 +380,8 @@ data_C28AF6:
 sub_C28B00:
     ror z:$00
     sta a:ram_7E035A
-    stz a:ram_7E0358
-    stz a:ram_7E035C
+    stz a:setupWorkA
+    stz a:setupWorkB
     stz a:ram_7E007E,x
     .a16
     lda #$0020
@@ -674,11 +674,11 @@ sub_C28CFA:
     rts
 
 sub_C28CFB:
-    lda a:ram_7E035C
+    lda a:setupWorkB
     clc
     .a16
     adc #$0008
-    sta a:ram_7E035C
+    sta a:setupWorkB
     jsr Math_Sin
     sta z:$46
     lda #$0010
@@ -688,7 +688,7 @@ sub_C28CFB:
     lda z:$55
     and #$FF00
     clc
-    adc a:ram_7E0358
+    adc a:setupWorkA
     sta a:ram_7E0064,x
     lda z:$57
     adc a:ram_7E035A

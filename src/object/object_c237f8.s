@@ -1835,7 +1835,7 @@ Minotaur_ChooseAttack:
     asl a
     clc
     adc a:BossObject::phaseOffset,x
-    sta a:ram_7E0358
+    sta a:setupWorkA
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
     sta a:BossObject::targetSlot,x
@@ -1873,7 +1873,7 @@ Minotaur_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:ram_7E0358
+    adc a:setupWorkA
     tax
     lda f:data_DCE18A,x
     clc
@@ -1883,7 +1883,7 @@ Minotaur_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:ram_7E0358
+    adc a:setupWorkA
     tax
     lda f:data_DCE1AA,x
     clc
@@ -1896,7 +1896,7 @@ Minotaur_ChooseAttack:
     lda a:BossObject::targetDir,x
     asl a
     clc
-    adc a:ram_7E0358
+    adc a:setupWorkA
     tax
     lda f:data_DCE1CA,x
     beq @loc_C243E9
@@ -2113,7 +2113,7 @@ sub_C24535:
     sta z:<ram_7E0295
     .i16
     ldy #$2000
-    ldx #.loword(sub_C250BA)
+    ldx #.loword(TropicalloBlink_Update)
     jsr SetupObj_Allocate
     lda z:<ram_7E0295
     sta a:SetupObject::spawnParam,x
@@ -3478,8 +3478,8 @@ TropicalloShot_Update:
 ; States of Tropicallo's shot.
 TropicalloShot_States:
     .addr .loword(TropicalloShot_Start)
-    .addr .loword(sub_C24FEB)
-    .addr .loword(sub_C25041)
+    .addr .loword(TropicalloShot_Chase)
+    .addr .loword(TropicalloShot_Burst)
 
 ; State 0: z = $80, slotState 1, sprite script $75, actionHandler C2:507D, speeds cleared, zSpeed $10,
 ; shadow size 1, colour row 15 from the parent's spawnParam ($22 + 3n).
@@ -3496,7 +3496,7 @@ TropicalloShot_Start:
     lda #$0075
     jsr SetupObj_SetAnimation
     stz a:SetupObject::shadowSize,x
-    lda #.loword(sub_C2507D)
+    lda #.loword(TropicalloShot_Bounce)
     sta a:SetupObject::actionHandler,x
     stz a:SetupObject::xSpeedSub,x
     stz a:SetupObject::xSpeed,x
