@@ -186,8 +186,8 @@ ActionOp_CastSpell:
     ply
     rts
 
-; Op $0F k, dx, dy (three bytes): spawns projectile kind k at self + (dx, dy) toward targetSlot
-; (SetupObj_SpawnProjectile); dx is negated when SETUPOBJ_HFLIP is set.
+; Op $0F k, dx, dy (three bytes, dx and dy signed): spawns projectile kind k at self + (dx, dy) toward
+; targetSlot (SetupObj_SpawnProjectile); dx is negated when SETUPOBJ_HFLIP is set. Out: X = self.
 ActionOp_SpawnProjectile:
     ldx z:<setupCurObject
     sep #$20
@@ -242,7 +242,7 @@ ActionOp_Call:
     ldx z:<setupCurObject
     rts
 
-; Jumps to routine A (setupScriptArg, JMP ($0233)).
+; Jumps to routine A (stored in setupScriptArg, jump through it).
 ActionOp_JumpToRoutine:
     sta z:<setupScriptArg
     jmp (setupScriptArg)
@@ -304,7 +304,8 @@ ActionOp_Goto:
     rts
 
 ; Runs one engine_3 animation-script command on actor setupAnimCommandActor (nothing when it is negative):
-; Stub_AnimScript_ExecCmdFar with A = command << 8 | operand. Not the action-script interpreter.
+; Stub_AnimScript_ExecCmdFar with X = that actor and A = command << 8 | operand. Not the action-script
+; interpreter.
 Setup_RunAnimCommand:
     ldx a:setupAnimCommandActor
     bmi @done
@@ -437,6 +438,7 @@ SetupObj_SetSpellTargets:
     rts
 
 ; targetSlot = nearest character, targetDir = its direction 0-7 (SetupObj_GetDirection8ToTarget).
+; In: setupCurObject. Out: X = self.
 SetupObj_TargetNearestDir8:
     ldx z:<setupCurObject
     jsr SetupObj_FindNearestCharacter
@@ -447,6 +449,7 @@ SetupObj_TargetNearestDir8:
     rts
 
 ; targetSlot = nearest character, targetDir = its direction 0-3 (SetupObj_GetDirection4ToTarget).
+; In: setupCurObject. Out: X = self.
 SetupObj_TargetNearestDir4:
     ldx z:<setupCurObject
     jsr SetupObj_FindNearestCharacter
@@ -456,7 +459,8 @@ SetupObj_TargetNearestDir4:
     sta a:BossObject::targetDir,x
     rts
 
-; Carry clear when character A is lined up with self: |dx| < 16 or |dy| < 8.
+; Carry clear when character A (low byte) is lined up with the current object: |dx| < 16 or |dy| < 8.
+; Out: X = setupCurObject.
 SetupObj_TestAlignedWith:
     .a16
     and #$00FF
@@ -492,7 +496,8 @@ SetupObj_TestAlignedWith:
 
 ; Death effects (called by SetupObj_DeathFade / DeathFadeWithCall): sprite script 0 (or $133 for a
 ; SETUPOBJ_BG_FRAME object), then spawns the burst (SetupBurst_Update, at mapX, mapY + centerYOffset) and
-; its canvas-clearing object (SetupCanvas_Update).
+; its canvas-clearing object (SetupCanvas_Update). In: X = self. Out: X = the canvas record. Failed
+; allocations are not tested.
 SetupObj_StartDeathEffects:
     lda a:SetupObject::flags,x
     .a16
@@ -537,8 +542,8 @@ SetupBurst_States:
     .addr .loword(SetupBurst_Step)
 
 ; Burst state 0: colours 14/15 of sprite row 7 = red / white, colorCycle = $EFB4, paletteRows = row 15,
-; slotState 1, screenY $07FF, sprite script 1, 256 particles (SetupBurst_InitParticles), uploads the
-; canvas, sound effect $15.
+; slotState 1, screenY $07FF, sprite script 1, 256 particles (SetupBurst_InitParticles), requests the
+; canvas upload (setupGfxUploadPending), sound effect $15. Carry clear.
 SetupBurst_Start:
     .a16
     lda #$001F
@@ -567,9 +572,10 @@ SetupBurst_Start:
     clc
     rts
 
-; Burst state 1, 75 frames: moves the particles (fewer each frame: 256 - 3 * stateTimer) by their
-; speeds and plots those still inside the canvas (SetupBurst_PlotParticle); requests the upload. Then
-; frees itself.
+; Burst state 1, 75 frames: moves the particles (fewer each frame: 256 - 3 * stateTimer) by their speeds
+; and plots those that stay inside the 128 x 64 canvas (SetupBurst_PlotParticle; a particle that would
+; leave keeps its old position and is not plotted); requests the upload. DB = $7F during the loop. Then
+; frees itself (carry set).
 SetupBurst_Step:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -635,8 +641,9 @@ SetupBurst_Step:
     clc
     rts
 
-; Fills burstParticles: 256 entries at the canvas origin with speed (cos, sin) of a random angle times a
-; random radius times $2C0 (SetupRng_Range, Math_Cos / Math_Sin, Math_Multiply16).
+; Fills burstParticles: 256 entries at the canvas origin (0, 0), speed = (cos a, sin a) * r with a random
+; a of 0-$FF (a quarter turn of Math_Cos / Math_Sin's 1024 steps, so both speeds are >= 0) and
+; r = cos(random 0-$FF) * $2C0 / 256 (Math_Multiply16, 8.8). DB = $7F around the stores.
 SetupBurst_InitParticles:
     .a16
     lda #$2000
@@ -697,8 +704,10 @@ SetupBurst_InitParticles:
     bcc @nextParticle
     rts
 
-; Sets one pixel of the canvas (setupGfxBuffer, 4bpp tiles in 16 x 16 cells) in plane 1, and in plane 0
-; for particles in the second half of each 16-byte pair. In: A = x | y << 8 (whole pixels), $021A = particle.
+; Sets one pixel of the 128 x 64 canvas at 7F:6000 (8 x 8 4bpp tiles, 16 tiles per row): planes 1-3 always,
+; plane 0 for odd particles, so the pixel takes colour 14 (even particle) or 15 (odd).
+; In: A = x | y << 8 (whole pixels), setupTemp = particle address (bit 3 = odd), DB = $7F.
+; Uses setupCallVector as the byte pointer. Returns with 16-bit A and index.
 SetupBurst_PlotParticle:
     sta z:<setupScratch
     .a16
@@ -778,12 +787,12 @@ SetupCanvas_States:
     .addr .loword(SetupCanvas_Start)
     .addr .loword(SetupCanvas_Clear)
 
-; Canvas state 0: state + 1, then runs on into state 1.
+; Canvas state 0: state + 1; falls through into SetupCanvas_Clear (state 1).
 SetupCanvas_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
 
-; Canvas state 1: for 84 frames clears setupGfxBuffer ($2000 bytes in bank $7F); then frees itself.
+; Canvas state 1: for 84 frames clears setupGfxBuffer ($2000 bytes in bank $7F) every frame; then frees itself.
 SetupCanvas_Clear:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -812,8 +821,9 @@ SetupCanvas_Clear:
     sec
     rts
 
-; Marks a contact between self and its target (targetSlot): self's bit in the target's pendingHits, the
-; target's bit in self's struckMask. Used by action scripts (routine address in op $02/$03).
+; Marks a contact between self and its target (targetSlot): self's bit (record index) in the target's
+; pendingHits, the target's bit in self's struckMask. In: X = self. Out: X = setupCurObject. Called from
+; action scripts (op $10) of Aegagropilon, Spikey Tiger, Biting Lizard, Vampire and Great Viper.
 SetupObj_MarkHitOnTarget:
     lda a:BossObject::targetSlot,x
     xba
@@ -855,6 +865,7 @@ SetupObj_MarkHitOnTarget:
 
 ; For a projectile: when SetupObj_FindStruckCharacter finds a character not yet in the parent's (params+0)
 ; struckMask, records the hit for the parent (its struckMask, the character's pendingHits). Carry set then.
+; In: setupCurObject = projectile (X is not read). Out: carry, 16-bit A; X = setupCurObject on a hit.
 SetupObj_RegisterHitForParent:
     jsr SetupObj_FindStruckCharacter
     bcc @noHit
@@ -898,8 +909,8 @@ SetupObj_RegisterHitForParent:
     clc
     rts
 
-; Handler that keeps a dialogue window bound to its record: state 0 calls Dialogue_BindWindowObjectFar
-; once, then (C0:00A2, an RTL) nothing. Never frees itself; Setup_RunPhase2 clears these records.
+; Handler that keeps a dialogue window bound to its record: state 0 calls Jump_Dialogue_BindWindowObjectFar
+; once, then Jump_Ui_NoOp (an RTL) every frame. Never frees itself; Setup_RunPhase2 clears these records.
 DialogueAnchor_Update:
     lda a:SetupObject::state,x
     bne @bound
@@ -912,7 +923,8 @@ DialogueAnchor_Update:
     clc
     rts
 
-; Mantis Ant / Metal Mantis initRoutine: frame bank $C7; for spawnParam 0 spawns MantisProp_Update.
+; Mantis Ant / Metal Mantis initRoutine: frame bank $C7; for spawnParam 0 spawns a MantisProp_Update
+; object (flags $2901). In: X = self.
 Mantis_Init:
     jsr SetupObj_SelectFrameBankC7
     lda a:SetupObject::spawnParam,x
@@ -924,8 +936,8 @@ Mantis_Init:
 @done:
     rts
 
-; Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list $D0AA (2/3) or
-; $D09E (1/3) (bank $C2), else the walk list DC:E000[targetDir]. Out: A = list.
+; Mantis idleRoutine: aims (dir 8); near (distance class < 2) and on a 1-in-3 chance list data_C2D0AA (2/3)
+; or data_C2D09E (1/3), else the walk list ScriptedObj_ConstPool[targetDir]. In: X = self. Out: A = list.
 Mantis_ChooseIdleList:
     jsr SetupObj_TargetNearestDir8
     lda a:BossObject::targetSlot,x
@@ -964,8 +976,9 @@ Mantis_AttackChoosers:
     .addr .loword(Mantis_ChooseAttackAnt)
     .addr .loword(Mantis_ChooseAttackMetal)
 
-; Mantis Ant attack choice: none (carry set) when targetDir = 6; far: list $D0BA or $D0BD; middle: $D0BF;
-; near: DC:E010[targetDir]. Out: carry clear, A = list.
+; Mantis Ant attack choice: none (carry set) when targetDir = 6; distance class >= 4: data_C2D0BA (2/3) or
+; data_C2D0BD (1/3); class 3: data_C2D0BF; nearer: word ScriptedObj_ConstPool+16[targetDir].
+; Out: carry clear, A = list.
 Mantis_ChooseAttackAnt:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1005,7 +1018,9 @@ Mantis_ChooseAttackAnt:
     clc
     rts
 
-; Metal Mantis attack choice: far: $D0BA or DC:E020[random]; middle: DC:E024[random]; near: DC:E010[targetDir].
+; Metal Mantis attack choice: distance class >= 3: data_C2D0BA (2/3) or ScriptedObj_ConstPool+32[random 0-1]
+; (1/3); class 2: ScriptedObj_ConstPool+36[random 0-1]; nearer: ScriptedObj_ConstPool+16[targetDir].
+; Out: carry clear, A = list.
 Mantis_ChooseAttackMetal:
     ldx z:<setupCurObject
     jsr SetupObj_TargetNearestDir8
@@ -1064,7 +1079,8 @@ MantisProp_States:
     .addr .loword(MantisProp_WaitEventFlag)
     .addr .loword(MantisProp_Idle)
 
-; State 0: placed at map (334, 318), slotState 1, sprite script $E7, shadow size 1.
+; State 0: placed at map (334, 318), slotState 1, sprite script $E7, shadow size 1; falls through into
+; MantisProp_WaitTimer (state 1).
 MantisProp_Start:
     ldx z:<setupCurObject
     .a16
@@ -1092,7 +1108,8 @@ MantisProp_WaitTimer:
     clc
     rts
 
-; State 2: when eventFlags byte $FF bit 0 is clear: sprite script $E6, state 3.
+; State 2: when eventFlags byte $FF bit 0 is clear: sprite script $E6, state 3. Falls through into
+; MantisProp_Idle (carry clear).
 MantisProp_WaitEventFlag:
     ldx z:<setupCurObject
     lda f:eventFlags+255
@@ -1108,8 +1125,9 @@ MantisProp_Idle:
     clc
     rts
 
-; Spawns a homing shot (HomingShot_Update, flags $2801) at self + (-12, +4), speed DC:E028[targetDir],
-; targetSlot copied, params+0 = self. Called from a Mantis action script (op $10).
+; Spawns a homing shot (HomingShot_Update, flags $2801) at self + (-12, +4), speed = the (x, y) pair
+; ScriptedObj_ConstPool+40[targetDir], targetSlot copied, params+0 = self. Called from a Mantis action
+; script (op $10, Mantis_Action10). In: X = self. Out: X = self.
 Mantis_SpawnHomingShot:
     lda a:SetupObject::mapX,x
     sta z:<setupScratch
@@ -1165,8 +1183,8 @@ HomingShot_States:
     .addr .loword(HomingShot_Start)
     .addr .loword(HomingShot_Home)
 
-; Shot state 0: sprite script $17, slotState 1, layerFlags of its target, actionHandler
-; SetupObj_MoveAndTestMap; runs on into state 1.
+; Shot state 0: sprite script $17, params+2 = 0, slotState 1, layerFlags of its target, actionHandler
+; SetupObj_MoveAndTestMap; falls through into HomingShot_Home (state 1).
 HomingShot_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -1191,8 +1209,9 @@ HomingShot_Start:
     lda #.loword(SetupObj_MoveAndTestMap)
     sta a:SetupObject::actionHandler,x
 
-; Shot state 1: every 3rd frame turns toward the target (dir 8) and accelerates (SetupObj_AccelerateInDirection,
-; table DC:E048, maximum 4); screenY = mapY; carry set (free) when SetupObj_TestShotDone.
+; Shot state 1: every frame turns toward the target (dir 8) and accelerates (SetupObj_AccelerateInDirection,
+; table ScriptedObj_ConstPool+$48, maximum 4; the params+2 counter is reset each time and never reaches
+; 3); screenY = mapY; carry set (free) when SetupObj_TestShotDone.
 HomingShot_Home:
     ldx z:<setupCurObject
     inc a:SetupObject::params+2,x
@@ -1221,7 +1240,7 @@ HomingShot_Home:
 @shotDone:
     rts
 
-; Action handler: mapX += xSpeed, mapY += ySpeed, then SetupObj_TestMapCollision (carry = blocked).
+; Action handler: mapX += xSpeed, mapY += ySpeed, then SetupObj_TestMapCollision (carry = blocked). In: X = self.
 SetupObj_MoveAndTestMap:
     lda a:SetupObject::mapX,x
     clc
@@ -1234,8 +1253,8 @@ SetupObj_MoveAndTestMap:
     jsr SetupObj_TestMapCollision
     rts
 
-; Carry set when the shot should end: its parent (params+0) is dead or it hit a character
-; (SetupObj_RegisterHitForParent).
+; Carry set when the shot should end: its parent (params+0) is dead (X = parent then) or it hit a character
+; (SetupObj_RegisterHitForParent; X = self). Carry clear: X = self.
 SetupObj_TestShotDone:
     lda a:SetupObject::params,x
     tax
@@ -1251,7 +1270,7 @@ SetupObj_TestShotDone:
     rts
 
 ; Kilroy initRoutine: frame bank $C7, z = 16, mode = 0, spawns its upper part (KilroyTop_Update,
-; flags $3801, params+0 = self).
+; flags $3801, params+0 = self). In: X = self. Out: X = the upper part.
 Kilroy_Init:
     jsr SetupObj_SelectFrameBankC7
     .a16
@@ -1266,7 +1285,8 @@ Kilroy_Init:
     sta a:BossObject::actionList,x
     rts
 
-; Kilroy idleRoutine: aims (dir 4), checks for half HP, list = DC:E068[targetDir * 2 + mode].
+; Kilroy idleRoutine: aims (dir 4); while mode is 0 checks for half HP (Kilroy_CheckHalfHp); list = word at
+; ScriptedObj_ConstPool+$68 + targetDir * 2 + mode. In: X = self. Out: A = list.
 Kilroy_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -1284,7 +1304,7 @@ Kilroy_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+104,x
     rts
 
-; When HP <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise.
+; When hp <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise. In: X = self.
 Kilroy_CheckHalfHp:
     lda a:Actor::hpMax,x
     lsr a
@@ -1306,8 +1326,10 @@ Kilroy_CheckHalfHp:
 @done:
     rts
 
-; Kilroy decideRoutine: far (distance >= 4): list $D25C ($D270 at half HP) on a 1-in-256 chance, else carry
-; set; near: one of three lists DC:E078 / E080 / E088 (DC:E090 / E098 / E0A0 at half HP) by targetDir.
+; Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list data_C2D25C
+; (data_C2D270 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
+; ScriptedObj_ConstPool+$78 / +$80 / +$88 (+$90 / +$98 / +$A0 at half HP) at random, by targetDir.
+; Out: carry clear, A = list.
 Kilroy_ChooseAttack:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -1400,7 +1422,7 @@ Kilroy_ChooseAttack:
     clc
     rts
 
-; Kilroy hitRoutine: list $D226, or $D228 at half HP.
+; Kilroy hitRoutine: Kilroy_HitList, or data_C2D228 at half HP (mode set). Out: A = list.
 Kilroy_ChooseHitList:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -1427,7 +1449,8 @@ KilroyTop_States:
     .addr .loword(KilroyTop_Start)
     .addr .loword(KilroyTop_MatchAction)
 
-; State 0: frame bank $C7, z = 0, sprite script $34, slotState 1, actionHandler KilroyTop_FollowParent.
+; State 0: frame bank $C7, z = 0, sprite script $34 (also kept in params+6), slotState 1, params+2 and
+; targetDir = 0, actionHandler KilroyTop_FollowParent; falls through into KilroyTop_MatchAction (state 1).
 KilroyTop_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
@@ -1445,8 +1468,9 @@ KilroyTop_Start:
     sta a:SetupObject::actionHandler,x
 
 ; State 1: frees itself when the parent's state is 6 or more; when the parent's currentAction or targetDir
-; changes, picks the sprite script from DC:E0A8 / DC:E0D0 (by spawnParam) and flip bits from DC:E103
-; (0 = keep, $FF = hide: slotState 0).
+; changes, takes the byte for the parent's currentAction from ScriptedObj_ConstPool+$A8 (parent's
+; spawnParam 0) or +$D0: 0 = keep, $FF = hide (slotState 0), else the sprite script, with flip bits
+; (& $C0) from ScriptedObj_ConstPool+$103. Carry clear while kept.
 KilroyTop_MatchAction:
     ldx z:<setupCurObject
     ldy a:SetupObject::params,x
@@ -1524,7 +1548,7 @@ KilroyTop_FollowParent:
     sta a:Actor::screenY,x
     rts
 
-; Handler of a colour-rotating task (set-up scripts of Kilroy and Kettle Kin): ColorRotateTask_States.
+; Handler of a colour-rotating task (spawned from set-up scripts, Setup_Scripts): ColorRotateTask_States.
 ColorRotateTask_Update:
     lda a:SetupObject::state,x
     asl a
@@ -1544,7 +1568,8 @@ ColorRotateTask_Start:
     clc
     rts
 
-; State 1: every 2nd frame rotates sprite colours 12-15 of row 6 (spritePaletteShadow + $D8..$DE) by one.
+; State 1: every 2nd frame rotates sprite colours 12-15 of row 6 (spritePaletteShadow + $D8..$DE) up by one
+; (colour 15 moves to 12).
 ColorRotateTask_Rotate:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -1567,7 +1592,7 @@ ColorRotateTask_Rotate:
     clc
     rts
 
-; Handler of a blinking task (set-up script of Kilroy): BlinkTask_States[state].
+; Handler of a blinking task (spawned from a set-up script, Setup_Scripts): BlinkTask_States[state].
 BlinkTask_Update:
     lda a:SetupObject::state,x
     asl a
@@ -1588,7 +1613,8 @@ BlinkTask_Start:
     clc
     rts
 
-; State 1: after 6 frames starts a 3-step palette task (palette $15, row/options $8F0D), state 2.
+; State 1: after 6 frames starts a 3-step palette task (SetupObj_SpawnPaletteTask: palette $15, target
+; $8F0D = one colour, index 15 of row 13), state 2.
 BlinkTask_FadeFirst:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -1626,7 +1652,7 @@ BlinkTask_FadeSecond:
     clc
     rts
 
-; Kettle Kin initRoutine (same code as Kilroy_Init).
+; Kettle Kin initRoutine (same code as Kilroy_Init): also spawns a KilroyTop_Update upper part.
 KettleKin_Init:
     jsr SetupObj_SelectFrameBankC7
     .a16
@@ -1641,7 +1667,7 @@ KettleKin_Init:
     sta a:BossObject::actionList,x
     rts
 
-; Kettle Kin idleRoutine: as Kilroy's with table DC:E136.
+; Kettle Kin idleRoutine: as Kilroy's with the word table ScriptedObj_ConstPool+$136. Out: A = list.
 KettleKin_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -1659,8 +1685,9 @@ KettleKin_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+310,x
     rts
 
-; Kettle Kin decideRoutine: far: $D4B3 ($D4CB at half HP) on a 1-in-256 chance, else carry set; near:
-; DC:E146 / DC:E14E [targetDir] or $D4B5 (DC:E156 / E15E or $D4CD at half HP).
+; Kettle Kin decideRoutine: as Kilroy's: far: data_C2D4B3 (data_C2D4CB at half HP) on a 1-in-256 chance,
+; else carry set; near, at random: ScriptedObj_ConstPool+$146 / +$14E [targetDir] or data_C2D4B5
+; (+$156 / +$15E or data_C2D4CD at half HP). Out: carry clear, A = list.
 KettleKin_ChooseAttack:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -1747,7 +1774,7 @@ KettleKin_ChooseAttack:
     clc
     rts
 
-; Kettle Kin hitRoutine: $D46D, or $D46F at half HP.
+; Kettle Kin hitRoutine: KettleKin_HitList, or data_C2D46F at half HP (mode set). Out: A = list.
 KettleKin_ChooseHitList:
     lda a:BossObject::mode,x
     bne @halfHp
@@ -1762,13 +1789,14 @@ KettleKin_ChooseHitList:
 KettleKin_OnDeath:
     rts
 
-; Minotaur / Gorgon Bull initRoutine: frame bank $C7, mode = 0.
+; Minotaur / Gorgon Bull initRoutine: frame bank $C7, mode = 0. In: X = self.
 Minotaur_Init:
     jsr SetupObj_SelectFrameBankC7
     stz a:BossObject::mode,x
     rts
 
-; Minotaur idleRoutine: aims (dir 4); near: DC:E166 or DC:E16E by chance, far: DC:E176 [targetDir].
+; Minotaur idleRoutine: aims (dir 4); distance class < 2: word ScriptedObj_ConstPool+$166 (2/3) or +$16E
+; (1/3) [targetDir]; farther: +$176 [targetDir]. Out: A = list.
 Minotaur_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject
@@ -1805,7 +1833,7 @@ Minotaur_ChooseIdleList:
     lda f:ScriptedObj_ConstPool+366,x
     rts
 
-; When HP <= hpMax / 2: mode = 8, carry set.
+; When hp <= hpMax / 2: mode = 8, carry set. Carry clear otherwise. In: X = self.
 Minotaur_CheckHalfHp:
     lda a:Actor::hpMax,x
     lsr a
@@ -1818,9 +1846,12 @@ Minotaur_CheckHalfHp:
 @done:
     rts
 
-; Minotaur decideRoutine: on reaching half HP DC:E17E[spawnParam]; else by distance class and chance one of
-; DC:E182 / E18A / E1AA / E1CA (indexed with spawnParam * 16 + mode, kept in $0358); otherwise, on a
-; 1-in-17 chance, $D6A3 / $D6A5 / $D6C8, else carry set (idle list).
+; Minotaur decideRoutine. On first reaching half HP: list ScriptedObj_ConstPool+$17E[spawnParam]. Else aims
+; (dir 4), setupWorkA = spawnParam * 16 + mode, and by distance class: 0, on a coin flip: +$182
+; [spawnParam * 2 + random 0-1]; 0 or 1: +$18A or +$1AA (coin flip) [targetDir + setupWorkA / 2];
+; 2 and up: +$1CA [same index] when lined up (SetupObj_TestAlignedWith) and that entry is non-zero,
+; else on a 1-in-17 chance data_C2D6A3 (1/3) or data_C2D6A5 / data_C2D6C8 (by spawnParam), else
+; carry set (no attack). Out: carry clear, A = list. (Word tables; indices above are word indices.)
 Minotaur_ChooseAttack:
     lda a:BossObject::mode,x
     bne @notNewlyHalfHp
@@ -1939,8 +1970,9 @@ Minotaur_ChooseAttack:
 Minotaur_OnDeath:
     rts
 
-; Action end test: done at once for spawnParam 0; else after 60 frames, or from frame 24 on when the
-; target is closer than 5 (SetupObj_GetTargetDistance16).
+; Action end test (op $04, Minotaur_Action34): done at once for spawnParam 0; else after 60 frames, or from
+; frame 24 on when the target is closer than 5 (SetupObj_GetTargetDistance16); re-aims each test from
+; frame 24 (SetupObj_TargetNearestDir4 rewrites targetSlot / targetDir). In: X = self.
 SetupObj_EndWhenNearOrTimeout:
     lda a:SetupObject::spawnParam,x
     beq @done
@@ -1962,7 +1994,8 @@ SetupObj_EndWhenNearOrTimeout:
     clc
     rts
 
-; For spawnParam 1: paletteRowIds 13/14 = $1C/$1D and palette tasks fading rows 13 and 14 to them (16 steps).
+; Op $10 routine (Minotaur_Action35): for spawnParam non-zero, paletteRowIds 13/14 = $1C/$1D and palette tasks
+; fading rows 13 and 14 to them (16 steps). In: X = self.
 SetupObj_FadeToGlowPalettes:
     lda a:SetupObject::spawnParam,x
     beq @done
@@ -1988,7 +2021,7 @@ SetupObj_FadeToGlowPalettes:
 @done:
     rts
 
-; Action end test: done at once for spawnParam 0, else after 16 frames.
+; Action end test (op $04, Minotaur_Action35): done at once for spawnParam 0, else after 16 frames. In: X = self.
 SetupObj_EndAfterGlow:
     lda a:SetupObject::spawnParam,x
     beq @done
@@ -2001,7 +2034,8 @@ SetupObj_EndAfterGlow:
     sec
     rts
 
-; paletteRowIds 13/14 = $1E/$1F and palette tasks fading rows 13 and 14 to palette $1E (22 steps).
+; Op $10 routine (Minotaur_Action33): paletteRowIds 13/14 = $1E/$1F and palette tasks fading rows 13 and 14,
+; both to palette $1E (22 steps).
 SetupObj_FadeToNormalPalettes:
     sep #$20
     .a8
@@ -2024,15 +2058,15 @@ SetupObj_FadeToNormalPalettes:
     jsr SetupObj_SpawnPaletteTask
     rts
 
-; SetupObj_StepWithSlide with A = 0 (action-script routine).
+; SetupObj_StepWithSlide with A = 0 (action move routine, op $02 of data_C2D86E).
 SetupObj_StepWithSlideZero:
     lda z:<setupZero
     jsr SetupObj_StepWithSlide
     rts
 
-; Handler of Tropicallo / Boreal Face (set-up spawn_main): Y = offset of its piece list in 7E:F800,
-; then Tropicallo_States[state]. Several states move pieces 3 and 4 of its frame (bytes $F80D-$F813 + Y),
-; name-n called the limb; review-c renamed its routines to "pieces" (identity not shown).
+; Handler of Tropicallo / Boreal Face (spawned from set-up scripts, Setup_Scripts): Y = offset of its piece
+; list from setupPieceLists (setupCurPieces - $F800), then Tropicallo_States[state]. Several states move
+; pieces 3 and 4 of the list (setupPieceLists+13..+20 + Y; piece n starts at byte 1 + 4n).
 Tropicallo_Update:
     lda z:<setupCurPieces
     sec
@@ -2055,7 +2089,7 @@ Tropicallo_States:
     .addr .loword(Tropicallo_ReleaseShot)
     .addr .loword(Tropicallo_RaisePieces)
     .addr .loword(Tropicallo_EndThrow)
-    .addr .loword(Tropicallo_CirclePiecesThenCast)
+    .addr .loword(Tropicallo_SwingPiecesThenCast)
     .addr .loword(Tropicallo_PullPiecesBack)
     .addr .loword(Tropicallo_Reappear)
     .addr .loword(Tropicallo_Idle)
@@ -2064,8 +2098,8 @@ Tropicallo_States:
     .addr .loword(SetupObj_DeathExplosions)
     .addr .loword(Tropicallo_FinishDeath)
 
-; State 0: frame bank $C7, params cleared, sizeIndex 3, sprite script 0, centerYOffset -16 / height 16,
-; attack entry $1C + spawnParam, state $0B.
+; State 0: frame bank $C7, params+0/+10/+12/+14 cleared, sizeIndex 3, sprite script 0, centerYOffset -16 /
+; height 16, attack entry $1C + spawnParam (Stub_Stats_LoadAttackRecord), state $0B (Tropicallo_Reappear).
 Tropicallo_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
@@ -2093,7 +2127,7 @@ Tropicallo_Start:
     clc
     rts
 
-; State 1: when the sprite script ends: state 2, sizeIndex 3.
+; State 1: when the sprite script ends: state 2, sizeIndex 3, stateTimer, params+2 and actionTable cleared.
 Tropicallo_WaitAppear:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -2110,9 +2144,8 @@ Tropicallo_WaitAppear:
     clc
     rts
 
-; Spawns an object with handler C2:50BA (object_3, flags $2000) carrying self's spawnParam, params+4 = self.
-; The child is the palette blinker TropicalloBlink_Update. No reference found (no static caller, its
-; address is not in the bank $C2 data).
+; Spawns a TropicalloBlink_Update object (object_3, flags $2000) carrying self's spawnParam, params+4 = self.
+; No reference found (no static caller, its address is not in the bank $C2 data). In: X = self.
 Tropicallo_SpawnBlink:
     lda a:SetupObject::spawnParam,x
     sta z:<setupScratch
@@ -2126,8 +2159,8 @@ Tropicallo_SpawnBlink:
     sta a:SetupObject::params+4,x
     rts
 
-; State 2: after 12 frames: if params+2 is set, faces the nearest character (flip bits DC:E5FB[dir 8]),
-; sprite script $72, state 4; else state 3.
+; State 2: after 12 frames: if params+2 is set, faces the nearest character (flip bits from the word table
+; ScriptedObj_ConstPool+$5FB [dir 8]), sprite script $72, state 4; else state 3, params+10 = 0.
 Tropicallo_Ready:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -2162,8 +2195,11 @@ Tropicallo_Ready:
     clc
     rts
 
-; State 3: spawns a Brambler in record 4 and/or 5 when free (Tropicallo_BramblerSpots, flags $1811/$1911);
-; Tropicallo (spawnParam 0) stops after two; then state 2.
+; State 3: Tropicallo (spawnParam 0) that has spawned two already: params+14 = 1, no spawn. Otherwise, when
+; actor slot 4 is not active, allocates a Brambler (Brambler_Update, flags $1811, spot 0 of
+; Tropicallo_BramblerSpots, targetSlot 0, hp 1, params+0 = self) and the same for slot 5 (flags $1911,
+; spot 4, targetSlot 1); params+0 counts them. Then state 2, params+2 = 1. Original slip: after the
+; first spawn X = 1, so the second spot is looked up with the byte at 7E:0043 as spawnParam.
 Tropicallo_SpawnBramblers:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
@@ -2176,7 +2212,7 @@ Tropicallo_SpawnBramblers:
     sta a:SetupObject::params+14,x
     bra @finish
 @trySpawn:
-    lda a:.loword(entityListCount)
+    lda a:.loword(actors+$800+Actor::slotState)
     bit #$0001
     bne @trySlot5
     lda #$0000
@@ -2226,7 +2262,8 @@ Tropicallo_SpawnBramblers:
     clc
     rts
 
-; Out: $0295/$0297 = Brambler spot A (0 or 4) of spawnParam.
+; Brambler spot: setupScratch+0 / +2 = x, y at Tropicallo_BramblerSpots + spawnParam * 8 + A.
+; In: A = 0 or 4, X = Tropicallo record (spawnParam). Out: X = setupCurObject.
 Tropicallo_GetBramblerSpot:
     sta z:<setupScratch
     lda a:SetupObject::spawnParam,x
@@ -2247,7 +2284,8 @@ Tropicallo_BramblerSpots:
     .word $0158, $0250, $01B8, $0250
     .word $00B8, $0100, $0148, $0100
 
-; State 4: when the sprite script ends: limb at $A0/$D0, state 5.
+; State 4: when the sprite script ends: y offsets of pieces 4 and 3 = $A0 / $D0 (also kept as 8.8 in
+; params+4 / +6), speeds and stateTimer 0, state 5. In: Y = piece-list offset.
 Tropicallo_StartThrow:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -2272,7 +2310,9 @@ Tropicallo_StartThrow:
     clc
     rts
 
-; State 5: unless hit: moves the limb out (Tropicallo_MovePiecesOut); after 6 frames state $0C.
+; State 5: unless hit (Tropicallo_TestHit): moves pieces 3 and 4 out (Tropicallo_MovePiecesOut); at frame 6
+; instead sets their y offsets to $DE / $C1, the tile low byte of piece 4 to $40, and state $0C
+; (Tropicallo_Idle). In: Y = piece-list offset.
 Tropicallo_ExtendPieces:
     ldx z:<setupCurObject
     jsr Tropicallo_TestHit
@@ -2302,7 +2342,9 @@ Tropicallo_ExtendPieces:
     clc
     rts
 
-; Accelerates the limb ($02C0, $0160) and moves it (params+4 / +6 as 8.8 positions) into the piece bytes.
+; Moves pieces 4 and 3 out: their y offsets are kept as 8.8 in params+4 / +6 with speeds in xSpeed /
+; ySpeed (accelerated by $02C0 / $0160 each call); the high bytes go to the pieces' y offset bytes.
+; In: X = self, Y = piece-list offset.
 Tropicallo_MovePiecesOut:
     lda a:SetupObject::xSpeed,x
     clc
@@ -2331,8 +2373,11 @@ Tropicallo_MovePiecesOut:
     .a16
     rts
 
-; State 6: unless dead: on frame 3 loads attack $1C + spawnParam and throws a shot (TropicalloShot_Update,
-; flags $A801, sound $3D); when the sprite script ends, state $0C (or $0D).
+; State 6: unless dead (Tropicallo_TestDead). On frame 3 loads attack $1C + spawnParam, params+8 = 0 and
+; throws a shot (TropicalloShot_Update, flags $A801, at self, params+0 = self, targetSlot copied, sound $3D).
+; When the sprite script ends: pieces 3 and 4 reset (y $DE / $C1, piece 4 tile byte $40) and state $0C;
+; $0D instead when params+14 is 0 and the low byte of actionTable (reused as a flag, set by
+; Tropicallo_PullPiecesBack) is non-zero. In: Y = piece-list offset.
 Tropicallo_ReleaseShot:
     ldx z:<setupCurObject
     jsr Tropicallo_TestDead
@@ -2412,7 +2457,8 @@ Tropicallo_ReleaseShot:
     clc
     rts
 
-; State 7: raises the limb until its y >= $D8, then sprite script $73, state 8.
+; State 7: moves pieces 4 and 3 down by 2 / 1 pixels a frame (y offsets grow) until piece 4's y offset
+; is $D8 or more, then sprite script $73, state 8. In: Y = piece-list offset.
 Tropicallo_RaisePieces:
     ldx z:<setupCurObject
     sep #$20
@@ -2438,7 +2484,7 @@ Tropicallo_RaisePieces:
     clc
     rts
 
-; State 8: when the sprite script ends: state $0B.
+; State 8: when the sprite script ends: state $0B (Tropicallo_Reappear), sizeIndex 0, stateTimer 0.
 Tropicallo_EndThrow:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x
@@ -2452,8 +2498,10 @@ Tropicallo_EndThrow:
     clc
     rts
 
-; State 9: the limb circles (Tropicallo_CirclePieces) for 24 frames, then Tropicallo_CastSpell and state $0C.
-Tropicallo_CirclePiecesThenCast:
+; State 9: unless dead, swings pieces 3 and 4 (Tropicallo_SwingPieces) for 24 frames; then
+; Tropicallo_CastSpell, state $0C, and the x offsets of pieces 4 and 3 are put back from savedPiece4X /
+; savedPiece3X (BossObject bytes $7A/$7B, saved by Tropicallo_Idle), piece 4 tile byte $40.
+Tropicallo_SwingPiecesThenCast:
     ldx z:<setupCurObject
     jsr Tropicallo_TestDead
     bcs @done
@@ -2483,13 +2531,15 @@ Tropicallo_CirclePiecesThenCast:
     clc
     rts
 @circle:
-    jsr Tropicallo_CirclePieces
+    jsr Tropicallo_SwingPieces
 @done:
     clc
     rts
 
-; Picks a spell word from Tropicallo_SpellWords (by damage level and the target's status), prepares it
-; (SetupObj_SetSpellTargets) and starts it (Spell_BeginCastFar; result 0: Stub_Spell_CastFar).
+; Picks a spell word from Tropicallo_SpellWords: entry 0-2 at random when the damage level
+; (SetupObj_GetDamageLevel) is 2 or more, else 0-1 when the target has any status bit, else 1-2;
+; prepares it (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; result 0: Stub_Spell_CastFar
+; with X = self & $1FFF). In: X = self.
 Tropicallo_CastSpell:
     jsr SetupObj_GetDamageLevel
     .a16
@@ -2533,8 +2583,11 @@ Tropicallo_CastSpell:
 Tropicallo_SpellWords:
     .word $030B, $011F, $011E
 
-; Moves the limb on a circle (Math_Sin, Math_MultiplySigned16), flashing its attribute every 4th frame.
-Tropicallo_CirclePieces:
+; Swings pieces 3 and 4 sideways: with angle a = params+4 (+$40 per call, 1024 steps), piece 3 x offset =
+; 3 sin(a) - 8 and piece 4 x offset = -2 sin(a) - 20 (- 12 with SETUPOBJ_HFLIP); sin(a + $200) is used for
+; the second, so the two move in opposite directions on a line, not on a circle. Every 4th frame piece 4's
+; tile byte is set to $44 (the value Tropicallo_Idle already wrote). In: X = self, Y = piece-list offset.
+Tropicallo_SwingPieces:
     .a16
     lda #$0014
     sta z:<(setupScratch+4)
@@ -2606,7 +2659,9 @@ Tropicallo_CirclePieces:
 @done:
     rts
 
-; State $0A: pulls the limb back; at x >= $C2 resets it, state 7 (or $0E when dead).
+; State $0A (knock-back): moves pieces 3 and 4 (Tropicallo_MovePiecesFast) until piece 4's y offset is $C2
+; or more; then resets them (y $C1 / $DE, tile byte $40), state 7 and actionTable = 7 (flag read by
+; Tropicallo_ReleaseShot), or state $0E (SetupObj_CheckDefeated) when dead. In: Y = piece-list offset.
 Tropicallo_PullPiecesBack:
     ldx z:<setupCurObject
     lda a:.loword(setupPieceLists+17),y
@@ -2639,7 +2694,7 @@ Tropicallo_PullPiecesBack:
     clc
     rts
 
-; Moves the limb fast ($0600, $0400 acceleration).
+; As Tropicallo_MovePiecesOut with accelerations $0600 / $0400 (the knock-back's fall back).
 Tropicallo_MovePiecesFast:
     lda a:SetupObject::xSpeed,x
     clc
@@ -2668,14 +2723,16 @@ Tropicallo_MovePiecesFast:
     .a16
     rts
 
-; Carry set (and knock-back started) when self is dead.
+; Carry set when self is dead; then branches into Tropicallo_StartKnockback (inside Tropicallo_TestHit).
+; In: X = self, Y = piece-list offset.
 Tropicallo_TestDead:
     lda a:Actor::status,x
     bmi Tropicallo_StartKnockback
     clc
     rts
 
-; Carry set (knock-back started) on a hit (SetupObj_TakeEntityOffsetHigh, SetupObj_TakeHitReaction).
+; Carry set (knock-back started) on a hit (SetupObj_TakeHitReaction; SetupObj_TakeEntityOffsetHigh is
+; called first and its carry ignored). In: Y = piece-list offset.
 Tropicallo_TestHit:
     jsr SetupObj_TakeEntityOffsetHigh
     jsr SetupObj_TakeHitReaction
@@ -2712,7 +2769,8 @@ Tropicallo_StartKnockback:
 Tropicallo_TestHitDone:
     rts
 
-; State $0B: after 24 frames reappears: state 1, sprite script $74, position from Tropicallo_ReappearSpots.
+; State $0B: after 24 frames reappears: state 1, sprite script $74, position = one of 12 spots of
+; Tropicallo_ReappearSpots (16 entries of (x, y) per spawnParam) at random.
 Tropicallo_Reappear:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -2757,8 +2815,10 @@ Tropicallo_ReappearSpots:
     .word $00B0, $00A0, $0140, $00A0, $00B0, $0150, $0150, $0150
     .word $00B0, $00A0, $0140, $00A0, $00B0, $0150, $0150, $0150
 
-; State $0C: unless hit, when thinkDelay has passed: aims; for spawnParam 1, far and on a chance, state 9
-; (limb swing); else state 6, sprite script $76 (throw).
+; State $0C: unless hit, when thinkDelay has passed: restarts thinkDelay, targetSlot = nearest character;
+; for a non-zero spawnParam, a target distance (SetupObj_GetTargetDistance16) of 6 or more and a 1-in-3
+; chance: state 9 (swing), params+4 = 0, the x offsets of pieces 4 and 3 saved in savedPiece4X /
+; savedPiece3X, piece 4 tile byte $44; else state 6, sprite script $76 (throw).
 Tropicallo_Idle:
     ldx z:<setupCurObject
     jsr Tropicallo_TestHit
@@ -2839,8 +2899,8 @@ Tropicallo_FinishDeath:
 @done:
     rts
 
-; Handler of a Brambler (spawned by Tropicallo): counts the parent's params+$0C up (alive signal), Y = piece
-; list offset, Brambler_States[state].
+; Handler of a Brambler (spawned by Tropicallo): counts the parent's params+10 up every frame (Tropicallo_Ready
+; clears it), Y = piece-list offset, Brambler_States[state].
 Brambler_Update:
     lda a:SetupObject::params,x
     tax
@@ -2869,8 +2929,8 @@ Brambler_States:
     .addr .loword(Brambler_Rest)
     .addr .loword(Brambler_Die)
 
-; State 0: slotState 1, screenY = mapY, sizeIndex 2, Stats_InitActor $67 (Brambler), attack entry $1E,
-; facing 1, state 3.
+; State 0: slotState 1, groundOffset 0, screenY = mapY, sprite script 0, sizeIndex 2, record word $92 = $3000,
+; z and speeds 0, facing 1, Stats_InitActor $67, attack entry $1E, state 3.
 Brambler_Start:
     ldx z:<setupCurObject
     .a16
@@ -2908,7 +2968,10 @@ Brambler_Start:
     clc
     rts
 
-; State 1: when the sprite script ends: vine end = pieces + 3, six segments, nearest target, state 4.
+; State 1: counts the parent's params+12 up; when the sprite script ends: state 4, sizeIndex 2, segment
+; count (params+2) and vine end (params+4 / +6) cleared, params+8 = address of piece 0's tile word
+; (setupCurPieces + 3), vine direction params+10 = 6, params+12 = 0, targetSlot = nearest character,
+; pendingHits = 0. In: Y = piece-list offset.
 Brambler_StartVine:
     ldx z:<setupCurObject
     lda a:SetupObject::params,x
@@ -2941,7 +3004,8 @@ Brambler_StartVine:
     clc
     rts
 
-; State 2: when the sprite script ends: state 3, sprite script 0.
+; State 2: counts the parent's params+12 up; when the sprite script ends: state 3, speeds 0, sprite script 0,
+; sizeIndex 0.
 Brambler_EndAttack:
     ldx z:<setupCurObject
     lda a:SetupObject::params,x
@@ -2962,7 +3026,7 @@ Brambler_EndAttack:
     clc
     rts
 
-; A = nearest character slot.
+; A = nearest character slot (SetupObj_FindNearestCharacter); X = setupCurObject.
 Brambler_FindTarget:
     jsr SetupObj_FindNearestCharacter
     rts
@@ -2985,7 +3049,8 @@ Brambler_WaitEmerge:
     clc
     rts
 
-; State 4: every 4 frames adds a vine segment (up to 12), then state 5.
+; State 4: counts the parent's params+12 up; unless hit (Brambler_TestHit), every 4 frames adds a vine
+; segment (Brambler_AddVineSegment) up to 12; then weaponBoxSize = 0 and state 5.
 Brambler_GrowVine:
     ldx z:<setupCurObject
     lda a:SetupObject::params,x
@@ -3014,7 +3079,8 @@ Brambler_GrowVine:
     clc
     rts
 
-; State 5: after 6 frames: state 6.
+; State 5: counts the parent's params+12 up; unless hit, after 6 frames: state 6, params+8 = address of the
+; last segment's tile word.
 Brambler_HoldVine:
     ldx z:<setupCurObject
     lda a:SetupObject::params,x
@@ -3041,7 +3107,10 @@ Brambler_HoldVine:
     clc
     rts
 
-; State 6: every 4 frames removes a segment; then sprite script $78 and state 2, or state 8.
+; State 6: counts the parent's params+12 up; unless hit, every 4 frames removes the last segment (piece
+; count - 1, the new last segment gets its straight tile from ScriptedObj_ConstPool+$637 unless its
+; direction nibble is 2) and toggles piece 0's h-flip. With no segment left: sprite script $78 and
+; state 2 when params+12 is set (after a hit, Brambler_WaitHitDisplay), else state 8.
 Brambler_RetractVine:
     ldx z:<setupCurObject
     lda a:SetupObject::params,x
@@ -3108,7 +3177,8 @@ Brambler_RetractVine:
     clc
     rts
 
-; State 7: after the hit display (SetupObj_TestHitDisplayDone): state 6, or 9 when dead or the parent dies.
+; State 7: after the hit display (SetupObj_TestHitDisplayDone): state 6 with params+12 = 6, or state 9 when
+; self is dead or the parent is in state $0F (SetupObj_DeathExplosions).
 Brambler_WaitHitDisplay:
     ldx z:<setupCurObject
     jsr SetupObj_TestHitDisplayDone
@@ -3134,7 +3204,9 @@ Brambler_WaitHitDisplay:
     clc
     rts
 
-; State 8: after 32 frames: new target, state 1.
+; State 8: counts the parent's params+12 up; after 32 frames: new target, state 1. Original slip: X still
+; holds the parent when Brambler_TestHit is called, so the hit test (and the hit reaction it takes) is
+; the parent's.
 Brambler_Rest:
     ldx z:<setupCurObject
     lda a:SetupObject::params,x
@@ -3158,7 +3230,8 @@ Brambler_Rest:
     clc
     rts
 
-; State 9: seven frames of death tiles (Brambler_DeathTiles) into the segment pieces; then slotState 0,
+; State 9: for 7 frames writes the death tile Brambler_DeathTiles[stateTimer] (cell allocated with
+; SetupObj_AllocateCellLow; word & $FE00 | $0A) into every piece's tile word; then slotState 0,
 ; combatEvents bit 7 cleared, carry set (free).
 Brambler_Die:
     ldx z:<setupCurObject
@@ -3220,7 +3293,8 @@ Brambler_Die:
 Brambler_DeathTiles:
     .word $1DAA, $1DAA, $1DAC, $1DAE, $9DAE, $9DAC, $9DAA
 
-; Carry set (state 7) on a hit or when the parent is in state $0F.
+; Carry set (state 7, stateTimer 0) on a hit (SetupObj_TakeHitReaction; SetupObj_TakeEntityOffsetHigh's
+; carry is ignored) or when the parent (params+0) is in state $0F. In: X = self. Out: X = setupCurObject.
 Brambler_TestHit:
     jsr SetupObj_TakeEntityOffsetHigh
     jsr SetupObj_TakeHitReaction
@@ -3244,7 +3318,9 @@ Brambler_TestHit:
     rts
 
 ; Adds a vine segment piece toward the target (Brambler_BendLastSegment, Brambler_StepVineEnd,
-; Brambler_AimVineSegment) and makes it the weapon box.
+; Brambler_AimVineSegment): piece count + 1, piece 0's h-flip toggled, the new piece's x, y and tile
+; after the last one; the weapon box (2 x 2) is put on it; params+8 advanced by 4, params+2 + 1.
+; In: X = self.
 Brambler_AddVineSegment:
     ldy a:SetupObject::params+8,x
     jsr Brambler_BendLastSegment
@@ -3289,7 +3365,8 @@ Brambler_AddVineSegment:
     inc a:SetupObject::params+2,x
     rts
 
-; Changes the last segment to its bent tile (DC:E633).
+; Replaces the last segment's tile byte with its bent form (ScriptedObj_ConstPool+$633 [direction nibble / 2])
+; when there is a segment. In: Y = address of that tile word.
 Brambler_BendLastSegment:
     lda a:SetupObject::params+2,x
     beq @done
@@ -3307,7 +3384,8 @@ Brambler_BendLastSegment:
 @done:
     rts
 
-; Moves the vine end by DC:E643/E645[direction] with the flip signs.
+; Moves the vine end (params+4 / +6) by the (x, y) step ScriptedObj_ConstPool+$643 / +$645 [direction nibble
+; of the last tile], negated per axis by the tile's h-flip / v-flip bits. In: Y = address of the tile word.
 Brambler_StepVineEnd:
     lda a:$0000,y
     .a16
@@ -3345,8 +3423,10 @@ Brambler_StepVineEnd:
     sta a:SetupObject::params+6,x
     rts
 
-; Direction of the next segment toward the target (Math_Direction8, Brambler_TurnToward); tile and offset
-; from DC:E62B..E655.
+; Direction of the next segment, from the vine end to the target (Math_Direction8, Brambler_TurnToward), into
+; params+10. Out: setupScratch = tile word (bytes from ScriptedObj_ConstPool+$62B / +$63B [direction],
+; | $1C00), setupScratch+2 / +4 = the piece's x, y offset (ScriptedObj_ConstPool+$653 / +$655 [tile
+; nibble], mirrored as -16 - offset by the flips, plus the vine end). In: X = self.
 Brambler_AimVineSegment:
     lda a:SetupObject::mapX,x
     clc
@@ -3417,7 +3497,8 @@ Brambler_AimVineSegment:
     sta z:<(setupScratch+4)
     rts
 
-; Turns the vine direction (params+$0A, 0-7) one step toward direction A; random on an opposite direction.
+; One step of the vine direction (params+10, 0-7) toward direction A, the shorter way round; at random
+; when A is opposite. Out: A = the new direction (not stored), X = setupCurObject.
 Brambler_TurnToward:
     ldx z:<setupCurObject
     sta z:<setupScratch
@@ -3486,8 +3567,9 @@ TropicalloShot_States:
     .addr .loword(TropicalloShot_Chase)
     .addr .loword(TropicalloShot_Burst)
 
-; State 0: z = $80, slotState 1, sprite script $75, actionHandler C2:507D, speeds cleared, zSpeed $10,
-; shadow size 1, colour row 15 from the parent's spawnParam ($22 + 3n).
+; State 0: z = $80, slotState 1, screenY = mapY, sprite script $75, actionHandler TropicalloShot_Bounce
+; (object_3), speeds cleared, zSpeed $10, shadow size 1 (SetupObj_SpawnShadow), colour row 15 =
+; palette $22 + 3 * the parent's spawnParam (Setup_SetPaletteRow). Carry clear.
 TropicalloShot_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x

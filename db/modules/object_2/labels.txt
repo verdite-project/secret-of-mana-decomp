@@ -261,10 +261,10 @@ C2:46B4 routine Tropicallo_MovePiecesOut
 C2:46ED routine Tropicallo_ReleaseShot
 C2:478F routine Tropicallo_RaisePieces
 C2:47BD routine Tropicallo_EndThrow
-C2:47D2 routine Tropicallo_CirclePiecesThenCast
+C2:47D2 routine Tropicallo_SwingPiecesThenCast
 C2:4812 routine Tropicallo_CastSpell
 C2:485F data    Tropicallo_SpellWords
-C2:4865 routine Tropicallo_CirclePieces
+C2:4865 routine Tropicallo_SwingPieces
 C2:48F1 routine Tropicallo_PullPiecesBack
 C2:492C routine Tropicallo_MovePiecesFast
 C2:4965 routine Tropicallo_TestDead
