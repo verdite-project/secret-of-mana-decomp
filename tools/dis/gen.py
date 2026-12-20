@@ -65,6 +65,7 @@ class Generator:
         self.lab_offs = sorted(prog.labels)
         self.used_comments = set()
         self.used_operands = set()
+        self.auto_rejected = []              # generated overrides (operands.auto.txt) that did not fit
         self._emitted = set()
         self.sym_sites = set()               # instructions whose operand was written as an expression
         self.sym_data = set()                # offsets of pointer-table entries written as label references
@@ -359,7 +360,10 @@ class Generator:
                 return m.group(0)
             o = to_off(int(m.group(2), 16))
             lab = p.labels.get(o) if o is not None else None
-            return lab.name if lab is not None and not lab.cheap else m.group(0)
+            if lab is not None and lab.cheap:
+                rt = p.ref_text(o, ins.off)              # a local label: usable from its own scope
+                return rt[0] if rt is not None else m.group(0)
+            return lab.name if lab is not None else m.group(0)
 
         auto = addr in self.db.operands_auto
         text = AUTO_TOKEN_RE.sub(retarget, text)
@@ -375,6 +379,7 @@ class Generator:
             except exprmod.ExprError as e:
                 if not auto:
                     p.problem("error", "operand override at %s: %s" % (fa(addr), e), ent[1], ent[2])
+                self.auto_rejected.append(addr) if auto else None
                 return None
             if ((vals[0] >> 16) & 0xFF) != ins.val >> 8 or ((vals[1] >> 16) & 0xFF) != ins.val & 0xFF:
                 if not auto:
@@ -386,6 +391,7 @@ class Generator:
         except exprmod.ExprError as e:
             if not auto:
                 p.problem("error", "operand override at %s: %s" % (fa(addr), e), ent[1], ent[2])
+            self.auto_rejected.append(addr) if auto else None
             return None
         reloc = any(s in p.label_by_name for s in syms)
         want = ins.val
@@ -402,6 +408,7 @@ class Generator:
             p.problem("error", "operand override at %s: this instruction takes no expression" % fa(addr), ent[1], ent[2])
             return None
         if not ok and auto:
+            self.auto_rejected.append(addr)
             return None
         if not ok:
             p.problem("error", "operand override at %s: %s = $%X but the ROM has $%X" % (fa(addr), text, val, want),

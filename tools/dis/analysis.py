@@ -660,8 +660,9 @@ class Program:
         for o in self.table_starts:
             want.setdefault(o, "table")
         for o, pfx in self.override_labels.items():
-            if o not in want:
-                want[o] = ("routine" if o in rset else "local") if kind[o] == 1 else "data"
+            if o not in want or want[o] == "local":
+                # named from an operand expression: must be visible from anywhere
+                want[o] = ("routine" if o in rset else "entry") if kind[o] == 1 else "data"
         for (o, e, a) in self.assets:
             want.setdefault(o, "data")
         for o, lb in dbl.items():

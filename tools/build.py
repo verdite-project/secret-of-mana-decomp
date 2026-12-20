@@ -480,6 +480,9 @@ def shift_report(prog, g, built, build_dir, quiet):
     if lost:
         lines.append("  padding planned at %d offset(s) where no item starts (left out): %s" % (
             len(lost), " ".join(fa(canon(o)) for o in lost[:12])))
+    if g.auto_rejected:
+        lines.append("  generated operand expressions that did not evaluate to the ROM operand: %d (%s)" % (
+            len(g.auto_rejected), " ".join(fa(a) for a in g.auto_rejected[:10])))
     lines.append("bytes moved: %d; compared through the layout map: %d unchanged, %d relocated operands/pointers, "
                  "%d in codec ranges, %d unexpected, %d unmapped" % (
                      res["moved"], res["same"], res["relocated"], res["codec"], res["unexpected"], res["unmapped"]))

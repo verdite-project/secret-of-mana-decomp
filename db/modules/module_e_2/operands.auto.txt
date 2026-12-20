@@ -1,4 +1,7 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+C1:3AE9 .loword(loc_C13AF5-1)  # retaddr pushed for RTS/RTL, $3AF4+1 is a labelled instruction
+C1:3B97 .loword(loc_C13BA0-1)  # retaddr pushed for RTS/RTL, $3B9F+1 is a labelled instruction
 C1:4C52 .loword(loc_C14C06)  # mvn source of C1:4C58
 C1:4C58 loc_C14C06,$000000  # mvn bank of C1:4C58
+C1:4C9D .loword(sub_C14CB4-1)  # retaddr pushed for RTS/RTL, $4CB3+1 is a labelled instruction

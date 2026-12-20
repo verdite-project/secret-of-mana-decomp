@@ -113,6 +113,7 @@ class Finder:
         return q.off
 
     def run(self):
+        self.retaddr()
         self.mvn()
         self.ptr_cells()
         return self.out
@@ -121,6 +122,30 @@ class Finder:
         if site not in self.out:
             self.out[site] = (expr, reason)
             self.why[reason.split()[0]] += 1
+
+    # ---------------------------------------------------------------- pushed return addresses
+    def retaddr(self):
+        """`pea imm` / `lda #imm : pha` with imm+1 the start of a labelled instruction in the bank the
+        code runs in: a return address pushed for a later RTS/RTL (the value is label-1)."""
+        p = self.p
+        for off in p.insn_offs:
+            ins = p.insn[off]
+            if ins.op == 0xF4:
+                pass
+            elif ins.op == 0xA9 and ins.ln == 3:
+                n = p.insn.get(off + 3)
+                if n is None or n.op != 0x48:
+                    continue
+            else:
+                continue
+            t = to_off((p.run_bank(off) << 16) | ((ins.val + 1) & 0xFFFF))
+            if t is None or t >= p.n or p.kind[t] != 1 or t not in p.insn or t not in p.labels:
+                continue
+            E, V = target_expr(p, t)
+            if E is None:
+                continue
+            self.add(off, ".loword(%s-1)" % E, "retaddr pushed for RTS/RTL, %s+1 is a labelled instruction" % (
+                "$%04X" % ins.val))
 
     # ---------------------------------------------------------------- MVN / MVP
     def mvn(self):

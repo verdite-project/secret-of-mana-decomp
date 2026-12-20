@@ -1,0 +1,5 @@
+# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
+7E:C3F8 .loword(sub_7EC412-1)  # retaddr pushed for RTS/RTL, $C411+1 is a labelled instruction
+7E:C48C .loword(sub_7EC4A6-1)  # retaddr pushed for RTS/RTL, $C4A5+1 is a labelled instruction
+7E:C524 .loword(sub_7EC537-1)  # retaddr pushed for RTS/RTL, $C536+1 is a labelled instruction
