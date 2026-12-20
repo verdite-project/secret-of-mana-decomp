@@ -21,3 +21,291 @@
 7E:B547-7E:B612 Y=SprObject
 7E:B548-7E:B54B X=SprObject
 7E:C985-7E:C9E5 X=DeferNode
+# ctx-c: one scope for the whole program, so that its RAM names (bank 7F variables reused by
+# the game after the program has gone, and the decoder's low-RAM buffers) stay inside it.
+7E:8000-7E:D6D3 scope=boot
+# --- ctx-c record bindings. Each range starts after the instruction that loads the register
+# with the record address (a pool walk, Tile_GetArea, Dma_AllocRequest, Ppu_BeginWrite,
+# Msg_Alloc ...) and ends before the register is reused for something else.
+# Tile-memory areas
+7E:8031-7E:8053 Y=TileArea
+7E:80C8-7E:812C X=TileArea
+7E:812E-7E:818F X=PpuWriteNode
+7E:818F-7E:81A0 X=TileArea
+7E:81BC-7E:81C9 X=TileArea
+7E:81F4-7E:8216 X=TileArea
+7E:823C-7E:8269 X=TileArea
+7E:8295-7E:82C2 X=TileArea
+7E:830E-7E:8312 X=TileArea
+7E:8319-7E:832F X=DmaRequest
+# Picture colours
+7E:83E9-7E:8409 X=PicColour
+7E:8418-7E:843A X=PicColour
+7E:84B7-7E:84E2 X=PicColour Y=PicColour
+7E:850C-7E:8542 X=PicColour Y=PicColour
+7E:8584-7E:85F0 X=PicColour Y=PicColour
+7E:864B-7E:865D Y=PicColour
+7E:86CA-7E:86E2 X=DmaRequest
+7E:86FE-7E:870B Y=PicColour
+7E:8721-7E:87A2 Y=PicColour
+# Text crawl and captions
+7E:889D-7E:88C1 X=DmaRequest
+7E:88A7-7E:88B4 Y=HdmaTableSlot
+7E:88D6-7E:88D9 X=HdmaTableSlot
+7E:88DE-7E:88E1 Y=HdmaTableSlot
+7E:8915-7E:8932 X=DmaRequest
+7E:8957-7E:8973 X=DmaRequest
+7E:899E-7E:89BA X=DmaRequest
+7E:89E4-7E:8A00 X=DmaRequest
+7E:8A05-7E:8A51 X=PpuWriteNode
+7E:8A83-7E:8AA7 X=DmaRequest
+7E:8A8D-7E:8A9A Y=HdmaTableSlot
+7E:8ADA-7E:8AF9 X=DmaRequest
+7E:8CD8-7E:8D17 X=PpuWriteNode
+7E:8D2F-7E:8D39 X=MsgRecord
+7E:8D3C-7E:8D46 X=MsgRecord
+7E:8D89-7E:8D94 X=MsgRecord
+7E:8DDF-7E:8DE9 X=MsgRecord
+7E:8DEC-7E:8DFC X=MsgRecord
+7E:8E7C-7E:8E86 X=MsgRecord
+# DMA queue
+7E:8FA5-7E:8FAA X=DmaRequest
+7E:8FBD-7E:8FC2 X=DmaRequest
+7E:8FE4-7E:8FF3 X=DmaRequest
+7E:9012-7E:9019 X=DmaRequest
+7E:9038-7E:903E X=DmaRequest
+7E:9044-7E:9055 Y=DmaRequest
+7E:9055-7E:905D X=DmaRequest
+7E:9071-7E:9081 X=DmaRequest
+7E:909D-7E:90B2 X=DmaRequest
+7E:90C5-7E:90D6 X=DmaRequest
+7E:90F2-7E:90FE X=DmaRequest
+7E:9118-7E:911B X=DmaRequest
+7E:9129-7E:915E Y=DmaRequest
+7E:91F2-7E:921D X=DmaRequest
+7E:921D-7E:928E X=DmaRequest
+7E:9307-7E:9312 X=DmaRequest
+# Second sequence
+7E:93A8-7E:93B4 X=SprObject
+7E:93B4-7E:93E1 Y=SprObject
+7E:940D-7E:9428 X=DmaRequest
+7E:947D-7E:94A1 X=SprObject
+7E:950E-7E:9529 X=DmaRequest
+7E:952F-7E:9549 X=DmaRequest
+7E:959C-7E:95A5 X=PpuWriteNode
+7E:95AB-7E:95B4 X=PpuWriteNode
+7E:95CE-7E:95DD X=PpuWriteNode
+7E:9602-7E:9605 X=SprObject
+7E:9627-7E:962E X=SprObject
+7E:96D9-7E:96E4 X=MsgRecord
+7E:96F5-7E:9700 X=MsgRecord
+7E:97AE-7E:97E1 Y=SprObject
+# Controllers
+7E:A72C-7E:A80A Y=JoyPadRecord
+7E:A76C-7E:A793 X=MsgRecord
+7E:A7B2-7E:A7D9 X=MsgRecord
+7E:A427-7E:A42D X=JoyPadRecord
+7E:A43D-7E:A452 X=JoyPadRecord
+7E:A48A-7E:A490 X=JoyPadRecord
+7E:A4A0-7E:A4B5 X=JoyPadRecord
+7E:A37B-7E:A383 X=JoyPadRecord
+7E:A38C-7E:A39B X=JoyPadRecord
+# PPU register queue
+7E:C04A-7E:C054 X=PpuWriteNode
+7E:C06E-7E:C071 Y=PpuWriteNode
+7E:C0B2-7E:C0B8 X=PpuWriteNode Y=PpuWriteNode
+7E:C11E-7E:C14E Y=PpuWriteNode
+7E:C151-7E:C181 Y=PpuWriteNode
+7E:C1A3-7E:C1BB Y=PpuWriteNode X=PpuWriteNode
+7E:C1EA-7E:C210 Y=PpuWriteNode X=PpuWriteNode
+7E:C241-7E:C247 Y=PpuWriteNode
+# Timers
+7E:CBA3-7E:CBC4 X=TimerSlot
+7E:CC27-7E:CC3E X=TimerSlot
+7E:CC62-7E:CC74 X=TimerSlot
+7E:CC98-7E:CCA8 X=MsgRecord Y=TimerSlot
+7E:CCAD-7E:CCB1 X=TimerSlot
+7E:CCDE-7E:CCEC X=TimerSlot
+# Flyers, picture decoder, Huffman reader
+7E:981C-7E:9832 X=SprObject
+7E:9FC4-7E:9FD1 X=MsgRecord
+7E:9FD4-7E:9FDA X=MsgRecord
+7E:A0C8-7E:A101 X=HuffNode
+7E:A13B-7E:A14A X=HuffReader
+7E:A159-7E:A189 X=HuffReader
+7E:A198-7E:A19B X=HuffReader
+7E:A1B2-7E:A1C7 X=HuffReader
+# Controllers (owner field, tap-status message)
+7E:A34B-7E:A34E X=JoyPadRecord
+7E:A3D2-7E:A3D5 X=JoyPadRecord
+7E:A3DE-7E:A3E8 X=JoyPadRecord
+7E:A555-7E:A56A X=MsgRecord
+# Tasks
+7E:A848-7E:A850 X=TaskBlock
+7E:A8AD-7E:A8BB X=TaskBlock
+7E:A924-7E:A933 X=TaskBlock
+7E:A938-7E:A945 X=TaskBlock
+7E:A959-7E:A95C X=TaskBlock
+7E:A961-7E:A988 X=TaskBlock
+7E:A98F-7E:A992 Y=TaskBlock
+7E:A997-7E:A9C6 X=TaskBlock
+7E:A9DC-7E:AA17 X=TaskBlock Y=TaskBlock
+7E:AA2E-7E:AA39 X=TaskBlock
+7E:AAAE-7E:AABE X=TaskBlock
+7E:AADC-7E:AADF X=TaskBlock
+7E:AAF6-7E:AAF9 Y=TaskBlock
+7E:AB30-7E:AB7F X=TaskBlock
+7E:ABA2-7E:ABA5 X=TaskBlock
+7E:ABBD-7E:ABC0 Y=TaskBlock
+7E:ABCA-7E:ABCD Y=TaskBlock
+7E:ABD3-7E:ABD6 X=MsgRecord
+7E:ABFC-7E:AC07 X=TaskBlock
+7E:AC0C-7E:AC0F Y=TaskBlock
+7E:AC1A-7E:AC1D Y=TaskBlock
+7E:AC23-7E:AC39 X=MsgRecord Y=TaskBlock
+7E:AC56-7E:AC61 X=TaskBlock
+7E:ACC8-7E:ACCB X=TaskBlock
+7E:ACE2-7E:ACE5 X=TaskBlock
+7E:ACFB-7E:ACFE X=TaskBlock
+7E:AD23-7E:AD26 X=TaskBlock
+7E:AD59-7E:AD5C Y=TaskBlock
+7E:AD6E-7E:AD71 Y=TaskBlock
+7E:AE1B-7E:AE1E X=PpuWriteNode
+7E:AE80-7E:AE87 X=MsgRecord
+7E:AEE4-7E:AEF3 X=MsgRecord
+# Messages
+7E:B14C-7E:B14F X=MsgRecord
+7E:B153-7E:B156 X=MsgRecord
+7E:B18E-7E:B191 X=MsgRecord
+7E:B1BE-7E:B1D4 X=MsgRecord
+7E:B1F9-7E:B201 X=MsgRecord
+7E:B220-7E:B22F X=MsgRecord
+7E:B26E-7E:B271 X=MsgRecord
+7E:B279-7E:B288 X=TaskBlock
+7E:B290-7E:B29D Y=MsgRecord
+7E:B2C1-7E:B2C4 X=MsgRecord
+7E:B2CC-7E:B2E8 X=TaskBlock
+7E:B2EA-7E:B2ED X=MsgRecord
+# Shooting star
+7E:B360-7E:B38D X=SprObject
+7E:B38E-7E:B39F X=ShootStar
+7E:B3B3-7E:B3B6 X=ShootStar
+7E:B3C5-7E:B3CC X=ShootStar
+7E:B3D9-7E:B3E5 X=ShootStar
+7E:B3E6-7E:B3E9 Y=ShootStar
+7E:B3E9-7E:B3EC X=SprObject
+7E:B3EE-7E:B3F2 X=ShootStar
+7E:B3F2-7E:B3F5 Y=ShootStar
+7E:B3F5-7E:B3FE X=SprObject
+7E:B401-7E:B404 Y=ShootStar
+7E:B404-7E:B40A X=SprObject
+7E:B40B-7E:B413 X=ShootStar
+7E:B41D-7E:B420 X=ShootStar
+# Sprites
+7E:B47C-7E:B49C X=SprObject
+7E:B4BB-7E:B510 X=SprGroup Y=SprObject
+7E:B57B-7E:B583 X=OamEntry
+7E:B5A1-7E:B5BD X=OamEntry
+7E:B63C-7E:B646 X=SprObject
+7E:B662-7E:B665 X=SprObject
+7E:B69B-7E:B6A5 X=SprGroup
+7E:B6C1-7E:B6C4 X=SprGroup
+7E:B6F5-7E:B6FD X=SprObject
+7E:B70B-7E:B713 X=SprGroup
+7E:B717-7E:B71A X=SprGroup
+7E:B71C-7E:B724 Y=SprObject
+7E:B741-7E:B74A X=SprObject
+7E:B758-7E:B75B X=OamEntry
+7E:B766-7E:B772 X=SprObject
+7E:B780-7E:B783 X=OamEntry
+7E:B79E-7E:B7A1 X=SprGroup
+7E:B7A6-7E:B7AA Y=SprGroup
+7E:B7DE-7E:B7E6 X=SprGroup
+7E:B7EE-7E:B7F1 X=SprGroup
+7E:B7F1-7E:B7F4 Y=SprObject
+7E:B823-7E:B839 X=DmaRequest
+7E:B86F-7E:B872 X=SprGroup
+7E:B872-7E:B875 Y=SprObject
+7E:B881-7E:B884 X=SprGroup
+7E:B902-7E:B905 X=SprObject
+7E:B92E-7E:B931 Y=SprObject
+# Second-sequence scene
+7E:B9A9-7E:B9AE X=AltScene
+7E:B9BD-7E:B9C5 X=SprObject
+7E:B9C5-7E:B9E4 Y=SprObject
+7E:B9E6-7E:B9EC X=AltScene
+7E:BA13-7E:BA16 X=AltScene
+7E:BA2E-7E:BA31 X=AltScene
+7E:BA47-7E:BA52 X=AltScene
+7E:BA61-7E:BA64 X=AltScene
+7E:BA64-7E:BA67 Y=SprObject
+7E:BA9D-7E:BAB5 X=DmaRequest
+7E:BABE-7E:BADA X=DmaRequest
+7E:BB43-7E:BB5B X=PpuWriteNode
+# Palettes
+7E:BC16-7E:BC33 X=DmaRequest
+7E:BC5B-7E:BC82 X=DmaRequest
+7E:BD21-7E:BD3F X=DmaRequest
+# PPU queue, rectangles, tilemaps
+7E:C003-7E:C009 X=PpuWriteNode
+7E:C0D5-7E:C0D8 Y=PpuWriteNode
+7E:C0E8-7E:C0EB Y=PpuWriteNode
+7E:C63C-7E:C6A4 X=Rect Y=Rect
+7E:C6E2-7E:C6EF Y=TilemapRecord
+7E:C750-7E:C753 X=TilemapRecord
+7E:C7B3-7E:C7C3 X=TilemapRecord
+7E:C7D1-7E:C7D4 X=TilemapRecord
+7E:C7EE-7E:C817 X=PpuWriteNode
+7E:C819-7E:C81C Y=TilemapRecord
+7E:C83B-7E:C841 X=TilemapRecord
+7E:C847-7E:C84D X=TilemapRecord
+7E:C868-7E:C86B X=TilemapRecord
+7E:C889-7E:C897 X=TilemapRecord
+7E:C8A3-7E:C8B9 X=DmaRequest
+# Deferred writes
+7E:C8F1-7E:C8FB X=DeferNode
+7E:C929-7E:C935 X=DeferNode
+7E:C94F-7E:C952 X=DeferNode
+7E:C972-7E:C97D X=DeferNode Y=DeferNode
+7E:C9F9-7E:C9FF X=DeferNode
+7E:CA10-7E:CA16 X=DeferNode
+7E:CA22-7E:CA25 X=DeferNode
+# BG1 layer of the second sequence
+7E:CA81-7E:CA99 X=DmaRequest
+7E:CB03-7E:CB28 X=PpuWriteNode
+7E:CB3C-7E:CB49 X=PpuWriteNode
+# Timers
+7E:CBD5-7E:CBD8 X=TimerSlot
+7E:CBF9-7E:CC03 X=TimerSlot
+7E:CC50-7E:CC53 X=TimerSlot
+7E:CC85-7E:CC88 X=TimerSlot
+7E:CD2B-7E:CD3B X=TimerSlot
+# Title sequence
+7E:CDE1-7E:CDFA X=DmaRequest
+7E:CE36-7E:CE51 X=PpuWriteNode
+7E:CEA0-7E:CEB6 X=PpuWriteNode
+7E:CEB6-7E:CED3 X=DeferNode
+7E:CED3-7E:CEE8 X=PpuWriteNode
+7E:CEE8-7E:CF04 X=DeferNode
+7E:CF04-7E:CF30 X=PpuWriteNode
+7E:CF30-7E:CF4D X=DeferNode
+7E:CF4D-7E:CF5F X=PpuWriteNode
+7E:CF5F-7E:CF7B X=DeferNode
+7E:CF7F-7E:CFA4 X=DeferNode Y=PpuWriteNode
+7E:CFB6-7E:CFD0 X=DmaRequest
+7E:CFEB-7E:CFF3 X=MsgRecord
+7E:D009-7E:D014 X=MsgRecord
+7E:D02C-7E:D02F X=MsgRecord
+7E:D087-7E:D08B X=MsgRecord
+7E:D09D-7E:D0A5 X=MsgRecord
+7E:D0DC-7E:D0E7 X=PpuWriteNode
+7E:D0FC-7E:D10B X=PpuWriteNode
+7E:D126-7E:D131 X=PpuWriteNode
+7E:D192-7E:D195 X=MsgRecord
+7E:D1F4-7E:D200 X=PpuWriteNode
+7E:D227-7E:D233 X=PpuWriteNode
+7E:D30D-7E:D310 X=PpuWriteNode
+7E:D352-7E:D35A X=PpuWriteNode
+7E:D3C4-7E:D3CC X=PpuWriteNode
+7E:D45C-7E:D45F X=PpuWriteNode
+7E:D588-7E:D5A6 X=DmaRequest

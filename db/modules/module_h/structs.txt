@@ -1,0 +1,7 @@
+# ctx-c: one record of sceneSprites (7E:1100), built by Mode7Scene_AddSprite, read by Mode7Scene_BuildOam.
+struct SceneSprite size=5
+  $00 1 highBits             # OAM high-table bits: bit 0 = x bit 8, bit 1 = size
+  $01 1 posX
+  $02 1 posY
+  $03 2 tile                 # tile number and attributes
+end

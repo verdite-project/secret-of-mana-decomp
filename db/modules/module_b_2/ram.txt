@@ -1,0 +1,49 @@
+# ctx-c: scoped scratch / local variables (scope set in context.txt)
+7E:03CC 2 mxIndex scope=magicExp note=Y index: the source actor offset with the spirit (or spirit/2) as low byte
+7E:03A6 1 mxLevelCap scope=magicExp note=highest level that still gains experience (8, 9 with the extra orb flag)
+7E:03A8 1 mxNewExp scope=magicExp note=the experience value written back
+7E:03AC 1 mxGain scope=magicExp note=experience gained: 9 - level, halved outside mode bit 7
+7E:03B2 1 rtCandidatesLeft scope=reflectTarget note=reflect candidates still to test (3)
+7E:03D4 2 rtOffsetIndex scope=reflectTarget note=offset into Spell_ReflectSlotOffsets, +2 per candidate
+7E:03D0 2 rtSideBase scope=reflectTarget note=actor offset of the first slot on the other side (0 or $600)
+7E:03AC 2 rtSourceX scope=reflectTarget note=x position of the reflecting actor
+7E:03AE 2 rtSourceY scope=reflectTarget note=y position of the reflecting actor
+7E:03A8 2 rtDistX scope=reflectTarget note=|dx| to the candidate
+7E:03AA 2 rtDistY scope=reflectTarget note=|dy| to the candidate
+7E:03CD 1 rtSkipCount scope=reflectTarget note=incremented twice per skipped candidate; not read here
+7E:03A4 1 sfVariant scope=statusForm note=1 when status+1 bit 1 is set: picks the alternate type
+7E:03A6 1 sfType scope=statusForm note=type id being built
+7E:03A4 1 sfRecord scope=statusFormRecord note=weapon (or alternate weapon) used as the attack record
+7E:03A4 1 arVariant scope=attackRecordSelect note=added to the base record (status variant or level step)
+7E:03A6 1 arBase scope=attackRecordSelect note=base record id
+7E:03AC 1 gdDropByte scope=dropGive note=Stats_MonsterDrops +2: kind bits 6-7, chance bits 3-5
+7E:03A4 1 gdItem scope=dropGive note=the item id given
+7E:03A6 1 gdArg scope=dropGive note=message argument (item + $48), or the orb limit in the weapon-orb branch
+7E:03A4 1 gdChance scope=dropChance note=drop chance from bits 3-5 of the drop byte
+7E:03A4 1 ttCount scope=trapTrigger note=actors still to visit
+7E:03B4 2 ttActor scope=trapTrigger note=actor offset being visited (+$200 each)
+7E:03A4 2 saProtectMask scope=statusApply note=inverted statusProtect
+7E:03A6 2 saApplied scope=statusApply note=statusApplied on entry
+7E:03B0 2 saNoReaction scope=statusApply note=zero when the actor died here: reaction is then set to $FF
+7E:03AE 2 saCleared scope=statusApply note=status bits that were applied and are now clear (bit 15 = revived)
+7E:03A4 2 sdResist scope=statusResist note=magicDefense / 2, subtracted from effectPower / 4
+7E:03B0 2 rvNoReaction scope=revive note=Combat_ApplyStatus's flag, cleared
+7E:03AC 1 rvSlotNumber scope=revive note=subjectSlot + 1 (4 for slot 2)
+7E:03D4 2 cdBase scope=spellDamage note=Math_Mul8x16 value: effectPower + casterMagicStat
+7E:03D0 1 cdFactor scope=spellDamage note=Math_Mul8x16 factor: skill level + 2
+7E:03CC 2 cdProduct scope=spellDamage note=Math_Mul8x16 product
+7E:03A8 2 cdValue scope=spellDamage note=Math_MulPercent value: the damage
+7E:03A6 1 cdPercent scope=spellDamage note=Math_MulPercent percent: hitChance
+7E:03A4 2 cdResult scope=spellDamage note=Math_MulPercent result
+7E:03A4 2 dmCount scope=damageMultiply note=damageMultiplier, counts the additions
+7E:03A8 2 mdValue scope=magicDefenseRoll note=Math_MulPercent value: roll + magicDefense
+7E:03A6 1 mdPercent scope=magicDefenseRoll note=Math_MulPercent percent: magicEvade
+7E:03A4 2 mdResult scope=magicDefenseRoll note=Math_MulPercent result
+7E:03A4 1 tsAmount scope=timerShorten note=effectPower / 4, taken off each timer
+7E:03B2 1 tsLeft scope=timerShorten note=timers still to shorten (5)
+7E:03A4 2 eaAmount scope=energyAbsorb note=HP drained (at most the target's HP)
+7E:03A4 1 maAmount scope=magicAbsorb note=MP drained (at most the victim's MP)
+7E:03A4 1 moLevel scope=moonEnergy note=level in the high nibble for saberPower
+7E:03A4 1 saMpCost scope=spellApply note=spell record +$2ADF: MP cost
+7E:03CC 2 lmActor scope=lunarMagic note=Y: actor offset being visited ($200 steps)
+7E:03A4 2 dpAmount scope=dispel note=amount taken off each buff timer, saberHits and wallCharges

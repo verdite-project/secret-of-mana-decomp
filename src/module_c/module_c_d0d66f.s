@@ -31,7 +31,7 @@ RingMenu_AppendSpellCost:
 @loc_D0D693:
     rep #$20
     lda #$AAA7
-    sta z:ram_7E0000,x
+    sta z:$00,x
     inx
     inx
     lda a:ringCharacter
@@ -111,11 +111,11 @@ RingMenu_AppendArmorDefense:
     tya
     clc
     adc a:ringCharOffset
-    sta a:ram_7E184B
-    stx a:ram_7E184D
+    sta a:adArmorIndex
+    stx a:adSavedX
     lda #$1559
     sta a:ringHelpText+4
-    ldx a:ram_7E184B
+    ldx a:adArmorIndex
     lda f:actors+Actor::armor-$60,x
     jsr Armor_GetDefense
     ldx #$19D6
@@ -127,7 +127,7 @@ RingMenu_AppendArmorDefense:
     rep #$30
     and #$00FF
     clc
-    adc a:ram_7E184D
+    adc a:adSavedX
     tax
     lda f:inventoryHead-$24,x
     phx
@@ -146,8 +146,8 @@ RingMenu_AppendArmorDefense:
     plx
     rep #$30
     lda #$BFBF
-    sta z:ram_7E0000,x
-    sta z:ram_7E0002,x
+    sta z:$00,x
+    sta z:$02,x
     inx
     inx
     inx
@@ -165,7 +165,7 @@ Text_AppendNumberAndSeparator:
     cmp #$01
     bne @loc_D0D7A0
     lda #$C1
-    sta z:ram_7E0000,x
+    sta z:$00,x
     inx
     rep #$20
     .a16
@@ -175,7 +175,7 @@ Text_AppendNumberAndSeparator:
     lda #$00D0
 
 loc_D0D7A5:
-    sta z:ram_7E0000,x
+    sta z:$00,x
     inx
     rts
 
@@ -260,7 +260,7 @@ Text_AppendDigit:
     clc
     adc #$B5
 @loc_D0D81E:
-    sta z:ram_7E0000,x
+    sta z:$00,x
     inx
     rts
 
@@ -312,16 +312,16 @@ Shop_AppendPrice:
 @loc_D0D87F:
     rep #$30
     lda #$0000
-    sta z:ram_7E0000,x
+    sta z:$00,x
     jsr Shop_GetSelectedPriceSafe
     cmp #$FFFF
     beq @done
     jsr Text_AppendNumber5
     rep #$20
     lda #$AAA1
-    sta z:ram_7E0000,x
+    sta z:$00,x
     lda #$0000
-    sta z:ram_7E0002,x
+    sta z:$02,x
 @done:
     rts
 
@@ -600,13 +600,13 @@ Shop_ShowWearers:
 ; present; Y += 4, marker x + 10.
 Shop_PlaceWearerMarker:
     beq @loc_D0DA51
-    lda f:$7E0000+ram_7E0000,x
+    lda f:$7E0000,x
     .a16
     and #$00FF
     cmp #$0001
     bne @loc_D0DA51
     lda a:ringTemp
-    sta a:ram_7E0000,y
+    sta a:$0000,y
 @loc_D0DA51:
     iny
     iny
@@ -666,7 +666,7 @@ Target_CheckCandidate:
     .i16
     phx
     lda #$0000
-    sta a:ram_7E0000,y
+    sta a:$0000,y
     lda f:$7E0000+Actor::screenX,x
     cmp #$0008
     bcc @loc_D0DAE9
@@ -677,7 +677,7 @@ Target_CheckCandidate:
     bcs @loc_D0DAE9
     sep #$20
     .a8
-    lda f:$7E0000+ram_7E0000,x
+    lda f:$7E0000,x
     dec a
     bne @loc_D0DAE9
     cpx #$E600
@@ -745,7 +745,7 @@ Target_CheckCandidate:
     rep #$20
     .a16
     txa
-    sta a:ram_7E0000,y
+    sta a:$0000,y
 @loc_D0DB4D:
     rep #$20
     iny
@@ -790,7 +790,7 @@ Target_Choose:
     bne @loc_D0DB8F
     lda #$1816
 @loc_D0DB8F:
-    sta a:ram_7E1822
+    sta a:targetCursor
     sta a:ringArgX
     stz a:ringArgY
     jsr Target_MoveCursor
@@ -870,7 +870,7 @@ Target_MoveCursor:
     .i16
     lda a:ringArgY
     clc
-    adc a:ram_7E1822
+    adc a:targetCursor
     ldx #$1812
     cmp #$181A
     bcs @loc_D0DC2E
@@ -879,10 +879,10 @@ Target_MoveCursor:
     bcs @loc_D0DC2E
     ldx #$1818
 @loc_D0DC2E:
-    stx a:ram_7E1822
-    lda z:ram_7E0000,x
+    stx a:targetCursor
+    lda z:$00,x
     bne @loc_D0DC3F
-    lda a:ram_7E1822
+    lda a:targetCursor
     cmp a:ringArgX
     beq Target_WaitRelease
     bra Target_MoveCursor
@@ -896,8 +896,8 @@ Target_DrawCursors:
     lda #$082C
     sta a:ringOamPtr
     jsl RingMenu_HideMarkerSprites
-    ldx a:ram_7E1822
-    lda z:ram_7E0000,x
+    ldx a:targetCursor
+    lda z:$00,x
     inc a
     bne @loc_D0DC70
     lda a:targetBlink
@@ -920,7 +920,7 @@ Target_DrawCursors:
 ; Draws the cursor sprite over actor X (left of it near the right edge, flipped).
 Target_DrawCursor:
     phx
-    lda z:ram_7E0000,x
+    lda z:$00,x
     beq @loc_D0DCBA
     tax
     sep #$20
@@ -945,16 +945,16 @@ Target_DrawCursor:
     rep #$20
     .a16
     ldx a:ringOamPtr
-    sta z:ram_7E0000,x
+    sta z:$00,x
     inx
     inx
     lda #$0001
     jsl RingMenu_GetSpriteAttrFar
-    sta z:ram_7E0000,x
+    sta z:$00,x
     tya
     clc
-    adc z:ram_7E0000,x
-    sta z:ram_7E0000,x
+    adc z:$00,x
+    sta z:$00,x
     inx
     inx
     stx a:ringOamPtr
@@ -1035,7 +1035,7 @@ RingMenu_SetFlightSprite:
     asl a
     clc
     adc #$0848
-    sta z:ram_7E000C,x
+    sta z:SwapFlight::oamEntry,x
     rts
 
 ; Horizontal velocity of a flight: (distance << 8) / $33, signed; the partner gets the
@@ -1076,13 +1076,13 @@ RingMenu_SetFlightVelocity:
     eor #$FFFF
     inc a
 @loc_D0DD7E:
-    sta z:ram_7E0004,x
+    sta z:$04,x
     eor #$FFFF
     inc a
-    sta z:ram_7E0014,x
+    sta z:$14,x
     lda #$0000
-    sta z:ram_7E0006,x
-    sta z:ram_7E0016,x
+    sta z:$06,x
+    sta z:$16,x
     plp
     rts
 
@@ -1093,15 +1093,15 @@ RingMenu_SetFlightStart:
     lda f:actors+Actor::screenX,x
     sec
     sbc #$08
-    sta a:ram_7E0000,y
+    sta a:SwapFlight::posX,y
     lda f:actors+Actor::screenY,x
     sec
     sbc #$18
-    sta a:ram_7E0001,y
+    sta a:SwapFlight::posY,y
     lda #$00
-    sta a:ram_7E0002,y
+    sta a:SwapFlight::height,y
     lda #$50
-    sta a:ram_7E0003,y
+    sta a:SwapFlight::liftSpeed,y
     rts
 
 ; One frame of both flights.
@@ -1117,14 +1117,14 @@ RingMenu_StepSwapFlights:
 ; Moves one flight (vertical speed falling by 3 a frame) and writes its OAM entry; when it
 ; leaves the screen increments ringRunning.
 RingMenu_StepFlight:
-    lda z:ram_7E000C,x
+    lda z:SwapFlight::oamEntry,x
     tay
     sep #$20
     .a8
-    lda z:ram_7E0003,x
+    lda z:SwapFlight::liftSpeed,x
     sec
     sbc #$03
-    sta z:ram_7E0003,x
+    sta z:SwapFlight::liftSpeed,x
     lsr a
     lsr a
     lsr a
@@ -1133,8 +1133,8 @@ RingMenu_StepFlight:
     ora #$E0
 @loc_D0DDD2:
     clc
-    adc z:ram_7E0002,x
-    sta z:ram_7E0002,x
+    adc z:SwapFlight::height,x
+    sta z:SwapFlight::height,x
     cmp #$E8
     bcs @loc_D0DE1E
     eor #$FF
@@ -1142,16 +1142,16 @@ RingMenu_StepFlight:
     pha
     rep #$20
     .a16
-    lda z:ram_7E000A,x
+    lda z:SwapFlight::fracY,x
     clc
-    adc z:ram_7E0008,x
+    adc z:SwapFlight::velY,x
     sep #$20
     .a8
-    sta z:ram_7E000A,x
+    sta z:SwapFlight::fracY,x
     xba
     clc
-    adc z:ram_7E0001,x
-    sta z:ram_7E0001,x
+    adc z:SwapFlight::posY,x
+    sta z:SwapFlight::posY,x
     clc
     adc $01,s
     sta $01,s
@@ -1165,21 +1165,21 @@ RingMenu_StepFlight:
     .a16
     and #$FF00
     pha
-    lda z:ram_7E0006,x
+    lda z:SwapFlight::fracX,x
     clc
-    adc z:ram_7E0004,x
+    adc z:SwapFlight::velX,x
     sep #$20
     .a8
-    sta z:ram_7E0006,x
+    sta z:SwapFlight::fracX,x
     xba
     clc
-    adc z:ram_7E0000,x
-    sta z:ram_7E0000,x
+    adc z:SwapFlight::posX,x
+    sta z:SwapFlight::posX,x
     rep #$20
     .a16
     and #$00FF
     ora $01,s
-    sta a:ram_7E0000,y
+    sta a:OamEntry::posX,y
     pla
     rts
 @loc_D0DE1E:
@@ -1187,7 +1187,7 @@ RingMenu_StepFlight:
     .a8
     inc a:ringRunning
     lda #$E8
-    sta a:ram_7E0001,y
+    sta a:OamEntry::posY,y
     rts
 
 ; When event flag $F5 is set, shows the leader's xPos and yPos (actor 0) as hex digits:

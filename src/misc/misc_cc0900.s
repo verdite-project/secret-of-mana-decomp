@@ -71,7 +71,7 @@ Credits_ClearScreen:
     .i16
     ldx #$0800
 @loc_CC095F:
-    stz a:.loword(ram_7E93FF),x
+    stz a:.loword(creditsTilemap-1),x
     dex
     bne @loc_CC095F
     phb
@@ -116,7 +116,7 @@ Credits_PrintLine:
     .a8
     lda #$00
     xba
-    lda a:.loword(ram_7E9000),y
+    lda a:.loword(creditsText),y
     sec
     sbc #$7C
     bcs @loc_CC09B0
@@ -140,7 +140,7 @@ Credits_CharColumn:
     iny
     rep #$20
     .a16
-    lda a:.loword(ram_7E9000),y
+    lda a:.loword(creditsText),y
     iny
     and #$00FF
     asl a
@@ -179,7 +179,7 @@ Credits_CharEndRow:
 ; code - $40 (letters from 1); tilemap word $2100 + 2 * glyph. Carry clear.
 Credits_CharGlyph:
     ldx a:.loword(creditsPutOffset)
-    lda a:.loword(ram_7E9000),y
+    lda a:.loword(creditsText),y
     iny
     .a8
     cmp #$20
@@ -201,7 +201,7 @@ Credits_CharGlyph:
     asl a
     clc
     adc #$2100
-    sta a:.loword(uiTileStaging),x
+    sta a:.loword(creditsTilemap),x
     inx
     inx
     txa
@@ -302,7 +302,7 @@ loc_CC0AB5:
 
 loc_CC0AB6:
     lda f:data_DCFF80,x
-    sta a:.loword(uiTileStaging),y
+    sta a:.loword(creditsTilemap),y
 
 loc_CC0ABD:
     inx
@@ -316,14 +316,14 @@ loc_CC0ABD:
     .i16
     ldx #$0020
 @loc_CC0AC9:
-    sta a:.loword(uiTileStaging),y
+    sta a:.loword(creditsTilemap),y
     iny
     dex
     bne @loc_CC0AC9
     plx
     dec a:.loword(uiLoopCount)
     bne loc_CC0AB3
-    sta a:.loword(uiTileStaging),y
+    sta a:.loword(creditsTilemap),y
     lda #$05
     sta a:dialogueDmaFlags
     lda f:dialogueRequests
@@ -361,13 +361,13 @@ Credits_CopyBlock:
     ldx #$0000
 @loc_CC0B19:
     lda a:$0000,y
-    sta f:ram_7E9000,x
+    sta f:creditsText,x
     inx
     iny
     cmp #$7E
     bne @loc_CC0B19
     lda #$00
-    sta f:ram_7E9000,x
+    sta f:creditsText,x
     rep #$20
     .a16
     tya
@@ -399,7 +399,7 @@ Credits_ClearRow:
     .a8
     lda #$40
 @loc_CC0B53:
-    stz a:.loword(uiTileStaging),x
+    stz a:.loword(creditsTilemap),x
     inx
     dec a
     bne @loc_CC0B53

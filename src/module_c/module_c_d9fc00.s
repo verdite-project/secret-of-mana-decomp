@@ -224,7 +224,7 @@ RingMenu_DisableSpellsByState:
     tax
     sep #$20
     .a8
-    lda f:$7E0000+ram_7E0060,x
+    lda f:$7E0060,x
     plx
     cmp #$40
     beq RingMenu_DisableByStatus

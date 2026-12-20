@@ -83,3 +83,18 @@
 7E:19F1 1 menuResultId            note=item or spell id
 7E:19F2 1 menuResultCharacters    note=character bits whose equipment changed / caster
 7E:19F3 1 menuResultTarget        note=target slot, or $20 + bits of the three candidates ($40 + for enemies)
+7E:186A 2 equipListEntry          note=X of RingMenu_GetInventoryList kept by RingMenu_SelectEquipment: offset of the selected inventory list (polarX inside RingMenu_PolarToScreen)
+7E:186C 2 equipListSlot           note=Y of RingMenu_GetInventoryList: equipment slot pointer, put back into equipSlotPtr by RingMenu_RefreshOwners (polarY inside RingMenu_PolarToScreen)
+# ctx-c: scoped scratch / local variables (scope set in context.txt)
+7E:184F 2 esPickedOwner scope=equipSwap note=actor offset (owner * $200) of the entry picked first (RingMenu_FindOwnerEntry X); high byte = owner * 2
+7E:1851 2 esCursorOwner scope=equipSwap note=actor offset of the owner of the entry under the cursor; high byte = owner * 2
+7E:1853 2 esSlotOffset scope=equipSwap note=Y of RingMenu_GetInventoryList: equipment offset added to an owner offset for Equip_GetSlotItem
+7E:1855 2 esPickedEntry scope=equipSwap note=inventory entry offset of the picked entry (RingMenu_FindOwnerEntry Y)
+7E:1857 2 esCursorEntry scope=equipSwap note=inventory entry offset of the cursor entry
+7E:184F 2 irListOffset scope=inventoryRemove note=Y at Shop_Sell; Shop_RemoveSoldItem adds twice the sold index to it
+7E:1851 2 irEndOffset scope=inventoryRemove note=last inventory position to close up: Inventory_RemoveEntry shifts the bytes down to it
+7E:1810 2 rlEntryFlags scope=ringLayout note=ringEntryFlags word of the entry being placed (bit 15 copied into RingEntrySprite::state by RingMenu_Layout)
+7E:1822 1 entryBlinkTimer scope=entryBlink note=frame count of the highlighted entry: hidden at 5-8, wraps to 0 at 9; also added to its tile; cleared by RingMenu_Layout
+7E:1822 2 targetCursor scope=target note=address of the targetCandidates entry under the cursor
+7E:1822 2 spPrice scope=shopPrice note=price being handled (doubled for shopkeeperType $99)
+7E:1859 2 ncSourcePtr             scope=nameCode note=address of the RingMenu_NameSources entry of the ring (RingMenu_SetNameCode)

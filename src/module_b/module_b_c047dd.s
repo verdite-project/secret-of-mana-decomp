@@ -169,29 +169,29 @@ Stats_GetWeaponLevel:
     .a8
     lda #$00
     xba
-    stx z:<goldWork
+    stx z:<wlTypeIndex
     lda a:.loword(actors+Actor::weaponType),x
-    sta z:<ram_7E03D8
+    sta z:<wlWeaponType
     lda a:.loword(actors+Actor::kindFlags),x
     bmi @loc_C048F9
     lda #$01
-    sta z:<ram_7E03D8
+    sta z:<wlWeaponType
 @loc_C048F9:
-    lda z:<ram_7E03D8
+    lda z:<wlWeaponType
     lsr a
-    sta z:<goldWork
-    ldy z:<goldWork
+    sta z:<wlTypeIndex
+    ldy z:<wlTypeIndex
     lda a:.loword(actors+Actor::weaponLevels),y
-    sta z:<ram_7E03D4
+    sta z:<wlLevelPair
     lda #$01
-    bit z:<ram_7E03D8
+    bit z:<wlWeaponType
     bne @loc_C04913
-    lsr z:<ram_7E03D4
-    lsr z:<ram_7E03D4
-    lsr z:<ram_7E03D4
-    lsr z:<ram_7E03D4
+    lsr z:<wlLevelPair
+    lsr z:<wlLevelPair
+    lsr z:<wlLevelPair
+    lsr z:<wlLevelPair
 @loc_C04913:
-    lda z:<ram_7E03D4
+    lda z:<wlLevelPair
     and #$0F
     sta a:.loword(actors+Actor::weaponLevel),x
     lda z:<statsSlot
@@ -211,15 +211,15 @@ Stats_GetWeaponLevel:
     sta a:.loword(actors+Actor::attackElement),x
     rep #$20
     .a16
-    stz z:<ram_7E03A4
+    stz z:<wlExpSum
     .i16
     ldy #$0007
 @loc_C0493B:
     lda a:.loword(actors+Actor::weaponExp),y
     and #$00FF
     clc
-    adc z:<ram_7E03A4
-    sta z:<ram_7E03A4
+    adc z:<wlExpSum
+    sta z:<wlExpSum
     dey
     bpl @loc_C0493B
     sta f:WRDIVL
@@ -236,39 +236,39 @@ Stats_GetWeaponLevel:
     nop
     nop
     lda f:RDDIVL
-    sta z:<ram_7E03A4
+    sta z:<wlExpSum
     lda #$07
-    sta z:<ram_7E03A6
+    sta z:<wlTypeCounter
     lda #$00
-    sta z:<ram_7E03AA
+    sta z:<wlLevelSum
     xba
 @loc_C0496C:
-    lda z:<ram_7E03A6
+    lda z:<wlTypeCounter
     lsr a
     php
     tay
     lda a:.loword(actors+Actor::weaponLevels),y
-    sta z:<ram_7E03A8
+    sta z:<wlLevelNibble
     plp
     bcs @loc_C04981
-    lsr z:<ram_7E03A8
-    lsr z:<ram_7E03A8
-    lsr z:<ram_7E03A8
-    lsr z:<ram_7E03A8
+    lsr z:<wlLevelNibble
+    lsr z:<wlLevelNibble
+    lsr z:<wlLevelNibble
+    lsr z:<wlLevelNibble
 @loc_C04981:
-    lda z:<ram_7E03A8
+    lda z:<wlLevelNibble
     and #$0F
     clc
-    adc z:<ram_7E03AA
-    sta z:<ram_7E03AA
-    dec z:<ram_7E03A6
+    adc z:<wlLevelSum
+    sta z:<wlLevelSum
+    dec z:<wlTypeCounter
     bpl @loc_C0496C
-    lda z:<ram_7E03AA
+    lda z:<wlLevelSum
     lsr a
     lsr a
     lsr a
     clc
-    adc z:<ram_7E03A4
+    adc z:<wlExpSum
     sta a:.loword(manaSwordPower)
     rts
 
@@ -294,14 +294,14 @@ Stats_ApplyWeapon:
     lda a:.loword(actors+Actor::agility),x
     lsr a
     lsr a
-    sta z:<ram_7E03A4
+    sta z:<apTemp
     phy
     .i16
     ldy #$1007
     lda [<weaponRecordPtr],y
     ply
     clc
-    adc z:<ram_7E03A4
+    adc z:<apTemp
     .a8
     cmp #$63
     bcc @loc_C049C1
@@ -343,10 +343,10 @@ Stats_ApplyWeapon:
     ldy #$1000
     lda [<weaponRecordPtr],y
     ply
-    sta z:<ram_7E03A4
+    sta z:<apTemp
     lda a:.loword(actors+Actor::weaponType),x
     and #$80
-    ora z:<ram_7E03A4
+    ora z:<apTemp
     rts
 
 ; criticalRate = 3 * weaponLevel + weapon byte 6, halved for weapon types above 4.
@@ -355,19 +355,19 @@ Stats_ComputeCritical:
     asl a
     clc
     adc a:.loword(actors+Actor::weaponLevel),x
-    sta z:<ram_7E03A4
+    sta z:<crRate
     .i16
     ldy #$1006
     clc
     adc [<weaponRecordPtr],y
-    sta z:<ram_7E03A4
+    sta z:<crRate
     .a8
     lda #$04
     cmp a:.loword(actors+Actor::weaponType),x
     bcs @loc_C04A27
-    lsr z:<ram_7E03A4
+    lsr z:<crRate
 @loc_C04A27:
-    lda z:<ram_7E03A4
+    lda z:<crRate
     sta a:.loword(actors+Actor::criticalRate),x
     rts
 
@@ -381,15 +381,15 @@ Stats_ApplyArmorElements:
     ora [<armorRecordPtrs],y
     sta a:.loword(actors+Actor::resistMask+1),x
     stz a:.loword(actors+Actor::resistMask),x
-    sta z:<ram_7E03A6
+    sta z:<aeResist
     asl a
     .a8
     and #$2A
-    sta z:<ram_7E03A4
-    lda z:<ram_7E03A6
+    sta z:<aeSwapped
+    lda z:<aeResist
     lsr a
     and #$15
-    ora z:<ram_7E03A4
+    ora z:<aeSwapped
     and #$3F
     sta a:.loword(actors+Actor::weakMask+1),x
     stz a:.loword(actors+Actor::weakMask),x
@@ -398,19 +398,19 @@ Stats_ApplyArmorElements:
 ; The same from baseElements for monsters.
 Stats_ApplyMonsterElements:
     lda a:.loword(actors+Actor::baseElements),x
-    sta z:<ram_7E03A6
+    sta z:<meBaseElements
     sta a:.loword(actors+Actor::resistMask+1),x
     lda a:.loword(actors+Actor::absorbFlags),x
     stz a:.loword(actors+Actor::resistMask),x
-    lda z:<ram_7E03A6
+    lda z:<meBaseElements
     asl a
     .a8
     and #$2A
-    sta z:<ram_7E03A4
-    lda z:<ram_7E03A6
+    sta z:<meSwappedBits
+    lda z:<meBaseElements
     lsr a
     and #$15
-    ora z:<ram_7E03A4
+    ora z:<meSwappedBits
     and #$3F
     sta a:.loword(actors+Actor::weakMask+1),x
     rts
@@ -444,46 +444,46 @@ Stats_ApplyArmor:
     sta a:.loword(actors+Actor::magicEvade),x
     .a8
     lda #$00
-    sta z:<ram_7E03A5
-    sta z:<ram_7E03A7
-    sta z:<ram_7E03A9
+    sta z:<(aaBaseStat+1)
+    sta z:<(aaArmorStat2+1)
+    sta z:<(aaArmorStat1+1)
     lda a:.loword(actors+Actor::constitution),x
-    sta z:<ram_7E03A4
+    sta z:<aaBaseStat
     ldy #$3ED1
     lda [<(armorRecordPtrs+6)],y
-    sta z:<ram_7E03A6
+    sta z:<aaArmorStat2
     lda [<(armorRecordPtrs+3)],y
-    sta z:<ram_7E03A8
+    sta z:<aaArmorStat1
     lda [<armorRecordPtrs],y
     rep #$20
     .a16
     and #$00FF
     clc
-    adc z:<ram_7E03A4
+    adc z:<aaBaseStat
     clc
-    adc z:<ram_7E03A6
+    adc z:<aaArmorStat2
     clc
-    adc z:<ram_7E03A8
+    adc z:<aaArmorStat1
     sta a:.loword(actors+Actor::defense),x
     sep #$20
     .a8
     lda a:.loword(actors+Actor::wisdom),x
-    sta z:<ram_7E03A4
+    sta z:<aaBaseStat
     ldy #$3ED3
     lda [<(armorRecordPtrs+6)],y
-    sta z:<ram_7E03A6
+    sta z:<aaArmorStat2
     lda [<(armorRecordPtrs+3)],y
-    sta z:<ram_7E03A8
+    sta z:<aaArmorStat1
     lda [<armorRecordPtrs],y
     rep #$20
     .a16
     and #$00FF
     clc
-    adc z:<ram_7E03A4
+    adc z:<aaBaseStat
     clc
-    adc z:<ram_7E03A6
+    adc z:<aaArmorStat2
     clc
-    adc z:<ram_7E03A8
+    adc z:<aaArmorStat1
     sta a:.loword(actors+Actor::magicDefense),x
     ldy #$3ED7
     lda [<(armorRecordPtrs+6)],y
@@ -584,29 +584,29 @@ Stats_ApplyArmorBonuses:
 ; Armour byte 0 bits 4-1: +5 to strength .. intelligence (-2 instead while RAM $0040
 ; bit 6 is set). In: A = armour byte 0.
 Stats_AddArmorBonusBits:
-    sta z:<ram_7E03A4
+    sta z:<abBits
     .a8
     lda #$04
-    sta z:<ram_7E03A6
+    sta z:<abAttributesLeft
     lda #$05
-    sta z:<ram_7E03AA
-    lda z:<ram_7E03A4
+    sta z:<abDelta
+    lda z:<abBits
     bit a:bg3ScrollY
     beq @nextAttribute
     lda #$FE
-    sta z:<ram_7E03AA
+    sta z:<abDelta
 @nextAttribute:
-    lda z:<ram_7E03A4
+    lda z:<abBits
     bit #$10
     beq @loc_C04BB4
-    lda z:<ram_7E03AA
+    lda z:<abDelta
     clc
     adc a:.loword(actors+Actor::strength),x
     sta a:.loword(actors+Actor::strength),x
 @loc_C04BB4:
-    asl z:<ram_7E03A4
+    asl z:<abBits
     inx
-    dec z:<ram_7E03A6
+    dec z:<abAttributesLeft
     bne @nextAttribute
     ldx z:<statsActor
     rts
@@ -622,14 +622,14 @@ Stats_ClampAttributes:
     lsr a
     lsr a
     lsr a
-    sta z:<ram_7E03A4
+    sta z:<caCount
     lda a:.loword(actors+Actor::agility),x
     sec
-    sbc z:<ram_7E03A4
+    sbc z:<caCount
     sta a:.loword(actors+Actor::agility),x
 @loc_C04BD7:
     lda #$05
-    sta z:<ram_7E03A4
+    sta z:<caCount
 @nextAttribute:
     lda #$63
     cmp a:.loword(actors+Actor::strength),x
@@ -642,7 +642,7 @@ Stats_ClampAttributes:
     sta a:.loword(actors+Actor::strength),x
 @loc_C04BEF:
     inx
-    dec z:<ram_7E03A4
+    dec z:<caCount
     bne @nextAttribute
     ldx z:<statsActor
     rts
@@ -691,9 +691,9 @@ Party_ResetCombatState:
     .a16
     .i16
     ldx #$0000
-    stx z:<ram_7E03B4
+    stx z:<rcActor
     lda #$0003
-    sta z:<ram_7E03B2
+    sta z:<rcCharsLeft
 @clearCharacter:
     lda #$0000
     sta a:.loword(actors+Actor::pendingDamage),x
@@ -710,10 +710,10 @@ Party_ResetCombatState:
     sta a:.loword(actors+Actor::weaponHitBy),x
     rep #$20
     .a16
-    inc z:<ram_7E03B5
-    inc z:<ram_7E03B5
-    ldx z:<ram_7E03B4
-    dec z:<ram_7E03B2
+    inc z:<(rcActor+1)
+    inc z:<(rcActor+1)
+    ldx z:<rcActor
+    dec z:<rcCharsLeft
     bne @clearCharacter
     sep #$20
     .a8
@@ -730,7 +730,7 @@ Party_ResetCombatState:
     ldx #$0400
     jsl Stats_Recalculate
     ldx #$0000
-    stx z:<ram_7E03B4
+    stx z:<rcActor
     ldy #$0003
 @markKnockedOut:
     lda a:.loword(actors+Actor::status+1),x
@@ -741,9 +741,9 @@ Party_ResetCombatState:
     ora #$08
     sta a:.loword(actors+Actor::combatFlags),x
 @loc_C04CAB:
-    inc z:<ram_7E03B5
-    inc z:<ram_7E03B5
-    ldx z:<ram_7E03B4
+    inc z:<(rcActor+1)
+    inc z:<(rcActor+1)
+    ldx z:<rcActor
     dey
     bne @markKnockedOut
     plp
@@ -768,24 +768,24 @@ Party_ReequipWeapons:
     pha
     plb
     ldy #$0000
-    sty z:<ram_7E03CC
-    stz z:<(goldWork+1)
+    sty z:<rwActor
+    stz z:<(rwWeaponType+1)
     lda #$03
-    sta z:<ram_7E03B0
+    sta z:<rwCharsLeft
 @nextCharacter:
     lda #$07
-    sta z:<goldWork
+    sta z:<rwWeaponType
     lda a:.loword(actors+Actor::weaponType),y
-    sta z:<ram_7E03AC
+    sta z:<rwCurrentType
 @nextWeaponType:
-    ldx z:<goldWork
+    ldx z:<rwWeaponType
     lda a:.loword(weaponGrades),x
     cmp #$FF
     beq @loc_C04D21
     and #$3F
     beq @loc_C04D21
-    sta z:<ram_7E03A4
-    lda z:<goldWork
+    sta z:<rwGrade
+    lda z:<rwWeaponType
     sta f:WRMPYA
     lda #$09
     sta f:WRMPYB
@@ -795,8 +795,8 @@ Party_ReequipWeapons:
     nop
     lda f:RDMPYL
     clc
-    adc z:<ram_7E03A4
-    sta z:<ram_7E03A8
+    adc z:<rwGrade
+    sta z:<rwWeaponIndex
     sta f:WRMPYA
     lda #$0C
     sta f:WRMPYB
@@ -810,17 +810,17 @@ Party_ReequipWeapons:
     sep #$20
     .a8
     lda f:Stats_Weapons,x
-    cmp z:<ram_7E03AC
+    cmp z:<rwCurrentType
     beq @found
 @loc_C04D21:
-    dec z:<goldWork
+    dec z:<rwWeaponType
     bpl @nextWeaponType
     bra @next
 @found:
-    ldx z:<goldWork
-    lda z:<ram_7E03A8
+    ldx z:<rwWeaponType
+    lda z:<rwWeaponIndex
     sta a:.loword(actors+Actor::weapon),y
-    sta z:<ram_7E03A6
+    sta z:<rwFoundWeapon
     lda a:.loword(actors+Actor::refreshFlags),y
     ora #REFRESH_STATS
     sta a:.loword(actors+Actor::refreshFlags),y
@@ -831,14 +831,14 @@ Party_ReequipWeapons:
     sep #$20
     .a8
     bne @next
-    lda z:<ram_7E03A6
+    lda z:<rwFoundWeapon
     sta a:.loword(actors+Actor::attackRecord),y
     sta a:.loword(actors+Actor::weapon),y
 @next:
-    inc z:<ram_7E03CD
-    inc z:<ram_7E03CD
-    ldy z:<ram_7E03CC
-    dec z:<ram_7E03B0
+    inc z:<(rwActor+1)
+    inc z:<(rwActor+1)
+    ldy z:<rwActor
+    dec z:<rwCharsLeft
     beq @loc_C04D59
     jmp @nextCharacter
 @loc_C04D59:
@@ -899,7 +899,7 @@ Character_Init:
     rep #$20
     .a16
     lda f:Character_StartingEquipmentTable,x
-    sta z:<ram_7E03B4
+    sta z:<ciEquipEntry
     tax
     ldy z:<statsActor
     sep #$20
@@ -921,19 +921,19 @@ Character_Init:
     ldx z:<statsSlot
     jsl Inventory_AddEquippedItemEntry
 @loc_C04DF6:
-    ldx z:<ram_7E03B4
+    ldx z:<ciEquipEntry
     lda f:$C00001,x
     beq @loc_C04E04
     ldx z:<statsSlot
     jsl Inventory_AddEquippedItemEntry
 @loc_C04E04:
-    ldx z:<ram_7E03B4
+    ldx z:<ciEquipEntry
     lda f:$C00002,x
     beq @loc_C04E12
     ldx z:<statsSlot
     jsl Inventory_AddEquippedItemEntry
 @loc_C04E12:
-    ldx z:<ram_7E03B4
+    ldx z:<ciEquipEntry
     lda f:$C00003,x
     clc
     adc #$80
@@ -1026,7 +1026,7 @@ Combat_QueueMissReaction:
 Combat_QueueKnockOutReaction:
     sep #$20
     .a8
-    lda z:<ram_7E03A4
+    lda z:<drReaction
     inc a
     sta a:.loword(actors+Actor::reaction),x
     lda #$02
@@ -1046,14 +1046,14 @@ Combat_QueueDamageReaction:
     .a8
     bne @loc_C04F1D
     lda #$01
-    sta z:<ram_7E03AC
+    sta z:<drFlinchBits
     lda #$0D
-    sta z:<ram_7E03A4
+    sta z:<drReaction
     lda a:.loword(actors+Actor::kindFlags),x
     bit #$81
     bne @loc_C04EDB
     lda #$08
-    sta z:<ram_7E03A4
+    sta z:<drReaction
 @loc_C04EDB:
     rep #$20
     .a16
@@ -1062,11 +1062,11 @@ Combat_QueueDamageReaction:
     lda a:.loword(actors+Actor::hpMax),x
     lsr a
     lsr a
-    sta z:<ram_7E03A8
+    sta z:<drQuarterHp
     cmp z:<damageAmount
     bcs @loc_C04EF1
-    inc z:<ram_7E03A4
-    asl z:<ram_7E03AC
+    inc z:<drReaction
+    asl z:<drFlinchBits
 @loc_C04EF1:
     lda z:<damageAmount
     lsr a
@@ -1078,19 +1078,19 @@ Combat_QueueDamageReaction:
     bcs @loc_C04EFE
     lda #$06
 @loc_C04EFE:
-    sta z:<ram_7E03AA
-    lda z:<ram_7E03A4
+    sta z:<drFlinchFrames
+    lda z:<drReaction
     jsr Combat_SetReaction
     lda a:.loword(actors+Actor::status),x
     and #$FC
-    ora z:<ram_7E03AC
+    ora z:<drFlinchBits
     sta a:.loword(actors+Actor::status),x
     lda a:.loword(actors+Actor::kindFlags),x
     bpl @loc_C04F18
     lda #$01
     bra @loc_C04F1A
 @loc_C04F18:
-    lda z:<ram_7E03AA
+    lda z:<drFlinchFrames
 @loc_C04F1A:
     sta a:.loword(actors+Actor::flinchTimer),x
 @loc_C04F1D:
@@ -1106,21 +1106,21 @@ Combat_QueueMpLossReaction:
     .a8
     bne @loc_C04F4E
     lda #$08
-    sta z:<ram_7E03A4
+    sta z:<mlReaction
     lda a:.loword(actors+Actor::kindFlags),x
     bit #$81
     beq @loc_C04F39
     lda #$0D
-    sta z:<ram_7E03A4
+    sta z:<mlReaction
 @loc_C04F39:
     lda a:.loword(actors+Actor::mpMax),x
     lsr a
     lsr a
     cmp z:<damageAmount
     bcs @loc_C04F44
-    inc z:<ram_7E03A4
+    inc z:<mlReaction
 @loc_C04F44:
-    lda z:<ram_7E03A4
+    lda z:<mlReaction
     jsr Combat_SetReaction
     lda #$03
     sta a:.loword(actors+Actor::flinchTimer),x
@@ -1176,29 +1176,29 @@ Combat_ResolvePendingHits:
     stz a:.loword(actors+Actor::pendingHits),x
     rtl
 @loc_C04F90:
-    sta z:<ram_7E0392
+    sta z:<phAttackerBits
     stz a:.loword(actors+Actor::pendingHits),x
     jsr Combat_GetDefense
     lda #$02
-    sta z:<ram_7E0393
+    sta z:<phAttackerIndex
     stz z:<sourceActor
 @nextAttacker:
-    lsr z:<ram_7E0392
+    lsr z:<phAttackerBits
     bcs @loc_C04FA9
-    dec z:<ram_7E0393
+    dec z:<phAttackerIndex
     bpl @nextAttacker
     jmp @loc_C04FE8
 @loc_C04FA9:
     lda #$05
-    sta z:<ram_7E03A4
+    sta z:<phSlotBase
     lda a:.loword(actors+Actor::kindFlags),x
     bmi @loc_C04FB6
     lda #$02
-    sta z:<ram_7E03A4
+    sta z:<phSlotBase
 @loc_C04FB6:
-    lda z:<ram_7E03A4
+    lda z:<phSlotBase
     sec
-    sbc z:<ram_7E0393
+    sbc z:<phAttackerIndex
     sta z:<sourceSlot
     asl a
     sta z:<(sourceActor+1)
@@ -1220,7 +1220,7 @@ Combat_ResolvePendingHits:
 @missed:
     jsl Combat_QueueMissReactionFar
 @next:
-    dec z:<ram_7E0393
+    dec z:<phAttackerIndex
     bpl @nextAttacker
 @loc_C04FE8:
     jsl Combat_ApplyStatus
@@ -1233,14 +1233,14 @@ Combat_GetDefense:
     sta z:<hitEvade
     lsr a
     lsr a
-    sta z:<ram_7E03A6
+    sta z:<gdEvadeDelta
     lda a:.loword(actors+Actor::buffs),x
     .a8
     bit #$04
     beq @loc_C05006
     lda z:<hitEvade
     clc
-    adc z:<ram_7E03A6
+    adc z:<gdEvadeDelta
     sta z:<hitEvade
     bra @loc_C05011
 @loc_C05006:
@@ -1248,7 +1248,7 @@ Combat_GetDefense:
     beq @loc_C05011
     lda z:<hitEvade
     sec
-    sbc z:<ram_7E03A6
+    sbc z:<gdEvadeDelta
     sta z:<hitEvade
 @loc_C05011:
     lda #$63
@@ -1262,13 +1262,13 @@ Combat_GetDefense:
     sta z:<hitDefense
     lsr a
     lsr a
-    sta z:<ram_7E03AE
+    sta z:<gdDefenseDelta
     lda a:.loword(actors+Actor::buffs),x
     bit #$0001
     beq @loc_C05035
     lda z:<hitDefense
     clc
-    adc z:<ram_7E03AE
+    adc z:<gdDefenseDelta
     sta z:<hitDefense
     bra @loc_C05041
 @loc_C05035:
@@ -1276,7 +1276,7 @@ Combat_GetDefense:
     beq @loc_C05041
     lda z:<hitDefense
     sec
-    sbc z:<ram_7E03AE
+    sbc z:<gdDefenseDelta
     sta z:<hitDefense
 @loc_C05041:
     lda a:.loword(actors+Actor::status+1),x
@@ -1311,21 +1311,21 @@ Combat_RollHit:
     lsr a
     lsr a
     lsr a
-    sta z:<ram_7E03A4
+    sta z:<rhRoll
     lda z:<hitChance
     sec
-    sbc z:<ram_7E03A4
+    sbc z:<rhRoll
     sta z:<hitChance
 @loc_C05076:
     lsr a
     lsr a
-    sta z:<ram_7E03A6
+    sta z:<rhBuffDelta
     lda a:.loword(actors+Actor::buffs),y
     bit #$10
     beq @loc_C0508A
     lda z:<hitChance
     clc
-    adc z:<ram_7E03A6
+    adc z:<rhBuffDelta
     sta z:<hitChance
     bra @loc_C05095
 @loc_C0508A:
@@ -1333,7 +1333,7 @@ Combat_RollHit:
     beq @loc_C05095
     lda z:<hitChance
     sec
-    sbc z:<ram_7E03A6
+    sbc z:<rhBuffDelta
     sta z:<hitChance
 @loc_C05095:
     lda #$63
@@ -1352,17 +1352,17 @@ Combat_RollHit:
     lda z:<hitEvade
     lsr a
     sta f:WRMPYB
-    sta z:<ram_7E03A4
+    sta z:<rhRoll
     nop
     nop
     nop
     nop
     lda f:RDMPYH
     clc
-    adc z:<ram_7E03A4
-    sta z:<ram_7E03A4
+    adc z:<rhRoll
+    sta z:<rhRoll
     lda z:<hitChance
-    cmp z:<ram_7E03A4
+    cmp z:<rhRoll
     rts
 
 ; damageMultiplier from attackSpecies/attackElement against the target's resistMask (1)
@@ -1547,8 +1547,8 @@ Combat_ComputeAttackDamage:
     sta a:.loword(actors+Actor::attackLevel),y
 @loc_C051F7:
     lda a:.loword(actors+Actor::attackPower),y
-    sta z:<ram_7E03D4
-    stz z:<ram_7E03D5
+    sta z:<adAttackPower
+    stz z:<(adAttackPower+1)
     sep #$20
     .a8
     lda a:.loword(actors+Actor::attackLevel),y
@@ -1556,24 +1556,24 @@ Combat_ComputeAttackDamage:
     sta z:<skillLevel
     clc
     adc #$04
-    sta z:<goldWork
+    sta z:<adLevelFactor
     jsr Math_Mul8x16
     rep #$20
     .a16
-    lda z:<ram_7E03CC
+    lda z:<adProduct
     lsr a
     lsr a
     sta z:<damageAmount
     sta f:WRDIVL
     lsr a
     lsr a
-    sta z:<ram_7E03AE
+    sta z:<adBuffDelta
     lda a:.loword(actors+Actor::buffs),y
     bit #$0080
     beq @loc_C0522F
     lda z:<damageAmount
     sec
-    sbc z:<ram_7E03AE
+    sbc z:<adBuffDelta
     sta z:<damageAmount
     bra @loc_C0523B
 @loc_C0522F:
@@ -1581,7 +1581,7 @@ Combat_ComputeAttackDamage:
     beq @loc_C0523B
     lda z:<damageAmount
     clc
-    adc z:<ram_7E03AE
+    adc z:<adBuffDelta
     sta z:<damageAmount
 @loc_C0523B:
     sep #$20
@@ -1589,10 +1589,10 @@ Combat_ComputeAttackDamage:
     lda a:.loword(actors+Actor::saberPower),y
     and #$0F
     beq @loc_C05261
-    sta z:<ram_7E03A4
+    sta z:<adCount
     lda #$0A
     sec
-    sbc z:<ram_7E03A4
+    sbc z:<adCount
     sta f:WRDIVB
     nop
     nop
@@ -1611,12 +1611,12 @@ Combat_ComputeAttackDamage:
     rep #$20
     lda z:<damageMultiplier
     and #$00FF
-    sta z:<ram_7E03A4
+    sta z:<adCount
     lda #$0000
 @loc_C0526D:
     clc
     adc z:<damageAmount
-    dec z:<ram_7E03A4
+    dec z:<adCount
     bne @loc_C0526D
     lsr a
     cmp #$03E7
@@ -1663,16 +1663,16 @@ Combat_ComputeAttackDamage:
     bra @loc_C052D8
 @scaleByHitRate:
     lda z:<hitChance
-    sta z:<ram_7E03A6
+    sta z:<adHitPercent
     rep #$20
     lda z:<damageAmount
-    sta z:<ram_7E03A8
+    sta z:<adDamageIn
     sep #$20
     .a8
     jsr Math_MulPercent
     rep #$20
     .a16
-    lda z:<ram_7E03A4
+    lda z:<adCount
 @loc_C052D8:
     cmp #$03E7
     bcc @loc_C052E0
@@ -1710,19 +1710,19 @@ Combat_RollDefense:
     bra @loc_C0531F
 @loc_C05309:
     lda z:<defenseRoll
-    sta z:<ram_7E03A8
+    sta z:<rdValue
     lsr a
     lsr a
     clc
-    adc z:<ram_7E03A8
+    adc z:<rdValue
     sep #$20
     .a8
     lda z:<hitEvade
-    sta z:<ram_7E03A6
+    sta z:<rdPercent
     jsr Math_MulPercent
     rep #$20
     .a16
-    lda z:<ram_7E03A4
+    lda z:<rdResult
 @loc_C0531F:
     cmp #$03E7
     bcc @loc_C05327
@@ -1744,30 +1744,30 @@ Combat_ApplyCriticalOrCharge:
     lda a:.loword(actors+Actor::attackRecoveryTimer),y
     bne @chargedAttack
     lda a:.loword(actors+Actor::criticalRate),y
-    sta z:<ram_7E03A4
+    sta z:<ccCritChance
     lda a:.loword(actors+Actor::status),x
     bit #$10
     beq @loc_C05346
-    asl z:<ram_7E03A4
+    asl z:<ccCritChance
 @loc_C05346:
     lda a:.loword(actors+Actor::kindFlags),y
     bpl @loc_C05361
     lda z:<sourceSlot
     cmp #$01
     bne @loc_C0535A
-    lda z:<ram_7E03A4
+    lda z:<ccCritChance
     clc
     adc #$0A
-    sta z:<ram_7E03A4
+    sta z:<ccCritChance
     bra @loc_C05361
 @loc_C0535A:
-    lda z:<ram_7E03A4
+    lda z:<ccCritChance
     clc
     adc #$05
-    sta z:<ram_7E03A4
+    sta z:<ccCritChance
 @loc_C05361:
     jsl Random_NextLong
-    cmp z:<ram_7E03A4
+    cmp z:<ccCritChance
     bcc @critical
     rts
 @loc_C0536A:
@@ -1789,26 +1789,26 @@ Combat_ApplyCriticalOrCharge:
     rep #$20
     .a16
     lsr z:<damageAmount
-    stz z:<ram_7E03CC
-    stz z:<ram_7E03D8
+    stz z:<ccChargeProduct
+    stz z:<ccChargeQuotient
     sep #$20
     .a8
-    stz z:<ram_7E03CE
-    stz z:<ram_7E03DA
+    stz z:<(ccChargeProduct+2)
+    stz z:<(ccChargeQuotient+2)
     lda a:.loword(actors+Actor::agility),y
-    sta z:<ram_7E03AC
+    sta z:<ccChargeDivisor
     lda #$63
     sec
-    sbc z:<ram_7E03AC
+    sbc z:<ccChargeDivisor
     lsr a
     clc
     adc #$50
-    sta z:<ram_7E03AC
+    sta z:<ccChargeDivisor
     lda a:.loword(actors+Actor::attackRecoveryTimer),y
-    sta z:<ram_7E03A8
-    lda z:<ram_7E03AC
+    sta z:<ccRecoveryLeft
+    lda z:<ccChargeDivisor
     sec
-    sbc z:<ram_7E03A8
+    sbc z:<ccRecoveryLeft
     sta f:WRMPYA
     lda z:<damageAmount
     sta f:WRMPYB
@@ -1818,7 +1818,7 @@ Combat_ApplyCriticalOrCharge:
     rep #$20
     .a16
     lda f:RDMPYL
-    sta z:<ram_7E03CC
+    sta z:<ccChargeProduct
     sep #$20
     .a8
     lda z:<(damageAmount+1)
@@ -1830,12 +1830,12 @@ Combat_ApplyCriticalOrCharge:
     .a16
     lda f:RDMPYL
     clc
-    adc z:<ram_7E03CD
-    sta z:<ram_7E03CD
+    adc z:<(ccChargeProduct+1)
+    sta z:<(ccChargeProduct+1)
     sta f:WRDIVL
     sep #$20
     .a8
-    lda z:<ram_7E03AC
+    lda z:<ccChargeDivisor
     sta f:WRDIVB
     nop
     nop
@@ -1847,18 +1847,18 @@ Combat_ApplyCriticalOrCharge:
     rep #$20
     .a16
     lda f:RDDIVL
-    sta z:<ram_7E03D9
+    sta z:<(ccChargeQuotient+1)
     sep #$20
     .a8
     lda f:RDMPYL
     xba
-    lda z:<ram_7E03CC
+    lda z:<ccChargeProduct
     rep #$20
     .a16
     sta f:WRDIVL
     sep #$20
     .a8
-    lda z:<ram_7E03AC
+    lda z:<ccChargeDivisor
     sta f:WRDIVB
     nop
     nop
@@ -1871,7 +1871,7 @@ Combat_ApplyCriticalOrCharge:
     .a16
     lda f:RDDIVL
     clc
-    adc z:<ram_7E03D8
+    adc z:<ccChargeQuotient
     sta z:<damageAmount
     sep #$20
     .a8
@@ -1887,10 +1887,10 @@ Combat_ApplyBarrier:
     .a16
     lda z:<barrierCut
     and #$00FF
-    sta z:<ram_7E03A4
+    sta z:<brCut
     lda z:<damageAmount
     sec
-    sbc z:<ram_7E03A4
+    sbc z:<brCut
     sta z:<damageAmount
     stz z:<defenseRoll
     sep #$20
@@ -1905,10 +1905,10 @@ Math_MulPercentFar:
 
 ; dA4 = dA6 (8-bit) * dA8 (16-bit) / 100.
 Math_MulPercent:
-    stz z:<ram_7E03CE
-    lda z:<ram_7E03A6
+    stz z:<(mpProduct+2)
+    lda z:<mpPercent
     sta f:WRMPYA
-    lda z:<ram_7E03A8
+    lda z:<mpValue
     sta f:WRMPYB
     nop
     nop
@@ -1916,10 +1916,10 @@ Math_MulPercent:
     rep #$20
     .a16
     lda f:RDMPYL
-    sta z:<ram_7E03CC
+    sta z:<mpProduct
     sep #$20
     .a8
-    lda z:<ram_7E03A9
+    lda z:<(mpValue+1)
     sta f:WRMPYB
     nop
     nop
@@ -1928,14 +1928,14 @@ Math_MulPercent:
     .a16
     lda f:RDMPYL
     clc
-    adc z:<ram_7E03CD
-    sta z:<ram_7E03CD
+    adc z:<(mpProduct+1)
+    sta z:<(mpProduct+1)
     sta f:WRDIVL
     sep #$20
     .a8
     lda #$64
     sta f:WRDIVB
-    stz z:<goldWork
+    stz z:<mpQuotient
     nop
     nop
     nop
@@ -1945,12 +1945,12 @@ Math_MulPercent:
     rep #$20
     .a16
     lda f:RDDIVL
-    sta z:<(goldWork+1)
+    sta z:<(mpQuotient+1)
     sep #$20
     .a8
     lda f:RDMPYL
     xba
-    lda z:<ram_7E03CC
+    lda z:<mpProduct
     rep #$20
     .a16
     sta f:WRDIVL
@@ -1969,8 +1969,8 @@ Math_MulPercent:
     .a16
     lda f:RDDIVL
     clc
-    adc z:<goldWork
-    sta z:<ram_7E03A4
+    adc z:<mpQuotient
+    sta z:<mpResult
     sep #$20
     .a8
     rts
@@ -1982,20 +1982,20 @@ Math_Mul8x16Far:
 
 ; dCC (24-bit) = dD0 (8-bit) * dD4 (16-bit).
 Math_Mul8x16:
-    lda z:<goldWork
+    lda z:<m8Factor
     sta f:WRMPYA
-    lda z:<ram_7E03D4
+    lda z:<m8Value
     sta f:WRMPYB
     rep #$20
     .a16
-    stz z:<ram_7E03CD
+    stz z:<(m8Product+1)
     nop
     nop
     lda f:RDMPYL
-    sta z:<ram_7E03CC
+    sta z:<m8Product
     sep #$20
     .a8
-    lda z:<ram_7E03D5
+    lda z:<(m8Value+1)
     sta f:WRMPYB
     rep #$20
     .a16
@@ -2004,8 +2004,8 @@ Math_Mul8x16:
     nop
     lda f:RDMPYL
     clc
-    adc z:<ram_7E03CD
-    sta z:<ram_7E03CD
+    adc z:<(m8Product+1)
+    sta z:<(m8Product+1)
     sep #$20
     .a8
     rts
@@ -2025,7 +2025,7 @@ Item_ApplyEffect:
     tcd
     pla
     and #$000F
-    sta z:<ram_7E03AC
+    sta z:<ieEffect
     sep #$20
     .a8
     lda #$7E
@@ -2036,7 +2036,7 @@ Item_ApplyEffect:
     lda z:<combatEvents
     ora #$40
     sta z:<combatEvents
-    lda z:<ram_7E03AC
+    lda z:<ieEffect
     asl a
     txy
     stz a:.loword(actors+Actor::pendingDamage),x
@@ -2203,7 +2203,7 @@ Stats_InitActor:
     plb
     ldx z:<sourceActor
     pla
-    sta z:<ram_7E03B2
+    sta z:<iaType
     bpl @loc_C0560F
     jmp @initNonMonster
 @loc_C0560F:
@@ -2239,7 +2239,7 @@ Stats_InitActor:
     sta a:.loword(actors+Actor::reward),y
     sep #$20
     .a8
-    lda z:<ram_7E03B2
+    lda z:<iaType
     sta a:.loword(actors+Actor::typeId),y
     sta a:.loword(actors+Actor::baseType),y
     lda f:Stats_Monsters,x
@@ -2253,10 +2253,10 @@ Stats_InitActor:
     sta a:.loword(actors+Actor::magicEvade),y
     lda f:Stats_Monsters+25,x
     sta a:.loword(actors+Actor::deathInfo),y
-    sta z:<ram_7E03A4
+    sta z:<iaDeathInfo
     and #$01
     sta a:.loword(actors+Actor::combatFlags),y
-    lda z:<ram_7E03A4
+    lda z:<iaDeathInfo
     and #$80
     lsr a
     lsr a
@@ -2266,7 +2266,7 @@ Stats_InitActor:
     lsr a
     ora a:.loword(actors+Actor::combatFlags),y
     sta a:.loword(actors+Actor::combatFlags),y
-    lda z:<ram_7E03A4
+    lda z:<iaDeathInfo
     and #$40
     lsr a
     lsr a
@@ -2358,14 +2358,14 @@ Party_InitNewGame:
     lda #$FF
     ldy #$0024
 @loc_C0575C:
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     dey
     bne @loc_C0575C
     lda #$FF
     ldy #$0038
 @loc_C05768:
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     dey
     bne @loc_C05768

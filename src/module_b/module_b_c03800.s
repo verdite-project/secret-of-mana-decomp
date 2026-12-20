@@ -187,14 +187,14 @@ Random_Next:
     .i8
     ldx a:randomIndex
     lda a:randomState,x
-    sta z:<ram_7E03CC
+    sta z:<rnByte
     dex
     bpl @addLaggedByte
     ldx #$0E
 @addLaggedByte:
     lda a:randomState,x
     clc
-    adc z:<ram_7E03CC
+    adc z:<rnByte
     sta a:randomState,x
     xba
     inc a:randomIndex
@@ -228,9 +228,9 @@ Combat_InitWorkArea:
     ldy #$0010
 @clearWorkArea:
     sta a:combatEvents,x
-    sta a:battleMsgDelay,x
-    sta a:weaponRecordPtr,x
-    sta a:ram_7E03E0,x
+    sta a:combatEvents+$20,x
+    sta a:combatEvents+$40,x
+    sta a:combatEvents+$60,x
     inx
     inx
     dey
@@ -238,59 +238,59 @@ Combat_InitWorkArea:
     ldx #$FE00
     ldy #$0063
 @clearMessages:
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     inx
     dey
     bne @clearMessages
     pla
-    sta z:<ram_7E03B4
+    sta z:<riLfsr
     bne @loc_C03908
     lda #$7524
 @loc_C03908:
-    sta z:<ram_7E03B4
+    sta z:<riLfsr
 @fillState:
     ldx #$03F1
     sep #$20
     .a8
     lda #$0F
-    sta z:<ram_7E03B2
+    sta z:<riBytesLeft
 @nextBit:
     rep #$20
     .a16
-    lda z:<ram_7E03B4
+    lda z:<riLfsr
     and #$4001
     beq @loc_C0392B
     eor #$4001
     beq @loc_C0392B
-    lda z:<ram_7E03B4
+    lda z:<riLfsr
     ora #$8000
     lsr a
-    sta z:<ram_7E03B4
+    sta z:<riLfsr
     bra @loc_C03930
 @loc_C0392B:
-    lda z:<ram_7E03B4
+    lda z:<riLfsr
     lsr a
-    sta z:<ram_7E03B4
+    sta z:<riLfsr
 @loc_C03930:
     bit #$0001
     beq @nextBit
     lsr a
     sep #$20
     .a8
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
-    dec z:<ram_7E03B2
+    dec z:<riBytesLeft
     bne @nextBit
     sep #$20
     ldx #$03F1
     lda #$0F
-    sta z:<ram_7E03B2
+    sta z:<riBytesLeft
     lda #$00
 @orStateBytes:
-    ora a:ram_7E0000,x
+    ora a:$0000,x
     inx
-    dec z:<ram_7E03B2
+    dec z:<riBytesLeft
     bne @orStateBytes
     cmp #$FF
     bne @fillState
@@ -434,11 +434,11 @@ Gold_AddOrSubtract:
     pld
     rtl
 @subtract:
-    sta z:<ram_7E03AE
+    sta z:<gsAmount
     lda a:.loword(gold)
     sec
-    sbc z:<ram_7E03AE
-    sta z:<ram_7E03A6
+    sbc z:<gsAmount
+    sta z:<gsNewGold
     sep #$20
     lda a:.loword(gold+2)
     sbc #$00
@@ -449,9 +449,9 @@ Gold_AddOrSubtract:
     bra @done
 @storeGold:
     sta a:.loword(gold+2)
-    lda z:<ram_7E03A6
+    lda z:<gsNewGold
     sta a:.loword(gold)
-    lda z:<ram_7E03A7
+    lda z:<(gsNewGold+1)
     sta a:.loword(gold+1)
 @done:
     plp
@@ -1010,26 +1010,26 @@ Party_CheckLeftTriggerArea:
     lda a:.loword(triggerPositions),y
     clc
     adc #$000C
-    sta z:<ram_7E03A4
+    sta z:<taRight
     sec
     sbc #$0018
-    sta z:<ram_7E03A6
+    sta z:<taLeft
     lda a:.loword(triggerPositions+2),y
     clc
     adc #$000C
-    sta z:<ram_7E03A8
+    sta z:<taBottom
     sec
     sbc #$0018
-    sta z:<ram_7E03AA
+    sta z:<taTop
     lda a:.loword(actors+Actor::xPos),x
-    cmp z:<ram_7E03A4
+    cmp z:<taRight
     bcs @leftArea
-    cmp z:<ram_7E03A6
+    cmp z:<taLeft
     bcc @leftArea
     lda a:.loword(actors+Actor::yPos),x
-    cmp z:<ram_7E03A8
+    cmp z:<taBottom
     bcs @leftArea
-    cmp z:<ram_7E03AA
+    cmp z:<taTop
     bcc @leftArea
     bra @loc_C03E30
 @leftArea:
@@ -1074,7 +1074,7 @@ Party_SaveTriggerPosition:
     bne @loc_C03E5B
     dec a
 @loc_C03E5B:
-    sta z:<ram_7E03A4
+    sta z:<tpController
     asl a
     xba
     tax
@@ -1082,7 +1082,7 @@ Party_SaveTriggerPosition:
     lda a:.loword(actors+Actor::combatFlags),x
     ora #COMBAT_FLAG_WATCH_POSITION
     sta a:.loword(actors+Actor::combatFlags),x
-    lda z:<ram_7E03A4
+    lda z:<tpController
     asl a
     asl a
     tay
@@ -1131,7 +1131,7 @@ Combat_DetectStatusChanges:
 @loc_C03EB7:
     tya
     and a:.loword(actors+Actor::status),x
-    sta z:<ram_7E03AC
+    sta z:<dsNewBits
     bit #$4160
     beq @loc_C03ECB
     lda a:.loword(actors+Actor::kindFlags),x
@@ -1141,7 +1141,7 @@ Combat_DetectStatusChanges:
     lda a:.loword(actors+Actor::controllerMask),x
     bit #$000F
     bne @loc_C03EE6
-    lda z:<ram_7E03AC
+    lda z:<dsNewBits
     bit #$5760
     beq @loc_C03EF7
     sep #$20
@@ -1151,7 +1151,7 @@ Combat_DetectStatusChanges:
     sta a:.loword(actors+Actor::kindFlags),x
     bra @loc_C03EF7
 @loc_C03EE6:
-    lda z:<ram_7E03AC
+    lda z:<dsNewBits
     .a16
     bit #$4160
     beq @loc_C03EF7
@@ -1213,14 +1213,14 @@ Party_ApplyConfusionControls:
     sta a:controllerConfig+1
     lda a:.loword(controllerConfigCopy+2)
     sta a:controllerConfig+2
-    stz z:<ram_7E03B4
+    stz z:<cfActor
     .a8
     lda #$04
-    sta z:<ram_7E03B5
+    sta z:<(cfActor+1)
     lda #$00
     xba
 @nextCharacter:
-    ldy z:<ram_7E03B4
+    ldy z:<cfActor
     lda a:.loword(actors+Actor::status),y
     bpl @skip
     lda a:.loword(actors+Actor::controllerMask),y
@@ -1235,8 +1235,8 @@ Party_ApplyConfusionControls:
     eor #$03
     sta a:controllerConfig,y
 @skip:
-    dec z:<ram_7E03B5
-    dec z:<ram_7E03B5
+    dec z:<(cfActor+1)
+    dec z:<(cfActor+1)
     bpl @nextCharacter
     rts
 
@@ -1257,10 +1257,10 @@ Spell_CheckMpCost:
     .a8
     lda f:Stats_Spells+63,x
     ldx z:<sourceActor
-    sta z:<ram_7E03A4
+    sta z:<cmMpCost
     lda a:.loword(actors+Actor::mp),x
     sec
-    sbc z:<ram_7E03A4
+    sbc z:<cmMpCost
     bpl @loc_C03F8C
     lda #$FF
     bra Combat_RestoreAndReturnFar
@@ -1488,10 +1488,10 @@ Combat_ApplyPendingChanges:
     sta a:.loword(actors+Actor::pendingMpLoss),x
 @loc_C0412B:
     lda a:.loword(actors+Actor::pendingMpLoss),x
-    sta z:<ram_7E03A4
+    sta z:<pcMpLoss
     lda a:.loword(actors+Actor::mp),x
     sec
-    sbc z:<ram_7E03A4
+    sbc z:<pcMpLoss
     bcs @loc_C0413A
     lda #$00
 @loc_C0413A:
@@ -1577,7 +1577,7 @@ Stats_SkillExpPercent:
     lda #$7E
     pha
     plb
-    sty z:<ram_7E03A4
+    sty z:<sePairIndex
     rep #$20
     .a16
     txa
@@ -1589,16 +1589,16 @@ Stats_SkillExpPercent:
     lda #$00
     xba
     lda a:.loword(actors+Actor::weaponLevels),y
-    sta z:<ram_7E03A6
+    sta z:<seLevelPair
     lda #$01
-    bit z:<ram_7E03A4
+    bit z:<sePairIndex
     bne @loc_C041DA
-    lsr z:<ram_7E03A6
-    lsr z:<ram_7E03A6
-    lsr z:<ram_7E03A6
-    lsr z:<ram_7E03A6
+    lsr z:<seLevelPair
+    lsr z:<seLevelPair
+    lsr z:<seLevelPair
+    lsr z:<seLevelPair
 @loc_C041DA:
-    lda z:<ram_7E03A6
+    lda z:<seLevelPair
     and #$0F
     tax
     rep #$20
@@ -1697,19 +1697,19 @@ Monster_HandleDefeat:
     jsr Random_Next
     and #$3F
     inc a
-    sta z:<ram_7E03A8
+    sta z:<mdChestRoll
     lda a:.loword(actors+Actor::chestChance),x
-    sta z:<ram_7E03A4
+    sta z:<mdChestChance
     bit #$40
     bne @makeChest
     and #$3F
-    cmp z:<ram_7E03A8
+    cmp z:<mdChestRoll
     bcs @makeChest
     ldx z:<subjectActor
 @done:
     rts
 @makeChest:
-    lda z:<ram_7E03A4
+    lda z:<mdChestChance
     bpl @loc_C042AB
     dec a:.loword(actors+Actor::hp),x
 @loc_C042AB:
@@ -1723,34 +1723,34 @@ Monster_HandleDefeat:
 @loc_C042BB:
     lda #$03
     jsr Random_Below
-    sta z:<ram_7E03A4
+    sta z:<mdChestChance
     lda a:.loword(actors+Actor::level),x
     cmp #$0A
     bcc @pickTrap
     lda #$02
-    sta z:<ram_7E03A4
+    sta z:<mdChestChance
     lda a:.loword(actors+Actor::level),x
     cmp #$0F
     bcc @pickTrap
-    inc z:<ram_7E03A4
+    inc z:<mdChestChance
     cmp #$19
     bcc @pickTrap
-    inc z:<ram_7E03A4
+    inc z:<mdChestChance
     cmp #$1E
     bcc @pickTrap
-    inc z:<ram_7E03A4
+    inc z:<mdChestChance
     cmp #$24
     bcc @pickTrap
-    inc z:<ram_7E03A4
+    inc z:<mdChestChance
     jsr Random_Next
     cmp #$20
     bcs @pickTrap
-    inc z:<ram_7E03A4
+    inc z:<mdChestChance
 @pickTrap:
     phx
     lda #$00
     xba
-    lda z:<ram_7E03A4
+    lda z:<mdChestChance
     tax
     lda f:Treasure_TrapByLevelBand,x
     plx
@@ -1767,13 +1767,13 @@ Treasure_TrapByLevelBand:
 
 ; Removes subjectSlot from aiTargetA / aiTargetB / lastHitBy of the records of slots 0-5.
 Combat_ForgetSlot:
-    stz z:<ram_7E03A6
-    stz z:<ram_7E03A7
+    stz z:<fsActor
+    stz z:<(fsActor+1)
     .a8
     lda #$06
-    sta z:<ram_7E03B2
+    sta z:<fsRecordsLeft
 @nextRecord:
-    ldy z:<ram_7E03A6
+    ldy z:<fsActor
     lda z:<subjectSlot
     cmp a:.loword(actors+Actor::aiTargetA),y
     bne @loc_C0432B
@@ -1798,9 +1798,9 @@ Combat_ForgetSlot:
     lda #$FF
     sta a:.loword(actors+Actor::lastHitBy),y
 @loc_C0434F:
-    inc z:<ram_7E03A7
-    inc z:<ram_7E03A7
-    dec z:<ram_7E03B2
+    inc z:<(fsActor+1)
+    inc z:<(fsActor+1)
+    dec z:<fsRecordsLeft
     bne @nextRecord
     rts
 
@@ -1813,11 +1813,11 @@ Stats_AwardWeaponExp:
     lda #$09
     sec
     sbc a:.loword(actors+Actor::weaponLevel),y
-    sta z:<ram_7E03A6
+    sta z:<awGain
     lda a:.loword(actors+Actor::level),x
     cmp a:.loword(actors+Actor::level),y
     bcs @loc_C0436A
-    lsr z:<ram_7E03A6
+    lsr z:<awGain
 @loc_C0436A:
     lda a:.loword(actors+Actor::weaponHitBy),x
     bpl @loc_C04370
@@ -1825,7 +1825,7 @@ Stats_AwardWeaponExp:
 @loc_C04370:
     bne @loc_C04384
     jsr Stats_AddWeaponExp
-    lsr z:<ram_7E03A6
+    lsr z:<awGain
     .i16
     ldy #$0200
     jsr Stats_AddWeaponExp
@@ -1836,7 +1836,7 @@ Stats_AwardWeaponExp:
     cmp #$02
     beq @loc_C0439A
     jsr Stats_AddWeaponExp
-    lsr z:<ram_7E03A6
+    lsr z:<awGain
     ldy #$0000
     jsr Stats_AddWeaponExp
     ldy #$0400
@@ -1844,7 +1844,7 @@ Stats_AwardWeaponExp:
     rts
 @loc_C0439A:
     jsr Stats_AddWeaponExp
-    lsr z:<ram_7E03A6
+    lsr z:<awGain
     ldy #$0000
     jsr Stats_AddWeaponExp
     ldy #$0200
@@ -1876,45 +1876,45 @@ Stats_AddWeaponExp:
     sep #$20
     .a8
     lda f:Stats_SkillExpPerLevel,x
-    sta z:<ram_7E03D8
+    sta z:<weExpNeeded
     lda a:.loword(actors+Actor::weaponType),y
     tax
     lda a:.loword(eventFlags+176),x
     inc a
-    sta z:<ram_7E03B0
-    sty z:<ram_7E03CC
-    sty z:<ram_7E03D4
+    sta z:<weLevelCap
+    sty z:<weActor
+    sty z:<weTypeIndex
     lda a:.loword(actors+Actor::weaponLevel),y
-    cmp z:<ram_7E03B0
+    cmp z:<weLevelCap
     bne @loc_C043F0
-    stz z:<goldWork
+    stz z:<weNewExp
     jmp Stats_StoreWeaponExp
 @loc_C043F0:
     lda a:.loword(actors+Actor::weaponType),y
-    sta z:<ram_7E03D4
-    ldy z:<ram_7E03D4
+    sta z:<weTypeIndex
+    ldy z:<weTypeIndex
     lda a:.loword(actors+Actor::weaponExp),y
     clc
-    adc z:<ram_7E03A6
-    sta z:<goldWork
-    ldy z:<ram_7E03CC
-    lda z:<goldWork
-    cmp z:<ram_7E03D8
+    adc z:<weGain
+    sta z:<weNewExp
+    ldy z:<weActor
+    lda z:<weNewExp
+    cmp z:<weExpNeeded
     bcc Stats_StoreWeaponExp
     lda a:.loword(actors+Actor::weaponLevel),y
     cmp #$08
     bne @levelUp
-    lda z:<ram_7E03D8
-    sta z:<goldWork
+    lda z:<weExpNeeded
+    sta z:<weNewExp
     bra Stats_StoreWeaponExp
 @levelUp:
-    stz z:<goldWork
+    stz z:<weNewExp
     lda a:.loword(actors+Actor::weaponType),y
-    sta z:<ram_7E03D8
+    sta z:<weExpNeeded
     lsr a
-    sta z:<ram_7E03D4
-    ldy z:<ram_7E03D4
-    lda z:<ram_7E03D8
+    sta z:<weTypeIndex
+    ldy z:<weTypeIndex
+    lda z:<weExpNeeded
     bit #$01
     bne @loc_C04431
     lda a:.loword(actors+Actor::weaponLevels),y
@@ -1928,7 +1928,7 @@ Stats_AddWeaponExp:
     sta a:.loword(actors+Actor::weaponLevels),y
 @loc_C04438:
     jsr Stats_StoreWeaponExp
-    ldx z:<ram_7E03CC
+    ldx z:<weActor
     jsl Stats_Recalculate
     jsr BattleMsg_QueueWeaponSkillUp
     lda #$CE
@@ -1937,11 +1937,11 @@ Stats_AddWeaponExp:
 
 ; Stores dD0 as the weapon experience of the weapon type of character dCC.
 Stats_StoreWeaponExp:
-    ldy z:<ram_7E03CC
+    ldy z:<weActor
     lda a:.loword(actors+Actor::weaponType),y
-    sta z:<ram_7E03D4
-    ldy z:<ram_7E03D4
-    lda z:<goldWork
+    sta z:<weTypeIndex
+    ldy z:<weTypeIndex
+    lda z:<weNewExp
     sta a:.loword(actors+Actor::weaponExp),y
     rts
 
@@ -2258,23 +2258,23 @@ Stats_LoadCharacterLevel:
     and #$00FF
     tay
     lda #$0318
-    sta z:<ram_7E03A4
+    sta z:<clTemp
     lda #$0000
 @loc_C04663:
     dey
     bmi @loc_C0466B
     clc
-    adc z:<ram_7E03A4
+    adc z:<clTemp
     bra @loc_C04663
 @loc_C0466B:
-    sta z:<ram_7E03B4
+    sta z:<clCharOffset
     lda a:.loword(actors+Actor::level),x
     and #$00FF
     asl a
     asl a
     asl a
     clc
-    adc z:<ram_7E03B4
+    adc z:<clCharOffset
     txy
     tax
     lda f:Stats_CharacterLevels,x
@@ -2317,18 +2317,18 @@ Stats_LoadCharacterLevel:
     bne @loc_C046DF
     inc a
 @loc_C046DF:
-    sta z:<ram_7E03A4
+    sta z:<clTemp
     lda a:controllerCharMask
     and #$0F
-    cmp z:<ram_7E03A4
+    cmp z:<clTemp
     beq @done
     lda a:controllerCharMask+1
     and #$0F
-    cmp z:<ram_7E03A4
+    cmp z:<clTemp
     beq @done
     lda a:controllerCharMask+2
     and #$0F
-    cmp z:<ram_7E03A4
+    cmp z:<clTemp
     beq @done
     bra @applyAllyBonus
 @done:
@@ -2341,12 +2341,12 @@ Stats_LoadCharacterLevel:
     lda a:.loword(aiGridCell),y
     tax
     lda f:Stats_AllyAttributeBonus,x
-    sta z:<ram_7E03A4
+    sta z:<clTemp
     lda #$03
-    sta z:<ram_7E03A6
+    sta z:<clAttributesLeft
     ldx z:<statsActor
 @nextAttribute:
-    lda z:<ram_7E03A4
+    lda z:<clTemp
     and #$03
     beq @loc_C04733
     cmp #$01
@@ -2362,10 +2362,10 @@ Stats_LoadCharacterLevel:
 @loc_C04730:
     dec a:.loword(actors+Actor::strength),x
 @loc_C04733:
-    lsr z:<ram_7E03A4
-    lsr z:<ram_7E03A4
+    lsr z:<clTemp
+    lsr z:<clTemp
     inx
-    dec z:<ram_7E03A6
+    dec z:<clAttributesLeft
     bne @nextAttribute
     ldx z:<statsActor
     rts

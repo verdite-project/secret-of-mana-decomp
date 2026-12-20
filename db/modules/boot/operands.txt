@@ -42,3 +42,153 @@
 7E:8829 $7E59F8
 7E:883F $7E59F8
 7E:CD9C $7E64A6
+# --- ctx-c: index registers that point into a byte/word array rather than at a record:
+# the operand is the plain offset 0 (or a byte offset into a heap-built HDMA table).
+# tile owner-map bytes
+7E:821A $0000
+7E:8236 $0000
+7E:82C5 $0000
+# picture palette: one component of the PicColour entries (Y = entry + component)
+7E:8395 $0000
+# packed CGRAM palette words
+7E:86B5 $0000
+# bytes inside heap HDMA tables (colour gradients, window / subscreen tables)
+7E:8B27 $0004
+7E:8B35 $0004
+7E:8B43 $0004
+7E:8B51 $0004
+7E:8B6F $0007
+7E:8B7D $0007
+7E:8B8B $0007
+7E:8B99 $0007
+7E:8BCF $0003
+7E:8BD5 $0003
+7E:8BF9 $0004
+7E:8C45 $0003
+7E:8C4D $0003
+7E:94EF $0000
+7E:94F6 $0001
+7E:9506 $0000
+# DMA group allocation bytes (X / Y = dmaGroups + group - 1)
+7E:8F76 $0000
+7E:8F81 $0000
+7E:9031 $0000
+7E:908E $0000
+7E:909A $0000
+# the dmaQueue word list of submitted requests
+7E:910D $0000
+7E:91EF $0000
+7E:9304 $0000
+7E:9318 $0000
+# word lists of sprite objects (altSceneSprites, altStarList)
+7E:93A1 $0000
+7E:94AF $0000
+7E:9624 $0000
+# PPU register shadow block (X = ppuShadow, indexed by the register's low byte)
+7E:BF8E <INIDISP
+7E:BF93 <CGWSEL
+7E:BF98 <COLDATA
+7E:C06B $0000
+# PPU write nodes on the free list
+7E:BFB6 PpuWriteNode::freeLink
+7E:BFBD PpuWriteNode::freeLink
+7E:C04A PpuWriteNode::freeLink
+7E:C200 PpuWriteNode::freeLink
+7E:C244 PpuWriteNode::freeLink
+# picture decoder buffers walked by an index (quantiser table, block pixels, tile output at +$C0)
+7E:9AB4 $0000
+7E:9D39 $0000
+7E:9D60 $0000
+7E:9D73 $0000
+7E:9D69 $00C0
+7E:9D7C $00C0
+7E:9E6A $007E
+# Huffman decoding: Y = tree node + 0 or 2 (the chosen child word), then the child entry
+7E:A189 $0000
+7E:A18D $0000
+7E:A116 $0000
+# task slot bytes (X = taskSlotInUse + slot)
+7E:AA93 $0000
+7E:AAA3 $0000
+7E:AAEE $0000
+# PPU shadow of INIDISP (X = Ppu_GetShadow)
+7E:AE4C <INIDISP
+# OAM buffer copy in Spr_RebuildOam (bytes of the old and new buffer)
+7E:B893 $0000
+7E:B896 $0000
+# Spr_ApplyOrder: table of object addresses indexed by OAM slot
+7E:B90C $0000
+7E:B924 $0000
+# tilemap words (X = tilemap buffer; +$20 / +$40 = the next row)
+7E:BB0F $0000
+7E:BB15 $0020
+7E:BB33 $0000
+7E:BEA2 $0000
+7E:BEA6 $0040
+7E:BEAA $0042
+7E:BEAE $0002
+# palette buffers: colour words; bit 15 of the first one marks a free buffer
+7E:BB86 $0000
+7E:BBCD $0000
+7E:BBE0 $0000
+7E:BBF7 $0000
+7E:BC87 $0000
+7E:BC8A $0001
+7E:BCD4 $0000
+7E:BD87 $0000
+7E:BD8C $0002
+7E:BD8F $0000
+7E:BD9A $0000
+7E:BDE1 $0000
+7E:BDE8 $0000
+7E:BDEB $0002
+7E:BDF4 $0000
+7E:C08C PpuWriteNode::freeLink
+# rngState bytes walked by X (Rng_Seed)
+7E:C323 $0000
+7E:C336 $0000
+# Util_Fill / Util_Copy / Util_CopyBackward / sorted word lists: X / Y walk the data
+7E:C388 $0000
+7E:C3B1 $0000
+7E:C426 $0000
+7E:C429 $0000
+7E:C437 $0000
+7E:C43A $0000
+7E:C55C $0000
+7E:C55F $0000
+7E:C570 $0000
+7E:C573 $0000
+7E:C5A4 $0000
+7E:C611 $0000
+# deferred-write nodes on the free list
+7E:C8F1 DeferNode::freeLink
+7E:C8F8 DeferNode::freeLink
+7E:C929 DeferNode::freeLink
+7E:C94F DeferNode::freeLink
+# tilemap words written with Y += 1 between the low and high byte
+7E:CAD6 $0000
+7E:CADC $0000
+7E:CDA1 $0000
+7E:CDA7 $0000
+# titleChildTasks bytes (X = titleChildTasks + n)
+7E:D03D $0000
+7E:D049 $0000
+7E:D06C $0000
+7E:D075 $0000
+7E:D3D7 $0000
+7E:D3DE $0000
+# vramOwners bytes (X = vramOwners + unit)
+7E:D627 $0000
+7E:D637 $0000
+7E:D657 $0000
+7E:D69B $0000
+7E:D6A1 $0000
+7E:D6A6 $0000
+7E:D6CC $0000
+# HDMA channel owner table, indexed by channel number 1-8
+7E:8F9D .loword(hdmaChannelOwners-1)
+7E:8FB4 .loword(hdmaChannelOwners-1)
+# Title_DrawTextLine: tilemap words (Y += 2 per tile)
+7E:8835 $0000
+7E:884B $0000
+7E:885D $0000

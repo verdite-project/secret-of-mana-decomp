@@ -218,14 +218,14 @@ Mode7Scene_Main:
     ldx z:sceneZoomStep
     stx z:sceneMathValue
     lda z:sceneZoomPhase
-    sta z:ram_7E0033
+    sta z:smFactor
     jsr Mode7Scene_Multiply
     rep #$20
     .a16
     lda z:sceneMathValue
-    lsr z:ram_7E0032
+    lsr z:smProductHigh
     ror a
-    lsr z:ram_7E0032
+    lsr z:smProductHigh
     ror a
     clc
     adc z:sceneZoomStep
@@ -261,29 +261,29 @@ Mode7Scene_WriteHdmaTables:
     .a8
     cmp #$80
     bcs @loc_C64215
-    sta z:ram_7E0000,x
-    sta a:ram_7E0000,y
-    stz z:ram_7E0001,x
+    sta z:$00,x
+    sta a:$0000,y
+    stz z:$01,x
     lda z:sceneBackdropColour
-    sta a:ram_7E0001,y
+    sta a:$0001,y
     lda z:sceneBackdropColour+1
-    sta a:ram_7E0002,y
+    sta a:$0002,y
     bra @loc_C6423C
 @loc_C64215:
     sbc #$7F
-    sta z:ram_7E0000,x
-    sta a:ram_7E0000,y
-    stz z:ram_7E0001,x
+    sta z:$00,x
+    sta a:$0000,y
+    stz z:$01,x
     lda #$7F
-    sta z:ram_7E0002,x
-    sta a:ram_7E0003,y
-    stz z:ram_7E0003,x
+    sta z:$02,x
+    sta a:$0003,y
+    stz z:$03,x
     lda z:sceneBackdropColour
-    sta a:ram_7E0001,y
-    sta a:ram_7E0004,y
+    sta a:$0001,y
+    sta a:$0004,y
     lda z:sceneBackdropColour+1
-    sta a:ram_7E0002,y
-    sta a:ram_7E0005,y
+    sta a:$0002,y
+    sta a:$0005,y
     inx
     inx
     iny
@@ -295,33 +295,33 @@ Mode7Scene_WriteHdmaTables:
     sbc z:sceneScroll
     cmp #$80
     bcs @loc_C6425D
-    sta z:ram_7E0002,x
-    sta a:ram_7E0003,y
-    stz z:ram_7E0003,x
+    sta z:$02,x
+    sta a:$0003,y
+    stz z:$03,x
     lda #$00
-    sta a:ram_7E0004,y
-    sta a:ram_7E0005,y
-    stz z:ram_7E0004,x
+    sta a:$0004,y
+    sta a:$0005,y
+    stz z:$04,x
     lda #$00
-    sta a:ram_7E0006,y
+    sta a:$0006,y
     bra @loc_C64284
 @loc_C6425D:
     sbc #$7F
-    sta z:ram_7E0002,x
-    sta a:ram_7E0003,y
-    stz z:ram_7E0003,x
+    sta z:$02,x
+    sta a:$0003,y
+    stz z:$03,x
     lda #$7F
-    sta z:ram_7E0004,x
-    sta a:ram_7E0006,y
-    stz z:ram_7E0005,x
+    sta z:$04,x
+    sta a:$0006,y
+    stz z:$05,x
     lda #$00
-    sta a:ram_7E0004,y
-    sta a:ram_7E0005,y
-    sta a:ram_7E0007,y
-    sta a:ram_7E0008,y
-    stz z:ram_7E0006,x
+    sta a:$0004,y
+    sta a:$0005,y
+    sta a:$0007,y
+    sta a:$0008,y
+    stz z:$06,x
     lda #$00
-    sta a:ram_7E0009,y
+    sta a:$0009,y
 @loc_C64284:
     rts
 
@@ -386,7 +386,7 @@ Mode7Scene_BuildSprites:
 @loc_C642EA:
     ldy #.loword(Mode7Scene_StripSprites)
     lda #$0008
-    sta z:ram_7E0028
+    sta z:sceneStripCount
 @loc_C642F2:
     lda a:$0001,y
     clc
@@ -431,11 +431,11 @@ Mode7Scene_BuildSprites:
     iny
     iny
     iny
-    dec z:ram_7E0028
+    dec z:sceneStripCount
     bne @loc_C642F2
     ldy #.loword(Mode7Scene_StripSprites+24)
     lda #$0008
-    sta z:ram_7E0028
+    sta z:sceneStripCount
 @loc_C64354:
     lda a:$0001,y
     clc
@@ -462,7 +462,7 @@ Mode7Scene_BuildSprites:
     iny
     iny
     iny
-    dec z:ram_7E0028
+    dec z:sceneStripCount
     bne @loc_C64354
     sep #$20
     .a8
@@ -690,44 +690,44 @@ Mode7Scene_SetMatrix:
 ; Out: A = sine value z:$30 divided by A (sign of the sine kept, positive results capped at
 ; $7FFF); 24-step long division of |sine| * $100 by A.
 Mode7Scene_DivideSine:
-    sta z:ram_7E0032
+    sta z:sdDivisor
     lda z:sceneMathValue
     bpl @loc_C64560
     .a16
     eor #$FFFF
     inc a
 @loc_C64560:
-    sta z:ram_7E0036
-    stz z:ram_7E0034
+    sta z:sdDividend
+    stz z:sdQuotient
     .i16
     ldx #$0018
-    stz z:ram_7E0038
+    stz z:sdRemainder
 @loc_C64569:
-    rol z:ram_7E0034
-    rol z:ram_7E0036
-    rol z:ram_7E0038
-    lda z:ram_7E0038
+    rol z:sdQuotient
+    rol z:sdDividend
+    rol z:sdRemainder
+    lda z:sdRemainder
     bcc @loc_C6457A
-    sbc z:ram_7E0032
-    sta z:ram_7E0038
+    sbc z:sdDivisor
+    sta z:sdRemainder
     sec
     bra @loc_C64582
 @loc_C6457A:
-    cmp z:ram_7E0032
+    cmp z:sdDivisor
     bcc @loc_C64582
-    sbc z:ram_7E0032
-    sta z:ram_7E0038
+    sbc z:sdDivisor
+    sta z:sdRemainder
 @loc_C64582:
     dex
     bne @loc_C64569
     lda z:sceneMathValue
     bpl @loc_C64591
-    lda z:ram_7E0034
+    lda z:sdQuotient
     eor #$FFFF
     inc a
     bra @loc_C6459B
 @loc_C64591:
-    lda z:ram_7E0034
+    lda z:sdQuotient
     cmp #$8000
     bcc @loc_C6459B
     lda #$7FFF
@@ -778,7 +778,7 @@ Mode7Scene_FadeOut:
 ; Out: z:$30-$32 = the 16-bit z:$30 times the 8-bit z:$33 (hardware multiplier).
 Mode7Scene_Multiply:
     phx
-    lda z:ram_7E0033
+    lda z:smFactor
     sta a:WRMPYA
     lda z:sceneMathValue
     sta a:WRMPYB
@@ -803,7 +803,7 @@ Mode7Scene_Multiply:
     sta z:sceneMathValue+1
     lda a:RDMPYH
     adc #$00
-    sta z:ram_7E0032
+    sta z:smProductHigh
     plx
     rts
 
@@ -824,15 +824,15 @@ Mode7Scene_AddSprite:
     sep #$20
     .a8
     lda z:sceneSpriteHigh
-    sta z:ram_7E0000,x
+    sta z:SceneSprite::highBits,x
     lda z:sceneSpriteX
-    sta z:ram_7E0001,x
+    sta z:SceneSprite::posX,x
     lda z:sceneSpriteY
-    sta z:ram_7E0002,x
+    sta z:SceneSprite::posY,x
     lda z:sceneSpriteTile
-    sta z:ram_7E0003,x
+    sta z:SceneSprite::tile,x
     lda z:sceneSpriteTile+1
-    sta z:ram_7E0004,x
+    sta z:SceneSprite::tile+1,x
     rtl
 
 ; Builds sceneOam: all 128 sprites hidden (y $E0), high table cleared, then one entry per
@@ -845,8 +845,8 @@ Mode7Scene_BuildOam:
     ldy #$0080
     lda #$E000
 @loc_C64636:
-    sta a:ram_7E0000,x
-    stz a:ram_7E0002,x
+    sta a:OamEntry::posX,x
+    stz a:OamEntry::tile,x
     inx
     inx
     inx
@@ -855,8 +855,8 @@ Mode7Scene_BuildOam:
     bne @loc_C64636
     ldy #$0008
 @loc_C64646:
-    stz a:ram_7E0000,x
-    stz a:ram_7E0002,x
+    stz a:OamEntry::posX,x
+    stz a:OamEntry::tile,x
     inx
     inx
     inx
@@ -869,53 +869,53 @@ Mode7Scene_BuildOam:
     ldy #sceneSprites
     ldx #sceneOam
     lda #sceneOam+$200
-    sta z:ram_7E0032
-    stz z:ram_7E0034
+    sta z:sceneHighTablePtr
+    stz z:sceneHighSlot
 @loc_C64666:
-    lda a:ram_7E0001,y
-    sta z:ram_7E0000,x
-    lda a:ram_7E0003,y
-    sta z:ram_7E0002,x
+    lda a:SceneSprite::posX,y
+    sta z:OamEntry::posX,x
+    lda a:SceneSprite::tile,y
+    sta z:OamEntry::tile,x
     sep #$20
     .a8
     phx
-    ldx z:ram_7E0032
-    lda z:ram_7E0034
+    ldx z:sceneHighTablePtr
+    lda z:sceneHighSlot
     beq @loc_C646A8
     cmp #$01
     beq @loc_C6469F
     cmp #$02
     beq @loc_C64694
-    lda a:ram_7E0000,y
+    lda a:SceneSprite::highBits,y
     ror a
     ror a
     ror a
     and #$C0
-    ora z:ram_7E0000,x
-    sta z:ram_7E0000,x
+    ora z:$00,x
+    sta z:$00,x
     inx
-    stx z:ram_7E0032
-    stz z:ram_7E0034
+    stx z:sceneHighTablePtr
+    stz z:sceneHighSlot
     bra @loc_C646AF
 @loc_C64694:
-    lda a:ram_7E0000,y
+    lda a:SceneSprite::highBits,y
     asl a
     asl a
     asl a
     asl a
-    ora z:ram_7E0000,x
+    ora z:$00,x
     bra @loc_C646AB
 @loc_C6469F:
-    lda a:ram_7E0000,y
+    lda a:SceneSprite::highBits,y
     asl a
     asl a
-    ora z:ram_7E0000,x
+    ora z:$00,x
     bra @loc_C646AB
 @loc_C646A8:
-    lda a:ram_7E0000,y
+    lda a:SceneSprite::highBits,y
 @loc_C646AB:
-    sta z:ram_7E0000,x
-    inc z:ram_7E0034
+    sta z:$00,x
+    inc z:sceneHighSlot
 @loc_C646AF:
     plx
     rep #$20

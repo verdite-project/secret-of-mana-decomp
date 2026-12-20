@@ -38,7 +38,7 @@ Dma_AllocRequest:
     ldx a:.loword(dmaRequestPool)
     ldy #$0020
 @loc_7E8FE4:
-    lda a:.loword(ram_7F000F),x
+    lda a:DmaRequest::type,x
     beq @loc_7E900D
     clc
     rep #$20
@@ -68,9 +68,9 @@ Dma_AllocRequest:
     pla
     sep #$20
     .a8
-    sta a:.loword(ram_7F000F),x
+    sta a:DmaRequest::type,x
     xba
-    sta a:.loword(ram_7F000D),x
+    sta a:DmaRequest::group,x
     phx
     cmp #$00
     beq @loc_7E9034
@@ -87,24 +87,24 @@ Dma_AllocRequest:
     tax
     sep #$20
     .a8
-    inc a:.loword(ram_7F0000),x
+    inc a:$0000,x
 @loc_7E9034:
     plx
     lda #$00
     xba
-    lda a:.loword(ram_7F000F),x
+    lda a:DmaRequest::type,x
     and #$07
     dec a
     txy
     tax
     lda f:$7E5EB4,x
-    sta a:.loword(ram_7F0000),y
+    sta a:DmaRequest::dmap,y
     lda f:$7E5EB9,x
-    sta a:.loword(ram_7F0009),y
+    sta a:DmaRequest::vmainOrChannel,y
     lda f:$7E5EBE,x
-    sta a:.loword(ram_7F0001),y
+    sta a:DmaRequest::bbad,y
     tyx
-    lda a:.loword(ram_7F000F),x
+    lda a:DmaRequest::type,x
     cmp #$05
     bne @loc_7E9060
     jsr Dma_AllocHdmaChannel
@@ -130,7 +130,7 @@ Dma_FreeRequest:
     plb
     cpx #$0000
     beq @loc_7E90D6
-    lda a:.loword(ram_7F000D),x
+    lda a:DmaRequest::group,x
     beq @loc_7E909D
     cmp #$20
     beq @loc_7E9081
@@ -145,7 +145,7 @@ Dma_FreeRequest:
     tay
     sep #$20
     .a8
-    lda a:.loword(ram_7F0000),y
+    lda a:$0000,y
     dec a
     cmp #$01
     beq @loc_7E9098
@@ -153,16 +153,16 @@ Dma_FreeRequest:
 @loc_7E9098:
     lda #$00
 @loc_7E909A:
-    sta a:.loword(ram_7F0000),y
+    sta a:$0000,y
 @loc_7E909D:
-    lda a:.loword(ram_7F000F),x
+    lda a:DmaRequest::type,x
     cmp #$05
     bne @loc_7E90D3
-    lda a:.loword(ram_7F0009),x
+    lda a:DmaRequest::vmainOrChannel,x
     eor #$FF
     and a:.loword(hdmaEnableShadow)
     sta a:.loword(hdmaEnableShadow)
-    lda a:.loword(ram_7F0009),x
+    lda a:DmaRequest::vmainOrChannel,x
     phx
     rep #$20
     .a16
@@ -173,15 +173,15 @@ Dma_FreeRequest:
     tax
     sep #$20
     .a8
-    stz a:.loword(ram_7F0072),x
+    stz a:.loword(hdmaChannelOwners),x
     plx
-    lda a:.loword(ram_7F0009),x
+    lda a:DmaRequest::vmainOrChannel,x
     cmp #$01
     bne @loc_7E90D3
-    stz a:.loword(ram_7F007A)
-    stz a:.loword(ram_7F007B)
+    stz a:.loword(hdmaChannel0Request)
+    stz a:.loword(hdmaChannel0Request+1)
 @loc_7E90D3:
-    stz a:.loword(ram_7F000F),x
+    stz a:DmaRequest::type,x
 @loc_7E90D6:
     plb
     plp
@@ -208,11 +208,11 @@ Dma_Submit:
     jmp @loc_7E915E
 @loc_7E90F0:
     stx z:$01
-    lda a:.loword(ram_7F000F),x
+    lda a:DmaRequest::type,x
     cmp #$05
     beq @loc_7E9118
     ora #$80
-    sta a:.loword(ram_7F000F),x
+    sta a:DmaRequest::type,x
     php
     sei
     rep #$20
@@ -223,14 +223,14 @@ Dma_Submit:
     adc a:.loword(dmaQueue)
     tax
     lda z:$01
-    sta a:.loword(ram_7F0000),x
+    sta a:$0000,x
     sep #$20
     .a8
     inc a:.loword(dmaQueuedCount)
     plp
     bra @loc_7E915E
 @loc_7E9118:
-    lda a:.loword(ram_7F0009),x
+    lda a:DmaRequest::vmainOrChannel,x
     rep #$20
     .a16
     and #$00FF
@@ -242,24 +242,24 @@ Dma_Submit:
     asl a
     tax
     ldy z:$01
-    lda a:.loword(ram_7F0000),y
+    lda a:DmaRequest::dmap,y
     sta f:DMAP0,x
-    lda a:.loword(ram_7F0001),y
+    lda a:DmaRequest::bbad,y
     sta f:BBAD0,x
-    lda a:.loword(ram_7F0004),y
+    lda a:DmaRequest::source+2,y
     sta f:A1B0,x
     rep #$20
-    lda a:.loword(ram_7F0002),y
+    lda a:DmaRequest::source,y
     sta f:A1TL0,x
     sep #$20
     .a8
-    lda a:.loword(ram_7F0009),y
+    lda a:DmaRequest::vmainOrChannel,y
     ora a:.loword(hdmaEnableShadow)
     sta a:.loword(hdmaEnableShadow)
-    lda a:.loword(ram_7F0009),y
+    lda a:DmaRequest::vmainOrChannel,y
     cmp #$01
     bne @loc_7E915E
-    sty a:.loword(ram_7F007A)
+    sty a:.loword(hdmaChannel0Request)
 @loc_7E915E:
     plb
     pla
@@ -286,16 +286,16 @@ Dma_Kick:
     beq @loc_7E9188
     lda a:.loword(dmaQueuedCount)
     beq @loc_7E9188
-    lda a:.loword(ram_7F0010)
+    lda a:.loword(dmaRunImmediately)
     bne @loc_7E9185
     jsr Dma_LatchQueue
     bra @loc_7E9188
 @loc_7E9185:
     jsr Dma_RunQueueNow
 @loc_7E9188:
-    inc a:.loword(ram_7F008E)
+    inc a:.loword(irqWindowCount)
     plp
-    dec a:.loword(ram_7F008E)
+    dec a:.loword(irqWindowCount)
     plb
     plp
     pld
@@ -373,7 +373,7 @@ Dma_RunQueue:
 @loc_7E91ED:
     pha
     phy
-    ldx a:.loword(ram_7F0000),y
+    ldx a:$0000,y
     sep #$20
     .a8
     lda f:SLHV
@@ -389,7 +389,7 @@ Dma_RunQueue:
     rep #$20
     .a16
     clc
-    adc a:.loword(ram_7F0005),x
+    adc a:DmaRequest::byteCount,x
     lsr a
     lsr a
     lsr a
@@ -407,24 +407,24 @@ Dma_RunQueue:
     .a8
     lda #$00
     sta f:MDMAEN
-    lda a:.loword(ram_7F0000),x
+    lda a:DmaRequest::dmap,x
     sta z:<DMAP0
     rep #$20
     .a16
-    lda a:.loword(ram_7F0001),x
+    lda a:DmaRequest::bbad,x
     sta z:<BBAD0
-    lda a:.loword(ram_7F0003),x
+    lda a:DmaRequest::source+1,x
     sta z:<A1TH0
-    lda a:.loword(ram_7F0005),x
+    lda a:DmaRequest::byteCount,x
     sta z:<DASL0
     plx
     lda #$2100
     tcd
     sep #$20
     .a8
-    lda a:.loword(ram_7F0009),x
+    lda a:DmaRequest::vmainOrChannel,x
     sta z:<VMAIN
-    lda a:.loword(ram_7F000F),x
+    lda a:DmaRequest::type,x
     and #$07
     dec a
     beq @loc_7E9279
@@ -434,27 +434,27 @@ Dma_RunQueue:
     beq @loc_7E9261
     rep #$20
     .a16
-    lda a:.loword(ram_7F000A),x
+    lda a:DmaRequest::dest,x
     sta z:<OAMADDL
     sep #$20
     .a8
     bra @loc_7E9282
 @loc_7E9261:
-    lda a:.loword(ram_7F000A),x
+    lda a:DmaRequest::dest,x
     sta z:<WMADDL
-    lda a:.loword(ram_7F000B),x
+    lda a:DmaRequest::dest+1,x
     sta z:<WMADDM
-    lda a:.loword(ram_7F000C),x
+    lda a:DmaRequest::dest+2,x
     sta z:<WMADDH
     bra @loc_7E9282
 @loc_7E9272:
-    lda a:.loword(ram_7F000A),x
+    lda a:DmaRequest::dest,x
     sta z:<CGADD
     bra @loc_7E9282
 @loc_7E9279:
     rep #$20
     .a16
-    lda a:.loword(ram_7F000A),x
+    lda a:DmaRequest::dest,x
     sta z:<VMADDL
     sep #$20
     .a8
@@ -488,7 +488,7 @@ Dma_RunQueue:
     lda f:HVBJOY
     bit #$80
     bne @loc_7E92D5
-    lda a:.loword(ram_7F0010)
+    lda a:.loword(dmaRunImmediately)
     bne @loc_7E92D5
     dec a:.loword(dmaActiveCount)
     lda #$00
@@ -507,7 +507,7 @@ Dma_RunQueue:
     sep #$20
     .a8
 @loc_7E92D5:
-    ldx a:.loword(ram_7F007A)
+    ldx a:.loword(hdmaChannel0Request)
     beq @loc_7E92DD
     jsr Dma_Submit
 @loc_7E92DD:
@@ -543,16 +543,16 @@ Dma_ReleaseDone:
     ldy a:.loword(dmaQueue)
 @loc_7E9303:
     phy
-    ldx a:.loword(ram_7F0000),y
-    lda a:.loword(ram_7F000F),x
+    ldx a:$0000,y
+    lda a:DmaRequest::type,x
     and #$0008
     beq @loc_7E931B
-    ldy a:.loword(ram_7F0002),x
+    ldy a:DmaRequest::source,x
     tyx
     jsr Mem_Free
     ply
     phy
-    ldx a:.loword(ram_7F0000),y
+    ldx a:$0000,y
 @loc_7E931B:
     jsr Dma_FreeRequest
     ply
@@ -655,14 +655,14 @@ AltSeq_PlaceSceneSprites:
     jsr Spr_Alloc
     txa
     ldy z:$05
-    sta a:.loword(ram_7F0000),y
+    sta a:$0000,y
     iny
     iny
     sty z:$05
-    stz a:.loword(ram_7F0000),x
-    stz a:.loword(ram_7F0002),x
-    stz a:.loword(ram_7F0004),x
-    stz a:.loword(ram_7F0006),x
+    stz a:SprObject::flags,x
+    stz a:SprObject::yPos,x
+    stz a:SprObject::xPos,x
+    stz a:SprObject::tile,x
     txy
     ldx z:$03
     sep #$20
@@ -670,17 +670,17 @@ AltSeq_PlaceSceneSprites:
     lda f:$7E5EEE,x
     clc
     adc #$38
-    sta a:.loword(ram_7F0002),y
+    sta a:SprObject::yPos,y
     inx
     lda f:$7E5EEE,x
-    sta a:.loword(ram_7F0004),y
+    sta a:SprObject::xPos,y
     inx
     lda f:$7E5EEE,x
     and #$3F
-    sta a:.loword(ram_7F0006),y
+    sta a:SprObject::tile,y
     lda f:$7E5EEE,x
     and #$C0
-    sta a:.loword(ram_7F0000),y
+    sta a:SprObject::flags,y
     inx
     stx z:$03
     tyx
@@ -717,15 +717,15 @@ AltSeq_LoadSpriteGraphics:
     lda #$0001
     jsr Dma_AllocRequest
     lda z:$03
-    sta a:.loword(ram_7F000A),x
+    sta a:DmaRequest::dest,x
     lda #$5200
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     lda #$05C0
-    sta a:.loword(ram_7F0005),x
+    sta a:DmaRequest::byteCount,x
     sep #$20
     .a8
     lda #$7E
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     jsr Dma_Submit
     lda #$08
     jsr Pal_Alloc
@@ -775,20 +775,20 @@ AltSeq_SpawnStars:
     lda #$0000
     jsr Rng_Below
     ldx z:$03
-    sta a:.loword(ram_7F0004),x
+    sta a:SprObject::xPos,x
     lda #$0068
     jsr Rng_Below
     clc
     adc #$0038
     ldx z:$03
-    sta a:.loword(ram_7F0002),x
+    sta a:SprObject::yPos,x
     lda #$0004
     jsr Rng_Below
     clc
     adc #$001C
     ldx z:$03
-    sta a:.loword(ram_7F0006),x
-    stz a:.loword(ram_7F0000),x
+    sta a:SprObject::tile,x
+    stz a:SprObject::flags,x
     jsr Spr_Update
     lda z:$01
     dec a
@@ -797,7 +797,7 @@ AltSeq_SpawnStars:
     adc a:.loword(altStarList)
     tax
     lda z:$03
-    sta a:.loword(ram_7F0000),x
+    sta a:$0000,x
     dec z:$01
     bne @loc_7E946D
     sep #$20
@@ -842,11 +842,11 @@ AltSeq_StartGradientHdma:
     sta z:$01
 @loc_7E94ED:
     lda [$05],y
-    sta a:.loword(ram_7F0000),x
+    sta a:$0000,x
     rep #$20
     .a16
     lda [$08],y
-    sta a:.loword(ram_7F0001),x
+    sta a:$0001,x
     sep #$20
     .a8
     inx
@@ -857,36 +857,36 @@ AltSeq_StartGradientHdma:
     dec z:$01
     bne @loc_7E94ED
     lda #$00
-    sta a:.loword(ram_7F0000),x
+    sta a:$0000,x
     lda #$00
     xba
     lda #$05
     jsr Dma_AllocRequest
     lda #$02
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     lda #$22
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$7F
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     php
     sei
     rep #$20
     .a16
     lda z:$03
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     jsr Dma_Submit
     lda #$0005
     jsr Dma_AllocRequest
     lda #$5ECD
-    sta a:.loword(ram_7F0002),x
+    sta a:DmaRequest::source,x
     sep #$20
     .a8
     lda #$00
-    sta a:.loword(ram_7F0000),x
+    sta a:DmaRequest::dmap,x
     lda #$21
-    sta a:.loword(ram_7F0001),x
+    sta a:DmaRequest::bbad,x
     lda #$7E
-    sta a:.loword(ram_7F0004),x
+    sta a:DmaRequest::source+2,x
     jsr Dma_Submit
     plp
     rep #$20
@@ -934,12 +934,12 @@ AltSeq_Init:
     lda #$0005
     jsr Ppu_BeginWrite
     lda #$0009
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     lda #$002C
     jsr Ppu_BeginWrite
     lda #$0015
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     jsr Ppu_QueueWrite
     tsc
     clc
@@ -963,11 +963,11 @@ AltSeq_FadeIn:
     jsr Task_WaitMessage
     lda #$00
     jsr Ppu_BeginWrite
-    lda a:.loword(ram_7F0002),x
+    lda a:PpuWriteNode::value,x
     cmp #$0F
     bcs @loc_7E95E5
     inc a
-    sta a:.loword(ram_7F0002),x
+    sta a:PpuWriteNode::value,x
     pha
     jsr Ppu_QueueWrite
     pla
@@ -1000,7 +1000,7 @@ AltSeq_TwinkleStars:
     jsr Task_WaitMessage
     ldx z:$01
     beq @loc_7E960C
-    stz a:.loword(ram_7F0003),x
+    stz a:SprObject::yPos+1,x
     jsr Spr_Update
     stz z:$01
     stz z:$02
@@ -1019,10 +1019,10 @@ AltSeq_TwinkleStars:
     tay
     sep #$20
     .a8
-    ldx a:.loword(ram_7F0000),y
+    ldx a:$0000,y
     stx z:$01
     lda #$01
-    sta a:.loword(ram_7F0003),x
+    sta a:SprObject::yPos+1,x
     jsr Spr_Update
     bra @loc_7E95F8
 @loc_7E9633:
@@ -1146,7 +1146,7 @@ Pic_TaskMain:
     jsr Pic_UploadPalette
     jsr Msg_Alloc
     lda #$0002
-    sta a:.loword(ram_7F0003),x
+    sta a:MsgRecord::payload,x
     lda z:$03
     jsr Msg_Send
     jsr Msg_Receive
@@ -1156,7 +1156,7 @@ Pic_TaskMain:
     jsr Pic_Decode
     jsr Msg_Alloc
     lda #$0004
-    sta a:.loword(ram_7F0003),x
+    sta a:MsgRecord::payload,x
     lda z:$03
     jsr Msg_Send
     jsr Msg_Receive
@@ -1295,7 +1295,7 @@ Flyer_PlaceObjects:
     and #$003F
     clc
     adc z:$07
-    sta a:.loword(ram_7F0002),y
+    sta a:SprObject::yPos,y
     sep #$20
     .a8
     lda f:$7E5F26,x
@@ -1303,7 +1303,7 @@ Flyer_PlaceObjects:
     eor f:$7E5F26,x
     eor z:$00
     and #$C0
-    sta a:.loword(ram_7F0000),y
+    sta a:SprObject::flags,y
     rep #$20
     .a16
     lda f:$7E5F26,x
@@ -1311,7 +1311,7 @@ Flyer_PlaceObjects:
     and #$003F
     clc
     adc z:$0A
-    sta a:.loword(ram_7F0004),y
+    sta a:SprObject::xPos,y
     phx
     tyx
     jsr Spr_Update
@@ -1364,14 +1364,14 @@ Flyer_Init:
     jsr Spr_Alloc
     lda z:$22
     dec a
-    sta a:.loword(ram_7F0006),x
+    sta a:SprObject::tile,x
     cmp #$F0
     bne @loc_7E9828
     lda #$C0
 @loc_7E9828:
     sta z:$22
     lda #$07
-    sta a:.loword(ram_7F0001),x
+    sta a:SprObject::palette,x
     ply
     dey
     dey
@@ -1556,7 +1556,7 @@ Pic_CopyQuantTable:
     tcs
     sep #$20
     .a8
-    stz a:ram_7E1D40
+    stz a:picQuantTable+64
     plb
     plp
     pld
@@ -1732,7 +1732,7 @@ Pic_Dequantise:
     sep #$20
     .a8
 @loc_7E9AB4:
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     beq @loc_7E9AD2
     iny
     sta z:<M7A
@@ -2122,7 +2122,7 @@ Pic_InverseTransform:
 ; Out: X = the block's DC value (the next block's base).
 Pic_DecodeBlock:
     txa
-    ldx a:ram_7E0116
+    ldx a:picBitReader
     jsr Pic_ReadCoefficients
     pha
     jsr Pic_Dequantise
@@ -2155,7 +2155,7 @@ Pic_EmitBlockTiles:
     jsr Pic_MapColour
     ply
     plx
-    sta a:ram_7E0000,y
+    sta a:$0000,y
     clc
     rep #$20
     .a16
@@ -2181,23 +2181,23 @@ Pic_EmitBlockTiles:
     lda #$08
     sta z:$0A
 @loc_7E9D60:
-    lsr a:ram_7E0000,x
+    lsr a:$0000,x
     rol a
     inx
     dec z:$0A
     bne @loc_7E9D60
-    sta a:layer1PixelWidth,y
+    sta a:$00C0,y
     iny
     ldx z:$04
     lda #$08
     sta z:$0A
 @loc_7E9D73:
-    lsr a:ram_7E0000,x
+    lsr a:$0000,x
     rol a
     inx
     dec z:$0A
     bne @loc_7E9D73
-    sta a:layer1PixelWidth,y
+    sta a:$00C0,y
     clc
     rep #$20
     .a16
@@ -2244,7 +2244,7 @@ Pic_DecodeMacroblock:
     .a16
     lda #$1600
     tcd
-    ldx a:ram_7E0110
+    ldx a:picDcLuma
     jsr Pic_DecodeBlock
     lda #$1700
     tcd
@@ -2255,17 +2255,17 @@ Pic_DecodeMacroblock:
     lda #$1900
     tcd
     jsr Pic_DecodeBlock
-    stx a:ram_7E0110
+    stx a:picDcLuma
     lda #$1A00
     tcd
-    ldx a:ram_7E0112
+    ldx a:picDcCb
     jsr Pic_DecodeBlock
-    stx a:ram_7E0112
+    stx a:picDcCb
     lda #$1B00
     tcd
-    ldx a:ram_7E0114
+    ldx a:picDcCr
     jsr Pic_DecodeBlock
-    stx a:ram_7E0114
+    stx a:picDcCr
     pld
     rts
 
@@ -2286,12 +2286,12 @@ Pic_ComputeColourOffsets:
     lda #$0040
     sta z:$01
 @loc_7E9E09:
-    lda a:ram_7E1B00,x
+    lda a:picBlockCr,x
     lsr a
-    sta a:ram_7E1C00,y
+    sta a:picColourOffsets,y
     lsr a
     sta z:$03
-    lda a:ram_7E1A00,x
+    lda a:picBlockCb,x
     lsr a
     lsr a
     lsr a
@@ -2299,10 +2299,10 @@ Pic_ComputeColourOffsets:
     adc z:$03
     eor #$FFFF
     inc a
-    sta a:ram_7E1C01,y
-    lda a:ram_7E1A00,x
+    sta a:picColourOffsets+1,y
+    lda a:picBlockCb,x
     lsr a
-    sta a:ram_7E1C02,y
+    sta a:picColourOffsets+2,y
     inx
     inx
     iny
@@ -2357,7 +2357,7 @@ Pic_ConvertBlockPixels:
 @loc_7E9E68:
     rep #$20
     .a16
-    lda a:ram_7E007E,x
+    lda a:$007E,x
     dex
     dex
     lsr a
