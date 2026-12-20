@@ -266,7 +266,7 @@ Fx_AllocDarkForce:
     sep #$20
     .a8
     sta z:$01
-    lda a:ram_7E0018,x
+    lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
@@ -574,7 +574,7 @@ Fx_AllocFireball:
     xba
     sta z:$08
     stx z:$02
-    lda a:ram_7E0018,y
+    lda a:FxPaletteLayer::colourSelect,y
     sta z:$09
     ldx #$0240
     lda #$F0
@@ -742,7 +742,7 @@ Fx_StartFireball:
     ldx #$F8A3
     jsl Fx_LoadEffectFar
     stx z:$07
-    inc a:ram_7E0012,x
+    inc a:FxPaletteLayer::paletteTimer,x
     txa
     ldx z:$02
     sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
@@ -1403,7 +1403,7 @@ Fx_AllocFireBouquet:
     sep #$20
     .a8
     sta z:$08
-    lda a:ram_7E0018,x
+    lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
@@ -2413,7 +2413,7 @@ Fx_AllocLucentBeam:
     lsr a
     sta z:$05
     sty z:$06
-    lda a:ram_7E0018,x
+    lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
@@ -3010,7 +3010,7 @@ Fx_LucentBeamColourAdd:
     lda #$31
     jsl Fx_NewRegisterWriteFar
     lda #$03
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsl Fx_SubmitRegisterWriteFar
     plx
     lda #$01
@@ -3033,7 +3033,7 @@ Fx_LucentBeamColourSubtract:
     lda #$31
     jsl Fx_NewRegisterWriteFar
     lda #$83
-    sta a:ram_7E0002,x
+    sta a:FxRegWrite::value,x
     jsl Fx_SubmitRegisterWriteFar
     plx
     lda #$01
@@ -3202,7 +3202,7 @@ Fx_AllocStreaks:
     sep #$20
     .a8
     sta z:$03
-    lda a:ram_7E0018,x
+    lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a

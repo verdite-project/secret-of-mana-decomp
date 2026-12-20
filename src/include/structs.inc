@@ -238,6 +238,13 @@
                          .res 320
 .endstruct
 
+.struct BurstParticle
+    posX                 .res 2
+    posY                 .res 2
+    xSpeed               .res 2
+    ySpeed               .res 2
+.endstruct
+
 .struct DeferNode
     link                 .res 1
     dest                 .res 3
@@ -280,6 +287,14 @@
     flowerB              .res 12
     frameTimer           .res 2
     frame                .res 2
+.endstruct
+
+.struct FxBurstHalf
+    sprites              .res 20
+    posY                 .res 2
+    posX                 .res 2
+    frame                .res 1
+                         .res 1
 .endstruct
 
 .struct FxDarkForce
@@ -402,10 +417,50 @@
     phase                .res 2
 .endstruct
 
+.struct FxPalette
+    colour0              .res 2
+    colours              .res 30
+.endstruct
+
+.struct FxPaletteLayer
+    palettes             .res 16
+    stepKinds            .res 2
+    paletteTimer         .res 2
+    paletteInterval      .res 2
+    paletteFrame         .res 2
+    colourSelect         .res 2
+    frameColours         .res 2
+                         .res 2
+    colourTimer          .res 2
+    colourInterval       .res 2
+    pulseStep            .res 1
+                         .res 1
+    colourMath           .res 1
+                         .res 1
+    rotateTimer          .res 2
+.endstruct
+
 .struct FxPosition
     posY                 .res 2
     posX                 .res 2
 .endstruct
+
+.struct FxRegShadows
+    inidisp              .res 1
+                         .res 47
+    cgwsel               .res 1
+    cgadsub              .res 1
+    coldata              .res 1
+                         .res 45
+.endstruct
+
+; FxRegWrite has overlapping fields: written as offsets
+.scope FxRegWrite
+    register             = $00
+    nextFree             = $00
+    next                 = $01
+    value                = $02
+.endscope
 
 .struct FxSpellEffect
     slots                .res 32
@@ -464,6 +519,23 @@
     nextStreak           .res 2
     spawnsLeft           .res 2
     spawnTimer           .res 2
+.endstruct
+
+.struct FxTargetBurst
+    sprites              .res 20
+    posY                 .res 2
+    posX                 .res 2
+    frame                .res 1
+                         .res 1
+    sprites2             .res 20
+    posY2                .res 2
+    posX2                .res 2
+    frame2               .res 1
+                         .res 1
+    originY              .res 2
+    originX              .res 2
+    phase                .res 1
+    burstsLeft           .res 1
 .endstruct
 
 .struct JabberHead
@@ -553,6 +625,13 @@
     link                 .res 2
     kind                 .res 1
     payload              .res 5
+.endstruct
+
+.struct OamEntry
+    posX                 .res 1
+    posY                 .res 1
+    tile                 .res 1
+    attr                 .res 1
 .endstruct
 
 .struct PaletteTask

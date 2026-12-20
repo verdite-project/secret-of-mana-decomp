@@ -100,7 +100,7 @@ sub_C10085:
     ply
     .a8
     lda #$00
-    sta a:ram_7E0140,y
+    sta a:Actor::aiAction,y
     lda #$00
     rts
 
@@ -111,8 +111,8 @@ sub_C10091:
     .a16
     and #$00FF
     clc
-    adc a:ram_7E0144,y
-    sta a:ram_7E0144,y
+    adc a:Actor::aiScriptPos,y
+    sta a:Actor::aiScriptPos,y
     lda #$0000
     rts
 
@@ -122,7 +122,7 @@ sub_C100A1:
     rep #$20
     .a16
     tyx
-    inc a:ram_7E0144,x
+    inc a:Actor::aiScriptPos,x
     lda #$FFFF
     rts
 
@@ -131,10 +131,10 @@ sub_C100A1:
 sub_C100AB:
     rep #$20
     .a16
-    lda a:ram_7E0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0002
-    sta a:ram_7E0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
     rts
 
@@ -143,10 +143,10 @@ sub_C100AB:
 sub_C100BB:
     rep #$20
     .a16
-    lda a:ram_7E0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0003
-    sta a:ram_7E0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
     rts
 
@@ -155,10 +155,10 @@ sub_C100BB:
 sub_C100CB:
     rep #$20
     .a16
-    lda a:ram_7E0144,y
+    lda a:Actor::aiScriptPos,y
     clc
     adc #$0004
-    sta a:ram_7E0144,y
+    sta a:Actor::aiScriptPos,y
     lda #$FFFF
     rts
 
@@ -171,7 +171,7 @@ sub_C100DB:
     .a16
     sep #$20
     .a8
-    lda a:ram_7E0146,y
+    lda a:Actor::aiCounters,y
     and #$0F
     plp
     pld

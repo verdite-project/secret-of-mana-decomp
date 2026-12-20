@@ -114,7 +114,7 @@ Fx_AllocEvilGate:
     sep #$20
     .a8
     sta z:$01
-    lda a:ram_7E0018,x
+    lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a

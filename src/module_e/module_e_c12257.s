@@ -871,10 +871,10 @@ sub_C1276F:
 ; Unreferenced stale copy of Ai_Random / Ai_CommitCallDepth code (tier 2/3). Left automatic.
 sub_C12787:
     bcs @loc_C1278E
-    sta a:ram_7E014F,y
+    sta a:Actor::aiCallDepth,y
     bra @loc_C12795
 @loc_C1278E:
-    lda a:ram_7E0180,y
+    lda a:Actor::typeId,y
     tyx
     jsr Ai_CommitCallDepth
 @loc_C12795:
@@ -980,7 +980,7 @@ Fx_InitDmaQueue:
     stx a:.loword(fxDmaGroupCounts)
     ldx #$00C0
     jsr Fx_Alloc
-    stx a:.loword(ram_7E8218)
+    stx a:.loword(fxDmaSpareBlock)
     stz a:.loword(fxDmaPendingCount)
     plb
     plp
@@ -1003,7 +1003,7 @@ Fx_FreeDmaQueue:
     jsr Fx_Free
     ldx a:.loword(fxDmaPending)
     jsr Fx_Free
-    ldx a:.loword(ram_7E8218)
+    ldx a:.loword(fxDmaSpareBlock)
     jsr Fx_Free
     plb
     plp
@@ -1026,14 +1026,14 @@ sub_C1286C:
     .i16
     ldy #$0020
 @loc_C1287D:
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     beq @loc_C12885
     dey
     bne @loc_C1287D
 @loc_C12885:
     tya
     beq @loc_C1288B
-    inc a:ram_7E0000,x
+    inc a:$0000,x
 @loc_C1288B:
     sec
     sbc #$20
@@ -1114,12 +1114,12 @@ Fx_AllocDmaDescriptor:
     tax
     sep #$20
     .a8
-    inc a:ram_7E0000,x
+    inc a:$0000,x
 @setDefaults:
     plx
     lda #$00
     xba
-    lda a:ram_7E000F,x
+    lda a:FxDma::kind,x
     and #$07
     dec a
     txy
@@ -1173,7 +1173,7 @@ Fx_ReleaseDmaDescriptor:
     tay
     sep #$20
     .a8
-    lda a:ram_7E0000,y
+    lda a:$0000,y
     dec a
     cmp #$01
     beq @loc_C12955
@@ -1181,7 +1181,7 @@ Fx_ReleaseDmaDescriptor:
 @loc_C12955:
     lda #$00
 @loc_C12957:
-    sta a:ram_7E0000,y
+    sta a:$0000,y
 @checkHdma:
     lda a:FxDma::kind,x
     cmp #FX_DMA_HDMA
@@ -1251,7 +1251,7 @@ Fx_SubmitDmaDescriptor:
     adc a:.loword(fxDmaPending)
     tax
     lda z:$01
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     sep #$20
     .a8
     inc a:.loword(fxDmaPendingCount)
@@ -1401,7 +1401,7 @@ Fx_ExecuteDmaQueue:
 @nextDescriptor:
     pha
     phy
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     phx
     sep #$20
     .a8
@@ -1550,7 +1550,7 @@ Fx_RetireDmaQueue:
     ldy a:.loword(fxDmaPending)
 @nextDescriptor:
     phy
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     lda a:FxDma::kind,x
     and #FX_DMA_FREE_SOURCE
     beq @release
@@ -1559,7 +1559,7 @@ Fx_RetireDmaQueue:
     jsr Fx_Free
     ply
     phy
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
 @release:
     jsr Fx_ReleaseDmaDescriptor
     ply
@@ -1695,23 +1695,23 @@ Fx_StartTargetBursts:
     .a16
     txa
     ldx z:$02
-    sta a:ram_7E001A,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::arg,x
     lda #$0000
-    sta a:paletteAltSource,x
+    sta a:FxSpellEffect::frameLimit,x
     lda #.loword(Fx_StepPaletteLayer)
-    sta a:ram_7E001C,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::stepHandler,x
     lda #.loword(Fx_EndPaletteLayer)
-    sta a:ram_7E001E,x
+    sta a:FxSpellEffect::slots+3*.sizeof(FxEffectSlot)+FxEffectSlot::endHandler,x
     sep #$20
     .a8
-    lda a:ram_7E0027,x
+    lda a:FxSpellEffect::targetCount,x
     sta z:$01
 @nextTarget:
     stx z:$04
     lda z:$09
     cmp #$FF
     bne @loc_C12C96
-    lda a:ram_7E0000,x
+    lda a:FxEffectSlot::target,x
 @loc_C12C96:
     ldx z:$07
     jsr Fx_AllocTargetBurst
@@ -1719,11 +1719,11 @@ Fx_StartTargetBursts:
     .a16
     txa
     ldx z:$04
-    sta a:ram_7E0002,x
+    sta a:FxEffectSlot::arg,x
     lda #.loword(Fx_StepTargetBurstHandler)
-    sta a:ram_7E0004,x
+    sta a:FxEffectSlot::stepHandler,x
     lda #.loword(Fx_EndTargetBurstHandler)
-    sta a:ram_7E0006,x
+    sta a:FxEffectSlot::endHandler,x
     clc
     txa
     adc #$0008
@@ -1760,7 +1760,7 @@ Fx_AllocTargetBurst:
     sep #$20
     .a8
     sta z:$01
-    lda a:ram_7E0018,x
+    lda a:FxPaletteLayer::colourSelect,x
     lsr a
     lsr a
     lsr a
@@ -1783,10 +1783,10 @@ Fx_AllocTargetBurst:
     jsl Fx_GetActorPositionFar
     ldx z:$02
     lda #$14
-    sta a:ram_7E0039,x
+    sta a:FxTargetBurst::burstsLeft,x
     lda #$0A
-    sta a:ram_7E0018,x
-    sta a:ram_7E0032,x
+    sta a:FxTargetBurst::frame,x
+    sta a:FxTargetBurst::frame2,x
     lda z:$04
     xba
     lda #$0A
@@ -1858,7 +1858,7 @@ Fx_DrawBurstFrame:
     tcs
     sep #$20
     .a8
-    lda a:ram_7E0018,x
+    lda a:FxBurstHalf::frame,x
     sta z:$01
     asl a
     asl a
@@ -1875,9 +1875,9 @@ Fx_DrawBurstFrame:
     sbc #$F800
     txy
     tax
-    lda a:ram_7E0014,y
+    lda a:FxBurstHalf::posY,y
     pha
-    lda a:ram_7E0016,y
+    lda a:FxBurstHalf::posX,y
     pha
     sep #$20
     .a8
@@ -1920,18 +1920,18 @@ Fx_RandomizeBurst:
     sbc #$0020
     ldy z:$03
     clc
-    adc a:ram_7E0002,y
+    adc a:FxPosition::posX,y
     ldx z:$01
-    sta a:ram_7E0016,x
+    sta a:FxBurstHalf::posX,x
     lda #$0040
     jsl Fx_RandomBelowFar
     sec
     sbc #$0020
     ldy z:$03
     clc
-    adc a:ram_7E0000,y
+    adc a:FxPosition::posY,y
     ldx z:$01
-    sta a:ram_7E0014,x
+    sta a:FxBurstHalf::posY,x
     sep #$20
     .a8
     lda #$04
@@ -1939,7 +1939,7 @@ Fx_RandomizeBurst:
     eor #$FF
     inc a
     ldx z:$01
-    sta a:ram_7E0018,x
+    sta a:FxBurstHalf::frame,x
     pla
     pla
     pla
@@ -1966,12 +1966,12 @@ Fx_StepTargetBurst:
     tcs
     sep #$20
     .a8
-    lda a:ram_7E0039,x
+    lda a:FxTargetBurst::burstsLeft,x
     beq @loc_C12E6F
     stx z:$01
-    lda a:ram_7E0038,x
+    lda a:FxTargetBurst::phase,x
     eor #$FF
-    sta a:ram_7E0038,x
+    sta a:FxTargetBurst::phase,x
     beq @loc_C12E2E
     clc
     rep #$20
@@ -1984,14 +1984,14 @@ Fx_StepTargetBurst:
 @loc_C12E2E:
     stx z:$03
 @loop:
-    lda a:ram_7E0018,x
+    lda a:FxBurstHalf::frame,x
     bmi @loc_C12E63
     cmp #$0A
     bcc @loc_C12E5E
     ldy z:$01
-    lda a:ram_7E0039,y
+    lda a:FxTargetBurst::burstsLeft,y
     dec a
-    sta a:ram_7E0039,y
+    sta a:FxTargetBurst::burstsLeft,y
     cmp #$02
     bcc @loc_C12E57
     clc
@@ -2007,15 +2007,15 @@ Fx_StepTargetBurst:
     bra @loop
 @loc_C12E57:
     lda #$80
-    sta a:ram_7E0018,x
+    sta a:FxBurstHalf::frame,x
     bra @loc_C12E63
 @loc_C12E5E:
     jsr Fx_DrawBurstFrame
     ldx z:$03
 @loc_C12E63:
-    inc a:ram_7E0018,x
+    inc a:FxBurstHalf::frame,x
     ldx z:$01
-    lda a:ram_7E0039,x
+    lda a:FxTargetBurst::burstsLeft,x
     beq @loc_C12E6F
     lda #$FF
 @loc_C12E6F:
@@ -2501,14 +2501,14 @@ Fx_FreePalettesByMask:
     inx
     lsr z:$01
     bcc @loc_C1310C
-    ldy a:ram_7E0000,x
+    ldy a:$0000,x
     beq @nextBit
     phx
     tyx
     jsr Fx_FreePalette
     plx
-    stz a:ram_7E0000,x
-    stz a:ram_7E0001,x
+    stz a:$0000,x
+    stz a:$0001,x
     bra @nextBit
 @loc_C1310C:
     bne @nextBit
@@ -2537,7 +2537,7 @@ sub_C13113:
     sta z:$01
     stx z:$02
     sty z:$04
-    lda a:ram_7E0000,y
+    lda a:FxSpellEffect::slots+FxEffectSlot::target,y
     rep #$20
     .a16
     and #$00FF
@@ -2558,7 +2558,7 @@ sub_C13113:
     jsr Fx_AllocPalette
     txa
     ldx z:$0C
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     inx
     dec z:$0A
@@ -2571,7 +2571,7 @@ sub_C13113:
     jsr Fx_AllocPalette
     txa
     ldx z:$0C
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     inx
     dec z:$0A
@@ -2582,14 +2582,14 @@ sub_C13113:
     and #$00FF
     cmp #$00C0
     bcc @loc_C1318F
-    lda a:ram_7E0018,x
-    sta a:ram_7E0000,y
-    stz a:ram_7E0018,x
+    lda a:$0018,x
+    sta a:FxPaletteLayer::palettes,y
+    stz a:$0018,x
     bra @loc_C13198
 @loc_C1318F:
-    lda a:ram_7E0010,x
-    sta a:ram_7E0000,y
-    stz a:ram_7E0010,x
+    lda a:$0010,x
+    sta a:FxPaletteLayer::palettes,y
+    stz a:$0010,x
 @loc_C13198:
     iny
     iny
@@ -2598,7 +2598,7 @@ sub_C13113:
     sta z:$0A
 @loc_C131A1:
     ldx z:$08
-    lda a:ram_7E0018,x
+    lda a:SetupObject::paletteRows,x
     inx
     stx z:$08
     and #$00FF
@@ -2607,12 +2607,12 @@ sub_C13113:
     clc
     adc z:$06
     tax
-    lda a:ram_7E0000,x
+    lda a:$0000,x
     beq @loc_C131C0
-    sta a:ram_7E0000,y
+    sta a:$0000,y
     iny
     iny
-    stz a:ram_7E0000,x
+    stz a:$0000,x
 @loc_C131C0:
     dec z:$0A
     bne @loc_C131A1
@@ -2620,7 +2620,7 @@ sub_C13113:
     lda #$0010
     sta z:$0A
 @loc_C131CB:
-    ldx a:ram_7E0000,y
+    ldx a:$0000,y
     beq @loc_C131D5
     phy
     jsr Fx_FreePalette
@@ -2667,7 +2667,7 @@ sub_C131E4:
     jsr Fx_AllocPalette
     txa
     ldx z:$06
-    sta a:ram_7E0000,x
+    sta a:$0000,x
     inx
     inx
     dec z:$08
@@ -2679,18 +2679,18 @@ sub_C131E4:
     bcc @loc_C1324B
     lda #$00E1
     jsr Fx_FreePalettesByMask
-    lda a:ram_7E0008,x
-    sta a:ram_7E0000,x
-    lda a:ram_7E0002,x
-    sta a:ram_7E000A,x
-    lda a:ram_7E0004,x
-    sta a:ram_7E000C,x
-    lda a:ram_7E0006,x
-    sta a:ram_7E000E,x
-    stz a:ram_7E0002,x
-    stz a:ram_7E0004,x
-    stz a:ram_7E0006,x
-    stz a:ram_7E0008,x
+    lda a:FxPaletteLayer::palettes+8,x
+    sta a:FxPaletteLayer::palettes,x
+    lda a:FxPaletteLayer::palettes+2,x
+    sta a:FxPaletteLayer::palettes+10,x
+    lda a:FxPaletteLayer::palettes+4,x
+    sta a:FxPaletteLayer::palettes+12,x
+    lda a:FxPaletteLayer::palettes+6,x
+    sta a:FxPaletteLayer::palettes+14,x
+    stz a:FxPaletteLayer::palettes+2,x
+    stz a:FxPaletteLayer::palettes+4,x
+    stz a:FxPaletteLayer::palettes+6,x
+    stz a:FxPaletteLayer::palettes+8,x
 @loc_C1324B:
     lda #$001E
     jsr Fx_FreePalettesByMask
@@ -2698,12 +2698,12 @@ sub_C131E4:
     iny
     iny
     ldx z:$04
-    lda a:ram_7E0027,x
+    lda a:FxSpellEffect::targetCount,x
     and #$00FF
     sta z:$08
 @loc_C1325F:
     stx z:$0A
-    lda a:ram_7E0000,x
+    lda a:FxEffectSlot::target,x
     and #$0007
     dec a
     dec a
@@ -2711,10 +2711,10 @@ sub_C131E4:
     clc
     adc z:$02
     tax
-    lda a:ram_7E0008,x
+    lda a:$0008,x
     beq @loc_C1327B
-    sta a:ram_7E0000,y
-    stz a:ram_7E0008,x
+    sta a:$0000,y
+    stz a:$0008,x
     iny
     iny
 @loc_C1327B:
