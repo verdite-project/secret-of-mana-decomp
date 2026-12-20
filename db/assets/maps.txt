@@ -1,0 +1,33 @@
+# db/assets/maps.txt -- ROM ranges rebuilt by the map codec (tools/formats/maps/).
+# Written by `python tools/formats/maps/cli.py manifest`. Formats: docs/formats/maps.md.
+# Source: assets/maps/ (gitignored), written by `python tools/formats/maps/cli.py extract`;
+# the build step extracts it from the ROM first when it is missing.
+!build {python} tools/formats/maps/cli.py build --build-dir {build}
+# start    length     path of the built binary
+C6:7A80    +$200      {build}/assets/maps/world_spots_1.bin      label=Map_SpotsC00                 note=256 x 2 bytes, trigger ids $C00-$CFF (C1:E77B)
+C6:7C80    +$C0       {build}/assets/maps/world_spots_2.bin      label=Map_SpotsD00                 note=48 x 4 bytes, trigger ids $D00-$D7F (C1:E77B)
+C6:7FC0    +$40       {build}/assets/maps/world_row_banks.bin    label=WorldMap_RowBanks            note=512 bits: row starts in bank C7 (C0:99F3)
+C6:8000    +$400      {build}/assets/maps/world_row_pointers.bin label=WorldMap_RowPointers         note=512 words (C0:99F3)
+C6:8400    +$7C00     {build}/assets/maps/world_rows_C6.bin      label=WorldMap_Rows                note=run-length packed rows of 512 tiles (C0:9A60)
+C7:0000    +$5000     {build}/assets/maps/world_rows_C7.bin      label=WorldMap_Rows_C7             note=rows, continued
+C8:0000    +$80       {build}/assets/maps/scroll_presets.bin     label=Map_ScrollPresets            note=32 x 4 bytes, index = map header byte 4 & $1F (C2:A6C9)
+C8:0100    +$240      {build}/assets/maps/display_settings.bin   label=Map_DisplaySettings          note=64 x 9 bytes, index = map header byte 5 & $3F (C2:AA60)
+C8:2E00    +$200      {build}/assets/maps/npc_palette_sets.bin   label=Map_NpcPaletteSets           note=128 x 4 sprite palette numbers, index = map header byte 7 & $7F (C0:C524)
+C8:3000    +$1000     {build}/assets/maps/doors.bin              label=Map_Doors                    note=1024 x 4 bytes, trigger ids $800-$BFF (C1:E77B)
+C8:4000    +$400      {build}/assets/maps/trigger_pointers.bin   label=Map_TriggerPointers          note=512 words, bank C8 (C0:B630)
+C8:4400    +$C00      {build}/assets/maps/triggers_1.bin         label=Map_Triggers                 note=trigger words
+C8:5000    +$402      {build}/assets/maps/frame_pointers.bin     label=Map_FramePointers            note=512 words + $FFFF, bank C8 (C0:CB90)
+C8:5402    +$1BFE     {build}/assets/maps/frames_1.bin           label=Map_Frames                   note=5-byte frames with layer markers
+C8:7000    +$408      {build}/assets/maps/object_pointers.bin    label=Map_ObjectPointers           note=512 words + 4 x $FFFF, bank C8 (C0:C481)
+C8:7408    +$15F8     {build}/assets/maps/frames_2.bin           label=Map_Frames_Added             note=frames, second area
+C8:8A00    +$600      {build}/assets/maps/triggers_2.bin         label=Map_Triggers_Added           note=trigger words, second area
+C8:9000    +$50B0     {build}/assets/maps/objects.bin            label=Map_Objects                  note=per map: 8-byte header + 8-byte entity records
+C8:F000    +$1000     {build}/assets/maps/tilesets_C8.bin        label=Tilesets_Data_C8             note=compressed metatiles of the last two tilesets
+CB:0000    +$10000    {build}/assets/maps/tilesets_CB.bin        label=Tilesets_PropertiesAndData   note=tile properties, property numbers, pointers, compressed metatiles (C2:A000)
+CC:0000    +$900      {build}/assets/maps/tilesets_CC.bin        label=Tilesets_Data_CC             note=compressed metatiles, continued
+CC:0C00    +$87B0     {build}/assets/maps/pieces_CC_low.bin      label=MapPieces_Data_CC            note=compressed tile-layer pieces $300-$376
+CC:E270    +$D90      {build}/assets/maps/tile_graphics.bin      label=Map_TileGraphicsLists        note=4 pool addresses, 65 list pointers, run lists: which 8x8 tiles a map loads (C1:F413)
+CC:F000    +$D80      {build}/assets/maps/pieces_CC_high.bin     label=MapPieces_Data_CC_Added      note=compressed tile-layer pieces $37F-$387
+CD:0000    +$10000    {build}/assets/maps/pieces_CD.bin          label=MapPieces_TableAndData       note=piece pointer table (C0:CC72) and compressed tile-layer pieces
+CE:0000    +$10000    {build}/assets/maps/pieces_CE.bin          label=MapPieces_Data_CE            note=compressed tile-layer pieces, continued
+CF:0000    +$FE00     {build}/assets/maps/pieces_CF.bin          label=MapPieces_Data_CF            note=compressed tile-layer pieces, continued
