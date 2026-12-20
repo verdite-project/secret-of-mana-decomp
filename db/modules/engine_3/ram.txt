@@ -51,7 +51,7 @@
 # --- entity spawn window (ctx2-a): Entity_SetScrollWindow / Entity_SetSpawnWindow pick a window of cells
 # around the camera (per layer, wrapped to the layer size); Entity_IsInWindow tests an entity against it.
 7E:0000 1 spawnOffsetX         in=Entity_SetScrollWindow,Entity_SetSpawnWindow note=signed column offset of the window from the camera
-7E:0001 1 spawnWidthArg        in=C0:E058-C0:E11B note=window width as handed to Entity_ClampSpawnWindow (moved to spawnWidth)
+7E:0001 1 spawnWidthArg        in=C0:E058-C0:E11B note=window width as handed to Entity_PositionSpawnWindow (moved to spawnWidth)
 7E:0001 1 spawnOffsetY         in=C0:E11B-C0:E1A2 note=signed row offset of the window from the camera
 7E:0004 1 spawnLeft1           in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=left column of the window on layer 1
 7E:0005 1 spawnTop1            in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=top row of the window on layer 1
@@ -124,3 +124,6 @@
 7E:0001 1 pieceRaisePriority     in=Sprite_ParseFrame note=bit 7 set when actor +$8E is 1-3: pieces with frameOffsetSigns bit 7 get +$10 (one priority level) in their attribute byte
 7E:0000 2 wavePhase              in=Layer_AutoScrollWave note=the layer's wave phase (layerScrollState +10, 0-$3FF): bit 8 mirrors the quarter-wave index, bit 9 gives the sign of the step
 7E:0000 1 recoveryTimerCopy      in=C0:EB54-C0:EB60 note=attackRecoveryTimer, kept while actionKind is tested; stored back minus 1
+7E:CB00 $40 mapLoadClearedBlock note=$40 bytes cleared by Object_ClearAll at each entity-list load; no reader found in any module
+7E:0006 2 pieceCountUnread     in=Actor_BuildWeaponPieces,Sprite_ParseFrame note=piece count stored as a word before the piece loop, which counts in Y; no reader found (Sprite_SetupPieceMorph in engine_7 stores the same)
+7E:0012 2 followLeaderUnread   in=Party_FollowLeader note=the leader actor offset (also in leaderActor), stored with stx; no reader in the routine or its callees (Party_ComputeFollowSpeed, Actor_SteerAroundObstacle)

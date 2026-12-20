@@ -2,8 +2,11 @@
 # (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
+C1:8056 .loword(actors+Actor::animId)
 C1:8059 .loword(actors+Actor::xSpeed)
 C1:805C .loword(actors+Actor::ySpeed)
+C1:8064 .loword(actors+Actor::actionKind)
+C1:8069 .loword(actors+100)
 C1:9678 actors+1*.sizeof(Actor)+Actor::framePieceCount
 C1:969C actors+1*.sizeof(Actor)+Actor::tileBank
 C1:9734 actors+2*.sizeof(Actor)+Actor::framePieceCount

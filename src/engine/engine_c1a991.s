@@ -9,8 +9,9 @@
 .export Sprite_StreamObjects3To5Tiles, Sprite_StreamObjects6To8Tiles, Sprite_StreamObjects9To11Tiles
 .export TileAnim_Update, TileAnim_Setup, TileAnim2_Setup, Actor_SteerAroundObstacle
 
-; Streams the frame and effect tiles of objects 3-5 (9-object maps).
-; Handler of Sprite_StreamTiles; D = $4300, returns with rtl.
+; Handler of Sprite_StreamTiles (9-object maps): streams the frame tiles of objects 3, 4 and 5 from
+; tileStreamList: framePieceCount pieces each (up to 4, two 16x16 pieces per DMA pair, bank tileBank)
+; to VRAM $6400/$6480/$6600 (rows below at +$100). No effect tiles. D = $4300; restores D. RTL.
 Sprite_StreamObjects3To5Tiles:
     lda f:actors+3*.sizeof(Actor)+Actor::framePieceCount
     tax
@@ -257,7 +258,7 @@ Sprite_StreamObjects3To5Tiles:
     pld
     rtl
 
-; Streams the frame and effect tiles of objects 6-8 (9-object maps).
+; Same as Sprite_StreamObjects3To5Tiles for objects 6, 7 and 8 (VRAM $6680/$6800/$6880).
 Sprite_StreamObjects6To8Tiles:
     lda f:actors+6*.sizeof(Actor)+Actor::framePieceCount
     tax
@@ -504,7 +505,7 @@ Sprite_StreamObjects6To8Tiles:
     pld
     rtl
 
-; Streams the frame and effect tiles of objects 9-11 (9-object maps).
+; Same as Sprite_StreamObjects3To5Tiles for objects 9, 10 and 11 (VRAM $6A00/$6A80/$6C00).
 Sprite_StreamObjects9To11Tiles:
     lda f:actors+9*.sizeof(Actor)+Actor::framePieceCount
     tax
@@ -751,8 +752,8 @@ Sprite_StreamObjects9To11Tiles:
     pld
     rtl
 
-; Per-frame map tile animation: steps one entry of the list at 7F:8000 per frame, entry
-; (frameCounter & 7), then sets tileAnimFlags = $C0. Skipped unless tileAnimFlags bit 6.
+; Per-frame map tile animation: with DB = $7F, steps entry (frameCounter & 7) of tileAnimEntries
+; (TileAnim_StepEntry), then sets tileAnimFlags = $C0. Skipped unless tileAnimFlags bit 6.
 ; Entered with jsl (Field_RunFrame); D = $0000.
 TileAnim_Update:
     sep #$30
@@ -779,8 +780,11 @@ TileAnim_Update:
     sta z:tileAnimFlags
     rtl
 
-; Steps one tile animation entry: counts down its delay, then copies the next
-; frame's tiles to the VRAM upload list.
+; Picks the next frame of tile animation entry X: sets tileAnimSource = framesAddr + frame offset
+; and tileAnimVram = vramAddr for the upload (inactive entry, framesAddr bit 15 clear: source 0).
+; Kind bits 7/6: 00 = frames 0-3 in a loop; 01 = ping-pong 0,1,2,3,2,1; 10 = two forward, one
+; back; 11 = hold frame 0 for a random 0-127 steps, then run frames 1-3. Frames are $80 bytes.
+; In: X = entry offset (8 bytes each), DB = $7F. A 8-bit on exit.
 TileAnim_StepEntry:
     lda a:.loword(tileAnimEntries+TileAnimEntry::framesAddr+1),x
     bmi @active
@@ -877,8 +881,10 @@ TileAnim_StepEntry:
     lda #$0000
     bra @setSource
 
-; Sets up the list-mode tile animation for a new map (map header byte 0 bit 7).
-; Entered with jsl (Map_LoadHeader).
+; Sets up the list-mode tile animation for a new map when mapHeaderArg bit 7 (else tileAnimFlags =
+; 0): tileAnimFlags = $40; set = mapHeaderArg & $3F; entries 2-7 marked inactive, then one
+; TileAnim_AddEntry per TileAnim_Entries byte of the set (2 * the TileAnim_Sets difference, at
+; least 2). Entered with jsl (Map_LoadHeader); restores DB.
 TileAnim_Setup:
     sep #$30
     .a8
@@ -933,7 +939,8 @@ TileAnim_Setup:
     plb
     rtl
 
-; Adds one entry to the tile animation list.
+; Writes tile animation entry Y from byte A: kind = A, phase 0, framesAddr = $8000 + (A & $3F) *
+; $200, vramAddr = $3600 + (tileAnimEntryIndex & 7) * $40, frameOffset 0; Y += 8. DB = $7F.
 TileAnim_AddEntry:
     sta a:.loword(tileAnimEntries),y
     iny
@@ -971,8 +978,10 @@ TileAnim_AddEntry:
     .a8
     rts
 
-; Sets up generated tile animations: reads the records (7F:8200) and builds every
-; frame into 7F:8400. Entered with jsl.
+; Sets up the generated tile animations when mapHeaderArg bit 6 (else tileAnim2Count = 0): up to
+; 16 record words from bank $C8 (TileAnim2_FramePtrs, set mapHeaderArg & $3F) become
+; tileAnim2Records, each record's frames built from tileAnimSrcFrame = $8400 on (TileAnim2_BuildFrames).
+; DB = $7F during the build. Entered with jsl (Map_LoadHeader).
 TileAnim2_Setup:
     sep #$30
     .a8
@@ -1030,8 +1039,11 @@ TileAnim2_Setup:
     plb
     rtl
 
-; Builds the frames for one record. The mode (0-7 on 8px tiles, 8-15 on 16px
-; two-tile frames) picks a shift, wave or mirror generator.
+; Builds tile animation record tileAnimRecordOffset from the word at C8:0000 + X: bits 0-9 * 16 =
+; vramAddr, bits 12-15 = mode, bits 10-11 = delay (reload 1/3/5/7, start staggered by
+; tileAnimRecordIndex). framesAddr = tileAnimSrcFrame. Reads $C0 bytes of VRAM at vramAddr into
+; 7F:tileAnimSrcFrame (DMA channel 7), then by mode: 0/1 = rows left/right, 2/3 = shift left/right,
+; 4/5 = horizontal/vertical wave, 6/7 = columns up/down; 8 and up -> TileAnim2_BuildWideFrames.
 TileAnim2_BuildFrames:
     lda f:$C80000,x
     pha
@@ -1205,7 +1217,8 @@ TileAnim2_BuildFrames:
     jsr TileAnim2_ShiftOddColumnsDown
     jmp TileAnim2_NextFrame
 
-; Shifts the even pixel rows of a tile one pixel left (wraps around).
+; Builds the next frame (tileAnimSrcFrame + $20) from the current tile: even pixel rows rotated
+; one pixel left, odd rows copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_ShiftEvenRowsLeft:
     rep #$20
     .a16
@@ -1244,7 +1257,8 @@ TileAnim2_ShiftEvenRowsLeft:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts the even pixel rows of a tile one pixel right (wraps around; lsr / ror).
+; Builds the next frame (+$20): even pixel rows rotated one pixel right, odd rows copied; then
+; tileAnimSrcFrame = the new frame.
 TileAnim2_ShiftEvenRowsRight:
     rep #$20
     .a16
@@ -1287,7 +1301,8 @@ TileAnim2_ShiftEvenRowsRight:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts the odd pixel rows of a tile one pixel left (wraps around; even rows copied).
+; Builds the next frame (+$20): odd pixel rows rotated one pixel left, even rows copied; then
+; tileAnimSrcFrame = the new frame.
 TileAnim2_ShiftOddRowsLeft:
     rep #$20
     .a16
@@ -1326,7 +1341,8 @@ TileAnim2_ShiftOddRowsLeft:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts the odd pixel rows of a tile one pixel right.
+; Builds the next frame (+$20): odd pixel rows rotated one pixel right, even rows copied; then
+; tileAnimSrcFrame = the new frame.
 TileAnim2_ShiftOddRowsRight:
     rep #$20
     .a16
@@ -1369,7 +1385,7 @@ TileAnim2_ShiftOddRowsRight:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts every row of a tile one pixel left.
+; Builds the next frame (+$20) with every row rotated one pixel left; then tileAnimSrcFrame = it.
 TileAnim2_ShiftLeft:
     rep #$20
     .a16
@@ -1394,7 +1410,7 @@ TileAnim2_ShiftLeft:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts every row of a tile one pixel right.
+; Builds the next frame (+$20) with every row rotated one pixel right; then tileAnimSrcFrame = it.
 TileAnim2_ShiftRight:
     rep #$20
     .a16
@@ -1421,7 +1437,7 @@ TileAnim2_ShiftRight:
     sta z:tileAnimSrcFrame
     rts
 
-; Advances the frame output pointer z:$06 by one 8px tile (32 bytes).
+; Advances tileAnimSrcFrame by one 8x8 tile ($20 bytes).
 TileAnim2_NextFrame:
     rep #$20
     .a16
@@ -1431,7 +1447,8 @@ TileAnim2_NextFrame:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts the odd pixel columns of a tile one pixel up.
+; Builds the next frame (+$20): odd pixel columns (1, 3, 5, 7) moved up one row (top row wraps to
+; the bottom), even columns copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_ShiftOddColumnsUp:
     rep #$20
     .a16
@@ -1493,7 +1510,8 @@ TileAnim2_ShiftOddColumnsUp:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts the even pixel columns of a tile one pixel up.
+; Builds the next frame (+$20): even pixel columns moved up one row (wrapping), odd columns copied;
+; then tileAnimSrcFrame = the new frame.
 TileAnim2_ShiftEvenColumnsUp:
     rep #$20
     .a16
@@ -1555,7 +1573,8 @@ TileAnim2_ShiftEvenColumnsUp:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts the odd pixel columns of a tile one pixel down.
+; Builds the next frame (+$20): odd pixel columns moved down one row (wrapping), even columns
+; copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_ShiftOddColumnsDown:
     rep #$20
     .a16
@@ -1617,7 +1636,8 @@ TileAnim2_ShiftOddColumnsDown:
     sta z:tileAnimSrcFrame
     rts
 
-; Shifts the even pixel columns of a tile one pixel down.
+; Builds the next frame (+$20): even pixel columns moved down one row (wrapping), odd columns
+; copied; then tileAnimSrcFrame = the new frame.
 TileAnim2_ShiftEvenColumnsDown:
     rep #$20
     .a16
@@ -1679,7 +1699,9 @@ TileAnim2_ShiftEvenColumnsDown:
     sta z:tileAnimSrcFrame
     rts
 
-; Builds vertical wave frames: transposes the tile, waves it, transposes back.
+; Vertical wave: transposes the two-tile frame at tileAnimSrcFrame, builds 16 horizontal-wave frames
+; from it (TileAnim2_BuildHorizontalWave), then transposes each of the 16 frames back ($40 apart).
+; tileAnimSrcFrame is left at the start of the frames.
 TileAnim2_BuildVerticalWave:
     rep #$20
     .a16
@@ -1708,7 +1730,8 @@ TileAnim2_BuildVerticalWave:
     bne @transposeLoop
     rts
 
-; Transposes an 8x8 4bpp tile (rows <-> columns).
+; Transposes (rows <-> columns) both 8x8 4bpp tiles of the $40-byte frame at tileAnimSrcFrame,
+; each bitplane by TileAnim2_TransposePlane. Y = 0 on exit.
 TileAnim2_TransposeTile:
     sep #$30
     .a8
@@ -1744,7 +1767,8 @@ TileAnim2_TransposeTile:
     tay
     rts
 
-; Transposes one bitplane pair of a tile.
+; Transposes one bitplane in place: the 8 bytes at tileAnimSrcFrame + Y, Y+2 ... Y+14, through
+; transposeRows. Y unchanged on exit.
 TileAnim2_TransposePlane:
     lda (tileAnimSrcFrame),y
     jsr TileAnim2_TransposeByte
@@ -1808,7 +1832,7 @@ TileAnim2_TransposePlane:
     sta (tileAnimSrcFrame),y
     rts
 
-; Transposes one byte column of a bitplane.
+; Shifts the 8 bits of A (bit 7 first) into bit 0 of transposeRows+0 ... +7.
 TileAnim2_TransposeByte:
     asl a
     rol z:transposeRows
@@ -1828,7 +1852,9 @@ TileAnim2_TransposeByte:
     rol z:transposeRows+7
     rts
 
-; Builds horizontal wave frames: each row rotated by its phase.
+; Horizontal wave: copies the first $40-byte frame (two tiles) into the next 15 frames, then for
+; frame n rotates the rows of tile 1 by wave phase n and of tile 2 by phase n + 8 (each row one
+; phase further). Ends with tileAnimSrcFrame past the 16 frames.
 TileAnim2_BuildHorizontalWave:
     rep #$30
     .a16
@@ -1862,7 +1888,7 @@ TileAnim2_BuildHorizontalWave:
     bcc @tileLoop
     rts
 
-; Waves one tile (both halves).
+; Waves one tile: TileAnim2_WaveHalfTile for planes 0-1, then 2-3, both from phase X.
 TileAnim2_WaveTile:
     phx
     jsr TileAnim2_WaveHalfTile
@@ -1872,7 +1898,8 @@ TileAnim2_WaveTile:
     plx
     rts
 
-; Waves half a tile.
+; Rotates the 8 rows (16 bytes) at tileAnimSrcFrame by phase X, X+1 ... (mod 16)
+; (TileAnim2_RotateByPhase), then tileAnimSrcFrame += $10.
 TileAnim2_WaveHalfTile:
     .i8
     ldy #$00
@@ -1902,7 +1929,8 @@ TileAnim2_WaveHalfTile:
     .a8
     rts
 
-; Rotates a row by the wave phase.
+; Rotates the row byte A by wave phase X (0-15): right by 0,1,2,2,3,2,2,1 for phases 0-7 and left
+; by the same amounts for phases 8-15. Out: A.
 TileAnim2_RotateByPhase:
     sta z:rotateRowCopy
     .i8
@@ -1953,8 +1981,10 @@ TileAnim2_RotateByPhase:
     rol a
     rts
 
-; Turns a blocked actor aside around an obstacle corner: tries the other axis
-; according to its direction. In: X = actor. Entered with jsl; D = $0000.
+; Party follower blocked by a wall: moveActor = Y, picks the layer's cell and tile-property maps
+; (layerFlags bit 7: layer 2) and the cell under the actor (sidestepCell), then by its speeds:
+; only x -> Actor_SidestepVertically, only y -> Actor_SidestepHorizontally, both ->
+; Actor_ReverseVerticalSpeed, none -> nothing. In: Y = actor. Entered with jsl; D = $0000; RTL.
 Actor_SteerAroundObstacle:
     tyx
     stx z:moveActor
@@ -2016,8 +2046,10 @@ Actor_SteerAroundObstacle:
     jsr Actor_ReverseVerticalSpeed
     rtl
 
-; Sidesteps horizontally when the vertical move is blocked: tests the tiles to
-; the left and right and moves toward the free side.
+; Follower moving only vertically: sidestepSideCell = the cell one row ahead in its y direction
+; (wrapping at layer1Height). Toggles actors+46 bit 0 to pick one side per call (alternating right
+; and left) and tests up to 4 columns that way; at the first free one sets xSpeed = 3 (right) or $83
+; (left) and moveTimer = 6 * columns + 2. All 4 blocked: nothing. In: X = actor, sidestepCell.
 Actor_SidestepHorizontally:
     sep #$20
     .a8
@@ -2093,7 +2125,8 @@ Actor_SidestepHorizontally:
     sta a:.loword(actors+Actor::moveTimer),x
     rts
 
-; Tests whether the tiles to the left are free. Branches to the shared test.
+; Moves sidestepCell and sidestepSideCell one column left (wrapping at layer1Width) and tests both
+; (Map_TestSidestepColumn). Out: carry set = blocked.
 Map_TestSidestepLeft:
     sep #$20
     .a8
@@ -2105,7 +2138,8 @@ Map_TestSidestepLeft:
     adc z:layer1Width
     bra Map_TestSidestepColumn
 
-; Tests whether the tiles to the right are free.
+; Moves sidestepCell and sidestepSideCell one column right (wrapping) and tests both. Out: carry set
+; = blocked.
 Map_TestSidestepRight:
     sep #$20
     .a8
@@ -2116,7 +2150,8 @@ Map_TestSidestepRight:
     bcc Map_TestSidestepColumn
     sbc z:layer1Width
 
-; Shared: tests a column of tiles for the sidestep.
+; Stores column A into sidestepCell and sidestepSideCell (each keeps its row), then falls into
+; Map_TestSidestepTiles.
 Map_TestSidestepColumn:
     bit z:sidestepCell
     bpl @storeCell
@@ -2131,7 +2166,8 @@ Map_TestSidestepColumn:
 @storeSideCell:
     sta z:sidestepSideCell
 
-; Shared: tests the tiles from the given position.
+; Tests sidestepSideCell, then sidestepCell (falling into Map_IsTileSolid with Y = sidestepCell).
+; Out: carry set = either is solid.
 Map_TestSidestepTiles:
     rep #$20
     .a16
@@ -2143,9 +2179,9 @@ Map_TestSidestepTiles:
     rep #$20
     ldy z:sidestepCell
 
-; Tests whether the map tile at [$0A],y blocks the sidestep: looks up its
-; collision attributes in [$0D] (shape 3, shape 1/2 matching z:$04, or high
-; nibble $10 = solid). Out: carry set = solid.
+; Tests whether the cell Y of [moveLayerCells] is solid for the sidestep: tile properties at
+; [moveTileProps] + tile * 4: shape (byte 0 & 7) 3, or 1/2 when shape ^ sidestepLayerBits = 3, or
+; byte 2 high nibble $1 = solid. Out: carry set = solid; A 8-bit.
 Map_IsTileSolid:
     lda [moveLayerCells],y
     .a16
@@ -2178,7 +2214,10 @@ Map_IsTileSolid:
     sec
     rts
 
-; Sidesteps vertically when the horizontal move is blocked.
+; Follower moving only horizontally: sidestepSideCell = the cell one column ahead in its x
+; direction. Toggles actors+46 bit 0 to pick down or up (alternating) and tests up to 4 rows that way;
+; at the first free one sets ySpeed = 3 (down) or $83 (up) and moveTimer = 6 * rows + 8. All 4
+; blocked: nothing. In: X = actor, sidestepCell.
 Actor_SidestepVertically:
     sep #$20
     .a8
@@ -2253,7 +2292,8 @@ Actor_SidestepVertically:
     sta a:.loword(actors+Actor::moveTimer),x
     rts
 
-; Tests whether the tiles above are free.
+; Moves sidestepCell and sidestepSideCell one row up (wrapping at layer1Height) and tests both
+; (Map_TestSidestepRow). Out: carry set = blocked.
 Map_TestSidestepUp:
     sep #$20
     .a8
@@ -2267,7 +2307,8 @@ Map_TestSidestepUp:
     adc z:layer1Height
     bra Map_TestSidestepRow
 
-; Tests whether the tiles below are free.
+; Moves sidestepCell and sidestepSideCell one row down (wrapping) and tests both. Out: carry set =
+; blocked.
 Map_TestSidestepDown:
     sep #$20
     .a8
@@ -2280,7 +2321,8 @@ Map_TestSidestepDown:
     bcc Map_TestSidestepRow
     sbc z:layer1Height
 
-; Shared: tests a row of tiles for the sidestep.
+; Stores row A into sidestepCell and sidestepSideCell (each keeps its column), then
+; Map_TestSidestepTiles (brl).
 Map_TestSidestepRow:
     lsr a
     sta z:sidestepCell+1
@@ -2291,8 +2333,8 @@ Map_TestSidestepRow:
     ror z:sidestepSideCell
     brl Map_TestSidestepTiles
 
-; Reverses the actor's vertical speed (bit 7 of ySpeed), clears controllerMask+1
-; and sets the sidestep timer $0A = $20.
+; Follower moving diagonally: clears controllerMask+1, flips the sign of ySpeed (bit 7) and sets
+; moveTimer = $20. In: X = actor.
 Actor_ReverseVerticalSpeed:
     sep #$20
     .a8

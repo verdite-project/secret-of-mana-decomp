@@ -9,8 +9,11 @@
 .export Spell_GetTripleSprite, Spell_GetMissileSprite, Effect_MoveOnTarget
 .export Sprite_BuildMirroredPieces, Actor_ApplyRefreshFlags, Sprite_StreamTiles
 
-; Far: gets the sprite pieces for a three-part effect. Called by the missile
-; sprite drawer at C0:E88A.
+; Far (Spell_DrawMissileSprites): piece list for kind-3 missiles of actor drawActor. Unless the
+; three slots' kinds OR to exactly 3 returns carry clear. Copies piece 27 (spritePieceBuffers+108)
+; into pieces 24-26, sets drawOriginX/Y 24 pixels in front of the actor by facing (Y at its top),
+; then Spell_OffsetTriplePiece for slots 0/$10/$20. Out: X = spritePieceBuffers address of piece
+; 24 ($C060 | drawActor / 2), A = drawPieceCount, carry set if at least one piece. RTL.
 Spell_GetTripleSprite:
     sep #$20
     .a8
@@ -99,7 +102,9 @@ Spell_GetTripleSprite:
     cmp #$0001
     rtl
 
-; Offsets one piece of a three-part sprite.
+; Places one kind-3 missile piece at X (x, y bytes) for slot Y (drawActor + 0/$10/$20) when the
+; slot's delay is 0, kind 3 and speed below $50: slot 0 y -8, slot $10 x +8 / y +5, slot $20 x -8 /
+; y +8; then drawPieceCount++ and X += 4. Otherwise nothing.
 Spell_OffsetTriplePiece:
     sep #$20
     .a8
@@ -148,7 +153,11 @@ Spell_OffsetTriplePiece:
     inx
     rts
 
-; Far: gets the sprite piece for one missile (Spell_DrawMissileSprites).
+; Far (Spell_DrawMissileSprites): piece list for missile slot Y (drawActor + 0/$10/$20). Carry clear
+; for kind 0, kinds 1-3 still in their delay, and kinds above 4. Sets drawOriginX/Y from the slot's
+; effectX/effectY; X = $C000 | drawActor / 2. Kind 1: drawPieceCount = effectPieceCount & $0F, carry
+; = count nonzero. Kinds 2-3: 3 pieces at X + Spell_GetMissileFrameOffset(heading), carry set.
+; Kind 4: X += trailOffset, count = trailBytes >> 2, carry = count nonzero. RTL.
 Spell_GetMissileSprite:
     sep #$20
     .a8
@@ -231,7 +240,8 @@ Spell_GetMissileSprite:
     clc
     rtl
 
-; Computes the frame offset of a missile sprite from its heading.
+; X |= piece-list offset for heading A, in eight $20-wide sectors centred on $00, $20, ... $E0:
+; $18, $48, $24, $54, $3C, $30, none (sector $C0), $0C. In: A 8-bit. Out: X.
 Spell_GetMissileFrameOffset:
     .a8
     cmp #$10
@@ -297,7 +307,10 @@ Spell_GetMissileFrameOffset:
     tax
     rts
 
-; Moves the on-target effect with its target.
+; Moves actor X's on-target effect by its own speed: every effectMoveDelay + 1 frames (each frame
+; when 0; effectMoveTimer counts) effectX += effectSpeedX and effectY += effectSpeedY (sign-magnitude
+; bytes). Then pieceAnimFlags bit 7 -> Sprite_StepPieceMorph; bit 6 -> Actor_StepSwingArcFar for
+; effectKind 5, else pieceAnimCount++. In: A 8-bit, X = actor.
 Effect_MoveOnTarget:
     lda a:.loword(actors+Actor::effectMoveDelay),x
     beq @applyXSpeed
@@ -361,7 +374,11 @@ Effect_MoveOnTarget:
     jsl Actor_StepSwingArcFar
     rts
 
-; Builds mirrored sprite pieces in spritePieceBuffers for actor X. Entered with jsl.
+; Far: builds a four-way symmetric sprite in actor X's spritePieceBuffers (4-byte pieces x, y,
+; tile, attr): moves piece 9 to 27 (its tile/attr also into pieces 24-26), mirrors pieces 0-2
+; vertically into 9-11 (y' = -16 - y, v-flip), pieces 3-5 horizontally into 12-14, vertically into
+; 18-20 and both ways into 21-23, pieces 6-8 horizontally into 15-17. In: X = actor. Out: X =
+; actor / 2. RTL.
 Sprite_BuildMirroredPieces:
     rep #$20
     .a16
@@ -514,14 +531,15 @@ Sprite_BuildMirroredPieces:
     sta a:.loword(spritePieceBuffers+70),x
     rtl
 
-; Applies the refresh flags returned by Combat_UpdateActor (code 4) to actor X:
-; bit 0 = type changed: restart AI (Ai_StartFar), HUD icons for characters,
-; palette and type record;
-; bit 2 = reload weapon/effect tiles (C0:E9F4) with baseColorSet 0;
-; bit 1 = status changed (Y high byte = status bits): on a downed status
-; drop controller ownership; when all three characters are down,
-; trigger event $7FF.
-; In: A = flags, X = actor, Y = status change.
+; Applies the refresh flags returned by Combat_UpdateActor (code 4) to actor X. Bit 0 (type
+; changed): Actor_ClearActionState, Ai_StartFar, HUD icons for characters, Actor_LoadPalette,
+; Object_LoadTypeRecord, Actor_LoadAttackRecordFar. Bit 2: baseColorSet = 0, Actor_ClearActionState,
+; Actor_LoadWeaponGraphicsFar. Bit 1 (status changed): Y high bit 7 -> clears the action (charge
+; too for characters); a downed character drops its controller (Controller_ToggleCharacterFar);
+; with all three characters down or absent, Event_TriggerFar $07FF. Else Y high bit 5 ->
+; Actor_LoadPalette; a change in status+1 bits $41 or status bits $60 hands a character to the AI
+; (controllerMask -> heldControllerMask, Ai_StartFar) or back to its controller.
+; In: A 8-bit = flags, X = actor, Y = status change (high = status+1 bits, low = status bits).
 Actor_ApplyRefreshFlags:
     phy
     .a8
@@ -717,8 +735,9 @@ Actor_ApplyRefreshFlags:
 @noControlChange:
     rts
 
-; Stops actor X (Actor_StopMotion) and clears its action id ($11), action mode
-; ($1C), effect state and piece count, and $0A/$61/$62/$64.
+; Stops actor X (Actor_StopMotion) and clears actionKind, animId, effectPieceCount, effectState,
+; weaponTrailActive, actors+100, actors+98 and moveTimer. Expects A 8-bit (its sep #$20 is skipped
+; when effectState is 0).
 Actor_ClearActionState:
     jsr Actor_StopMotion
     lda a:.loword(actors+Actor::effectState),x
@@ -736,8 +755,10 @@ Actor_ClearActionState:
     stz a:.loword(actors+Actor::moveTimer),x
     rts
 
-; Streams this frame's sprite tiles to VRAM through the handler table chosen by
-; mapEntityMode (3 objects, 3 objects alternate, 9 objects). Entered with jsl.
+; Field NMI part: streams this frame's sprite tiles to VRAM with DMA channels 4-7 (D = $4300, mode
+; $1801, VMAIN $80). fieldFramePhase (0-4) picks the handler: objects (three groups), characters
+; or character effects, from the 9-object table when mapEntityMode is 0, else the 3-object table
+; (alternate table while objectSetupMode bit 7). Every handler restores D and returns with RTL.
 Sprite_StreamTiles:
     rep #$20
     .a16
@@ -779,7 +800,7 @@ Sprite_StreamHandlers3Objects:
     .addr .loword(Sprite_StreamCharacterTiles)
     .addr .loword(Sprite_StreamCharacterEffectTiles)
 
-; Handlers for 3-object maps, alternate mode ($5C bit 7).
+; Handlers for 3-object maps, alternate mode (objectSetupMode bit 7).
 Sprite_StreamHandlers3ObjectsAlt:
     .addr .loword(Sprite_StreamAltObject3)
     .addr .loword(Sprite_StreamAltObject4)
@@ -795,27 +816,30 @@ Sprite_StreamHandlers9Objects:
     .addr .loword(Sprite_StreamCharacterTiles)
     .addr .loword(Sprite_StreamCharacterEffectTiles)
 
-; Alternate mode, object 3. Branches to Sprite_StreamAltObject.
+; Alternate mode, object 3: X = $0600, bra Sprite_StreamAltObject.
 Sprite_StreamAltObject3:
     rep #$10
     .i16
     ldx #$0600
     bra Sprite_StreamAltObject
 
-; Alternate mode, object 4.
+; Alternate mode, object 4: X = $0800, bra Sprite_StreamAltObject.
 Sprite_StreamAltObject4:
     rep #$10
     .i16
     ldx #$0800
     bra Sprite_StreamAltObject
 
-; Alternate mode, object 5.
+; Alternate mode, object 5: X = $0A00, falls into Sprite_StreamAltObject.
 Sprite_StreamAltObject5:
     rep #$10
     .i16
     ldx #$0A00
 
-; Shared body: streams one object's tiles in alternate mode.
+; Alternate-mode body for object X: effectState 0 (or positive with weaponTrailActive clear) ->
+; restores D and Setup_UploadVramFar, RTL. Negative effectState -> that object's
+; Sprite_StreamObjectNEffectTiles (brl). Positive with weaponTrailActive set -> clears it, runs
+; Setup_UploadVramFar, then the effect tiles.
 Sprite_StreamAltObject:
     sep #$20
     .a8
@@ -855,7 +879,13 @@ Sprite_StreamAltObject:
     jsl Setup_UploadVramFar
     rtl
 
-; Streams the three characters' frame tiles (DMA, D = $4300).
+; Streams the characters' frame tiles and character 0's effect tiles from tileStreamList (each
+; DMA pair: 4 tiles of $20 bytes to a row and the row below, i.e. two 16x16 pieces; the A1B stores
+; also set DASL = $20). Characters 0-2: framePieceCount pieces (up to 4) at VRAM $7C00/$7C80/$7E00
+; from bank tileBank. Character 0 effect: effectPieceCount pieces (up to 10) at $7440-$7640 from bank
+; $7E. When the low byte of actors+$8D (raised by WeaponTrail_Start) is set, it is cleared and the
+; last pair is streamed once more (TAX with 8-bit X tests only that byte; X = 4 is unused).
+; Restores D. RTL.
 Sprite_StreamCharacterTiles:
     lda f:actors+Actor::framePieceCount
     tax
@@ -1312,7 +1342,9 @@ Sprite_StreamCharacterTiles:
     pld
     rtl
 
-; Streams the three characters' effect tiles.
+; Streams character 1's and 2's effect tiles (effectPieceCount pieces, up to 10 each, from bank
+; $7E) to VRAM $7680-$7880 and $78C0-$7AC0 (rows below at +$100), each re-streaming its last pair
+; once when the low byte of its actors+$8D is set (then cleared). Restores D. RTL.
 Sprite_StreamCharacterEffectTiles:
     lda f:actors+1*.sizeof(Actor)+Actor::effectPieceCount
     tax
@@ -1739,7 +1771,9 @@ Sprite_StreamCharacterEffectTiles:
     pld
     rtl
 
-; Streams object 3's frame tiles; entry ...EffectTiles streams its effect tiles.
+; Streams object 3's (slot 3) frame tiles from tileStreamList: framePieceCount pieces (up to 12, two
+; 16x16 pieces per DMA pair, bank tileBank) to VRAM $6400-$6640 (rows below at +$100), then falls
+; into Sprite_StreamObject3EffectTiles. D = $4300 on entry (Sprite_StreamTiles).
 Sprite_StreamObject3Tiles:
     lda f:actors+3*.sizeof(Actor)+Actor::framePieceCount
     tax
@@ -1990,6 +2024,9 @@ Sprite_StreamObject3Tiles:
     ldy #$F0
     sty a:MDMAEN
 
+; Object 3's effect tiles: effectPieceCount pieces (up to 10, bank $7E) to VRAM $6C80-$6E80; the
+; last pair once more when the low byte of its actors+$8D is set (then cleared). Restores D. RTL.
+; Also reached by brl from Sprite_StreamAltObject.
 Sprite_StreamObject3EffectTiles:
     lda f:actors+3*.sizeof(Actor)+Actor::effectPieceCount
     tax

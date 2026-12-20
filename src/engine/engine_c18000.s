@@ -12,8 +12,8 @@
 .export Actor_LoadBaseColorSetFar, Effect_LoadCommonTilesFar, Item_LoadEffectTiles
 .export Spell_StartEffect, Spell_StartCasting
 
-; Stub: jmp Event_TriggerFarResetDP (C1:E753). Called by the orb/mana-magic
-; code and treasure code to start an event (A = event id).
+; Stub: jmp Event_TriggerFarResetDP (used by the orb/mana-magic code, set-up objects and treasure
+; code to start an event).
 Stub_Event_TriggerFarResetDP:
     jmp Event_TriggerFarResetDP
 
@@ -25,7 +25,7 @@ Stub_AnimScript_ExecCmdFar:
 Stub_Gfx_ExpandTilesForActor:
     jmp Gfx_ExpandTilesForActor
 
-; Stub: jmp Gfx_ExpandTilesWithColorSet (module_e_1 / weapon tile code).
+; Stub: jmp Gfx_ExpandTilesWithColorSet (used by Fx_ExpandEffectTiles).
 Stub_Gfx_ExpandTilesWithColorSet:
     jmp Gfx_ExpandTilesWithColorSet
 
@@ -33,7 +33,7 @@ Stub_Gfx_ExpandTilesWithColorSet:
 Stub_Actor_StartActionAnim:
     jmp Actor_StartActionAnim
 
-; Stub: jmp Spell_CastFar.
+; Stub: jmp Spell_CastFar (used by set-up objects and boss casters).
 Stub_Spell_CastFar:
     jmp Spell_CastFar
 
@@ -41,9 +41,10 @@ Stub_Spell_CastFar:
 Stub_Map_DrawScreenFarResetDP:
     jmp Map_DrawScreenFarResetDP
 
-; Starts a damage/heal number pop-up over an actor, unless partyScriptControl
-; bit 7 is set. In: A = colour set, X = actor, Y = number. Entered with jsl;
-; sets D = $0000, DB = $7E and restores both. Sets $E061,x = 1.
+; Starts a damage/heal number pop-up over actor X (Effect_StartNumberPopup), unless
+; partyScriptControl bit 7. In: A low byte = colour set (-> effectColorSet), X = actor, Y = number
+; (-> popupNumber). Also sets weaponTrailActive (+$61) = 1. Sets D = $0000 and DB = $7E;
+; restores P, D and DB. RTL.
 Actor_ShowNumberFar:
     jmp @start
 @start:
@@ -74,7 +75,8 @@ Actor_ShowNumberFar:
     plp
     rtl
 
-; Far wrapper (via the stub at C1:8012): D = $0000, then draws the map screen.
+; Far wrapper (via Stub_Map_DrawScreenFarResetDP): D = $0000 and DB = $00, then Map_DrawScreenFar;
+; restores P, D and DB. RTL.
 Map_DrawScreenFarResetDP:
     php
     phb
@@ -93,26 +95,28 @@ Map_DrawScreenFarResetDP:
     plp
     rtl
 
-; Far wrapper (via C1:800C): D = $0000, DB = $7E, then starts an action
-; animation for actor X.
+; Far wrapper (via Stub_Actor_StartActionAnim): starts action animation A for actor X: animId = A,
+; xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, +$64 = $80. Expects DB = $7E (it does not
+; set D or DB). In: A low byte = animId, X = actor. Y and P preserved. RTL.
 Actor_StartActionAnim:
     php
     phy
     sep #$20
     .a8
-    sta a:$E011,x
+    sta a:.loword(actors+Actor::animId),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
     jsr Actor_StopMotion
     lda #$40
-    sta a:$E01C,x
+    sta a:.loword(actors+Actor::actionKind),x
     lda #$80
-    sta a:$E064,x
+    sta a:.loword(actors+100),x
     ply
     plp
     rtl
 
-; Far wrapper (via C1:800F): D = $0000, DB = $7E, then starts a spell cast.
+; Far wrapper (via Stub_Spell_CastFar): D = $0000, DB = $7E, then Spell_StartCasting and
+; Spell_StartEffect; restores P, D and DB. RTL.
 Spell_CastFar:
     php
     phb
@@ -133,11 +137,11 @@ Spell_CastFar:
     plp
     rtl
 
-; Per-frame combat update gate, called from the actor animation update
-; (C0:F4CB). Returns at once while a map change, partyScriptControl bit 7,
-; mapChangeFlags bit 2 or $52 is active, and for the actors held by a running
-; event. Objects ($0600+) only run on 3-object battle maps (mapEntityMode bit 7).
-; In: X = actor, D = $0000. Falls through into Actor_RunCombatUpdate with A = 0.
+; Per-frame combat gate (Actor_UpdateAnimation): returns (rtl) during a map change or bg3SceneState,
+; partyScriptControl bit 7, mapChangeFlags bit 2, for the actor held by a running event
+; (eventTriggerActor for characters, eventOtherActor for objects), and for objects unless
+; mapEntityMode bit 7. Otherwise falls through into Actor_RunCombatUpdate with A = 0.
+; In: X = actor, D = $0000.
 Actor_UpdateCombatIfActive:
     sep #$20
     .a8
@@ -170,11 +174,10 @@ Actor_UpdateCombatIfActive:
 @run:
     lda #$00
 
-; Runs Combat_UpdateActor (C0:002D) for actor X and acts on its event code:
-; 0 = nothing; 1 = show a number (Y = value, X returned = colour set);
-; 2 = hit reaction: action id = B | $80, stop motion, $1C = $40, $30 = $FF;
-; 3 = redraw the HUD numbers; 4 = apply refresh flags (A bits 0-3).
-; In: X = actor. Entered with jsl; returns with rtl.
+; Runs Stub_Combat_UpdateActor for actor X and acts on its result code A: 0 nothing; 1 number
+; pop-up (returned X = colour set -> effectColorSet, Y = number); 2 hit reaction (animId = B | $80,
+; Actor_ResetAttackIfActive, actionKind = $40, xSpeed/ySpeed 0, animKey = $FF); 3 redraw the HUD
+; numbers; 4 Actor_ApplyRefreshFlags when returned X & $0F. In: X = actor (kept). RTL.
 Actor_RunCombatUpdate:
     phx
     jsl Stub_Combat_UpdateActor
@@ -227,9 +230,11 @@ Actor_RunCombatUpdate:
     plx
     rtl
 
-; Starts the number pop-up effect (EFFECT_NUMBER) on actor X; loads the digit
-; tiles first if no effect was running, then builds the number tiles. Returns
-; at once if another effect is running. In: X = actor, popupNumber = number.
+; Starts the number pop-up (EFFECT_NUMBER) on actor X: only when no effect runs (then the digit
+; tiles are loaded, Effect_LoadDigitTiles) or a pop-up already runs. Loads the effect colour set,
+; sets 3 effect pieces (x -12, -4, +4; tiles from effectTileWord), effectX 0, effectY = typeRecord+4
+; & $7F, popupPhaseStep $2808, popupPhase 0, builds the digit tiles (Effect_BuildNumberTiles) and
+; for a character redraws the HUD numbers. In: X = actor, popupNumber. Out: X = effectActor = actor.
 Effect_StartNumberPopup:
     stx z:effectActor
     sep #$20
@@ -290,9 +295,9 @@ Effect_StartNumberPopup:
     ldx z:effectActor
     rts
 
-; Per-frame effect animation, chosen by effectState bits 5-7: casting
-; animation, missiles or effect on target. In: A = effectState, X = actor.
-; Entered with jsl (C0:F1EC).
+; Per-frame effect animation of actor X (Actor_BuildWeaponPieces, jsl): clears frameChanged, then by
+; effectState & $E0: EFFECT_CAST_ANIM Effect_AnimateCaster, EFFECT_MISSILES Effect_AnimateMissiles,
+; EFFECT_ON_TARGET Effect_AnimateOnTarget, others nothing. In: A = effectState. RTL.
 Effect_UpdateAnimation:
     sep #$20
     .a8
@@ -315,11 +320,11 @@ Effect_UpdateAnimation:
 @done:
     rtl
 
-; Effect on target (EFFECT_ON_TARGET): steps the effect script, moves the
-; target, and when the script ends restores the target's saved state.
-; Skips the step for effectKind 5 with pieceAnimFlags. When the script ends it clears effectState,
-; frameChanged and effectPieceCount, then Effect_RestoreTargetState and Effect_RestoreActorGraphics;
-; after item effect 6 it triggers event returnDoor | $800 (when returnDoor is set) and clears doorMode.
+; Effect on target (EFFECT_ON_TARGET) for actor X: steps the effect script (Effect_StepScript); skipped
+; for effectKind 5 while pieceAnimFlags is nonzero. When the script ends it clears effectState,
+; frameChanged and effectPieceCount, then Effect_RestoreTargetState (Y = X) and
+; Effect_RestoreActorGraphics; after item effect 6 it triggers event returnDoor | $800 (when returnDoor
+; is set) and clears doorMode.
 Effect_AnimateOnTarget:
     lda a:.loword(actors+Actor::effectKind),x
     .a8
@@ -360,9 +365,10 @@ Effect_AnimateOnTarget:
     rts
 
 ; Ends the on-target effect for actor Y: calls Stub_Combat_NoOp (A = effectItemId) when effectX = 1,
-; else Stub_Spell_HandleOrbOrManaMagic; then restores the colour set (Actor_RestorePalettesOfY) and the
-; actor fields saved at $121-$135. Does not clear effectState or reload graphics: Effect_AnimateOnTarget
-; does that.
+; else Stub_Spell_HandleOrbOrManaMagic (X = actor, Y = pendingSpellCaster); then restores the colour
+; set (Actor_RestorePalettesOfY) and the fields saved at $121-$135 (actionKind, animCallActive,
+; colorCycle2, speeds, zSpeed, animReturnPos). Does not clear effectState or reload graphics:
+; Effect_AnimateOnTarget does that. In: Y = actor. X and Y preserved; ends A 16-bit.
 Effect_RestoreTargetState:
     phx
     phy
@@ -402,7 +408,8 @@ Effect_RestoreTargetState:
     sta a:.loword(actors+Actor::animReturnPos),y
     rts
 
-; Character cast animation (EFFECT_CAST_ANIM): steps the effect script.
+; Cast animation (EFFECT_CAST_ANIM) of actor X: steps the effect script; when it ends, tail-jumps to
+; Spell_LaunchMissiles.
 Effect_AnimateCaster:
     jsr Effect_StepScript
     bcs @launch
@@ -410,7 +417,9 @@ Effect_AnimateCaster:
 @launch:
     jmp Spell_LaunchMissiles
 
-; Missile effect (EFFECT_MISSILES): steps the script and updates the missiles.
+; Missile effect (EFFECT_MISSILES) of actor X: steps the effect script; effectKind 4 then rotates the
+; missiles (Spell_RotateMissiles, brl). When the script ends it restarts it from effectScriptStart
+; (effectKind 4 also steers them, Spell_SteerMissiles) and steps again.
 Effect_AnimateMissiles:
     jsr Effect_StepScript
     bcs @restartScript
@@ -435,9 +444,11 @@ Effect_AnimateMissiles:
     sep #$20
     bra Effect_AnimateMissiles
 
-; Steps actor X's effect script (bank $D1, effectScriptPtr): waits animDelay
-; frames, reads a frame byte (< $F0) or runs a command byte. Out: carry set =
-; script ended.
+; Steps actor X's effect script (effectScriptPtr, bank $D1): waits animDelay frames, runs command
+; bytes ($80+, Effect_ExecScriptCommand), then takes a 2-byte frame entry: frameFlags = byte 0 << 1,
+; animDelay = byte 0 & 7 (values 4-7 give 0), weaponPieceIndex = byte 1 * 2 with weaponOffset 0, or
+; no pieces for byte 1 = $FF. On a target (EFFECT_ON_TARGET) it moves the speeds and +$36 into
+; effectSpeedX / effectMoveDelay and clears them. Out: carry set = script ended, clear otherwise.
 Effect_StepScript:
     .a8
     lda #$D1
@@ -516,14 +527,17 @@ Effect_StepScript:
     clc
     rts
 
-; Exit for a finished effect script: sets carry and returns.
+; Exit for a finished effect script: pulls the return address into Effect_StepScript (ply) and
+; returns with carry set to Effect_StepScript's caller.
 Effect_ExitScriptEnded:
     ply
     sec
     rts
 
-; Runs an effect script command ($F0-$FF): loop start, loop back, sub-script
-; call/return (animCallActive, animReturnPos), end.
+; Runs an effect-script command for Effect_StepScript. In: A (8-bit) = command byte ($80+). $FF:
+; returns from a sub-script (animCallActive, animReturnPos) or ends the script
+; (Effect_ExitScriptEnded). Others go to the animation-script handlers: AnimScript_Cmd1Byte
+; ($80-$AF), Cmd2Byte ($B0-$EF), Cmd3Byte ($F0-$F7), Cmd4Byte ($F8-$FE). Out: carry set = go on.
 Effect_ExecScriptCommand:
     .a8
     cmp #$FF
@@ -565,8 +579,12 @@ Effect_ExecScriptCommand:
     sec
     rts
 
-; Per-frame motion of an actor's effect: number pop-up rise, missile or
-; on-target movement, chosen by effectState. In: X = actor. Entered with jsl.
+; Per-frame motion of actor X's effect, by effectState & EFFECT_STATE_MASK: EFFECT_MISSILES ->
+; Spell_UpdateMissiles, EFFECT_ON_TARGET -> Effect_MoveOnTarget, EFFECT_NUMBER -> pop-up bounce:
+; popupPhase += popupPhaseStep; each time the phase wraps to 0 the step doubles and popupAmplitude
+; halves, and once the amplitude is below 2 the fade starts (popupFadeTimer from $F8, -7 a frame;
+; Effect_CloseNumberDigits, then Effect_EndNumberPopup when it borrows); otherwise
+; Effect_PositionNumberPopup. In: X = actor. A 8-bit on exit. Entered with jsl; RTL.
 Effect_UpdateMotion:
     sep #$20
     .a8
@@ -609,9 +627,10 @@ Effect_UpdateMotion:
 @unreachedRtl:
     rtl
 
-; Moves the number pop-up along an arc: offset = sine (C0:FD22, phase $11E) *
-; amplitude $11D, stored in $11A. Reached by jmp from Effect_UpdateMotion (jsl
-; frame), so it returns with rtl.
+; Places the bouncing number: rise = hi(min(SineQuarterTable[|popupPhase| & $7F], $FF) *
+; popupAmplitude); effectY = (typeRecord+4 & $7F) - rise, effectPieces+1 = rise / 2, effectPieces+9 =
+; rise / 4; then Effect_LoadNumberColors. Reached by branch from Effect_UpdateMotion; RTL.
+; In: X = actor.
 Effect_PositionNumberPopup:
     lda a:.loword(actors+Actor::popupPhase),x
     bpl @absPhase
@@ -663,8 +682,9 @@ Effect_PositionNumberPopup:
     jsr Effect_LoadNumberColors
     rtl
 
-; Pop-up digit spacing: while A < $38, moves $D0 up and $D8 down toward $D4, then
-; reloads the number colours. Returns with rtl (Effect_UpdateMotion frame).
+; Fade step of the number pop-up: while A (popupFadeTimer) < $38, moves effectPieces+0 up and
+; effectPieces+8 down one step each toward effectPieces+4 (outer digits close in), then
+; Effect_LoadNumberColors. In: A 8-bit, X = actor. Reached by bra from Effect_UpdateMotion; RTL.
 Effect_CloseNumberDigits:
     .a8
     cmp #$38
@@ -682,9 +702,10 @@ Effect_CloseNumberDigits:
     jsr Effect_LoadNumberColors
     rtl
 
-; Ends the number pop-up: clears $0C, pendingHits, effectState and the piece
-; count. Objects in the $5C bit 7 mode get byte $01 = 1; others get $0C = 1,
-; their base colour set back and their stream entries cleared. Returns with rtl.
+; Ends the number pop-up of actor X: clears frameChanged, pendingHits, effectState and
+; effectPieceCount. Objects (X >= $600) while objectSetupMode bit 7 only get actors+1 = 1; others
+; get frameChanged = 1, effectActor = X, their base colour set back (Actor_LoadBaseColorSetFar) and
+; their stream entries blanked (Effect_ClearStreamEntries; A 16-bit on exit). RTL.
 Effect_EndNumberPopup:
     sep #$20
     .a8
@@ -708,8 +729,11 @@ Effect_EndNumberPopup:
     jsr Effect_ClearStreamEntries
     rtl
 
-; Builds the tile stream entries for the digits of z:$1E. Numbers below 50 and
-; 200 select different digit styles. In: X = actor.
+; Writes the digit tiles of popupNumber into actor X's stream entries (Y = effectStreamPtr after
+; Effect_ClearStreamEntries); tile base popupTileBase = X * 8 + $2800. Below 50: small digits (base +
+; $500, one entry per digit at +0/+8/+$10); 50-199: large digits at base + $280; 200 and up: large
+; digits at base (two entries per digit, second +$20). Blank ($CB00) digits are skipped.
+; In: X = actor. A/X/Y 16-bit on exit.
 Effect_BuildNumberTiles:
     jsr Effect_SplitNumberDigits
     jsr Effect_ClearStreamEntries
@@ -821,9 +845,10 @@ Effect_BuildNumberTiles:
 @smallDone:
     rts
 
-; Splits z:$1E into decimal digits with the divider (z:$00 = ones, z:$02 =
-; tens, z:$04 = hundreds, $CB00 = blank). Exits through Effect_CenterOneDigit
-; or Effect_OffsetTwoDigits for 1 or 2 digit numbers.
+; Splits popupNumber into decimal digits with the hardware divider: popupDigitRight = ones,
+; popupDigitMiddle = tens, popupDigitLeft = hundreds; unused digits stay $CB00 (blank). One-digit
+; numbers exit through Effect_CenterOneDigit, two-digit ones through Effect_OffsetTwoDigits.
+; In: X = actor (for Effect_OffsetTwoDigits).
 Effect_SplitNumberDigits:
     rep #$20
     .a16
@@ -848,8 +873,8 @@ Effect_SplitNumberDigits:
     stz z:popupDigitLeft+1
     rts
 
-; Divides the 8-bit quotient in RDDIVL by 10. Out: A = remainder. Falls into
-; Math_DivideLoadedBy10.
+; Divides the 8-bit A (the previous quotient) by 10: WRDIVL = A, WRDIVH = 0, then falls into
+; Math_DivideLoadedBy10. Out: A = remainder, quotient in RDDIVL.
 Math_DivideByteBy10:
     sta f:WRDIVL
     .a8
@@ -857,7 +882,7 @@ Math_DivideByteBy10:
     sta f:WRDIVH
 
 ; Divides the dividend already in WRDIVL/H by 10 (hardware divider) and waits.
-; Out: A = remainder (RDMPYL), quotient in RDDIVL.
+; Out: A (8-bit) = remainder (RDMPYL), quotient in RDDIVL.
 Math_DivideLoadedBy10:
     .a8
     lda #$0A
@@ -873,7 +898,8 @@ Math_DivideLoadedBy10:
     lda f:RDMPYL
     rts
 
-; One digit: centres it in the pop-up.
+; One digit: moves popupDigitRight to popupDigitMiddle and blanks the right digit ($CB00), so the
+; digit is centred. A 16-bit on exit.
 Effect_CenterOneDigit:
     rep #$20
     .a16
@@ -883,7 +909,7 @@ Effect_CenterOneDigit:
     sta z:popupDigitRight
     rts
 
-; Two digits: actor +$118 = -4 (shifts the pair so it stays centred).
+; Two digits: effectX of actor X = -4 (shifts the pair so it stays centred). A 16-bit on exit.
 Effect_OffsetTwoDigits:
     rep #$20
     .a16
@@ -891,7 +917,8 @@ Effect_OffsetTwoDigits:
     sta a:.loword(actors+Actor::effectX),x
     rts
 
-; Clears actor X's effect entries in tileStreamList (effectStreamPtr).
+; Blanks the 16 words of actor X's tileStreamList entries ($CB00 each).
+; In: X = actor. Out: Y = effectStreamPtr, A 16-bit.
 Effect_ClearStreamEntries:
     rep #$20
     .a16
@@ -915,8 +942,10 @@ Effect_ClearStreamEntries:
     sta a:$001E,y
     rts
 
-; Loads the number colours into the actor's palette row. Falls into
-; Actor_LoadColorSet.
+; Picks the number pop-up's shade and loads colour set effectColorSet | shade. Rising
+; (popupFadeTimer 0): shade 1 unless popupPhaseStep = 8, then 0 while popupPhase < $30, 1 below $80,
+; 2 from $80. Fading: shade 1 from $E0, else (timer >> 5) ^ 7 (or 1 if that is below 3).
+; Falls into Actor_LoadColorSet. In: X = actor.
 Effect_LoadNumberColors:
     sep #$20
     .a8
@@ -952,8 +981,9 @@ Effect_LoadNumberColors:
 @addShade:
     ora a:.loword(actors+Actor::effectColorSet),x
 
-; Copies colour set A (D1:F600 + A * 10, 5 colours) into spritePaletteShadow at
-; the actor's colorSetOffset. In: A = colour set, X = actor.
+; Copies colour set A (Anim_ColorSets + A * 10, 5 colours) into spritePaletteShadow at the
+; actor's colorSetOffset. In: A 8-bit = colour set, X = actor. Out: Y = colorSetOffset, A 8-bit;
+; X preserved.
 Actor_LoadColorSet:
     phx
     sta f:WRMPYA
@@ -981,7 +1011,8 @@ Actor_LoadColorSet:
     .a8
     rts
 
-; Loads actor effectActor's effectColorSet. Jumps to Actor_LoadColorSet.
+; Loads actor effectActor's effectColorSet (jmp Actor_LoadColorSet). Out: X = effectActor,
+; X 16-bit, A 8-bit.
 Actor_LoadEffectColorSet:
     rep #$10
     .i16
@@ -991,7 +1022,7 @@ Actor_LoadEffectColorSet:
     lda a:.loword(actors+Actor::effectColorSet),x
     jmp Actor_LoadColorSet
 
-; Far: loads actor effectActor's baseColorSet. Entered with jsl.
+; Far: loads actor effectActor's baseColorSet (Actor_LoadColorSet). Out: X = effectActor. RTL.
 Actor_LoadBaseColorSetFar:
     rep #$10
     .i16
@@ -1002,7 +1033,8 @@ Actor_LoadBaseColorSetFar:
     jsr Actor_LoadColorSet
     rtl
 
-; Loads the digit tiles for a number pop-up into effectTileBuffer.
+; Expands the 50 digit tiles (Anim_Scripts+38144) into actor X's effectTileBuffer slot at
+; offset $0800 (Gfx_ExpandTilesForActor). In: X = actor (-> effectActor).
 Effect_LoadDigitTiles:
     rep #$30
     .a16
@@ -1017,8 +1049,9 @@ Effect_LoadDigitTiles:
     jsl Gfx_ExpandTilesForActor
     rts
 
-; Loads the caster's spell-effect tiles (spellId and $111). Jumps on to the
-; common tiles.
+; Expands the caster's 64 spell tiles: Gfx_CasterTiles + spiritCasterEntry+1 * 48 into actor X's
+; tile slot at offset 0, then jumps to Actor_LoadEffectColorSet. In: X = actor (-> effectActor),
+; spiritCasterEntry (set by Spell_StartEffect).
 Spell_LoadCasterTiles:
     rep #$30
     .a16
@@ -1043,7 +1076,8 @@ Spell_LoadCasterTiles:
     jsl Gfx_ExpandTilesForActor
     jmp Actor_LoadEffectColorSet
 
-; Loads the effect tiles shared by all effects into the actor's tile block.
+; Expands the 64 effect tiles shared by casting, spells and item effects (Gfx_WeaponTiles2+27864)
+; into actor effectActor's tile slot at offset $0800. In: effectActor. Out: X = effectActor.
 Effect_LoadCommonTiles:
     rep #$30
     .a16
@@ -1058,14 +1092,16 @@ Effect_LoadCommonTiles:
     jsl Gfx_ExpandTilesForActor
     rts
 
-; Far: Effect_LoadCommonTiles. Entered with jsl.
+; Far: Effect_LoadCommonTiles, then Actor_LoadEffectColorSet. RTL.
 Effect_LoadCommonTilesFar:
     jsr Effect_LoadCommonTiles
     jsr Actor_LoadEffectColorSet
     rtl
 
-; Loads a block of effect tiles: A = tile index (bits 0-6, $40 bytes each),
-; B = source bank/offset selector. In: X = actor.
+; Expands a spell's effect tiles. In: A 16-bit: low byte & $7F = spell (Stats_Spells record,
+; $40 bytes), high byte = selector (-> effectTileSelector): tile word at record +2 when its low
+; nibble is below 8, else +4, or +6 when bit 7 is also set; X = actor (-> effectActor). Falls into
+; Gfx_LoadEffectTilesByWord with that word.
 Spell_LoadEffectTiles:
     stx z:effectActor
     rep #$20
@@ -1104,7 +1140,9 @@ Spell_LoadEffectTiles:
     tax
     lda f:Stats_Spells,x
 
-; Second entry: loads tiles from a 16-bit word in A (C1:86C6).
+; Expands effect tiles from bank $D4 by tile word A: offset (A & $7FF) * 24. Bit 11 clear: $7F
+; tiles at slot offset 0; bit 11 set: 64 tiles, then Effect_LoadCommonTiles at $0800.
+; In: A 16-bit, effectActor. Out: X = effectActor. Also entered by jmp from Item_LoadEffectTiles.
 Gfx_LoadEffectTilesByWord:
     ldx z:effectActor
     pha
@@ -1139,7 +1177,8 @@ Gfx_LoadEffectTilesByWord:
     ldx z:effectActor
     rts
 
-; Loads an item's effect tiles: word from D0:4158 + X. In: Y = actor.
+; Expands an item's effect tiles: word Stats_Items+8 + X (jmp Gfx_LoadEffectTilesByWord).
+; In: X = item record offset, Y = actor (-> effectActor).
 Item_LoadEffectTiles:
     rep #$20
     .a16
@@ -1147,8 +1186,7 @@ Item_LoadEffectTiles:
     lda f:Stats_Items+8,x
     jmp Gfx_LoadEffectTilesByWord
 
-; Builds A = $111 (high) / spellId (low) for actor X. Falls into
-; Spell_GetEffectBlockOffset.
+; A = castFlags (high) / spellId (low) of actor X; falls into Spell_GetEffectBlockOffset.
 Spell_GetCasterEffectBlock:
     sep #$20
     .a8
@@ -1156,8 +1194,9 @@ Spell_GetCasterEffectBlock:
     xba
     lda a:.loword(actors+Actor::spellId),x
 
-; Converts an effect block number (A low = index, A high = kind) into a
-; tile offset in z:$18 and a bank selector.
+; Converts A (low = spell, high = effect kind) into the Stats_Spells offset of that effect's
+; sub-record: (low & $7F) * 64 (also left in effectBlockBase) plus $30 when high = $88, else
+; ((high & $0E) * 4 + 8) & $3F. Out: A 16-bit.
 Spell_GetEffectBlockOffset:
     rep #$20
     .a16
@@ -1192,9 +1231,12 @@ Spell_GetEffectBlockOffset:
     ora z:effectBlockBase
     rts
 
-; Starts a spell's effect on the caster (EFFECT_CAST_ANIM) or straight on its
-; target(s): reads the spell record (Stats_Spells), loads effect tiles and
-; script. In: X = caster. Entered with jsl.
+; Starts the effect of the spell actor X has cast: clears animDelay, weaponOffset and
+; effectPieceCount (effectState too, and stops, while partyScriptControl bit 7). Objects go to
+; Spell_LaunchMissiles. Characters: Spell_SetMissileStartOffset, effectState = EFFECT_CAST_ANIM,
+; effectScriptPtr = word 0 of the Stats_Spells record, weaponPieceTable and spiritCasterEntry from
+; Spell_SpiritCasterTable[spellSpirit & 7], effectColorSet = $F0 | colour nibble (low nibble for
+; slots 0-1, high for slot 2), then Spell_LoadCasterTiles. In: X = caster. Entered with jsl; RTL.
 Spell_StartEffect:
     sep #$20
     .a8
@@ -1258,7 +1300,11 @@ Spell_StartEffect:
     jsr Spell_LoadCasterTiles
     rtl
 
-; Launches the missiles of a spell (EFFECT_MISSILES on the missile actor).
+; Launches the spell missiles of caster X: effectActor = X, clears animDelay and effectPieceCount,
+; Spell_SetupMissiles; with no missile (carry clear) jumps to Spell_HitAllTargets. Otherwise loads the
+; effect tiles and, from the caster's effect sub-record, effectColorSet (+0), weaponPieceTable (+2)
+; and effectScriptPtr/effectScriptStart (+4), sets effectState = EFFECT_MISSILES on the caster and
+; jumps to Actor_LoadColorSet.
 Spell_LaunchMissiles:
     stx z:effectActor
     sep #$20
@@ -1295,8 +1341,12 @@ Spell_LaunchMissiles:
     tyx
     jmp Actor_LoadColorSet
 
-; Starts the effect on the target (EFFECT_ON_TARGET): saves target state at
-; $121-$135, $1C = $40, loads tiles and colour set. In: Y = target.
+; Starts the spell effect on target Y (EFFECT_ON_TARGET) unless partyScriptControl bit 7 or Y is
+; held by a running event: clears effectItemId and pendingSpellHit, effectKind = pendingSpellKind,
+; loads tiles and the effect sub-record of pendingSpellId/pendingSpellFlags (effectColorSet +0,
+; weaponPieceTable +2, effectScriptPtr +6); saves actionKind, animCallActive, colorCycle2,
+; animReturnPos and speeds into the saved* fields, sets actionKind = $40 and clears motion and
+; effect fields; kind 7 becomes kind 0 with effectY = -$40. Jumps to Actor_LoadColorSet (X = Y).
 Effect_StartOnTarget:
     sep #$20
     .a8
@@ -1393,7 +1443,8 @@ Effect_StartOnTarget:
     tyx
     jmp Actor_LoadColorSet
 
-; Sets the missiles' starting offsets from the caster.
+; Puts actor X's effect point 24 pixels in front of it by facing: effectX = -24/+24 (left/right)
+; or effectY = -24/+24 (up/down), the other coordinate 0. A 16-bit on exit.
 Spell_SetMissileStartOffset:
     sep #$20
     .a8
@@ -1424,8 +1475,12 @@ Spell_SetMissileStartOffset:
     stz a:.loword(actors+Actor::effectX),x
     rts
 
-; Starts casting (EFFECT_CASTING) for actor X: the AI_ACTION_CAST path
-; (Ai_RunAndApplyAction) and the menu path both arrive here.
+; Starts casting (EFFECT_CASTING) for actor X (AI_ACTION_CAST path of Ai_RunAndApplyAction, the
+; menu path, Spell_CastFar). Does nothing while partyScriptControl bit 7, when X is
+; eventTriggerActor of a running event, when slotState is 0 or negative, or when an effect runs.
+; castFlags = spellLevel & $0F, + $80 if spellTargets+1/+2 name another target; pendingSpellHit
+; = 0. Objects: Spell_SetMissileStartOffset. Characters: effectColorSet $CE (slot 2: $CF), actionKind
+; $40, animKey $FF, animId $94, speeds 0, common tiles and colours. Out: X = effectActor, A 8-bit.
 Spell_StartCasting:
     sep #$20
     .a8
@@ -1493,13 +1548,18 @@ Spell_StartCasting:
     ldx z:effectActor
     rts
 
-; Steers each missile toward its target for one frame.
+; chainStepTimer = 5, then falls into Spell_SteerMissilesStep.
 Spell_SteerMissiles:
     .a8
     lda #$05
     sta a:.loword(actors+Actor::chainStepTimer),x
 
-; Second entry: steers one missile (Y = missile record).
+; Moves the missile chain one link toward its target: the link at chainSlot is placed at the
+; previous link's effectX/effectY plus the screen distance to the target (missileSlots target of
+; slot 0), clamped to +-30 per axis; chainSlot then steps $00/$10/$20. When the distance is under
+; 8 on both axes or the target's slotState is 0 or negative, Spell_RecordPendingHit: carry set ->
+; A becomes the target and the queued targets are cleared ($80); carry clear -> the next queued
+; target moves up, or with none left the three slot kinds are cleared. In: X = caster.
 Spell_SteerMissilesStep:
     lda a:.loword(actors+Actor::chainSlot),x
     sta z:chainSlotNew
@@ -1644,7 +1704,10 @@ Spell_SteerMissilesStep:
     sta a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target+1),x
     rts
 
-; Sets up missiles that spread out from the caster.
+; Lines up the three missiles in front of caster X: copies slot 0's kind word into slots 1-2,
+; clears chainSlot and chainStepTimer, sets trailOffset $10/$08/$00 and trailBytesDelay 0/$0404/
+; $0404, blanks 16 words of spritePieceBuffers+96 + X/2, and places slots 1-2 at 12 and 30 pixels
+; beyond slot 0 along facing. Out: carry set. Reached by brl from Spell_SetupMissiles.
 Spell_SetupSpreadMissiles:
     lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target+1),x
     cmp a:.loword(actors+Actor::missileSlots+MissileSlot::target+1),x
@@ -1739,7 +1802,10 @@ Spell_SetupSpreadMissiles:
     sec
     rts
 
-; Rotates the missiles around the caster.
+; Missile slot rotation: returns at once if slot 0's trailBytes & $7F is 0; else each slot's
+; trailOffset += its trailBytes (mod $40), and slot 0's trailBytes passes to slots 1 and 2 through
+; trailBytesDelay. When chainStepTimer counts down to 2 or 0, continues in
+; Spell_SteerMissilesStep (brl). In: X = caster.
 Spell_RotateMissiles:
     rep #$20
     .a16
@@ -1784,7 +1850,12 @@ Spell_RotateMissiles:
 @steer:
     brl Spell_SteerMissilesStep
 
-; Sets up the three missile records at actor $110/$120/$130.
+; Sets up caster X's three missile slots: slot 1/2 posX = effectX +8/-8, posY = effectY +5/+8, slot 0
+; effectY -= 8; every slot's kind = byte +1 of the caster's effect sub-record; castFlags level 8
+; sets partyScriptControl bit 6; empty spellTargets+1/+2 take spellTargets+0; each slot's target =
+; actor offset of (spellTargets+n & 7) - 1. Kind 0 or above 4: duplicate targets of slots 1-2 get
+; target high byte $80 (none), carry clear (no missiles). Kind 4: Spell_SetupSpreadMissiles (brl).
+; Kinds 1-3: delays 5/$0F/$19, maxSpeed $70, speed 0, headings from facing; carry set.
 Spell_SetupMissiles:
     rep #$20
     .a16
@@ -1920,9 +1991,12 @@ Spell_SetupMissiles:
     sec
     rts
 
-; Applies a spell to the targets in $116/$126/$136 (Y < 0 = none) once the
-; missiles have arrived; kinds $110 >= 8 first run Fx_RunSpellEffectFar.
-; In: z:$14 = caster.
+; Applies the spell at once (no missiles): X = effectActor; effectKind 8 and up first runs
+; Fx_RunSpellEffectFar between Oam_RedrawObjectsForMenuFar and Oam_ClearFar. Clears effectState, then
+; Spell_RecordPendingHit for the slot 0 target and the slot 1/2 targets that are not negative (a
+; redirected hit, carry set, is recorded again on target A by Spell_HitTargetInA). A caster with its
+; own pendingSpellHit bit 7 then gets Effect_StartOnTarget; a character caster with no effect left
+; gets colorCycle2 = 0 and Effect_RestoreActorGraphics. In: effectActor = caster.
 Spell_HitAllTargets:
     ldx z:effectActor
     sep #$20
@@ -1985,7 +2059,7 @@ Spell_HitAllTargets:
 @done:
     rts
 
-; Applies the spell to the target actor in A.
+; Records the redirected hit on target A: Y = A, Spell_RecordPendingHit; X preserved, X 16-bit.
 Spell_HitTargetInA:
     tay
     phx
@@ -1995,8 +2069,13 @@ Spell_HitTargetInA:
     plx
     rts
 
-; Records a pending spell hit on target Y (pendingSpellHit, Kind, Id, Flags,
-; Caster) and starts its number or on-target effect.
+; Spell hit by caster X on target Y. No hit (carry clear) when Y is an object outside
+; mapEntityMode bit 7 or Y's slotState is 0 or negative. Calls Stub_Spell_HitTarget (A = slot 0
+; target): a nonzero low byte returns at once with carry = (byte >= $80) and A = the X it returned.
+; Otherwise records pendingSpellHit = $80, pendingSpellId, pendingSpellKind (effectKind),
+; pendingSpellFlags (castFlags) and pendingSpellCaster = X on Y, and starts Effect_StartOnTarget
+; when Y has no effect or a number pop-up (an on-target effect is first ended by
+; Effect_RestoreTargetState); carry clear.
 Spell_RecordPendingHit:
     sep #$20
     .a8
@@ -2063,9 +2142,10 @@ Spell_RecordPendingHit:
     clc
     rts
 
-; Updates actor X's missiles while any of $110/$120/$130 is set. When none is
-; left: a pending spell hit starts Effect_StartOnTarget; otherwise effectState
-; is cleared and the actor's graphics restored.
+; Per-frame missile step of caster X: while any slot's kind is set, Spell_UpdateMissileSlots (bra).
+; With none left: colorCycle2 = 0; a pending spell hit on X (pendingSpellHit bit 7) starts
+; Effect_StartOnTarget on X; otherwise effectState = 0 and characters, and objects in
+; mapEntityMode bit 7, fall into Effect_RestoreActorGraphics.
 Spell_UpdateMissiles:
     lda a:.loword(actors+Actor::missileSlots+MissileSlot::kind),x
     ora a:.loword(actors+Actor::missileSlots+$10+MissileSlot::kind),x
@@ -2091,7 +2171,9 @@ Spell_UpdateMissiles:
     bit z:mapEntityMode
     bpl Effect_RestoreGraphicsDone
 
-; Reloads the actor's normal graphics and colour set after an effect.
+; Reloads actor X's normal graphics and colour set after an effect (Actor_LoadWeaponGraphicsFar),
+; except for objects while objectSetupMode bit 7 (Effect_FlagSetupObjectRestore). In: X = actor.
+; Out: X = effectActor, X 16-bit.
 Effect_RestoreActorGraphics:
     sep #$20
     .a8
@@ -2105,6 +2187,7 @@ Effect_RestoreActorGraphics:
     rep #$10
     ldx z:effectActor
 
+; rts shared with Spell_UpdateMissiles (objects outside mapEntityMode bit 7).
 Effect_RestoreGraphicsDone:
     rts
 
@@ -2116,8 +2199,8 @@ Effect_FlagSetupObjectRestore:
     sta a:.loword(actors+1),x
     rts
 
-; Runs Spell_UpdateMissile for missile records Y = 0, $10, $20 (none when $110
-; = 4); the last call is a fallthrough into Spell_UpdateMissile.
+; Runs Spell_UpdateMissile for slots Y = 0, $10, $20 (the last by falling through); nothing when
+; effectKind = 4 (spread missiles move through Spell_SteerMissiles). In: X = caster.
 Spell_UpdateMissileSlots:
     sep #$20
     .a8
@@ -2133,7 +2216,10 @@ Spell_UpdateMissileSlots:
     jsr Spell_UpdateMissile
     ldy #$0020
 
-; Moves one missile, tests arrival at its target.
+; Moves missile slot Y of caster X: nothing while its kind is 0; counts its delay down first; then
+; speed += 2 up to maxSpeed. A target whose slotState is 0 or negative ends the slot (kind 0).
+; Otherwise Spell_SteerTowardTarget: still flying -> heading, fracX/fracY and effectX/effectY
+; advance; arrived -> Spell_RecordPendingHit (redirected: target = A; else kind = 0).
 Spell_UpdateMissile:
     sty z:missileSlotOffset
     rep #$20
@@ -2238,7 +2324,12 @@ Spell_UpdateMissile:
     sta a:.loword(actors+Actor::missileSlots+MissileSlot::target),y
     rts
 
-; Turns a missile's heading toward its target (angle from Math_AtanTable).
+; Steers a missile toward target Y. Measures from (missileScreenX, missileScreenY) to the target's
+; top; when the larger leg's low byte is below $18 returns carry clear (arrived). Else, from speed
+; $20 up, turns missileHeading toward the Math_AtanTable angle by max(3, (~leg) >> 5) (snaps when
+; within 4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
+; (missileFracX/Y), / 8, signed by quadrant. Out: carry set. In: X = caster, missileHeading/
+; missileSpeed, missileFracX/Y.
 Spell_SteerTowardTarget:
     sep #$20
     .a8

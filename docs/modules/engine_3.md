@@ -25,7 +25,7 @@ All 104 routines are named (name-j).
   `Field_AnimateObjectsGroup1-3` (`FC8C/FCB5/FCDE`), `Party_BuildWeaponPiecesSlots12` (`F1AE`).
 - Map load: `Entity_LoadList` (`DCDC`). Event VM: `Object_Remove` (`E00C`, RTL),
   `Party_GatherToTrigger` (`F025`). Far wrappers for other banks: `Oam_AddPiecesFar`,
-  `Oam_RedrawObjectsForMenuFar`, `Oam_ClearFar`, `Party_SetPaletteOffsetsFar`,
+  `Oam_RedrawObjectsForMenuFar`, `Oam_ClearFar`, `Object_SetPaletteOffsets3To5Far`,
   `Actor_LoadWeaponGraphicsFar`, `Actor_LoadAttackRecordFar`, `Sprite_ParseFrameFar`,
   `Object_InitMonsterFar`, `Object_InitPaletteAndMonsterFar`.
 

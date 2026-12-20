@@ -46,10 +46,10 @@ C0:E034 routine Object_InitMonsterFar
 C0:E038 routine Object_InitMonster
 C0:E058 routine Entity_SetScrollWindow
 C0:E0EB routine Entity_SetSpawnWindow
-C0:E111 entry   Entity_ClampSpawnWindow
-C0:E1A2 routine Party_SetPaletteOffsetsFar
+C0:E111 entry   Entity_PositionSpawnWindow
+C0:E1A2 routine Object_SetPaletteOffsets3To5Far
 C0:E1A8 routine Object_ClearAll
-C0:E2A8 routine Party_SetPaletteOffsets
+C0:E2A8 routine Object_SetPaletteOffsets3To5
 C0:E2E1 routine Entity_SavePosition
 # --- sprite drawing (OAM)
 C0:E324 routine Oam_AddPiecesFar
@@ -352,7 +352,7 @@ C0:DEEB local   testFaceLeft
 C0:DEF1 local   storeFacing
 C0:DF00 local   initAnim
 C0:DF12 local   setPalette
-C0:DF45 local   entityModeSkipAi
+C0:DF45 local   initPaletteAndMonster
 C0:DF71 local   priorityFromFlags
 C0:DF9A local   testWidth
 C0:DFAA local   testHeight
@@ -509,7 +509,7 @@ C0:EB82 local   moveTimer
 C0:EBA6 local   return
 C0:EBA7 local   noMoveTimer
 C0:EBB5 local   done
-C0:EBE4 local   showZero
+C0:EBE4 local   showFull
 C0:EBE8 local   clearDigits
 C0:EC02 local   playSound
 C0:EC07 local   showPercent
@@ -668,8 +668,8 @@ C0:F69A local   rowRunLoop
 C0:F6AC local   sameTileRun
 C0:F6B2 local   sameTileLoop
 C0:F6C0 local   buildPieces
-C0:F6EA local   paletteFromTile
-C0:F6F2 local   applyPalette
+C0:F6EA local   priorityFromValue
+C0:F6F2 local   applyPriority
 C0:F6F6 local   flipAndHeight
 C0:F704 local   pieceLoop
 C0:F721 local   yPositive
