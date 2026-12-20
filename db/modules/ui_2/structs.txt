@@ -1,0 +1,25 @@
+# Structs of ui_2. Format: docs/database.md.
+
+# One save slot in SRAM: SRAM_SLOTS + slot * SAVE_SLOT_SIZE, a second copy at SRAM_SLOTS_BACKUP.
+# Written by Save_WriteSlot, read by Save_LoadSlot, checked by Save_CheckAllSlots.
+struct SaveSlot size=$400
+  $000 1 headMarker        # SAVE_HEAD_MARKER
+  $001 2 checksum          # 16-bit sum of the SAVE_CHECKSUM_BYTES bytes from gameState
+  $003 128 gameState       # 7E:CC00-CC7F: names (12 bytes each), gold, weapon grades, AI settings ...
+  $083 128 packedFlags     # eventFlags, two 4-bit flags per byte, first flag in the high nibble
+  $103 128 character0      # Actor bytes $180-$1FF of character 0
+  $183 128 character1
+  $203 128 character2
+  $283 6 actorHead0        # Actor bytes $00-$05 of character 0 (byte 0 = 1: character present)
+  $289 6 actorHead1
+  $28F 6 actorHead2
+  $295 3 savedControllerConfig # controllerConfig
+  $298 1 controllerMask    # controllerCharMask of the first controller with bit 7 set (Save_WriteControllerMask)
+  $299 17 windowSettings   # windowColours and windowStyle
+  $2AA 2 entrance          # menuEntrance
+  $2AC 11 patternsAndGrid  # windowPatterns, then actionGridCells
+  $2B7 1 saveCount         # sequence number of this save, 1-99
+  $2B8 1 latestSaveCount   # highest saveCount over all slots when any slot was last saved
+  $2B9 2 savedReturnDoor   # returnDoor
+  $2BB 1 tailMarker        # SAVE_TAIL_MARKER
+end

@@ -1,0 +1,65 @@
+# Routine headers of misc. Format: docs/database.md.
+# ---------------------------------------------------------------- staff roll (CC:0900)
+# The staff-roll text is ASCII in its own stream (textStreamPtr): a block of rows ends with
+# $7E; inside a block $7C nn sets the column, $7D is skipped, $7F ends a row. Rows are built
+# as tilemap words at 7E:9400 (font tiles from $2100) and uploaded by the window engine
+# (dialogueRequests, dialogueDmaFlags; C0:1D52 uploads the text tiles).
+CC:0900 head Staff-roll frame update, called by Dialogue_Update every frame while the roll runs: sets
+CC:0900 head   DB = $7E, dialogueCode = $7D (keeps the text engine busy), dialogueDmaFlags = 1, and runs
+CC:0900 head   step creditsStep through the table at CC:0B61: LoadFont, ClearScreen, PrintLine,
+CC:0900 head   ScrollLine, ScrollOut, Finish, and step 6 (CC:0AA1). JSL.
+CC:091D head Step 0: decompresses the staff-roll font (C7:C1C0) to 7E:9400 (Lz_DecompressFar), queues
+CC:091D head   it for VRAM $4800 ($400 bytes, tilemap $800 bytes, dialogueRequests bits 0-2), starts at
+CC:091D head   row offset 2 and copies the first text block. Next step.
+CC:095C head Step 1: clears the tilemap buffer 7E:9400-9BFF, requests its upload, sets the scroll
+CC:095C head   registers' shadows $3E = 0 and $40 = $1C, and loads the 3 colours at CC:0B5B into
+CC:095C head   bgPaletteShadow + 2. Next step.
+CC:0997 head Step 2: clears the current row, then prints characters of the block (from offset 7E:A173
+CC:0997 head   in the copy at 7E:9000) through the table at CC:0B6F until a handler sets carry ($7E or
+CC:0997 head   $7F); requests the tilemap upload, sets the frame toggle (7E:A20C = 3). Next step.
+CC:09CD head Character $7C nn: moves the glyph position to column nn of the current row. Carry clear.
+CC:09E2 head Character $7D: skipped; clears creditsScrollCount. Carry clear.
+CC:09E8 head Character $7E (end of the block): advances the step (to ScrollOut after ScrollLine) and
+CC:09E8 head   moves to the next row. Carry set.
+CC:09F4 head Character $7F (end of row): moves to the next row. Carry set.
+CC:09FA head Any other character: puts its glyph at creditsPutOffset: space = tile 0, "." = $1B, others
+CC:09FA head   code - $40 (letters from 1); tilemap word $2100 + 2 * glyph. Carry clear.
+CC:0A2B head Step 3: on every second frame scrolls one pixel ($40 += 1); after 16 pixels goes back to
+CC:0A2B head   PrintLine for the next row.
+CC:0A4C head Shared return (also used by Credits_ScrollOut).
+CC:0A4D head Step 4: after the end of a block, keeps scrolling one pixel every second frame, clearing
+CC:0A4D head   a row every 16 pixels, until creditsScrollCount wraps to 0; then next step.
+CC:0A85 head Step 5: ends the roll: dialogueCode = 0, creditsStep = 0, dialogueDmaFlags = 0, scroll
+CC:0A85 head   shadow $40 = 0 and the tilemap upload size back to $536.
+CC:0AA1 head Step 6 (no code in this module sets it): calls C1:0030, resets creditsStep, builds 4 x
+CC:0AA1 head   (32 bytes from DC:FF80 + 32 zero bytes) at 7E:9400 and queues it, skips 2 bytes of the
+CC:0AA1 head   text stream and clears dialogueCode. Purpose not settled, left automatic.
+CC:0B00 head Copies the text stream up to and including $7E to 7E:9000 (zero-terminated), advances
+CC:0B00 head   textStreamPtr past it and resets the read offset 7E:A173.
+CC:0B37 head Next row: creditsRowOffset += $80, wrapping at $800 back to 2.
+CC:0B4E head Clears the 64 bytes of the current row in 7E:9400.
+# ---------------------------------------------------------------- dead copy (C9:FD80)
+C9:FD80 head Dead duplicate of Credits_Update (CC:0900), relocated with its own tables at C9:FFE1 and
+C9:FD80 head   C9:FFEF and colours at C9:FFDB; nothing in the ROM calls it.
+C9:FD9D head Dead duplicate of Credits_LoadFont.
+C9:FDDC head Dead duplicate of Credits_ClearScreen.
+C9:FE17 head Dead duplicate of Credits_PrintLine.
+C9:FE4D head Dead duplicate of Credits_CharColumn.
+C9:FE62 head Dead duplicate of Credits_CharSkip.
+C9:FE68 head Dead duplicate of Credits_CharEndBlock.
+C9:FE74 head Dead duplicate of Credits_CharEndRow.
+C9:FE7A head Dead duplicate of Credits_CharGlyph.
+C9:FEAB head Dead duplicate of Credits_ScrollLine.
+C9:FECD head Dead duplicate of Credits_ScrollOut.
+C9:FF05 head Dead duplicate of Credits_Finish.
+C9:FF21 head Dead duplicate of CC:0AA1 (left automatic like it).
+C9:FF80 head Dead duplicate of Credits_CopyBlock.
+C9:FFB7 head Dead duplicate of Credits_NextRow.
+C9:FFCE head Dead duplicate of Credits_ClearRow.
+# ---------------------------------------------------------------- DB:F900
+DB:F900 head Uploads 16x16 tile blocks to VRAM, called once by sub_C2019E (C2:01DB): for each of
+DB:F900 head   the $4D bytes of 7E:0F55 without bit 7, Vram_UploadTileBlock with the byte as source
+DB:F900 head   cell and its index as destination. DMA channels 6 and 7, DB = 0. JSL; returns 16-bit.
+DB:F936 head Uploads one 16x16 block: source = cell z:$68 of a sheet in bank 7F at $2000 (16 cells per
+DB:F936 head   $800, sheet rows of 8 cells, $2000-$3FFF skipped), destination VRAM word address $6000 +
+DB:F936 head   16 * D9:7F35[index A]; the two 64-byte rows go to dest and dest + $100. Uses 7E:0E7D/0E7F.

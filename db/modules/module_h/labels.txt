@@ -1,0 +1,19 @@
+# Labels of module_h: a self-contained BG mode 7 scene (C6:4000-46EA), run once from
+# C0:B5B3 (engine_2) when bit 2 of $E8 is set. Names use the prefix Mode7Scene_.
+C6:4000 routine Mode7Scene_Run
+C6:4028 routine Mode7Scene_Main
+C6:40E3 local   wipeLoop
+C6:411C local   slowLoop
+C6:418B local   zoomLoop
+C6:41F6 routine Mode7Scene_WriteHdmaTables
+C6:4285 routine Mode7Scene_BuildSprites
+C6:438F routine Mode7Scene_LoadGraphics
+C6:44DB routine Mode7Scene_SetMatrix
+C6:4556 routine Mode7Scene_DivideSine
+C6:459C routine Mode7Scene_WaitVblank
+C6:45A9 routine Mode7Scene_WaitVblankLong
+C6:45BA routine Mode7Scene_FadeOut
+C6:45D3 routine Mode7Scene_Multiply
+C6:4604 routine Mode7Scene_AddSprite
+C6:462B routine Mode7Scene_BuildOam
+C6:46C5 routine Mode7Scene_UploadOam
