@@ -19,6 +19,10 @@
 #           1-$2FF are one stream CD:0804 -> CE -> CF whose pieces cross bank ends; the bank of a piece
 #           comes from its number, C0:CC72), D4:0000-D5:0000 (weapon/effect sprite tiles: Gfx_ExpandTilesForActor
 #           gets bank $D4 and Y = tile number * 24 from bank start, C1:86C6 and C0:EA31)
+#           C8:0400-0800 (TileAnim_Sets, the C8:0600 frame table and TileAnim2_Frames: TileGfx_LoadAnimatedTiles
+#           C1:F5D0 indexes TileAnim_Sets with the unmasked map header byte, so list-mode maps read the $FF fill
+#           after it and then the pointer words at C8:0600+ as tile page numbers (map header $C2: C8:04C2, then
+#           C8:063F-0646); those words must keep their values, so the table and its targets stay put)
 # run=BB  = bank the code executes in when that is not the bank of the range: the upper
 #           halves of $C0-$C2 run as $00-$02 (mirror banks)
 # image   = for programs that run from RAM (not part of the ROM layout)
@@ -84,7 +88,9 @@ C7:0000-C7:5000  data        data/bank_c7_0000.s            fixed
 C7:5000-C7:5FFD  ui_2        ui/ui_c75000.s                
 C7:5FFD-C7:7129  ui_2        ui/ui_c75ffd.s                
 C7:7129-C8:0000  data        data/bank_c7_7129.s           
-C8:0000-C8:E0B0  data        data/bank_c8_0000.s           
+C8:0000-C8:0400  data        data/bank_c8_0000.s           
+C8:0400-C8:0800  data        data/bank_c8_0400.s            fixed
+C8:0800-C8:E0B0  data        data/bank_c8_0800.s           
 C8:E0B0-C8:EFF0  module_b_2  module_b/module_b_c8e0b0.s    
 C8:EFF0-C9:0000  data        data/bank_c8_eff0.s           
 C9:0000-C9:FD80  data        data/bank_c9_0000.s           
@@ -124,8 +130,8 @@ DB:0000-DB:F900  data        data/bank_db_0000.s
 DB:F900-DB:F9A8  misc        misc/misc_dbf900.s            
 DB:F9A8-DC:0000  data        data/bank_db_f9a8.s           
 DC:0000-DC:F927  data        data/bank_dc_0000.s            fixed
-DC:F927-DC:FA8F  module_e_3  module_e/module_e_dcf927.s    
-DC:FA8F-DD:0000  data        data/bank_dc_fa8f.s           
+DC:F927-DC:FA8B  module_e_3  module_e/module_e_dcf927.s    
+DC:FA8B-DD:0000  data        data/bank_dc_fa8b.s           
 DD:0000-DE:0000  data        data/bank_dd_0000.s            fixed
 DE:0000-DF:0000  data        data/bank_de_0000.s            fixed
 DF:0000-E0:0000  data        data/bank_df_0000.s            fixed

@@ -1,5 +1,5 @@
 ; module_e/module_e_dcf927.s
-; DC:F927-DC:FA8F
+; DC:F927-DC:FA8B
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
@@ -202,9 +202,9 @@ Fx_DrawEvilGateFrame:
     .a16
     and #$00FF
     clc
-    adc #$F8E7
+    adc #.loword(Fx_EvilGateFrames)
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     txy
     tax
     lda a:FxEvilGate::posY,y
@@ -260,4 +260,3 @@ Fx_StepEvilGate:
     plp
     pld
     rts
-    .byte $00, $FF, $40, $40

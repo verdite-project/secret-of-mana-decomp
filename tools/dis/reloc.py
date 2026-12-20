@@ -163,18 +163,6 @@ def codec_pointer_fields(prog):
     # +5 / +7 / +$B / +$D from the anim codec's labels (tools/formats/vm/ai.py ANIM_FIELDS); a value
     # that is not a label address stays a number there (types $F6-$F8) and is left raw here too
     anim_addrs = set(animbank.assemble(texts)[1].values())
-    # `$F9` (sound) in actor scripts: AnimScript_Run goes on 3 bytes after it, not 4 as the codec
-    # decodes it (run-time trace of play_sword: F9 at D1:5E92, the next command read at D1:5E95,
-    # its `$F1` call operand at D1:5E96 read by C1:D530). A sound whose last byte is $F1 is then
-    # followed by a call whose operand word the codec writes as plain bytes: take the word when it
-    # is the address of an anim label
-    seen_a = set(a for (a, _t, _w) in fields)
-    for pc, _where, words, _effect in animbank.layout(texts)[1]:
-        if words[0] == "sound" and len(words) == 4 and words[3].upper() == "$F1":
-            o = to_off(pc + 4)
-            v = 0xD10000 | rom[o] | (rom[o + 1] << 8)
-            if v in anim_addrs and pc + 4 not in seen_a:
-                fields.append((pc + 4, v, "anim sound + $F1 call (sound is 3 bytes at run time)"))
     for t in range(256):
         for k in (0x5, 0x7, 0xB, 0xD):
             a = 0xD00000 + 16 * t + k
@@ -195,6 +183,30 @@ def codec_pointer_fields(prog):
                     o = to_off(a)
                     v = rom[o] | (rom[o + 1] << 8)
                     fields.append((a, (bank << 16) | v, "setup codec label words"))
+    # the misc codec (tools/formats/misc): `.word LABEL[+-N]` and the `.fxeffect list=LABEL` field are
+    # written from labels of the codec's own texts, so those words must follow the link too
+    from misc import parts as miscparts         # noqa: E402
+    from misc import statements as miscstmts    # noqa: E402
+    from setup.listing import Assembler, Expr   # noqa: E402
+    mtexts, _ = miscparts.extract(rom)
+    _img, mlabels, items = Assembler(miscstmts.FORMATS).assemble(list(mtexts.items()))
+    fx_list = sum(n for (k, n, _kind) in miscstmts.FX_FIELDS[:3])          # offset of `list`
+    for it in items:
+        words = []
+        if it.op == ".word":
+            words = [(it.addr + 2 * k, arg) for k, arg in enumerate(it.args)]
+        elif it.op == ".fxeffect":
+            kv = dict(tok.partition("=")[::2] for tok in it.args)
+            words = [(it.addr + fx_list, kv.get("list", "").strip())]
+        for a, arg in words:
+            e = Expr(arg.strip(), it.where)
+            if e.label is None or a in seen:
+                continue
+            t = e.resolve(mlabels)
+            if to_off(t) is None:
+                continue
+            seen.add(a)
+            fields.append((a, t, "misc codec label words"))
     runs = []
     for (a, t, why) in sorted(fields):
         o = to_off(a)
@@ -214,8 +226,17 @@ def render_tables(database, prog, tables, tables24, extra=()):
     rows += [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for (to, n, bank, why) in extra]
     rows += [(to, "%s +$%X ptr24  # %s\n" % (fa(canon(to)), 3 * n, why)) for to, (n, why) in tables24.items()]
     runs = []                     # consecutive fields of one seed line become one row
+    rom = None
     for (a, size, bank, file, line) in database.ptrfield_seeds:
         to = to_off(a)
+        if isinstance(bank, tuple):                 # bankat=+N: the entry's own bank byte
+            if rom is None:
+                with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
+                    rom = f.read()
+            bo = to_off(a + bank[1])
+            bank = rom[bo] if bo is not None else None
+            if bank is None or bank < 0xC0 and not 0x40 <= bank < 0x7E:
+                continue
         if to is None or prog.region_of(to) is None:
             continue
         if runs and runs[-1][1:5] == [size, bank, file, line] and runs[-1][0] + runs[-1][5] == to and \

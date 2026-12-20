@@ -171,6 +171,9 @@ class DB:
         self.units = []             # (start, end, file, line): ranges that move only as one piece
         self.ptrargs = []           # (routine, register, bank spec, file, line): data pointers passed in a register
         self.ptrimms = []           # (site, bank, file, line): immediates that are addresses, by hand
+        self.wramptr_seeds = []     # (RAM address, size, bank, stride, count, file, line): pointer cells in
+                                    # WRAM by hand (tools/emu/wramptr.py decl; not used by the build)
+        self.wramstack_seeds = []   # (first RAM address, last RAM address, (banks), file, line): stack memory
         self.immargs = []           # (routine, register, slot, m, x): routines that store a register into a code slot
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
@@ -429,10 +432,16 @@ class DB:
                     stride = parse_num(kv.get("stride", "0"))
                     count = parse_num(kv.get("count", "1"))
                     bank = int(kv["bank"], 16) if "bank" in kv else None
+                    if "bankat" in kv:
+                        # bankat=+N / -N: the bank is the byte at field + N (an entry's own bank byte);
+                        # tools/dis/reloc.py reads it from the ROM when it writes data.auto.txt
+                        bank = ("at", int(kv["bankat"].replace("$", ""), 0) if kv["bankat"][-1:].isdigit() else None)
+                        if bank[1] is None or "bank" in kv:
+                            raise ValueError
                 except ValueError:
                     a = None
                 if a is None or pos not in (["ptr16"], ["ptr24"]):
-                    self.problem("error", path, n, "want: ptrfield <addr> ptr16|ptr24 [bank=BB] [stride=N count=K]")
+                    self.problem("error", path, n, "want: ptrfield <addr> ptr16|ptr24 [bank=BB|bankat=+N] [stride=N count=K]")
                     continue
                 size = 2 if pos[0] == "ptr16" else 3
                 for i in range(count):
@@ -496,6 +505,37 @@ class DB:
                     self.problem("error", path, n, "want: ptrimm <site> bank=BB")
                     continue
                 self.ptrimms.append((a, int(bank, 16), path, n))
+            elif cmd == "wramptr" and len(t) >= 3:
+                # wramptr <RAM addr> ptr16|ptr24|ptrlo bank=BB [stride=N count=K]: a WRAM cell that holds a ROM
+                # address in bank BB (ptrlo: only its low byte is left, the high byte was overwritten) (for the
+                # WRAM check of shifted builds; the evidence goes in the comment)
+                a = self._addr(t[1], path, n)
+                pos, kv = _kv(t[3:])
+                bank = kv.get("bank", "")
+                try:
+                    stride = parse_num(kv["stride"]) if "stride" in kv else 0
+                    count = int(kv.get("count", "1"))
+                except ValueError:
+                    stride = count = None
+                if a is None or t[2] not in ("ptr16", "ptr24", "ptrlo") or pos or not re.match(r"^[0-9A-Fa-f]{2}$", bank) or \
+                        count is None or (count > 1 and not stride):
+                    self.problem("error", path, n, "want: wramptr <ram addr> ptr16|ptr24|ptrlo bank=BB [stride=N count=K]")
+                    continue
+                self.wramptr_seeds.append((a, {"ptr16": 2, "ptr24": 3, "ptrlo": 1}[t[2]], int(bank, 16), stride, count,
+                                           path, n))
+            elif cmd == "wramstack" and len(t) in (2, 3) and "-" in t[1]:
+                # wramstack <RAM addr>-<RAM addr> [banks=BB,BB]: stack memory (live frames and stale
+                # bytes below the stack pointer); the WRAM check accepts return addresses, long
+                # pointers, pushed 16-bit addresses in the listed banks and saved flags there
+                lo, hi = t[1].split("-", 1)
+                a, b = self._addr(lo, path, n), self._addr(hi, path, n)
+                pos, kv = _kv(t[2:])
+                banks = kv.get("banks", "")
+                if a is None or b is None or b < a or pos or (banks and not re.match(
+                        r"^[0-9A-Fa-f]{2}(,[0-9A-Fa-f]{2})*$", banks)):
+                    self.problem("error", path, n, "want: wramstack <ram addr>-<ram addr> [banks=BB,BB]")
+                    continue
+                self.wramstack_seeds.append((a, b, tuple(int(x, 16) for x in banks.split(",") if x), path, n))
             elif cmd == "immarg" and len(t) >= 3:
                 # immarg <routine> A|X|Y [slot=<operand>] m16 x16: a 16-bit immediate in the register at
                 # a call of <routine> is the address of code in the caller's bank (the routine stores it

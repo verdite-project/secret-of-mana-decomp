@@ -92,6 +92,20 @@ def _rom_bank(b):
     return b in ROM_BANKS or (0x40 <= b < 0x60)
 
 
+def _near_banks(prog, off, span=48):
+    """ROM bank immediates (LDA/LDX/LDY #$BB, 8- or 16-bit) within `span` bytes of off, same region."""
+    reg = prog.region_of(off)
+    banks = []
+    for o in range(off - span, off + span):
+        ins = prog.insn.get(o)
+        if ins is None or prog.region_of(o) is not reg or ins.op not in (0xA9, 0xA2, 0xA0):
+            continue
+        v = ins.val if ins.ln == 2 else (ins.val if ins.val < 0x100 else None)
+        if v is not None and v in ROM_BANKS and v not in banks:
+            banks.append(v)
+    return banks
+
+
 def raw_scan(prog, g):
     """-> {class: [(offset, text)]} of operands / data words that look like ROM addresses."""
     out = collections.defaultdict(list)
@@ -149,6 +163,15 @@ def raw_scan(prog, g):
                     out["imm-code"].append((off, "%s #$%04X = %s" % (mn, P, lab.name)))
                 else:
                     out["imm-data"].append((off, "%s #$%04X = %s" % (mn, P, lab.name)))
+                continue
+            for bk in _near_banks(prog, off):
+                if bk == prog.run_bank(off):
+                    continue
+                o = to_off((bk << 16) | P)
+                if o is not None and o < prog.n and o in labels and prog.kind[o] != 1:
+                    out["imm-data"].append((off, "%s #$%04X = %s (bank immediate $%02X nearby)" % (
+                        mn, P, labels[o].name, bk)))
+                    break
             continue
         if mode in ("im", "i8") and ins.ln == 2 and ins.op == 0xA9 and _rom_bank(P):
             nxt = prog.insn.get(off + 2)

@@ -4,7 +4,7 @@
 
 .include "common.inc"
 
-.segment "BANK_C8"
+.segment "BANK_C8_2"
 
 .export Tilesets_Data_C8
 

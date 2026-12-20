@@ -1871,9 +1871,9 @@ Fx_DrawBurstFrame:
     .a16
     and #$00FF
     clc
-    adc #$FB3D
+    adc #.loword(Fx_BurstFrames)
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     txy
     tax
     lda a:FxBurstHalf::posY,y
@@ -2395,7 +2395,7 @@ Fx_QueueVramBlocks:
     sta z:$01
     tya
     sec
-    sbc #$F800
+    sbc #.loword(Fx_EffectData)
     tax
 @nextBlock:
     stx z:$05

@@ -518,7 +518,10 @@ of the vm type table `D0:0000` (16-byte records, words at +5/+7/+$B/+$D) that ho
 labels in bank `$D1`, and the set-up codec's `*_ptrfields` report (`tools/formats/setup/`). The
 static shift check cannot see a pointer inside a codec binary, so these must come from the
 codec; a codec whose text form names its own internal targets but does not offer such a feed
-breaks shifted builds silently.
+breaks shifted builds silently. The misc codec (`tools/formats/misc`, HUD, world map sprite
+blocks and frame lists, Fx tables) has no such report; `reloc.py` assembles its text form and
+takes every `.word` with a label argument and every `.fxeffect list=` operand as a pointer
+field (`why` = "misc codec label words").
 
 ### Directives in `db/seeds.txt` / `trace.txt` used by relocation
 
@@ -526,7 +529,9 @@ breaks shifted builds silently.
 |---|---|
 | `ptrarg <routine> X\|Y\|A\|$cell bank=A.lo\|A.hi\|BB\|$addr` | the routine takes a ROM pointer in that register (or RAM cell: the last `ld? #imm / st? $cell` before the call); the immediate loaded into it before each call (or jump into it) is a pointer, the bank comes from A's low/high byte, a constant bank or the last store to `$addr`; the walk back stops where the register is changed otherwise |
 | `ptrimm <site> bank=BB` | the 16-bit operand of the instruction at `site` (immediate or absolute) is an address in bank `BB`; write the data flow that proves the bank in the comment |
-| `ptrfield <addr> ptr16\|ptr24 [bank=BB] [stride=N count=K]` | pointer fields found by hand (written to `data.auto.txt`) |
+| `ptrfield <addr> ptr16\|ptr24 [bank=BB\|bankat=+N\|bankat=-N] [stride=N count=K]` | pointer fields found by hand (written to `data.auto.txt`); `bankat=-2` takes each entry's bank from the ROM byte 2 before the word (records that keep bank and address apart, e.g. `SetupGfx_Entries` D0:BC52) |
+| `wramptr <ram> ptr16\|ptr24\|ptrlo bank=BB [stride=N count=K]` | a WRAM cell that holds a ROM address in bank `BB` (`ptr24`: bank from the cell, write `bank=00`; `ptrlo`: only the low byte is left). Not used by the build: input of `tools/emu/wramptr.py decl` for copies its data-flow rules cannot follow; evidence (store sites, trace) in the comment |
+| `wramstack <ram>-<ram> [banks=BB,..]` | stack memory for `tools/emu/wramptr.py`: return addresses, long pointers, pushed addresses in the listed banks and saved flags are accepted there |
 | `entry <addr> [D=..] [DB=..]` | documented entry convention (interrupts, VM handlers) |
 | `ijump <site> [slot=$off] <targets...>` | known targets of a `JMP (abs)` through RAM |
 | `immarg <routine> X slot=$off m16 x16` | immediates passed in X are handler addresses |
@@ -560,7 +565,11 @@ no room and moves something in every area that is not `fixed`.
 A shifted build is checked statically (`<build>/shift-report.txt`: every byte that differs
 from the original must be the operand of a symbolic reference; `SHIFTED BUILD OK`) and can
 be run against the original with `tools/emu/compare.py`. A raw operand that breaks a
-shifted build is a missing context, override or pointer field.
+shifted build is a missing context, override or pointer field. The report's `imm-data` class
+also lists 16-bit immediates equal to a data label of a bank that a nearby instruction loads as
+a bank immediate (`lda #$D2` within 48 bytes): `lda #$C680 ... lda #$D2` is a DMA source that
+needs a `ptrimm`. The runtime check of the WRAM of a shifted build is `tools/emu/wramptr.py`
+(see `docs/relocation.md`).
 
 The boot program is built in two passes: the assembled program (`<build>/boot.bin`) is
 LZ-compressed into the slot at `C7:7C00`, so changes to the boot module reach the ROM.

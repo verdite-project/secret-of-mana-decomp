@@ -1,2 +1,26 @@
 # Pointer fields derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # Words/longs inside data or codec ranges that the generator writes as label references.
+C0:A0C5 +$4 ptr16 bank=C0  # misc codec label words
+C0:A0EB +$4 ptr16 bank=C0  # misc codec label words
+C0:A133 +$6 ptr16 bank=C0  # misc codec label words
+C0:A159 +$4 ptr16 bank=C0  # misc codec label words
+C0:A16E +$4 ptr16 bank=C0  # misc codec label words
+C0:A19D +$6 ptr16 bank=C0  # misc codec label words
+C0:A1C3 +$4 ptr16 bank=C0  # misc codec label words
+C0:A1D8 +$4 ptr16 bank=C0  # misc codec label words
+C0:A207 +$6 ptr16 bank=C0  # misc codec label words
+C0:A22D +$4 ptr16 bank=C0  # misc codec label words
+C0:A263 +$4 ptr16 bank=C0  # misc codec label words
+C0:A2AB +$6 ptr16 bank=C0  # misc codec label words
+C0:A2FB +$4 ptr16 bank=C0  # misc codec label words
+C0:A321 +$4 ptr16 bank=C0  # misc codec label words
+C0:A34D +$6 ptr16 bank=C0  # misc codec label words
+C0:A369 +$4 ptr16 bank=C0  # misc codec label words
+C0:A37E +$4 ptr16 bank=C0  # misc codec label words
+C0:A399 +$6 ptr16 bank=C0  # misc codec label words
+C0:A3B5 +$4 ptr16 bank=C0  # misc codec label words
+C0:A3CA +$4 ptr16 bank=C0  # misc codec label words
+C0:A3E5 +$6 ptr16 bank=C0  # misc codec label words
+C0:A401 +$4 ptr16 bank=C0  # misc codec label words
+C0:A427 +$4 ptr16 bank=C0  # misc codec label words
+C0:A453 +$6 ptr16 bank=C0  # misc codec label words

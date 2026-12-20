@@ -360,7 +360,7 @@ Fx_WriteRegisterTable:
     pha
     plb
     .i16
-    ldx #$FCC2
+    ldx #.loword(Fx_RegisterInitTable)
     stx z:$02
     lda #$DC
     sta z:$04

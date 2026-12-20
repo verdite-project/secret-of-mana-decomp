@@ -4,7 +4,7 @@
 
 .include "common.inc"
 
-.segment "BANK_C8"
+.segment "BANK_C8_2"
 
 .export Treasure_Open, Treasure_TriggerTrap, Combat_ApplyStatus, Combat_SelectAttackRecordFar
 .export Spell_ApplyToTarget

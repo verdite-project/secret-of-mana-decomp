@@ -192,3 +192,81 @@ ptrfield C8:0800 ptr16 bank=C8
 # sky2ColumnSource, the NMI DMAs 16 bytes from there with A1B7 = #$C6 (C0:8889-88CE).
 ptrimm C0:84E1 bank=C6
 ptrimm C0:8560 bank=C6
+# RingMenu_UploadFrameTiles (D0:CDF9): `clc / adc #$C680` (D0:CE08) gives the DMA source of block n
+# (n * $40 + base, through the stack into A1TL5), the bank is `lda #$00D2 / sta ringTemp` -> A1B5.
+# Runtime: play_sword DMAs D2:C680-C8FF. Found by the D2-rotated build (frame 15,023).
+ptrimm D0:CE08 bank=D2
+# RingMenu_PrintBankD0 (D0:D5B2): `lda #$00D0`, then RingMenu_SetTextStream points textStreamPtr at
+# A:X, so X is a text address in bank D0: RingMenu_WindowCodes D0:D5D1/D5D3/D5D5, loaded at D0:D594
+# and D0:D59B (then `bra` to the label) and D0:D5AF (falls through), so no ptrarg rule reaches them.
+# Found by the D0-rotated build: play_sword frame 14,994, the menu text came from the old address.
+ptrimm D0:D594 bank=D0
+ptrimm D0:D59B bank=D0
+ptrimm D0:D5AF bank=D0
+# Fx effect data in bank DC (Fx_EffectData DC:F800 is in the fixed area, the tables from DC:FA8F move):
+# Fx_QueueVramBlocks (C1:302E) takes a DC block-list address in Y (`tya / sec / sbc #$F800 / tax`, then
+# `lda f:Fx_EffectData,x`); callers C1:39AE, C1:39C1 (Fx_SaveVramBlocks / Fx_RestoreVramBlocks), C1:3850.
+ptrarg C1:302E Y bank=DC
+# `clc / adc #base / sec / sbc #$F800 / tax`: an entry address in bank DC turned into the index of
+# `lda f:Fx_EffectData,x` (Fx_SetSpriteFromFrameFar C1:2E94 and the frame steppers); the adc immediate
+# is the table address, the sbc immediate is Fx_EffectData itself.
+ptrimm C1:2D82 bank=DC
+ptrimm D3:ECD9 bank=DC
+ptrimm D3:EF91 bank=DC
+ptrimm D3:F367 bank=DC
+ptrimm D3:FB99 bank=DC
+ptrimm D3:FEA7 bank=DC
+ptrimm DC:FA3D bank=DC
+ptrimm C1:2D86 bank=DC
+ptrimm C1:3050 bank=DC
+ptrimm C1:380A bank=DC
+ptrimm D3:ECDD bank=DC
+ptrimm D3:EF95 bank=DC
+ptrimm D3:F36B bank=DC
+ptrimm D3:FB9D bank=DC
+ptrimm D3:FC20 bank=DC
+ptrimm D3:FEAB bank=DC
+ptrimm DC:FA41 bank=DC
+# Lucent-beam end frames (D3:FBC3 / D3:FBED `ldy #imm / sty $07`, + direction * 8, then
+# `lda $07 / sec / sbc #$F800` at D3:FC1D stores the Fx_EffectData offset as the segment frame).
+ptrimm D3:FBC3 bank=DC
+ptrimm D3:FBED bank=DC
+# Fx register init table (C1:446F `ldx #imm / stx $02`, `lda #$DC / sta $04`, read as [$02] and
+# [$02],y at C1:447C-4484; tier-3 code, so the ptr24 rule does not see it).
+ptrimm C1:446F bank=DC
+# Shop_ShowMessage (C0:7E95): `lda #$D9 / sta textStreamPtr+2 / stx textStreamPtr`: X is a message
+# address in bank D9 (the shop messages D9:FE20-FEEC; data5 hand-off).
+ptrarg C0:7E95 X bank=D9
+# The other shop messages reach Shop_ShowMessage through `jmp`/`bra` chains the ptrarg walk does not
+# follow (C0:7AFA jmp; C0:7B0D/7B12/7B84/7B8B/7B90 bra to C0:7B7D -> jmp; C0:7B7A across the jsl to
+# D0:CF00, which keeps X; C0:7E43 jsr C0:7B81 = jmp Shop_ShowMessage).
+ptrimm C0:7AFA bank=D9
+ptrimm C0:7B0D bank=D9
+ptrimm C0:7B12 bank=D9
+ptrimm C0:7B7A bank=D9
+ptrimm C0:7B84 bank=D9
+ptrimm C0:7B8B bank=D9
+ptrimm C0:7B90 bank=D9
+ptrimm C0:7E43 bank=D9
+# ControllerEdit_RedrawOption (C7:6E1F): `lda #$C7 / pha / plb`, `ldy #imm`, jsl Menu_DrawOptionPictureFar:
+# Y is a widget record read with DB = $C7 (Menu_WidgetOptionPicture), in the menu layouts (data5 hand-off).
+ptrimm C7:6E1F bank=C7
+
+# ---- WRAM pointer cells and stack memory (tools/emu/wramptr.py; not used by the build) ----
+# The boot/title program (RAM code 7E:8000-) gives each of its 20 tasks a stack page:
+# Task_AllocSlot 7E:AAB7 sets TaskBlock::savedStack = (id - 1) * $100 + $1F6, ids 1-20, so its
+# stacks are 7E:01xx-14xx; they hold return addresses into ROM code (Sound_Init's JSRs, C3) and
+# copies of the Huffman reader pointer in the stack frames of the Huff_* routines (D = S):
+# Huff reader at 7E:A196 loads z:$01 (the D2 stream address) and 7E:A26D pushes it (PHA), with the
+# flags of that load saved by the PHP before it (traced, play_sword frame 59), hence banks=D2.
+wramstack 7E:0100-7E:14FF banks=D2
+# HuffReader::pointer (+0 address, +2 bank) of the reader Pic_TaskMain opens at 7F:0080:
+# Huff_InitStream 7E:A13B/7E:A141 stores the bank and address of the picture's Huffman stream.
+wramptr 7F:0080 ptr24 bank=00
+# Actor::animReturnPos (+$5E): the $F1 call of the animation script VM (C1:D591) saves the low
+# word of animScriptPtr (z:$00, long pointer whose bank byte is #$D1, C0:F532) there.
+wramptr 7E:E05E ptr16 bank=D1 stride=$200 count=12
+# Actor +$7D: low byte of the record's +$D animation pointer (record copy C1:DFEC from the D0 type
+# records, field D0:080D = .loword(Anim_CharFrameLists)); C0:EAF2 then overwrites +$7E-7F with
+# a 16-bit value, so only the low byte of the D1 address is left.
+wramptr 7E:E07D ptrlo bank=D1 stride=$200 count=12

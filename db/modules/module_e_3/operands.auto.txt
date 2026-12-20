@@ -1,8 +1,23 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 D3:EA2A .loword(Fx_DarkForceEffect)  # ptrarg X of the call at D3:EA2D
+D3:ECD9 .loword(Fx_DarkForceFrames)  # ptrimm, seeds.txt:214
+D3:ECDD .loword(Fx_EffectData)  # ptrimm, seeds.txt:223
 D3:EE76 .loword(Fx_FireballEffect)  # ptrarg X of the call at D3:EE79
+D3:EF91 .loword(Fx_FireballTrailFrames)  # ptrimm, seeds.txt:215
+D3:EF95 .loword(Fx_EffectData)  # ptrimm, seeds.txt:224
 D3:F242 .loword(Fx_FireBouquetEffect)  # ptrarg X of the call at D3:F245
+D3:F367 .loword(Fx_BouquetFlowerFrames)  # ptrimm, seeds.txt:216
+D3:F36B .loword(Fx_EffectData)  # ptrimm, seeds.txt:225
 D3:F84B .loword(Fx_LucentBeamEffect)  # ptrarg X of the call at D3:F84E
+D3:FB99 .loword(Fx_BeamSegmentFrames)  # ptrimm, seeds.txt:217
+D3:FB9D .loword(Fx_EffectData)  # ptrimm, seeds.txt:226
+D3:FBC3 .loword(Fx_BeamEndFramesB)  # ptrimm, seeds.txt:232
+D3:FBED .loword(Fx_BeamEndFramesA)  # ptrimm, seeds.txt:233
+D3:FC20 .loword(Fx_EffectData)  # ptrimm, seeds.txt:227
 D3:FD5F .loword(Fx_StreakEffect)  # ptrarg X of the call at D3:FD62
+D3:FEA7 .loword(Fx_StreakFrames)  # ptrimm, seeds.txt:218
+D3:FEAB .loword(Fx_EffectData)  # ptrimm, seeds.txt:228
 DC:F953 .loword(Fx_EvilGateEffect)  # ptrarg X of the call at DC:F956
+DC:FA3D .loword(Fx_EvilGateFrames)  # ptrimm, seeds.txt:219
+DC:FA41 .loword(Fx_EffectData)  # ptrimm, seeds.txt:229

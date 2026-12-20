@@ -7,8 +7,9 @@
 .segment "BANK_DC"
 
 .export Gfx_ObjTiles_TypeDB, ScriptedObj_ConstPool, TitleLogo_Lz, TitleFoliage_Lz, Fx_EffectData
-.export Fx_DarkForceEffect, Fx_DmaKindDmap, Fx_DmaKindVmain, Fx_DmaKindBbad
-.export Fx_FireballTrailFrameBases, Fx_FireballTrailHistory, Fx_FireballEffect, Fx_EvilGateEffect
+.export Fx_DarkForceEffect, Fx_DarkForceFrames, Fx_DmaKindDmap, Fx_DmaKindVmain, Fx_DmaKindBbad
+.export Fx_FireballTrailFrames, Fx_FireballTrailFrameBases, Fx_FireballTrailHistory
+.export Fx_FireballEffect, Fx_EvilGateEffect, Fx_EvilGateFrames
 
 Gfx_ObjTiles_TypeDB:
     .incbin "assets/gfx/sprites/DC0000.bin"
@@ -469,7 +470,9 @@ Fx_EffectData:
     .incbin "assets/misc/fx_effects_f800.bin", $0, $1E
 
 Fx_DarkForceEffect:
-    .incbin "assets/misc/fx_effects_f800.bin", $1E, $10
+    .incbin "assets/misc/fx_effects_f800.bin", $1E, $4
+    .addr .loword(Fx_EffectData)
+    .incbin "assets/misc/fx_effects_f800.bin", $24, $A
 
 Fx_DarkForceFrames:
     .incbin "assets/misc/fx_effects_f800.bin", $2E, $A
@@ -496,13 +499,17 @@ Fx_FireballTrailHistory:
     .incbin "assets/misc/fx_effects_f800.bin", $99, $A
 
 Fx_FireballEffect:
-    .incbin "assets/misc/fx_effects_f800.bin", $A3, $10
+    .incbin "assets/misc/fx_effects_f800.bin", $A3, $4
+    .addr .loword(Fx_FireballBlocks)
+    .incbin "assets/misc/fx_effects_f800.bin", $A9, $A
 
 Fx_EvilGateBlocks:
     .incbin "assets/misc/fx_effects_f800.bin", $B3, $24
 
 Fx_EvilGateEffect:
-    .incbin "assets/misc/fx_effects_f800.bin", $D7, $10
+    .incbin "assets/misc/fx_effects_f800.bin", $D7, $4
+    .addr .loword(Fx_EvilGateBlocks)
+    .incbin "assets/misc/fx_effects_f800.bin", $DD, $A
 
 Fx_EvilGateFrames:
     .incbin "assets/misc/fx_effects_f800.bin", $E7, $20
