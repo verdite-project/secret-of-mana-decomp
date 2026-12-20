@@ -523,7 +523,7 @@ Ai_RecalculateCharacterStats:
     cmp #$03
     bcs @return
     tyx
-    jsl sub_C00036
+    jsl Stub_Stats_Recalculate
 @return:
     plb
     plp

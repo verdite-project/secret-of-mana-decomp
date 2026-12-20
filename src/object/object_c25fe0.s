@@ -32,7 +32,7 @@ BitingLizard_DeathWaitKill:
     lda a:SetupObject::defeatEvent,x
     jsr SetupObj_TriggerEvent
     ldx z:<setupCurObject
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
 @loc_C2600D:
     clc
     rts
@@ -289,11 +289,11 @@ BitingLizard_LoadAttack:
     bne @loc_C26192
     .a16
     lda #$0025
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     rts
 @loc_C26192:
     lda #$0026
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     rts
 
 ; Action end test: carry set for spawnParam 1, or when the nearest character is closer than 4 tiles.
@@ -461,7 +461,7 @@ BitingLizard_LoadLizardStats:
     ldx z:<setupCurObject
     .a16
     lda #$007A
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
     rts
 
 ; Palette row from paletteRows (low byte) = $31 + 2 * spawnParam; plays song 4.
@@ -838,7 +838,7 @@ Hexas_Init:
     sta a:SetupObject::params,x
     stz a:BossObject::mode,x
     lda #$0064
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     rts
 
 ; Hexas ChooseIdleList hook: targets the nearest character (8 directions); closer than 6 tiles the

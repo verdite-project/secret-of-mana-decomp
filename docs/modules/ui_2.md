@@ -77,6 +77,15 @@ Unscoped: `controllerConfig` (7E:00EE), `controllerConfigCopy`, `aiBehaviour`,
 `controllerButtonOrder`; `fileListSlot` (A162) in the menu scope. Scratch bytes
 A171-A178, A15A, A1C7 are reused with different meanings and stay unnamed.
 
+## Controller config copies (review-b)
+
+`Menu_BackupControllerConfig` keeps two copies of `controllerConfig` in the bytes of `ui_1`'s
+`textNameCopy`: a working copy at 7E:A22F (`controllerConfigEdit`, option bits only) and the
+original at 7E:A237 (`controllerConfigSaved`). They are declared with `scope=controllerEdit` and
+used through operand overrides (the routines are not all inside the controllerEdit context
+ranges, and `ui_2/context.txt` was not edited). `Menu_FormatNumber` also uses `textNameCopy`
++6-10 as its digit buffer.
+
 ## Left automatic
 
 None: all 212 routines are named.

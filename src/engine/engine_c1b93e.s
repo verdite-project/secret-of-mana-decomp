@@ -98,7 +98,7 @@ Map_TestActorStep:
     lda z:mapChangeState
     bne @loc_C1B9C9
     lda z:eventState
-    ora a:.loword(actors+28),x
+    ora a:.loword(actors+Actor::actionKind),x
     bne @blocked
 @loc_C1B9C9:
     rep #$20
@@ -110,7 +110,7 @@ Map_TestActorStep:
     cpx #$0600
     bcs @blocked
     lda z:eventState
-    ora a:.loword(actors+28),x
+    ora a:.loword(actors+Actor::actionKind),x
     bne @blocked
 @loc_C1B9E0:
     and #$08

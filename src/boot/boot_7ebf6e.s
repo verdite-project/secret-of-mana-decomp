@@ -833,7 +833,7 @@ loc_7EC3F2:
     pha
     rep #$20
     .a16
-    lda #.loword(sub_7EC412-1)
+    lda #.loword(Util_CopyResume-1)
     pha
     sep #$20
     .a8
@@ -853,7 +853,9 @@ loc_7EC3F2:
     sei
     rtl
 
-sub_7EC412:
+; Resumes Util_Copy after the MVN it built in its stack frame: that code ends with RTL to this
+; address (pushed as Util_CopyResume-1), so no instruction branches here.
+Util_CopyResume:
     plp
     sta z:$05
     dec z:$06
@@ -948,7 +950,7 @@ loc_7EC486:
     pha
     rep #$20
     .a16
-    lda #.loword(sub_7EC4A6-1)
+    lda #.loword(Util_CopyFarResume-1)
     pha
     sep #$20
     .a8
@@ -968,7 +970,8 @@ loc_7EC486:
     sei
     rtl
 
-sub_7EC4A6:
+; Resumes Util_CopyFar after the MVN built in its stack frame (return address pushed at 7E:C48C).
+Util_CopyFarResume:
     xba
     plp
     xba
@@ -1074,7 +1077,7 @@ loc_7EC521:
     php
     rep #$20
     .a16
-    lda #.loword(sub_7EC537-1)
+    lda #.loword(Util_CopyBackwardResume-1)
     pha
     tdc
     clc
@@ -1088,7 +1091,8 @@ loc_7EC521:
     sei
     rts
 
-sub_7EC537:
+; Resumes Util_CopyBackward after the MVP built in its stack frame (return address pushed at 7E:C524).
+Util_CopyBackwardResume:
     xba
     plp
     xba
@@ -1892,7 +1896,7 @@ Defer_Apply:
     sbc #$0004
     tcd
     tcs
-    lda a:.loword(ram_7F0004),x
+    lda a:DeferNode::count,x
     and #$00FF
     bne @loc_7EC99B
     lda #$0100
@@ -1900,15 +1904,15 @@ Defer_Apply:
     cmp #$0004
     bcs @loc_7EC9BE
     sta z:$01
-    lda a:.loword(ram_7F0001),x
+    lda a:DeferNode::dest,x
     sta z:$02
     sep #$20
     .a8
-    lda a:.loword(ram_7F0003),x
+    lda a:DeferNode::dest+2,x
     sta z:$04
     ldy #$0000
 @loc_7EC9B1:
-    lda a:.loword(ram_7F0005),x
+    lda a:DeferNode::data,x
     sta [$02],y
     inx
     iny
@@ -1917,14 +1921,14 @@ Defer_Apply:
     bra @loc_7EC9DE
 @loc_7EC9BE:
     pha
-    ldy a:.loword(ram_7F0005),x
+    ldy a:DeferNode::data,x
     phy
     sep #$20
-    lda a:.loword(ram_7F0007),x
+    lda a:DeferNode::data+2,x
     pha
-    ldy a:.loword(ram_7F0001),x
+    ldy a:DeferNode::dest,x
     phy
-    lda a:.loword(ram_7F0003),x
+    lda a:DeferNode::dest+2,x
     pha
     jsr Util_CopyFar
     rep #$20
@@ -2008,8 +2012,8 @@ Defer_RunAll:
     pld
     rts
 
-; Main of task record 7E:60BE (started by AltSeq_Init): loads a BG2 layer and fades
-; it in from white; does not return.
+; Main of task record 7E:60BE (started by AltSeq_Init): loads a BG1 layer and fades
+; it in from black; does not return.
 AltLayer_TaskMain:
     phd
     php
@@ -2023,7 +2027,7 @@ AltLayer_TaskMain:
     pha
     plb
     jsr AltLayer_Init
-    jsr AltLayer_FadeFromWhite
+    jsr AltLayer_FadeInFromBlack
     plb
     plp
     pld
@@ -2047,7 +2051,7 @@ AltLayer_TaskExit:
     pld
     rtl
 
-; Loads the layer: $11 4bpp tiles from 7E:57C0 ($220 bytes), palette from 7E:51A0,
+; Loads the BG1 layer (layer codes $42 / $10: bits 2-3 = 0): $11 4bpp tiles from 7E:57C0 ($220 bytes), palette from 7E:51A0,
 ; a 32x32 tilemap of which 29 rows come from the bytes at 7E:60C8 (tile numbers).
 AltLayer_Load:
     phd
@@ -2130,8 +2134,8 @@ AltLayer_Load:
     pld
     rts
 
-; Loads the layer and sets colour math: CGWSEL 0, CGADSUB $81 (add to BG1), COLDATA $FF
-; (white at full intensity).
+; Loads the layer and sets colour math: CGWSEL 0 (fixed colour), CGADSUB $81 (bit 7 =
+; subtract, bit 0 = BG1), COLDATA $FF (all three channels at intensity 31): BG1 starts black.
 AltLayer_Init:
     phd
     php
@@ -2160,8 +2164,9 @@ AltLayer_Init:
     pld
     rts
 
-; Waits 360 frames, then lowers the COLDATA intensity by one every 4 frames, for ever.
-AltLayer_FadeFromWhite:
+; Waits 360 frames, then lowers the COLDATA intensity by one every 4 frames, for ever: with
+; CGADSUB in subtract mode this fades BG1 in from black (AltSeq_Init enables TM = BG1, BG3, OBJ).
+AltLayer_FadeInFromBlack:
     phd
     php
     rep #$30
@@ -2185,8 +2190,7 @@ AltLayer_FadeFromWhite:
     ldx #$0004
     jsr Task_WaitMessage
     bra @loc_7ECB37
-
-sub_7ECB54:
+@unreachedExit:
     plp
     pld
     rts
@@ -3856,8 +3860,7 @@ Title_SoundTaskMain:
     ldx #$0006
     jsr Task_WaitMessage
     bra @loc_7ED57C
-
-sub_7ED5B1:
+@unreachedExit:
     plb
     plp
     pld

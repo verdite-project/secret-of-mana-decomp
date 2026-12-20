@@ -43,8 +43,9 @@ Scoped to `mode7Scene` (`db/modules/module_h/ram.txt`): direct-page variables
 `sceneScaleA`, `sceneScaleD`, `sceneAngle`, `sceneZoomPhase`, `sceneZoomStep`,
 `sceneBackdropColour`, `sceneScroll`, `sceneBgVScroll`, `sceneSpriteCount`; buffers
 `sceneCgaddHdma` (7E:1000), `sceneColourHdma` (7E:1020), `sceneSavedDirectPage` (7E:1040),
-`sceneSprites` (7E:1100, 5-byte records), `sceneOam` (7E:15E0, $220 bytes). The scratch
-bytes $28, $2C, $2E, $30-$38 are left unnamed.
+`sceneSprites` (7E:1100, 5-byte records), `sceneOam` (7E:15E0, $220 bytes). Review-b named
+$2C `sceneStepFrames`, $2E `sceneScrollSpeed` and $30 `sceneMathValue` (they showed engine names
+such as `hdmaenShadow` and `displaySettingByte`); $28 and $31-$38 stay unnamed.
 
 ## Data it reads (owned by the data module)
 

@@ -1959,7 +1959,7 @@ Actor_SteerAroundObstacle:
     stx z:ram_7E0010
     sep #$20
     .a8
-    lda a:.loword(actors+11),x
+    lda a:.loword(actors+Actor::layerFlags),x
     cmp #$80
     and #$03
     sta z:ram_7E0004
@@ -2089,7 +2089,7 @@ Actor_SidestepHorizontally:
     adc z:ram_7E0005
     clc
     adc #$02
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     rts
 
 ; Tests whether the tiles to the left are free. Branches to the shared test.
@@ -2249,7 +2249,7 @@ Actor_SidestepVertically:
     adc z:ram_7E0005
     clc
     adc #$08
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     rts
 
 ; Tests whether the tiles above are free.
@@ -2301,5 +2301,5 @@ Actor_ReverseVerticalSpeed:
     eor #$80
     sta a:.loword(actors+Actor::ySpeed),x
     lda #$20
-    sta a:.loword(actors+10),x
+    sta a:.loword(actors+Actor::moveTimer),x
     rts

@@ -2129,26 +2129,26 @@ WorldMap_DrawPartyFlying:
 ; screen centre: one centred, two side by side, or three.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_DrawPartyMembers:
-    lda a:.loword(actors)
+    lda a:.loword(actors+Actor::slotState)
     beq @loc_C09E45
     bmi @loc_C09E45
-    lda a:.loword(actors+512)
+    lda a:.loword(actors+$200+Actor::slotState)
     beq @loc_C09E3C
     bmi @loc_C09E3C
-    lda a:.loword(actors+1024)
+    lda a:.loword(actors+$400+Actor::slotState)
     beq @loc_C09E61
     bmi @loc_C09E61
     bra @loc_C09E76
 @loc_C09E3C:
-    lda a:.loword(actors+1024)
+    lda a:.loword(actors+$400+Actor::slotState)
     beq @loc_C09E55
     bmi @loc_C09E55
     bra @loc_C09E68
 @loc_C09E45:
-    lda a:.loword(actors+512)
+    lda a:.loword(actors+$200+Actor::slotState)
     beq @loc_C09E5D
     bmi @loc_C09E5D
-    lda a:.loword(actors+1024)
+    lda a:.loword(actors+$400+Actor::slotState)
     beq @loc_C09E59
     bmi @loc_C09E59
     bra @loc_C09E6F

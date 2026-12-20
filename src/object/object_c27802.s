@@ -403,7 +403,7 @@ GreatViper_KillAfterBurst:
     cmp #$0018
     bcc @loc_C27ACE
     inc a:SetupObject::state,x
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
 @loc_C27ACE:
     clc
     rts
@@ -679,10 +679,10 @@ WallFace_WallTurns:
 ; dead counts lostEyesCount; at 3, sprite script $120 and ySpeedSub = $8000: the wall starts to advance.
 WallFace_WallTurnWallFace:
     ldx z:<setupCurObject
-    lda a:.loword(actors+2448)
-    and a:.loword(actors+2960)
+    lda a:.loword(actors+$800+Actor::status)
+    and a:.loword(actors+$A00+Actor::status)
     bmi @bothEyesDead
-    lda a:.loword(actors+2448)
+    lda a:.loword(actors+$800+Actor::status)
     bpl @loc_C27CCC
     .a16
     lda #$0002
@@ -693,7 +693,7 @@ WallFace_WallTurnWallFace:
     jsr WallFace_ReviveEye
     bra @loc_C27CE1
 @loc_C27CCC:
-    lda a:.loword(actors+2960)
+    lda a:.loword(actors+$A00+Actor::status)
     bpl @loc_C27CE1
     lda #$0002
     jsr SetupRng_Range
@@ -727,10 +727,10 @@ WallFace_WallTurnWallFace:
 ; (DoomsWall_FireShot) instead of advancing.
 WallFace_WallTurnDoomsWall:
     ldx z:<setupCurObject
-    lda a:.loword(actors+2448)
-    and a:.loword(actors+2960)
+    lda a:.loword(actors+$800+Actor::status)
+    and a:.loword(actors+$A00+Actor::status)
     bmi @bothEyesDead
-    lda a:.loword(actors+2448)
+    lda a:.loword(actors+$800+Actor::status)
     bpl @loc_C27D2C
     .a16
     lda #$0002
@@ -741,7 +741,7 @@ WallFace_WallTurnDoomsWall:
     jsr WallFace_ReviveEye
     bra @loc_C27D41
 @loc_C27D2C:
-    lda a:.loword(actors+2960)
+    lda a:.loword(actors+$A00+Actor::status)
     bpl @loc_C27D41
     lda #$0002
     jsr SetupRng_Range
@@ -785,7 +785,7 @@ DoomsWall_FireShot:
     jsr SetupObj_SpawnProjectile
     lda #$002E
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
 @loc_C27D8B:
     ldx z:<setupCurObject
     lda #$0001
@@ -802,7 +802,7 @@ DoomsWall_FireShot:
     jsr SetupObj_SpawnProjectile
     lda #$002E
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     rts
 
@@ -823,7 +823,7 @@ WallFace_ReviveEye:
     stz a:Actor::spellTargets+2,x
     rep #$20
     .a16
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C27DE6
     lda z:<setupCurObject
@@ -846,9 +846,9 @@ WallFace_AdvanceAndCrush:
     bcc @loc_C27E07
     lda a:Actor::status,x
     bmi @loc_C27E07
-    stz a:.loword(actors+386)
-    stz a:.loword(actors+898)
-    stz a:.loword(actors+1410)
+    stz a:.loword(actors+Actor::hp)
+    stz a:.loword(actors+$200+Actor::hp)
+    stz a:.loword(actors+$400+Actor::hp)
 @loc_C27E07:
     rts
 
@@ -1012,7 +1012,7 @@ WallFaceEye_StartLeft:
     lda f:WallFace_EyeTypes,x
     and #$00FF
     ldx z:<setupCurObject
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
 
 ; State 1: after 60 frames sprite script $11A, state 2.
 WallFaceEye_WaitIntroLeft:
@@ -1194,7 +1194,7 @@ WallFaceEye_StartRight:
     lda f:WallFace_EyeTypes,x
     and #$00FF
     ldx z:<setupCurObject
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
 
 ; State 1: after 60 frames sprite script $11A, state 2.
 WallFaceEye_WaitIntroRight:
@@ -1416,7 +1416,7 @@ WallFaceCaster_CureWall:
     stz a:Actor::spellTargets+2,x
     rep #$20
     .a16
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C2820C
     lda z:<ram_7E0295
@@ -1559,7 +1559,7 @@ WallFaceCaster_FireShot:
     lda a:WallFaceCaster::eye,x
     tax
     lda z:<mathOperandA
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     ldy a:BossObject::targetSlot,x
     lda a:WallFaceCaster::eye,x
@@ -1592,7 +1592,7 @@ WallFaceCaster_CastSpell:
     rep #$20
     .a16
     ldx z:<ram_7E0295
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C28321
     lda z:<ram_7E0295
@@ -2028,7 +2028,7 @@ LimeSlime_Attack:
     and #$00FF
     ora #$0000
     jsr SetupObj_SetSpellTargets
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C28673
     lda z:<setupCurObject
@@ -2048,7 +2048,7 @@ LimeSlime_Attack:
     ora #$0000
     ldx z:<setupCurObject
     jsr SetupObj_SetSpellTargets
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C28673
     lda z:<setupCurObject
@@ -2113,7 +2113,7 @@ LimeSlime_CastRandomSpell:
     ora #$0000
     ldx z:<setupCurObject
     jsr SetupObj_SetSpellTargets
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @loc_C286DC
     lda z:<setupCurObject
@@ -2140,7 +2140,7 @@ LimeSlime_ThrowBlob:
     lda f:LimeSlime_BlobAttacks,x
     and #$00FF
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     lda a:SetupObject::mapX,x
     sta z:<ram_7E0295

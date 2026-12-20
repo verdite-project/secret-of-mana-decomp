@@ -10,7 +10,7 @@ C3:007E local   uploadDriver
 C3:0160 routine Sound_CommandBody
 C3:0175 entry   Sound_Dispatch
 C3:018D routine Sound_Exit
-C3:0198 entry   Sound_PlaySong
+C3:0198 routine Sound_PlaySong
 C3:059F routine Sound_SendCommand
 C3:05F3 routine Sound_ExpandMacro
 C3:060A routine Sound_SendEchoPreset

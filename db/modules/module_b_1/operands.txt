@@ -733,3 +733,4 @@ C0:5D80 .loword(actors+Actor::status)
 C0:5D85 .loword(actors+Actor::pendingHits)
 C0:5D88 .loword(actors+Actor::controllerMask)
 C0:5D8F .loword(actors+Actor::status)
+C0:5754 .loword(characterNames)   # review-b: Party_InitNewGame fills the saved block from CC00

@@ -8,7 +8,7 @@ C7:5E31 MENU_STATE_STATUS
 C7:5F51 SAVE_SLOT_COUNT
 C7:5F5B MENU_STATE_FILE_SUBMENU
 C7:5F77 MENU_STATE_NAMING
-C7:6404 MENU_STATE_PAGE_R
+C7:6404 MENU_STATE_MAGIC_LEVELS
 C7:6536 MENU_STATE_CONTROLLER
 C7:6CEE MENU_STATE_ACTION_GRID
 C7:5C08 SAVE_HEAD_MARKER
@@ -114,3 +114,17 @@ C7:5EB1 SRAM_SLOTS+SaveSlot::actorHead1
 C7:5EBD SRAM_SLOTS+SaveSlot::actorHead2
 C7:5F4D SRAM_LAST_SLOT
 C7:5F57 SRAM_LAST_SLOT
+# review-b: controllerConfig copies in the textNameCopy bytes; loops with X = 3..1 address base-1
+C7:6DCF .loword(controllerConfigEdit)
+C7:6E0B .loword(controllerConfigEdit)
+C7:6E2A .loword(controllerConfigEdit)
+C7:6EF7 .loword(controllerConfigEdit)
+C7:6EFF .loword(controllerConfigEdit)
+C7:6F6E .loword(controllerConfigEdit)
+C7:6F71 .loword(controllerConfigEdit)
+C7:6FBA .loword(controllerConfigSaved-1)
+C7:6FBD controllerConfig-1
+C7:6FC5 controllerConfig-1
+C7:6FC7 .loword(controllerConfigEdit-1)
+C7:6FCA .loword(controllerConfigSaved-1)
+C7:6FCF controllerConfig-1

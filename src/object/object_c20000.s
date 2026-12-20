@@ -77,7 +77,7 @@ Setup_InitGame:
     lda #$FFFF
     sta z:<setupAllOnes
     pla
-    jsl sub_C00045
+    jsl Stub_Combat_InitWorkArea
     plb
     pld
     plp
@@ -217,12 +217,12 @@ Setup_RunPhase2:
     lda a:.loword(actors+3726)
     cmp #$3D34
     bne @loc_C201D0
-    stz a:.loword(actors+3584)
+    stz a:.loword(actors+$E00+Actor::slotState)
 @loc_C201D0:
     lda a:.loword(actors+4238)
     cmp #$3D34
     bne @loc_C201DB
-    stz a:.loword(actors+4096)
+    stz a:.loword(actors+$1000+Actor::slotState)
 @loc_C201DB:
     jsl Vram_UploadTileBlocks
     plb
@@ -271,7 +271,7 @@ Setup_UpdateObjects:
     and #$00FF
     bne @loc_C20236
     ldx a:setupPendingCaster
-    jsl sub_C0001B
+    jsl Stub_Spell_BeginCast
     and #$00FF
     bne @clearCaster
     lda a:setupPendingCaster
@@ -516,16 +516,16 @@ Setup_FlagNumberObjects:
     tax
     sep #$20
     .a8
-    lda a:.loword(actors+96),x
+    lda a:.loword(actors+Actor::effectState),x
     cmp #$40
     bne @loc_C203C5
-    lda a:.loword(actors+384),x
+    lda a:.loword(actors+Actor::typeId),x
     cmp #$57
     bcc @loc_C203C5
     cmp #$80
     bcs @loc_C203C5
     lda #$01
-    sta a:.loword(actors+97),x
+    sta a:.loword(actors+Actor::weaponTrailActive),x
 @loc_C203C5:
     rep #$30
     .a16
@@ -1759,7 +1759,7 @@ SetupObj_DeathExplosions:
     lda #$07F8
     jsr SetupObj_TriggerEvent
     ldx z:<setupCurObject
-    jsl sub_C0006F
+    jsl Stub_Combat_KillMonster
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
 @loc_C20BA6:
@@ -2225,7 +2225,7 @@ SetupObj_MeasureCharacterOffsets:
 @loc_C20EAE:
     lda z:<mathOperandA
     sec
-    sbc a:.loword(actors+2),y
+    sbc a:.loword(actors+Actor::xPos),y
     bmi @loc_C20EC7
     .a16
     cmp #$0080
@@ -2255,7 +2255,7 @@ SetupObj_MeasureCharacterOffsets:
 @loc_C20EDF:
     lda z:<mathOperandB
     sec
-    sbc a:.loword(actors+4),y
+    sbc a:.loword(actors+Actor::yPos),y
     bmi @loc_C20EF8
     cmp #$0080
     bcc @loc_C20EEF
@@ -2302,7 +2302,7 @@ SetupObj_UpdateCombat:
     ldx z:<setupCurObject
     jsr SetupObj_RecordStrikeOnCharacter
     jsr SetupObj_RecordCharacterStrike
-    jsl sub_C0002D
+    jsl Stub_Combat_UpdateActor
     sta z:<mathResult
     .a16
     and #$00FF

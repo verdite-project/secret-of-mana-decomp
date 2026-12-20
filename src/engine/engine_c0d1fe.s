@@ -163,7 +163,7 @@ Actor_ApplyGroundEffects:
     rep #$10
     .i16
     ldx z:ram_7E0010
-    lda a:.loword(actors+41),x
+    lda a:.loword(actors+Actor::moveOverride),x
     beq @loc_C0D316
     bit #$01
     beq @loc_C0D2F3
@@ -190,7 +190,7 @@ Actor_ApplyGroundEffects:
     xba
 @loc_C0D311:
     and #$80
-    sta a:.loword(actors+41),x
+    sta a:.loword(actors+Actor::moveOverride),x
 @loc_C0D316:
     sep #$20
     lda a:.loword(actors+Actor::effectState),x
@@ -210,9 +210,9 @@ Actor_ApplyGroundEffects:
     cpx z:eventTriggerActor
     beq @loc_C0D38E
 @loc_C0D339:
-    lda a:.loword(actors+27),x
+    lda a:.loword(actors+Actor::chargeGauge+1),x
     bne @loc_C0D345
-    lda a:.loword(actors+26),x
+    lda a:.loword(actors+Actor::chargeGauge),x
     cmp #$02
     bcc @loc_C0D359
 @loc_C0D345:
@@ -410,7 +410,7 @@ Actor_ClearForcedMove:
     sep #$20
     .a8
     lda #$00
-    sta a:.loword(actors+41),x
+    sta a:.loword(actors+Actor::moveOverride),x
     rts
 
 ; Picks facing and animId from the speeds: 0 standing, 1 walking, 2 running, others for
@@ -471,7 +471,7 @@ Actor_SelectMoveAnimation:
     bne @loc_C0D4FE
     lda z:ram_7E001F
     bne @loc_C0D4FE
-    lda a:.loword(actors+41),x
+    lda a:.loword(actors+Actor::moveOverride),x
     bmi @loc_C0D52A
     bit z:mapEntityMode
     bpl @loc_C0D4FA
@@ -485,16 +485,16 @@ Actor_SelectMoveAnimation:
     bra @loc_C0D526
 @loc_C0D4FE:
     xba
-    lda a:.loword(actors+41),x
+    lda a:.loword(actors+Actor::moveOverride),x
     bpl @loc_C0D50B
-    stz a:.loword(actors+41),x
+    stz a:.loword(actors+Actor::moveOverride),x
     lda #$08
     bne @loc_C0D526
 @loc_C0D50B:
     bit z:mapEntityMode
     bpl @loc_C0D51B
-    lda a:.loword(actors+26),x
-    ora a:.loword(actors+27),x
+    lda a:.loword(actors+Actor::chargeGauge),x
+    ora a:.loword(actors+Actor::chargeGauge+1),x
     beq @loc_C0D51B
     lda #$04
     bra @loc_C0D526
@@ -509,7 +509,7 @@ Actor_SelectMoveAnimation:
     sta a:.loword(actors+Actor::animId),x
     rts
 @loc_C0D52A:
-    stz a:.loword(actors+41),x
+    stz a:.loword(actors+Actor::moveOverride),x
     lda #$08
     bne @loc_C0D526
 @loc_C0D531:
@@ -719,7 +719,7 @@ Party_MoveWithCollision:
     beq @loc_C0D695
     stx z:eventTriggerActor
     lda #$80
-    sta a:.loword(actors+74),x
+    sta a:.loword(actors+Actor::returnTileFlag),x
 @loc_C0D695:
     lda #$00
     sta a:.loword(actors+Actor::controllerMask+1),x
@@ -740,7 +740,7 @@ Party_MoveWithCollision:
     sep #$20
     ldx z:ram_7E0010
     lda a:.loword(actors+Actor::controllerMask),x
-    ora a:.loword(actors+10),x
+    ora a:.loword(actors+Actor::moveTimer),x
     bne @loc_C0D6C6
     lda a:.loword(actors+Actor::controllerMask+1),x
     inc a
@@ -2294,7 +2294,7 @@ Object_InitMonster:
     .a8
     phx
     lda a:.loword(actors+61),x
-    jsl Stub_Stats_InitMonster
+    jsl Stub_Stats_InitActor
     rep #$10
     .i16
     plx

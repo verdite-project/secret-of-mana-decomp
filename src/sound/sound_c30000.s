@@ -288,6 +288,7 @@ Sound_Exit:
 ; echo, uploads the song data to SOUND_ARAM_SONG, then works out which of the
 ; song's instruments are already in ARAM, frees the rest, packs the kept samples,
 ; uploads the missing ones and their tuning, directory and ADSR entries.
+; Entered by branch from Sound_Dispatch (C3:0181); leaves through Sound_Exit.
 Sound_PlaySong:
     sep #$20
     .a8

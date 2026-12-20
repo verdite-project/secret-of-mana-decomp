@@ -42,7 +42,7 @@ Actor_ClearBarrelStatus:
     stz a:.loword(actors+Actor::animId),x
 @loc_C2B011:
     lda #$FF
-    sta f:actors+48,x
+    sta f:actors+Actor::animKey,x
     phx
     jsl Actor_LoadWeaponGraphicsFar
     plx
@@ -772,7 +772,7 @@ Item_BeginUseEffect:
     sta a:.loword(actors+Actor::animCallActive),y
     sta a:.loword(actors+Actor::animDelay),y
     sta a:.loword(actors+Actor::frameChanged),y
-    sta a:.loword(actors+37),y
+    sta a:.loword(actors+Actor::weaponOffset),y
     sta a:.loword(actors+Actor::effectPieceCount),y
     rep #$20
     .a16
@@ -898,7 +898,7 @@ Controller_CanTakeCharacter:
     and #$60
     bne Controller_RefuseCharacter
     lda a:.loword(actors+Actor::controllerMask),x
-    ora a:.loword(actors+140),x
+    ora a:.loword(actors+Actor::heldControllerMask),x
     bne Controller_RefuseCharacter
     clc
     bra Controller_ReturnCharacterTest
@@ -925,7 +925,7 @@ Controller_CanKeepCharacter:
     beq Controller_RefuseCharacter
     bmi Controller_RefuseCharacter
     lda a:.loword(actors+Actor::controllerMask),x
-    ora a:.loword(actors+140),x
+    ora a:.loword(actors+Actor::heldControllerMask),x
     bne Controller_RefuseCharacter
     lda a:.loword(actors+Actor::status+1),x
     bmi Controller_RefuseCharacter
@@ -1070,13 +1070,13 @@ Party_TryStartDash:
     bne @loc_C2B753
     lda a:.loword(actors+Actor::attackRecoveryTimer),x
     ora a:.loword(actors+Actor::actionKind),x
-    ora a:.loword(actors+10),x
+    ora a:.loword(actors+Actor::moveTimer),x
     bne @loc_C2B742
     lda #$80
     trb z:ram_7E0000
     beq @loc_C2B741
-    lda a:.loword(actors+26),x
-    ora a:.loword(actors+27),x
+    lda a:.loword(actors+Actor::chargeGauge),x
+    ora a:.loword(actors+Actor::chargeGauge+1),x
     bne @loc_C2B741
     lda a:.loword(actors+99),x
     ora #$01

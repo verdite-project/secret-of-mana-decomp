@@ -363,7 +363,7 @@ Field_PadToActor:
     stz a:.loword(actors+103),x
     lda a:.loword(actors+Actor::actionKind),x
     ora a:.loword(actors+Actor::effectState),x
-    ora a:.loword(actors+10),x
+    ora a:.loword(actors+Actor::moveTimer),x
     beq @loc_C0B761
     rts
 @loc_C0B761:
@@ -677,7 +677,7 @@ Field_TryTalk:
     lda z:eventState
     bne @loc_C0B969
     lda #$00
-    sta a:.loword(actors+10),y
+    sta a:.loword(actors+Actor::moveTimer),y
     sta a:.loword(actors+Actor::actionKind),y
     sta a:.loword(actors+Actor::animId),y
     lda a:.loword(actors+Actor::facing),x
@@ -712,7 +712,7 @@ Door_FinishWalk:
     rep #$10
     .i16
     ldx z:eventTriggerActor
-    lda f:actors+10,x
+    lda f:actors+Actor::moveTimer,x
     bne @loc_C0B9C4
     stz z:mapChangeState
     stz z:doorWalkMode
@@ -750,7 +750,7 @@ Door_StartTransition:
     pla
     cmp #DOOR_MODE_WAIT
     bne @notWait
-    lda f:actors+10,x
+    lda f:actors+Actor::moveTimer,x
     beq @fadeNow
     rts
 @notWait:
@@ -775,7 +775,7 @@ Door_StartTransition:
     sep #$20
     .a8
     lda #$20
-    sta f:actors+10,x
+    sta f:actors+Actor::moveTimer,x
     bra @fadeNow
 @setWalk:
     sep #$20
@@ -791,7 +791,7 @@ Door_StartTransition:
     ldy #$0082
 @startWalk:
     lda #$20
-    sta f:actors+10,x
+    sta f:actors+Actor::moveTimer,x
     rep #$20
     .a16
     tya
@@ -816,7 +816,7 @@ Door_StartTransition:
     sta f:actors+1*.sizeof(Actor)+Actor::xSpeed
     sta f:actors+2*.sizeof(Actor)+Actor::xSpeed
     lda #$10
-    sta f:actors+10,x
+    sta f:actors+Actor::moveTimer,x
     lda z:doorMode
     and #$FF^DOOR_MODE_MASK
     ora #DOOR_MODE_RESTART
@@ -831,7 +831,7 @@ Door_StartTransition:
     sta z:doorWalkMode
     pha
     lda #$18
-    sta f:actors+10,x
+    sta f:actors+Actor::moveTimer,x
     lda z:doorMode
     and #$FF^DOOR_MODE_MASK
     ora #DOOR_MODE_RESTART
@@ -1131,7 +1131,7 @@ Map_Load:
     bne @loc_C0BC80
     jsl SplitScreen_Setup
 @loc_C0BC80:
-    jsl sub_C00060
+    jsl Stub_Combat_ClearTransientState
     rts
 
 ; Copies the two jml at Field_NmiTrampoline / Field_IrqTrampoline to nmiVector.

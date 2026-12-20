@@ -15,3 +15,9 @@
 7E:A666-7E:A699 DB=?
 7E:AA4D-7E:AA74 DB=?
 7E:C460-7E:C4A6 DB=?
+# Record bindings (review-b): X / Y points at the record for the whole range.
+7E:A8D6-7E:A90D X=TaskBlock
+7E:AC69-7E:ACAC X=TaskBlock Y=TaskBlock
+7E:B547-7E:B612 Y=SprObject
+7E:B548-7E:B54B X=SprObject
+7E:C985-7E:C9E5 X=DeferNode

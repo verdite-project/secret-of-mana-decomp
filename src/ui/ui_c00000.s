@@ -7,14 +7,18 @@
 .segment "BANK_C0"
 
 .export Stub_Ui_Init, Stub_Dialogue_Update, Stub_Dialogue_UploadVram, Stub_Title_RunFileSelect
-.export Stub_Menu_RunSaveScreen, Stub_Menu_RunScreen, sub_C00012, sub_C00015, Stub_Random_Next
-.export sub_C0001B, sub_C0001E, sub_C00021, sub_C00024, sub_C00027, sub_C0002A, sub_C0002D
-.export sub_C00030, sub_C00033, sub_C00036, sub_C00039, sub_C0003C, Stub_Stats_InitMonster
-.export sub_C00045, Stub_Shop_Buy, Stub_Shop_Sell, Stub_Shop_Forge, Stub_Item_Give, sub_C00054
-.export Stub_Gold_AddOrSubtract, sub_C0005A, sub_C0005D, sub_C00060, sub_C00063, sub_C00066
-.export Stub_Stats_LoadSpecialAttack, sub_C0006F, sub_C00072, Stub_Boot_ReloadProgram
+.export Stub_Menu_RunSaveScreen, Stub_Menu_RunScreen, Stub_RingMenu_Init, Stub_RingMenu_Run
+.export Stub_Random_Next, Stub_Spell_BeginCast, Stub_Spell_HandleOrbOrManaMagic
+.export Stub_Party_ResetCombatState, Stub_Treasure_TriggerTrap, Stub_BattleMsg_QueueAttackName
+.export Stub_Item_ApplyEffect, Stub_Combat_UpdateActor, Stub_Party_InitNewGame, sub_C00033
+.export Stub_Stats_Recalculate, Stub_Character_Init, Stub_Stats_RecalculateMonster
+.export Stub_Stats_InitActor, Stub_Combat_InitWorkArea, Stub_Shop_OpenBuy, Stub_Shop_OpenSell
+.export Stub_Shop_OpenForge, Stub_Inventory_AddItem, Stub_Spell_HitTarget, Stub_Gold_AddOrSubtract
+.export Stub_Party_ReequipWeapons, Stub_BattleMsg_Update, Stub_Combat_ClearTransientState
+.export Stub_Stats_SkillExpPercent, Stub_Treasure_Open, Stub_Stats_LoadAttackRecord
+.export Stub_Combat_KillMonster, Stub_Party_SaveTriggerPosition, Stub_Boot_ReloadProgram
 .export Jump_Dialogue_UpdateSingleLine, Jump_Dialogue_ResetState, Jump_Dialogue_Reset
-.export Jump_Dialogue_BindWindowObjectFar, sub_C000A2, Dialogue_CodeOpen, SpriteWindow_OpenStart
+.export Jump_Dialogue_BindWindowObjectFar, Jump_Ui_NoOp, Dialogue_CodeOpen, SpriteWindow_OpenStart
 .export SpriteWindow_DrawEdgeRow, SpriteWindow_DrawInnerRow, Window_AdvanceOpenStep
 .export SpriteWindow_ExpandTilePlain, SpriteWindow_ExpandTileVFlip, SpriteWindow_ExpandTileHFlip
 .export SpriteWindow_ExpandTileHVFlip, Dialogue_CodeClose, Window_ClearFromOrigin
@@ -51,112 +55,137 @@ Stub_Menu_RunSaveScreen:
 Stub_Menu_RunScreen:
     jmp Jump_Menu_RunScreen
 
-sub_C00012:
+; -> C0:6400 -> RingMenu_Init (boot program 7E:AF20).
+Stub_RingMenu_Init:
     jmp RingMenu_InitEntry
 
-sub_C00015:
+; -> C0:6403 -> RingMenu_Run (field ring menu; C1:CB38).
+Stub_RingMenu_Run:
     jmp RingMenu_RunEntry
 
-; -> C0:3800 -> C0:3872: random number (C0:38A0 with D = $0300). Callers in the AI VM.
+; -> C0:3800 -> Random_NextFar (Random_Next with D = $0300). Callers in the AI VM.
 Stub_Random_Next:
     jmp Random_NextEntry
 
-sub_C0001B:
+; -> C0:3803 -> JML C0:3862 -> Spell_BeginCast (D0:4D9E).
+Stub_Spell_BeginCast:
     jmp Spell_BeginCastEntry
 
-sub_C0001E:
+; -> C0:3806 -> JML C0:385E -> Spell_HandleOrbOrManaMagic.
+Stub_Spell_HandleOrbOrManaMagic:
     jmp Spell_HandleOrbOrManaMagicEntry
 
-sub_C00021:
+; -> C0:3809 -> Party_ResetCombatState (after a slot is loaded, ui_2).
+Stub_Party_ResetCombatState:
     jmp Party_ResetCombatStateEntry
 
-sub_C00024:
+; -> C0:380C -> JML C0:386E -> Treasure_TriggerTrap (C8:E1ED).
+Stub_Treasure_TriggerTrap:
     jmp Treasure_TriggerTrapEntry
 
-sub_C00027:
+; -> C0:380F -> BattleMsg_QueueAttackName (A = attack name number; projectile start, object_4).
+Stub_BattleMsg_QueueAttackName:
     jmp BattleMsg_QueueAttackNameEntry
 
-sub_C0002A:
+; -> C0:3812 -> Item_ApplyEffect.
+Stub_Item_ApplyEffect:
     jmp Item_ApplyEffectEntry
 
-sub_C0002D:
+; -> C0:3815 -> Combat_UpdateActor.
+Stub_Combat_UpdateActor:
     jmp Combat_UpdateActorEntry
 
-sub_C00030:
+; -> C0:3818 -> Party_InitNewGame.
+Stub_Party_InitNewGame:
     jmp Party_InitNewGameEntry
 
+; -> C0:381B -> Combat_NoOp (a bare RTL); left automatic. Called by Effect_RestoreTargetState (C1:8202).
 sub_C00033:
     jmp sub_C0381B
 
-sub_C00036:
+; -> C0:381E -> Stats_Recalculate.
+Stub_Stats_Recalculate:
     jmp Stats_RecalculateEntry
 
-sub_C00039:
+; -> C0:3821 -> Character_Init.
+Stub_Character_Init:
     jmp Character_InitEntry
 
-sub_C0003C:
+; -> C0:3824 -> Stats_RecalculateMonster.
+Stub_Stats_RecalculateMonster:
     jmp Stats_RecalculateMonsterEntry
 
-; -> C0:3827 -> C0:55EC (Stats_InitMonster in docs/handoff/tables.md).
-Stub_Stats_InitMonster:
+; -> C0:3827 -> Stats_InitActor (called Stats_InitMonster in docs/handoff/tables.md).
+Stub_Stats_InitActor:
     jmp Stats_InitActorEntry
 
+; -> C0:382A -> Combat_NoOp (a bare RTL); left automatic.
 sub_C00042:
     jmp sub_C0382A
 
-sub_C00045:
+; -> C0:382D -> Combat_InitWorkArea.
+Stub_Combat_InitWorkArea:
     jmp Combat_InitWorkAreaEntry
 
-; -> C0:6411 -> C0:6617: shop screen in mode 1 ($1847 = 1). Called by event op shop_buy
-; (C1:EDE8); the shop kind is taken from the dialogue around the op (docs/handoff/event.md).
-Stub_Shop_Buy:
+; -> C0:6411 -> Shop_OpenBuy (shopMode 1). Called by event op shop_buy (C1:EDE8);
+; X = shopkeeper actor, Y = shop id.
+Stub_Shop_OpenBuy:
     jmp Shop_OpenBuyEntry
 
-; -> C0:6414 -> C0:663E: shop screen in mode 2. Called by event op shop_sell (C1:EACF).
-Stub_Shop_Sell:
+; -> C0:6414 -> Shop_OpenSell (shopMode 2). Called by event op shop_sell (C1:EACF).
+Stub_Shop_OpenSell:
     jmp Shop_OpenSellEntry
 
-; -> C0:6417 -> C0:6653: shop screen in mode 3. Called by event op shop_forge (C1:EAE4).
-Stub_Shop_Forge:
+; -> C0:6417 -> Shop_OpenForge (shopMode 3). Called by event op shop_forge (C1:EAE4).
+Stub_Shop_OpenForge:
     jmp Shop_OpenForgeEntry
 
-; -> C0:6420 -> C0:64BD: gives item A (event op give_item, C1:EB5C).
-Stub_Item_Give:
+; -> C0:6420 -> Inventory_AddItem: gives item A (event op give_item, C1:EB5C).
+Stub_Inventory_AddItem:
     jmp Inventory_AddItemEntry
 
-sub_C00054:
+; -> C0:383C -> JML C0:3866 -> Spell_HitTarget (D0:4C82).
+Stub_Spell_HitTarget:
     jmp Spell_HitTargetEntry
 
-; -> C0:383F -> C0:39CF: adds or subtracts gold (event op add_gold, C1:EFF5).
+; -> C0:383F -> Gold_AddOrSubtract (event op add_gold, C1:EFF5).
 Stub_Gold_AddOrSubtract:
     jmp Gold_AddOrSubtractEntry
 
-sub_C0005A:
+; -> C0:3842 -> Party_ReequipWeapons.
+Stub_Party_ReequipWeapons:
     jmp Party_ReequipWeaponsEntry
 
-sub_C0005D:
+; -> C0:3845 -> BattleMsg_Update (Dialogue_RunFrame, when no text and no event).
+Stub_BattleMsg_Update:
     jmp BattleMsg_UpdateEntry
 
-sub_C00060:
+; -> C0:3848 -> Combat_ClearTransientState.
+Stub_Combat_ClearTransientState:
     jmp Combat_ClearTransientStateEntry
 
-sub_C00063:
+; -> C0:384B -> Stats_SkillExpPercent.
+Stub_Stats_SkillExpPercent:
     jmp Stats_SkillExpPercentEntry
 
-sub_C00066:
+; -> C0:384E -> JML C0:386A -> Treasure_Open (C8:E0B0).
+Stub_Treasure_Open:
     jmp Treasure_OpenEntry
 
+; -> C0:3851 -> Combat_NoOp (a bare RTL); left automatic.
 sub_C00069:
     jmp sub_C03851
 
-; -> C0:3854 -> C0:45D6 (Stats_LoadSpecialAttack in docs/handoff/tables.md).
-Stub_Stats_LoadSpecialAttack:
+; -> C0:3854 -> Stats_LoadAttackRecord (Stats_LoadSpecialAttack in docs/handoff/tables.md).
+Stub_Stats_LoadAttackRecord:
     jmp Stats_LoadAttackRecordEntry
 
-sub_C0006F:
+; -> C0:3857 -> Combat_KillMonster.
+Stub_Combat_KillMonster:
     jmp Combat_KillMonsterEntry
 
-sub_C00072:
+; -> C0:385A -> Party_SaveTriggerPosition.
+Stub_Party_SaveTriggerPosition:
     jmp Party_SaveTriggerPositionEntry
 
 ; -> C0:009B -> JML C1:0018: decompresses the boot program again and enters it at
@@ -207,8 +236,9 @@ Jump_Boot_ReloadProgram:
 Jump_Dialogue_BindWindowObjectFar:
     jmp Dialogue_BindWindowObjectFar
 
-sub_C000A2:
-    jmp sub_C000B9
+; -> Ui_NoOp. Called every frame by DialogueAnchor_Update (JSL); does nothing.
+Jump_Ui_NoOp:
+    jmp Ui_NoOp
 
 ; Far wrapper of Dialogue_BindWindowObject: saves B, X, A, P, sets DB = $7E, X = 16-bit.
 Dialogue_BindWindowObjectFar:
@@ -230,7 +260,8 @@ Dialogue_BindWindowObjectFar:
     plb
     rtl
 
-sub_C000B9:
+; RTL. Target of Jump_Ui_NoOp.
+Ui_NoOp:
     rtl
 
 ; Runs the save screen: stores A (16-bit, the current entrance) in menuEntrance and
@@ -2387,17 +2418,17 @@ Title_ClearPartyRam:
     plb
     ldx #$0600
 @loc_C00FBD:
-    stz a:.loword(spritePaletteCopy+255),x
+    stz a:.loword(actors-1),x
     dex
     bne @loc_C00FBD
     ldx #$0080
 @loc_C00FC6:
-    stz a:.loword(ram_7ECBFF),x
+    stz a:.loword(characterNames-1),x
     dex
     bne @loc_C00FC6
     lda #$01
     sta z:$D9
-    sta a:.loword(actors)
+    sta a:.loword(actors+Actor::slotState)
     plb
     rts
 

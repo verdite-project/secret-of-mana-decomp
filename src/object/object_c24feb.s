@@ -229,7 +229,7 @@ Aegagropilon_Init:
     lda #$0011
     sta a:SetupObject::sizeIndex,x
     lda #$005F
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     stx z:<ram_7E0295
     .i16
@@ -1131,7 +1131,7 @@ Jabberwocky_Start:
     sta a:SetupObject::updateHandler,x
     inc a:SetupObject::state,x
     lda #$0060
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     clc
     rts
 
@@ -1257,7 +1257,7 @@ Jabberwocky_Decide:
     clc
     adc #$0060
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     lda a:SetupObject::linkedSlot,x
     asl a
@@ -1332,7 +1332,7 @@ Jabberwocky_Decide:
 Jabberwocky_FireAtTarget:
     sta z:<ram_7E0200
     ldx z:<setupCurObject
-    jsl Stub_Stats_LoadSpecialAttack
+    jsl Stub_Stats_LoadAttackRecord
     ldx z:<setupCurObject
     ldy a:SetupObject::linkedSlot,x
     stz z:<ram_7E0295
@@ -1513,7 +1513,7 @@ JabberHead_Start:
     tax
     lda #$0000
 @loc_C25A2A:
-    sta a:.loword(actors+5376),x
+    sta a:.loword(actors+$1400+Actor::colorCycle),x
     inx
     inx
     dey
@@ -2231,9 +2231,9 @@ JabberHead_FollowNeck:
     adc z:<ram_7E0206
     adc z:<ram_7E0208
     tay
-    lda a:.loword(actors+5376),y
+    lda a:.loword(actors+$1400+Actor::colorCycle),y
     sta z:<ram_7E0200
-    lda a:.loword(actors+5378),y
+    lda a:.loword(actors+$1400+Actor::colorCycle+2),y
     sta z:<ram_7E0202
 @loc_C25F03:
     lda z:<ram_7E020A
@@ -2255,12 +2255,12 @@ JabberHead_FollowNeck:
     adc z:<ram_7E0206
     adc z:<ram_7E0208
     tay
-    lda a:.loword(actors+5376),y
+    lda a:.loword(actors+$1400+Actor::colorCycle),y
     clc
     adc z:<ram_7E0200
     jsr Math_HalveSigned
     sta z:<ram_7E0200
-    lda a:.loword(actors+5378),y
+    lda a:.loword(actors+$1400+Actor::colorCycle+2),y
     clc
     adc z:<ram_7E0202
     jsr Math_HalveSigned
@@ -2279,9 +2279,9 @@ JabberHead_FollowNeck:
     adc z:<ram_7E0206
     tay
     lda z:<ram_7E0200
-    sta a:.loword(actors+5376),y
+    sta a:.loword(actors+$1400+Actor::colorCycle),y
     lda z:<ram_7E0202
-    sta a:.loword(actors+5378),y
+    sta a:.loword(actors+$1400+Actor::colorCycle+2),y
     inc z:<ram_7E020A
     lda z:<ram_7E020A
     cmp #$0004
@@ -2328,11 +2328,11 @@ JabberHead_BuildPieces:
     tay
     sep #$20
     .a8
-    lda a:.loword(actors+5377),y
+    lda a:.loword(actors+$1400+Actor::colorCycle+1),y
     sec
     sbc #$08
     sta a:SpritePiece::offsetX,x
-    lda a:.loword(actors+5379),y
+    lda a:.loword(actors+$1400+Actor::colorCycle+3),y
     sec
     sbc #$08
     sta a:SpritePiece::offsetY,x

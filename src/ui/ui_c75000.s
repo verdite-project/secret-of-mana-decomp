@@ -141,7 +141,7 @@ NameEntry_StoreName:
     sep #$20
     .a8
     php
-    jsl sub_C00039
+    jsl Stub_Character_Init
     plp
     rtl
 
@@ -311,9 +311,9 @@ NewGame_InitState:
     ldx #$0000
     ldy #$0180
 @clearStats:
-    stz a:.loword(actors+384),x
-    stz a:.loword(actors+896),x
-    stz a:.loword(actors+1408),x
+    stz a:.loword(actors+Actor::typeId),x
+    stz a:.loword(actors+$200+Actor::typeId),x
+    stz a:.loword(actors+$400+Actor::typeId),x
     inx
     dey
     bne @clearStats
@@ -921,7 +921,7 @@ Save_LoadSlot:
     jsr Save_ReadReturnDoor
     plx
     phx
-    jsl sub_C00021
+    jsl Stub_Party_ResetCombatState
     lda #$FE
     sta f:ram_7E011F
     plx
@@ -1850,7 +1850,7 @@ Save_CountSavedFlags:
     jsr Save_GetListSlotOffset
     sep #$20
     .a8
-    jsl sub_C02A14
+    jsl Save_CountSlotFlags
     plx
     rts
 
@@ -2583,7 +2583,7 @@ FileMenu_StartOrContinue:
     dex
     bne @clearFlags
     php
-    jsl sub_C00030
+    jsl Stub_Party_InitNewGame
     plp
     ldy #$0000
     lda #MENU_STATE_NAMING

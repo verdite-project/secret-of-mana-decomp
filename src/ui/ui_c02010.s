@@ -10,12 +10,12 @@
 .export Menu_DmaVramFromRam, Menu_DmaCgramFromRom, Menu_ClearBuffers, Menu_UploadPreviewTilemap
 .export Menu_InitScreen, Menu_EnterState, Menu_CountIdleFrames, Menu_FadeOut, Menu_FadeIn
 .export Menu_FindCharacterController, Menu_DrawCharacterName, Ui_PlaySoundEffect
-.export Event_CountFlagsEqualOne, sub_C02A14, Menu_CursorSprites, Menu_ModeStates, Menu_StateInits
-.export Menu_ClearTimersFar, Menu_DrawScreenFar, Menu_HideAllSpritesFar, Menu_UploadOamFar
-.export Menu_UploadTilemapFar, Menu_RenderTextLineFar, Menu_UploadTilesFar, Menu_RedrawLayoutFar
-.export Ui_WaitForVblankFar, Menu_DmaVramFar, Ui_PlayCursorSoundFar, sub_C02AF6
-.export Menu_UploadWindowPreviewFar, Menu_WidenTilesFar, Ui_PlaySoundEffectFar, Menu_DispatchButtons
-.export Menu_ReadPads, Menu_StatusTextPointers
+.export Event_CountFlagsEqualOne, Save_CountSlotFlags, Menu_CursorSprites, Menu_ModeStates
+.export Menu_StateInits, Menu_ClearTimersFar, Menu_DrawScreenFar, Menu_HideAllSpritesFar
+.export Menu_UploadOamFar, Menu_UploadTilemapFar, Menu_RenderTextLineFar, Menu_UploadTilesFar
+.export Menu_RedrawLayoutFar, Ui_WaitForVblankFar, Menu_DmaVramFar, Ui_PlayCursorSoundFar
+.export Menu_DrawOptionPictureFar, Menu_UploadWindowPreviewFar, Menu_WidenTilesFar
+.export Ui_PlaySoundEffectFar, Menu_DispatchButtons, Menu_ReadPads, Menu_StatusTextPointers
 
 ; Uploads two tiles (D2:DA30, planes 2/3 zero) to VRAM $4200 (sprite tiles $20-$21 with
 ; OBSEL = 2) and 3 colours from D2:DBF0 to CGRAM $81 (sprite palette 0). DB = 0.
@@ -514,7 +514,7 @@ Menu_RenderTextLine:
     sta a:.loword(windowTextColumns)
     jsr Text_BuildLine
     jsr Text_DrawLineGlyphs
-    jsr sub_C01663
+    jsr Print_NoOp
     jsr Menu_ConvertGlyphsTo2bpp
     rts
 
@@ -1055,7 +1055,10 @@ sub_C02689:
     ply
     rts
 
-sub_C02697:
+; Widget 6: the option picture of the controller screen. Reads the tilemap position from
+; the widget record at Y (Y += 2) and draws the tile block C7:76F5 (Menu_DrawTileBlock).
+; Only record C7:75D2 uses it (ControllerEdit_RedrawOption through Menu_DrawOptionPictureFar).
+Menu_WidgetOptionPicture:
     ldx a:$0000,y
     iny
     iny
@@ -1497,7 +1500,7 @@ Menu_FindCharacterController:
 sub_C02985:
     lda a:.loword(menuState)
     .a8
-    cmp #MENU_STATE_PAGE_L
+    cmp #MENU_STATE_WEAPON_LEVELS
     bne @loc_C029A4
     lda f:menuCharacter
     bne @loc_C029A4
@@ -1591,7 +1594,10 @@ Event_CountFlagsEqualOne:
     plx
     rtl
 
-sub_C02A14:
+; Counts the event flags $90-$97 whose value is 1 in a save slot: 8 nibbles in the 4 SRAM
+; bytes 30:60CB+X (SaveSlot event flags start at +$83; flag $90 is byte +$CB).
+; In: X = slot offset, A 8-bit. Out: Y = count. Far (RTL); caller Save_CountSavedFlags.
+Save_CountSlotFlags:
     .i16
     ldy #$0000
     .a8
@@ -1648,7 +1654,7 @@ Menu_WidgetHandlers:
     .addr .loword(sub_C0266D)
     .addr .loword(sub_C0267B)
     .addr .loword(sub_C02689)
-    .addr .loword(sub_C02697)
+    .addr .loword(Menu_WidgetOptionPicture)
     .addr .loword(sub_C026A5)
     .addr .loword(Menu_WidgetCheckerGrid)
 
@@ -1662,17 +1668,17 @@ Menu_StateInits:
     .addr .loword(Menu_InitWindowEdit)
     .addr .loword(Menu_InitControllerEdit)
     .addr .loword(Menu_InitStatus)
-    .addr .loword(Menu_InitPageR)
-    .addr .loword(Menu_InitPageL)
+    .addr .loword(Menu_InitMagicLevels)
+    .addr .loword(Menu_InitWeaponLevels)
     .addr .loword(Menu_InitSaveConfirm)
 
-; Set-up of the paged screen state 8 (C7:62FD).
-Menu_InitPageR:
+; Set-up of the magic-level page, state 8 (MagicLevels_Init, C7:62FD).
+Menu_InitMagicLevels:
     jsl MagicLevels_Init
     rts
 
-; Set-up of the paged screen state 9 (C7:6304).
-Menu_InitPageL:
+; Set-up of the weapon-level page, state 9 (WeaponLevels_Init, C7:6304).
+Menu_InitWeaponLevels:
     jsl WeaponLevels_Init
     rts
 
@@ -1767,8 +1773,9 @@ Ui_PlayCursorSoundFar:
     jsr Ui_PlayCursorSound
     rtl
 
-sub_C02AF6:
-    jsr sub_C02697
+; JSL form of Menu_WidgetOptionPicture (Y = widget record, DB = $C7 set by the caller).
+Menu_DrawOptionPictureFar:
+    jsr Menu_WidgetOptionPicture
     rtl
 
 Menu_UploadWindowPreviewFar:
@@ -2121,12 +2128,12 @@ FileMenu_Confirm:
 @loc_C02D35:
     rts
 
-; Paged screen, R: to state 8 (not for character 0), keeping each page's cursor.
-Menu_PageRight:
+; Level pages, R: to the magic-level page, state 8 (not for character 0), keeping each page's cursor.
+Menu_PageToMagicLevels:
     lda f:menuCharacter
     beq @loc_C02D4F
     .a8
-    lda #MENU_STATE_PAGE_R
+    lda #MENU_STATE_MAGIC_LEVELS
     sta a:.loword(menuNextState)
     lda a:.loword(menuCursor)
     sta a:.loword(ram_7EA17A)
@@ -2136,10 +2143,10 @@ Menu_PageRight:
 @loc_C02D4F:
     rts
 
-; Paged screen, L: to state 9.
-Menu_PageLeft:
+; Level pages, L: to the weapon-level page, state 9.
+Menu_PageToWeaponLevels:
     .a8
-    lda #MENU_STATE_PAGE_L
+    lda #MENU_STATE_WEAPON_LEVELS
     sta a:.loword(menuNextState)
     lda a:.loword(menuCursor)
     sta a:.loword(ram_7EA17B)
@@ -2974,7 +2981,7 @@ Menu_ButtonHandlers:
     .addr .loword(Menu_IgnoreButton)
     .addr .loword(ControllerEdit_ToggleOption)
     .addr .loword(Menu_IgnoreButton)
-    .addr .loword(Menu_PageLeft)
+    .addr .loword(Menu_PageToWeaponLevels)
     .addr .loword(Menu_IgnoreButton)
     .addr .loword(Menu_IgnoreButton)
     .addr .loword(Menu_IgnoreButton)
@@ -2986,7 +2993,7 @@ Menu_ButtonHandlers:
     .addr .loword(ControllerEdit_ToggleOption)
     .addr .loword(Menu_IgnoreButton)
     .addr .loword(Menu_IgnoreButton)
-    .addr .loword(Menu_PageRight)
+    .addr .loword(Menu_PageToMagicLevels)
     .addr .loword(Menu_IgnoreButton)
     .addr .loword(FileMenu_Confirm)
     .addr .loword(SaveMenu_SelectSlot)

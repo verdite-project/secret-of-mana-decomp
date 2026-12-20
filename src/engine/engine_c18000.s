@@ -65,7 +65,7 @@ Actor_ShowNumberFar:
     xba
     sta a:.loword(actors+Actor::effectColorSet),x
     lda #$01
-    sta a:.loword(actors+97),x
+    sta a:.loword(actors+Actor::weaponTrailActive),x
     sty z:ram_7E001E
     jsr Effect_StartNumberPopup
 @loc_C18039:
@@ -177,7 +177,7 @@ Actor_UpdateCombatIfActive:
 ; In: X = actor. Entered with jsl; returns with rtl.
 Actor_RunCombatUpdate:
     phx
-    jsl sub_C0002D
+    jsl Stub_Combat_UpdateActor
     sep #$20
     .a8
     cmp #$00
@@ -196,14 +196,14 @@ Actor_RunCombatUpdate:
     plx
     xba
     ora #$80
-    sta a:.loword(actors+17),x
+    sta a:.loword(actors+Actor::animId),x
     jsr Actor_ResetAttackIfActive
     lda #$40
-    sta a:.loword(actors+28),x
+    sta a:.loword(actors+Actor::actionKind),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
     lda #$FF
-    sta a:.loword(actors+48),x
+    sta a:.loword(actors+Actor::animKey),x
     rtl
 @notReaction:
     cmp #$03                            ; code 3: HUD numbers changed
@@ -296,7 +296,7 @@ Effect_StartNumberPopup:
 Effect_UpdateAnimation:
     sep #$20
     .a8
-    stz a:.loword(actors+12),x
+    stz a:.loword(actors+Actor::frameChanged),x
     and #EFFECT_STATE_MASK
     cmp #EFFECT_CAST_ANIM
     bne @loc_C1819E
@@ -334,7 +334,7 @@ Effect_AnimateOnTarget:
     lda a:.loword(actors+289),x
     pha
     stz a:.loword(actors+Actor::effectState),x
-    stz a:.loword(actors+12),x
+    stz a:.loword(actors+Actor::frameChanged),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     txy
     jsr Effect_RestoreTargetState
@@ -371,14 +371,14 @@ Effect_RestoreTargetState:
     jsl sub_C00033
     bra @loc_C1820C
 @loc_C18208:
-    jsl sub_C0001E
+    jsl Stub_Spell_HandleOrbOrManaMagic
 @loc_C1820C:
     ply
     plx
     sep #$20
     jsr Actor_RestorePalettesOfY
     lda a:.loword(actors+296),y
-    sta a:.loword(actors+28),y
+    sta a:.loword(actors+Actor::actionKind),y
     lda a:.loword(actors+297),y
     sta a:.loword(actors+Actor::animCallActive),y
     lda #$FF
@@ -386,9 +386,9 @@ Effect_RestoreTargetState:
     rep #$20
     .a16
     lda a:.loword(actors+302),y
-    sta a:.loword(actors+260),y
+    sta a:.loword(actors+Actor::colorCycle2),y
     lda a:.loword(actors+292),y
-    sta a:.loword(actors+262),y
+    sta a:.loword(actors+Actor::colorCycle2+2),y
     lda a:.loword(actors+308),y
     sta a:.loword(actors+Actor::xSpeed),y
     lda a:.loword(actors+290),y
@@ -476,7 +476,7 @@ Effect_StepScript:
     sta a:.loword(actors+Actor::effectScriptPtr),x
     sep #$20
     .a8
-    inc a:.loword(actors+12),x
+    inc a:.loword(actors+Actor::frameChanged),x
     rep #$20
     .a16
     lda [ram_7E0000]
@@ -484,7 +484,7 @@ Effect_StepScript:
     .a8
     pha
     asl a
-    sta a:.loword(actors+40),x
+    sta a:.loword(actors+Actor::frameFlags),x
     pla
     and #$07
     cmp #$04
@@ -499,14 +499,14 @@ Effect_StepScript:
     .a16
     and #$00FF
     asl a
-    sta a:.loword(actors+38),x
+    sta a:.loword(actors+Actor::weaponPieceIndex),x
     sep #$20
     .a8
-    stz a:.loword(actors+37),x
+    stz a:.loword(actors+Actor::weaponOffset),x
     clc
     rts
 @endFrame:
-    stz a:.loword(actors+12),x
+    stz a:.loword(actors+Actor::frameChanged),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     clc
     rts
@@ -684,7 +684,7 @@ Effect_CloseNumberDigits:
 Effect_EndNumberPopup:
     sep #$20
     .a8
-    stz a:.loword(actors+12),x
+    stz a:.loword(actors+Actor::frameChanged),x
     stz a:.loword(actors+Actor::pendingHits),x
     stz a:.loword(actors+Actor::effectState),x
     stz a:.loword(actors+Actor::effectPieceCount),x
@@ -698,7 +698,7 @@ Effect_EndNumberPopup:
     rtl
 @loc_C18416:
     lda #$01
-    sta a:.loword(actors+12),x
+    sta a:.loword(actors+Actor::frameChanged),x
     stx z:ram_7E0014
     jsl Actor_LoadBaseColorSetFar
     jsr Effect_ClearStreamEntries
@@ -1195,7 +1195,7 @@ Spell_StartEffect:
     sep #$20
     .a8
     stz a:.loword(actors+Actor::animDelay),x
-    stz a:.loword(actors+37),x
+    stz a:.loword(actors+Actor::weaponOffset),x
     stz a:.loword(actors+Actor::effectPieceCount),x
     bit z:partyScriptControl
     bpl @loc_C1871A
@@ -1234,7 +1234,7 @@ Spell_StartEffect:
     asl a
     tax
     lda f:data_D02A80+2,x
-    sta a:.loword(actors+106),y
+    sta a:.loword(actors+Actor::weaponPieceTable),y
     lda f:data_D02A80,x
     sta z:ram_7E0000
     sep #$20
@@ -1281,7 +1281,7 @@ Spell_LaunchMissiles:
     rep #$20
     .a16
     lda f:Stats_Spells+2,x
-    sta a:.loword(actors+106),y
+    sta a:.loword(actors+Actor::weaponPieceTable),y
     lda f:Stats_Spells+4,x
     sta a:.loword(actors+Actor::effectScriptPtr),y
     sta a:.loword(actors+Actor::effectScriptStart),y
@@ -1336,24 +1336,24 @@ Effect_StartOnTarget:
     sta a:.loword(actors+Actor::effectColorSet),y
     lda #EFFECT_ON_TARGET
     sta a:.loword(actors+Actor::effectState),y
-    lda a:.loword(actors+28),y
+    lda a:.loword(actors+Actor::actionKind),y
     sta a:.loword(actors+296),y
     lda a:.loword(actors+Actor::animCallActive),y
     sta a:.loword(actors+297),y
     lda #$40
-    sta a:.loword(actors+28),y
+    sta a:.loword(actors+Actor::actionKind),y
     lda #$00
     sta a:.loword(actors+276),y
     sta a:.loword(actors+Actor::animCallActive),y
     sta a:.loword(actors+Actor::animDelay),y
-    sta a:.loword(actors+12),y
-    sta a:.loword(actors+37),y
+    sta a:.loword(actors+Actor::frameChanged),y
+    sta a:.loword(actors+Actor::weaponOffset),y
     sta a:.loword(actors+Actor::effectPieceCount),y
     rep #$20
     .a16
-    lda a:.loword(actors+260),y
+    lda a:.loword(actors+Actor::colorCycle2),y
     sta a:.loword(actors+302),y
-    lda a:.loword(actors+262),y
+    lda a:.loword(actors+Actor::colorCycle2+2),y
     sta a:.loword(actors+292),y
     lda a:.loword(actors+Actor::animReturnPos),y
     sta a:.loword(actors+298),y
@@ -1364,9 +1364,9 @@ Effect_StartOnTarget:
     lda f:Stats_Spells+6,x
     sta a:.loword(actors+Actor::effectScriptPtr),y
     lda f:Stats_Spells+2,x
-    sta a:.loword(actors+106),y
+    sta a:.loword(actors+Actor::weaponPieceTable),y
     lda #$0000
-    sta a:.loword(actors+260),y
+    sta a:.loword(actors+Actor::colorCycle2),y
     sta a:.loword(actors+Actor::xSpeed),y
     sta a:.loword(actors+Actor::zSpeed),y
     sta a:.loword(actors+280),y
@@ -1433,7 +1433,7 @@ Spell_StartCasting:
     cpx z:eventTriggerActor
     beq @loc_C188E3
 @loc_C188D7:
-    lda a:.loword(actors),x
+    lda a:.loword(actors+Actor::slotState),x
     beq @loc_C188E3
     bmi @loc_C188E3
     lda a:.loword(actors+Actor::effectState),x
@@ -1473,11 +1473,11 @@ Spell_StartCasting:
 @loc_C18922:
     sta a:.loword(actors+Actor::effectColorSet),x
     lda #$40
-    sta a:.loword(actors+28),x
+    sta a:.loword(actors+Actor::actionKind),x
     lda #$FF
-    sta a:.loword(actors+48),x
+    sta a:.loword(actors+Actor::animKey),x
     lda #$94
-    sta a:.loword(actors+17),x
+    sta a:.loword(actors+Actor::animId),x
     stz a:.loword(actors+Actor::xSpeed),x
     stz a:.loword(actors+Actor::ySpeed),x
     stz a:.loword(actors+Actor::zSpeed),x
@@ -1604,7 +1604,7 @@ Spell_SteerMissilesStep:
     sep #$20
     .a8
     ldy a:.loword(actors+278),x
-    lda a:.loword(actors),y
+    lda a:.loword(actors+Actor::slotState),y
     beq @loc_C18A24
     bmi @loc_C18A24
     rts
@@ -1976,7 +1976,7 @@ Spell_HitAllTargets:
     bcs @loc_C18D08
     lda a:.loword(actors+Actor::effectState),x
     bne @loc_C18D08
-    stz a:.loword(actors+260),x
+    stz a:.loword(actors+Actor::colorCycle2),x
     jmp Effect_RestoreActorGraphics
 @loc_C18D08:
     rts
@@ -2005,7 +2005,7 @@ Spell_RecordPendingHit:
     clc
     rts
 @loc_C18D1F:
-    lda a:.loword(actors),y
+    lda a:.loword(actors+Actor::slotState),y
     beq @notHit
     bmi @notHit
     rep #$20
@@ -2013,7 +2013,7 @@ Spell_RecordPendingHit:
     lda a:.loword(actors+278),x
     phx
     phy
-    jsl sub_C00054
+    jsl Stub_Spell_HitTarget
     rep #$20
     and #$00FF
     beq @loc_C18D3F
@@ -2073,7 +2073,7 @@ Spell_UpdateMissiles:
     .a16
     sep #$20
     .a8
-    stz a:.loword(actors+260),x
+    stz a:.loword(actors+Actor::colorCycle2),x
     lda a:.loword(actors+Actor::pendingSpellHit),x
     bpl @loc_C18D9D
     txy
@@ -2160,7 +2160,7 @@ Spell_UpdateMissile:
     xba
     lda #$00
     tay
-    lda a:.loword(actors),y
+    lda a:.loword(actors+Actor::slotState),y
     beq @loc_C18E13
     bpl @loc_C18E1A
 @loc_C18E13:

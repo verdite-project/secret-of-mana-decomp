@@ -6,4 +6,6 @@ CC:0B16-CC:0B35 DB=?
 C9:FD80-C9:FFDB DB=$7E D=$0000 scope=credits
 C9:FDEA-C9:FE12 DB=$00
 C9:FF96-C9:FFB5 DB=?
-DB:F900-DB:F9A8 DB=$00
+DB:F900-DB:F9A8 DB=$00 scope=setupObj
+# (review-b) scope=setupObj: the routine is part of the set-up engine (caller C2:01DB) and reads its cell
+# tables: 7E:0F55 = cellSlotTiles, 7E:0E7D/0E7F = the first cellUploadQueue entry (source, VRAM address).

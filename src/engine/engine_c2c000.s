@@ -907,7 +907,7 @@ WeaponTrail_TestHit:
     sta z:ram_7E0003
     rep #$20
     .a16
-    lda a:.loword(actors+202),x
+    lda a:.loword(actors+Actor::hurtBoxSize),x
     beq @loc_C2C5BD
     clc
     adc z:ram_7E0002
@@ -1179,7 +1179,7 @@ Dialogue_RunFrame:
     bne @loc_C2C797
     lda z:eventState
     bne @loc_C2C796
-    jsl sub_C0005D
+    jsl Stub_BattleMsg_Update
 @loc_C2C796:
     rtl
 @loc_C2C797:
@@ -1569,14 +1569,14 @@ IrisEffect_BuildWindowTable:
     sta f:WRMPYA
     ldx #$00
     txy
-    lda a:.loword(actors+5888),y
+    lda a:.loword(actors+$1600+Actor::colorCycle),y
     sta f:WRMPYB
     nop
     nop
     nop
     nop
     lda f:RDMPYH
-    sta a:.loword(actors+5376),x
+    sta a:.loword(actors+$1400+Actor::colorCycle),x
     inx
     inx
     ldy z:ram_7E0008
@@ -1585,18 +1585,18 @@ IrisEffect_BuildWindowTable:
     lda #$00
     xba
 @loc_C2CA34:
-    lda a:.loword(actors+5888),y
+    lda a:.loword(actors+$1600+Actor::colorCycle),y
     sta f:WRMPYB
     nop
     nop
     nop
     nop
     lda f:RDMPYH
-    sta a:.loword(actors+5376),x
+    sta a:.loword(actors+$1400+Actor::colorCycle),x
     clc
-    adc a:.loword(actors+5374),x
+    adc a:.loword(actors+$1400+Actor::effectScriptStart),x
     ror a
-    sta a:.loword(actors+5375),x
+    sta a:.loword(actors+$1400+Actor::effectScriptStart+1),x
     inx
     inx
     cpx #$00E0
@@ -1613,7 +1613,7 @@ IrisEffect_BuildWindowTable:
 @loc_C2CA64:
     dex
 @loc_C2CA65:
-    stz a:.loword(actors+5376),x
+    stz a:.loword(actors+$1400+Actor::colorCycle),x
     inx
     cpx #$00E0
     bcc @loc_C2CA65
@@ -1631,11 +1631,11 @@ IrisEffect_BuildWindowTable:
 @loc_C2CA7D:
     lda z:ram_7E001E
     sec
-    sbc a:.loword(actors+5376),x
+    sbc a:.loword(actors+$1400+Actor::colorCycle),x
     bcs @loc_C2CA87
     lda #$00
 @loc_C2CA87:
-    sta a:.loword(actors+4640),y
+    sta a:.loword(actors+$1200+Actor::screenX),y
     cmp z:ram_7E001E
     bne @loc_C2CA91
     dec a
@@ -1643,11 +1643,11 @@ IrisEffect_BuildWindowTable:
 @loc_C2CA91:
     lda z:ram_7E001E
     clc
-    adc a:.loword(actors+5376),x
+    adc a:.loword(actors+$1400+Actor::colorCycle),x
     bcc @loc_C2CA9B
     lda #$FF
 @loc_C2CA9B:
-    sta a:.loword(actors+4641),y
+    sta a:.loword(actors+$1200+Actor::screenX+1),y
     inx
     dey
     dey
@@ -1661,11 +1661,11 @@ IrisEffect_BuildWindowTable:
 @loc_C2CAAE:
     lda z:ram_7E001E
     sec
-    sbc a:.loword(actors+5376),x
+    sbc a:.loword(actors+$1400+Actor::colorCycle),x
     bcs @loc_C2CAB8
     lda #$00
 @loc_C2CAB8:
-    sta a:.loword(actors+4640),y
+    sta a:.loword(actors+$1200+Actor::screenX),y
     cmp z:ram_7E001E
     bne @loc_C2CAC2
     dec a
@@ -1673,11 +1673,11 @@ IrisEffect_BuildWindowTable:
 @loc_C2CAC2:
     lda z:ram_7E001E
     clc
-    adc a:.loword(actors+5376),x
+    adc a:.loword(actors+$1400+Actor::colorCycle),x
     bcc @loc_C2CACC
     lda #$FF
 @loc_C2CACC:
-    sta a:.loword(actors+4641),y
+    sta a:.loword(actors+$1200+Actor::screenX+1),y
     iny
     iny
     inx
@@ -1710,8 +1710,8 @@ IrisEffect_BuildWindowTable:
     rep #$20
     .a16
 @loc_C2CB0C:
-    lda a:.loword(actors+4640),x
-    sta a:.loword(actors+4128),x
+    lda a:.loword(actors+$1200+Actor::screenX),x
+    sta a:.loword(actors+$1000+Actor::screenX),x
     inx
     inx
     cpx #$01C0
@@ -1731,9 +1731,9 @@ IrisEffect_InitHdma:
     lda #$7E00
     sta f:DASH2
     lda #$F020
-    sta a:.loword(actors+4121)
+    sta a:.loword(actors+$1000+Actor::animScriptStart+1)
     lda #$F11E
-    sta a:.loword(actors+4124)
+    sta a:.loword(actors+$1000+Actor::actionKind)
     lda #$0000
     sta a:.loword(actors+4126)
     lda a:.loword(actors+Actor::screenX)
@@ -1749,9 +1749,9 @@ IrisEffect_InitHdma:
     .a8
     sta z:ram_7E001F
     lda #$FF
-    sta a:.loword(actors+4120)
+    sta a:.loword(actors+$1000+Actor::animScriptStart)
     lda #$E0
-    sta a:.loword(actors+4123)
+    sta a:.loword(actors+$1000+Actor::chargeGauge+1)
     rts
 
 ; Builds the half-width table of the unit circle (7E:F700) from SineQuarterTable.
@@ -1809,7 +1809,7 @@ IrisEffect_BuildCircleTable:
     lda z:ram_7E0008
     tax
     lda z:ram_7E000A
-    sta a:.loword(actors+5888),x
+    sta a:.loword(actors+$1600+Actor::colorCycle),x
     iny
     iny
     cpy #$0200
@@ -1819,10 +1819,10 @@ IrisEffect_BuildCircleTable:
     lda #$FF
     sta z:ram_7E0008
 @loc_C2CBDE:
-    lda a:.loword(actors+5888),x
+    lda a:.loword(actors+$1600+Actor::colorCycle),x
     bne @loc_C2CBE8
     lda z:ram_7E0008
-    sta a:.loword(actors+5888),x
+    sta a:.loword(actors+$1600+Actor::colorCycle),x
 @loc_C2CBE8:
     sta z:ram_7E0008
     inx
@@ -1856,35 +1856,35 @@ IrisEffect_DrawSparkle:
     bit #$03
     bne @loc_C2CC21
     tya
-    lda a:.loword(actors+5701),y
+    lda a:.loword(actors+$1600+Actor::height),y
     clc
     adc #$55
-    sta a:.loword(actors+5701),y
+    sta a:.loword(actors+$1600+Actor::height),y
     and #$03
     asl a
     ora #$20
     sta a:.loword(actors+5702),y
 @loc_C2CC21:
-    lda a:.loword(actors+5697),y
+    lda a:.loword(actors+$1600+Actor::animStepActive),y
     clc
-    adc a:.loword(actors+5698),y
+    adc a:.loword(actors+$1600+Actor::scriptedActionPending),y
     bcc @loc_C2CC4C
     lda a:.loword(actors+5699),y
     eor #$08
     sta a:.loword(actors+5699),y
-    lda a:.loword(actors+5696),y
+    lda a:.loword(actors+$1600+Actor::animStep),y
     eor #$10
-    sta a:.loword(actors+5696),y
+    sta a:.loword(actors+$1600+Actor::animStep),y
     lda #$00
     bit z:ram_7E0019
     bpl @loc_C2CC4C
     bit z:ram_7E0018
     bmi @loc_C2CC4C
-    sta a:.loword(actors+5698),y
+    sta a:.loword(actors+$1600+Actor::scriptedActionPending),y
     lda #$FF
-    sta a:.loword(actors+5696),y
+    sta a:.loword(actors+$1600+Actor::animStep),y
 @loc_C2CC4C:
-    sta a:.loword(actors+5697),y
+    sta a:.loword(actors+$1600+Actor::animStepActive),y
     rep #$20
     .a16
     and #$00FF
@@ -1898,11 +1898,11 @@ IrisEffect_DrawSparkle:
     sep #$20
     .a8
     bcc @loc_C2CC6D
-    lda a:.loword(actors+5696),y
+    lda a:.loword(actors+$1600+Actor::animStep),y
     bra @loc_C2CC80
 @loc_C2CC6D:
     sta f:WRMPYA
-    lda a:.loword(actors+5696),y
+    lda a:.loword(actors+$1600+Actor::animStep),y
     sta f:WRMPYB
     nop
     nop
@@ -2134,7 +2134,7 @@ IrisEffect_InitSparkles:
     ldx #$009E
 @loc_C2CE16:
     lda f:IrisEffect_SparkleRecords,x
-    sta a:.loword(actors+5696),x
+    sta a:.loword(actors+$1600+Actor::animStep),x
     dex
     bpl @loc_C2CE16
     rts
@@ -2225,19 +2225,19 @@ SplitScreen_Setup:
     ldx #$00
 @loc_C2CF3E:
     lda f:SplitScreen_Tables,x
-    sta f:actors+3968,x
+    sta f:actors+$E00+Actor::typeId,x
     inx
     inx
     cpx #$80
     bcc @loc_C2CF3E
     lda #$0001
-    sta f:actors+3968
+    sta f:actors+$E00+Actor::typeId
     lda #$EF80
-    sta f:actors+3841
-    sta f:actors+3844
-    sta f:actors+3850
+    sta f:actors+$E00+Actor::colorCycle+1
+    sta f:actors+$E00+Actor::colorCycle2
+    sta f:actors+$E00+Actor::pendingSpellId
     lda #$EF82
-    sta f:actors+3847
+    sta f:actors+$E00+Actor::colorCycle2+3
     lda #$0960
     sta f:actors+3872
     lda #$0160
@@ -2248,17 +2248,17 @@ SplitScreen_Setup:
     sep #$20
     .a8
     lda #$00
-    sta f:actors+3852
+    sta f:actors+$E00+Actor::pendingSpellCaster
     lda f:SplitScreen_Tables
     asl a
     asl a
-    sta f:actors+3840
+    sta f:actors+$E00+Actor::colorCycle
     dec a
-    sta f:actors+3843
+    sta f:actors+$E00+Actor::colorCycle+3
     lda #$9F
-    sta f:actors+3846
+    sta f:actors+$E00+Actor::colorCycle2+2
     lda #$40
-    sta f:actors+3849
+    sta f:actors+$E00+Actor::pendingSpellKind
     lda #$0C
     sta z:hdmaenShadow
     lda #$22
