@@ -1,0 +1,30 @@
+# engine_2 constants (name-k). Format: docs/database.md, "Constants".
+NMITIMEN_GAME               $B1 Interrupts      # NMI, H+V IRQ, auto joypad read (every mode sets this)
+# fieldFramePhase (Field_RunMainLoop / Field_RunPhaseTask)
+FIELD_PHASE_COUNT           5   FieldPhase      # phases 0-4, one slower task each
+FIELD_PHASE_EVENT           3   FieldPhase      # Event_UpdateFar runs only in this phase while an event runs
+# mapChangeFlags bits
+MAP_CHANGE_BG3_SCENE        $03 MapChangeFlags  # start state of the BG3 picture overlay (bg3SceneState) at Map_Load
+MAP_CHANGE_MODE7_SCENE      $04 MapChangeFlags  # run the Mode 7 scene (C6:4000) before the map
+MAP_CHANGE_KEEP_CAMERA      $80 MapChangeFlags  # Map_BuildLayers keeps the saved camera instead of centring on the door
+# mapChangeState values (Field_UpdateMapChange)
+MAP_STATE_FLIGHT_LANDING    $01 MapChangeState  # with MAP_STATE_FLIGHT: enter the world map in a landing spin (flightSpin $80), else take-off ($7F)
+MAP_STATE_DOOR_WALK         $20 MapChangeState  # door modes 1-4: wait for the party's walk (Door_FinishWalk)
+MAP_STATE_DOOR              $40 MapChangeState  # door: Door_StartTransition by doorMode
+MAP_STATE_FLIGHT            $80 MapChangeState  # leave the field for WorldMap_Run
+# doorMode (low 5 bits: transition kind, Door_StartTransition)
+DOOR_MODE_MASK              $1F DoorMode
+DOOR_MODE_TILES_FIRST       $05 DoorMode        # 5-$0A: sound, walk up, Door_ReplaceTilesAbove
+DOOR_MODE_DIAGONAL_FIRST    $0B DoorMode        # $0B-$1D: walk in one of six directions, fast fade
+DOOR_MODE_WAIT              $1E DoorMode        # wait for the actor's walk timer, then fade
+DOOR_MODE_RESTART           $1F DoorMode        # the fade is running / done: restart the field loop when it ends
+# actor actionState
+ACTION_SWING                $20 ActionKind      # uncharged attack (Actor_StartSwing)
+ACTION_CHARGED_ATTACK       $80 ActionKind      # charged attack (Actor_StartAttack)
+# charge gauge (chargeGauge low byte)
+CHARGE_GAUGE_MAX            $2C ChargeGauge     # a full step; one more raises the level
+SFX_CHARGE_LEVEL            $A8 Sound           # charge level reached
+SFX_CHARGE_TICK             $A7 Sound           # every 4 gauge steps
+# bg3SceneState
+BG3_SCENE_SCROLL_OUT        3   Bg3Scene        # states 3-4 scroll the picture back out
+BG3_SCENE_SHOWN_SCROLL      $C0 Bg3Scene        # BG3 H scroll at which all 24 picture columns are shown

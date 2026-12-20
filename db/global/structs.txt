@@ -35,7 +35,7 @@ struct Actor size=$200
   $42 1 scriptedActionPending # nonzero until an action started by a script finishes
   $44 1 entityFlags          # entity record flags (bit 7 from record byte 3)
   $45 1 height               # subtracted from screenY for the AI and effect position (Fx_GetActorPosition)
-  $4A 1 returnTileFlag         # bit 7: stepped on a tile with attribute bit 4 (C0:D65D); Field_ReturnToSavedMap reloads the saved map
+  $4A 1 returnTileFlag         # bit 7: stepped on a tile with attribute bit 4 (Party_MoveWithCollision); Field_ReturnToSavedMap reloads the saved map
   $4B 1 triggerTile          # tile number under the actor, compared with firstTriggerTile for door/event triggers
   $4C 1 groundTile           # attribute of the tile under the actor
   $4F 1 effectColorSet       # colour set (D1:F600 record) shown while an effect runs (Actor_LoadEffectColorSet)
@@ -56,7 +56,7 @@ struct Actor size=$200
   $88 1 frameFlip            # flip bits (6-7) from the frame list entry (Actor_UpdateAnimation)
   $89 1 shadowSize           # shadow sprite size 0-3 from a frame entry with delay >= 4 (Object_DrawShadow)
   $8B 1 oamAttr              # OAM attribute byte: bits 1-3 palette, bits 4-5 priority (Object_SetSpritePriority)
-  $8C 1 heldControllerMask     # controllerMask set aside while the actor is frozen or petrified (C1:9400); blocks Controller_TakeCharacter
+  $8C 1 heldControllerMask     # controllerMask set aside while the actor is frozen or petrified (Actor_ApplyRefreshFlags); blocks Controller_TakeCharacter
   $F8 2 paletteOffset        # palette row offset into spritePaletteShadow
   $FA 2 colorSetOffset       # offset in spritePaletteShadow of the 5 colours Actor_LoadColorSet writes
   $FC 2 effectScriptPtr      # position (bank $D1) of the effect animation script (Effect_StepScript)

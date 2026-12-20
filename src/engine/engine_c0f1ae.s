@@ -1118,7 +1118,7 @@ Sprite_ParseFrame:
 Actor_RunAiIfIdle:
     sep #$20
     .a8
-    lda z:$52
+    lda z:bg3SceneState
     ora z:mapChangeState
     ora z:partyScriptControl
     bne @loc_C0F8ED

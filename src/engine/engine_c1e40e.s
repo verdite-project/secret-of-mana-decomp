@@ -747,7 +747,7 @@ Event_Update:
     lda z:screenEffects
     and #$01
     ora z:mapChangeState
-    ora z:$52
+    ora z:bg3SceneState
     beq @loc_C1E8E0
 @done:
     rts

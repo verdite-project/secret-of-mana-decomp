@@ -2686,7 +2686,7 @@ sub_7EBE5B:
 @loc_7EBEA2:
     sta a:$0000,x
     inc a
-    sta a:$0040,x
+    sta a:bg3ScrollY,x
     inc a
     sta a:joypadHeld,x
     inc a

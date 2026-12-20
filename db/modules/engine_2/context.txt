@@ -2,6 +2,12 @@
 # The field code runs with D = $0000: Field_RunMainLoop never changes D after the reset
 # path (Field_StartFromFileSelect sets D = 0), Field_Nmi sets D = 0 itself (C0:C0AF tcd),
 # and the event VM that calls Map_RefreshLayersFar runs with D = 0 (engine_6 contexts).
-# The globe / flat map screens (C0:A5CC-B03F) are left without context for now: they reuse
-# the world-map direct page and their variables are not named yet.
+# The globe / flat map screens (C0:A5CC-B03F) are entered from the flight (WorldMap_HandleButtons,
+# D = 0), Globe_Nmi / FlatMap_Nmi set D = 0 themselves, and the only D changes inside are the
+# D = $0B00 windows around WorldMap_UnpackRowAt, which returns with D = 0. They work on the flight
+# variables (flightHeading through WorldMap_Turn, speedDivisor / velocityX/Y through
+# WorldMap_CalcVelocity, m7Cos / m7Sin, flightX / flightY), so they share scope worldMap (name-k).
+C0:A5CC-C0:B03F D=$0000 scope=worldMap
 C0:B03F-C0:D1FE D=$0000
+# The BG3 picture overlay is called every frame by Field_RunFrame (D = 0) - name-k.
+C0:A462-C0:A5CC D=$0000
