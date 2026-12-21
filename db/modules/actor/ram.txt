@@ -7,7 +7,7 @@
 # tile list (C0:F645-F6C0) then decodes the pieces (F6C0-F8B3); Actor_BuildWeaponPieces does the same
 # for the weapon (tile list F1CF-F2F9, pieces F2F9-F4AB) and hands 2-byte lists to Actor_DecodeWeaponPieces.
 7E:0004 1 frameHeader          in=Sprite_ParseFrame,Actor_BuildWeaponPieces note=first byte of the frame record: low nibble piece count, bit 6 hurt box (weapon: weapon box), bit 5 guard box (weapon: morph / swing arc), bit 4 box offsets as explicit y / x bytes (else packed nibbles)
-7E:0005 1 weaponHeaderFlags    in=Actor_BuildWeaponPieces,C0:F9F1-C0:FA79,Actor_BuildSwingArc note=frameHeader << 2: bit 6 full-size offsets (else halved), bit 7 start a piece morph
+7E:0005 1 weaponHeaderFlags    in=Actor_BuildWeaponPieces,C0:F9F1-C0:FA79,Actor_BuildSwingArc note=frameHeader << 2: bit 6 piece offsets doubled, bit 7 start a piece morph
 7E:0000 2 frameTileCount       in=C0:F645-C0:F6C0,C0:F1CF-C0:F2F9 note=piece count * 4: tiles left to copy (X)
 7E:0002 2 frameTileRun         in=C0:F645-C0:F6C0,C0:F276-C0:F2F9 note=tiles left in the current consecutive run
 7E:000A 2 frameTileBase        in=C0:F645-C0:F6C0,C0:F1CF-C0:F2F9 note=VRAM tile base added to each listed tile (actor tileBase / weapon slot)
@@ -87,7 +87,7 @@
 7E:0001 1 morphPieceFlags        in=C2:A4D7-C2:A5A2 note=bit 7 of the two offset bytes just read, shifted in by ror; written, never read (the signs are bit 6 of each byte)
 7E:0002 1 morphFlipFlags         in=C2:A53B-C2:A5A2 note=bits 7 / 6 = flip y / x of the target frame (bits 6-7 of the frame byte * 2): bit 7 mirrors the first offset byte (stored at +1, y), bit 6 the second (+0, x)
 7E:0004 1 morphListHeader        in=Sprite_SetupPieceMorph note=first byte of the target piece list: low nibble = piece count
-7E:0005 1 morphListFlags         in=Sprite_SetupPieceMorph note=the header * 4: bit 6 set = offsets are used at full size, clear = halved
+7E:0005 1 morphListFlags         in=Sprite_SetupPieceMorph note=the header * 4: bit 6 set = the piece offsets are doubled
 7E:0008 1 morphFrameByte         in=C2:A4A5-C2:A5C2 note=the frame byte of the script * 2 (bits 6-7 = flips); the frame index is the byte after it
 7E:0008 1 morphStepDivisor       in=C2:A5C2-C2:A631,Sprite_ComputePieceStep note=frames the morph takes: animDelay * 5 + 5; each distance is divided by it
 7E:000A 1 morphTargetCount       in=Sprite_SetupPieceMorph note=pieces of the target frame; then the smaller of that and the actor's piece count, counted down while the steps are computed

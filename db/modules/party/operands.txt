@@ -98,6 +98,8 @@ C0:EC70 DIALOGUE_REQ_WINDOW
 C0:EC95 3*.sizeof(Actor)
 C1:CE0A .sizeof(Actor)
 C1:CE4B .sizeof(Actor)
+C1:D112 FACING_RIGHT
 C1:D22F 3*.sizeof(Actor)
+C2:AFF4 .hibyte(STATUS_BARREL)
 C2:B02A 3*.sizeof(Actor)
 C2:B06A .sizeof(Actor)

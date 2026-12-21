@@ -50,8 +50,8 @@ Party_UpdateCharactersDone:
 ; (WeaponTrail_UpdateAll), attackRecoveryTimer count-down with Party_UpdateAttackGauge (not while
 ; actionKind & $A0), palette cycles (colorCycle / colorCycle2 bit 7), then Effect_UpdateMotion
 ; when effectState. Otherwise, unless partyScriptControl bit 6: moveTimer counts down and at 0
-; clears animId, scriptedActionPending, the speeds, +$62 and +$64; with moveTimer 0, +$62 counts
-; down while +$64 bit 7 is clear.
+; clears animId, scriptedActionPending, the three speeds, aiMoveFrames and aiWaitAnimEnd; with moveTimer 0, aiMoveFrames counts
+; down while aiWaitAnimEnd bit 7 is clear.
 Party_UpdateCharacter:
     sep #$20
     .a8
@@ -117,13 +117,13 @@ Party_UpdateCharacter:
     rts
 
 ; Attack gauge of character X and its HUD percentage (hudCharacters entry slot * 16, whose +6 is
-; set to $2817). In: A (8-bit) = the new attackRecoveryTimer. A = 0 (charged): +$63 counts up by
+; set to $2817). In: A (8-bit) = the new attackRecoveryTimer. A = 0 (charged): dashGaugeFlags counts up by
 ; $10 per frame while the timer is held at 1 and 100% shows (at $40 Character_LoadPalette8DIfCycling);
 ; when it wraps the digits are blanked, Character_SetPaletteCycle runs with carry set and a
 ; controlled character queues sound $A6 (jmp Field_QueueActorSound). Otherwise, on the frame
 ; where frameCounter & 3 = the slot: percent = 101 - A * 100 / (50 + (100 - agility) / 2), at most
-; 100 (Hud_ConvertPercentDigits), the two Pal_HudColours colours into the slot's background
-; palette row (bgPaletteCopy instead when dialogueRequests bit 5), and for a controlled character
+; 100 (Hud_ConvertPercentDigits), the two Pal_HudColours colours into bgPaletteShadow+12 + 8 * slot
+; (bgPaletteCopy instead when dialogueRequests bit 5), and for a controlled character
 ; with a timer of 2 or more and no colour cycle, Character_SetPaletteCycle with carry clear.
 Party_UpdateAttackGauge:
     pha

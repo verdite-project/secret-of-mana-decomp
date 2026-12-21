@@ -96,7 +96,7 @@ Character_ChargeAttack:
     dec a
     sta f:actors+31,x
     bmi @step
-@drawGauge:
+@paletteOnly:
     brl @setPalette
 @step:
     stz z:chargeFull
@@ -108,7 +108,7 @@ Character_ChargeAttack:
     rep #$20
     .a16
     cmp f:actors+Actor::chargeGauge,x
-    beq @drawGauge
+    beq @paletteOnly
 @stepLoop:
     lda f:actors+Actor::chargeGauge,x
     xba
@@ -224,7 +224,7 @@ Character_ChargeAttack:
     rep #$20
     and #$003F
     tax
-    bcc @oddStep
+    bcc @evenLevel
     lda f:Pal_HudColours+4,x
     sta a:hudCharacters+8,y
     lda f:Pal_HudColours+6,x
@@ -233,7 +233,7 @@ Character_ChargeAttack:
     sta a:hudCharacters+10,y
     sta a:hudCharacters+14,y
     bra @setPalette
-@oddStep:
+@evenLevel:
     lda f:Pal_HudColours+4,x
     sta a:hudCharacters+10,y
     lda f:Pal_HudColours+6,x

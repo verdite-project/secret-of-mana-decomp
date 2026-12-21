@@ -46,7 +46,7 @@ Object_MoveAll:
 ; applies zSpeed (Actor_ApplyZSpeed) unless effectState bit 7, fills the move scratch (speeds,
 ; camera of its layer, footprint from shadowSize), applies ground effects and, when it moves, tests
 ; the target tile (Actor_CheckTargetTile; in mapEntityMode bit 7 only for objects with
-; typeRecord+4 bit 7), stores the tile's props+1 bits 0-2 in +$8E and commits the step
+; typeRecord+4 bit 7), stores the tile's props+1 bits 0-2 in +$8E (groundAttr; only when they are non-zero and props bit 2 is clear) and commits the step
 ; (Actor_ApplyMove). A blocked step is dropped. In: X = actor (16-bit index); stored in moveActor.
 Object_Move:
     sep #$20
@@ -162,9 +162,9 @@ Actor_ApplyZSpeed:
 ; from pushSpeedX/pushSpeedY; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
 ; event's actor: a charge gauge of 2 or more slows both speeds to 1; groundEffect high nibble $D0
 ; triggers the tile's event (Event_TriggerFar; eventTriggerActor = +$5B, eventOtherActor = X) when
-; typeRecord+1 bit 7 and no event runs; $20 deflects or stops the step by frame phase (sound $EF
-; for a controlled character); $30 is a conveyor (step (n >> 2) + 1 in direction n & 3, low
-; nibble n); $40 queues ambient sound $70 | n (Field_QueueActorSoundIfIdleFar). Most paths end in
+; typeRecord+1 bit 7, no event runs and the height low byte is 0 (this path returns without Actor_SelectMoveAnimation); $20 deflects or stops the step by frame phase (sound $EF
+; for a controlled character); $30 is a conveyor (step (n >> 2) + 1 in direction n & 3: 0 up, 1 down, 2 left, 3 right; low
+; nibble n); $40 queues ambient sound $70 | n (passed as $F0 | n to Field_QueueActorSoundIfIdleFar; not when queuedSound already equals $70 | n). Most paths end in
 ; Actor_SelectMoveAnimation (brl); the conveyor calls it first. Out: moveSpeedX/Y adjusted.
 Actor_ApplyGroundEffects:
     sep #$20
@@ -426,7 +426,7 @@ Actor_ClearForcedMove:
 ; Picks a character's facing and animId from its movement (actor moveActor; X is reloaded from
 ; it). Objects (slot 3+), busy actors (actionKind, effectState, +$67, status & $4160) only get
 ; moveOverride cleared (Actor_ClearForcedMove). +$2F nonzero is used as the animId. Facing comes from
-; xSpeed/ySpeed unless +$1D bits 4-5. animId: 0 standing, 1 walking (speed < 3), 2 running, 3
+; xSpeed/ySpeed unless +$1D bits 4-5 (padButtons, then cut to its bit 7). animId: 0 standing, 1 walking (speed < 3), 2 running, 3
 ; standing ready in mapEntityMode bit 7, 4 charging there, 8 when moveOverride bit 7. Status $8404:
 ; status bit 15 turns a moveSpeedX/Y of 3+ into 2, status bit 2 / bit 10 turns 2+ into 1 (sign kept;
 ; not while mapChangeState), with their own animIds (bit 15: 0/1; bit 10: always 4; bit 2 only: 0/4).
@@ -535,12 +535,12 @@ Actor_SelectMoveAnimation:
     lda z:moveSpeedX
     asl a
     cmp #$06
-    bcc @capYTo3
+    bcc @capYTo2
     lda #$04
     asl z:moveSpeedX
     ror a
     sta z:moveSpeedX
-@capYTo3:
+@capYTo2:
     lda z:moveSpeedY
     asl a
     cmp #$06
@@ -557,12 +557,12 @@ Actor_SelectMoveAnimation:
     lda z:moveSpeedX
     asl a
     cmp #$04
-    bcc @capYTo2
+    bcc @capYTo1
     lda #$02
     asl z:moveSpeedX
     ror a
     sta z:moveSpeedX
-@capYTo2:
+@capYTo1:
     lda z:moveSpeedY
     asl a
     cmp #$04

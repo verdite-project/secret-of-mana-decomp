@@ -45,14 +45,14 @@ C0:BEAA head mapChangeFlags & 3 = 3) runs the map's first trigger word (bank $C8
 C0:BEAA head & $FFF through Event_TriggerFar.
 C0:BEAA head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:D5ED head Moves one character for this frame: skips it while hideTimer is positive or its slot is not
-C0:D5ED head active, honours the frame-skip counter (+$36/+$37), applies zSpeed, fills the move scratch
+C0:D5ED head active, honours the frame-skip counter (moveSkipDelay / moveSkipTimer), applies a nonzero zSpeed (not while effectState bit 7), fills the move scratch
 C0:D5ED head (footprint 12), applies ground effects and, when it still moves, Party_MoveWithCollision.
 C0:D5ED head In: X = actor (16-bit index); stored in moveActor.
 C0:D65D head Moves character moveActor with the screen limits (Party_LimitToScreen) and tile collision
-C0:D65D head (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character,
+C0:D65D head (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character that is not hidden,
 C0:D65D head outside map changes and events, records a new tile in groundTile and triggerTile and, on a tile
 C0:D65D head with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears blockedStepCount when it
-C0:D65D head moves; a blocked step increments it for an uncontrolled character with moveTimer 0.
+C0:D65D head moves, and stores a nonzero props+1 & 7 in groundAttr when props bit 2 is clear; a blocked step increments it for an uncontrolled character with moveTimer 0.
 C0:D65D head Out: carry clear = moved, set = blocked.
 C0:D6C8 head Screen limits for the step of character moveActor (no-op while mapChangeState). When the x step
 C0:D6C8 head passes the scroll margin (Move_TestLeaveScreenX): an uncontrolled character loses moveSpeedX; a
@@ -61,7 +61,7 @@ C0:D6C8 head of the window (Move_CancelIfOtherLeavesX). The same for y. Out: car
 C0:D6C8 head left: set when a step passed the margin, but the Move_CancelIfOtherLeaves* calls can leave
 C0:D6C8 head either value; Actor_CheckTargetTile cancels the step on carry set. Widths at exit depend on the
 C0:D6C8 head path: X stays 8-bit when no margin test passed (mapChangeState, no step, carry clear), and the
-C0:D6C8 head Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled.
+C0:D6C8 head Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled or the slot is inactive.
 C0:D962 head Tests whether the x step takes the moving character past the scroll margin: new screen x >= $C8
 C0:D962 head moving right, < $38 moving left (screen x = moveX + step - moveCameraX, wrapped).
 C0:D962 head Out: carry set = past it, leaveStepX = minus the signed step; clear = not, leaveStepX = the step.
@@ -81,17 +81,17 @@ C0:EB36 head Per-frame update of character X (skipped while hidden or inactive):
 C0:EB36 head (WeaponTrail_UpdateAll), attackRecoveryTimer count-down with Party_UpdateAttackGauge (not while
 C0:EB36 head actionKind & $A0), palette cycles (colorCycle / colorCycle2 bit 7), then Effect_UpdateMotion
 C0:EB36 head when effectState. Otherwise, unless partyScriptControl bit 6: moveTimer counts down and at 0
-C0:EB36 head clears animId, scriptedActionPending, the speeds, +$62 and +$64; with moveTimer 0, +$62 counts
-C0:EB36 head down while +$64 bit 7 is clear.
+C0:EB36 head clears animId, scriptedActionPending, the three speeds, aiMoveFrames and aiWaitAnimEnd; with moveTimer 0, aiMoveFrames counts
+C0:EB36 head down while aiWaitAnimEnd bit 7 is clear.
 # --- party following and gathering
 C0:EBB6 head Attack gauge of character X and its HUD percentage (hudCharacters entry slot * 16, whose +6 is
-C0:EBB6 head set to $2817). In: A (8-bit) = the new attackRecoveryTimer. A = 0 (charged): +$63 counts up by
+C0:EBB6 head set to $2817). In: A (8-bit) = the new attackRecoveryTimer. A = 0 (charged): dashGaugeFlags counts up by
 C0:EBB6 head $10 per frame while the timer is held at 1 and 100% shows (at $40 Character_LoadPalette8DIfCycling);
 C0:EBB6 head when it wraps the digits are blanked, Character_SetPaletteCycle runs with carry set and a
 C0:EBB6 head controlled character queues sound $A6 (jmp Field_QueueActorSound). Otherwise, on the frame
 C0:EBB6 head where frameCounter & 3 = the slot: percent = 101 - A * 100 / (50 + (100 - agility) / 2), at most
-C0:EBB6 head 100 (Hud_ConvertPercentDigits), the two Pal_HudColours colours into the slot's background
-C0:EBB6 head palette row (bgPaletteCopy instead when dialogueRequests bit 5), and for a controlled character
+C0:EBB6 head 100 (Hud_ConvertPercentDigits), the two Pal_HudColours colours into bgPaletteShadow+12 + 8 * slot
+C0:EBB6 head (bgPaletteCopy instead when dialogueRequests bit 5), and for a controlled character
 C0:EBB6 head with a timer of 2 or more and no colour cycle, Character_SetPaletteCycle with carry clear.
 C0:ECB1 head Converts the gauge quotient into the HUD percentage digits: percent = 101 - RDDIVL (the divider
 C0:ECB1 head result left by the caller), values over 100 (also from underflow) shown as 100. Out: percentOnes,
@@ -101,20 +101,20 @@ C0:ECF1 head Out: RDDIVL = quotient, RDMPYL = remainder.
 C0:EE8C head Makes the two followers walk after the leader. The leader is the trigger character while
 C0:EE8C head eventGatherPending, else (only when partyScriptControl is 0) the first character in the masks of
 C0:EE8C head controllerCharMask bytes 0-2; none: no-op. Sets leaderActor, followLeaderX/Y/Speed and the
-C0:EE8C head follow gap ($40 on each axis, 0 on the axis the leader is not moving along, none while gathering
+C0:EE8C head follow gap ($40 on each axis, 0 on the other axis while the leader moves along one axis only, none while gathering
 C0:EE8C head or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
-C0:EE8C head effectState or +$67, unless partyScriptControl and eventGatherPending both have bit 7), active and
+C0:EE8C head effectState or aiMoveActive, unless partyScriptControl and eventGatherPending both have bit 7), active and
 C0:EE8C head with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (blockedStepCount)
 C0:EE8C head it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
 C0:EE8C head follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
 # --- weapon pieces, animation, sprite frames
 C0:F025 head Gathers the party on the trigger character (eventTriggerActor) before an event runs: clears
-C0:F025 head +$67 of the three characters, and for each other character that is uncontrolled (or always when
+C0:F025 head aiMoveActive of the three characters, and for each other character that is uncontrolled (or always when
 C0:F025 head partyScriptControl bit 7) calls a Gather_Require* check, which returns straight to
 C0:F025 head Party_UpdateCharacters (pops this routine's return) while that character is not yet on the
 C0:F025 head trigger character's spot. Once all are there: clears eventGatherPending, copies the trigger
-C0:F025 head character's facing, layerFlags and +$8E to all three and, outside a map change, zeroes their
-C0:F025 head speeds. A 8-bit.
+C0:F025 head character's facing, layerFlags and groundAttr to all three and, outside a map change, zeroes their
+C0:F025 head x/y speeds. A 8-bit on entry; 16-bit at the exit that zeroes the speeds.
 C0:F0BE head Gather check: if character 0 is active, tests it against character 1's spot
 C0:F0BE head (Gather_ComparePosSlots0And1, bpl into the next routine); absent: plain rts.
 C0:F0C6 head Gather check: if character 1 is active, tests whether characters 0 and 1 stand on the same spot.
@@ -146,12 +146,12 @@ C1:CD4E head Party_CheckCharacterContacts for X = 0, $200, $400 (contactCharacte
 C1:CD4E head eventState is 0 and a contact was recorded: eventTriggerActor = contactActor, eventOtherActor =
 C1:CD4E head contactObject; for an object event (contactEvent < $8000) the object turns to face the character
 C1:CD4E head and its x/y and z speeds are cleared; then Event_TriggerFar(contactEvent & $0FFF).
-C1:CD4E head In: nothing (sets its own widths). Called with jsl (Actor_MoveAll); RTL.
+C1:CD4E head In: DB = $7E (sets its own widths). Called with jsl (Actor_MoveAll); RTL.
 C1:CDCD head Contact tests for character X. Skips a slot with slotState 0 or negative, displayFlags bit 7 or
 C1:CDCD head status+1 bit 7. Normal map (mapEntityMode bit 7 clear): only a controlled character, tested with
-C1:CDCD head Party_TestObjectContactNear against every active object in slots 3-11 on the same layer. Battle
+C1:CDCD head Party_TestObjectContactNear against every active object in slots 3-11 on the same layer (layerFlags bit 7 equal, bits 0-1 not both different). Battle
 C1:CDCD head map (bit 7 set): Party_StrikeMapTile when pendingRowFlags is 0 and the weapon box is nonzero,
-C1:CDCD head then Party_TestObjectContact against objects 3-5 on the same layer (contactObjectBit = $11 shifted
+C1:CDCD head then Party_TestObjectContact against objects 3-5 under the same layer test (contactObjectBit = $11 shifted
 C1:CDCD head per object); only this battle-map path ends by shifting contactCharacterBit left one (skipped
 C1:CDCD head slots and the normal-map path leave it). In: X = character slot offset; RTS.
 C1:CE59 head Sets contactRange = 10 and branches to Party_TestObjectContactInRange (fixed range, normal map).
@@ -160,7 +160,7 @@ C1:CE62 head Contact test between character X and object Y: contactRange = (obje
 C1:CE62 head then continues in Party_TestObjectContactInRange.
 C1:CE72 head Measures the wrapped x/y distance (contactDistX/Y, side bits contactObjectSideX/Y) and the gaps
 C1:CE72 head beyond the range (contactGapX = dx - contactRange, contactGapY = dy - 8, 0 when inside, capped at $80);
-C1:CE72 head stores gapX (word) and the side bits in the object's charOffsets +0/+2 (character 0), +3/+5 (1),
+C1:CE72 head stores the gap word (gapX, gapY) and the side bits (bit 7 from contactObjectSideY, bit 6 from contactObjectSideX) in the object's charOffsets +0/+2 (character 0), +3/+5 (1),
 C1:CE72 head +6/+8 (2). A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's
 C1:CE72 head contactLatches.
 C1:CE72 head Battle map: Party_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
@@ -168,7 +168,8 @@ C1:CE72 head $10 records the object event once when a controlled character comes
 C1:CE72 head low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
 C1:CE72 head $30 when the two face each other and Party_TestFacingContact latches (not facing: movement blocked).
 C1:CE72 head A recorded event (contactEvent = objectEvent & $0FFF, contactObject = Y, contactActor = X) returns;
-C1:CE72 head when an event is already recorded the movement is blocked instead. Otherwise a solid object
+C1:CE72 head when an event is already recorded the code branches to the blocking code with A still 16-bit (C1:CFD6; that code is 8-bit: it returns
+C1:CE72 head harmlessly only while the speed words it reads are 0, otherwise its immediates decode as other instructions). Otherwise a solid object
 C1:CE72 head (typeRecord+4 bit 7, both heights < $18) blocks the movement towards it in moveOverride when both
 C1:CE72 head gaps are 0; one that objectEvent bit 15 lets be pushed (not eventOtherActor, effectState bit 7
 C1:CE72 head clear) is pushed while a gap remains: both get the push direction in pushSpeedX/Y and the object
@@ -202,7 +203,7 @@ C1:D293 head byte 3 << 4 | low nibble, contactActor = X, contactObject = 0. No b
 C1:D293 head In: X = character; RTS.
 C1:DC8F head Sets up the party when a map is entered (Map_Load): loads the speed table, fills tileStreamList with
 C1:DC8F head $CB00, clears weaponTrails, gives the three characters their stream pointers, frame/effect tile words
-C1:DC8F head (eor spritePaletteShift) and palette rows, runs Party_InitCharacter on each, sets their controllerMask,
+C1:DC8F head (eor spritePaletteShift) and palette rows, runs Party_InitCharacter on each, stores 8 / 4 / 0 in byte +$1E of characters 0 / 1 / 2 (no reader found), sets their controllerMask,
 C1:DC8F head reads the ground under them, starts the walk-in and the AI of uncontrolled characters; with lastDoor = 0
 C1:DC8F head all three get displayFlags = $80. DB = $7E inside. RTL.
 C1:DD66 head Starts the party's entrance movement. With mapChangeFlags bit 0/1: hideTimer = $28 / $A8 for all three and
@@ -274,4 +275,4 @@ C2:B6CD head dashHeldButtons. Status & $C160 or effectState: all new buttons but
 C2:B6CD head cleared. attackRecoveryTimer, actionKind or moveTimer non-zero: dashGaugeFlags low nibble cleared and bit 7
 C2:B6CD head of the new and held buttons cleared. Otherwise, when new-button bit 7 was set (taken) and chargeGauge
 C2:B6CD head = 0: dashGaugeFlags bit 0, animId = 2, and each non-zero speed byte becomes 3 with its sign; standing
-C2:B6CD head still, xSpeed / ySpeed from facing (0: y -3, 1: y +3, 2: x +3, 3: x -3). 8-bit A. RTS.
+C2:B6CD head still, the speed from facing, sign-magnitude (up: ySpeed $83, down: ySpeed 3, right: xSpeed 3, left: xSpeed $83). 8-bit A. RTS.

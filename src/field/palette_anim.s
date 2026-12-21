@@ -347,7 +347,7 @@ PaletteAnim_Setup:
 ; a table row); +8 = row offset + the table base (first word of PaletteAnim_Data; with bit 7 clear the multiplier still holds the previous product). Kinds 0-2:
 ; PaletteAnim_FindColourRange. 3 / 4: blend buffer (Palette_BuildBlendSteps for colours 1-15) toward the
 ; 15 words at 01:BEFD (kind 3; that address lies inside Map_TestTileShapeHorizontal) or the table row in
-; bank $C8 (kind 4); +8 = the buffer, blendBufferNext + $1E0. RTS.
+; bank $C8 (kind 4); +8 = the buffer, blendBufferNext + $1E0. Out: X one further when the second byte was read (PaletteAnim_Setup counts on it), Y kept. RTS.
 PaletteAnim_SetupEntry:
     pha
     bpl @decode
@@ -457,7 +457,7 @@ PaletteAnim_SetupEntry:
 
 ; Builds the 16 blend steps of one colour, a row apart ($1E bytes) from blendOutPtr: step f (0, $11 ..
 ; $FF) mixes each component as (target * (f + 1) + start * (255 - f)) / 256; step 0 = blendColour, last =
-; blendTargetColour. A colour with bit 15 set is stored unchanged in all 16. In: blendTargetColour,
+; blendTargetColour. A colour with bit 15 set is stored unchanged 16 times, but through (blendOutPtr),Y with Y not zeroed (the caller's colour offset): each copy lands that many bytes past its own slot. In: blendTargetColour,
 ; blendColour, blendOutPtr. Leaves 8-bit A/X/Y. RTS.
 Palette_BuildBlendSteps:
     lda z:blendTargetColour

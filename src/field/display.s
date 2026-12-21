@@ -11,7 +11,7 @@
 
 ; Picks the character controller X switches to (Field_HandleMenuButtons): of the two other characters
 ; (current = controllerCharMask,X bits 1-2), the one Party_IsCharacterAvailable accepts, or when both
-; are, alternately the lower / higher one by characterSwitchToggle (flipped). In: X = controller (0/1).
+; are, alternately the lower / higher one by characterSwitchToggle (flipped). In: X = controller (0-2).
 ; Out: carry clear = found, X = actor (16-bit); carry set = none. 8-bit A, 16-bit X/Y. RTL.
 Field_SelectNextCharacter:
     lda z:controllerCharMask,x
@@ -142,7 +142,7 @@ Party_IsCharacterAvailable:
 
 ; Resets the field state when a game starts from the file select (Field_StartFromFileSelect): clears
 ; the event VM words (eventState ... eventReturnPtr), doorMode, screenEffects, fadeDelay, brightness,
-; mapChangeFlags, joypadPrevious+1, partyScriptControl, flightSpin; flight position flightX/Y =
+; mapChangeFlags, joypadPrevious+1, partyScriptControl, flightSpin (all 16-bit stores: $D0-$D8, $E0-$EB, $F1-$F2 and $FE-$FF end up zero, so also doorWalkMode, fadeDelayReload, fadeTarget, all of joypadPrevious and mapChangeState); flight position flightX/Y =
 ; $200/$208, flightHeading 0, flightAltitude $44, flightView $80; flightMode bits 7/6 = eventFlags+2
 ; bits 1/0. Leaves 8-bit A/X. RTL.
 Field_ResetState:
@@ -190,7 +190,7 @@ Map_ApplyDisplaySettingsFar:
 
 ; Applies the map's display settings: the 9-byte Map_DisplaySettings record of displaySettingByte & $3F
 ; goes to mosaicShadow, tmShadow, tsShadow, cgadsubShadow, displaySettingByte4, displaySettingBytes56 and
-; backdropColour (also colour 0 of bgPaletteShadow and bgPaletteCopy); clears hdmaenShadow, rowDrawRequest
+; backdropColour (also colour 0 of bgPaletteShadow and bgPaletteCopy); clears hdmaenShadow, rowDrawRequest (16-bit stores: the byte after each, $2D and columnDrawRequest, too)
 ; and DASH0-7; writes MOSAIC, TM, TS, CGADSUB from the shadows, clears the window registers (windows
 ; 0-255), CGWSEL = 2, COLDATA = 0, OBSEL and obselShadow = $63. Leaves 8-bit A/X/Y. RTS.
 Map_ApplyDisplaySettings:

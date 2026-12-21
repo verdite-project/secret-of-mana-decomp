@@ -41,7 +41,7 @@ Object_UpdateAllDone:
 ; first runs weapon trails, the attackRecoveryTimer count-down and colour cycle 1 (not while
 ; objectSetupMode bit 7), colour cycle 2, and Effect_UpdateMotion when effectState (then returns).
 ; Otherwise, unless partyScriptControl bit 6 or objectSetupMode bit 7: Object_DespawnIfOffscreen,
-; then the moveTimer / +$62 count-downs as in Party_UpdateCharacter.
+; then the moveTimer / aiMoveFrames count-downs as in Party_UpdateCharacter.
 Object_UpdateOne:
     sep #$20
     .a8
@@ -267,7 +267,7 @@ Object_AnimateOne:
 @buildPieces:
     jmp Actor_BuildWeaponPieces
 
-; Tail-jumps to Actor_UpdateAnimation (the Field_AnimateObjectsGroup* tasks).
+; Tail-jumps to Actor_UpdateAnimation (the Object_AnimateGroup* tasks).
 Object_UpdateAnimation:
     jmp Actor_UpdateAnimation
     ; words, 514 bytes: not listed (see docs/database.md, "Data")

@@ -41,7 +41,7 @@ Actor_BuildWeaponPiecesSlot0:
 ; $D3 for $C0+). The frame [weaponPieceTable + weaponPieceIndex] gives weaponPieceHeader (count in
 ; the low nibble -> effectPieceCount, 11+ cancels), count * 4 tile-stream words at
 ; effectStreamPtr (tile n -> actor * 8 + $2000 + n * 32, $7F -> $CB00 blank, runs), then the
-; pieces into effectPieces: y and x bytes (bit 7 = flip, offset halved unless header bit 4) plus
+; pieces into effectPieces: y and x bytes (bit 7 = flip, bits 0-6 a signed offset, doubled when header bit 4) plus
 ; weaponOffset, mirrored with frameFlags, tiles from effectTileWord in steps of 2. effectState $E0
 ; ends in Actor_DecodeWeaponPieces (brl); $C0 with header bit 5 and effectKind 5 in
 ; Actor_BuildSwingArc; other $C0 frames clear pieceAnimFlags and start Sprite_StartPieceMorph when

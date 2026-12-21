@@ -351,6 +351,9 @@ Actor_StepSwingArc:
     plx
     rts
 
+; Four 10-byte HDMA indirect tables, copied by WorldMap_InitHdma to perspM7AdHdma, perspM7BHdma, perspM7CHdma
+; and perspRowHdma: table n (0-3) gives 96 lines the word at $1n00, then 127 lines one word a line from $1n02
+; and 32 lines one word a line from $0C00 + n * $40, then the end byte.
 WorldMap_HdmaSetup:
     .byte $60, $00, $10, $FF, $02, $10, $A0, $00
     .byte $0C, $00, $60, $00, $11, $FF, $02, $11

@@ -208,7 +208,7 @@ Entity_FindSpawnable:
 ; tile x/y * 16, Setup_RunMapObjectsFar runs the type's script. Other types fill actor X:
 ; slotState 1, a previous offscreen occupant's position saved (Entity_SavePosition), fields
 ; +$02-$61 cleared, spawnPlacement / spawnTypeId / objectEvent = the entry's placement / typeId /
-; event, then typeId, frameBank ($D2 when type bit 7, else $D3), type record, position tile * 16 + 8,
+; event, then typeId, frameBank ($D2 when type bit 7, else $D3), type record, position tile * 16 + 4,
 ; facing and layer from spawnPlacement, entity links (entityOffset, the entry's actorOffset,
 ; state = $81). Normally it then sets palette bits from spawnPlacement, Entity_SetSpritePriority and
 ; Ai_StartFar; in mapEntityMode bit 7 it calls Entity_SetSpritePriority and falls through into

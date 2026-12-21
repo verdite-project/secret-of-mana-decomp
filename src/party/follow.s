@@ -11,9 +11,9 @@
 ; Makes the two followers walk after the leader. The leader is the trigger character while
 ; eventGatherPending, else (only when partyScriptControl is 0) the first character in the masks of
 ; controllerCharMask bytes 0-2; none: no-op. Sets leaderActor, followLeaderX/Y/Speed and the
-; follow gap ($40 on each axis, 0 on the axis the leader is not moving along, none while gathering
+; follow gap ($40 on each axis, 0 on the other axis while the leader moves along one axis only, none while gathering
 ; or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
-; effectState or +$67, unless partyScriptControl and eventGatherPending both have bit 7), active and
+; effectState or aiMoveActive, unless partyScriptControl and eventGatherPending both have bit 7), active and
 ; with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (blockedStepCount)
 ; it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
 ; follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
@@ -30,10 +30,19 @@ Party_FollowLeader:
     bra @leader2
 @notGathering:
     lda z:partyScriptControl
-    beq @controller1
+    beq @controller0
     rts
-@controller1:
+@controller0:
     lda z:controllerCharMask
+    and #$0F
+    beq @controller1
+    lsr a
+    bcs @leader0
+    lsr a
+    bcs @leader1
+    bra @leader2
+@controller1:
+    lda z:controllerCharMask+1
     and #$0F
     beq @controller2
     lsr a
@@ -42,15 +51,6 @@ Party_FollowLeader:
     bcs @leader1
     bra @leader2
 @controller2:
-    lda z:controllerCharMask+1
-    and #$0F
-    beq @controller3
-    lsr a
-    bcs @leader0
-    lsr a
-    bcs @leader1
-    bra @leader2
-@controller3:
     lda z:controllerCharMask+2
     and #$0F
     beq @noController
@@ -237,12 +237,12 @@ Party_FollowLeader:
     rts
 
 ; Gathers the party on the trigger character (eventTriggerActor) before an event runs: clears
-; +$67 of the three characters, and for each other character that is uncontrolled (or always when
+; aiMoveActive of the three characters, and for each other character that is uncontrolled (or always when
 ; partyScriptControl bit 7) calls a Gather_Require* check, which returns straight to
 ; Party_UpdateCharacters (pops this routine's return) while that character is not yet on the
 ; trigger character's spot. Once all are there: clears eventGatherPending, copies the trigger
-; character's facing, layerFlags and +$8E to all three and, outside a map change, zeroes their
-; speeds. A 8-bit.
+; character's facing, layerFlags and groundAttr to all three and, outside a map change, zeroes their
+; x/y speeds. A 8-bit on entry; 16-bit at the exit that zeroes the speeds.
 Party_GatherToTrigger:
     stz a:.loword(actors+Actor::aiMoveActive)
     stz a:.loword(actors+$200+Actor::aiMoveActive)

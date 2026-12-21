@@ -200,7 +200,7 @@ Party_HandleDashInput:
 ; cleared. attackRecoveryTimer, actionKind or moveTimer non-zero: dashGaugeFlags low nibble cleared and bit 7
 ; of the new and held buttons cleared. Otherwise, when new-button bit 7 was set (taken) and chargeGauge
 ; = 0: dashGaugeFlags bit 0, animId = 2, and each non-zero speed byte becomes 3 with its sign; standing
-; still, xSpeed / ySpeed from facing (0: y -3, 1: y +3, 2: x +3, 3: x -3). 8-bit A. RTS.
+; still, the speed from facing, sign-magnitude (up: ySpeed $83, down: ySpeed 3, right: xSpeed 3, left: xSpeed $83). 8-bit A. RTS.
 Party_TryStartDash:
     rep #$20
     .a16

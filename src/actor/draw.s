@@ -131,7 +131,7 @@ Object_ClearAll:
     rts
 
 ; Sets paletteOffset ($A2, $C2, $E2) and colorSetOffset ($82, $8C, $96) of object slots 3-5, each
-; eor $80 when spritePaletteShift is nonzero. A/X/Y 16-bit inside.
+; eor $80 when spritePaletteShift is nonzero. A/X/Y 16-bit inside; Y returns spritePaletteShift (through the far entry too).
 Object_SetPaletteOffsets3To5:
     rep #$30
     .a16
@@ -279,7 +279,7 @@ Oam_Clear:
     jmp Object_SortDrawLists
 
 ; Counts actor X's hideTimer down by 2. In: A (8-bit) = hideTimer. Out: carry set = still hidden
-; (new value 1 or more), clear = expired (0 or below).
+; (new value $01-$7F), clear = drawn: 0, where the count stops, or $80-$FF, which is stored and keeps counting down into the hidden range (the $A8 of Party_StartEntryWalk shows the sprite for 20 frames, then hides it).
 Object_TickHideTimer:
     dec a
     dec a
@@ -387,7 +387,7 @@ Object_Draw:
 
 ; Sets actor X's screenX/screenY from its position and the camera of its layer (cameraX2/Y2 when
 ; layerFlags bit 7; a negative result is wrapped by layer1PixelWidth/Height when that stays below
-; $180/$140). Returns without drawing while hideTimer runs (Object_TickHideTimer) or displayFlags
+; $180/$140). Returns without drawing while Object_TickHideTimer returns carry set (hideTimer $01-$7F) or displayFlags
 ; bit 7. displayFlags bits 0-1 (bit 0 x, bit 1 y) shake the sprite by 1 pixel on even frames until shakeTimer runs out
 ; (then the low nibble is cleared). Draws the weapon trail (WeaponTrail_DrawAll) while
 ; weaponTrailActive, except in mapEntityMode bit 6, and falls through into Object_DrawSprite.
@@ -883,7 +883,7 @@ Object_DrawMorphPieces:
 
 ; Draws actor X's ground shadow (shadowSize & 3: 1, 2, 2 or 3 pieces of shadow tiles, the right
 ; half mirrored), 8 pixels above its screen position, with the priority from +$8E (when nonzero)
-; or oamAttr. None while hideTimer runs, with displayFlags bit 7 or typeRecord+4 bit 7 clear, for
+; or oamAttr. None while hideTimer is non-zero (also in its $80-$FF range, where the sprite is drawn), with displayFlags bit 7 or typeRecord+4 bit 7 clear, for
 ; the eventTriggerActor when eventFlags+1 bit 2, or for characters when only bit 1. The last case
 ; falls through into Oam_AddShadowPiece.
 Object_DrawShadow:
@@ -1342,9 +1342,9 @@ Actor_LoadAttackRecordFar:
 ; +4 when it is 0, attackWeaponKind from +0, the trail kind +3 into the WeaponTrailSlot::kind of
 ; weaponTrails + actor / 8, the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or
 ; more): weaponTileSource = word 0 * 24 and weaponPieceTable = word 2. Characters also get
-; attackAnimTable = typeRecord+7 + attackWeaponKind * 240, typeRecord+14 = tile base and animListPtr
+; attackAnimTable = typeRecord+7 + attackWeaponKind * 240, typeRecord+14 = the address of their weapon offset table (Anim_WeaponOffsets + entry * $100, entry 8+ counted as 0, + $800 for character 2) and animListPtr
 ; from Anim_FrameListPointers; objects take animListPtr from typeRecord+11 (or +13 when attackRecord
-; bit 15). Y preserved; returns X = actor, A 16-bit.
+; bit 15, which is weaponType bit 7). Y preserved; returns X = actor, A 16-bit.
 Actor_LoadAttackRecord:
     phy
     txy

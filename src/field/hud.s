@@ -266,8 +266,9 @@ Hud_DrawFrame:
     sta a:VMDATAH
     rts
 
-; No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
-; drives (X = actor, which Hud_ClearTilemap ignores).
+; No caller found (tier 2): meant to run Hud_ClearTilemap once for each present character that no controller
+; drives (X = actor, which Hud_ClearTilemap ignores); but the loop adds .sizeof(Actor) to A and never
+; stores it in X (no tax), so it would test character 0 for ever.
 Unused_Hud_ClearForAiAllies:
     sep #$20
     .a8
@@ -340,7 +341,7 @@ Hud_ResetRecords:
     rts
 
 ; Redraws the HUD numbers (Hud_DrawNumbers after one Nmi_RequestAndWait) with DB = $00. Reached far
-; through Actor_RunCombatUpdate (combat event code 3). RTS.
+; through Actor_RunCombatUpdate (combat event code 3); also called by Effect_StartNumberPopup and Event_OpRedrawHud. RTS.
 Hud_RedrawNumbers:
     sep #$20
     .a8
@@ -606,7 +607,10 @@ AttackAnim_Choose:
 ; low nibble (* $200). Carry clear: the nearest present slot of the opposing three (objects 3-5 for a
 ; character, characters 0-2 for a monster; the second and third are skipped in objectSetupMode).
 ; Distance = the larger of the two distance bytes the monster keeps per character (charOffsets +0/+3/+6 of
-; the monster, by character). In: X = attacker, carry. Out: Y = target actor, A = distance / 16, capped at 3. RTS.
+; the monster, by character). In the carry-clear monster branch the bytes for characters 1 and 2 are read
+; at X + $200 / X + $400 (the records of the next two slots, not the monster's), and in both carry-clear
+; branches A still holds the first or second candidate's distance when the third one wins.
+; In: X = attacker, carry. Out: Y = target actor, A = distance / 16, capped at 3. RTS.
 AttackAnim_GetTargetRange:
     bcc @nearest
     lda a:.loword(actors+Actor::aiTargetA),x

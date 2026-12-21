@@ -34,7 +34,7 @@ Actor_AnimateParty:
 ; offscreen object runs it too (a new entity may take the slot; then it returns). Counts
 ; animStepActive down (forcing a new lookup), runs Actor_UpdateCombatIfActive, returns on
 ; effectState bit 7, runs the AI (Actor_RunAiIfIdle) when the actor has no controller, action,
-; effectState, moveTimer, +$62 or +$64, and falls into Actor_RunAnimScript.
+; effectState, moveTimer, aiMoveFrames or aiWaitAnimEnd, and falls into Actor_RunAnimScript. X is not kept through the frame parse (spriteActor holds the actor).
 Actor_UpdateAnimation:
     rep #$10
     .i16
@@ -263,7 +263,7 @@ Actor_RunAnimScript:
 ; in steps of 2, priority bits changed by +$8E (1, 3: eor $30; 4-7: from its low bits). In
 ; mapEntityMode bit 7 it also reads the hurt box (header bit 6) and guard box (bit 5): explicit
 ; y/x offset bytes when bit 4, else one byte of signed nibbles * 4; the size is always one byte of
-; nibbles * 4; y relative to the height; absent ones cleared.
+; nibbles * 4; y relative to the height; absent ones cleared. Out: X = the actor only in mapEntityMode bit 7 (otherwise actor + 4 * piece count).
 Sprite_ParseFrame:
     rep #$20
     .a16
@@ -663,7 +663,7 @@ Sprite_ParseFrame:
 
 ; Runs actor X's AI (Ai_RunAndApplyAction) unless a scene, map change, scripted party or
 ; mapChangeFlags bit 2 is active or slotState is negative. Characters also need hideTimer 0 and
-; status bit 15 clear (while eventGatherPending bit 7 they get +$67 cleared instead); objects need
+; status bit 15 clear (while eventGatherPending bit 7 they get aiMoveActive cleared instead); objects need
 ; entityFlags bit 7 clear and must not be eventOtherActor.
 Actor_RunAiIfIdle:
     sep #$20
@@ -699,7 +699,7 @@ Actor_RunAiIfIdle:
     rts
 
 ; Script end for AnimScript_Run (beq/brl): forces a new lookup (animKey = $FF), runs
-; Actor_RunAiIfIdle when the actor has no controller or effectState and +$64 bit 7, pulls the
+; Actor_RunAiIfIdle when the actor has no controller or effectState and aiWaitAnimEnd bit 7, pulls the
 ; return address of the jsr AnimScript_Run and jumps back to Actor_RunAnimScript.
 AnimScript_Restart:
     sep #$20
@@ -864,7 +864,7 @@ AnimScript_Run:
     rts
 
 ; Decodes Y weapon pieces from [spriteFramePtr] into spritePieceBuffers at X (same coding as
-; Actor_BuildWeaponPieces: offsets halved unless weaponHeaderFlags bit 6, plus weaponOffsetX/Y,
+; Actor_BuildWeaponPieces: 7-bit signed offsets, doubled when weaponHeaderFlags bit 6, plus weaponOffsetX/Y,
 ; mirrored by frameFlipBits), looping by brl. Then for effectKind 4 (three missiles) it records
 ; this frame's byte count in missileSlots[0].trailBytes, saves this frame's tile-stream words
 ; (effectStreamPtr) at spritePieceBuffers+$60 + trail offset, appends the saved words of missiles
