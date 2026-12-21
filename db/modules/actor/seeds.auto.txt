@@ -5,4 +5,3 @@
 # Neither is proven. To reject one, add `notcode <range>` to trace.txt in this directory;
 # to confirm one, add it to trace.txt as a t1 seed (see docs/database.md, "Tracing").
 seed 01:CAE7 m8 x16 t2 n=103
-seed 02:AD52 m16 x16 t2 n=155

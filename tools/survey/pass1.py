@@ -1,4 +1,7 @@
-"""pass1.py ROM [extra_seeds.txt] -- first-pass trace from reset; prints diagnostics."""
+"""pass1.py ROM [--seeds FILE] [--full] [--summ] [--xref ADDR] [--tables] [--why ADDR M X] [--whybad]
+
+Trace the ROM from the survey seeds (somtrace.py) and print what was found: code bytes, call
+targets, jump tables, diagnostics, code bytes per bank. Superseded by tools/dis/trace.py."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sys, time
 from tracer import Tracer

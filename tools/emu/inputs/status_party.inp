@@ -1,0 +1,24 @@
+# status_party.inp -- load_slot1.inp (needs a battery file whose slot 1 holds a party of three),
+# then the status screen of each character in turn: the MP line is drawn for the second and
+# third character only. Use with run.py --sram FILE.srm or compare.py --sram FILE.srm.
+include load_slot1.inp
+wait 60
+press Y              # ring menu
+wait 40
+press Down           # settings ring, equip entry
+wait 30
+press Left           # targeting
+wait 30
+press Left           # status
+wait 30
+press B              # open the status screen (first character)
+wait 150
+press B 8            # second character
+wait 150
+mark status2
+shot status2
+press B 8            # third character
+wait 150
+mark status3
+shot status3
+wait 60

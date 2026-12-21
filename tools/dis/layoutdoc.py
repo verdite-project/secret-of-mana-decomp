@@ -4,7 +4,7 @@
     python tools/dis/layoutdoc.py              write docs/layout.md
     python tools/dis/layoutdoc.py --check      exit 1 when docs/layout.md is not up to date
     python tools/dis/layoutdoc.py --from REV   also (re)write the "Old module names" table from the
-                                               placeholder module map at git revision REV
+                                               module map at git revision REV
 
 The ranges, modules and `fixed` marks come from db/modules.txt; the module descriptions (`module`
 lines) and what each file holds (the comment after a file's line) from db/layout.txt. Nothing in the
@@ -73,11 +73,8 @@ def old_table(rev):
         if o.module not in order:
             order.append(o.module)
     rows = ["", OLD_HEAD, "",
-            "Before the subsystem layout the code was split into placeholder modules; older commits name",
-            "them.",
-            "Where their ranges are now (*successor*: the module that received most of the old module's",
-            "routines; old names in the text were pointed at the module that owns the thing named, else at",
-            "the successor):", "",
+            "Commits from before the subsystem layout use these module names. Where their ranges are now",
+            "(*successor*: the module that received most of the old module's routines):", "",
             "| Old module | Old ranges | Successor | Ranges now in |", "|---|---|---|---|"]
     for m in order:
         rs = maps.old_ranges[m]

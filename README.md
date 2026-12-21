@@ -105,22 +105,29 @@ Start at [docs/README.md](docs/README.md). The main pages:
   (848,591 bytes moved); `--shift pad=16,data=16,...` inserts 16-byte gaps in the 9 areas that
   have room (57 insertions, 291,223 bytes moved). For both, every byte that differs from the
   original, mapped through the layout map, is the operand of a symbolic reference (0 unexpected
-  bytes), and the 4 address-alignment rules hold.
+  bytes), and the 4 address-alignment rules hold. Tables that the code indexes as one block,
+  such as the two Wall Face eye tables whose words point into two banks, are `unit` ranges:
+  no insertion lands inside them.
 - **Emulator comparison.** The original and the rotated ROM were run with the same recorded
   input, 25,592 frames of play (title, new game, the opening, the sword, then 12,000 frames of
   seeded random play), and compared frame by frame. The picture and the stream of writes to the
   sound CPU are identical in every frame. The sound chip's state differs in 19 known frames
   (1,875-2,946); instruction traces show the same code running on the same data, with the
   emulator's snapshot of the sound CPU taken a few cycles apart because moved data changes
-  cycle counts (timing). The padded ROM is identical in all three channels.
+  cycle counts (timing). The padded ROM is identical in all three channels. Two short inputs
+  open the status screen (all three characters, from a saved game) and the weapon-skill detail
+  screen; the base ROM's instruction trace shows the ten relocated text-caption operands of
+  those screens executing, and the rotated ROM is identical in picture and sound writes on
+  both (15,156 and 3,106 frames; sound chip: the same 19 timing frames, and none). The first
+  run found one more relocation gap, the weapon type-name pointers, now closed.
 - **Forced runs.** Code the recorded play does not reach was run from poked states on the
   original and a rotated ROM: a boss fight (9,312 frames) identical in picture, sound writes and
   sound chip state; 30 spell casts (14,312 frames) identical except 6 sound-chip frames traced to
   timing; one boss area (12,812 frames) with 4 picture frames that are the original game's own
   HDMA behaviour. These jobs, and the work-RAM comparison, were run on an earlier rotated build;
   [docs/relocation.md](docs/relocation.md) has the details.
-- **Coverage.** The recorded inputs used for the comparison execute 47,159 of the 190,897 code
-  bytes (24.7 %). All emulator runs together (story-order play and actions started through the
+- **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
+  inputs) execute 47,159 of the 190,897 code bytes (24.7 %). All emulator runs together (story-order play and actions started through the
   game's own event script engine) executed 74.7 %; with the forced runs, 88.7 %. The other
   11.3 % has never been executed and is named and checked from reading the code only. Not
   reached: AI opcode handlers that no script uses (57.7 % of the `ai` code ran), spells cast on
@@ -202,10 +209,9 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | `make check` | `trace-check`, `lint`, `build` |
 | `make clean` | delete the build directory |
 
-`trace.py --check` currently exits with status 1 even when it prints `code map unchanged`: 30
-heuristic seeds in `db/modules/*/seeds.auto.txt` lead to a bad opcode, an overlap or a width
-conflict and are reported as warnings. So `make check` stops after `trace-check`; run
-`make lint` and `make strict` on their own.
+`trace.py --check` exits with status 1 when the code map would change or the trace runs into
+a bad opcode, an overlapping instruction or a width conflict, so `make check` passes only when
+the code map, the lint and the byte-identical build all agree.
 
 ## Working with the code
 
@@ -271,9 +277,6 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   - Out-of-range ids could make two tables read past their units; none was seen.
   - A monster record used in two sprite-frame banks would need its frame word valid in both;
     not checked against the AI scripts.
-  - The third word of each Wall Face eye table (`C2:EFF8`, `C2:F004`) is typed apart from the
-    first two, so a data-padded build could insert bytes inside the table; it has not happened
-    because that area has no room.
   - Five tileset runs read their last tiles from the start of bank C0 (code bytes), so a build
     that moves that code changes those tiles ([docs/formats/maps.md](docs/formats/maps.md)).
 - **Modding gaps.**

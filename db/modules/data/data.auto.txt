@@ -1458,6 +1458,7 @@ C7:7830 +$A ptr16 bank=C7  # misc codec label words
 C7:783C +$4 ptr16 bank=C7  # misc codec label words
 C7:7842 +$4 ptr16 bank=C7  # misc codec label words
 C7:7848 +$4 ptr16 bank=C7  # misc codec label words
+C7:7BB7 +$10 ptr16 bank=C7  # ptrfield, seeds.txt:437
 C7:E182 +$2 ptr16 bank=C1  # setup codec label words
 C7:E196 +$2 ptr16 bank=C1  # setup codec label words
 C7:E1AC +$2 ptr16 bank=C1  # setup codec label words

@@ -439,11 +439,8 @@ The boot/title program that runs from RAM at 7E:8000 (LZ blob at C7:7C00): sched
 
 ## Old module names
 
-Before the subsystem layout the code was split into placeholder modules; older commits name
-them.
-Where their ranges are now (*successor*: the module that received most of the old module's
-routines; old names in the text were pointed at the module that owns the thing named, else at
-the successor):
+Commits from before the subsystem layout use these module names. Where their ranges are now
+(*successor*: the module that received most of the old module's routines):
 
 | Old module | Old ranges | Successor | Ranges now in |
 |---|---|---|---|

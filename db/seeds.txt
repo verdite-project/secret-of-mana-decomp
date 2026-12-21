@@ -426,3 +426,12 @@ align DB:FCA0-DB:FF8A 2
 # the same number (C2:EFF8, C2:F004) for the frame CA:BE58 itself: db/modules/bosses/data.txt.
 ptrfield C1:7800 ptr16 bank=C7
 align C7:B480-C7:C1BD 2
+# WallFaceOverlay_MatchEyeLeft / _MatchEyeRight (C2:83BC / C2:8439, `lda f:WallFaceOverlay_*EyeFrames,x`,
+# X = 0, 2, 4) read each eye table as three consecutive words. The third word is typed on its own
+# (bank CA, the first two bank C7), so each table is pinned as one piece.
+unit C2:EFF4-C2:EFFA
+unit C2:F000-C2:F006
+# WeaponLevels_TypeNamePtrs (C7:7BB7, start of the misc codec piece weapon_type_ptrs): 8 words, the
+# type names inside Text_StatusScreen; WeaponLevels_ShowDetail (C7:643E `lda f:WeaponLevels_TypeNamePtrs,x`,
+# X = menuCursor * 2) passes the word in Y to MenuText_PutMenuString, which reads bank C7.
+ptrfield C7:7BB7 ptr16 bank=C7 count=8

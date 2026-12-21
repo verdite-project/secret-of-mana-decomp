@@ -180,6 +180,10 @@ Scripts in `tools/emu/inputs/`:
 | `sword.inp` | 13,592 | `newgame.inp`, then the walk to the sword (two text triggers on the way), the sword scene, back out of the pond and three swings through the bushes (`save sword` at 12749, `save bushes_cut` at 13572) |
 | `play_blind.inp` | 19,649 | `newgame.inp` + 12,000 frames of `blind` play, seed 1 (walking around the first area before the sword) |
 | `play_sword.inp` | 25,592 | `sword.inp` + 12,000 frames of `blind` play, seed 1: sword swings, ring menu, the first enemies. The default script for `compare.py` |
+| `status_screens.inp` | 15,156 | `sword.inp`, then the ring menu's settings ring: the status screen (`mark status` at 13,992), back to the field, the weapon-skill page and the detail of the sword (`mark detail` at 15,006) |
+| `status_party.inp` | 3,106 | `load_slot1.inp` with a battery file whose slot 1 holds a party of three (`build/emu/states/party3w.srm`), then the status screen of the second and third character, which also draws their MP (`mark status2` at 2,879, `status3` at 3,046). Needs `--sram` |
+| `load_slot1.inp` | 2,312 | power-on with a battery file (`run.py --sram`): title, Game Select, Game File, slot 1, the saved game under control |
+| `save_slot1.inp` | 388 | on the save screen: save into slot 1, back to the field |
 
 The name typed in `newgame.inp` is three key presses but only two letters are accepted
 by the game ("CB" appears in the dialogue).
@@ -580,11 +584,12 @@ instruction) pairs in `merged.romread.tsv`; the emulator's own log (`merged.cdl`
 ```
 python tools/emu/compare.py --a ROM_A --b ROM_B --inputs SCRIPT [--frames N]
        [--channels video,apu,spc,wram_safe] [--strict]
-       [--wram-exclude SPEC|FILE] [--learn FILE] [--name NAME] [--keep] [--sequential]
+       [--wram-exclude SPEC|FILE] [--learn FILE] [--sram FILE.srm] [--name NAME] [--keep] [--sequential]
 ```
 
 Runs both ROMs with the same pad log and reports, per channel, the first frame that
-differs. Exit status 0 = equal in the chosen channels, 1 = different, 2 = error.
+differs. Exit status 0 = equal in the chosen channels, 1 = different, 2 = error. `--sram`
+gives both runs the same battery file (each run works on its own copy).
 
 | Channel | What is hashed every frame |
 |---|---|
