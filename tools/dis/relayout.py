@@ -138,11 +138,12 @@ def parse_module_map(path):
         s0, e0 = parse_range(t[0])
         entries.append(Line(s0, e0, t[1], t[2], t[3:], pending))
         pending = []
-    # the header is the comment block before the first entry, up to its last blank line (the
-    # comments after it belong to the first entry and come from db/layout.txt)
+    # the header is the comment block before the first entry, up to its first blank line (the
+    # comments after it belong to the first entry and come from db/layout.txt, which writes
+    # them again; cutting at the last blank line kept every earlier copy)
     blanks = [i for i, h in enumerate(header) if not h.strip()]
     if blanks:
-        header = header[:blanks[-1]]
+        header = header[:blanks[0]]
     while header and not header[-1].strip():
         header.pop()
     return header, entries, extras
