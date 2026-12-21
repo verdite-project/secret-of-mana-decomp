@@ -115,7 +115,7 @@ C1:859B head X preserved.
 C1:85D8 head Loads actor effectActor's effectColorSet (jmp Actor_LoadColorSet). Out: X = effectActor,
 C1:85D8 head X 16-bit, A 8-bit.
 C1:85E4 head Far: loads actor effectActor's baseColorSet (Actor_LoadColorSet). Out: X = effectActor. RTL.
-C1:85F1 head Expands the 50 digit tiles (24 bytes each from D1:F100 = Gfx_EffectDigitTiles-24; the label is on tile 1) into actor X's effectTileBuffer slot at
+C1:85F1 head Expands the 50 digit tiles (Gfx_EffectDigitTiles, 24 bytes each) into actor X's effectTileBuffer slot at
 C1:85F1 head offset $0800 (Gfx_ExpandTilesForActor). In: X = actor (-> effectActor).
 C1:860A head Expands the caster's 64 spell tiles: Gfx_CasterTiles + spiritCasterEntry+1 * 48 into actor X's
 C1:860A head tile slot at offset 0, then jumps to Actor_LoadEffectColorSet. In: X = actor (-> effectActor),

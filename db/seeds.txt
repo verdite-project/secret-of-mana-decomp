@@ -308,12 +308,6 @@ wramptr 7E:0013 ptrlo bank=C8
 # heuristic search had started it at C1:00F0, inside `lda $0146,y`. Widths as at C1:0169.
 seed C1:00E9 m8 x16 t2
 
-# The 50 tiles read from D1:F100 by the expanders C1:C5D1/C731/C8A9 (base loaded at C1:85FF, written
-# as Gfx_EffectDigitTiles-24): the bytes D1:F101-F117 and the tiles at F118 move only as one piece.
-# The codec ranges cut the block one byte in: tile 0's first byte ($FF at D1:F100) is emitted as the
-# last fill byte of Anim_Scripts; it must stay $FF and in front of D1:F101 (docs/relocation.md).
-unit D1:F101-D1:F5B0
-
 # Relocation gaps found by tools/unrefcheck.py (labels in movable files with no reference).
 # setupCellTableSource (7E:02CB) is written only by the set-up script opcode `poke $02CB, value`
 # (handler C2:225B, `sta ($33)` at C2:2269; emulator coverage: the only writer of 7E:02CB), and read

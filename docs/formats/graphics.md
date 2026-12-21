@@ -76,7 +76,8 @@ Bytes per 8x8 tile and plane layout (`tiles.py`):
 Every format maps tile bytes to pixel values one to one, so any range whose length is a
 multiple of the tile size round-trips whatever it contains. A sheet is `cols` tiles wide,
 left to right, top to bottom; `block=2` lays the tiles out as 2x2 blocks (16x16 icons: tiles
-0 1 on top, 2 3 below).
+0 1 on top, 2 3 below), and `block=WxH` as blocks W tiles wide and H high (`block=1x2`: each
+pair of tiles drawn as one 8x16 character, the first on top).
 
 ## Palettes
 
@@ -175,6 +176,21 @@ types), so each sheet begins with a type's first tile. Pool limits: `D5:0000-FFF
 index from the 64-byte records at `D0:2AA0`, multiplies by 24 and expands the tile to 4bpp in
 `7E:2000` (expanders `Gfx_ExpandTilesForActor`, `Gfx_ExpandTilesColorSet0`, `Gfx_ExpandTilesColorSet1`, `Gfx_ExpandTilesColorSet2`).
 
+The same expanders read three more blocks of this form:
+
+- `D4:4D10-BFFF` (`Gfx_WeaponTiles2`, `sprites/weapons_D44D10`): tiles `$336-$7FF` of the
+  `D4:0000` grid, addressed by the tile bases (`$0336-$067A`) of the weapon sets at `D4:C000`.
+  Tile `$336` is the first tile of set 68; its top four rows are `$FF`. The weapon piece tables
+  before it (anim codec) end at `D4:4D10`: the piece reader's last word is `D4:4B90`, then `$FF`
+  fill that nothing reads.
+- `D1:F100-F5AF` (`Gfx_EffectDigitTiles`, `sprites/digit_tiles_D1F100`, `block=1x2`): 50 digit
+  tiles, all expanded by `Effect_LoadDigitTiles`. Tiles 0-19 are the tall digits 0-9, a top
+  and a bottom tile each (`Effect_BuildNumberTiles` takes tiles 2 x digit and 2 x digit + 1),
+  20-39 a second tall set, 40-49 the small digits 0-9. The sheet draws each pair as one 8x16
+  character, so the two tall sets read 0-9 across; the small digits, one tile each, come out
+  in pairs (0 over 1, 2 over 3, ...).
+- `D0:DF00-FFCF` (`Gfx_CasterTiles`): 350 tiles, `D0:DF00 + spell * 48` (`Spell_LoadCasterTiles`).
+
 ## Sprite frame tables
 
 `D2:0000-7D0C` (1,341 pointers, then records) and `D3:0000-6668` (851 pointers, then
@@ -239,7 +255,10 @@ Other map-load graphics steps:
   $8000`) from which `$80` bytes go to VRAM `$3600 + n * $40`.
 - `Map_InitBg3`: `C6:6C00`, `$800` bytes, to VRAM `$4900` when bit 0 of `$E8` is set. That is
   inside the BG3 tile area (`BG34NBA` = 4, base `$4000`), and BG3 is 2bpp in the map's mode 1
-  (`BGMODE` = `$09`), so these are 128 2bpp tiles; the codec reads them as 64 4bpp tiles (`fmt=4`).
+  (`BGMODE` = `$09`), so these are 128 2bpp tiles, BG3 tiles `$120-$19F` (`Gfx_Bg3ExtraTiles`,
+  `world/bg3_extra_tiles_C66C00`, `fmt=2`; BG1 and BG2 tiles start at `$0000` and do not reach
+  `$4900`). With the same flag `Map_LoadBgPalettes` takes colours 1-15 of row 0 from
+  `Pal_Bg3ExtraColours`.
 - `Obj_LoadMirroredTiles`: `D1:F5B0`, `$50` bytes = 10 1bpp tiles expanded to VRAM `$6000` (`Gfx_MirroredObjectTiles`, `sprites/D1F5B0`).
 - `Bg3_LoadTiles`: `D2:7F00`, `$300` bytes to VRAM `$4040`, after clearing `$4000-$403F` (claimed in [Menus, icons, font](#menus-icons-font)).
 
@@ -280,7 +299,8 @@ mask-and-history streams kept in unpacked binary form (`fmt=bin`). The LZ blob `
 | `C2:D057-D076` | 2 2bpp tiles `Field_FlashTileGraphics`, uploaded by `Field_UploadMarkerTiles` with A = 1 | `Field_UploadMarkerTiles` |
 | `C7:FBE0-FBFF` | 16 menu colours to CGRAM `$20` (`Menu_LoadGraphics`; colour 0 also by `Menu_LoadPalette`) | `Menu_LoadGraphics`, `Menu_LoadPalette` |
 | `C7:FC00-FFFF` | 32 4bpp menu background tiles, VRAM `$4000` (`Menu_LoadGraphics`) | `Menu_LoadGraphics` |
-| `CC:FD80-FFFF` | on the status screen `Menu_LoadCharacterSprites` copies `CC:FD80-FDFF` (64 colours = 4 rows of 16) to CGRAM `$C0` and DMAs `CC:FE00-FFFF` (`$200` bytes, the size of 16 4bpp tiles) to VRAM after the three character tile blocks it sends to `$4300`; the codec keeps the whole range as 20 rows of colours | `Menu_LoadCharacterSprites` |
+| `CC:FD80-FDFF` | `Pal_StatusFlagSprites` (`ui/status_flag_colours_CCFD80`): 64 colours (4 rows of 16) that `Menu_LoadCharacterSprites` copies to CGRAM `$C0` on the status screen, sprite palettes 4-7 | `Menu_LoadCharacterSprites` |
+| `CC:FE00-FFFF` | `Gfx_StatusFlagSprites` (`ui/status_flag_sprites_CCFE00`, `fmt=4 block=2`): 16 4bpp sprite tiles. On the status screen `Menu_LoadCharacterSprites` DMAs them to VRAM `$4480`, after the three `$100`-byte tile blocks it sends to `$4300`; with `OBSEL` = 2 (sprite tiles from `$4000`) that is sprite tiles `$48-$57`. `Status_DrawFlagSprites` draws them as four 16x16 sprites, each four tiles in the order top-left, top-right, bottom-left, bottom-right (tile word `$1848` + 0, 4, 8 or 12; palette 4 + flag / 2), for the event flags `$90-$97` | `Menu_LoadCharacterSprites`, `Status_DrawFlagSprites` |
 | `CC:0B5B-0B60`, `C9:FFDB-FFE0` | 3 colours before each copy of the credits command table | - |
 | `DC:FF80-FFFF` | 4 4bpp tiles copied to `uiTileStaging` by credits command 6 (`Credits_LoadTiles`, copy `CreditsDup_LoadTiles`; coverage) | credits command 6 |
 
@@ -409,20 +429,20 @@ the preview for viewing).
 |---|---|---|---|---|
 | Object tile pools `D5:0000-DA:0D60`, `DC:0000-7CC0` | 123 | 355,392 | 4bpp | type records `D0:0000` |
 | Weapon tiles `D4:0000-2FD0` | 1 | 12,240 | 3bpp row-interleaved | `D0:2AA0` records, `Spell_LoadEffectTiles` |
-| More 3bpp tiles `D4:4D28-BFFF`, `D1:F118-F5AF`, `D0:DF00-FFCF` | 3 | 38,976 | 3bpp row-interleaved | `D4:C000` tile bases; `Effect_LoadDigitTiles`; `Spell_LoadCasterTiles` (`D0:DF00 + spell * 48`) |
+| More 3bpp tiles `D4:4D10-BFFF`, `D1:F100-F5AF`, `D0:DF00-FFCF` | 3 | 39,024 | 3bpp row-interleaved | `D4:C000` tile bases; `Effect_LoadDigitTiles`; `Spell_LoadCasterTiles` (`D0:DF00 + spell * 48`) |
 | Mode 7 scene `C6:6700-6BFF`, colours `C6:75D0-75FF` | 4 | 1,328 | 4bpp, n4, colours | `Mode7Scene_LoadGraphics` |
 | Ring menu icon colours `D2:C900-D07F` | 1 | 1,920 | 192 x 5 colours | `RingMenu_CopyIconColour` |
 | Map tile pools `DC:7E60-DF:FFFF` | 11 | 220,176 | 4bpp, 3bpp, 2bpp | run lists `CC:E300`, bases `CC:E270` |
-| World map tiles and `C6:6C00` | 4 | 18,432 | Mode 7 nibble form, 4bpp (`C6:6C00`: 2bpp BG3 tiles kept as 4bpp) | `World_ExpandMode7Tiles`, `World_LoadSpriteTiles`, `World_LoadTiles`, `Map_InitBg3` |
+| World map tiles and `C6:6C00` | 4 | 18,432 | Mode 7 nibble form, 4bpp; `C6:6C00` 2bpp BG3 tiles | `World_ExpandMode7Tiles`, `World_LoadSpriteTiles`, `World_LoadTiles`, `Map_InitBg3` |
 | Icons, window tiles, font | 5 | 20,388 | 3bpp row-interleaved, 2bpp, 1bpp 8x12 | `Icons_Build`, `SpriteWindow_ExpandTilePlain`, `Text_BlendTilePair`, `Menu_CopyFrameTiles`, `Text_DrawLineGlyphs` |
 | Palettes | 7 | 30,982 | colour words | `Map_LoadBgPalettes`, `World_LoadPalette`, `Menu_LoadSpriteTiles`, `Actor_LoadPaletteById`, `Actor_LoadColorSet` |
 | Mirrored object tiles `D1:F5B0` | 1 | 80 | 1bpp | `Obj_LoadMirroredTiles` |
 | Mask-and-history streams `DA:1000-FFA2`, `DB:0000-F79D` | 30 | 87,054 | packed 4bpp / Mode 7 | `D0:BC52`, `D0:BB0C` |
 | Sprite frame tables `D2:0000-7D0C`, `D3:0000-6668` | 2 | 58,228 | pointer table + records | type records, `Sprite_ParseFrame` |
 | Title picture stream `D2:E536-FDFE` | 1 | 6,344 | Huffman + Walsh transform | title task `Pic_TaskMain` |
-| HUD, BG3, menu, credits, world map compass, unused tiles and colours (listed under [Menus, icons, font](#menus-icons-font)); `D2:D880` extended by 16 bytes | 17 | 6,516 | 2bpp, 4bpp, colours, `bits` | see that section |
+| HUD, BG3, menu, credits, world map compass, unused tiles and colours (listed under [Menus, icons, font](#menus-icons-font)); `D2:D880` extended by 16 bytes | 18 | 6,516 | 2bpp, 4bpp, colours, `bits` | see that section |
 | Unused frame records `D2:7D0C` (frames, `chain`), debug hex font `Gfx_DebugHexFont` (`bits`) | 2 | 459 | frame records, 1bpp | frames: none (unused); font: `Debug_UploadHexDigit` |
-| **Total claimed** (`cli.py list`, 212 claiming ranges) | | **858,515** | | |
+| **Total claimed** (`cli.py list`, 213 claiming ranges) | | **858,563** | | |
 | Second stage of LZ blobs (`lz2`) | 17 | (39,027 in `lz.txt`) | LZ + mask-and-history 4bpp | `D0:BC52` |
 | Tiles in plain LZ blobs (`lz1`) | 3 | (4,382 in `lz.txt`) | LZ + 2bpp / 4bpp | title program |
 
@@ -441,14 +461,12 @@ data, where one was found.
 | `CC:E270-EADA` | 2,154 | tileset graphics bases and run lists ([Map tileset graphics](#map-tileset-graphics)); map codec |
 | `D0:1000-4ED2` | 16,083 | holds 12-byte records per object type from `D0:1000` (`Actor_LoadAttackRecord`) and the 64-byte spell records at `D0:2AA0` (`Stats_Spells`, `Spell_LoadEffectTiles`); extents not measured |
 | `D0:BAC0-BDBA` | 762 | lists of `Setup_UnpackSetListToRam` and the 45 entries at `D0:BC52` |
-| `D1:F101-F117` | 23 | the rest of tile 0 of the 50 row-interleaved 3bpp tiles at `D1:F100` (base `D1:F100` loaded by `Effect_LoadDigitTiles`, expanded by `Gfx_ExpandTilesForActor`); the tile's first byte `D1:F100` is tile data that the anim codec's range happens to end with. Tiles 1-49 `D1:F118-F5AF` are claimed above |
 | `D2:7D0C-7DFF` | | now typed: 13 frame records in the `D2` format at `D2:7D38-7DFA` (piece counts 1, 2, ... 6, 6, 6, 5 ... 1; pieces rise frame by frame), reached by no pointer and read by nothing; kind `frames` with `table=$0 chain=$7D38` (option added to `frames.py`). The 44 bytes before them (piece-word-like `$78xx` words) and the 6 after (a record cut off: flags `$08`, one tile word) are `raw` blocks of that text |
 | `D2:8200-8399` | | now typed (misc codec `leftovers.txt`): an older copy of `RingMenu_Entries` (`D8:FD7E`, tables codec), 205 entry words; 37 bytes differ from the table in use; no reader |
 | `D2:C600-D07F` | | now claimed: icon tile words `C600` (misc), ring menu frame tiles `C680` (`RingMenu_FrameTiles`), ring menu icon colours `C900` |
 | `D2:DFE4-E535`, `D2:FDFE-FFFF` | | now typed: 12-pixel 1bpp glyph rows, kind `bits`, no reader |
 | `D9:FF08-FFDE` | | now typed: an 8x8 1bpp hex-digit font (reader: `Debug_UploadHexDigit`, glyph = nibble * 8) (16 glyphs `0`-`F`, 8 bytes each) and a partial copy of glyphs `5`-`F` that starts 3 rows into glyph `5` (`RingMenu_DisableEntry`); kind `bits`, width 8. The one coverage read (`RingMenu_DisableEntry` by `RingMenu_SetCentre`) is `RingMenu_SetCentre` indexing `RingMenu_Angles` (`D8:FF18`) with X = `$FFFE` when the ring has no entries, not a reader. Correction: the font does have a reader, `Debug_UploadHexDigit` (`Debug_UploadHexDigit`, called by `Debug_ShowLeaderPosition`) copies glyph `nibble * 8` from `RingMenu_DisableEntry`; label `Gfx_DebugHexFont` |
-| `D3:EA04-FFFF` | | code of the same kind as the blocks below. (`D3:6668-E9FF` = effect piece lists, `D0:C0E6-C7FF` caster piece lists, `D4:3000-4D1B` and `D4:C000-FDB5` weapon piece lists: anim codec, `docs/formats/animation-scripts.md`) |
-| `D4:4D1C-4D27` | 12 | the end of weapon tile `$336`, whose start overlaps the piece tables (anim codec). `D4:4D28-BFFF` = weapon tiles `$337-$7FF` on the `D4:0000` grid (tile bases `$0336-$067A` of `D4:C000`), claimed above |
+| `D3:EA04-FFFF` | | code of the same kind as the blocks below. (`D3:6668-E9FF` = effect piece lists, `D0:C0E6-C7FF` caster piece lists, `D4:3000-4D0F` and `D4:C000-FDB5` weapon piece lists: anim codec, `docs/formats/animation-scripts.md`) |
 | `DB:F79D-F82D`, `DB:FF8A-FFEE`, `DC:F7FA-F7FF`, `DC:FA8F-FA90`, `DC:FF2A-FF7F` | 339 | The Fx data `DC:F800-F906`, `DC:FA91-FBE0`, `DC:FC05-FE89` is claimed by the misc codec ( [effects.md](effects.md)); `DC:F7FA-F7FF` follows the LZ blob `DC:F240` (one past-the-end read by `Lz_FetchToken`, no layout); `DC:FA8F-FA90` are bytes 4-5 of the burst block list whose start is in `system`'s code file. `DB:F79D-F82D`: structured bytes after the mask-and-history streams, no static reference, no coverage read (entries of the `D0:BB0C` pointer table point into it). `DB:FF8A-FFEE` rises slowly from `$C0` to `$FE` like the top of a sine table, no reader. `DC:FF2A-FF7F`: ten words `$00FF`, then bytes, no reader. Claimed since: `D9:7DE0-7FCE` (misc), `DC:FE8A-FF29` and `DC:FF80-FFFF`, `D8:FB80-FFCC` (tables codec), `DC:E000-E7FF` (setup codec) |
 | `DC:F02F-F23F` | 529 | dense data between two title LZ blobs; not an LZ blob (first byte `$26` is no type); no static reference; the only coverage read is `Lz_FetchToken` reading one byte past the end of the stream before it. Ruled out: an LZ header anywhere inside (no `t 00 size` with a plausible size), a token stream that ends at `F240` (token walks from any of the first 40 bytes converge and run on to `F267`, inside the next blob), a copy of another part of the ROM (best match 5 of 130 12-byte chunks). Byte statistics (7.0 bits/byte) and the token walk fit the tail of an older, longer LZ stream left in the image, which cannot be proven |
 | filler | ~6,000 | `$FF`/`$00` runs between tile pools: `D8:7600-77DF`, `D8:7D22-7FFF`, `DA:0D60-0FFF`, `DC:0140-01BF`, `DC:0540-08FF`, `DC:3120-357F`, `DC:7CC0-7E5F`, `DE:7060-745F`, `DF:5F40-5FFF`, `DF:E720-E7DF` |

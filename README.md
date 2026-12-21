@@ -42,7 +42,7 @@ from `baserom.sfc`, runs each codec's build step, assembles, links `build/defaul
 compares it with `baserom.sfc`. The last line reads:
 
 ```
-MATCH: build/default/som.sfc is byte-identical to baserom.sfc, SHA-1 8133041a... (376 codec range(s) used, 0 fell back to the ROM)
+MATCH: build/default/som.sfc is byte-identical to baserom.sfc, SHA-1 8133041a... (377 codec range(s) used, 0 fell back to the ROM)
 ```
 
 `MATCH` means every byte of the output equals your ROM. The exit status is 0 only on a match.
@@ -69,7 +69,7 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | Labels | 14,013, all named except one data label that keeps its automatic name (`data_C80602`) |
 | Comments | every routine but 17 (11 in `menu`, 6 in `system`) has a header comment |
 | Symbols | 1,738 RAM symbols, 80 structs, 258 constants; `lint.py` reports 0 errors and 0 warnings |
-| Data | 376 codec ranges in ten codecs; 2,466 bytes in 26 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
+| Data | 377 codec ranges in ten codecs; 2,431 bytes in 24 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | proven in an emulator for the inputs run, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
 | Licence | [MIT](LICENSE) for the project's own work (tools, database, documentation, names and comments). It grants no rights to the game: no ROM or game data is included |
@@ -226,8 +226,6 @@ Start at [docs/README.md](docs/README.md). The main pages:
   statically only.
 - **Relocation, open points:**
   - The work-RAM byte `7F:D018` is put down to timing but not traced byte by byte.
-  - The first tile of `Gfx_EffectDigitTiles` (`D1:F100`) shares its byte with the end of the
-    animation scripts.
 - **Fixed areas.** These cannot move because the code computes their addresses from a bank
   start: header and vectors, sound banks, world map, tilesets, map pieces, weapon tiles,
   sprite tile pools, map tiles. Making them movable needs code changes, which changes bytes.
@@ -237,7 +235,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
   - The `setup`, `vm`, `misc`, `sound` and `tables` codecs, and graphics tiles and palettes,
     keep their sizes.
   - `--mod` does not combine with `--shift`.
-- **Raw bytes.** 2,466 bytes are still raw. Most are leftovers with no reader, padding, or an
+- **Raw bytes.** 2,431 bytes are still raw. Most are leftovers with no reader, padding, or an
   older copy of code. One is a 514-byte sine table typed in place.
 - **Names and comments.**
   - One data label (`data_C80602`) keeps its automatic name.
