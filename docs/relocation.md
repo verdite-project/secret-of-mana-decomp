@@ -162,8 +162,13 @@ bytes moved). On the current pad build (SHA-1 `cd9d5e32...`; DB's insertion that
 DB:5B9E now goes to DB:C64A, gap "The byte after a packed stream" below) play_sword is identical
 in video, apu and spc, with spcio identical (10,143,570 reads) and ppu differing only in frames
 25,044-25,151, the colour triple read below; `wram_safe` differs in those 85 frames only. The
-pad builds of b7e0364 (`cbbb7f81...`) and of the tree before that gap (`9cee4b4e...`) gave the
-same.
+pad build of b7e0364 (`cbbb7f81...`), on which the work RAM table below was made, gave the same.
+
+**Jobs** ("Jobs run on both ROMs"): all 892 jobs ran on the original and the rotated ROM: 654
+identical in every channel, 238 differing, each only in traced kinds of "Differences that are not
+gaps", original stray reads (the guard box read among them) or an original crash. All 892 ran on the padded ROM of the tree before the last gap
+above: 778 identical, 114 differing, one of them by that gap; on the current padded ROM the
+other 113 give the same result and the gap's job is identical.
 
 **Work RAM** (`wramptr.py classify`, b7e0364 rotate and pad builds against the original, with
 `--boot-a` and `--exclude 00100-001FF`): frames in which a differing byte is not a declared
@@ -198,10 +203,8 @@ WRAM channel"), and what those bytes are:
 
 **Data-only pad build** (`--shift data=16,cdl=merged.cdl`, insertions only in front of data
 ranges, 39 insertions in the same 7 areas, 261,424 bytes moved, static check OK; SHA-1
-`a6cf85e3...`; before the gap "The byte after a packed stream" it was `91d99fcc...`, with DB's
-insertion at DB:5B9E instead of DB:C64A). An earlier
-build of this kind gave play_sword video, apu and spc identical and WRAM 0 frames with
-unexplained bytes; the current one was not run in the emulator.
+`a6cf85e3...`). An earlier build of this kind gave play_sword video, apu and spc identical and
+WRAM 0 frames with unexplained bytes; the current one was not run in the emulator.
 
 **Modified builds** (`--mod`, docs/modding.md):
 
@@ -288,7 +291,7 @@ bank C8, by keeping the area `fixed`.
   (D1:05C0-2040) now runs to the end of `AttackTable_TypeE0` (D1:05C0-37CC), so the biased
   addresses and their tables keep their distance. The rotated ROM changed in exactly those 18
   bytes; the job is then identical in video and apu for 7,000 frames (spc differs in 5 frames,
-  78-117, not traced). The +$B / +$D words were typed from the code that reads the column
+  78-117, sound snapshot frames: kind 1 of "Differences that are not gaps"). The +$B / +$D words were typed from the code that reads the column
   (`Actor_LoadAttackRecord`, actors past the three characters), not from a run: the traced
   actor was a character, which takes its frame list from `Anim_FrameListPointers`. After the
   fix no word of the columns +2, +5, +7, +$B, +$D of the 256 records is a number other than
@@ -474,6 +477,26 @@ bank C8, by keeping the area `fixed`.
     frame CA:BDE4 of the unused frames (its boxes run into `Setup_PaletteLists`). No map frame,
     event script (`op_41` draws a single piece; no script uses it) or sprite script names them,
     and no door or warp leads to those maps.
+  - Map trigger lists need nothing. Two routines read them, one word per call and with no loop:
+    `Trigger_SetupForMap` reads word 0 (C0:BEF0) when the header asks for an entry trigger, and
+    `Field_UpdateMapChange` reads word (tile - `firstTriggerTile`) + 1 if there is an entry
+    trigger (C0:B66F), with the tile number under a party member; the list has no length. The
+    tile numbers that reach the read are the shared tiles `$BD`-`$BF` (as many as the header
+    says) and the numbers `$C0 + k` that `Map_NumberTriggerTiles` gives the trigger tiles of each
+    layer, counting from `$C0` again for layer 2. For each of the 394 maps with a header the cells
+    of all its frames (every flag variant together, stamps included) were counted: at most 32
+    trigger tiles on one layer, and no cell holds a number of `$C0` or more before the numbering.
+    So the furthest word any map can read ends at C8:4F7D in `Map_Triggers` and at C8:8F99 in
+    `Map_Triggers_Added`, inside the used part of each list area. 45 maps can read past their
+    own list into the next map's list in the same range, as the original does. Even with any tile
+    number up to `$FF` every read stays inside `Map_Triggers`; in `Map_Triggers_Added` only maps
+    `$1BC`-`$1BE`, `$1C0`, `$1C1`, `$1E8`, `$1E9` and `$1EF` could read past C8:9000, and only with 48
+    or more trigger tiles on a layer; they have at most 3. All of `data/maps.s` (C8:0800-E0B0,
+    the pointer table, both list areas and `Map_Objects`) moves as one piece in the rotated,
+    padded and data-padded builds, and the words up to tile `$FF` of every map (25,427), read
+    through each ROM's own pointer table, are equal in the original and the three moved ROMs.
+    The coverage logs agree: the furthest words read at C0:B66F and C0:BEF0 start at C8:4F74 in
+    the first area and C8:8F94 in the second.
   - Result: on the fixed padded ROM (`cd9d5e32...`) the job is identical in video, apu, spc,
     map, `ppu` and spcio (3,271 blocks) for 7,000 frames; the same harness on the old padded ROM
     reproduces the difference (video 2,079 frames from 4,178, `ppu` 2,294 from 4,177). The
@@ -488,145 +511,126 @@ bank C8, by keeping the area `fixed`.
 The recorded inputs execute under a third of the code. To compare code they do not reach, jobs
 of `tools/emu/jobs.py` (a door, an event, a spell cast, a weapon, a landing from the flight, or
 a boss fight with poked state, each started from a save state) were run on the original and on
-the rotated ROM, with the per-frame hashes of the video, the writes to the sound CPU, the sound
-chip state and the map number compared. A save state cannot be carried from one ROM to the
-other (it holds return addresses and stored pointers), so each ROM got its own states, made by
-the same steps from the same inputs. The field NMI trampoline that a job writes is taken from
+a moved ROM, with per-frame hashes of the video, the writes to the sound CPU, the sound chip
+state, the map number, the picture memory (`ppu`: VRAM, CGRAM and OAM at each frame end) and a
+log of the sound port reads (`spcio`) compared. A save state cannot be carried from one ROM to
+the other (it holds return addresses and stored pointers), so each ROM got its own states, made
+by the same steps from the same inputs. The field NMI trampoline that a job writes is taken from
 the layout map of the shifted build (`jml $00:C0A8` in the original, `$00:C070` in the rotate).
-The jobs were picked from the existing job lists in the order in which their coverage logs add
-code that the recorded inputs do not execute.
+The 892 jobs of the selection were picked from the existing job lists in the order in which
+their coverage logs add code that the recorded inputs do not execute.
 
-103 jobs ran, 242,100 frames on each ROM: 40 events, 32 doors, 13 forced boss fights, 9 spell
-jobs, 5 landings and flights, 2 weapon jobs, a save over an existing file and one mixed test
-job. Together with the recorded inputs their original-ROM runs execute 152,909 of the 190,897
-code bytes (80.1 %; the recorded inputs alone 58,355, 30.6 %).
+**Earlier runs.** The first 103 jobs (242,100 frames on each ROM: 40 events, 32 doors, 13 forced
+boss fights, 9 spell jobs, 5 landings and flights, 2 weapon jobs, a save over an existing file
+and one mixed test job) ran on rotated builds before the fixes; two of them showed the gaps "A
+null word typed as a pointer" and "Biased pointers in the type records" above. All 892 jobs
+(about 1.88 million frames per ROM) then ran on the rotated ROM of f4f02b1 and 58 on padded
+ROMs; these runs found the gaps "tile pages", "tile-stream words", "frame bank", "held frame" and
+"unit split" above. Every result below comes from the final ROMs.
 
-| Result | Jobs |
-|---|---|
-| video, apu and spc identical in every frame | 80 |
-| a relocation gap (the two entries above); identical in video and apu after the fix | 2 |
-| only spc differs, in 1 to 129 single frames | 11 |
-| apu differs in 11 consecutive frames, then equal again | 1 |
-| video differs in single frames, apu identical | 9 |
+**The whole job list on the final ROMs.**
+- Rotated ROM (SHA-1 `291838f1...`, the current rotate build): all 892 jobs, with every channel.
+  207 of them had been run on this ROM before, when the differences of the earlier runs were
+  checked; the other 685 (1,113,300 frames) were run on it afterwards. The rotate states were
+  checked with the opening play run (`sword.inp`, 13,592 frames): video and apu identical, spc
+  differing only in the timing frames of "Timing differences".
+- Padded ROM of the tree before the gap "The byte after a packed stream": all 892 jobs, in two
+  sets of 446 (911,000 and 973,600 frames defined; both ROMs end the runs of three jobs at the
+  original's own crash). Its states were checked with the same opening run: identical in video,
+  apu and spc in all 13,592 frames. This ROM differs from the current padded ROM only in bank DB,
+  where one insertion moved from DB:5B9E to DB:C64A.
+- Current padded ROM (SHA-1 `cd9d5e32...`): the 114 jobs that differed on the padded ROM before
+  it, and 60 of the identical ones (47 of them boss fights; picked from the 160 identical jobs
+  whose coverage reaches bank DB). The other 718 jobs were not run on it.
 
-- The first 47 jobs ran on the rotated build before the two fixes and the other 56 on the build
-  between them; the current build differs from those in 20 and 18 bytes (the fixed words). Only
-  the two jobs that showed the gaps were run again on the fixed builds.
-- **apu, 11 frames** (event `$420`, frames 160-170): the running hash of the writes and the
-  write count are equal again from frame 171 on, so both ROMs send the same bytes in the same
-  order; during a transfer to the sound CPU, which waits for its replies, the same writes fall
-  into different frames. spc differs in 21 frames of the same job.
-- **video, single frames** (not traced to an instruction): four landings (67, 5, 92 and 7
-  frames out of 5,000 each, longest run 4 frames), event `$423` (5 frames: 472, 479, 528, 535,
-  549), and four forced boss fights of 10,500 frames (type `$71` map `$115`: 3 frames; `$6A` map
-  `$1E9`: 1; `$5E` map `$16C`: 34, six frames apart; `$78` map `$0F4`: 3). In every one the
-  writes to the sound CPU are identical in all frames and the picture is equal again in the next
-  frame or a few frames later, which a wrong pointer that is kept in RAM does not do (both gaps
-  above differed for hundreds of consecutive frames). One landing was run again on the current
-  build with memory dumps: it then differed in 1 frame instead of 5, and at the end of that
-  frame and of the frames before and after it VRAM, CGRAM and OAM were byte-identical in both
-  ROMs, so the difference is in what was drawn during the frame, not in the data. That fits the
-  mid-frame register timing of "Timing differences" below, but it is not proven for these
-  frames: no instruction was named, and the frame set changing between two runs of the same
-  job is itself unexplained.
-- **spc only** (not traced): the frames are isolated, video and apu are identical; the same
-  remark applies.
-- Three runs differed from the original from the first frames on, in a pattern that repeats
-  every 24 frames, with equal instruction traces and equal VRAM, CGRAM and OAM where those were
-  taken; the same jobs were identical in those frames when run again. The cause is in the
-  comparison set-up, not in the ROM, and was not found. Such runs are not counted.
+Each job that differed in the new rotate runs and in both padded sets was run a second time and
+gave the same frames in every channel. Each kind that rests on picture memory was checked byte
+by byte in dumps at the start of the differing stretches (each VRAM run located in each ROM's own
+bytes, each CGRAM-only frame against the late HDMA signature below).
 
-**Run again on the current rotate build.** 19 jobs, those that had shown a gap and those
-that still differed, were run again on the current rotate build from states made for it, with
-the `ppu` channel (VRAM, CGRAM and OAM at each frame end) added:
-
-| Result | Jobs |
-|---|---|
-| identical in video, apu, spc, map and ppu | door `$304`, the monster job on map `$048`, boss `$66` map `$077` (the three that showed the gaps above) |
-| video, apu and spc identical, ppu differs: original stray reads ("Differences that are not gaps") | boss `$65` map `$13D` and door `$19F` (39 frames, tile page `$3F`), the spell job behind door `$182` (page `$3F` at the dumped frame), door `$187` (164 frames, page `$3F`: VRAM `$6C7A`-`$6FFF`, 4 bytes per row, equal to each ROM's own DC:FE60-FE7F), the item job on map `$0F9` (stale tile words into `fx/evil_gate.s`; also 3 spc frames) |
-| traced, kind 2 (Mode 7 split) | the flight with the drum: 96 video frames from 830 (BGMODE written at dot 269 against 272 on scanline 95) |
-| traced, kind 3 (late HDMA) | boss `$5C` map `$08F`: 53 video frames from 651, CGRAM only |
-| kind 3 by signature (below) | boss `$5C` in a second state (27 frames), boss `$61` (17), boss `$5E` map `$16C` (17; its ppu also differs from frame 64 by the tileset read past bank DF: VRAM `$62A0`-`$6BDF`, $940 bytes equal to each ROM's own C0:0000), `$78` (5), `$6B` (2), `$72` (1), the monster job `$193` (1), the spell job at level 8 (6) |
-| picture differs with equal picture data, spc frames; not traced (below) | door `$080` (10 video frames, 130 spc) |
-
-**The ten short ones, run again** (rotate build of b7e0364 against the original, states made for
-each ROM, every job twice on each ROM, with per-frame `ppu`, `spcio` and a log of every write to
-`HDMAEN` with its scanline): each job gave the same frame set in both runs on each ROM, and the
-same counts as before. Signatures:
-
-| Job | Frames that differ | Signature |
+| Result (a job counts in every row whose kind it shows; kinds of "Differences that are not gaps") | Rotated ROM | Padded ROM |
 |---|---|---|
-| boss `$5C`, second state | video and ppu 27, spc 29 | kind 3 |
-| boss `$61` | video and ppu 17 | kind 3 |
-| boss `$5E` map `$16C` | video 17; ppu from frame 64 | kind 3 in the 17 frames; tileset past DF from 64 |
-| spell job, level 8 | video and ppu 6 | kind 3 |
-| boss `$78` | video and ppu 5, spc 12; `spcio` differs from frame 221 on (the read log is hashed in blocks of 1,024 reads, so one read more or less changes every later block) | kind 3 for the picture; the sound frames are not traced |
-| boss `$6B` | video and ppu 2 | kind 3 |
-| boss `$72` | video and ppu 1 | kind 3 |
-| monster job `$193` | video and ppu 1 | kind 3 |
-| door `$187` | ppu 164 (60-223) | tile page `$3F` |
-| door `$080` | video 10, spc 130 | not traced |
+| identical in every channel, `ppu` and `spcio` included | 654 | 778 |
+| differ | 238 | 114 |
+| sound snapshot (kind 1; `spcio` identical) | 83, and the spc frames of the three jobs below | 8 |
+| tilesets read past bank DF (VRAM = each ROM's own C0:0000 bytes) | 68 | 51 (one ends in the original's crash) |
+| late HDMA enable (kind 3: single CGRAM-only frames) | 43 | 39 |
+| a write on the other side of the frame end (kind 5) | 28 | 0 |
+| the window editor's colour triple (CGRAM colours `$1D`/`$1F` only) | 14 | 14 |
+| Mode 7 split on the flight screens (kind 2) | 12, and door `$080` (below) | 0 |
+| the pinned tile page's pointer bytes | 12 | 0 |
+| a sound handshake one poll apart (kind 7) | 7, and boss `$78` map `$0F4` (below) | 0 |
+| DC effect data or code streamed as sprite tiles, relocated bytes only | 3 | 2 |
+| the guard box read | 2 | 0 |
+| slot 6 streamed from `00:CB00` (code), in the credits | 1 | 0 |
+| a colour-math write from main-line code landing on another dot (kind 6) | 1 (the monster job on map `$0FA`, below) | 4 (the same monster job and three boss `$78` jobs) |
+| the original crashes too | 3 | 3 |
+| the gap "The byte after a packed stream" | 0 | 1 (now identical) |
 
-Kind 3 here means, for every differing frame of the job: `HDMAEN` (`$03`) is written in that
-frame on scanline 0 to 3 (by `Field_Nmi`, at the same scanline in both ROMs), and in no frame with
-equal video is it written late; at the dumped frame (the first differing one of each job) VRAM
-and OAM are equal and only 4 to 7 colours differ; each differing colour is, in each ROM, either
-its normal colour (the frames before and after) or a word of that ROM's own 7E:0000-00FF, or the
-same stray value as the other ROM at another colour number; and the direct-page bytes that differ
-are only declared pointer cells (`eventReturnPtr` 7E:00D6, and 7E:000D, 0010-0011 or 00D1-00D2).
-Two colours do not fit the word check: colour `$30` in boss `$5C` (`$31C0`) and in the monster job
-(`$37E6`) holds in the original a value that is not in page 0 at the frame end; the channel writes
-page 0 during the frame, so those bytes changed before the frame ended. Door `$080`: all 10 video
-frames lie in the two stretches (877-900 and 1,161-1,200) in which this screen writes `HDMAEN`
-every frame, `$3F` and `$BF` in turn (channels 0-5, and 7 every second frame); an instruction trace of frame 880
-in both ROMs is the same instruction for instruction, with the same scanline and dot for each,
-and the same values written to every PPU and DMA register except two DMA source addresses (from
-the pointer cell 7E:00B4, data that moved, and an 8-bit write with a different high byte in A),
-while VRAM, CGRAM and OAM are equal at the end of frames 879-881. Channel 7 is also this
-screen's general DMA channel; whether its HDMA table address is left over from a DMA source
-was not checked.
+On the current padded ROM, 113 of the 114 jobs give the same per-frame result as before in
+every channel, and the forced fight with boss type `$62` on map `$198` that showed the gap is
+identical in every channel for 7,000 frames; the 60 identical jobs stay identical. No result is
+left untraced. The four that were traced last:
 
-In every one the writes to the sound CPU are identical in every frame. A job that forces the
-chest chance of the monsters on map `$023` was made to spawn type `$EA`; no monster died in
-4,000 frames, so the chest record's bank is proven from the code only.
+- The monster job on map `$0FA` (six picture frames, 2,529 to 2,560, on both moved ROMs) and the
+  boss `$78` map `$0F4` frames on the padded ROM are mid-frame writes from main-line code (kind 6).
+  - `AnimScript_Cmd3Byte` (colour-math commands `$F2`-`$F7` of the animation scripts, called
+    from `Effect_ExecScriptCommand` in the main loop) writes TS, CGADSUB and COLDATA (C1:D59F,
+    D5A9, D5AF) during the display; in one frame `Screen_UpdateEffects` (C0:8B5E, called by
+    `Field_RunFrame`) does. Neither is an interrupt handler.
+  - The writes have the same values in the same order in both ROMs; the main line runs a few
+    dots apart (in the monster job on the rotated ROM 7.5, 6.5, -3, 1, -4.5 and -3.5 at the main
+    loop's exit from its wait for the NMI), so the writes land that many dots apart.
+  - The differing pixels are exactly the non-black pixels of that line between the two COLDATA
+    write dots; `ppu` is identical in those frames.
+  - In the monster job on the rotated ROM the main line is apart from frame 2,493 on, where the carry pair of
+    `Actor_BuildWeaponPieces` (C0:F249) runs in one ROM only: its frame header pointer is D3:88FF
+    in the original and D3:9EDF in the rotated ROM, and only the original wraps. The job's 21
+    spc frames, from 2,495 on, are kind 1 (the SPC cycle count differs in each). Where the
+    offset of the padded ROM's boss job comes from was not traced.
+- The ten picture frames behind door `$080` are the Mode 7 split on the flight screen (the door
+  leads through map `$0F8` to map `$0FF`).
+  - The IRQ handler's `sta BGMODE` (C0:8A69) lands 1-3 dots apart, or about 45 when the line's
+    HDMA comes first; pixel 254 or 255 of the line below the split differs. In every differing
+    frame the offset at the IRQ entry equals the difference in write dots; `ppu` and `spcio` are
+    identical, and the 130 spc frames are kind 1 (the SPC cycle count differs in each).
+  - On that screen two indexed reads cross a page in one ROM only: `lda (spriteBlockPtr),y` at
+    C0:9C65 reads `WorldMap_FlammiePart4TurnLeft` across `$A1FF`/`$A200` in the original, and
+    `lda ($0E),y` at C0:9679 reads the last row of `WorldMap_ShadowWidthTables` across
+    `$97FF`/`$9800` in the rotated ROM ("Timing differences").
+- The sound port reads of boss `$78` map `$0F4` on the rotated ROM, which part from frame 221 on,
+  are the same 3,208,636 reads in both ROMs, with the same values in the same order; only two run
+  lengths of port 0 reading `$00` differ (46 against 47 in frame 220, 26 against 25 in frame 221).
+  - `Sound_SendCommand` (C3:05B7) writes the command 22 master clocks later in the rotated ROM,
+    because the NMI hit the main loop's wait one instruction apart.
+  - One poll of the driver (port 0 at SPC `$0CB1`) falls between the command's two writes to
+    port 0, so the driver sees the command one poll later; the rotated ROM's echo wait
+    (C3:05D2) then loops 10 more times.
+  - The 3,263 port writes are identical in port, value, order and frame; the 12 spc frames are
+    kind 1.
 
-**The whole job list.** All 892 jobs of the selection (the 103 above and 789 more, about 1.88
-million frames per ROM) were run on the original and on the rotated ROM of f4f02b1, the tree
-before the five gaps "tile pages", "tile-stream words", "frame bank", "held frame" and "unit
-split" above were closed, with per-frame video, apu, spc, map, `ppu` and `spcio`; 58 jobs ran on
-a padded ROM (50 on that of f4f02b1, 8 on that of b7e0364). These runs found those gaps. Every
-job that differed or failed was then run again on the rotate and pad builds of b7e0364 (after
-the five fixes): 199 job runs on the rotated ROM (about 680,000 frames) and 29 on the padded ROM
-(167,267 frames). The current rotate build is byte-identical to that rotated ROM; the current pad
-build differs from that padded ROM only in `BANK_DC_3`, which it no longer pads (the burst gap
-above). Results of those 228 runs (a run that shows several kinds is counted in each of their
-rows; the kinds are those of "Differences that are not gaps"):
+The late HDMA kind (kind 3) was checked in the job runs by dumps: single frames, CGRAM only,
+VRAM and OAM equal, CGRAM equal again in the frames before and after. In eight short jobs on the
+rotated ROM (boss `$5C` in a second state, `$61`, `$5E` map `$16C`, `$78`, `$6B`, `$72`, the
+monster job on map `$193` and the spell job at level 8, each run twice on each ROM with a log of
+every write to `HDMAEN` and its scanline) it was checked in full, for every differing frame:
+`HDMAEN` is written in that frame on scanline 0 to 3 (by `Field_Nmi`, at the same scanline in
+both ROMs), and in no frame with equal video is it written late; at the dumped frame only 4 to 7
+colours differ; each differing colour is, in each ROM, either its normal colour (the frames
+before and after) or a word of that ROM's own 7E:0000-00FF, or the same stray value as the other
+ROM at another colour number; and the direct-page bytes that differ are only declared pointer
+cells (`eventReturnPtr` 7E:00D6, and 7E:000D, 0010-0011 or 00D1-00D2). Two colours do not fit
+the word check: colour `$30` in boss `$5C` (`$31C0`) and in the monster job (`$37E6`) holds in
+the original a value that is not in page 0 at the frame end; the channel writes page 0 during
+the frame, so those bytes changed before the frame ended. In one padded job (boss type `$7C`,
+frame 2,751) a write log shows `HDMAEN` written at scanline 1 dot 206 in both ROMs and the
+per-line CGRAM writes differing in 2 bytes only, from 7E:0010, which holds `$8D2C` in the
+original and `$8D4C` in the padded ROM (an address that moved by `$20`). In event `$423` the two
+ROMs run with no offset at all and `STA HDMAEN` falls at the same master clock in both: the
+lateness is the original's own.
 
-| Result | Runs |
-|---|---|
-| identical in every channel, `ppu` and `spcio` included | 17 |
-| sound snapshot only (kind 1; `spcio` identical) | 66 |
-| tilesets read past bank DF (VRAM = each ROM's own C0:0000 bytes, dumps), alone or with other kinds | 44 |
-| late HDMA enable (kind 3: single CGRAM-only frames) | 35, and 1 with untraced frames |
-| a write on the other side of the frame end (kind 5), with sound snapshot frames | 20, and 7 with kinds 2 or a sound transfer |
-| the window editor's colour triple (CGRAM colours `$1D`/`$1F` only) | 9 |
-| the pinned tile page's pointer bytes, alone or with the DC tile streams | 9 |
-| Mode 7 split on the flight screens (kind 2) | 6 |
-| a sound transfer spread over other frames (apu equal again at the end) | 4, and 1 in which only the port reads part |
-| DC effect data streamed as tiles, relocated bytes only | 2 |
-| the guard box read | 1, and 1 with the tile page and DC streams |
-| the burst gap (padded ROM; closed above) | 2 |
-| the original crashes too | 2 (and `bosses2` type `$69`, which crashes on both after tileset frames) |
-| not traced | 2 (the monster job on map `$0FA`, rotated and padded ROM) |
-
-Every run whose class rests on a dump reproduced its difference at the same frame when dumped;
-26 differing runs were rerun in full and were identical to their first run frame for frame.
-Not traced: the monster job on map `$0FA` (six picture frames, 2,529 to 2,560, on both moved
-ROMs, with VRAM, CGRAM and OAM, the PPU and DMA register writes and the sound port reads
-identical; an instruction trace of frames 2,528-2,529 shows no data difference), three picture
-frames of boss `$78` map `$0F4` on the padded ROM (1,256, 1,548, 3,400; picture memory equal at
-the frame end), and the sound port reads of boss `$64` map `$064` on the rotated ROM (the log
-parts at block 2,184 while the writes to the sound CPU stay identical).
+A job that forces the chest chance of the monsters on map `$023` was made to spawn type `$EA`; no
+monster died in 4,000 frames, so the chest record's bank is proven from the code only.
 
 ### Timing differences (proven)
 
@@ -644,6 +648,56 @@ The mechanism comes from instruction traces of both ROMs around frame 1,867:
    frame-end snapshot.
 
 Data alignment changes cycle counts; a moved build cannot avoid it.
+
+**Where the cycles come from.** Thirteen pairs of instruction traces, about 878,000 instructions
+aligned through the shift map (the map loads of five jobs, the flight screen behind door `$080`,
+the monster job on map `$0FA` and boss `$78` map `$0F4`), were compared by the emulator's count of
+CPU cycles:
+- No instruction takes a different number of cycles because of its own address. The game runs
+  in native mode, where a branch costs nothing extra for crossing a page, and moved code stays in
+  its bank, so every fetch has the same access speed.
+- The cycle count changes only through data addresses, in two ways:
+  1. Carry pairs. `inc ptr / bne / inc ptr+1` over a pointer into moved data runs the
+     `inc ptr+1` at a different read, 22 to 54 master clocks. Besides the tileset stream reader
+     above, two readers do it in the traces: the map piece reader (C0:CD9D-CDA3 and C0:CDE8,
+     pointer `$1D` into bank CC), where the two ROMs first part in all five jobs traced to their
+     origin (the first frames after a map load), and `Actor_BuildWeaponPieces` (C0:F249,
+     pointer `$10` into bank D3), where the monster job on map `$0FA` parts at frame 2,493.
+  2. Page crossings of indexed reads. `lda (dp),y` with an 8-bit index takes one more cycle when
+     the base address plus Y crosses a page, so a moved table row that straddles a page in one
+     ROM only costs 6 to 8 master clocks per read: `lda (spriteBlockPtr),y` in
+     `WorldMap_PutSpriteBlock` (C0:9C65; `WorldMap_FlammiePart4TurnLeft` at `$A1FE` + 3 in the
+     original, `$A1C6` + 3 in the rotated ROM) and `lda ($0E),y` in
+     `WorldMap_UpdateShadowWindow` (C0:9679; the last row of `WorldMap_ShadowWidthTables` at
+     `$982A` + `$0E` in the original, `$97F2` + `$0E` in the rotated ROM). These are the only
+     instructions whose cycle count differs in the traces: 3, 3 and 40 of them in the three
+     flight-screen traces (40 of 516,563 aligned instructions in frames 1,161-1,200), none in
+     the other ten.
+- The main loop's wait for the NMI carries the offset from frame to frame. `bit nmiRequest /
+  bne` (C0:B079 in `Field_RunMainLoop`, C0:808D in `WorldMap_Run`) takes 46 master clocks a
+  turn; the offset at the end of a frame's work decides which of its instructions the NMI
+  interrupts, so the two ROMs leave the loop up to one `bne` (22 master clocks) apart. An offset
+  of up to about one turn of the loop (-48 to +42 master clocks seen) therefore lasts until another carry
+  pair or page crossing changes it, or the two phases meet again (door `$0CF`: from frame 73,
+  0 again from frame 124). DMA and HDMA starts (in steps of 8 master clocks), interrupt latency
+  (an IRQ waits for the end of the current instruction, and a line's HDMA can push a write about
+  40 dots later) and the sound handshakes (a write that misses one poll of the sound driver is
+  seen one poll, about 1,130 master clocks, later) reshape it; they work the same in both ROMs.
+- The late HDMA enable (kind 3 below) is not such an offset but the original's own lateness. In
+  event `$423` the offset is 0 at all 600 exits from the NMI wait, and `STA HDMAEN` (C0:C15C)
+  falls on scanline 1 at the same master clock in both ROMs (frames 472 and 479); CGRAM differs
+  only through the work RAM words holding addresses that the stray HDMA reads.
+- One job of each timing kind was traced back to where the ROMs part: kind 1 (door `$0CF`), a
+  sound handshake (kind 7, event `$420`), kind 5 (event `$426`) and kind 2 (door
+  `$080`) all part at a carry pair of the piece reader during the map load, with no difference
+  in cycle count; the offset then lasts through the differing frames.
+- Limits: the chains are not traced instruction by instruction from end to end. Boss `$78` map
+  `$0F4` is traced at its origin (frame 78), by the NMI-wait offset from frame 119 and in full
+  in frames 219-220, not in frames 79-218; the monster job on map `$0FA` by offsets only in frames
+  2,496-2,528; door `$080` not in frames 77-879; in event `$426` the cut at frame 94 itself was not
+  traced, and the offset of boss `$78` on the padded ROM was not traced to its origin. Cycle
+  counts, DMA and HDMA alignment and interrupt latency are those of the emulator (Mesen 2.1.1);
+  none of them was checked on a console.
 
 What differs in the SPC state in those frames, from dumps of both ROMs at three of them:
 
@@ -711,10 +765,10 @@ The 9 WRAM frames are the same mechanism, traced:
 
 ## Differences that are not gaps
 
-A shifted ROM differs from the original in single frames or short stretches in five ways; the
-first four were traced, the fifth is the mechanism traced for one byte under "Timing
-differences", found in the job runs by a dump check. The opt-in channels of `compare.py` tell them apart: `spcio` (every value the sound CPU
-reads from its ports) and `ppu` (VRAM, CGRAM and OAM at the frame end) separate "the same data
+A shifted ROM differs from the original in single frames or short stretches in seven ways, all
+traced; the fifth, traced for one byte under "Timing differences", is found in the job runs by a
+dump check. The opt-in channels of `compare.py` tell them apart: `spcio` (every value the sound
+CPU reads from its ports) and `ppu` (VRAM, CGRAM and OAM at the frame end) separate "the same data
 at another moment" from "other data".
 
 1. **Sound snapshot.** The `spc` channel hashes the sound CPU's memory at the frame end; the main
@@ -722,15 +776,18 @@ at another moment" from "other data".
    program 2 to 8 of its cycles off. Every differing frame has a different SPC cycle count at the
    snapshot, and `spcio` is identical: 10,143,570 reads in `play_sword.inp`. Mechanism: "Timing
    differences" above.
-2. **Mode 7 split.** On the flight screens the IRQ handler at C0:8A4B writes BGMODE at the end of
-   scanline 103. It is entered up to 10 dots later depending on the instruction it interrupts, so
-   the write falls before or after the last pixel of the line: one pixel (row 102, x 255)
-   differs, VRAM, CGRAM and OAM are identical.
+2. **Mode 7 split.** On the flight screens the IRQ handler at C0:8A4B writes BGMODE near the end
+   of a scanline. It is entered a few dots earlier or later with the main line's offset and the
+   instruction it interrupts, so the write falls before or after the last pixels of the line: one
+   or two pixels (x 254-255) differ, VRAM, CGRAM and OAM are identical. Traced in the flight with
+   the drum (BGMODE written at dot 269 against 272 on scanline 95) and behind door `$080` (the
+   offset at the IRQ entry equals the difference in write dots in every differing frame).
 3. **Late HDMA enable.** In frames where the original enables HDMA after the frame has begun
    (`STA HDMAEN` at C0:C15C on scanline 0 or 1), its tables write work RAM bytes that hold
    addresses (the event script pointers at 7E:00D0, the saved display state at 7E:05F0) into
-   CGRAM. The colours differ in that frame because the addresses do (the Aegagropilon frames under
-   "Forced-state runs" are this case).
+   CGRAM. The colours differ in that frame because the addresses do (traced in boss `$5C` map
+   `$08F`, 53 single frames from 651, and in the Aegagropilon frames under "Forced-state runs";
+   in the padded ROM also from 7E:0010, a cell that holds an address).
 4. **A pointer used as a count.** `MagicLevels_ShowDetail` (C7:649E) counts its spell loop with
    Y, which each printed row overwrites with the address where its description ended
    (original-bugs.md). The loop then idles that many times: 36,558 passes in the original, 55,490
@@ -742,9 +799,20 @@ at another moment" from "other data".
    are equal before and after; in the dumps of the frame and the next one, one ROM already holds
    the value the other reaches a frame later. The same data reaches picture memory one frame
    apart because the instruction that writes it ends just before the frame-end snapshot in one
-   ROM and just after it in the other, as traced for 7F:D018 under "Timing differences" (27 job
-   runs on the rotated ROM, among them boss `$5C` map `$08F`, boss `$75` map `$0E7`, door `$243`
-   and five flight runs; classified by this lag check on dumps, not each traced).
+   ROM and just after it in the other, as traced for 7F:D018 under "Timing differences" (28 jobs
+   of the job list on the rotated ROM, among them boss `$5C` map `$08F`, boss `$75` map `$0E7`,
+   door `$243` and five flight runs; classified by this lag check on dumps, not each traced).
+6. **A colour-math write from main-line code.** `AnimScript_Cmd3Byte` (C1:D59F, D5A9, D5AF) and
+   `Screen_UpdateEffects` (C0:8B5E) write TS, CGADSUB and COLDATA during the display. With the
+   main line a few dots apart the writes land a few dots apart, and the non-black pixels of that
+   line between the two COLDATA write dots differ; VRAM, CGRAM and OAM are identical (the monster
+   job on map `$0FA`, the boss `$78` jobs on the padded ROM; "Jobs run on both ROMs").
+7. **A sound handshake one poll apart.** While the main CPU waits for the sound CPU's replies,
+   the same writes can fall into other frames (event `$420`, frames 160-170: the running hash of
+   the writes and the write count are equal again from frame 171), or a command written a few
+   master clocks later is seen one poll of the sound driver later, so the log of port reads parts
+   while the reads are the same values in the same order (boss `$78` map `$0F4`, traced; boss
+   `$64` map `$064` by the same signature).
 
 **Original stray reads that a moved ROM reproduces with other bytes.** The original reads bytes
 that are not meant for the reader; a moved ROM reads the same addresses, or the same objects, and
@@ -824,21 +892,22 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
 
 ## What it covers and what it does not
 
-- **Coverage.** Only code and data that the inputs exercise are proven at run time.
+- **Coverage.** Only code and data that the inputs exercise are proven at run time. These are
+  the coverage figures; the rest of this page and README refer to them.
   - The database knows 190,897 bytes of code in the ROM.
   - attract, newgame, sword and play_blind together execute 47,159 of them (24.7 %); with the
-    two status-screen inputs 58,355 (30.6 %); with the 103 jobs run on both ROMs ("Jobs run on
-    both ROMs") 152,909 (80.1 %); with the whole job list (892 jobs, "The whole job list")
-    168,165 (88.1 %). The three forced jobs of "Unreferenced labels and forced-state runs" are
-    not in that figure.
-  - Which build: the 892 jobs were compared on the rotated ROM of f4f02b1 (the 103 first jobs
-    also on earlier builds), before the five fixes of b7e0364. The job runs repeated on the
-    b7e0364 rotate and pad builds (the jobs that differed) execute 152,166 code bytes (79.7 %);
-    the recorded inputs were compared on the b7e0364 builds too. A full run of the job list on
-    the current rotate and pad builds has not been made.
-  - The same inputs read 303,963 of the 1,906,255 non-code bytes as data (15.9 %).
-  - The figures come from the emulator CDL logs. play_sword extends sword and has no separate
-    log.
+    two status-screen inputs 58,355 (30.6 %).
+  - Every run compared on the final ROMs (the rotated ROM `291838f1...` and the padded ROMs of
+    "Jobs run on both ROMs": the recorded inputs, the forced runs, the 892 jobs, their second
+    runs and dumps) executes 168,233 (88.1 %). That is also every code byte that any comparison
+    has executed, on older builds included, so nothing rests on runs of older builds.
+  - The recorded inputs and the 892 jobs read 303,963 of the 1,906,255 non-code bytes as data
+    (15.9 %).
+  - All emulator runs together, compared or not, executed 88.7 % of the code bytes (story-order
+    play and actions started through the game's own event script engine 74.7 %, the forced runs
+    the rest).
+  - The figures come from the emulator CDL logs of the original ROM's side. play_sword extends
+    sword and has no separate log.
   - Code that no compared run executes is checked statically only. That is 11.9 % of the code,
     among it the 11.3 % that no emulator run has reached at all.
 - **What the static check sees.** It sees every operand and every pointer field the database
@@ -1152,11 +1221,6 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
 
 - **C7:6117** reads D3:0780, 8D80, 9B80, A180 and D180 with an index whose high byte is left in
   B: not pinned by a unit.
-- **Map trigger lists**: a trigger tile's number indexes the map's list in `Map_Triggers` /
-  `Map_Triggers_Added` (`Field_UpdateMapChange`, C0:B630); whether any map numbers more
-  trigger tiles than its list holds (a read into the next map's list, or past the range for the
-  last map of an area) was not checked when the decoders were searched for reads past their
-  assets.
 - **Run-on reads past units**: `Map_SpotsD00` ids $D40 and up would read the fixed C6:7D80.
   None seen. (`AttackAnim_ByMonsterType` with type ids above about $B3 reads
   `Anim_CharFrameLists`, which is in the same `unit` since it runs to D1:37CC.)
@@ -1166,27 +1230,18 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   `Spell_LaunchMissiles` (C1:87AF) takes the word only after `Spell_SetupMissiles` accepted the
   spell's kind; that no spell with a zero word gets there was read from the code, not run, and
   the records were not checked one by one.
-- **Short differences in the job runs**: of the jobs run again on the rotate build ("Jobs run
-  on both ROMs"), the flight with the drum is kind 2 (traced), boss type `$5C` map `$08F` kind 3
-  (traced); boss `$5C` in a second state, `$61`, `$5E`, `$78`, `$6B`, `$72`, the monster job `$193`
-  and the spell job at level 8 (1 to 27 picture frames) carry the kind 3 signature in every
-  differing frame (late `HDMAEN`, CGRAM only, colours from page 0 whose differing bytes are
-  pointer cells), which is classification by signature, not a trace of each colour word. Not
-  traced: door `$080` (10 picture frames with equal picture data and the same CPU instruction
-  stream and timing in the frame traced), the sound frames of `$78` (whose port-read log parts
-  from frame 221), and the spc frames of the other jobs (identical writes to the sound CPU, which
-  fits kind 1). From the whole job list ("The whole job list"), not traced: the monster job on
-  map `$0FA` (six picture frames 2,529-2,560 with identical picture memory, register writes and
-  sound port reads, on both moved ROMs), three picture frames of boss `$78` map `$0F4` on the
-  padded ROM, and the sound port reads of boss `$64` map `$064`; kind 5 is classified by a dump
-  check, not traced per run.
+- **Classified by signature, not traced one by one**: no result of the job runs is untraced,
+  but not every frame was traced to an instruction. One job of each timing kind was traced to
+  where the two ROMs part ("Where the cycles come from"); the others carry the signature of
+  their kind: the late HDMA frames (kind 3) by dumps (CGRAM only, colours from page 0 whose
+  differing bytes are pointer cells; in full with a log of `HDMAEN` in eight short jobs), the
+  sound snapshot frames (kind 1) by the SPC cycle count and identical port reads, the writes on
+  the other side of a frame end (kind 5) by dumps of the frames around them, and the sound
+  handshakes (kind 7) by equal writes and equal read values.
 - **The guard box read** ("Original stray reads"): a moved ROM can play differently where
   `SetupObj_TestGuardBox` reads `ncSourcePtr` or other RAM bytes that hold addresses; seen in two
   forced boss fights on the rotated ROM, not pinned. Whether unforced play reaches it is not
   determined.
-- **Whole job list on the current builds**: the 892 jobs ran on the rotated ROM of f4f02b1; on
-  the current builds only the jobs that differed were run again (b7e0364 ROMs; the current
-  rotate is the same ROM). A full run on the current rotate and pad builds is still to come.
 - **Tileset runs past DF:FFFF**: five type 6 runs of the tile graphics lists 3, 7, 15 and 16 read
   their tail from E0:0000, which on this 2 MB HiROM cartridge is C0:0000 (up to `$AC0` bytes of the
   code at the start of bank C0, [formats/maps.md](formats/maps.md)). The rotate build moves that
@@ -1205,5 +1260,7 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   included. The colour triple bytes of the window editor (original stray read). The
   `magic_forced` frames (kind 4) are classified by their pattern (pointer cells only at the best
   frame offset), not traced; neither are the 7 single pad frames of that input.
-- **Timing model.** The explanations of the SPC and WRAM frames rest on the emulator's model:
-  when it advances the SPC700 and where it starts a DMA. Neither was checked on a console.
+- **Timing model.** The explanations of the timing frames rest on the emulator's model: when it
+  advances the SPC700, where it starts a DMA or HDMA, how long the CPU waits for an interrupt
+  and what each instruction costs. None of it was checked on a console, and the instruction
+  chains have the gaps listed under "Where the cycles come from".

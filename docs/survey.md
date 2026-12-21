@@ -18,7 +18,7 @@
 > | End of the `CA` event scripts not determined | settled by the `event` codec ([formats/event-script.md](formats/event-script.md), [formats/README.md](formats/README.md#codecs)) |
 > | Bank `C2` interpreter scripts probably at `C1:4D80-7FFF` | set-up object scripts and sprite scripts ([formats/object-scripts.md](formats/object-scripts.md), [formats/setup-sprites.md](formats/setup-sprites.md)) |
 > | Sound blocks "sound-effect sequences?", "sound-effect BRR?" | [formats/sound.md](formats/sound.md) |
-> | About 230 KB of dense data in formats not yet determined | every data range is decoded by a codec except 2,431 raw bytes ([formats/README.md](formats/README.md#what-is-still-raw)) |
+> | About 230 KB of dense data in formats not yet determined | every data range is decoded by a codec except 2,464 raw bytes ([formats/README.md](formats/README.md#what-is-still-raw)) |
 > | 39,586 bytes of `$FF`/`$00` padding | most of it lies in fixed areas or is not usable; usable free space is a few hundred bytes ([modding.md](modding.md#what-can-grow-and-what-cannot)) |
 
 Results of the static survey made with the early tracer in `tools/survey/`. Numbers are measured by

@@ -92,7 +92,7 @@ with a unique name in the game's string table (`AnimTable_BuzzBee`, `Gfx_ObjTile
 ## What is still raw
 
 The build prints the number of bytes still cut straight from the ROM ("... incbin from the
-ROM"): **2,431 bytes** in the current tree. They are the 24 `.incbin "rom/..."` pieces of the
+ROM"): **2,464 bytes** in the current tree. They are the 26 `.incbin "rom/..."` pieces of the
 generated source (files under `<build>/rom/`), listed below. The `--strict-assets` build
 reports 0 codec ranges falling back to the ROM, so nothing else is cut from the ROM.
 
@@ -122,4 +122,5 @@ reports 0 codec ranges falling back to the ROM, so nothing else is cut from the 
 | `DC:F7FA-F7FF` | 6 | after the LZ blob `DC:F240`; one past-the-end `Lz_FetchToken` read; no layout |
 | `DC:FA8B-FA90` | 6 | the burst VRAM block list `DC:FA8B` (`src/fx/effect_data.s`); kept raw |
 | `D0:DEFB-DEFF` | 5 | see above |
+| `D9:FFDF`, `D9:FFE0-FFFF` | 33 | `$00` bytes after `Gfx_DebugHexFont`: the 32 bytes of tile `$3FF` of the D9 pool, typed and pinned in place because sprite types `$0C` and `$11` stream them (docs/relocation.md, "Tile-stream words of a previous type"), and the one byte left between them and the font |
 | `D0:4ED0-4ED2`, `C7:C1BD-C1BF`, `D8:FF16-FF17` | 8 | small gaps between claimed ranges |
