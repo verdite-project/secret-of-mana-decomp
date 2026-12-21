@@ -1,0 +1,46 @@
+# Names of stack-frame locals and stack cells (docs/database.md, "Frame locals").
+# <routine address | range>[,...]  <offset | s+N | s-N>  <size>  <name>  [# note, copied into the source]
+
+C0:64D1          s+0  1  entryByte        # inventory byte: owner (bits 7-6) and item id; the new owner is ored in
+C0:6986          s+0  1  characterBit     # 1, 2 or 4 for character Y
+C0:6A73-C0:6A8C  s+0  1  characterBit     # A at entry: 1, 2 or 4
+C0:6A8C-C0:6AA5  s+0  1  controllerBit    # controller bit << 5: ringFlags bits 5-7
+C0:6B4C          s+0  1  cursorBits       # ringSelectedIndex & 3, shifted into the spell slot's two bits of spellCursors
+C0:6D74          s-3  2  angle            # RingEntrySprite::angle; + $0200 on the buy ring
+C0:6F77          s-3  2  tileNumber       # icon tile number (+ $E0)
+C0:70A3          s-1  2  ownerTimes2      # (owner - 1) * 2; its high byte is the owner's actor offset
+C0:70EC          s+0  1  paletteIndex     # A at entry; + 4 when ringFlags bit 0 is clear
+C0:7134          s-1  2  offsetY          # Y at entry: added to the actor's screen Y
+C0:748A-C0:74B3  s-1  2  slotOffset       # Y at entry: offset of the equipment slot in the actor record
+C0:74B3-C0:74D2  s+0  1  pickedClass      # RingMenu_ClassifyOwner of pickedOwner
+C0:7527          s+0  1  ownerBits        # Inventory_ClearOwnedEntry: owner bits ored into the picked entry
+C0:7635          s-3  2  entryOffset      # X, then the owned entry's offset from inventoryListStart (pulled into X)
+C0:7699          s-1  2  itemTimes4       # item * 4: + item * 8 is the record offset (12 bytes each)
+C0:76CC          s-1  1  ownerBits        # owner (bits 7-6) of the entry to clear
+C0:77E7          s+0  1  entryByte        # inventory byte; the owner bits are ored in
+C0:781E          s-3  2  itemId           # A at entry; $15 when the character cannot use it (not on the weapon ring)
+C0:78C3          s-1  1  countBits        # $20 (+1) or $E0 (-1) in bits 7-5, then the new count in bits 7-5
+C0:7A02-C0:7A11  s-2  2  armorTimes2      # armour * 2: + armour * 8 is the Stats_Armor record offset (10 bytes each)
+C0:7A11-C0:7A28  s-1  1  usableBit        # bit 7 of the armour's first stat byte
+C0:7A7D          s-4  2  itemId           # A at entry (low byte)
+D0:CA6E          s-1  2  iconTimes32      # icon * 32: + icon * 64 is the icon's offset (96 bytes each)
+D0:CB1F-D0:CB76  s-3  2  paletteNumber    # high byte of the entry word; * 10 is its offset in RingMenu_IconColours
+D0:CB76-D0:CBA2  s-3  2  colourOffset     # X: offset of the entry's colours; 0 (the greys) when disabled
+D0:CBA2          s-1  2  colourOffset     # X at entry
+D0:CBA2          s-3  2  colour           # RingMenu_IconColours,x; the disabled grey when entryFlags bit 14
+D0:CE5D          s+0  1  spellId          # spirit * 2, then spirit * 6 (the spirit's first spell), + cursor
+D0:CFC1          s-3  2  spellId          # spirit * 2, then spirit * 6 (+ 3 for character 1): first spell id
+D0:D128          s-5  2  spiritIndex      # X - 1
+D0:D1FB          s-4  2  itemId           # A & $3F; on the weapon ring + weapon type * 9
+D0:D1FB          s-5  1  weaponTypeTimes9 # X - $54 (the weapon type), then * 9
+D0:D279          s-6  2  entryAddress     # X at entry: offset of the inventory byte
+D0:D530          s+0  1  listPosition     # A at entry; + the selected or cursor position
+D0:D7FD          s+0  1  digit            # A at entry; $80 (a blank) for a leading zero
+D0:D8C6          s-1  2  placeValue       # A at entry: 10, 100, ...; then the remainder
+D0:D8E8-D0:D977  s-1  2  listOffset       # X: offset of the inventory list
+D0:D977-D0:D990  s-1  2  itemId           # the shop entry's item id
+D0:D990-D0:D9B4  s-1  2  groupFirstId     # ShopPriceGroup::firstId of the item's group
+D0:D9DE          s-3  2  armorTimes2      # armour * 2: + armour * 8 is the Stats_Armor record offset (10 bytes each)
+D0:D9F6          s-1  2  wearerFlags      # Armor_GetEquipFlags: bits 6-4 = who can wear it
+D0:DDBD-D0:DDFC  s+0  1  screenY          # -height, then posY - height
+D0:DDFC-D0:DE29  s-1  2  screenYHigh      # screen Y in the high byte; ored with posX into the OAM word

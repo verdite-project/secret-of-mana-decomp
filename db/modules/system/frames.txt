@@ -30,3 +30,9 @@ CF:FE70 $12 1 port1LatchedBits  # 8 bits of data line 2 of port 1 with the latch
 CF:FE70 $11 1 port1ReleasedBits  # the next 8 bits with the latch released
 CF:FE70 $14 1 port2LatchedBits  # as port1LatchedBits, port 2
 CF:FE70 $13 1 port2ReleasedBits  # as port1ReleasedBits, port 2
+
+# Stack cells (s+N / s-N: position from S at routine entry).
+C1:4C30  s-4   2  bankPair         # A at entry: source bank (low byte), destination bank (high byte)
+C1:4C30  s-58  2  sourceAddress    # X at entry
+C1:4C30  s-56  2  destAddress      # Y at entry
+CF:FE00  s-4   2  returnA          # the epilogue's PLA pulls it into A

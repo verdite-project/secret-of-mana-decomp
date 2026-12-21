@@ -1,0 +1,8 @@
+# Names of stack-frame locals and stack cells (docs/database.md, "Frame locals").
+# <routine address | range>[,...]  <offset | s+N | s-N>  <size>  <name>  [# note, copied into the source]
+
+C0:7B17  s-1  2  listOffset    # X: offset of the inventory list (RingMenu_GetInventoryList)
+C0:7C86  s-1  2  price         # A at entry
+C0:7CA5  s-1  2  entryOffset   # (shop id - first id of the group) * 2: offset into the group's price table
+C0:7D0D  s-1  2  price         # spPrice
+C0:7D34  s-1  2  price         # spPrice

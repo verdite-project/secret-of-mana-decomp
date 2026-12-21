@@ -293,3 +293,54 @@ DC:F9B1  $04  1  spritePalette              # colourSelect bits 4-6
 DC:FA08  $01  2  evilGate                   # X at entry
 DC:FA25  $01  1  spritesLeft
 DC:FA25  $02  2  sprite                     # the gate's current sprite word
+
+# Stack cells (s+N / s-N: position from S at routine entry). enteredA: the copy of A the prologue
+# pushed; returnA: the slot the epilogue's PLA pulls, so the result goes back in A.
+C1:2CC7  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:2E06  s-3  1  returnA  # the epilogue's PLA pulls it into A
+C1:2E94  s-3  1  returnA  # the epilogue's PLA pulls it into A
+C1:302E  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:3113  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:31E4  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:3297  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:37AD  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:3C04  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:3D48  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:3D8F  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:41F8  s-3  1  returnA  # the epilogue's PLA pulls it into A
+C1:4240  s-3  1  returnA  # the epilogue's PLA pulls it into A
+C1:4297  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:42E6  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:433E  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:46C3-C1:46FF  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:46FF+2  s-3  1  returnA  # the epilogue's PLA pulls it into A
+C1:48D9  s-3  1  returnA  # the epilogue's PLA pulls it into A
+C1:493A  s-3  1  returnA  # the epilogue's PLA pulls it into A
+C1:4993  s-3  1  returnA  # the epilogue's PLA pulls it into A
+C1:49EC-C1:4A9C  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:4A9C+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+C1:4AA8-C1:4B58  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:4B58+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+D3:EB83  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:EC44  s-4  2  returnA  # the epilogue's PLA pulls it into A
+D3:ED0D  s-4  2  returnA  # the epilogue's PLA pulls it into A
+D3:ED5F  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:EFC4  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:F15D  s-4  2  returnA  # the epilogue's PLA pulls it into A
+D3:F287  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:F4B3  s-3  1  returnA  # the epilogue's PLA pulls it into A
+D3:F4F1-D3:F55B  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:F55B+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+D3:F5B8  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:F747  s-3  1  returnA  # the epilogue's PLA pulls it into A
+D3:F8C2  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:F9B8  s-4  2  returnA  # the epilogue's PLA pulls it into A
+D3:FA6F-D3:FB33  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:FB33+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+D3:FDBD  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+D3:FE71  s-3  1  returnA  # the epilogue's PLA pulls it into A
+DC:F9B1  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+C1:3E9C-C1:3F21  s-6  1  attrBits    # OAM attribute byte: priority, palette, tile bit 8, then the flip bits
+C1:3F21-C1:3F6A  s-6  1  highBits    # the sprite's two bits of the OAM high table: size (flags bit 1), X bit 8; shifted into place
+C1:4738          s-3  1  fillByte    # A at entry
+D3:EFAE          s-4  2  fireball    # X at entry: the FxFireball record

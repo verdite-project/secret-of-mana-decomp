@@ -65,3 +65,62 @@ C1:25B6  $03  2  actor                      # X at entry, as its $E000 record
 C1:263C  $01  2  aiType                     # A at entry
 C1:2698  $01  2  reaction                   # A at entry
 C1:2698  $03  2  stackSlot                  # $150 (Actor::aiCallStack) + 2 * aiCallDepth, with Y = the actor
+
+# Stack cells (s+N / s-N: position from S at routine entry). returnA: the byte the epilogue's
+# last PLA pulls, so the opcode's result goes back in A.
+C1:0245  s-3  1  returnA  # high byte of the pushed X; the second PLA of the epilogue pulls it into A
+C1:02B7  s-3  1  returnA  # high byte of the pushed X; the second PLA of the epilogue pulls it into A
+C1:02F8  s-3  1  returnA  # high byte of the pushed X; the second PLA of the epilogue pulls it into A
+C1:06C5  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:070D  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0755  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:079D  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:07E5  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:082D  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0875  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:08BC  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0903  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:094A  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0991  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:09C8  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0A11  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0A5A  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0AA3  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0AEC  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0B33  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0B7A  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0BC1  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0C08  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0C51  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0C9A  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0CE3  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0D33  s-3  1  returnA  # high byte of the pushed X; the second PLA of the epilogue pulls it into A
+C1:0D7A  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0DC1  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0E08  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0E4F  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0E96  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0EDF  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:0F28  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:16F4  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:1C24  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:1CB0  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:1CFF  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:1FEB  s-3  1  returnA  # high byte of the pushed X; the second PLA of the epilogue pulls it into A
+C1:2457  s-3  1  returnA  # high byte of the pushed X; the second PLA of the epilogue pulls it into A
+C1:24D7  s-3  1  returnA  # saved DB slot; the epilogue PLA pulls it into A
+C1:2552  s-3  1  returnA  # high byte of the pushed X; the second PLA of the epilogue pulls it into A
+C1:263C  s-3  1  returnA  # high byte of the pushed X; the second PLA of the epilogue pulls it into A
+C1:0197  s-3  1  counterValue     # operand & $0F: the new low nibble
+C1:01AE  s-3  1  counterValue     # operand << 4: the new high nibble
+C1:01C7  s-3  1  counterValue     # operand & $0F: the new low nibble
+C1:01DE  s-3  1  counterValue     # operand << 4: the new high nibble
+C1:0358  s-3  1  returnA          # the epilogue's last PLA pulls it into A
+C1:0404  s-4  2  returnA          # the epilogue's PLA pulls it into A
+C1:054A  s-1  2  testedRecord     # X: the record tested, compared with Y (the running actor)
+C1:1E98  s-2  1  slotsLeft        # 3, counted down; the target slot is 7 (or 4) minus it
+C1:25B6-C1:2633  s-4  2  enteredA # A at entry, the pushed copy (copied to @aiType)
+C1:2633+2        s-3  1  returnA  # high byte of the pushed A; the epilogue's last PLA pulls it into A
+C1:2698-C1:26F2  s-4  2  enteredA # A at entry, the pushed copy (copied to @reaction)
+C1:26F2+2        s-3  1  returnA  # high byte of the pushed A; the epilogue's last PLA pulls it into A
+C1:2787  s+5  1  returnA          # as in Ai_CommitCallDepth (positions counted from this fragment's start)
