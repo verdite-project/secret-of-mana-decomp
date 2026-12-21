@@ -98,7 +98,7 @@ D0:D425 $7E0000+Actor::typeId
 D0:D43B $7E0000+Actor::typeId
 D0:D476 .loword(RingMenu_NameSources)
 D0:D48E RingMenu_NameSources & $FF0000
-D0:D4D1 1+(RingMenu_NameSources & $FF0000)
+D0:D4D1 (RingMenu_NameSources & $FF0000)+1
 D0:D511 RingMenu_NameSources & $FF0000
 D0:D6A4 actors+.sizeof(Actor)+Actor::mp
 D0:D6AB actors+.sizeof(Actor)+Actor::mpMax

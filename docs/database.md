@@ -459,7 +459,9 @@ prefix. Do not write `#`, `a:` or `,x`.
   `operand override at C0:0147: X = $2 but the ROM has $0` and the raw operand is written.
 - Allowed: numbers, names of labels / RAM symbols / constants / hardware registers,
   `Struct::field`, `.sizeof(Struct)`, unary `< > ^ - ~`, `.loword() .hiword() .lobyte()
-  .hibyte() .bankbyte()`, binary `+ - * / & | ^ << >>`, parentheses.
+  .hibyte() .bankbyte()`, binary `+ - * / & | ^ << >>`, parentheses. An expression that
+  starts with a parenthesis (`(RingMenu_NameSources & $FF0000)+1`) is written `0+(...)` in a
+  memory operand, because ca65 reads `lda f:(X)+1,x` as indirect addressing.
 - You may refer to a label by its automatic name (`sub_C25775`, `loc_...`, `data_...`):
   a label is created there if needed, and the reference follows the label when it is named
   later.

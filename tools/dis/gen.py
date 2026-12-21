@@ -709,7 +709,11 @@ class Generator:
                       ent[1], ent[2])
             return None
         if self.mod is not None:
-            return self.mod.remap_expr(text, ins.off)       # Label+N into a changed codec range
+            text = self.mod.remap_expr(text, ins.off)       # Label+N into a changed codec range
+        if text.lstrip().startswith("(") and mode not in ("im", "ix", "i8"):
+            # ca65 reads `lda f:(X)+1,x` as indirect addressing ("Illegal addressing mode"): an
+            # expression that starts with a parenthesis is written `0+(X)+1`
+            text = "0+" + text.lstrip()
         return text
 
     def _of_views(self, ins, mode):
