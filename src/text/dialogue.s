@@ -42,7 +42,7 @@ Menu_RunSaveScreen:
     rep #$20
     .a16
     sta f:menuEntrance
-    lda #$0007
+    lda #MENU_MODE_SAVE
     plp
     jml Menu_RunScreen
 
@@ -66,7 +66,7 @@ Title_RunFileSelect:
     lda #$FF
     sta f:mapHeaderByte4
     ; file screen
-    lda #$06
+    lda #MENU_MODE_FILE_SELECT
     jsl Menu_RunScreen
     rep #$20
     .a16
@@ -134,7 +134,7 @@ Dialogue_Update:
     cmp #TEXT_CODE_CLOSE
     beq @forceReopen
     lda a:dialogueRequestLog
-    bit #$20
+    bit #DIALOGUE_REQ_WINDOW
     beq @clearKind
 @forceReopen:
     jsr Dialogue_ForceReopen
@@ -169,7 +169,7 @@ Dialogue_UpdateBody:
     beq @fetchByte
     brl @done
 @fetchByte:
-    lda #$01
+    lda #DIALOGUE_REQ_STREAM
     tsb a:dialogueRequests
     lda a:textStreamPtr+2
     ldy a:textStreamPtr
@@ -184,21 +184,21 @@ Dialogue_UpdateBody:
     cmp #$00
     bne @runCode
     lda a:$0000,y
-    cmp #$7D
+    cmp #TEXT_CODE_CREDITS
     bne @classifyByte
     jsl Credits_Update
     bra @done
 @classifyByte:
-    cmp #$50
+    cmp #TEXT_CODE_OPEN
     bcc @endOfText
     cmp #$60
     bcc @runCode
     ; $60+ is text: print it
-    lda #$53
+    lda #TEXT_CODE_PRINT
 @runCode:
     pha
     sec
-    sbc #$50
+    sbc #TEXT_CODE_OPEN
     asl a
     tax
     lda #$7E
@@ -225,9 +225,9 @@ Dialogue_UpdateBody:
 @releaseStream:
     lda #$00
     sta f:printStep
-    lda #$01
+    lda #DIALOGUE_REQ_STREAM
     trb a:dialogueRequests
-    lda #$04
+    lda #DIALOGUE_GOLD_PENDING
     trb a:dialogueFlags
     lda #$80
     bit a:dialogueFlags
@@ -237,7 +237,7 @@ Dialogue_UpdateBody:
     lda f:dialogueWindowFlags
     bit #$01
     bne @done
-    lda #$20
+    lda #DIALOGUE_REQ_WINDOW
     trb a:dialogueRequests
     trb a:dialogueRequestLog
     lda #$01

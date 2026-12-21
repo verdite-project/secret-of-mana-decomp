@@ -92,12 +92,12 @@ Dialogue_ClearTilemapVram:
     .a8
     and #$01
     bne @clearTilemap
-    lda #$60
+    lda #DIALOGUE_REQ_WINDOW|DIALOGUE_REQ_TILEMAP
     trb a:dialogueRequests
 @clearTilemap:
-    lda #$40
+    lda #DIALOGUE_REQ_TILEMAP
     trb a:dialogueRequests
-    lda #$08
+    lda #DIALOGUE_DMA_CLEAR_TILEMAP
     trb a:dialogueDmaFlags
     rep #$20
     .a16
@@ -230,7 +230,7 @@ Dialogue_UploadCreditsTiles:
     stx a:VMADDL
     lda #DMAP_2REGS|DMAP_FIXED
     sta a:DMAP7
-    ldx #$9500
+    ldx #.loword(uiTileStaging+$100)
     stx a:A1TL7
 
 ; Starts DMA channel 7 of $100 bytes from bank $7E to VMDATA.

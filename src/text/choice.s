@@ -62,7 +62,7 @@ Choice_Finish:
     lda #$00
     pha
     plb
-    lda #$80
+    lda #DIALOGUE_REQ_CHOICE
     tsb a:dialogueRequests
     plb
     lda #$02
@@ -249,14 +249,14 @@ Choice_ToggleHighlight:
 Ui_PlayConfirmSound:
     pha
     .a8
-    lda #$06
+    lda #UI_SFX_CONFIRM
     bra Ui_PlaySoundKeepA
 
 ; Plays UI sound 4 (cursor). A preserved.
 Ui_PlayCursorSound:
     pha
     .a8
-    lda #$04
+    lda #UI_SFX_CURSOR
     bra Ui_PlaySoundKeepA
 
 ; Plays UI sound 5 (cancel). A preserved.
@@ -282,7 +282,7 @@ Window_ClearTile:
     ldx #$0000
 
 ; Writes tilemap entry X (priority bit $2000 inverted) to windowTilemap at row tileRow
-; (1-based), column tileColumn. Out: X = the entry it replaced (priority bit cleared).
+; (1-based), column tileColumn (added as a word: tileColumnHigh must be 0). Out: X = the entry it replaced (priority bit cleared).
 ; Requests uploads $44. Y and DB preserved.
 Window_PutTile:
     phb
@@ -305,7 +305,7 @@ Window_PutTile:
     adc a:.loword(tileColumn)
     asl a
     clc
-    adc #$9C00
+    adc #.loword(windowTilemap)
     tay
     lda a:$0000,y
     pha
@@ -319,6 +319,6 @@ Window_PutTile:
     .a8
     ply
     plb
-    lda #$44
+    lda #DIALOGUE_REQ_TILEMAP|DIALOGUE_REQ_UPLOAD
     jsr Dialogue_RequestUpload
     rts

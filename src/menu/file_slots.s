@@ -54,10 +54,10 @@ FileMenu_DrawSlotList:
     lsr a:.loword(saveSlotBits)
     lsr a:.loword(saveSlotBits)
     inc a:.loword(listedFileSlot)
-    lda #$04
+    lda #SAVE_SLOT_COUNT
     cmp a:.loword(listedFileSlot)
     bne @nextSlot
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     trb a:.loword(menuFlags)
     rtl
 
@@ -433,7 +433,7 @@ Save_CheckAllSlots:
 ; Shifts one bit per copy (primary, backup of slots 0-3) into saveSlotBits: 1 = marker bad.
 Save_CheckMarkers:
     .a8
-    lda #$04
+    lda #SAVE_SLOT_COUNT
     sta a:.loword(uiLoopCount)
     .i16
     ldx #$0000
@@ -486,7 +486,7 @@ Save_CheckChecksums:
     .i16
     ldx #$0000
     .a8
-    lda #$04
+    lda #SAVE_SLOT_COUNT
     sta a:.loword(uiLoopCount)
 @nextSlot:
     phx
@@ -555,7 +555,7 @@ Save_CompareCopies:
     plb
     .i16
     ldx #$0000
-    lda #$04
+    lda #SAVE_SLOT_COUNT
     sta f:uiLoopCount
 @nextSlot:
     phx
@@ -649,8 +649,9 @@ Save_GetListSlotOffset:
 @done:
     rts
 
-; Formats Y (0-65535) as decimal digit characters ($B5 + digit) into textNameCopy + 6-10,
-; leading positions 0; Y = 0 gives a single "0". Uses the hardware divider (DB = 0).
+; Formats Y (0-65535) as decimal digit characters ($B5 + digit) into numberDigits + 6-10,
+; leading positions 0; Y = 0 gives a single "0". Uses the hardware divider (DB = 0). X preserved,
+; Y = 0 on return.
 Menu_FormatNumber:
     phx
     .i16
@@ -750,12 +751,12 @@ MenuText_Render:
     sta f:textStreamPtr+2
     rep #$20
     .a16
-    lda #$9C00
+    lda #.loword(menuTextBuffer)
     sta f:textStreamPtr
     sep #$20
     .a8
     stz a:.loword(textLineUnused)
-    lda #$01
+    lda #MENU_TEXT_ENDED
     trb a:.loword(menuModeFlags)
     lda #$00
     sta f:dialogueFlags
@@ -1028,7 +1029,9 @@ Menu_LocateCharacterSprite:
 ; File screen, confirm: new-game state (NewGame_InitState), last slot made valid. menuCursor
 ; 0 (new game): clears the 256 eventFlags, calls Stub_Party_InitNewGame and goes to the
 ; naming screen; otherwise goes to the slot list (state 2). Sets menuNextState, menuCursor
-; = 0, menuFlags bit 0. JSL (FileMenu_Confirm, FileSubmenu_Confirm).
+; = 0, menuFlags bit 0. The new-game path returns Y = 0, which Menu_RunScreen stores in
+; menuArgument at the state change (character 0 is named). JSL (FileMenu_Confirm,
+; FileSubmenu_Confirm).
 FileMenu_StartOrContinue:
     jsr NewGame_InitState
     lda f:SRAM_LAST_SLOT
@@ -1059,7 +1062,7 @@ FileMenu_StartOrContinue:
     xba
     sta a:.loword(menuNextState)
     stz a:.loword(menuCursor)
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
     rtl
 

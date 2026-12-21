@@ -120,7 +120,10 @@ Menu_CallIdleHandler:
     rts
 
 ; Window edit: with Left held calls WindowEdit_DecreaseComponent, with Right held
-; WindowEdit_IncreaseComponent and sets menuModeFlags bit 7 (change pending); In: Y = component.
+; WindowEdit_IncreaseComponent and sets menuModeFlags bit 7 (change pending; not set after a
+; decrease). In: Y = component, not reloaded between the two calls: a decrease that changes the
+; value leaves the last slider position in Y, so with Left and Right both held the increase
+; reads and writes editColourRgb + that position.
 WindowEdit_AdjustColour:
     jsr Menu_GetPadOffset
     phx
@@ -135,7 +138,7 @@ WindowEdit_AdjustColour:
     and #.hibyte(JOY_RIGHT)
     beq @done
     jsl WindowEdit_IncreaseComponent
-    lda #$80
+    lda #MENU_VALUE_CHANGED
     tsb a:.loword(menuModeFlags)
 @done:
     rts
@@ -184,7 +187,7 @@ WindowEdit_Accept:
     beq @done
     jsl Menu_StoreControllerConfig
     .a8
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
 @done:
     rts
@@ -199,16 +202,16 @@ WindowEdit_Revert:
     beq @done
     jsl WindowEdit_RestoreSettings
     .a8
-    lda #$80
+    lda #MENU_VALUE_CHANGED
     bit a:.loword(menuModeFlags)
     beq @leave
     jsr Ui_PlayCancelSound
     jsl WindowEdit_RedrawPreview
-    lda #$80
+    lda #MENU_VALUE_CHANGED
     trb a:.loword(menuModeFlags)
     bra @done
 @leave:
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
     jsl Menu_StoreControllerConfig
 @done:
@@ -400,9 +403,9 @@ Menu_PageToWeaponLevels:
 Menu_SwitchPage:
     jsr Ui_PlayConfirmSound
     .a8
-    lda #$40
+    lda #MENU_ITEM_CURSOR
     trb a:.loword(menuFlags)
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
     rts
 
@@ -419,7 +422,7 @@ Menu_SelectOrConfirmItem:
     bit a:.loword(menuModeFlags)
     bne @confirmItem
     tsb a:.loword(menuModeFlags)
-    lda #$40
+    lda #MENU_ITEM_CURSOR
     and a:.loword(menuFlags)
     bne @done
     lda a:.loword(menuState)
@@ -430,7 +433,7 @@ Menu_SelectOrConfirmItem:
     pla
     jsr Ui_PlayConfirmSound
     sta a:.loword(menuState)
-    lda #$40
+    lda #MENU_ITEM_CURSOR
     tsb a:.loword(menuFlags)
     bra @done
 @confirmItem:
@@ -557,9 +560,9 @@ SaveMenu_SelectSlot:
     .a8
     lda #MENU_STATE_SAVE_CONFIRM
     sta a:.loword(menuNextState)
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
-    lda #$20
+    lda #MENU_EDITING
     trb a:.loword(menuModeFlags)
     jsr Ui_PlayConfirmSound
 @done:
@@ -576,9 +579,9 @@ SaveMenu_ConfirmSave:
     jsl Save_WriteSlot
     lda a:.loword(menuCursor)
     sta f:SRAM_LAST_SLOT
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
-    lda #$20
+    lda #MENU_EDITING
     trb a:.loword(menuModeFlags)
     lda #UI_SFX_SAVED
     jsr Ui_PlaySoundEffect
@@ -595,7 +598,7 @@ SaveMenu_CancelConfirm:
     sta a:.loword(menuNextState)
     lda a:.loword(menuCursor)
     sta f:SRAM_LAST_SLOT
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCancelSound
 @done:
@@ -615,7 +618,7 @@ FileSubmenu_Confirm:
     jsl FileMenu_StartOrContinue
     bra @clearFlag
 @leaveState:
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
 @clearFlag:
     lda #$04
@@ -646,7 +649,7 @@ Status_NextCharacter:
     lda #MENU_STATE_STATUS
     sta a:.loword(menuNextState)
     jsr Ui_PlayConfirmSound
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
 @done:
     ply
@@ -665,14 +668,14 @@ ActionGrid_ToggleEdit:
     jsr Ui_PlayConfirmSound
     jsr Menu_RaiseSpritePriority
     jsl ActionGrid_DrawCaptionEdit
-    lda #$20
+    lda #MENU_EDITING
     tsb a:.loword(menuModeFlags)
     bra @done
 @endEdit:
     jsl ActionGrid_Apply
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
-    lda #$20
+    lda #MENU_EDITING
     trb a:.loword(menuModeFlags)
 @done:
     rts
@@ -699,7 +702,7 @@ ActionGrid_Up:
     and #$0F
     sta a:.loword(actionGridCell)
     jsl Menu_DrawArgumentCharacter
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
     bra @done
 @previousChoice:
@@ -739,7 +742,7 @@ ActionGrid_Down:
     and #$0F
     sta a:.loword(actionGridCell)
     jsl Menu_DrawArgumentCharacter
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
     bra @done
 @nextChoice:
@@ -769,7 +772,7 @@ ActionGrid_Left:
     and #$0F
     sta a:.loword(actionGridCell)
     jsl Menu_DrawArgumentCharacter
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCursorSound
 @done:
@@ -788,7 +791,7 @@ ActionGrid_Right:
     and #$0F
     sta a:.loword(actionGridCell)
     jsl Menu_DrawArgumentCharacter
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
     jsr Ui_PlayCursorSound
 @done:
@@ -799,7 +802,7 @@ ActionGrid_Right:
 ; ControllerEdit_CopyOrder, menuFlags bit 1; otherwise branches to Menu_ExitOnPress.
 ControllerEdit_Revert:
     .a8
-    lda #$80
+    lda #MENU_VALUE_CHANGED
     bit a:.loword(menuModeFlags)
     beq Menu_ExitOnPress
     trb a:.loword(menuModeFlags)
@@ -808,7 +811,7 @@ ControllerEdit_Revert:
     jsl ControllerEdit_BuildOrder
     jsl ControllerEdit_RedrawOption
     jsl ControllerEdit_CopyOrder
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     tsb a:.loword(menuFlags)
     rts
 
@@ -819,9 +822,9 @@ ControllerEdit_Exit:
     jsr Menu_ComparePadHigh
     beq @done
     .a8
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
-    lda #$20
+    lda #MENU_EDITING
     trb a:.loword(menuModeFlags)
 @done:
     rts
@@ -830,7 +833,7 @@ ControllerEdit_Exit:
 ; cancel sound, ActionGrid_DrawCaptionNormal; otherwise branches to Menu_ExitOnPress.
 ActionGrid_CancelOrExit:
     .a8
-    lda #$20
+    lda #MENU_EDITING
     bit a:.loword(menuModeFlags)
     beq Menu_ExitOnPress
     pha
@@ -847,20 +850,20 @@ Menu_ExitOnPress:
     jsr Menu_ComparePadHigh
     beq @done
     .a8
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
-    lda #$20
+    lda #MENU_EDITING
     trb a:.loword(menuModeFlags)
 @done:
     rts
 
-; File submenu, Y/Select: menuNextState = file select, cancel sound, leave.
+; File submenu, Y/Select (no new-press test): menuNextState = file select, cancel sound, leave.
 Menu_ReturnToFileSelect:
     .a8
     lda #MENU_STATE_FILE_SELECT
     sta a:.loword(menuNextState)
     jsr Ui_PlayCancelSound
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
     rts
 
@@ -974,7 +977,7 @@ ControllerEdit_Release:
     stz a:.loword(textLine)
     lda #$04
     sta a:.loword(controllerEditPick+1)
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     tsb a:.loword(menuFlags)
     lda #$40
     trb a:.loword(menuModeFlags)
@@ -991,7 +994,7 @@ ControllerEdit_ToggleOption:
     jsr Ui_PlayConfirmSound
     jsl ControllerEdit_FlipOption
     .a8
-    lda #$80
+    lda #MENU_VALUE_CHANGED
     tsb a:.loword(menuModeFlags)
 @done:
     rts
@@ -1031,11 +1034,11 @@ ControllerEdit_HandleDpad:
 ; Level pages, Y/Select: hides the item cursor (menuFlags bit 6), clears menuModeFlags bit 3, leaves.
 Menu_ExitSelection:
     .a8
-    lda #$40
+    lda #MENU_ITEM_CURSOR
     trb a:.loword(menuFlags)
     lda #$08
     trb a:.loword(menuModeFlags)
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
     rts
 
@@ -1108,7 +1111,7 @@ NameEntry_Finish:
     beq @rejectName
     lda #UI_SFX_NAME_DONE
     jsr Ui_PlaySoundEffect
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
     bra @done
 @rejectName:

@@ -8,7 +8,7 @@
 
 .export Shop_OpenBuy, Shop_OpenSell, Shop_OpenForge
 
-; Buy shop. Far (through Stub_Shop_OpenBuy). In: X = shopkeeper actor, Y = shop id.
+; Buy shop. Far (through Stub_Shop_OpenBuy). In: A -> ringPaletteArg, X = shopkeeper actor, Y = shop id.
 ; Sets shopMode 1, Shop_Setup, opens the ring and runs Shop_MainLoop, then falls into
 ; Shop_Close: ringLastRing (4 bytes) back from savedLastRings, then RingMenu_Close.
 Shop_OpenBuy:

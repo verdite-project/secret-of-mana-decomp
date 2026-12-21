@@ -1,4 +1,4 @@
-C0:6617 head Buy shop. Far (through Stub_Shop_OpenBuy). In: X = shopkeeper actor, Y = shop id.
+C0:6617 head Buy shop. Far (through Stub_Shop_OpenBuy). In: A -> ringPaletteArg, X = shopkeeper actor, Y = shop id.
 C0:6617 head   Sets shopMode 1, Shop_Setup, opens the ring and runs Shop_MainLoop, then falls into
 C0:6617 head   Shop_Close: ringLastRing (4 bytes) back from savedLastRings, then RingMenu_Close.
 C0:6624 head Shop_Setup, then falls into Shop_Open.
@@ -14,15 +14,17 @@ C0:666F head   input and button handler, until ringRunning is 0; then jumps to R
 C0:7AB5 head Shop selection with B: confirm sound, ringResultFlags bit 6, then the handler of
 C0:7AB5 head   shopMode (Shop_ConfirmHandlers: buy, sell, forge).
 C0:7AD1 head Buy: asks for confirmation, checks the price against gold ("not enough"), adds the
-C0:7AD1 head   item ("can't carry any more"), pays, plays the paid sound and says "Thank you".
+C0:7AD1 head   item ("can't carry any more"), pays (the item is given before the gold is taken), plays the
+C0:7AD1 head   paid sound and says "Thank you".
 C0:7AF7 head Paid: Shop_PlayPaidSound, then the Shop_Messages thank-you through Shop_ShowMessage.
 C0:7B00 head Paid: sound $2C and the gold window shown twice (RingMenu_ShowGold).
 C0:7B0C head Shared RTS.
 C0:7B0D head Not enough gold: message ShopMsg_NoGold through Shop_RefuseWithMessage.
 C0:7B12 head No room: message ShopMsg_NoRoom through Shop_RefuseWithMessage.
 C0:7B17 head Sell: asks for confirmation, prices the selected inventory entry (Shop_GetPrice of the
-C0:7B17 head   shop id: armour + $7B, item + $BA; $FFFF = "not interested"), removes it, adds the
-C0:7B17 head   gold, and closes the shop when nothing is left to sell.
+C0:7B17 head   shop id: armour + $7B, item + $BA; $FFFF = "not interested"), removes it, then adds the
+C0:7B17 head   gold (the entry is removed before the gold is added), and closes the shop when nothing is
+C0:7B17 head   left to sell (ringRunning low byte = 0, without the paid sound and the thank-you).
 C0:7B7D head Refuse sound, then falls into Shop_ShowMessageNear (message X).
 C0:7B81 head Tail jump to Shop_ShowMessage.
 C0:7B84 head Forge, not enough gold: message ShopMsg_ForgeNoGold through Shop_RefuseWithMessage.
@@ -36,8 +38,9 @@ C0:7B95 head   MENU_RESULT_EQUIPMENT for ringCharacter, refits the owner's weapo
 C0:7B95 head   pays, ringResultFlags bit 7, "Let's forge it", ringSubIndex = selected index, reopens the
 C0:7B95 head   ring and jumps to RingMenu_AnimateUntilIdle.
 C0:7C4C head For the forge: inventoryEntry-style offset of the n-th owned weapon type (n = cursor) in
-C0:7C4C head   ringArgX, menuTargeting = its grade, menuSpellCost = its type. Far (RTL).
-C0:7C7B head Shop_GetPrice of item A, then Shop_CheckGold. Out: X = 1 when gold is short.
+C0:7C4C head   ringArgX, menuTargeting = its grade, menuSpellCost = its type. Far (RTL). Out: X = A = the
+C0:7C4C head   type, A and X 8-bit whatever the caller had.
+C0:7C7B head Shop_GetPrice of item A, then Shop_CheckGold. Out: X = 1 when gold is short, A = the item as entered (16-bit).
 C0:7C86 head Out: X = 1 when the 24-bit gold is below the price on the stack (A), else 0.
 C0:7CA5 head Price of a shop item id (A, 8-bit significant): the 6-byte price group from Shop_Data+4 whose
 C0:7CA5 head   first id <= A, then the word of its price table (pointer at group + 4); adjusted by

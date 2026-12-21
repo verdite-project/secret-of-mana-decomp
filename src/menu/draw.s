@@ -37,7 +37,7 @@ Menu_DrawLabelText:
     .a8
     plb
     stz a:.loword(textLineUnused)
-    lda #$01
+    lda #MENU_TEXT_ENDED
     trb a:.loword(menuModeFlags)
 @nextLine:
     lda #$00
@@ -102,7 +102,7 @@ Menu_DrawHelpText:
     sep #$20
     .a8
     stz a:.loword(textLineUnused)
-    lda #$01
+    lda #MENU_TEXT_ENDED
     trb a:.loword(menuModeFlags)
 @nextLine:
     lda #$00
@@ -434,7 +434,7 @@ Menu_WidgetFrame:
     jsr Menu_DrawFrameTop
     jsr Menu_DrawFrameMiddle
     jsr Menu_DrawFrameBottom
-    lda #$40
+    lda #MENU_ITEM_CURSOR
     trb a:.loword(menuFlags)
     plx
     plb
@@ -675,7 +675,9 @@ Menu_WidgetBlockWithAttr:
     rts
 
 ; Widget 3: tile block Menu_ControllerBlock, or Menu_ControllerModeBlock when the controller whose
-; controllerCharMask equals menuCharacter + 1 has controllerConfig bits 0-1 set. Y += 2.
+; controllerCharMask equals menuCharacter + 1 (the number 1-3, not the character's bit 1/2/4)
+; has controllerConfig bits 0-1 set; when none matches, the byte after controllerConfig is
+; tested. Y += 2.
 Menu_WidgetControllerBlock:
     ldx a:$0000,y
     iny
@@ -992,7 +994,7 @@ Menu_SetupPpu:
     plb
     rts
 
-; Sets up a menu screen (In A = menu mode): sets DB = $7E (kept), NMI only, no HDMA, clears
+; Sets up a menu screen (In A = menu mode): sets DB = $7E (kept), NMI off (NMITIMEN = auto-joypad only), no HDMA, clears
 ; menuScroll, menuFlags, menuCursor, savedMagicCursor and the dialogue requests, dialogueBgMode
 ; = 5, sets menuModeFlags bit 4, forced blank; loads graphics, PPU, frame tiles (widened, $420
 ; bytes to VRAM $6000), sprite tiles and palette; saves nmiVector in menuSavedNmiVector and
@@ -1017,7 +1019,7 @@ Menu_InitScreen:
     sta f:dialogueRequests
     sta f:dialogueRequestLog
     sta f:dialogueFlags
-    lda #$10
+    lda #MENU_SKIP_FADES
     tsb a:.loword(menuModeFlags)
     lda #INIDISP_FORCE_BLANK
     sta f:INIDISP
@@ -1051,7 +1053,7 @@ Menu_InitScreen:
     sta f:nmiVector
     rts
 
-; Enters menuState: NMI only, forced blank, menuItemCount = 0, menuNextState = $FF, menuFlags =
+; Enters menuState: NMI off (NMITIMEN = auto-joypad only), forced blank, menuItemCount = 0, menuNextState = $FF, menuFlags =
 ; $80, menuLayoutPtr = Menu_LayoutRecords + 6 * menuState. Out: A 8-bit.
 Menu_EnterState:
     .a8
@@ -1094,7 +1096,7 @@ Menu_CountIdleFrames:
     .i16
     cpy #$0708
     bne @storeIdle
-    lda #$01
+    lda #MENU_LEAVE_STATE
     tsb a:.loword(menuFlags)
     bra @done
 @buttonHeld:

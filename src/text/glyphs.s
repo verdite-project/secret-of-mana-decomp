@@ -103,7 +103,7 @@ Text_BlendTilePair:
 ; textPatternOffset = windowPatterns[windowStyle] * $80 (offset of the pattern tiles); Y = $9400.
 Text_GetPatternOffset:
     .i16
-    ldy #$9400
+    ldy #.loword(uiTileStaging)
     .a8
     lda #$00
     xba
@@ -194,7 +194,8 @@ Text_ConvertGlyphsTo2bpp:
     rts
 
 ; Adds the glyph shifted one pixel left and right to plane 0 (with Text_ConvertGlyphsTo2bpp
-; this gives each character an outline in colour 1).
+; this gives each character an outline in colour 1). The left shift is a ROL: the bit the previous
+; row's LSR shifted out (its rightmost pixel) comes in at bit 0.
 Text_AddOutline:
     .i16
     ldx #$0000
@@ -292,7 +293,8 @@ Text_DrawLineGlyphs:
     rts
 
 ; Builds the next text row in textLineBuffer (filled with $80 first) from the stream:
-; characters $80-$D2, letter pairs $5F-$7E and $D3-$FF (Text_PairTable), $7F line break,
+; characters $80-$D2, letter pairs $5F-$7E and $D3-$FF (Text_PairTable entries code - $60 and code - $C3;
+; $5F takes the word before the table), $7F line break,
 ; codes $53-$5C through Text_CodeHandlers (X, the buffer position, is kept in textBufferPos
 ; so a handler can move it; $53-$57 set dialogueFlags bit 3). Every code below $5F sets
 ; menuModeFlags bit 0 first; any other code ends a sub-string (back to textSavedStream + 1) or stops before
@@ -371,7 +373,7 @@ Text_BuildLine:
     sta f:menuModeFlags
     pla
     sec
-    sbc #$53
+    sbc #TEXT_CODE_PRINT
     bcc @endOfSubString
     cmp #$0A
     bcs @endOfSubString
@@ -520,7 +522,7 @@ Text_CodeSpellName:
 
 ; Code $57 nn: prints the 12-byte name record nn (characterNames + 12 * nn) through a copy in
 ; textNameCopy (zero-terminated), saving the stream position in textSavedStream.
-; Out: Y = textStreamPtr = start of the copy, DB = $7E. Uses textRowVramStep as scratch.
+; Out: Y = textStreamPtr = start of the copy, DB = $7E. Uses nameMulPartial as scratch.
 Text_CodeName:
     rep #$20
     .a16
@@ -546,7 +548,7 @@ Text_CodeName:
     clc
     adc a:.loword(nameMulPartial)
     tax
-    lda #$A22F
+    lda #.loword(textNameCopy)
     sta f:textStreamPtr
     tay
     sep #$20
@@ -583,7 +585,7 @@ Text_CodeOptions:
     rts
 
 ; Code $59 nn [col]: continues at column nn of the row (textColumn and textBufferPos, the
-; buffer position Text_BuildLine reloads into X). A 16-bit.
+; buffer position Text_BuildLine reloads into X). A 16-bit: both are stored as words, so the byte after textColumn is zeroed.
 Text_CodeColumn:
     lda a:$0000,y
     iny
@@ -745,7 +747,7 @@ Print_ResetLine:
     stz a:.loword(textPlaceIndex)
     stz a:.loword(swRowFlags)
     .i16
-    ldx #$9000
+    ldx #.loword(textGlyphRows)
     stx a:.loword(textTileSource)
     lda a:.loword(windowWidth)
     sta a:.loword(printWidthUnused)
@@ -777,7 +779,7 @@ Text_BuildGoldString:
     jsr Text_FormatGoldDigits
     rep #$20
     .a16
-    lda #$A1E0
+    lda #.loword(goldText)
     sta f:textStreamPtr
     sep #$20
     .a8

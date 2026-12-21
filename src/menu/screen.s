@@ -13,7 +13,9 @@
 
 ; Runs a full-screen menu (BG mode 5) until it is left. JSL, returns RTL; P, DB, D preserved.
 ; In: A = menu mode (Menu_ModeStates: 0 naming, 6 file screen, 7 save, 1-5 from the ring
-; menu), X (16-bit) = argument (character to name) -> menuArgument. Per state: fade out,
+; menu), X (16-bit) = argument (character to name) -> menuArgument, stored as a word (7E:A22C
+; too) and stored again from Y at every state change (FileMenu_StartOrContinue leaves Y = 0
+; for the naming state; any other handler leaves whatever its Y holds). Per state: fade out,
 ; Menu_EnterState and the state's Menu_StateInits routine, NMI on, fade in; then each frame
 ; the vblank uploads, idle counter and blinking, and every 4 frames (menuPollTimer) the
 ; buttons (Menu_DispatchButtons). Changes state when a handler sets menuFlags bit 0
@@ -57,7 +59,7 @@ Menu_RunScreen:
     sty a:.loword(menuArgument)
     pha
     jsr Menu_FadeOut
-    lda #$10
+    lda #MENU_SKIP_FADES
     trb a:.loword(menuModeFlags)
     jsr Menu_EnterState
     lda #$00
@@ -107,11 +109,11 @@ Menu_RunScreen:
     lda #UI_SFX_CLOSE
     jsr Ui_PlaySoundEffect
 @restoreScreen:
-    lda #$80
+    lda #MENU_SETTING_UP
     tsb a:.loword(menuFlags)
     jsr Menu_ClearBuffers
     jsr Menu_UploadTilemap
-    lda #$80
+    lda #MENU_SETTING_UP
     trb a:.loword(menuFlags)
     lda #NMITIMEN_JOYPAD
     sta f:NMITIMEN
@@ -145,7 +147,7 @@ Menu_RunScreen:
 ; both bits.
 Menu_UploadPending:
     .a8
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     bit a:.loword(menuFlags)
     beq @checkOam
     lda a:.loword(menuState)
@@ -157,7 +159,7 @@ Menu_UploadPending:
 @uploadTilemap:
     jsr Menu_UploadTilemap
 @checkOam:
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     bit a:.loword(menuFlags)
     beq @clearFlags
     jsr Menu_UploadOam
@@ -168,7 +170,7 @@ Menu_UploadPending:
     lda a:.loword(windowPreviewColour+1)
     sta f:CGDATA
 @clearFlags:
-    lda #$06
+    lda #MENU_UPLOAD_TILEMAP|MENU_UPLOAD_OAM
     trb a:.loword(menuFlags)
     rts
 
@@ -196,7 +198,7 @@ Menu_BlinkSprites:
     bne @toggleSprite
     lda #$0A
     sta a:.loword(menuBlinkTimer)
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
 @done:
     rts
@@ -217,12 +219,12 @@ Menu_RaiseSpritePriority:
     inx
     dey
     bne @raiseSprite
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
     rts
 
 ; Out: X = first OAM offset, Y = count of the cursor sprites of menuCharacter (entry 3
-; while editing), from Menu_CursorSprites.
+; while editing), from Menu_CursorSprites. In: B (high byte of A) = 0; both callers clear it.
 Menu_GetCursorSprites:
     lda a:.loword(menuModeFlags)
     .a8
@@ -284,7 +286,7 @@ Menu_UploadOam:
     sta a:DMAP7
     lda #<OAMDATA
     sta a:BBAD7
-    ldx #$9C00
+    ldx #.loword(menuOam)
     stx a:A1TL7
     lda #$7E
     sta a:A1B7
@@ -298,7 +300,7 @@ Menu_UploadOam:
 ; Clears menuFlags bit 7, menuNmiCount and menuPollTimer.
 Menu_ClearTimers:
     .a8
-    lda #$80
+    lda #MENU_SETTING_UP
     trb a:.loword(menuFlags)
     lda #$00
     sta a:.loword(menuNmiCount)
@@ -452,7 +454,7 @@ Menu_CopyTileStrip:
     rts
 
 ; Window-edit state: uploads the preview window tiles ($120 bytes of uiTileStaging to VRAM $61F0)
-; and its 8 colours ($10 bytes at 7E:A1A4) to CGRAM $18. A 8-bit, X 16-bit.
+; and its 8 colours ($10 bytes of windowEditColours) to CGRAM $18. A 8-bit, X 16-bit.
 Menu_UploadWindowPreview:
     .i16
     ldx #$0120
@@ -463,7 +465,7 @@ Menu_UploadWindowPreview:
     .a8
     lda #$18
     sta f:CGADD
-    ldx #$A1A4
+    ldx #.loword(windowEditColours)
     stx a:.loword(uiDmaSource)
     ldx #$0010
     stx a:.loword(uiDmaSize)

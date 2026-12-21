@@ -27,7 +27,7 @@
 7E:A21F 1 menuSavedCharacter
 7E:A220 1 menuCharacterController note=controller 0-2 the screen works for (Menu_FindCharacterController: the one controlling menuCharacter; Menu_SelectActiveController; 0 on the file screens); ControllerEdit_* index controllerConfigEdit with it
 7E:A221 1 menuCharacterControllerHigh note=cleared by Menu_FindCharacterController: the ControllerEdit_* routines read menuCharacterController with a 16-bit ldx
-7E:A22B 1 menuArgument            note=X passed to Menu_RunScreen (character to name); ActionGrid_Init sets it to menuCharacter
+7E:A22B 1 menuArgument            note=X passed to Menu_RunScreen (character to name), stored as a word from Y at each state change (7E:A22C too; NameEntry_StoreName reads the word at C7:5085); ActionGrid_Init sets its low byte to menuCharacter
 # --- Work variables of the window, text and menu code. The generic uiTemp* names are
 # --- reused with a different meaning per routine (like uiScratch); see the notes.
 7E:A171 2 uiTemp                  note=generic name; every use now has a routine-local name (in=): fill byte (SpriteWindow), Actor field offset (Menu_GetCharacterFieldIndex), save slot offset (Save_GetSaved*), counts
