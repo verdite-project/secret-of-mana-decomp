@@ -150,7 +150,9 @@ def parse_num(s):
 
 def parse_range(s, nxt=None):
     """Parse 'C0:0000-C0:3297' (end exclusive), 'C0:0000-3297' or 'C0:0000+$3297'.
-    Returns (start, end). `nxt` is an optional following token for the 'start +len' form."""
+    Returns (start, end). `nxt` is an optional following token for the 'start +len' form.
+    With 32 KB banks the end of a bank may be written as the first address of the next one
+    (80:8000-81:8000); it is returned as the address after its last byte (81:0000)."""
     s = s.strip()
     if "+" in s:
         a, n = s.split("+", 1)
@@ -167,6 +169,8 @@ def parse_range(s, nxt=None):
             end = (start & 0xFF0000) | v
             if v == 0 or end <= start:
                 end += 0x10000 if v == 0 else 0
+        if (end >> 16) == (start >> 16) + 1 and M.mode == "lorom" and end & 0xFFFF == 0x8000:
+            end &= 0xFF0000
         return start, end
     start = parse_addr(s)
     if nxt is not None and nxt.startswith("+"):

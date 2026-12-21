@@ -543,7 +543,8 @@ class Program:
                 self.problem("error", "bad immptr %s" % fa(ip.site))
                 continue
             ins = self.insn[s]
-            if OPS[ins.op][1] not in ("im", "ix") or ins.ln != 3 or ins.val != (self.value(t) & 0xFFFF):
+            if OPS[ins.op][1] not in ("im", "ix") or ins.ln != 3 or self.value(t) is None \
+                    or ins.val != (self.value(t) & 0xFFFF):
                 self.problem("error", "immptr %s does not match the instruction" % fa(ip.site))
                 continue
             self.immptr[s] = t

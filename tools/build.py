@@ -118,6 +118,16 @@ def write_if_changed(path, data):
     return True
 
 
+def seed_packed(prog, build_dir):
+    """A packed program whose slot no codec builds (a manifest line without a `cmd`): the first link
+    includes the bytes of the ROM, pack_overlays() replaces them."""
+    built = set(c[0] for c in prog.db.asset_cmds)
+    slots = set(v.src for v in overlays.of(prog))
+    for (o, e, a) in prog.assets:
+        if o in slots and a.codec not in built and "{build}" in a.path:
+            write_if_changed(os.path.join(build_dir, a.path.replace("{build}/", "")), prog.img[o:e])
+
+
 def resolve_assets(prog, build_dir, args, quiet):
     """Run the codec build steps and decide, for each manifest range, whether its built file
     can be used. -> ({(off, end): include path}, [errors], [(range text, codec)] edited).
@@ -292,6 +302,7 @@ def build(args):
         if rc_ is not None:
             return rc_
     mod = None
+    seed_packed(prog, build_dir)
     if args.mod:
         asset_files, mod = mod_resolve(prog, build_dir, args, quiet)
         if mod is None:
@@ -443,7 +454,13 @@ def build(args):
     with open(out_rom, "rb") as f:
         built = f.read()
     if shift:
-        return shift_report(prog, g, built, build_dir, quiet)
+        rc_ = shift_report(prog, g, built, build_dir, quiet)
+        if g.out is not M:                        # after the check: the header of the larger ROM
+            rom = bytearray(built)
+            modbuild.fix_size(rom, g.out)
+            modbuild.fix_checksum(rom, g.out)
+            write_if_changed(out_rom, bytes(rom))
+        return rc_
     if mod is not None:
         return mod_finish(prog, g, mod, built, build_dir, notes, quiet)
     ok = True
