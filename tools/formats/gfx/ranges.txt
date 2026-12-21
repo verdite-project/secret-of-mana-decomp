@@ -221,9 +221,10 @@ D4:0000 D4:2FD0 tiles sprites/weapons_D40000 fmt=3i label=Gfx_WeaponTiles note=i
 # D4:C000, read by the expanders C1:C5D1/C731/C8A9).  Tile $0336 (D4:4D10) overlaps the end of the
 # piece tables (anim codec, to D4:4D1C), so the range starts at the next tile; D4:4D1C-4D27 stays raw.
 D4:4D28 D4:C000 tiles sprites/weapons_D44D28 fmt=3i label=Gfx_WeaponTiles2 note=tiles-$0337-$07FF-of-the-D4-grid-(weapon-set-tile-bases-D4:C000)
-# D1:F100-F5AF: 50 tiles of the same form read by the expanders (coverage); tile 0 begins on the last
-# byte of the animation scripts (D1:F100, anim codec), so the range starts with tile 1.
-D1:F118 D1:F5B0 tiles sprites/D1F118 label=Gfx_EffectDigitTiles fmt=3i cols=7 note=49-tiles-of-the-50-at-D1:F100-(expanders-C1:C5D1/C731/C8A9)
+# D1:F100-F5AF: 50 tiles of the same form, all expanded by Effect_LoadDigitTiles (C1:85F1, expanders
+# C1:C5D1/C731/C8A9, the only readers): tiles 0-19 the top and bottom halves of the tall digits 0-9,
+# 20-39 a second tall set, 40-49 the small digits.  The animation scripts before them end in $FF fill.
+D1:F100 D1:F5B0 tiles sprites/digit_tiles_D1F100 label=Gfx_EffectDigitTiles fmt=3i cols=10 note=50-digit-tiles-(Effect_LoadDigitTiles-C1:85F1)
 # D0:DF00-FFCF: 350 tiles of the same form; Spell_LoadCasterTiles (C1:860A) expands from
 # D0:DF00 + spell * 48.  D0:DEEC-DEFB before it is the tail of ringmenu's code.
 D0:DF00 D0:FFD0 tiles sprites/caster_D0DF00 fmt=3i label=Gfx_CasterTiles note=350-tiles,-D0:DF00+spell*48-(Spell_LoadCasterTiles-C1:860A)

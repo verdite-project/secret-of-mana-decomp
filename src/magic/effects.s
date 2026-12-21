@@ -814,7 +814,7 @@ Actor_LoadBaseColorSetFar:
     jsr Actor_LoadColorSet
     rtl
 
-; Expands the 50 digit tiles (24 bytes each from D1:F100 = Gfx_EffectDigitTiles-24; the label is on tile 1) into actor X's effectTileBuffer slot at
+; Expands the 50 digit tiles (Gfx_EffectDigitTiles, 24 bytes each) into actor X's effectTileBuffer slot at
 ; offset $0800 (Gfx_ExpandTilesForActor). In: X = actor (-> effectActor).
 Effect_LoadDigitTiles:
     rep #$30
@@ -825,8 +825,8 @@ Effect_LoadDigitTiles:
     sta z:expandTileCount
     lda #$0800
     sta z:expandDestOffset
-    ldy #.loword(Gfx_EffectDigitTiles-24)
-    lda #^(Gfx_EffectDigitTiles-24)
+    ldy #.loword(Gfx_EffectDigitTiles)
+    lda #^Gfx_EffectDigitTiles
     jsl Gfx_ExpandTilesForActor
     rts
 
