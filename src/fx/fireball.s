@@ -186,7 +186,8 @@ Fx_StartFireballFar:
 ; layer, frame limit $F0, and launches one fireball per target from the effect position,
 ; headings heading - $40, heading, heading + $40. Slots 1 and 2 get a fireball (aimed at the
 ; slot's target, heading / heading + $40) even when the cast had fewer targets, so there are
-; always three; their phase counters start at 2, 3 and 6 to stagger them.
+; always three; their phase counters start at 2, 3 and 6 to stagger them. The target byte of
+; a slot the cast did not fill is 0 (the record's fill), so such a fireball homes on actor slot 0.
 ; In: Y = FxSpellEffect.
 Fx_StartFireball:
 @targetsLeft = $01

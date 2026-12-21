@@ -163,7 +163,8 @@ Tmap_FindByBuffer:
 
 ; In: A = layer code | size (bits 0-1: 0 = 32x32, 1/2 = 64x32 or 32x64, 3 = 64x64).
 ; Allocates a zeroed buffer ($800/$1000/$2000 bytes) and VRAM units, queues the BGnSC
-; register and zero scroll registers. Out: X = buffer.
+; register and zero scroll registers. Out: X = buffer. The layer code is $10 + 4 * (BG
+; number - 1): bits 2-3 pick the BG, and A & $FC is the Vram_AllocUnits owner.
 Tmap_Alloc:
 @layerAndSize = $01                     ; A low at entry: bits 0-1 size, bits 2-3 layer
 @record = $02                           ; Tmap_GetRecord

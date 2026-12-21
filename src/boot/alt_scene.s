@@ -60,7 +60,8 @@ AltScene_TaskExit:
 ; Loads the background (AltScene_LoadBackground), allocates the 24-byte scene record
 ; (+0 nine sprite objects, +$12 frame, +$14 frames to wait, +$16 palette) and creates
 ; its 9 sprite objects with the palette from 7E:5180 at the positions in
-; altSceneSpritePos (y + $86, x + $60). Out: X = record.
+; altSceneSpritePos (y + $86, x + $60). Out: X = record. A is not loaded for Spr_Alloc: the
+; type is 9 for the first object and the low byte of the previous object's address after.
 AltScene_Create:
 @spritesLeft = $01
 @scene = $03                            ; AltScene record (Mem_AllocFilled)

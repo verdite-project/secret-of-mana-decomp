@@ -452,12 +452,12 @@ Ppu_CommitShadow:
     lda f:ppuRegWriteKind,x
     beq @nextFlush
     cmp #$01
-    bne @secondShadowByte
+    bne @storeTwiceWord
     iny
     xba
     sta (@shadow),y
     bra @nextFlush
-@secondShadowByte:
+@storeTwiceWord:
     lda (@shadow),y
     rep #$20
     .a16
@@ -501,12 +501,12 @@ Ppu_CommitShadow:
     lda f:ppuRegWriteKind,x
     beq @nextQueued
     cmp #$01
-    bne @queuedSecondShadow
+    bne @storeQueuedTwiceWord
     iny
     xba
     sta (@shadow),y
     bra @nextQueued
-@queuedSecondShadow:
+@storeQueuedTwiceWord:
     lda (@shadow),y
     rep #$20
     .a16
@@ -579,7 +579,7 @@ Rng_Step:
     rts
 
 ; Random number below n. In: A low = n (0 means 256). Draws Rng_Step bytes masked to the
-; bit length of n - 1 until one is below n. Out: A = 0..n-1 (high byte 0).
+; bit length of n - 1 until one is below n. Out: A = 0..n-1 (high byte 0). X, Y clobbered.
 Rng_Below:
 @limit = $01                            ; n; 256 when A low was 0
 @drawMask = $03                         ; bit length of n - 1, as a mask

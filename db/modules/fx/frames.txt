@@ -6,7 +6,7 @@ C1:2C19  $01  1  targetsLeft
 C1:2C19  $02  2  spellEffect                # Y at entry
 C1:2C19  $04  2  effectSlot                 # FxEffectSlot of the current target
 C1:2C19  $07  2  paletteLayer               # from Fx_LoadEffectFar
-C1:2C19  $09  1  burstTarget                # $FF: each slot's own target; else the caster's target
+C1:2C19  $09  1  burstTarget                # $FF: each slot's own target; else the caster's actor slot, used for every burst
 C1:2C19  $0A  1  newRepeat                  # written to FxSpellEffect::repeat
 C1:2CC7  $01  1  target                     # A at entry
 C1:2CC7  $02  2  burst
@@ -206,7 +206,7 @@ D3:F22C  $03  2  paletteLayer               # from Fx_LoadEffectFar
 D3:F287  $01  2  listsLeft                  # the group's two flowers
 D3:F287  $03  2  groupsLeft
 D3:F287  $05  2  bouquet
-D3:F287  $07  1  spritePalette              # colourSelect bits 4-6
+D3:F287  $07  1  spritePalette              # colourSelect bits 4-6; loaded before each sprite list but lost before the call
 D3:F287  $08  1  target                     # A low byte at entry
 D3:F30A  $01  2  listsLeft                  # the group's two flowers
 D3:F30A  $03  2  groupsLeft

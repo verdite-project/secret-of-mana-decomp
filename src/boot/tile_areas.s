@@ -88,6 +88,7 @@ Tile_FreeAreas:
 
 ; Returns the area record for a layer code. In: A = layer code ($80 objects, $40/$44/
 ; $48/$4C BG1-BG4; bits 0-1 ignored). Out: A = record address. No locals (D = S+1).
+; Reads tileAreas through DB, which it does not set: the caller's DB must be $7F.
 Tile_GetArea:
 @layerCodeDiv4 = $01                    ; ored with layer code >> 4 for the area index
 @returnA = $01                          ; stack: the epilogue's PLA pulls it into A

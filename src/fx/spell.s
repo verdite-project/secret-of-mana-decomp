@@ -112,7 +112,7 @@ Fx_PlayEffectSound:
 ; expands its tiles (Fx_ExpandEffectTiles, source word 1, colour set of the caster slot), waits
 ; a frame, queues its VRAM blocks (count byte 3, list word 4), plays its sound (word 14) and
 ; starts its palette layer (Fx_StartPaletteLayer). In: X = definition address in the
-; Fx_EffectData bank, Y = FxSpellEffect. Out: X = palette layer.
+; Fx_EffectData bank, Y = FxSpellEffect. Out: X = palette layer. The tile buffer is not freed.
 Fx_LoadEffect:
 @spellEffect = $01                      ; Y at entry
 @tileBuffer = $03                       ; Fx_Alloc of tileCount * 32 bytes
@@ -286,7 +286,7 @@ Fx_SetSpriteFromFrame:
     rts
 
 ; Gets the effect position of actor slot A: posX = screenX, posY = screenY - height - 8.
-; In: A low byte = actor slot, X = FxPosition record.
+; In: A low byte = actor slot, X = FxPosition record. Out: Y = the record, X = slot * $200.
 Fx_GetActorPosition:
 @height = $01                           ; Actor::height of the slot
     phd
@@ -335,7 +335,7 @@ Fx_GetActorPosition:
     rts
 
 ; Allocates a list of sprites and stores their addresses as words at X.
-; In: A low = count, A high = palette, X = list.
+; In: A low = count, A high = palette, X = list. Out: X = the end of the list.
 Fx_AllocSpriteList:
 @spritesLeft = $01                      ; A low byte at entry
 @palette = $02                          ; A high byte at entry
@@ -410,7 +410,7 @@ Fx_FreeSpriteList:
     rts
 
 ; Out: A = the 256-step heading of the actor's facing: facing 0 -> $C0 (-y), 1 -> $40 (+y), 2 -> $00 (+x),
-; other -> $80 (-x). Fx_RunSpellEffect offsets the effect origin $14 pixels that way. In: Y = actor.
+; other -> $80 (-x). Fx_BeginSpellEffect offsets the effect origin $14 pixels that way. In: Y = actor.
 Fx_FacingToHeading:
     phd
     php
@@ -497,7 +497,7 @@ Fx_BeginSpellEffect:
     stz a:FxDma::source+2,x
     stz a:FxDma::dest,x
     rep #$20
-    lda #$0600
+    lda #.loword(bgPaletteShadow)
     sta a:FxDma::source,x
     lda #$0018
     sta a:FxDma::size,x

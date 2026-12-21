@@ -143,7 +143,8 @@ Pic_TaskMain:
     rtl
 
 ; In: X = tilemap. Copies $C0 bytes from 7E:5000 into the tilemap, allocates 8
-; palettes and loads the last one from 7E:5140. Called by Title_LoadGraphics.
+; palettes (Pal_Alloc from 8: the sprite palettes) and loads colours 8-15 of the last one
+; from the 8 words at 7E:5140, then uploads it. Called by Title_LoadGraphics.
 Title_InitTilemapAndPalettes:
 @palettesLeft = $01
     phd
@@ -453,7 +454,7 @@ Flyer_TaskMain:
     inc a
     sta z:FlyerVars::moveCount
     and #$0003
-    bne @checkAbove
+    bne @checkLeftEdge
     sep #$20
     .a8
     lda z:FlyerVars::frame
@@ -465,7 +466,7 @@ Flyer_TaskMain:
     sta z:FlyerVars::frame
     rep #$20
     .a16
-@checkAbove:
+@checkLeftEdge:
     lda z:FlyerVars::posX
     clc
     adc #$0028
