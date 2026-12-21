@@ -120,7 +120,7 @@ SpriteWindow_DrawEdgeRow:
     sta f:dialogueTileVram
     sep #$20
     .a8
-    lda #$07
+    lda #DIALOGUE_REQ_STREAM|DIALOGUE_REQ_TILES|DIALOGUE_REQ_UPLOAD
     jsr Dialogue_RequestUpload
     lda a:.loword(windowOpenStep)
     cmp #$04
@@ -234,7 +234,7 @@ SpriteWindow_DrawInnerRow:
 @requestUpload:
     sep #$20
     .a8
-    lda #$07
+    lda #DIALOGUE_REQ_STREAM|DIALOGUE_REQ_TILES|DIALOGUE_REQ_UPLOAD
     jsr Dialogue_RequestUpload
     inc a:.loword(windowOpenStep)
     rts
@@ -244,7 +244,7 @@ Window_AdvanceOpenStep:
     inc a:.loword(windowOpenStep)
     rts
 
-; Sprite window: expands the side-edge tile of windowStyle (entry $F0 + 8 * style of
+; Sprite window: expands the side-edge tile of windowStyle (the first entry of the style's Window_SideTiles row, read as offset $F0 + 8 * style from
 ; Window_EdgeTiles) with swPlane1Mask = $FF. In: Y = staging offset. Out: Y advanced.
 SpriteWindow_DrawSideTile:
     rep #$20
@@ -319,8 +319,8 @@ SpriteWindow_DrawInteriorTiles:
     rts
 
 ; Sprite window: expands loopColumns border tiles listed in Window_EdgeTiles (tile,
-; attribute pairs) from entry swPatternIndex, forwards before open step 5 and backwards
-; after; the flip is attribute bits 6-7 XOR swRowFlags. Tile n is source (n - $10 + 8 *
+; attribute pairs) from byte offset swPatternIndex, forwards before open step 5 and backwards
+; from step 5 on; the flip is attribute bits 6-7 XOR swRowFlags. Tile n is source (n - $10 + 8 *
 ; style) * 16 in Gfx_SpriteWindowTiles. In: Y = staging offset.
 SpriteWindow_DrawBorderTiles:
     lda a:.loword(swRowFlags)

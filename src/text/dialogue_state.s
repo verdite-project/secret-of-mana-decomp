@@ -66,7 +66,7 @@ Ui_Init:
     dey
     bne @clearUiRam
     jsr Window_InitColourTable
-    ldx #$9C00
+    ldx #.loword(windowTilemap)
     stx a:.loword(windowTilemapPtr)
     lda #$01
     sta a:.loword(textLineFullEnds)
@@ -119,7 +119,7 @@ Window_InitColourTable:
 
 ; Resets the print state: cursor to the window origin, first text tile $122, all step
 ; counters, swTileFlags, dialogueCode and the line counters to 0, clears dialogueSingleLine
-; bit 0. JSL, returns RTL; A, P and DB preserved.
+; bit 0. JSL, returns RTL; A, P and DB preserved, X is not (left $0122).
 Dialogue_ResetState:
     pha
     phb
@@ -296,8 +296,8 @@ Title_SendMusicVolume:
     jsl Sound_Command
     rts
 
-; Restarts the window: resets the print state, window kind 0, dialogueCode = [open], and
-; clears the window (Dialogue_Reset).
+; Restarts the window: resets the print state, window kind 0, stores dialogueCode = [open], and
+; clears the window (Dialogue_Reset, whose Dialogue_ResetState zeroes dialogueCode again: it is 0 on return).
 Dialogue_ForceReopen:
     phb
     .a8
@@ -375,9 +375,9 @@ Dialogue_BindWindowObject:
     sta a:SetupObject::framePtr+2,x
     rts
 
-; Clears the window: dialogueRequests/Flags/RequestLog = 0 (stored with the caller's A
-; width), windowTilemap cleared ($536 bytes), tilemap upload requested ($44), gold window
-; closed, Dialogue_ResetState. JSL, returns RTL; P and DB preserved.
+; Clears the window: dialogueRequests/Flags/RequestLog = 0 (the LDA #0 comes before the PHP / SEP, so A
+; must be 8-bit on entry), windowTilemap cleared ($536 bytes), tilemap upload requested ($44), gold window
+; closed, Dialogue_ResetState. JSL, returns RTL; P and DB preserved, A = 0, X clobbered.
 Dialogue_Reset:
     .a8
     lda #$00

@@ -44,7 +44,7 @@ ControllerEdit_Init:
     bne @clearState
     lda #$04
     sta a:.loword(controllerEditPick+1)
-    lda #$80
+    lda #MENU_VALUE_CHANGED
     trb a:.loword(menuModeFlags)
     rtl
 
@@ -185,9 +185,9 @@ ControllerEdit_Rotate:
     pla
     sta a:.loword(controllerButtonOrder+4),y
     jsr ControllerEdit_DrawButtons
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     tsb a:.loword(menuFlags)
-    lda #$80
+    lda #MENU_VALUE_CHANGED
     tsb a:.loword(menuModeFlags)
     rtl
 
@@ -326,7 +326,7 @@ ControllerEdit_SwapOptionTiles:
     bne @swapWord
     sep #$20
     .a8
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     tsb a:.loword(menuFlags)
     rtl
 

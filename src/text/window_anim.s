@@ -13,7 +13,7 @@
 
 ; Close step 0: on the first call (collapseStarted = 0, then set to 1) reads the window rectangle
 ; (Window_LoadGeometry; the one-line window also sets dialogueDmaFlags bit 3 and requests
-; bits 0 and 2). Every call moves the top and bottom rows one row towards the centre
+; bits 0 and 2 and clears dialogueRequestLog bit 5). Every call moves the top and bottom rows one row towards the centre
 ; (Window_ClearTile / Window_PutTile move a cell). When the rows meet, stages a blank tile
 ; whose last row is $00FF, uploads it to VRAM $4900 and advances windowCloseStep.
 ; In: Y = stream offset of the code.
@@ -31,7 +31,7 @@ Window_CloseCollapseRows:
     ora #DIALOGUE_REQ_STREAM|DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
     lda f:dialogueRequestLog
-    and #$DF
+    and #$FF ^ DIALOGUE_REQ_WINDOW
     sta f:dialogueRequestLog
 @loadGeometry:
     lda f:textStreamPtr+2
@@ -97,8 +97,8 @@ Window_CloseCollapseRows:
 @collapsed:
     stz a:.loword(uiTileStaging)
     .i16
-    ldx #$9400
-    ldy #$9401
+    ldx #.loword(uiTileStaging)
+    ldy #.loword(uiTileStaging+1)
     rep #$20
     .a16
     lda #$001F
@@ -112,7 +112,7 @@ Window_CloseCollapseRows:
     sta f:dialogueTileSize
     sep #$20
     .a8
-    lda #$07
+    lda #DIALOGUE_REQ_STREAM|DIALOGUE_REQ_TILES|DIALOGUE_REQ_UPLOAD
     jsr Dialogue_RequestUpload
     inc a:.loword(windowCloseStep)
     lda a:.loword(windowWidth)
@@ -275,7 +275,7 @@ Window_CloseFinish:
     jsr Dialogue_RestoreStream
     rts
 
-; Open step 0: clears uiTileStaging ($700 bytes), sets windowTilemapPtr, loads the window
+; Open step 0: clears uiTileStaging ($701 bytes), sets windowTilemapPtr, loads the window
 ; tiles and (except for the one-line window) colours, takes over the stream
 ; (dialogueRequests = $0F) and requests upload $20. With event flag $F8 set, forces pattern 4
 ; for the style (old value kept in savedWindowPattern) and jumps to step 5 (no animation).
@@ -284,14 +284,14 @@ Window_OpenStart:
     lda #$02
     sta a:.loword(windowOpenUnused)
     .i16
-    ldx #$9C00
+    ldx #.loword(windowTilemap)
     stx a:.loword(windowTilemapPtr)
     stz a:.loword(uiTileStaging)
     rep #$20
     .a16
     lda #$06FF
-    ldx #$9400
-    ldy #$9401
+    ldx #.loword(uiTileStaging)
+    ldy #.loword(uiTileStaging+1)
     mvn $7E0000,$7E0000
     sep #$20
     .a8
@@ -382,7 +382,7 @@ Window_LoadTileGraphics:
     .i16
     ldy #$0000
     sty a:.loword(textRowVramStep)
-    ldy #$9400
+    ldy #.loword(uiTileStaging)
     rep #$20
     .a16
     lda a:.loword(windowStyle)
@@ -700,7 +700,9 @@ Window_OpenDrawEdges:
 
 ; Open step 4: moves the top edge up and the bottom edge down by one row per frame,
 ; filling the side tiles (Window_SideTiles[style * 8 + windowSideTileOffset], offset +2
-; per frame) and the interior (tile $0118).
+; per frame) and the interior (tile $0118). loopRows counts both; if it ran out after the top
+; row (an odd height; the Window_Size heights are even) the exit would leave the pushed side
+; tile word on the stack.
 Window_OpenGrowHeight:
     lda a:.loword(windowWidth)
     lsr a

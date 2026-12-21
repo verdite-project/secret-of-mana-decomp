@@ -254,9 +254,11 @@ Menu_StatusTextPointers:
     .addr .loword(Text_StatusScreen+711)
     .addr .loword(Text_StatusScreen+719)
 
+; Help text streams 0-4 of Menu_HelpTextPointers: file screen, save confirmation, window edit, naming, action grid.
 Text_TitleHelp:
     .incbin "assets/event/title_help.bin"
 
+; No code or table refers to this block.
 Unused_OldStatusNames:
     .incbin "assets/misc/old_status_names.bin"
     .incbin "rom/C037AD.bin"

@@ -150,7 +150,7 @@ SaveConfirm_PutCharacterLine:
     .a8
     lda f:SRAM_SLOTS+SaveSlot::actorHead0,x
     plx
-    cmp #$01
+    cmp #SLOT_ACTIVE
     bne @emptyLine
     lda a:.loword(saveSlotBits)
     and #$03
@@ -249,7 +249,8 @@ MenuText_PutSavedName:
     tyx
     rts
 
-; Appends the level mark ($A6), a space and the 2-digit saved level of character
+; Appends the level mark ($A6), two spaces (the dex is undone by the inx of
+; MenuText_PutSavedLevelValue) and the 2-digit saved level of character
 ; savedCharIndex.
 MenuText_PutSavedLevel:
     .a8

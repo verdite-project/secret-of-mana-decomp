@@ -27,15 +27,15 @@ Save_LoadSlot:
     inx
     inx
     .i16
-    ldy #$CC00
+    ldy #.loword(characterNames)
     jsr Save_ReadBlock
-    ldy #$CF00
+    ldy #.loword(eventFlags)
     jsr Save_ReadPackedFlags
-    ldy #$E180
+    ldy #.loword(actors+Actor::statBlock)
     jsr Save_ReadBlock
-    ldy #$E380
+    ldy #.loword(actors+1*.sizeof(Actor)+Actor::statBlock)
     jsr Save_ReadBlock
-    ldy #$E580
+    ldy #.loword(actors+2*.sizeof(Actor)+Actor::statBlock)
     jsr Save_ReadBlock
     jsr Save_ReadActorHeads
     jsr Save_ReadControllerConfig
@@ -65,15 +65,15 @@ Save_WriteSlot:
     inx
     inx
     .i16
-    ldy #$CC00
+    ldy #.loword(characterNames)
     jsr Save_WriteBlock
-    ldy #$CF00
+    ldy #.loword(eventFlags)
     jsr Save_WritePackedFlags
-    ldy #$E180
+    ldy #.loword(actors+Actor::statBlock)
     jsr Save_WriteBlock
-    ldy #$E380
+    ldy #.loword(actors+1*.sizeof(Actor)+Actor::statBlock)
     jsr Save_WriteBlock
-    ldy #$E580
+    ldy #.loword(actors+2*.sizeof(Actor)+Actor::statBlock)
     jsr Save_WriteBlock
     jsr Save_WriteActorHeads
     jsr Save_WriteControllerConfig
@@ -116,12 +116,14 @@ Save_UpdateCounters:
     sta a:.loword(menuCursor)
     rts
 
-; Writes uiLoopCount into latestSaveCount of every usable slot (both copies) and reseals it;
+; Writes saveCounterValue into latestSaveCount of every usable slot (both copies) and reseals it
+; at the primary offset (Save_SealSlot sums the primary copy even when only the backup was
+; good, so such a slot gets the bad copy's checksum in both copies);
 ; clears menuModeFlags bit 2, leaves menuCursor = 4. X preserved.
 Save_StoreLatestCounter:
     phx
     .i16
-    ldy #$0004
+    ldy #SAVE_SLOT_COUNT
     stz a:.loword(menuCursor)
 @nextSlot:
     jsr Save_LocateCursorSlot
@@ -143,7 +145,7 @@ Save_StoreLatestCounter:
     plx
     rts
 
-; Out: uiLoopCount = latestSaveCount of the first usable slot (0 when none), X = its
+; Out: saveCounterValue = latestSaveCount of the first usable slot (0 when none), X = its
 ; offset; menuCursor = that slot (4 when none).
 Save_FindLatestCounter:
     stz a:.loword(menuCursor)
@@ -157,7 +159,7 @@ Save_FindLatestCounter:
     lda a:.loword(menuCursor)
     inc a
     sta a:.loword(menuCursor)
-    cmp #$04
+    cmp #SAVE_SLOT_COUNT
     bne @nextSlot
     lda #$00
     bra @store
@@ -240,11 +242,11 @@ Save_WritePackedFlags:
 ; Copies Actor bytes 0-5 of the three characters to the slot.
 Save_WriteActorHeads:
     .i16
-    ldy #$E000
+    ldy #.loword(actors)
     jsr Save_WriteActorHead
-    ldy #$E200
+    ldy #.loword(actors+1*.sizeof(Actor))
     jsr Save_WriteActorHead
-    ldy #$E400
+    ldy #.loword(actors+2*.sizeof(Actor))
     jsr Save_WriteActorHead
     rts
 
@@ -374,7 +376,8 @@ Save_GetCursorSlotOffset:
     rts
 
 ; Removes the highlight from item menuCursor: palette bits of its frame (menuFrameList) set to
-; 0. JSL from the cursor movers of menu.
+; 0, then the body shared with Menu_HighlightItem (cursor sound except in state 6, tilemap
+; upload). JSL from the cursor movers of menu.
 Menu_UnhighlightItem:
     .a8
     lda #$00
@@ -439,7 +442,7 @@ Menu_SetItemPalette:
     beq @done
     jsl Ui_PlayCursorSoundFar
 @done:
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     tsb a:.loword(menuFlags)
     rtl
 
@@ -529,7 +532,7 @@ Save_ReadPackedFlags:
 ; Copies the three saved Actor heads (6 bytes) back to the actor records.
 Save_ReadActorHeads:
     .i16
-    ldy #$E000
+    ldy #.loword(actors)
     .a8
     lda #$03
     sta a:.loword(uiLoopCount)

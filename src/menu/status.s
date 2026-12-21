@@ -111,7 +111,7 @@ Status_DrawFlagSprites:
     sep #$20
     rts
 
-; Adds the offsets of flag Y to textNextTile (palette bits Y & $0E in the high byte, tile + 4
+; Adds the offsets of flag Y to flagSpriteTileOffset (palette bits Y & $0E in the high byte, tile + 4
 ; for odd flags) and puts the sprite (Status_PutSprite16x16).
 Status_DrawFlagSprite:
     tya
@@ -129,7 +129,7 @@ Status_DrawFlagSprite:
     jsr Status_PutSprite16x16
     rts
 
-; Puts four OAM entries (16x16) at menuOam + X with the tiles textNextTile + $1848 on, at the
+; Puts four OAM entries (16x16) at menuOam + X with the tiles flagSpriteTileOffset + $1848 on, at the
 ; position word menuSpriteX (x, y); X decreases by 16.
 Status_PutSprite16x16:
     rep #$20
@@ -193,7 +193,7 @@ WeaponLevels_ShowDetail:
     .i16
     ldx #$0000
     jsr MenuText_PutSpace
-    ldy #$7BA5
+    ldy #.loword(Text_StatusScreen+$359)
     jsr MenuText_PutMenuString
     lda #$04
     jsr MenuText_PutColumn
@@ -213,7 +213,7 @@ WeaponLevels_ShowDetail:
     jsr MenuText_EndRow
     lda #$04
     jsr MenuText_PutColumn
-    ldy #$7BAA
+    ldy #.loword(Text_StatusScreen+$35E)
     jsr MenuText_PutMenuString
     jsr MenuText_PutTwoSpaces
     lda #$00
@@ -225,7 +225,7 @@ WeaponLevels_ShowDetail:
     inc a
     tay
     jsr MenuText_PutNumber
-    ldy #$7BB5
+    ldy #.loword(Text_StatusScreen+$369)
     jsr MenuText_PutMenuString
     ply
     lda #$00
@@ -255,7 +255,8 @@ WeaponLevels_ShowDetail:
     rts
 
 ; Magic detail of spirit menuCursor: for each known spell (bits 0-5 of the known-spell byte)
-; its name ($56 code), column 16, "." ($C5) and its description from the CA:0B2E table.
+; its name ($56 code), column 16, "." ($C5) and its description from the CA:0B2E table. Spell
+; number = spirit * 6 + bit (detailSpellNumber); from $2A on (spirit 7) 6 is subtracted.
 MagicLevels_ShowDetail:
     jsr Menu_ClearTextRows
     lda a:.loword(menuCursor)
@@ -351,7 +352,7 @@ LevelsPage_RenderDetail:
     jsl Menu_HighlightItem
     pla
     sta a:.loword(menuState)
-    lda #$40
+    lda #MENU_ITEM_CURSOR
     tsb a:.loword(menuFlags)
     rts
 
@@ -601,7 +602,9 @@ Menu_GetCharacterFieldIndex:
 ; Status attributes: copies strength..wisdom, attack and hit values, evade, defense and magic
 ; defense into statusValues (ten words), then appends 15 words of statusValues in three rows
 ; of five (words 10-14 are not filled here), bars (VRAM from $5898) only for words 0-9;
-; renders them to VRAM $68C0.
+; renders them to VRAM $68C0. Values 2 and 3 get a glyph pair ($A9 $A8, $9D $9F) over the
+; space and hundreds place. The step of Y by $0B at C7:6714 is an 8-bit add (tya / adc / tay with
+; the high byte still in B from the 16-bit add before it).
 Status_DrawAttributes:
     .i16
     ldx #$5898
@@ -671,11 +674,11 @@ Status_DrawAttributes:
     lda a:.loword(uiLoopCount)
     and #$00FF
     cmp #$0002
-    bne @checkHitValue
+    bne @checkFourthValue
     lda #$A8A9
     sta a:.loword(menuTextBuffer-4),x
     bra @countValue
-@checkHitValue:
+@checkFourthValue:
     cmp #$0003
     bne @countValue
     lda #$9F9D
@@ -912,7 +915,8 @@ Status_DrawVitals:
 
 ; Appends the name (Menu_StatusTextPointers) of every ailment bit set in A, from bit 15 down,
 ; then four empty rows (ailmentRowCount is never counted up, so the list is not capped).
-; In: A (16-bit) = ailment bits (Status_GetAilments).
+; In: A (16-bit) = ailment bits (Status_GetAilments). The clear of ailmentRowCount is a 16-bit
+; sty: it also zeroes windowTextColumns (7E:A16A; Menu_RenderTextLine sets that again).
 Status_PutAilments:
     rep #$20
     .a16
@@ -968,7 +972,7 @@ Status_PutAilments:
 ; Appends caption Text_StatusScreen+$2ED and the experience (7 digits).
 Status_PutExp:
     .i16
-    ldy #$7B39
+    ldy #.loword(Text_StatusScreen+$2ED)
     jsr MenuText_PutMenuString
     phx
     jsr Menu_GetCharacterOffset
@@ -998,7 +1002,7 @@ Status_PutExpToNext:
     cmp #$63
     beq @endRow
     .i16
-    ldy #$7B41
+    ldy #.loword(Text_StatusScreen+$2F5)
     jsr MenuText_PutMenuString
     phx
     jsr Status_GetExpToNext
@@ -1012,7 +1016,7 @@ Status_PutExpToNext:
 ; Appends caption Text_StatusScreen+$307 and the number of event flags $90-$97 equal to 1.
 Status_PutFlagCount:
     .i16
-    ldy #$7B53
+    ldy #.loword(Text_StatusScreen+$307)
     jsr MenuText_PutMenuString
     jsl Menu_CountEventFlagsEqualOne
     jsr MenuText_PutDigit
@@ -1034,7 +1038,7 @@ MenuText_PutDigit:
 ; Appends caption Text_StatusScreen+$315, the gold (7 digits) and Text_StatusScreen+$31E.
 Status_PutGold:
     .i16
-    ldy #$7B61
+    ldy #.loword(Text_StatusScreen+$315)
     jsr MenuText_PutMenuString
     phx
     ldy #$0000
@@ -1053,7 +1057,7 @@ Status_PutGold:
     jsl Gold_ToDecimal
     plx
     jsr MenuText_PutDecimal
-    ldy #$7B6A
+    ldy #.loword(Text_StatusScreen+$31E)
     jsr MenuText_PutMenuString
     rts
 
@@ -1063,7 +1067,7 @@ Status_PutHp:
     lda #$04
     jsr MenuText_PutColumn
     .i16
-    ldy #$7B2D
+    ldy #.loword(Text_StatusScreen+$2E1)
     jsr MenuText_PutMenuString
     jsr Menu_GetCharacterOffset
     phy
@@ -1098,7 +1102,7 @@ Status_PutMp:
     lda #$04
     jsr MenuText_PutColumn
     .i16
-    ldy #$7B33
+    ldy #.loword(Text_StatusScreen+$2E7)
     jsr MenuText_PutMenuString
     jsr Menu_GetCharacterOffset
     phy

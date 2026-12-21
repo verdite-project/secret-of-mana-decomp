@@ -50,7 +50,7 @@ ActionGrid_Init:
     jsl Menu_ClearTimersFar
     lda #$0A
     sta a:.loword(menuBlinkTimer)
-    lda #$20
+    lda #MENU_EDITING
     trb a:.loword(menuModeFlags)
     rtl
 
@@ -70,7 +70,8 @@ ActionGrid_PlaceLevelCursor:
     rtl
 
 ; Draws the level bar: its height (menuItemCount) is the weapon level + 1 of the equipped
-; weapon type; cells from tile $2180 down from offset $1BA.
+; weapon type; cells from tile $2180 down from offset $1BA. menuItemCount and uiLoopCount are
+; stored as words. Returns with A 16-bit (no sep).
 ActionGrid_DrawLevelBar:
     jsr ActionGrid_GetWeaponType
     .i16
@@ -150,7 +151,7 @@ ActionGrid_Apply:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     tya
     sep #$20
@@ -263,7 +264,7 @@ ActionGrid_DrawCaption:
     stz a:.loword(menuTilemap+64),x
     sep #$20
     .a8
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     tsb a:.loword(menuFlags)
     rtl
 

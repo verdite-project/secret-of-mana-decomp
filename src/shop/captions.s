@@ -18,7 +18,7 @@ Shop_AppendPrice:
     .i16
     lda #$1559
     sta a:ringHelpText+4
-    ldx #$19D6
+    ldx #.loword(ringHelpText+6)
     sep #$20
     .a8
     lda a:shopMode
@@ -55,7 +55,7 @@ Shop_AppendPrice:
 @appendPrice:
     lda #$1559
     sta a:ringHelpText+10
-    ldx #$19DC
+    ldx #.loword(ringHelpText+12)
 @priceDigits:
     rep #$30
     lda #$0000
@@ -170,11 +170,11 @@ Shop_GetSelectedPrice:
     beq @haveList
     ldx #$0030
     ldy #$000C
-    cmp #$05
+    cmp #RING_BODY
     beq @haveList
     ldx #$003C
     ldy #$0006
-    cmp #$06
+    cmp #RING_ACCESSORY
     beq @haveList
     ldx #$0048
     ldy #$0000
@@ -337,16 +337,16 @@ Shop_ShowWearers:
     rep #$20
     .a16
     sta a:wearerMarkerPos
-    ldy #$082C
-    ldx #$E000
+    ldy #.loword(oamBuffer)+$2C
+    ldx #.loword(actors)
     lda @wearerFlags,s
     bit #$0040
     jsr Shop_PlaceWearerMarker
-    ldx #$E200
+    ldx #.loword(actors+1*.sizeof(Actor))
     lda @wearerFlags,s
     bit #$0020
     jsr Shop_PlaceWearerMarker
-    ldx #$E400
+    ldx #.loword(actors+2*.sizeof(Actor))
     lda @wearerFlags,s
     bit #$0010
     jsr Shop_PlaceWearerMarker

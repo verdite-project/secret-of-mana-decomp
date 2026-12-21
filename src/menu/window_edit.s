@@ -91,7 +91,8 @@ WindowEdit_PlaceSliders:
     rts
 
 ; Splits the colour of the selected style into red, green, blue (editColourRgb) and moves the
-; three slider sprites to x = $A7 + 2 * component. Runs with X 8-bit inside.
+; three slider sprites to x = $A7 + 2 * component. Runs with X 8-bit inside. Out: X = 3, Y =
+; the last slider position (high bytes 0).
 WindowEdit_UpdateSliders:
     rep #$20
     .a16
@@ -132,7 +133,7 @@ WindowEdit_UpdateSliders:
     .i16
     rts
 
-; Stores the low 5 bits of A as component X of editColourRgb (X 8-bit, advanced). Out: A =
+; Stores the low 5 bits of A as component X of editColourRgb (a word store; X 8-bit, advanced). Out: A =
 ; slider x position ($A7 + 2 * component).
 WindowEdit_StoreComponent:
     .a16
@@ -151,13 +152,13 @@ WindowEdit_LoadPreviewTiles:
     jsl Menu_WidenTilesFar
     jsr WindowEdit_LoadPreviewColours
     .a8
-    lda #$80
+    lda #MENU_VALUE_CHANGED
     tsb a:.loword(menuModeFlags)
     rts
 
 ; Copies the two colour triples of the selected style (indexes Window_StyleColoursB /
-; Window_StyleColoursA into Pal_WindowColourSets) to textLineBuffer+2 / +8, and its colour
-; to textLineBuffer+12 and
+; Window_StyleColoursA into Pal_WindowColourSets) to windowEditColours+2 / +10, and its colour
+; to windowEditColours+12 (over the middle colour of the second triple) and
 ; windowPreviewColour.
 WindowEdit_LoadPreviewColours:
     .a8
@@ -189,7 +190,7 @@ WindowEdit_LoadPreviewColours:
     .a8
     rts
 
-; Copies colour triple A (6 bytes at Pal_WindowColourSets + 6 * A) to textLineBuffer+2 + Y.
+; Copies colour triple A (6 bytes at Pal_WindowColourSets + 6 * A) to windowEditColours+2 + Y. Out: Y += 6.
 WindowEdit_CopyColourTriple:
     rep #$20
     .a16
@@ -399,7 +400,7 @@ WindowEdit_RedrawPreview:
     jsr WindowEdit_LoadPreviewTiles
     jsr WindowEdit_UpdateSliders
     .a8
-    lda #$06
+    lda #MENU_UPLOAD_TILEMAP|MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
     jsl Ui_PlayCursorSoundFar
     rtl
@@ -457,7 +458,8 @@ WindowEdit_DecreaseComponent:
     rtl
 
 ; Rebuilds the colour word of the selected style from editColourRgb (5 bits each), stores it
-; in windowColours and windowPreviewColour, moves the sliders, requests the colour upload.
+; in windowColours and windowPreviewColour, moves the sliders, requests the colour upload. X and
+; Y are not preserved (as WindowEdit_UpdateSliders leaves them).
 WindowEdit_ApplyColour:
     .a8
     lda #$00
@@ -491,6 +493,6 @@ WindowEdit_ApplyColour:
     sep #$20
     .a8
     jsr WindowEdit_UpdateSliders
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
     rts

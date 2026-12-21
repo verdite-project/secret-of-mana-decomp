@@ -89,7 +89,7 @@ Print_PlaceWholeLine:
 
 Print_RequestLineUploads:
     .a8
-    lda #$66
+    lda #DIALOGUE_REQ_TILES|DIALOGUE_REQ_UPLOAD|DIALOGUE_REQ_WINDOW|DIALOGUE_REQ_TILEMAP
     ora f:dialogueRequests
     sta f:dialogueRequests
     bra Print_PlaceLineSpriteWindowDone
@@ -127,7 +127,7 @@ SpriteWindow_UploadTextPart:
     pha
     ldy a:.loword(textTileSource)
     .i16
-    ldx #$9400
+    ldx #.loword(uiTileStaging)
     jsr SpriteWindow_CopyTextRows
     rep #$20
     .a16
@@ -216,7 +216,7 @@ Print_EndLine:
     stz a:.loword(printStep)
     stz a:.loword(swTileFlags)
     .i16
-    ldx #$9000
+    ldx #.loword(textGlyphRows)
     stx a:.loword(textTileSource)
     lda f:dialogueFlags
     .a8
@@ -501,7 +501,7 @@ Print_CopyCharTiles:
     sta a:.loword(copyBlockCount)
     ldy a:.loword(textTileSource)
     .i16
-    ldx #$9400
+    ldx #.loword(uiTileStaging)
     jsr Ui_CopyBlocks16
     rts
 

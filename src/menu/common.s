@@ -122,15 +122,15 @@ WeaponLevels_FillTopStrip:
 @done:
     rts
 
-; Writes the 2-byte text stream $57, menuCharacter (the character's name) to menuOam and draws
+; Writes the 2-byte text stream $57, menuCharacter (the character's name) to menuTextBuffer (the address of menuOam) and draws
 ; it with MenuText_RenderFar at VRAM $6360 (X = 2, renderRowsLeft = 1, $180 bytes, row step $C0).
 ; JSL, returns RTL.
 Menu_DrawCharacterName:
     .a8
     lda #$57
-    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posX)
+    sta a:.loword(menuTextBuffer)
     lda f:menuCharacter
-    sta a:.loword(menuOam+OamBuffer::entries+OamEntry::posY)
+    sta a:.loword(menuTextBuffer+1)
     .i16
     ldx #$0002
     phx
@@ -147,7 +147,7 @@ Menu_DrawCharacterName:
     rtl
 
 ; Plays UI sound A: copies the 4-byte command Ui_SoundCommands[A] to soundCommand and
-; calls Sound_Command.
+; calls Sound_Command. A, X and Y are not preserved.
 Ui_PlaySoundEffect:
     tax
     phb
@@ -254,6 +254,7 @@ Menu_CursorSprites:
 Menu_ModeStates:
     .byte $03, $07, $09, $04, $06, $05, $00, $01
 
+; Widget routines of Menu_DrawLayoutWidgets, by widget number 1-9 (index (n - 1) * 2).
 Menu_WidgetHandlers:
     .addr .loword(Menu_WidgetFrame)
     .addr .loword(Menu_WidgetBlockWithAttr)

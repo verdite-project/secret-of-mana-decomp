@@ -67,14 +67,16 @@ NameEntry_DrawCursor:
     sta a:.loword(oamEntryXY)
     ldy #$3021
     jsr Menu_PutOamEntry
-    lda #$04
+    lda #MENU_UPLOAD_OAM
     tsb a:.loword(menuFlags)
     rtl
 
 ; Stores the entered name: clears the 12-byte record of character menuArgument in
 ; characterNames, converts each of the nameLength tiles of the name row (menuTilemap +
 ; $D2) back to a text code through the table at Text_MenuLabels+415, and calls
-; Stub_Stats_InitCharacter with X = menuArgument * $200. JSL.
+; Stub_Stats_InitCharacter with X = menuArgument * $200. The record offset comes from a 16-bit
+; read of menuArgument without a mask (C7:5085: needs 7E:A22C = 0); nameLength is counted down
+; as a word (nameLengthHigh cleared first) and restored. JSL.
 NameEntry_StoreName:
     lda a:.loword(nameLength)
     pha
@@ -209,7 +211,7 @@ NameEntry_PutPickedChar:
     sta a:.loword(menuTilemap+64),x
     sep #$20
     .a8
-    lda #$02
+    lda #MENU_UPLOAD_TILEMAP
     tsb a:.loword(menuFlags)
     rtl
 
@@ -294,7 +296,8 @@ NameEntry_CompareNames:
     bne @nextByte
     rts
 
-; New-game state: clears Actor bytes $180-$2FF of the three characters, sets their typeId and
+; New-game state: clears Actor bytes $180-$2FF of the three characters (each run goes $100 bytes
+; into the next record: the first $100 bytes of actors 1, 2 and 3), sets their typeId and
 ; baseType to $80-$82, clears gold and newGameClearedByte, menuEntrance = $0075,
 ; actionGridCells = 15,
 ; controllerConfig = 0. Sets DB = $7E itself.

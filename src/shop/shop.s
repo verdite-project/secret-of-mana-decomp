@@ -32,7 +32,8 @@ Shop_ConfirmHandlers:
     .addr .loword(Shop_Forge)
 
 ; Buy: asks for confirmation, checks the price against gold ("not enough"), adds the
-; item ("can't carry any more"), pays, plays the paid sound and says "Thank you".
+; item ("can't carry any more"), pays (the item is given before the gold is taken), plays the
+; paid sound and says "Thank you".
 Shop_Buy:
     jsr Shop_AskConfirm
     bne Shop_PlayPaidSoundDone
@@ -82,8 +83,9 @@ Shop_RefuseNoRoom:
     bra Shop_RefuseWithMessage
 
 ; Sell: asks for confirmation, prices the selected inventory entry (Shop_GetPrice of the
-; shop id: armour + $7B, item + $BA; $FFFF = "not interested"), removes it, adds the
-; gold, and closes the shop when nothing is left to sell.
+; shop id: armour + $7B, item + $BA; $FFFF = "not interested"), removes it, then adds the
+; gold (the entry is removed before the gold is added), and closes the shop when nothing is
+; left to sell (ringRunning low byte = 0, without the paid sound and the thank-you).
 Shop_Sell:
 @listOffset = $01                       ; stack: X: offset of the inventory list (RingMenu_GetInventoryList)
     jsr Shop_AskConfirm
@@ -262,7 +264,8 @@ Shop_Forge:
     jmp RingMenu_AnimateUntilIdle
 
 ; For the forge: inventoryEntry-style offset of the n-th owned weapon type (n = cursor) in
-; ringArgX, menuTargeting = its grade, menuSpellCost = its type. Far (RTL).
+; ringArgX, menuTargeting = its grade, menuSpellCost = its type. Far (RTL). Out: X = A = the
+; type, A and X 8-bit whatever the caller had.
 Shop_GetForgeWeapon:
     jsl RingMenu_GetSelectedIndex
     rep #$30
@@ -293,7 +296,7 @@ Shop_GetForgeWeapon:
     stx a:menuSpellCost
     rtl
 
-; Shop_GetPrice of item A, then Shop_CheckGold. Out: X = 1 when gold is short.
+; Shop_GetPrice of item A, then Shop_CheckGold. Out: X = 1 when gold is short, A = the item as entered (16-bit).
 Shop_CheckItemPrice:
     rep #$30
     .a16
