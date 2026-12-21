@@ -1,3 +1,6 @@
+C0:3FE1 WEAPON_MANA_SWORD
+C0:3FE8 WEAPON_MANA_SWORD
+C0:3FA6 ACTOR_KIND_ORB_OR_CHEST
 # magic operand overrides. Format: docs/database.md.
 # actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
@@ -105,8 +108,6 @@ C8:EB2C $FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
 C8:EB47 $FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
 C8:EBD8 $FF ^ (BUFF_ATTACK_UP|BUFF_ATTACK_DOWN)
 C8:ECC1 BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN|BUFF_HIT_UP|BUFF_HIT_DOWN
-# constants: MapChangeFlags
-C1:8097 MAP_CHANGE_MODE7_SCENE
 # constants: Refresh
 C8:EDD9 REFRESH_STATS
 C8:EEA2 REFRESH_STATS
@@ -114,12 +115,7 @@ C8:EEA2 REFRESH_STATS
 D0:4D27 SLOT_ACTIVE
 # constants: FACING_UP
 C1:8C61 FACING_DOWN
-# constants: AnimKey
-C1:80ED ANIM_KEY_RESTART
 C1:892A ANIM_KEY_RESTART
-# constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
-C1:809F 3*.sizeof(Actor)
-C1:80B2 3*.sizeof(Actor)
 C1:8182 3*.sizeof(Actor)
 C1:840B 3*.sizeof(Actor)
 C1:871A 3*.sizeof(Actor)

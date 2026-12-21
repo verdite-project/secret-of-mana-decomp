@@ -79,8 +79,6 @@ C1:FA51 flightMode-1
 C1:FA76 flightMode-1
 C1:FB32 .loword(actors+1*.sizeof(Actor)+Actor::animStep)
 C1:FB42 .loword(actors+2*.sizeof(Actor)+Actor::animStep)
-C1:FD45 actors+1*.sizeof(Actor)+Actor::xPos
-C1:FD49 actors+2*.sizeof(Actor)+Actor::xPos
 C1:FAC6 arrivalTiles+$3C0
 C1:FACA arrivalTilesShown+$3C0
 C1:FAD8 arrivalTilesShown+$3C0

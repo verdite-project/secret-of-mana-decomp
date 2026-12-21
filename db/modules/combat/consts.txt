@@ -3,6 +3,4 @@ HP_CHANGE_HP_LOST      $D0 HpChange
 HP_CHANGE_HP_GAINED    $D8 HpChange
 HP_CHANGE_MP_LOST      $E0 HpChange
 HP_CHANGE_MP_GAINED    $E8 HpChange
-# other
-WEAPON_MANA_SWORD      $11 Weapon       # weapon record equipped by Spell_HandleOrbOrManaMagic
 GOLD_SUBTRACT          $37 Gold         # X value that makes Gold_AddOrSubtract subtract

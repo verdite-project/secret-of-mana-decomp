@@ -5,24 +5,30 @@ The actor engine of the field: moving, drawing and animating the 12 actor slots 
 movement with Z speed and ground effects, drawing into OAM with shadows and a sorted draw list,
 the animation update and the animation-script interpreter, sprite frame parsing, weapon sprite
 pieces, streaming of sprite tiles to VRAM, tile expansion with colour sets, palette cycles,
-piece morphs, weapon swing arcs and weapon trails. When `objectSetupMode` is set, map objects
+starting an attack or swing (for the pad and the AI alike), the per-frame combat gate that applies
+the result of `Combat_UpdateActor` to an actor, type records and sprite palettes, piece morphs, weapon swing arcs and weapon trails. When `objectSetupMode` is set, map objects
 belong to the set-up object engine instead (module `object`).
 
 ## Files
 
 | File | Range | What it holds |
 |---|---|---|
-| `src/actor/movement.s` | `C0:D1FE-C0:DA6E` | `Actor_MoveAll`, object movement, Z speed, ground effects, collision moves |
+| `src/actor/attack.s` | `C0:B21C-C0:B31F` | `Actor_StartAttack`, `Actor_StartSwing` (far entries for the AI; the pad's `Character_ReleaseCharge` and `Character_StartSwing` fall into them), `Hud_ClearCharacterRecord`, `Actor_SetPaletteCycleOn` |
+| `src/actor/movement.s` | `C0:D1FE-C0:D5ED` | `Actor_MoveAll`, object movement, Z speed, ground effects, movement animation |
+| `src/actor/move_tiles.s` | `C0:D74F-C0:D962` | `Actor_CheckTargetTile` (the step against the map tiles), `Actor_ApplyMove`; used by objects and characters |
 | `src/actor/draw.s` | `C0:E1A2-C0:EB06` | clearing and drawing objects (`Object_DrawAll`), OAM pieces, shadows, draw-list sort, far wrappers, `Sprite_ParseFrameFar`, `Object_SetPaletteOffsets3To5Far` |
+| `src/actor/palette_cycle_step.s` | `C0:ED08-C0:EE8C` | `Actor_StepPaletteCycle`, `Actor_StepPaletteCycle2` (characters and objects), `Palette_RotateColours` |
 | `src/actor/weapon_pieces.s` | `C0:F1AE-C0:F4AB` | building weapon sprite pieces |
 | `src/actor/animation.s` | `C0:F4AB-C0:FB8F` | `Actor_UpdateAnimation`, `Sprite_ParseFrame`, `AnimScript_Run`, weapon piece decoding |
 | `src/actor/objects.s` | `C0:FB8F-C0:FFB0` | object update and animation per group (`Object_AnimateGroup1-3`) |
+| `src/actor/combat_gate.s` | `C1:8089-C1:810E` | `Actor_UpdateCombatIfActive`, `Actor_RunCombatUpdate`: the combat link (see [magic.md](magic.md#combat-link)) |
 | `src/actor/sprite_pieces.s` | `C1:924C-C1:950D` | mirrored pieces, refresh flags |
 | `src/actor/sprite_stream.s` | `C1:950D-C1:A185` | `Sprite_StreamTiles`: tile streaming for the characters and object 3 |
 | `src/actor/sprite_stream_objects.s` | `C1:A185-C1:B033` | sprite tile streaming for objects 4 to 11 |
 | `src/actor/expand_tiles.s` | `C1:C583-C1:C9F1` | tile expansion with the three colour sets |
 | `src/actor/palette_cycle.s` | `C1:C9F1-C1:CB38` | character palette cycles, actor palette restore, attack reset, stopping motion, `AnimScript_ExecCmdFar` |
 | `src/actor/anim_script.s` | `C1:D42A-C1:D942` | box overlap test, animation-script commands, sound pan |
+| `src/actor/type_records.s` | `C1:DFCF-C1:E06F` | `Object_LoadTypeRecord`, `Actor_LoadPalette` and their far entries |
 | `src/actor/frame_tiles.s` | `C1:FB79-C1:FCF7` | loading and DMAing the tiles of an actor's animation frame, frame pieces |
 | `src/actor/piece_morph.s` | `C2:A2E8-C2:A6C5` | motion reset, slot cloning, piece morphs |
 | `src/actor/swing_arc.s` | `C2:AB54-C2:ADAA` | mirrored piece lists, weapon swing arcs |

@@ -1,3 +1,30 @@
+C0:B21C head Attack button not held for the character with bit A (1, 2, 4): with a charge level (attackLevel)
+C0:B21C head sets useAiTarget = 0 and falls through into Actor_StartAttack to release the charged attack;
+C0:B21C head otherwise, when the actor is idle (actionKind 0) and chargeGauge is nonzero, clears the gauge and
+C0:B21C head the HUD record (Hud_ClearCharacterRecord). Nothing while effectState = $40.
+C0:B21C head In: A = character bit, 8-bit A. Out: X = actor offset ((A & 6) << 8), index 16-bit.
+C0:B24A head Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all
+C0:B24A head zero): animKey = $FF, actionKind = ACTION_CHARGED_ATTACK, moveSkipDelay and padButtons = 0, xSpeed /
+C0:B24A head ySpeed = 0, animId from AttackAnim_Choose (carry = bit 7 of useAiTarget, shifted out), then
+C0:B24A head Actor_SetPaletteCycleOn. In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the
+C0:B24A head AI / 0 from the pad (Character_ReleaseCharge). DB = 0.
+C0:B287 head Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK): useAiTarget = $FF, DB = 0, then
+C0:B287 head Actor_StartAttack. In: X = actor. Returns with rtl.
+C0:B295 head Far entry (jml from Ai_RunAndApplyAction for AI actions 3 and 6): DB = 0, then
+C0:B295 head Actor_StartSwing. In: X = actor. Returns with rtl.
+C0:B29F head Uncharged attack for the character with bit A (1, 2, 4): X = actor offset ((A & 6) << 8), then
+C0:B29F head falls through into Actor_StartSwing. Entered with brl from Field_TryTalk when nothing to talk to
+C0:B29F head was found. In: 8-bit A. Sets 16-bit index.
+C0:B2A7 head Starts an uncharged attack (ACTION_SWING) for actor X when actionKind and weaponTrailActive are 0:
+C0:B2A7 head animKey = $FF, moveSkipDelay = 0, speeds 0, animId from AttackAnim_Choose with carry clear (status
+C0:B2A7 head STATUS_PYGMY: 0/1 alternating with frameCounter instead), Actor_SetPaletteCycleOn; then
+C0:B2A7 head chargeGauge = 1 (the gauge starts filling), or, when attackRecoveryTimer is set, branches into
+C0:B2A7 head Hud_ClearCharacterRecord. In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
+C0:B2F6 head Resets the HUD record of the character in X (hudCharacters + 16 * slot): word +6 = $2817, bytes
+C0:B2F6 head +0-+4 = 0. Out: Y = record offset.
+C0:B2F6 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:B313 head Character_SetPaletteCycle with carry set and DB = $7E (the attack palette effect).
+C0:B313 head In: X = actor. Preserves DB.
 # actor comments. All routines run in mirror bank $00 with D = $0000 (context.txt).
 # --- object movement and ground effects
 # --- party movement, collision, camera
@@ -32,24 +59,6 @@ C0:D482 head not while mapChangeState), with their own animIds (bit 15: 0/1; bit
 C0:D5C0 head Field step for all actors (Field_RunFrame): skipped while partyScriptControl bit 6. Sets DB = $7E
 C0:D5C0 head (restored on exit), runs Party_UpdateObjectContacts, moves the three characters
 C0:D5C0 head (Party_MoveCharacter) and the objects (Object_MoveAll).
-C0:D5ED head Moves one character for this frame: skips it while hideTimer is positive or its slot is not
-C0:D5ED head active, honours the frame-skip counter (+$36/+$37), applies zSpeed, fills the move scratch
-C0:D5ED head (footprint 12), applies ground effects and, when it still moves, Party_MoveWithCollision.
-C0:D5ED head In: X = actor (16-bit index); stored in moveActor.
-C0:D65D head Moves character moveActor with the screen limits (Party_LimitToScreen) and tile collision
-C0:D65D head (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character,
-C0:D65D head outside map changes and events, records a new tile in groundTile and triggerTile and, on a tile
-C0:D65D head with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears controllerMask+1 when it
-C0:D65D head moves; a blocked step increments it for an uncontrolled character with moveTimer 0.
-C0:D65D head Out: carry clear = moved, set = blocked.
-C0:D6C8 head Screen limits for the step of character moveActor (no-op while mapChangeState). When the x step
-C0:D6C8 head passes the scroll margin (Move_TestLeaveScreenX): an uncontrolled character loses moveSpeedX; a
-C0:D6C8 head controlled one keeps it unless the camera scroll would push one of the other two characters out
-C0:D6C8 head of the window (Move_CancelIfOtherLeavesX). The same for y. Out: carry is what the last test
-C0:D6C8 head left: set when a step passed the margin, but the Move_CancelIfOtherLeaves* calls can leave
-C0:D6C8 head either value; Actor_CheckTargetTile cancels the step on carry set. Widths at exit depend on the
-C0:D6C8 head path: X stays 8-bit when no margin test passed (mapChangeState, no step, carry clear), and the
-C0:D6C8 head Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled.
 C0:D74F head Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not when
 C0:D74F head eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7, or an
 C0:D74F head event while a character has displayFlags bit 7); for a character whose step was deflected
@@ -66,16 +75,6 @@ C0:D890 head position is past the scroll margin in the move direction (x $38/$C8
 C0:D890 head object they are 0. In: X = actor, move scratch.
 C0:D8FE eol 16-bit bit of $1D-$1E: N = moveSpeedX sign
 C0:D94D eol 16-bit bit of $1E-$1F: N = moveSpeedY sign
-C0:D962 head Tests whether the x step takes the moving character past the scroll margin: new screen x >= $C8
-C0:D962 head moving right, < $38 moving left (screen x = moveX + step - moveCameraX, wrapped).
-C0:D962 head Out: carry set = past it, leaveStepX = minus the signed step; clear = not, leaveStepX = the step.
-C0:D962 head Ends A 16-bit, X 8-bit.
-C0:D990 eol 16-bit bit of $1D-$1E: N = moveSpeedX sign
-C0:D9AE head Zeroes moveSpeedX when shifting party character X by leaveStepX would put it outside screen x
-C0:D9AE head $38-$C7 (relative to moveCameraX). Inactive slots are skipped. In: X = actor (16-bit index).
-C0:D9E8 head Y version of Move_TestLeaveScreenX: margins $B0 moving down, $48 moving up; result in leaveStepY.
-C0:DA16 eol 16-bit bit of $1E-$1F: N = moveSpeedY sign
-C0:DA34 head Y version of Move_CancelIfOtherLeavesX: zeroes moveSpeedY outside screen y $48-$AF.
 C0:E1A2 head Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
 C0:E1A8 head Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and blankTileBlock, then
 C0:E1A8 head gives each slot its +$6E word and frameTile. entityListPointer is read first into
@@ -176,6 +175,18 @@ C0:EA41 head attackAnimTable = typeRecord+7 + attackWeaponKind * 240, typeRecord
 C0:EA41 head from Anim_FrameListPointers; objects take animListPtr from typeRecord+11 (or +13 when attackRecord
 C0:EA41 head bit 15). Y preserved; returns X = actor, A 16-bit.
 C0:EB02 head Far entry of Sprite_ParseFrame.
+C0:ED08 head Steps actor X's first palette cycle every 4th frame. In: A (8-bit) = colorCycle (bit 7 set).
+C0:ED08 head Bit 5: rotates colours +1..+3 of the actor's palette row (Palette_RotateColours, brl). Otherwise
+C0:ED08 head the index +3 moves between +1 and +2, bit 6 = counting down; at the top, control bit 0 turns it
+C0:ED08 head round, else it restarts at +1. Then copies 15 colours from Pal_Sprites + 30 * index to
+C0:ED08 head spritePaletteShadow at paletteOffset.
+C0:EDA8 head Rotates a range of colours in spritePaletteShadow left by one (the first colour moves to the
+C0:EDA8 head end). In: A low nibble = first colour, B low nibble = last colour, Y = row offset. Returns A 8-bit.
+C0:EDD7 head Steps actor X's second palette cycle. In: A (8-bit) = colorCycle2 (bit 7 set). colorCycle2Delay:
+C0:EDD7 head high nibble = reload (set by AnimScript command $B9), low nibble = count; no delay when the
+C0:EDD7 head high nibble is 0. Bit 5: rotates colours +1..+3 at colorSetOffset (Palette_RotateColours, brl).
+C0:EDD7 head Otherwise the same up/down stepping as Actor_StepPaletteCycle, copying 5 colours from
+C0:EDD7 head Anim_ColorSets + 10 * index to spritePaletteShadow at colorSetOffset.
 C0:F1AE head Field phase task (Field_RunPhaseTask, jmp): weapon pieces of characters 1 and 2
 C0:F1AE head (Actor_BuildWeaponPieces), DB = $7E.
 C0:F1C7 head Weapon pieces of character 0: tail-jumps to Actor_BuildWeaponPieces with X = 0.
@@ -267,6 +278,18 @@ C0:FD07 head the effectState path and the normal one end in Actor_BuildWeaponPie
 C0:FD1F head Tail-jumps to Actor_UpdateAnimation (the Field_AnimateObjectsGroup* tasks).
 C0:FD22 head Quarter sine wave: word n = sin(n * 90 / 256 degrees) * 256, n = 0-256. Callers mirror
 C0:FD22 head the index (eor #$01FE) for the cosine and the other quadrants.
+C1:8089 head Per-frame combat gate (Actor_UpdateAnimation): returns (rtl) during a map change or bg3SceneState,
+C1:8089 head partyScriptControl bit 7, mapChangeFlags bit 2, for the actor held by a running event
+C1:8089 head (eventTriggerActor for characters, eventOtherActor for objects), and for objects unless
+C1:8089 head mapEntityMode bit 7. Otherwise falls through into Actor_RunCombatUpdate with A = 0.
+C1:8089 head In: X = actor, D = $0000.
+C1:80BA head Runs Stub_Combat_UpdateActor for actor X and acts on its result code A: 0 nothing; 1 number
+C1:80BA head pop-up (returned X = colour set -> effectColorSet, Y = number); 2 hit reaction (animId = B | $80,
+C1:80BA head Actor_ResetAttackIfActive, actionKind = $40, xSpeed/ySpeed 0, animKey = $FF); 3 redraw the HUD
+C1:80BA head numbers; 4 Actor_ApplyRefreshFlags when returned X & $0F. In: X = actor (kept). RTL.
+C1:80D4 eol code 2: hit reaction
+C1:80F3 eol code 3: HUD numbers changed
+C1:80FE eol code 4: refresh flags in the low nibble
 C1:924C head Far: builds a four-way symmetric sprite in actor X's spritePieceBuffers (4-byte pieces x, y,
 C1:924C head tile, attr): moves piece 9 to 27 (its tile/attr also into pieces 24-26), mirrors pieces 0-2
 C1:924C head vertically into 9-11 (y' = -16 - y, v-flip), pieces 3-5 horizontally into 12-14, vertically into
@@ -430,6 +453,16 @@ C1:D8F3 head returns with 16-bit A. RTS.
 C1:D90D head Loads sprite palette paletteLoadId (15 colours, Pal_Sprites + id * 30) into the actor's palette row
 C1:D90D head of spritePaletteShadow. In: z:paletteLoadId (not A) = palette id, X = actor. Y clobbered; returns
 C1:D90D head with 16-bit A. RTS.
+C1:DFCF head Far entry of Object_LoadTypeRecord.
+C1:DFD3 head Copies the 16-byte type record of typeId from Ai_TypeTable into typeRecord and derives
+C1:DFD3 head attackAnimTable (record word at +7), tileBase (record word 0 & $3FF, * $40) and tileBank ($D5 +
+C1:DFD3 head bits 2-4 of record byte 1). In: X = actor. Y preserved; returns with 8-bit A. RTS.
+C1:E01E head Far entry of Actor_LoadPalette.
+# --- HUD
+C1:E022 head Loads the actor's sprite palette (15 colours of Pal_Sprites + id * 30) into its palette row of both
+C1:E022 head spritePaletteShadow and spritePaletteCopy. The id is typeId (and colorCycle is cleared); for a
+C1:E022 head character (slots 0-2) with status+1 bit 5 set it is $E7 + slot instead. In: X = actor.
+C1:E022 head X and Y preserved; returns with 16-bit A. RTS.
 C1:FB79 head Loads the tiles of the actor's next animation frame: frame id = high byte of the word at D1:(animListPtr +
 C1:FB79 head 2 * animStep), frameFlip = its low byte & $C0; frame pointer = frameBank:(typeRecord+2 + 2 * id), parsed
 C1:FB79 head by Sprite_ParseFrameFar (spriteActor = X) and DMAed (Actor_DmaFrameTiles). Then animStep++, frameTile += $28

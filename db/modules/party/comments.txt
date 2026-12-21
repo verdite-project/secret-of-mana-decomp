@@ -44,27 +44,34 @@ C0:BEAA head (mapHeaderFlags & 3), and with mapHeaderFlags bit 2 (unless mapChan
 C0:BEAA head mapChangeFlags & 3 = 3) runs the map's first trigger word (bank $C8 at Map_TriggerPointers[mapId])
 C0:BEAA head & $FFF through Event_TriggerFar.
 C0:BEAA head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BEFC head Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
-C0:BEFC head eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
-C0:BEFC head Oam_RedrawObjectsForMenu, Field_RunRingMenu (X / Y as on entry), Oam_Clear, then scrolls back
-C0:BEFC head (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
-C0:BEFC head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BF38 head Draws the controller mark of each HUD record (record byte 5 = low byte of its BG3 address $5Bxx; 0 =
-C0:BF38 head no record) through Hud_DrawControllerMark, actor slots 0-2; only once event flag 0 is set. Waits
-C0:BF38 head for an NMI (nmiRequest = 2) first and writes VRAM low bytes (VMAIN 0).
-C0:BF38 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BF73 head One HUD controller mark at VRAM word A - $21 (row above, one column left): tile $21 / $22 / $23
-C0:BF73 head for controller 1 / 2 / 3 (controllerMask, else heldControllerMask of actor X), $16 for none.
-C0:BF73 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BFA2 head Carry clear: ringPartyTopY = the smallest screen y of actor X and the live party actors without a
-C0:BFA2 head controller; when it is above $64, scrolls the view up (cameraStepY with bit 7) by up to $1C pixels
-C0:BFA2 head (ringCameraShift; two steps when $0F or more) so the party sits below the ring; else
-C0:BFA2 head ringCameraShift = 0, carry clear. Carry set: scrolls back down by ringCameraShift.
-C0:BFA2 head Entered with A 8-bit, X/Y 16-bit (traced); falls through into Camera_StepAndRedraw.
-C0:C037 head One camera step of A (cameraStepY, sign and magnitude; cameraStepX = 0): Camera_Move,
-C0:C037 head Map_UpdateScrollRequests, Oam_BeginFrame, Object_DrawAll, Oam_HideUnused, Oam_BeginFrame, then
-C0:C037 head waits for the NMI. Out: carry set.
-C0:C037 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:D5ED head Moves one character for this frame: skips it while hideTimer is positive or its slot is not
+C0:D5ED head active, honours the frame-skip counter (+$36/+$37), applies zSpeed, fills the move scratch
+C0:D5ED head (footprint 12), applies ground effects and, when it still moves, Party_MoveWithCollision.
+C0:D5ED head In: X = actor (16-bit index); stored in moveActor.
+C0:D65D head Moves character moveActor with the screen limits (Party_LimitToScreen) and tile collision
+C0:D65D head (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character,
+C0:D65D head outside map changes and events, records a new tile in groundTile and triggerTile and, on a tile
+C0:D65D head with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears controllerMask+1 when it
+C0:D65D head moves; a blocked step increments it for an uncontrolled character with moveTimer 0.
+C0:D65D head Out: carry clear = moved, set = blocked.
+C0:D6C8 head Screen limits for the step of character moveActor (no-op while mapChangeState). When the x step
+C0:D6C8 head passes the scroll margin (Move_TestLeaveScreenX): an uncontrolled character loses moveSpeedX; a
+C0:D6C8 head controlled one keeps it unless the camera scroll would push one of the other two characters out
+C0:D6C8 head of the window (Move_CancelIfOtherLeavesX). The same for y. Out: carry is what the last test
+C0:D6C8 head left: set when a step passed the margin, but the Move_CancelIfOtherLeaves* calls can leave
+C0:D6C8 head either value; Actor_CheckTargetTile cancels the step on carry set. Widths at exit depend on the
+C0:D6C8 head path: X stays 8-bit when no margin test passed (mapChangeState, no step, carry clear), and the
+C0:D6C8 head Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled.
+C0:D962 head Tests whether the x step takes the moving character past the scroll margin: new screen x >= $C8
+C0:D962 head moving right, < $38 moving left (screen x = moveX + step - moveCameraX, wrapped).
+C0:D962 head Out: carry set = past it, leaveStepX = minus the signed step; clear = not, leaveStepX = the step.
+C0:D962 head Ends A 16-bit, X 8-bit.
+C0:D990 eol 16-bit bit of $1D-$1E: N = moveSpeedX sign
+C0:D9AE head Zeroes moveSpeedX when shifting party character X by leaveStepX would put it outside screen x
+C0:D9AE head $38-$C7 (relative to moveCameraX). Inactive slots are skipped. In: X = actor (16-bit index).
+C0:D9E8 head Y version of Move_TestLeaveScreenX: margins $B0 moving down, $48 moving up; result in leaveStepY.
+C0:DA16 eol 16-bit bit of $1E-$1F: N = moveSpeedY sign
+C0:DA34 head Y version of Move_CancelIfOtherLeavesX: zeroes moveSpeedY outside screen y $48-$AF.
 C0:EB06 head Actor part of the field frame (Field_RunFrame), DB = $7E: Party_UpdateCharacters,
 C0:EB06 head Party_FollowLeader, Object_UpdateAll.
 C0:EB18 head Runs Party_GatherToTrigger when eventGatherPending, then Party_UpdateCharacter for the three
@@ -91,18 +98,6 @@ C0:ECB1 head result left by the caller), values over 100 (also from underflow) s
 C0:ECB1 head percentTens, percentHundreds = digits, unused leading places $0B (blank). Uses Hud_DivideBy10.
 C0:ECF1 head Starts the hardware division A / 10 and waits for it. In: A (8-bit) = dividend.
 C0:ECF1 head Out: RDDIVL = quotient, RDMPYL = remainder.
-C0:ED08 head Steps actor X's first palette cycle every 4th frame. In: A (8-bit) = colorCycle (bit 7 set).
-C0:ED08 head Bit 5: rotates colours +1..+3 of the actor's palette row (Palette_RotateColours, brl). Otherwise
-C0:ED08 head the index +3 moves between +1 and +2, bit 6 = counting down; at the top, control bit 0 turns it
-C0:ED08 head round, else it restarts at +1. Then copies 15 colours from Pal_Sprites + 30 * index to
-C0:ED08 head spritePaletteShadow at paletteOffset.
-C0:EDA8 head Rotates a range of colours in spritePaletteShadow left by one (the first colour moves to the
-C0:EDA8 head end). In: A low nibble = first colour, B low nibble = last colour, Y = row offset. Returns A 8-bit.
-C0:EDD7 head Steps actor X's second palette cycle. In: A (8-bit) = colorCycle2 (bit 7 set). colorCycle2Delay:
-C0:EDD7 head high nibble = reload (set by AnimScript command $B9), low nibble = count; no delay when the
-C0:EDD7 head high nibble is 0. Bit 5: rotates colours +1..+3 at colorSetOffset (Palette_RotateColours, brl).
-C0:EDD7 head Otherwise the same up/down stepping as Actor_StepPaletteCycle, copying 5 colours from
-C0:EDD7 head Anim_ColorSets + 10 * index to spritePaletteShadow at colorSetOffset.
 C0:EE8C head Makes the two followers walk after the leader. The leader is the trigger character while
 C0:EE8C head eventGatherPending, else (only when partyScriptControl is 0) the first character in the masks of
 C0:EE8C head controllerCharMask bytes 0-2; none: no-op. Sets leaderActor, followLeaderX/Y/Speed and the
@@ -245,16 +240,6 @@ C1:DF37 head in layer1TileProps (layer2TileProps): ORs attribute bits 0-1 into l
 C1:DF37 head groundAttr and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
 C1:DF96 head Gives the three characters their palette rows (paletteOffset $22 / $42 / $62) and colour set offsets
 C1:DF96 head (colorSetOffset 2 / $0C / $16), each with bit 7 flipped when spritePaletteShift is non-zero. RTS.
-C1:DFCF head Far entry of Object_LoadTypeRecord.
-C1:DFD3 head Copies the 16-byte type record of typeId from Ai_TypeTable into typeRecord and derives
-C1:DFD3 head attackAnimTable (record word at +7), tileBase (record word 0 & $3FF, * $40) and tileBank ($D5 +
-C1:DFD3 head bits 2-4 of record byte 1). In: X = actor. Y preserved; returns with 8-bit A. RTS.
-C1:E01E head Far entry of Actor_LoadPalette.
-# --- HUD
-C1:E022 head Loads the actor's sprite palette (15 colours of Pal_Sprites + id * 30) into its palette row of both
-C1:E022 head spritePaletteShadow and spritePaletteCopy. The id is typeId (and colorCycle is cleared); for a
-C1:E022 head character (slots 0-2) with status+1 bit 5 set it is $E7 + slot instead. In: X = actor.
-C1:E022 head X and Y preserved; returns with 16-bit A. RTS.
 C1:E06F head Sets up one character for the new map: palette (Actor_LoadPalette), type record, Actor_ClearMotionState,
 C1:E06F head clears forcedAnimId and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
 C1:E06F head framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState layerFlags when

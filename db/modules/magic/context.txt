@@ -1,3 +1,4 @@
+C0:3F69-C0:3F94 scope=mpCostCheck    # Spell_CheckMpCost
 # magic contexts. Format: docs/database.md.
 # Field code runs with D = $0000 (see field/context.txt): these routines are called from the
 # field object update (C0:F4CB, C0:F1CF, C0:EB36, C0:FBB0, C0:E88A), the event VM and the AI action

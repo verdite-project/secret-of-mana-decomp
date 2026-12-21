@@ -36,6 +36,8 @@
 
 # Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
 
+# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
+
 # ---------------------------------------------------------------- bank C0, low half
 C0:0000-C0:00A5  system       system/far_calls_c0.s
 C0:00A5-C0:0261  text         text/dialogue.s
@@ -53,7 +55,8 @@ C0:2AC7-C0:2B06  menu         menu/far_calls.s
 C0:2B06-C0:324A  menu         menu/buttons.s
 C0:324A-C0:3800  menu         menu/input.s
 C0:3800-C0:3F69  combat       combat/update.s
-C0:3F69-C0:4358  combat       combat/damage.s
+C0:3F69-C0:4004  magic        magic/mp_and_mana_magic.s
+C0:4004-C0:4358  combat       combat/damage.s
 C0:4358-C0:4E6B  combat       combat/stats.s
 C0:4E6B-C0:5437  combat       combat/reactions.s
 C0:5437-C0:57C9  combat       combat/items.s
@@ -78,18 +81,25 @@ C0:9DFC-C0:A462  worldmap     worldmap/party_sprites.s           run=00
 C0:A462-C0:A5CC  field        field/bg3_scene.s                  run=00
 C0:A5CC-C0:ABB3  worldmap     worldmap/globe.s                   run=00
 C0:ABB3-C0:B03F  worldmap     worldmap/flat_map.s                run=00
-C0:B03F-C0:B4FE  field        field/main_loop.s                  run=00
+C0:B03F-C0:B21C  field        field/main_loop.s                  run=00
+C0:B21C-C0:B31F  actor        actor/attack.s                     run=00
+C0:B31F-C0:B4FE  field        field/charge.s                     run=00
 C0:B4FE-C0:B9B6  field        field/input.s                      run=00
 C0:B9B6-C0:BCF3  field        field/doors.s                      run=00
-C0:BCF3-C0:C059  party        party/controllers.s                run=00
+C0:BCF3-C0:BEFC  party        party/controllers.s                run=00
+C0:BEFC-C0:C059  field        field/ring_menu_open.s             run=00
 C0:C059-C0:C45D  field        field/nmi.s                        run=00
 C0:C45D-C0:CB90  field        field/map_scroll.s                 run=00
 C0:CB90-C0:D1FE  field        field/map_pieces.s                 run=00
-C0:D1FE-C0:DA6E  actor        actor/movement.s                   run=00
+C0:D1FE-C0:D5ED  actor        actor/movement.s                   run=00
+C0:D5ED-C0:D74F  party        party/movement.s                   run=00
+C0:D74F-C0:D962  actor        actor/move_tiles.s                 run=00
+C0:D962-C0:DA6E  party        party/screen_limits.s              run=00
 C0:DA6E-C0:DCDC  field        field/camera.s                     run=00
 C0:DCDC-C0:E1A2  field        field/spawn.s                      run=00
 C0:E1A2-C0:EB06  actor        actor/draw.s                       run=00
-C0:EB06-C0:EE8C  party        party/frame.s                      run=00
+C0:EB06-C0:ED08  party        party/frame.s                      run=00
+C0:ED08-C0:EE8C  actor        actor/palette_cycle_step.s         run=00
 C0:EE8C-C0:F1AE  party        party/follow.s                     run=00
 C0:F1AE-C0:F4AB  actor        actor/weapon_pieces.s              run=00
 C0:F4AB-C0:FB8F  actor        actor/animation.s                  run=00
@@ -122,7 +132,9 @@ C1:4C06-C1:4D80  system       system/lz.s
 C1:4D80-C1:8000  data         data/setup_scripts.s
 
 # ---------------------------------------------------------------- bank C1, high half (runs as bank 01)
-C1:8000-C1:8898  magic        magic/effects.s                    run=01
+C1:8000-C1:8089  magic        magic/entry.s                      run=01
+C1:8089-C1:810E  actor        actor/combat_gate.s                run=01
+C1:810E-C1:8898  magic        magic/effects.s                    run=01
 C1:8898-C1:924C  magic        magic/missiles.s                   run=01
 C1:924C-C1:950D  actor        actor/sprite_pieces.s              run=01
 C1:950D-C1:A185  actor        actor/sprite_stream.s              run=01
@@ -137,7 +149,9 @@ C1:CD4E-C1:D42A  party        party/contacts.s                   run=01
 C1:D42A-C1:D942  actor        actor/anim_script.s                run=01
 C1:D942-C1:DB6B  ai           ai/actions.s                       run=01
 C1:DB6B-C1:DC8F  field        field/menu_result.s                run=01
-C1:DC8F-C1:E0D7  party        party/map_entry.s                  run=01
+C1:DC8F-C1:DFCF  party        party/map_entry.s                  run=01
+C1:DFCF-C1:E06F  actor        actor/type_records.s               run=01
+C1:E06F-C1:E0D7  party        party/character_init.s             run=01
 C1:E0D7-C1:E753  field        field/hud.s                        run=01
 C1:E753-C1:E9C4  event        event/interpreter.s                run=01
 C1:E9C4-C1:EE83  event        event/flow_ops.s                   run=01
@@ -145,7 +159,9 @@ C1:EE83-C1:F403  event        event/actor_ops.s                  run=01
 C1:F403-C1:F828  field        field/tile_graphics.s              run=01
 C1:F828-C1:FB79  worldmap     worldmap/graphics.s                run=01
 C1:FB79-C1:FCF7  actor        actor/frame_tiles.s                run=01
-C1:FCF7-C1:FF3A  worldmap     worldmap/oam.s                     run=01
+C1:FCF7-C1:FD37  worldmap     worldmap/party_palettes.s          run=01
+C1:FD37-C1:FDB8  field        field/bg_registers.s               run=01
+C1:FDB8-C1:FF3A  worldmap     worldmap/oam.s                     run=01
 C1:FF3A-C2:0000  system       system/screen_restore.s            run=01
 
 # ---------------------------------------------------------------- bank C2, low half: the set-up object engine

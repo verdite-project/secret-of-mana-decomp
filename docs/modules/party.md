@@ -2,19 +2,22 @@
 
 The three characters as a party: which controller drives which character and how characters are
 taken over or handed back to their AI, the per-frame party update, followers walking after the
-leader, entering a map, contacts between the characters and objects (weapon boxes against hurt
-boxes, breakable map tiles), ending statuses and attack charges, and dashing. Single actors are
-moved and drawn by `actor`; damage is computed in `combat`.
+leader, moving the characters with their screen limits, entering a map, contacts between the characters and objects (weapon boxes against hurt
+boxes, breakable map tiles), ending statuses and attack charges, and dashing. Objects, and the
+steps of every actor against the map tiles, are moved by `actor`, which also draws all actors; damage is computed in `combat`.
 
 ## Files
 
 | File | Range | What it holds |
 |---|---|---|
-| `src/party/controllers.s` | `C0:BCF3-C0:C059` | controllers taking and releasing characters, triggers, HUD controller marks |
-| `src/party/frame.s` | `C0:EB06-C0:EE8C` | `Party_UpdateFrame`, HUD digits, palette cycles |
+| `src/party/controllers.s` | `C0:BCF3-C0:BEFC` | controllers taking and releasing characters, `Trigger_SetupForMap` |
+| `src/party/movement.s` | `C0:D5ED-C0:D74F` | `Party_MoveCharacter`, `Party_MoveWithCollision`, `Party_LimitToScreen` |
+| `src/party/screen_limits.s` | `C0:D962-C0:DA6E` | the scroll-margin tests of `Party_LimitToScreen` (`Move_TestLeaveScreenX/Y`, `Move_CancelIfOtherLeavesX/Y`) |
+| `src/party/frame.s` | `C0:EB06-C0:ED08` | `Party_UpdateFrame`, attack gauge, HUD digits |
 | `src/party/follow.s` | `C0:EE8C-C0:F1AE` | `Party_FollowLeader`, `Party_ComputeFollowSpeed`, gathering at triggers |
 | `src/party/contacts.s` | `C1:CD4E-C1:D42A` | `Party_UpdateObjectContacts`, weapon hit boxes, striking map tiles |
-| `src/party/map_entry.s` | `C1:DC8F-C1:E0D7` | entering a map, ground tiles, palettes, character init |
+| `src/party/map_entry.s` | `C1:DC8F-C1:DFCF` | entering a map, entry walks, ground tiles, palette rows of the characters |
+| `src/party/character_init.s` | `C1:E06F-C1:E0D7` | `Party_InitCharacter`: one character set up for the new map |
 | `src/party/status_reset.s` | `C2:AFD0-C2:B091` | ending the Barrel status and attack charges, stopping an idle party |
 | `src/party/dash.s` | `C2:B59D-C2:B75E` | controller checks for taking a character, `Ppu_ResetRegisters`, `Party_HandleDashInput` |
 

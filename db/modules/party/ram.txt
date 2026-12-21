@@ -1,7 +1,3 @@
-# --- RingMenu_ScrollCamera: $1F first holds the highest party member's screen y, then the
-# distance the camera moved; the carry-set call moves it back by that amount.
-7E:001F 1 ringPartyTopY        in=C0:BFA6-C0:BFFA,C0:C000-C0:C00B note=smallest screenY of the controllable party members
-7E:001F 1 ringCameraShift      in=C0:BFFA-C0:C000,C0:C00B-C0:C037 note=pixels the camera was moved for the ring menu (0-$1C) so that the party sits below it; moved back on close
 # --- Controller_SwitchCharacter: the other two characters in the order tried, as actor offsets
 # (high byte = character * 2)
 7E:0000 2 switchFirstChoice      in=Controller_SwitchCharacter note=actor offset of the next character after the current one; Controller_TakeCharacter is tried with it first
@@ -21,19 +17,12 @@
 7E:000E 2 followerY            in=Party_FollowLeader,Party_ComputeFollowSpeed note=follower's yPos
 7E:0006 2 followSpeed          in=Party_FollowLeader,Party_ComputeFollowSpeed note=speed word computed for the follower (x byte, y byte; 0 = close enough)
 7E:0014 2 followSecondActor    in=Party_FollowLeader note=offset of the second follower (handled after the first, Y)
-# --- palette cycles
-7E:0000 1 cycleControl           in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=A on entry: the cycle's control byte; bit 5 = rotate mode, bit 0 (shifted out) = turn back down at the top
-7E:000A 2 cycleColoursLeft       in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=colours left to copy into spritePaletteShadow
-7E:000D 3 cycleColourSource      in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=long pointer to the colours being copied (Pal_Sprites / Anim_ColorSets + set * size)
 # --- attack gauge percentage
 7E:0000 1 gaugeSlotNumber        in=C0:EC18-C0:EC23 note=actor slot number (X / $200): the percentage is redrawn when frameCounter & 3 equals it
 7E:0000 1 gaugeDivisor           in=C0:EC2D-C0:EC41 note=(100 - agility) / 2 + 50: charge * 100 is divided by it
 7E:0000 1 percentOnes            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=ones digit of the percentage ($0B = blank; +8 = HUD tile)
 7E:0001 1 percentTens            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=tens digit ($0B = blank)
 7E:0002 1 percentHundreds        in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=hundreds digit ($0B = blank)
-# --- Palette_RotateColours
-7E:000E 2 rotateRowBase          in=C0:EDA8-C0:EDBE note=Y on entry: offset of the palette row in spritePaletteShadow (the first and last colour of the range come in the low nibbles of A and B)
-7E:000E 2 rotateRangeEnd         in=C0:EDBE-C0:EDD7 note=offset of the last colour of the range: the first colour moves there, the others shift down by one
 # --- Party_ComputeFollowSpeed
 7E:0000 2 followDistDoubled      in=Party_ComputeFollowSpeed note=2 * |leader - follower| when it reaches the layer size: the distance is taken the other way round the wrapping layer (2 * size - it)
 7E:0000 1 recoveryTimerCopy      in=C0:EB54-C0:EB60 note=attackRecoveryTimer, kept while actionKind is tested; stored back minus 1
@@ -71,8 +60,10 @@
 7E:0000 2 groundTileNumber       in=C1:DF76-C1:DF96 note=tile number read from the layer's tile map; stored as groundTile
 7E:0004 3 groundMapPtr           in=Actor_ReadGroundTile note=long pointer to the layer's tile map (7F:0000 layer 1, 7F:4000 layer 2 from layerFlags bit 7)
 7E:0007 3 groundPropsPtr         in=Actor_ReadGroundTile note=long pointer to the layer's tile properties (layer1TileProps 7F:B800 / layer2TileProps 7F:BC00), 4 bytes per tile
-7E:0000 2 typeRecordWordsLeft    in=Object_LoadTypeRecord note=words of the 16-byte type record still to copy (8)
 # --- Party_HandleDashInput / Party_TryStartDash: one controller's buttons are copied in, the
 # dash code clears the bits it uses, and the copies are written back
 7E:0000 1 dashNewButtons         in=Party_HandleDashInput,Party_TryStartDash note=copy of the controller's controllerNewButtons byte (bit 7 starts a dash)
 7E:0001 2 dashHeldButtons        in=Party_HandleDashInput,Party_TryStartDash note=copy of the controller's joypadHeld word
+# --- screen window test: Move_TestLeaveScreenX/Y leave the negated step for Move_CancelIfOtherLeavesX/Y
+7E:0000 2 leaveStepX             in=Move_TestLeaveScreenX,Move_CancelIfOtherLeavesX note=moveSpeedX as a signed word; negated when the step leaves the window: the shift the other characters get on screen when the camera follows
+7E:0000 2 leaveStepY             in=Move_TestLeaveScreenY,Move_CancelIfOtherLeavesY note=the same for moveSpeedY

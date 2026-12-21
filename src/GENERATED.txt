@@ -1,17 +1,22 @@
 # Files written by tools/build.py --write-src. Do not edit them: change db/ and regenerate.
 actor/anim_script.s
 actor/animation.s
+actor/attack.s
+actor/combat_gate.s
 actor/draw.s
 actor/expand_tiles.s
 actor/frame_tiles.s
+actor/move_tiles.s
 actor/movement.s
 actor/objects.s
 actor/palette_cycle.s
+actor/palette_cycle_step.s
 actor/piece_morph.s
 actor/sprite_pieces.s
 actor/sprite_stream.s
 actor/sprite_stream_objects.s
 actor/swing_arc.s
+actor/type_records.s
 actor/weapon_pieces.s
 actor/weapon_trail.s
 ai/actions.s
@@ -131,7 +136,9 @@ event/actor_ops.s
 event/flow_ops.s
 event/interpreter.s
 field/bg3_scene.s
+field/bg_registers.s
 field/camera.s
+field/charge.s
 field/collision.s
 field/display.s
 field/doors.s
@@ -145,6 +152,7 @@ field/menu_call.s
 field/menu_result.s
 field/nmi.s
 field/palette_anim.s
+field/ring_menu_open.s
 field/screen_effects.s
 field/spawn.s
 field/tile_anim.s
@@ -177,7 +185,9 @@ include/macros.inc
 include/ram.inc
 include/structs.inc
 magic/effects.s
+magic/entry.s
 magic/missiles.s
+magic/mp_and_mana_magic.s
 magic/spell_apply.s
 magic/spell_cast.s
 menu/action_grid.s
@@ -210,12 +220,15 @@ object/scripted.s
 object/sprites.s
 object/tasks.s
 object/tile_blocks.s
+party/character_init.s
 party/contacts.s
 party/controllers.s
 party/dash.s
 party/follow.s
 party/frame.s
 party/map_entry.s
+party/movement.s
+party/screen_limits.s
 party/status_reset.s
 ringmenu/disable.s
 ringmenu/entries.s
@@ -258,6 +271,7 @@ worldmap/markers.s
 worldmap/mode7.s
 worldmap/nmi.s
 worldmap/oam.s
+worldmap/party_palettes.s
 worldmap/party_sprites.s
 worldmap/roaming.s
 worldmap/shadow.s

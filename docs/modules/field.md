@@ -2,7 +2,7 @@
 
 The field mode: the game as it runs on a map. It holds the field main loop and its frame phases,
 the NMI and IRQ handlers, pad input and attacks, doors and map changes, map loading and the
-streaming of tilemap strips as the camera scrolls, trigger tiles, spawning of map entities,
+streaming of tilemap strips as the camera scrolls, the BG registers of a map, trigger tiles, spawning of map entities,
 tilesets and metatiles, the two kinds of tile animation, collision tests, the HUD, layer scroll
 and the display settings of the map header, palette animation, and screen effects (split screen,
 tint, iris). This file also describes the frame model of the whole game: which loop, NMI and IRQ
@@ -13,9 +13,11 @@ run in each mode.
 | File | Range | What it holds |
 |---|---|---|
 | `src/field/bg3_scene.s` | `C0:A462-C0:A5CC` | BG3 picture overlay |
-| `src/field/main_loop.s` | `C0:B03F-C0:B4FE` | `Field_RunMainLoop`, `Field_RunFrame`, frame phases, attack charge |
+| `src/field/main_loop.s` | `C0:B03F-C0:B21C` | `Field_RunMainLoop`, `Field_RunFrame`, frame phases, `Field_HandleMenuButtons` |
+| `src/field/charge.s` | `C0:B31F-C0:B4FE` | `Party_ClearBarrelStatus`, `Character_ChargeAttack`: the charge gauge while the attack button is held |
 | `src/field/input.s` | `C0:B4FE-C0:B9B6` | `Field_UpdateMapChange`, pads to actors, action buttons |
 | `src/field/doors.s` | `C0:B9B6-C0:BCF3` | door walks and transitions, `Map_Load`, interrupt vectors |
+| `src/field/ring_menu_open.s` | `C0:BEFC-C0:C059` | `Field_OpenRingMenu`, `Field_ScrollCameraForRingMenu`, `Camera_StepAndRedraw`, HUD controller marks (`Hud_DrawControllerMarks`) |
 | `src/field/nmi.s` | `C0:C059-C0:C45D` | `Field_Nmi`, `Field_Irq`, HUD and tile uploads |
 | `src/field/map_scroll.s` | `C0:C45D-C0:CB90` | map header, NPC palettes, scroll requests, row and column building |
 | `src/field/map_pieces.s` | `C0:CB90-C0:D1FE` | map frames and pieces, piece token decoder, trigger tiles |
@@ -28,6 +30,7 @@ run in each mode.
 | `src/field/menu_result.s` | `C1:DB6B-C1:DC8F` | applying the result of the ring menu on the field: items, spells, equipment |
 | `src/field/hud.s` | `C1:E0D7-C1:E753` | HUD rebuild and icon sprites, attack animation choice |
 | `src/field/tile_graphics.s` | `C1:F403-C1:F828` | tile graphics lists, BG palettes, BG3 tiles |
+| `src/field/bg_registers.s` | `C1:FD37-C1:FDB8` | `Party_WrapX`, `Map_SetBgRegisters` and its far entry |
 | `src/field/tileset.s` | `C2:A000-C2:A2E8` | tileset loading and metatile unpacking |
 | `src/field/layer_scroll.s` | `C2:A6C5-C2:A801` | scroll presets of the map header, layer scroll modes and waves |
 | `src/field/display.s` | `C2:A943-C2:AB54` | next character selection, `Field_ResetState`, display settings of the map header, sprite palette save and restore |

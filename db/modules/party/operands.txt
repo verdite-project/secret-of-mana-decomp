@@ -2,15 +2,8 @@ C0:BE88 .loword(actors+Actor::status)+1
 C0:BEBA actors+4*.sizeof(Actor)+Actor::tileBank
 C0:BEBE actors+6*.sizeof(Actor)+Actor::tileBank
 C0:BEC4 actors+6*.sizeof(Actor)+Actor::framePieceCount
-C0:BF11 NMI_REQUEST_FRAME
-C0:BF2D MAP_CHANGE_MODE7_SCENE
-C0:BFC4 actors+1*.sizeof(Actor)+Actor::slotState
-C0:BFCC actors+1*.sizeof(Actor)+Actor::controllerMask
-C0:BFD2 actors+1*.sizeof(Actor)+Actor::screenY
-C0:BFDC actors+2*.sizeof(Actor)+Actor::slotState
-C0:BFE4 actors+2*.sizeof(Actor)+Actor::controllerMask
-C0:BFEA actors+2*.sizeof(Actor)+Actor::screenY
-C0:C04F NMI_REQUEST_FRAME
+C0:D990 moveSpeedX-1
+C0:DA16 moveSpeedY-1
 C0:F036 .loword(actors+1*.sizeof(Actor)+Actor::controllerMask)
 C0:F042 .loword(actors+2*.sizeof(Actor)+Actor::controllerMask)
 C0:F062 .loword(actors+2*.sizeof(Actor)+Actor::controllerMask)
@@ -67,7 +60,6 @@ C0:BEF0 ^Map_TriggerPointers << 16
 C0:BD49 STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD
 C0:BE8B .hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED)
 C0:BE92 STATUS_FROZEN|STATUS_PETRIFIED
-C1:E02D .hibyte(STATUS_POISONED)
 C2:AFEF .hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD)
 C2:AFF8 .hibyte(STATUS_BARREL)
 C2:B5AE .hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD)
@@ -82,8 +74,6 @@ C0:BEE0 MAP_CHANGE_BG3_SCENE
 C1:DD6E MAP_CHANGE_BG3_SCENE
 # constants: MapChangeState
 C1:DD78 MAP_STATE_DOOR_WALK
-# constants: NmiRequest
-C0:BF43 NMI_REQUEST_WAIT
 # constants: Cgwsel
 C2:B655 CGWSEL_MATH_NEVER
 # constants: Coldata
@@ -109,6 +99,5 @@ C0:EC95 3*.sizeof(Actor)
 C1:CE0A .sizeof(Actor)
 C1:CE4B .sizeof(Actor)
 C1:D22F 3*.sizeof(Actor)
-C1:E025 3*.sizeof(Actor)
 C2:B02A 3*.sizeof(Actor)
 C2:B06A .sizeof(Actor)

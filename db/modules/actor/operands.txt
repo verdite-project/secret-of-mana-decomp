@@ -1,3 +1,11 @@
+C0:B25F ACTION_CHARGED_ATTACK
+C0:B2B8 ACTION_SWING
+# constants: Status
+C0:B2D0 .hibyte(STATUS_PYGMY)
+C0:B228 EFFECT_NUMBER
+# constants: AnimKey
+C0:B259 ANIM_KEY_RESTART
+C0:B2B2 ANIM_KEY_RESTART
 # actor operand overrides. Format: docs/database.md.
 # actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
@@ -7,11 +15,16 @@ C0:D7A2 .loword(actors+2*.sizeof(Actor)+Actor::displayFlags)
 # bit z:$1D / z:$1E with a 16-bit A reads moveSpeedX / moveSpeedY as the high byte: N = its sign
 C0:D8FE moveSpeedX-1
 C0:D94D moveSpeedY-1
-C0:D990 moveSpeedX-1
-C0:DA16 moveSpeedY-1
 # Object_SortDrawLists: the draw list D is pointed at.
 C0:E909 .loword(drawList)
 C0:E90E .loword(drawListUpper)
+# constants: MapChangeFlags
+C1:8097 MAP_CHANGE_MODE7_SCENE
+# constants: AnimKey
+C1:80ED ANIM_KEY_RESTART
+# constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
+C1:809F 3*.sizeof(Actor)
+C1:80B2 3*.sizeof(Actor)
 
 # --- Actor effect work area $110-$13F: the of=Actor array cannot select a view, so the
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
@@ -64,6 +77,8 @@ C1:AF75 actors+11*.sizeof(Actor)+Actor::framePieceCount
 C1:AF99 actors+11*.sizeof(Actor)+Actor::tileBank
 # Sound commands
 C1:D4E2 SOUND_CMD_PLAY_SFX
+C1:E02D .hibyte(STATUS_POISONED)
+C1:E025 3*.sizeof(Actor)
 # Actor_CopyFramePieces
 # The piece buffer of the world-map party frames, not actor 3's colorCycle
 C1:FCE3 .loword(worldPartyFramePieces)
