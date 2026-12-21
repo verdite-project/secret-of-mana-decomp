@@ -276,4 +276,4 @@ SETUPOBJ_CELL_TILES       $8000 SetupObjFlags   # sprite piece tiles are cell nu
 SETUPOBJ_DRAW_GRAVITY     $0001 SetupObjDraw    # SetupObj_ApplyGravity runs
 SETUPOBJ_DRAW_HIDDEN      $0002 SetupObjDraw    # flicker phase: not drawn this frame
 SETUPOBJ_DRAW_FLICKER     $0004 SetupObjDraw    # drawn every other frame (ObjAnim_StartFlicker)
-SETUPOBJ_DRAW_LOW_PRIORITY $0008 SetupObjDraw   # OAM attribute bit 13 (priority bit 0) cleared instead of set (SetupObj_EmitPieces)
+SETUPOBJ_DRAW_LOW_PRIORITY $0008 SetupObjDraw   # OAM attribute bit 13 (the upper priority bit) cleared instead of set (SetupObj_EmitPieces)

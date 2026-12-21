@@ -72,7 +72,9 @@ C2:244A ^Setup_ZeroByte
 # object operand overrides. Record fields: generated from SetupObject (object), BossObject /
 # PaletteTask (object/structs.txt) and Actor by a script, checked by hand;
 # then handler addresses passed to SetupObj_Allocate (ldx #handler).
+C2:0B07 BossObject::extraStates
 C2:3381 BossObject::thinkDelay
+C2:33A9 SetupObject::params
 C2:3548 ACTION_LIST_IDLE
 C2:35CF ACTION_LIST_HIT
 C2:3602 ACTION_LIST_IDLE
@@ -101,6 +103,11 @@ C2:28AC fadeTargetColourCopy
 C2:0E6A ^Setup_CellTables
 # constants: Status
 C2:09EB STATUS_DEAD
+C2:09F4 STATUS_PYGMY
+C2:09FD STATUS_FLINCH | STATUS_TANGLED | STATUS_IMMOBILE | STATUS_UNCONSCIOUS | STATUS_FROZEN | STATUS_PETRIFIED
+C2:0A06 STATUS_CONFUSED | STATUS_SPACED_OUT
+C2:0A0F STATUS_BARREL | STATUS_TRANSFORMED | STATUS_MOOGLE
+C2:0A18 STATUS_POISONED | STATUS_ENGULFED
 C2:176E STATUS_DEAD
 C2:184C STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
 C2:39B7 STATUS_DEAD
@@ -231,3 +238,79 @@ C2:3AD4 SETUPOBJ_UPPER_SLOT|$100
 C2:0C5E SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$100
 C2:1947 SETUPOBJ_FIXED_SCREEN_Y|$200
 C2:33EF SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|SETUPOBJ_CELL_TILES|$200
+# RAM buffer and actor-table addresses as immediates (record address = actors + $200 * slot).
+C2:0336 ^setupGfxBuffer
+C2:0341 .loword(setupGfxBuffer)
+C2:0379 .loword(actors+3*.sizeof(Actor))
+C2:053A .loword(actors)
+C2:059B .loword(actors)
+C2:0630 .loword(actors)
+C2:06CC .loword(actors)
+C2:07CB .loword(actors)
+C2:0859 .loword(actors)
+C2:08E9 .loword(actors)
+C2:0923 .loword(actors)
+C2:0947 .loword(actors)
+C2:096B .loword(actors)
+C2:098F .loword(actors)
+C2:09DE .loword(actors)
+C2:0A2B .loword(actors)
+C2:0C9E .loword(bgPaletteShadow)
+C2:0CA9 .loword(bgPaletteShadow)
+C2:0CEA .loword(actors+3*.sizeof(Actor))
+C2:0D21 .loword(oamBuffer)
+C2:0D39 .loword(setupObjectBusy)
+C2:0D80 .loword(actors+3*.sizeof(Actor))
+C2:0DD5 .loword(actors+3*.sizeof(Actor))
+C2:0DE0 .loword(setupPieceLists)
+C2:0E76 .loword(cellSlotTiles)
+C2:0F1F 3*.sizeof(Actor)
+C2:0F95 .loword(actors)
+C2:0F9C .loword(actors+3*.sizeof(Actor))
+C2:0FA2 .loword(setupPieceLists)
+C2:12A6 .loword(actors)
+C2:1357 .loword(actors+3*.sizeof(Actor))
+C2:175F .loword(actors)
+C2:1845 .loword(actors)
+C2:18E1 .loword(actors)
+C2:1911 .loword(actors)
+C2:1F88 .loword(actors+3*.sizeof(Actor))
+C2:1F8E .loword(setupPieceLists)
+C2:238A .loword(actors+6*.sizeof(Actor))
+C2:2632 .loword(setupGfxBuffer)
+C2:264A .loword(setupGfxBuffer)
+C2:267E .loword(setupGfxBuffer)
+C2:2696 .loword(setupGfxBuffer)
+C2:26BD .loword(bgPaletteShadow)
+C2:270A .loword(bgPaletteShadow)
+C2:277B .loword(bgPaletteShadow)
+C2:2798 .loword(bgPaletteShadow)
+C2:2875 .loword(bgPaletteShadow)
+C2:3232 .loword(actors)
+C2:3265 .loword(actors)
+C2:3294 .loword(actors)
+C2:331E .loword(actors)
+C2:33E4 .loword(actors)
+C2:39A5 .loword(actors)
+C2:39FF .loword(actors+3*.sizeof(Actor))
+C2:3A69 .loword(actors)
+C2:3B41 .loword(burstParticles+$800)
+C2:3C08 .loword(burstParticles+$800)
+C2:3C35 .loword(setupGfxBuffer)
+C2:3CB1 .loword(actors)
+C2:3CB7 .loword(actors+3*.sizeof(Actor))
+C2:3CCF .loword(actors)
+C2:3D0E .loword(actors)
+C2:3D18 .loword(actors+3*.sizeof(Actor))
+C2:9A89 .loword(actors)
+C2:9CDA .loword(actors)
+C2:9CE5 .loword(actors+.sizeof(Actor))
+C2:9CF0 .loword(actors+2*.sizeof(Actor))
+C2:9D06 .loword(actors)
+C2:9D11 .loword(actors+.sizeof(Actor))
+C2:9D1C .loword(actors+2*.sizeof(Actor))
+C2:9D44 .loword(actors)
+C2:9D4F .loword(actors+.sizeof(Actor))
+C2:9D5A .loword(actors+2*.sizeof(Actor))
+C2:9FC7 .loword(actors+3*.sizeof(Actor))
+C2:9FE1 .loword(actors)
