@@ -159,6 +159,7 @@ Fx_InitSprites:
 
 ; Frees fxSprites and fxSpriteGroups, and passes fxOamBuffer (oamBuffer, not a heap block) to
 ; Fx_Free too.
+; Never runs: nothing references it.
 Fx_FreeSprites:
     phd
     php

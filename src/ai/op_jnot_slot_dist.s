@@ -10,6 +10,7 @@
 
 ; Opcode 36 jnotslot $s, d==1, L: branches when slot s is not active (byte 0 != 1) or its
 ; distance class from the actor is not AI_DIST_WITHIN_16. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $36.
 Ai_OpJnotSlotDist1:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
@@ -39,6 +40,7 @@ Ai_OpJnotSlotDist1:
 
 ; Opcode 3C jnotslot $s, d==2, L: branches when slot s is not active (byte 0 != 1) or its
 ; distance class from the actor is not AI_DIST_WITHIN_32. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $3C.
 Ai_OpJnotSlotDist2:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
@@ -68,6 +70,7 @@ Ai_OpJnotSlotDist2:
 
 ; Opcode 42 jnotslot $s, d==4, L: branches when slot s is not active (byte 0 != 1) or its
 ; distance class from the actor is not AI_DIST_WITHIN_48. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $42.
 Ai_OpJnotSlotDist4:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
@@ -97,6 +100,7 @@ Ai_OpJnotSlotDist4:
 
 ; Opcode 48 jnotslot $s, d==8, L: branches when slot s is not active (byte 0 != 1) or its
 ; distance class from the actor is not AI_DIST_WITHIN_64. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $48.
 Ai_OpJnotSlotDist8:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x

@@ -66,6 +66,7 @@ Fx_InitDmaQueue:
     rts
 
 ; Frees the descriptor array, fxDmaPending and fxDmaSpareBlock.
+; Never runs: nothing references it.
 Fx_FreeDmaQueue:
     phd
     php

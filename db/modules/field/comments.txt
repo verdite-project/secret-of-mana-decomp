@@ -330,6 +330,7 @@ C0:CB43 head scroll are restored afterwards.
 C0:CB43 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:CB8C head Far entry of Map_DrawScreen.
 C0:CB8C head Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl.
+C0:CB8C head Never runs: its only caller is Map_DrawScreenFarResetDP, which is never reached.
 C0:CB90 head Runs each 5-byte frame record of map mapId (bank $C8, Map_FramePointers[mapId] up to the next map's
 C0:CB90 head pointer) through Map_LoadFrame, with DB = $7F (restored).
 C0:CB90 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts (8-bit A and index).

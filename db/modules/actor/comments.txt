@@ -255,6 +255,7 @@ C0:F9F1 head (effectStreamPtr) at spritePieceBuffers+$60 + trail offset, appends
 C0:F9F1 head 2 and 3, sets effectPieceCount to the total and renumbers the tiles of their pieces to follow
 C0:F9F1 head the first's. effectKind 0, 2, 3: Sprite_BuildMirroredPieces; 1 and 5+: nothing more.
 C0:F9F1 head In: X = actor / 2 (| trail offset), spriteActor.
+C0:F9F1 head The effectKind 4 branch (C0:FA87-FB81) never runs: no Stats_Spells record has missile kind 3 or 4.
 C0:FB8F head Per-frame update of the object slots (Object_UpdateOne), slot 11 down to 3 (5 down to 3 in
 C0:FB8F head mapEntityMode bit 7).
 C0:FBAF head Shared rts (Object_UpdateOne's early exits).

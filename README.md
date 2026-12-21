@@ -78,6 +78,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
 | [docs/emulator-harness.md](docs/emulator-harness.md) | the headless Mesen harness for traces and comparisons |
 | [docs/boot-program.md](docs/boot-program.md) | the compressed boot and title program |
 | [docs/original-bugs.md](docs/original-bugs.md) | defects in the original game code |
+| [docs/dead-code.md](docs/dead-code.md) | code the game never runs, with the evidence |
 | [docs/naming-guide.md](docs/naming-guide.md) | how names and comments are chosen |
 | [docs/sources.md](docs/sources.md) | public sources consulted |
 
@@ -156,7 +157,11 @@ Start at [docs/README.md](docs/README.md). The main pages:
   packed stream, which the padded build had changed; the stream and that byte are now one
   `unit`. On the rebuilt padded ROM that job is identical, the other 113 differing jobs give the
   same result as before, and 60 of 60 sampled identical jobs stay identical; the other 718 jobs
-  were not run on the rebuilt padded ROM. No result is left untraced. Timing differs at all
+  were not run on the rebuilt padded ROM. No result is left untraced. 45 later jobs aimed at code
+  that none of the 892 reached ran on the original and both current moved ROMs: 21 identical on
+  the rotated ROM and 38 on the padded ROM, the others differing only in the kinds above, the
+  guard box read and the magic level screen's delay below, and in one forced state no script
+  produces; no new gap. Timing differs at all
   because moved data changes cycle counts: no instruction costs a different number of cycles
   because of its own address, but a pointer into moved data carries into its high byte at a
   different read and an indexed read of a moved table can cross a page in one ROM only; the main
@@ -164,15 +169,19 @@ Start at [docs/README.md](docs/README.md). The main pages:
   ([docs/relocation.md](docs/relocation.md#timing-differences-proven)).
 - **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
   inputs) execute 47,159 of the 190,897 code bytes (24.7 %); every run compared on the final
-  ROMs together, 168,233 (88.1 %), and none of that rests on runs of older builds. All emulator
-  runs together (story-order play and actions started through the game's own event script
-  engine) executed 74.7 %; with the forced runs, 88.7 %. The other 11.3 % has never been
-  executed and is named and checked from reading the code only. Not reached: AI opcode handlers
-  that no script uses (57.7 % of the `ai` code ran), spells cast on all targets
-  (`Spell_SetupSpreadMissiles`, `Spell_RotateMissiles`, `Spell_SteerMissilesStep`),
-  `WorldMap_ProjectPoint` and `WorldMap_OrbitStep`, the unused copy of the staff roll, and the
-  ending beyond the staff roll (`python tools/emu/unexec.py` lists every routine by
-  never-executed bytes).
+  ROMs together, the 892 jobs and 45 later jobs aimed at code none of them reached included,
+  173,792 (91.04 %), and none of that rests on runs of older builds. The other 17,105 bytes
+  (8.96 %) are named and checked from reading the code only. 7,450 of them cannot run on this
+  cartridge: AI and event opcode handlers that no script uses, routines nothing refers to (old
+  copies, stubs, helpers, a second staff roll engine), and routines selected only by values the
+  data never holds, such as missile kinds 3 and 4, which no spell has
+  ([docs/dead-code.md](docs/dead-code.md) lists them with the evidence). The other 9,655 can run
+  but no input or job reached them; the largest groups are in `field` (a tile animation kind,
+  wave-scrolled layers, button paths), `actor` (tile streaming for object slots 3-5, the weapon
+  trail), `bosses` (attacks the forced fights never chose), `fx` (allocator branches when pools
+  run out), `worldmap` (`WorldMap_ProjectPoint`, the roaming sprites of the flight map) and
+  `combat` (chest traps). `python tools/emu/unexec.py` lists every routine by never-executed
+  bytes.
 
 **Comment quality.** A random sample of 198 routines found a false statement in 10 of their
 headers (5 %) and a missing fact a caller needs in 9 more. After that every routine header
@@ -295,12 +304,12 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   explanations of the frames in which a relocated ROM's sound-chip or work-RAM snapshot differs
   rest on that emulator's timing model (when it advances the sound CPU, where it starts a DMA).
   Checking them on a console was not possible.
-- **Code never executed.** 11.3 % of the code bytes never ran in any emulator run, and 11.9 %
-  did not run in any input or job that was compared on the original and a relocated ROM. That
-  code is named, commented and
-  relocation-checked from the source alone. The gaps that the job runs found were all in data
-  that earlier static scans had passed, so more gaps of that kind in the uncompared part are
-  likely.
+- **Code never executed.** 8.96 % of the code bytes (17,105) did not run in any input or job
+  that was compared on the original and a relocated ROM. 7,450 of them cannot run on this
+  cartridge ([docs/dead-code.md](docs/dead-code.md)); the other 9,655 can, and no job reached
+  them. That code is named, commented and relocation-checked from the source alone. The gaps
+  that the job runs found were all in data that earlier static scans had passed, so more gaps of
+  that kind in the code that can run but was not compared are possible.
 - **A moved ROM can play differently through the guard box read.** `SetupObj_TestGuardBox`
   indexes the actor table with a height difference, so for a part in the air it reads RAM bytes
   outside the table as hit flags, among them the high byte of the ring menu's name source

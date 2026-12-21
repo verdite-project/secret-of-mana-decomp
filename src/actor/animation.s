@@ -871,6 +871,7 @@ AnimScript_Run:
 ; 2 and 3, sets effectPieceCount to the total and renumbers the tiles of their pieces to follow
 ; the first's. effectKind 0, 2, 3: Sprite_BuildMirroredPieces; 1 and 5+: nothing more.
 ; In: X = actor / 2 (| trail offset), spriteActor.
+; The effectKind 4 branch (C0:FA87-FB81) never runs: no Stats_Spells record has missile kind 3 or 4.
 Actor_DecodeWeaponPieces:
     rep #$20
     .a16

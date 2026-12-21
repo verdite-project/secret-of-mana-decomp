@@ -196,6 +196,7 @@ TropicalloBlink_States:
 
 ; TropicalloBlink state 0: palette ids params = 5 * spawnParam + $22, params+2 = 5 * spawnParam
 ; + $20; state + 1.
+; Never runs: the blinker is spawned only by Tropicallo_SpawnBlink, which nothing calls.
 TropicalloBlink_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x
@@ -221,6 +222,7 @@ TropicalloBlink_Start:
 ; TropicalloBlink state 1: at stateTimer 12 fades palette row 15 to palette params (SetupObj_SpawnPaletteTask,
 ; 8 steps) and goes to state 2; frees itself (carry set) once the Tropicallo (params+4) is in state 4 or
 ; later (Tropicallo_StartThrow on).
+; Never runs: the blinker is spawned only by Tropicallo_SpawnBlink, which nothing calls.
 TropicalloBlink_ShowFirst:
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x
@@ -250,6 +252,7 @@ TropicalloBlink_ShowFirst:
     rts
 
 ; TropicalloBlink state 2: the same with params+2, back to state 1.
+; Never runs: the blinker is spawned only by Tropicallo_SpawnBlink, which nothing calls.
 TropicalloBlink_ShowSecond:
     ldx z:<setupCurObject
     lda a:SetupObject::params+4,x

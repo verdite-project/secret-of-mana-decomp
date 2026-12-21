@@ -1218,6 +1218,7 @@ Map_DrawScreen:
 
 ; Far entry of Map_DrawScreen.
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl.
+; Never runs: its only caller is Map_DrawScreenFarResetDP, which is never reached.
 Map_DrawScreenFar:
     jsr Map_DrawScreen
     rtl

@@ -38,6 +38,7 @@ Ai_OpSetTargetAPartyDist1:
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $A8.
 Ai_OpSetTargetAPartyDist2:
     .a8
     lda #AI_TARGET_NONE
@@ -51,6 +52,7 @@ Ai_OpSetTargetAPartyDist2:
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $AB.
 Ai_OpSetTargetAPartyDist4:
     .a8
     lda #AI_TARGET_NONE
@@ -64,6 +66,7 @@ Ai_OpSetTargetAPartyDist4:
 
 ; seta party: aiTargetA = slot of the first party with distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $AE.
 Ai_OpSetTargetAPartyDist8:
     .a8
     lda #AI_TARGET_NONE
@@ -142,6 +145,7 @@ Ai_OpSetTargetAMonsterDist1:
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $A9.
 Ai_OpSetTargetAMonsterDist2:
     .a8
     lda #AI_TARGET_NONE
@@ -155,6 +159,7 @@ Ai_OpSetTargetAMonsterDist2:
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $AC.
 Ai_OpSetTargetAMonsterDist4:
     .a8
     lda #AI_TARGET_NONE
@@ -168,6 +173,7 @@ Ai_OpSetTargetAMonsterDist4:
 
 ; seta monster: aiTargetA = slot of the first monster with distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $AF.
 Ai_OpSetTargetAMonsterDist8:
     .a8
     lda #AI_TARGET_NONE
@@ -220,6 +226,7 @@ Ai_OpSetTargetAMonsterDistLe8:
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $A7.
 Ai_OpSetTargetASpecialDist1:
     .a8
     lda #AI_TARGET_NONE
@@ -233,6 +240,7 @@ Ai_OpSetTargetASpecialDist1:
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $AA.
 Ai_OpSetTargetASpecialDist2:
     .a8
     lda #AI_TARGET_NONE
@@ -246,6 +254,7 @@ Ai_OpSetTargetASpecialDist2:
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $AD.
 Ai_OpSetTargetASpecialDist4:
     .a8
     lda #AI_TARGET_NONE
@@ -259,6 +268,7 @@ Ai_OpSetTargetASpecialDist4:
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $B0.
 Ai_OpSetTargetASpecialDist8:
     .a8
     lda #AI_TARGET_NONE
@@ -272,6 +282,7 @@ Ai_OpSetTargetASpecialDist8:
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $B3.
 Ai_OpSetTargetASpecialDistLe2:
     .a8
     lda #AI_TARGET_NONE
@@ -285,6 +296,7 @@ Ai_OpSetTargetASpecialDistLe2:
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindSpecialDistLe4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $B6.
 Ai_OpSetTargetASpecialDistLe4:
     .a8
     lda #AI_TARGET_NONE
@@ -298,6 +310,7 @@ Ai_OpSetTargetASpecialDistLe4:
 
 ; seta special: aiTargetA = slot of the first special with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindSpecialDistLe8), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $B9.
 Ai_OpSetTargetASpecialDistLe8:
     .a8
     lda #AI_TARGET_NONE
@@ -311,6 +324,7 @@ Ai_OpSetTargetASpecialDistLe8:
 
 ; Opcode A4 seta self: aiTargetA = the actor's own slot. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $A4.
 Ai_OpSetTargetASelf:
     rep #$20
     .a16
@@ -326,6 +340,7 @@ Ai_OpSetTargetASelf:
 
 ; Opcode A1 seta tb: aiTargetA = aiTargetB. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $A1.
 Ai_OpSetTargetAFromB:
     lda a:Actor::aiTargetB,y
     sta a:Actor::aiTargetA,y
@@ -341,6 +356,7 @@ Ai_OpClearTargetA:
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_16 (Ai_FindPartyDist1), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $C5.
 Ai_OpSetTargetBPartyDist1:
     .a8
     lda #AI_TARGET_NONE
@@ -354,6 +370,7 @@ Ai_OpSetTargetBPartyDist1:
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $C8.
 Ai_OpSetTargetBPartyDist2:
     .a8
     lda #AI_TARGET_NONE
@@ -367,6 +384,7 @@ Ai_OpSetTargetBPartyDist2:
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $CB.
 Ai_OpSetTargetBPartyDist4:
     .a8
     lda #AI_TARGET_NONE
@@ -380,6 +398,7 @@ Ai_OpSetTargetBPartyDist4:
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $CE.
 Ai_OpSetTargetBPartyDist8:
     .a8
     lda #AI_TARGET_NONE
@@ -393,6 +412,7 @@ Ai_OpSetTargetBPartyDist8:
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_96 or AI_DIST_FAR (Ai_FindPartyDistGe10), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $5E.
 Ai_OpSetTargetBPartyDistGe10:
     .a8
     lda #AI_TARGET_NONE
@@ -406,6 +426,7 @@ Ai_OpSetTargetBPartyDistGe10:
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindPartyDistLe2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $D1.
 Ai_OpSetTargetBPartyDistLe2:
     .a8
     lda #AI_TARGET_NONE
@@ -419,6 +440,7 @@ Ai_OpSetTargetBPartyDistLe2:
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindPartyDistLe4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $D4.
 Ai_OpSetTargetBPartyDistLe4:
     .a8
     lda #AI_TARGET_NONE
@@ -432,6 +454,7 @@ Ai_OpSetTargetBPartyDistLe4:
 
 ; setb party: aiTargetB = slot of the first party with distance class AI_DIST_WITHIN_64 or nearer (Ai_FindPartyDistLe8), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $D7.
 Ai_OpSetTargetBPartyDistLe8:
     .a8
     lda #AI_TARGET_NONE
@@ -445,6 +468,7 @@ Ai_OpSetTargetBPartyDistLe8:
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_16 (Ai_FindMonsterDist1), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $C6.
 Ai_OpSetTargetBMonsterDist1:
     .a8
     lda #AI_TARGET_NONE
@@ -458,6 +482,7 @@ Ai_OpSetTargetBMonsterDist1:
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $C9.
 Ai_OpSetTargetBMonsterDist2:
     .a8
     lda #AI_TARGET_NONE
@@ -471,6 +496,7 @@ Ai_OpSetTargetBMonsterDist2:
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $CC.
 Ai_OpSetTargetBMonsterDist4:
     .a8
     lda #AI_TARGET_NONE
@@ -484,6 +510,7 @@ Ai_OpSetTargetBMonsterDist4:
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $CF.
 Ai_OpSetTargetBMonsterDist8:
     .a8
     lda #AI_TARGET_NONE
@@ -497,6 +524,7 @@ Ai_OpSetTargetBMonsterDist8:
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindMonsterDistLe2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $D2.
 Ai_OpSetTargetBMonsterDistLe2:
     .a8
     lda #AI_TARGET_NONE
@@ -510,6 +538,7 @@ Ai_OpSetTargetBMonsterDistLe2:
 
 ; setb monster: aiTargetB = slot of the first monster with distance class AI_DIST_WITHIN_48 or nearer (Ai_FindMonsterDistLe4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $D5.
 Ai_OpSetTargetBMonsterDistLe4:
     .a8
     lda #AI_TARGET_NONE
@@ -536,6 +565,7 @@ Ai_OpSetTargetBMonsterDistLe8:
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $C7.
 Ai_OpSetTargetBSpecialDist1:
     .a8
     lda #AI_TARGET_NONE
@@ -549,6 +579,7 @@ Ai_OpSetTargetBSpecialDist1:
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $CA.
 Ai_OpSetTargetBSpecialDist2:
     .a8
     lda #AI_TARGET_NONE
@@ -562,6 +593,7 @@ Ai_OpSetTargetBSpecialDist2:
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $CD.
 Ai_OpSetTargetBSpecialDist4:
     .a8
     lda #AI_TARGET_NONE
@@ -575,6 +607,7 @@ Ai_OpSetTargetBSpecialDist4:
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $D0.
 Ai_OpSetTargetBSpecialDist8:
     .a8
     lda #AI_TARGET_NONE
@@ -588,6 +621,7 @@ Ai_OpSetTargetBSpecialDist8:
 
 ; setb special: aiTargetB = slot of the first special with distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2), $FF when none.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $D3.
 Ai_OpSetTargetBSpecialDistLe2:
     .a8
     lda #AI_TARGET_NONE

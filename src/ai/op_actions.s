@@ -16,6 +16,7 @@
 
 ; Opcode F9 set_19b $v: attackLevel = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $F9.
 Ai_OpSetAttackLevel:
     ldx a:Actor::aiScriptPos,y
     lda f:Ai_Scripts+1,x
@@ -134,6 +135,7 @@ Ai_OpMoveFromTargetA:
 ; Opcode E7 act_c1 from_tb, $p, $q: when target B is valid, aiAction = AI_ACTION_MOVE and aiActionArgs =
 ; direction from target B to the actor, p, q (yields); otherwise skips the operands and continues.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Never runs: no AI script uses opcode $E7.
 Ai_OpMoveFromTargetB:
     jsr Ai_GetTargetB
     bne @invalidTarget
@@ -478,6 +480,7 @@ Ai_OpJmonsterAndPartyNear:
 ; Opcode F6 op_F6 L: branches when no monster (slots 3-5) is valid, or
 ; no controller-driven character is nearer than AI_DIST_FAR. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $F6.
 Ai_OpJnoMonsterOrPartyFar:
 @controllersLeft = $01                  ; 3 - it = the controller to test
 @monstersLeft = $01                     ; monster slots left to test
@@ -584,6 +587,7 @@ Ai_OpAttackClearFlag:
 ; Opcode FA act_02 $v: unless attackRecoveryTimer is set, attackLevel = v and
 ; aiAction = AI_ACTION_ATTACK (yields); otherwise skips the operand and continues.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
+; Never runs: no AI script uses opcode $FA.
 Ai_OpAttackAtLevel:
     lda a:Actor::attackRecoveryTimer,y
     beq @attack
@@ -601,6 +605,7 @@ Ai_OpAttackAtLevel:
 ; Opcode EC act_03: aiAction = 3 (carried out by Ai_RunAndApplyAction for characters
 ; only). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
+; Never runs: no AI script uses opcode $EC.
 Ai_OpAct03:
     .a8
     lda #$03
@@ -885,6 +890,7 @@ Ai_OpChangeType:
 ; pan clamp((screenX low byte / 2 + 4) / 8, 1, 15) (Ai_RunAndApplyAction sends them as
 ; soundCommand / soundOperands). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
+; Never runs: no AI script uses opcode $EB.
 Ai_OpPlaySound:
     .a8
     lda #AI_ACTION_SOUND
@@ -915,6 +921,7 @@ Ai_OpPlaySound:
 ; Opcode F7 act_82 $a, $b: aiAction = $82, aiActionArgs = a, b (Ai_RunAndApplyAction has no case for $82
 ; and ignores it). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
+; Never runs: no AI script uses opcode $F7.
 Ai_OpAct82:
     .a8
     lda #$82

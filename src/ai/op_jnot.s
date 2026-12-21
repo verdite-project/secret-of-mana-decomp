@@ -161,6 +161,7 @@ Ai_OpJnotTargetAInRowDistLe30:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_WITHIN_64 or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $67.
 Ai_OpJnotTargetBInColumnDistLe8:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -184,6 +185,7 @@ Ai_OpJnotTargetBInColumnDistLe8:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_WITHIN_48 or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $69.
 Ai_OpJnotTargetBInColumnDistLe4:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -207,6 +209,7 @@ Ai_OpJnotTargetBInColumnDistLe4:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis vertical with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $6B.
 Ai_OpJnotTargetBInColumnDistLe30:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -230,6 +233,7 @@ Ai_OpJnotTargetBInColumnDistLe30:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_WITHIN_64 or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $70.
 Ai_OpJnotTargetBInRowDistLe8:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -253,6 +257,7 @@ Ai_OpJnotTargetBInRowDistLe8:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_WITHIN_48 or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $72.
 Ai_OpJnotTargetBInRowDistLe4:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -276,6 +281,7 @@ Ai_OpJnotTargetBInRowDistLe4:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis horizontal with an offset under 16 pixels and distance class AI_DIST_FAR (any) or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $74.
 Ai_OpJnotTargetBInRowDistLe30:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -375,6 +381,7 @@ Ai_OpJnotTargetARight:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis horizontal.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $76.
 Ai_OpJnotTargetBHorizontal:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -394,6 +401,7 @@ Ai_OpJnotTargetBHorizontal:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $78.
 Ai_OpJnotTargetBHorizontalB:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -413,6 +421,7 @@ Ai_OpJnotTargetBHorizontalB:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $7A.
 Ai_OpJnotTargetBHorizontalC:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -432,6 +441,7 @@ Ai_OpJnotTargetBHorizontalC:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; Ai_GetDirection main axis horizontal (identical copy of Ai_OpJnotTargetBHorizontal; the opcode table pairs it with an up/down/left/right test of target A).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $7C.
 Ai_OpJnotTargetBHorizontalD:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -469,6 +479,7 @@ Ai_OpJnotTargetADist1:
 ; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
 ; distance class AI_DIST_WITHIN_32.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $3A.
 Ai_OpJnotTargetADist2:
     jsr Ai_GetTargetA
     bne @takeBranch
@@ -487,6 +498,7 @@ Ai_OpJnotTargetADist2:
 ; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
 ; distance class AI_DIST_WITHIN_48.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $40.
 Ai_OpJnotTargetADist4:
     jsr Ai_GetTargetA
     bne @takeBranch
@@ -580,6 +592,7 @@ Ai_OpJnotTargetADistLe8:
 ; jnot ta, L: branches when target A is invalid (Ai_GetTargetA) or the condition fails:
 ; distance class AI_DIST_FAR (any) or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $59.
 Ai_OpJnotTargetADistLe30:
     jsr Ai_GetTargetA
     bne @takeBranch
@@ -617,6 +630,7 @@ Ai_OpJnotTargetADistGe10:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_FAR (any) or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $5B.
 Ai_OpJnotTargetBDistLe30:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -636,6 +650,7 @@ Ai_OpJnotTargetBDistLe30:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_WITHIN_96 or AI_DIST_FAR.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $5C.
 Ai_OpJnotTargetBDistGe10:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -654,6 +669,7 @@ Ai_OpJnotTargetBDistGe10:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_WITHIN_16.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $35.
 Ai_OpJnotTargetBDist1:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -672,6 +688,7 @@ Ai_OpJnotTargetBDist1:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_WITHIN_32.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $3B.
 Ai_OpJnotTargetBDist2:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -690,6 +707,7 @@ Ai_OpJnotTargetBDist2:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_WITHIN_48.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $41.
 Ai_OpJnotTargetBDist4:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -708,6 +726,7 @@ Ai_OpJnotTargetBDist4:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_WITHIN_64.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $47.
 Ai_OpJnotTargetBDist8:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -726,6 +745,7 @@ Ai_OpJnotTargetBDist8:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_WITHIN_32 or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $4D.
 Ai_OpJnotTargetBDistLe2:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -745,6 +765,7 @@ Ai_OpJnotTargetBDistLe2:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_WITHIN_48 or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $52.
 Ai_OpJnotTargetBDistLe4:
     jsr Ai_GetTargetB
     bne @takeBranch
@@ -764,6 +785,7 @@ Ai_OpJnotTargetBDistLe4:
 ; jnot tb, L: branches when target B is invalid (Ai_GetTargetB) or the condition fails:
 ; distance class AI_DIST_WITHIN_64 or nearer.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $57.
 Ai_OpJnotTargetBDistLe8:
     jsr Ai_GetTargetB
     bne @takeBranch

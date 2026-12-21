@@ -46,6 +46,7 @@ Fx_InitPalettePool:
     rts
 
 ; Frees fxPalettes.
+; Never runs: nothing references it.
 Fx_FreePalettePool:
     phd
     php
@@ -311,6 +312,7 @@ Fx_LoadColours:
 
 ; Rotates colours first..last of a slot one place down (colour first moves to last); nothing
 ; unless last > first. In: X = slot, A low byte = first, A high byte = last.
+; Never runs: nothing references it.
 Fx_RotateColoursBackward:
 @palette = $01                          ; X at entry: the slot
 @firstOffset = $03                      ; first colour, doubled to a byte offset
@@ -450,6 +452,7 @@ Fx_RotateColoursForward:
     rts
 
 ; Returns the number of palette slot X, masked to 0-7 (slots 8-15 come back as 0-7). Out: A.
+; Never runs: nothing references it.
 Fx_GetPaletteSlotIndex:
     phd
     php

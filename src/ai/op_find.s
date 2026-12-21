@@ -16,6 +16,7 @@
 
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose Ai_GetDirection main axis vertical with an offset under 16 pixels
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindPartyInColumn:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -63,6 +64,7 @@ Ai_FindPartyInColumn:
 
 ; jnfind party, L: branches when no party has Ai_GetDirection main axis vertical with an offset under 16 pixels (Ai_FindPartyInColumn).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $63.
 Ai_OpJnfindPartyInColumn:
     jsr Ai_FindPartyInColumn
     .a8
@@ -77,6 +79,7 @@ Ai_OpJnfindPartyInColumn:
 
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose Ai_GetDirection main axis horizontal with an offset under 16 pixels
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindPartyInRow:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -124,6 +127,7 @@ Ai_FindPartyInRow:
 
 ; jnfind party, L: branches when no party has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindPartyInRow).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $6C.
 Ai_OpJnfindPartyInRow:
     jsr Ai_FindPartyInRow
     .a8
@@ -141,6 +145,7 @@ Ai_OpJnfindPartyInRow:
 ; the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
 ; +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
 ; In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindMonsterInColumn:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -190,6 +195,7 @@ Ai_FindMonsterInColumn:
 ; Ai_GetDirection main axis vertical with an offset under 16 pixels; by the finder's slip it tests actors+6, +$206,
 ; +$406 as records instead of slots 3-5.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $64.
 Ai_OpJnfindMonsterInColumn:
     jsr Ai_FindMonsterInColumn
     .a8
@@ -207,6 +213,7 @@ Ai_OpJnfindMonsterInColumn:
 ; the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
 ; +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
 ; In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindMonsterInRow:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -256,6 +263,7 @@ Ai_FindMonsterInRow:
 ; Ai_GetDirection main axis horizontal with an offset under 16 pixels; by the finder's slip it tests actors+6, +$206,
 ; +$406 as records instead of slots 3-5.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $6D.
 Ai_OpJnfindMonsterInRow:
     jsr Ai_FindMonsterInRow
     .a8
@@ -270,6 +278,7 @@ Ai_OpJnfindMonsterInRow:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose Ai_GetDirection main axis vertical with an offset under 16 pixels
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialInColumn:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -317,6 +326,7 @@ Ai_FindSpecialInColumn:
 
 ; jnfind special, L: branches when no special has Ai_GetDirection main axis vertical with an offset under 16 pixels (Ai_FindSpecialInColumn).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $65.
 Ai_OpJnfindSpecialInColumn:
     jsr Ai_FindSpecialInColumn
     .a8
@@ -331,6 +341,7 @@ Ai_OpJnfindSpecialInColumn:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose Ai_GetDirection main axis horizontal with an offset under 16 pixels
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialInRow:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -378,6 +389,7 @@ Ai_FindSpecialInRow:
 
 ; jnfind special, L: branches when no special has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindSpecialInRow).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $6E.
 Ai_OpJnfindSpecialInRow:
     jsr Ai_FindSpecialInRow
     .a8
@@ -452,6 +464,7 @@ Ai_OpJnfindPartyDist1:
 
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_32
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindPartyDist2:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -498,6 +511,7 @@ Ai_FindPartyDist2:
 
 ; jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_32 (Ai_FindPartyDist2).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $37.
 Ai_OpJnfindPartyDist2:
     jsr Ai_FindPartyDist2
     .a8
@@ -512,6 +526,7 @@ Ai_OpJnfindPartyDist2:
 
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_48
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindPartyDist4:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -558,6 +573,7 @@ Ai_FindPartyDist4:
 
 ; jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_48 (Ai_FindPartyDist4).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $3D.
 Ai_OpJnfindPartyDist4:
     jsr Ai_FindPartyDist4
     .a8
@@ -572,6 +588,7 @@ Ai_OpJnfindPartyDist4:
 
 ; Returns A = slot of the first of the slots 0-2 that pass Ai_IsValidOther whose distance class AI_DIST_WITHIN_64
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindPartyDist8:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -618,6 +635,7 @@ Ai_FindPartyDist8:
 
 ; jnfind party, L: branches when no party has distance class AI_DIST_WITHIN_64 (Ai_FindPartyDist8).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $43.
 Ai_OpJnfindPartyDist8:
     jsr Ai_FindPartyDist8
     .a8

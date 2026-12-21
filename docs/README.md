@@ -48,5 +48,6 @@ the data formats it reads.
 |---|---|
 | [emulator-harness.md](emulator-harness.md) | the headless Mesen harness: traces, coverage, frame-by-frame comparison |
 | [original-bugs.md](original-bugs.md) | defects in the original game code, kept byte for byte: what each does, what was meant, whether play reaches it |
+| [dead-code.md](dead-code.md) | code that cannot run on this cartridge, code that needs a multitap or RAM state outside normal play, code that runs from RAM |
 | [sources.md](sources.md) | public documentation consulted |
 | [survey.md](survey.md) | the first survey of the ROM; historical, superseded by the pages above |

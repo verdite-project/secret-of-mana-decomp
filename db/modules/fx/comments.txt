@@ -5,6 +5,7 @@ C1:280F head Allocates the Fx DMA queue on the Fx heap: the descriptor array (32
 C1:280F head   fxDmaPending ($60 bytes zeroed; fxDmaGroupCounts = its last $20 bytes) and fxDmaSpareBlock
 C1:280F head   ($C0 bytes); fxDmaPendingCount = 0. HDMA channel use is not touched.
 C1:284B head Frees the descriptor array, fxDmaPending and fxDmaSpareBlock.
+C1:284B head Never runs: nothing references it.
 C1:2896 head Claims a free DMA descriptor (kind 0) of the 32; when none is free it kicks the queue
 C1:2896 head   (Fx_KickDmaQueue), waits a frame and searches again. In: A low byte = kind, high byte = group
 C1:2896 head   (1-$20 counted in fxDmaGroupCounts). Out: X = descriptor with kind, group and the kind's
@@ -226,6 +227,7 @@ C1:3D8F head   In: A low byte = mode (bit 0 -> fxSingleSprites, bit 1 -> fxNoOam
 C1:3D8F head   set bit 0), A high byte = group priority (sprite priority = it / 4).
 C1:3E7B head Frees fxSprites and fxSpriteGroups, and passes fxOamBuffer (oamBuffer, not a heap block) to
 C1:3E7B head   Fx_Free too.
+C1:3E7B head Never runs: nothing references it.
 C1:3E9C head Writes one sprite to its OAM entry (oamIndex) in fxOamBuffer: Y = $F0 if inactive or off screen
 C1:3E9C head   (posY + 16 >= $F0 or posX + 16 >= $110); else tile, position and attributes (flip bits, priority,
 C1:3E9C head   palette, tileHigh), plus the size and x bit 8 in the high table unless fxNoOamHighWrites.
@@ -251,6 +253,7 @@ C1:412A head   nothing when fxOamBuffer is 0.
 C1:4161 head Allocates fxPalettes ($400 bytes zeroed: 16 slots of 16 colours, then their saved copies) and
 C1:4161 head   marks the 16 slots free (colour0 = $8000).
 C1:4190 head Frees fxPalettes.
+C1:4190 head Never runs: nothing references it.
 C1:41A5 head Claims the first free palette slot (colour0 bit 15 set; set to 0) among the 8 from slot A on.
 C1:41A5 head   In: A low byte bits 0-3 = first slot. Out: X = slot, or 0 when none is free.
 C1:41E1 head Frees a palette slot. In: X = slot.
@@ -264,21 +267,25 @@ C1:4297 head Copies colours into a palette slot. In: X = slot, Y = source addres
 C1:4297 head   (bits 4-7) and count - 1 (bits 0-3), A high byte = source bank.
 C1:42E6 head Rotates colours first..last of a slot one place down (colour first moves to last); nothing
 C1:42E6 head   unless last > first. In: X = slot, A low byte = first, A high byte = last.
+C1:42E6 head Never runs: nothing references it.
 C1:433E head Rotates colours first..last of a slot one place up (colour last moves to first); nothing
 C1:433E head   unless last > first. In: X = slot, A low byte = first, A high byte = last.
 C1:4398 head Returns the number of palette slot X, masked to 0-7 (slots 8-15 come back as 0-7). Out: A.
+C1:4398 head Never runs: nothing references it.
 C1:43B6 head Copies a palette slot's 32 bytes to its saved copy at +$200. In: X = slot.
 C1:43D3 head Copies a palette slot's saved copy (+$200) back into the slot. In: X = slot.
 C1:43F1 head Sets up the register-write queue: fxRegShadows ($60 bytes zeroed, then inidisp $0F, cgwsel $30,
 C1:43F1 head   coldata $E0), fxRegNodes (64 nodes of 4 bytes; nodes 1-63 chained on fxRegFreeList) and empty
 C1:43F1 head   frame and persistent lists (head 0, tail = the list itself).
 C1:445D head Queues the 38 register / value byte pairs of Fx_RegisterInitTable as register writes.
+C1:445D head Never runs: nothing references it.
 C1:44A1 head Out: X = fxRegShadows (the register shadow array).
 C1:44B3 head Takes a register-write node from fxRegFreeList and fills in register A and, as its value, the
 C1:44B3 head   register's current word in fxRegShadows (at register, or at the Fx_RegisterHighTargets entry
 C1:44B3 head   when that is above 1). In: A low byte = register ($21xx low byte). Out: X = node, or 0 when
 C1:44B3 head   the free list is empty.
 C1:44F7 head Returns register-write node X to fxRegFreeList (0 = nothing).
+C1:44F7 head Never runs: nothing references it.
 C1:4514 head Appends register-write node X to the frame list (fxRegFrameList; written at the next NMI only);
 C1:4514 head   0 = nothing.
 C1:453C head Called from Fx_Nmi: writes the value of every node of the persistent list, then of the frame
@@ -294,12 +301,14 @@ C1:46C3 head Returns a random number below A (A = 0 means 256): masks random byt
 C1:46C3 head   two not below the limit, minus 1, and retries until the value is below the limit.
 C1:46C3 head   In: A low byte = limit. Out: A low byte (0 for limit 1), A high byte 0. X and Y are not kept.
 C1:4708 head Out: A = X = 1 << (A & 15).
+C1:4708 head Never runs: nothing references it.
 C1:4720 head Returns the index (0-15) of the highest set bit of X, or $FFFF if X = 0. Out: A.
 C1:4738 head Fills memory. In: X = address (in the caller's data bank), Y = count, A = byte. A count of 0 is
 C1:4738 head   not tested for: it stores anyway and wraps round all 64K.
 # --- field effect, sine/cosine
 C1:4761 head Copies A bytes from X to Y in bank DB, low addresses first (one byte if A is odd, then words).
 C1:47EC head Out: A = X = the low byte of A sign-extended to 16 bits.
+C1:47EC head Never runs: nothing references it.
 C1:4801 head JSL Fx_StartLucentBeamFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 6.
 C1:4806 head JSL Fx_FreeLucentBeamFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartLucentBeam.
 C1:480B head JSL Fx_StepLucentBeamFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartLucentBeam.
