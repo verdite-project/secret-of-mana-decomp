@@ -125,6 +125,10 @@ C1:F515 tileGfxSource-1
 C1:F518 tileGfxSource-1
 C1:F51B tileGfxSource-1
 C1:F51E tileGfxSource-1
+# bit z:$1B with a 16-bit A reads mapHeaderArg (7E:001C) as the high byte: N = its bit 7, V = its bit 6
+C2:A023 mapHeaderArg-1
+C2:A033 mapHeaderArg-1
+C2:A0D5 mapHeaderArg-1
 # Iris effect tables in the RAM of actor slots 8-11 (scope=iris): reads just below a table and
 # the table addresses loaded as immediates.
 C2:CA47 .loword(irisRowHalfWidths-2)

@@ -794,9 +794,11 @@ C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores).
 # --- scroll presets, world-map markers, start-up state
 C2:A000 head Loads the current map's tileset (number = mapHeaderArg & $3F, n): Tileset_ExpandProperties into
 C2:A000 head layer1TileProps and layer2TileProps from property sets n*$180 and n*$180+$C0 (layer 1 gets the
-C2:A000 head second set when mapHeaderArg bit 6 is set, BC00 the first when bit 7 is clear; the 16-bit bit on
-C2:A000 head mapHeaderByte1 tests bits 15/14, i.e. bits 7/6 of mapHeaderArg = header byte 2), then
+C2:A000 head second set when mapHeaderArg bit 6 is set, BC00 the first when bit 7 is clear; both tested with a 16-bit
+C2:A000 head bit of the byte before it; mapHeaderArg = header byte 2), then
 C2:A000 head Tileset_UnpackMetatiles. Runs with DB = $7F. Leaves 8-bit A/X/Y. RTL.
+C2:A023 eol 16-bit bit: V = mapHeaderArg bit 6
+C2:A033 eol 16-bit bit: N = mapHeaderArg bit 7
 C2:A043 head Expands $C0 tile property indices into 4-byte entries: each index byte (Tilesets_PropertiesAndData
 C2:A043 head +$400+X onward) selects the 4 bytes at Tilesets_PropertiesAndData+index*4, stored to
 C2:A043 head (propertyTableDest) in bank DB. In: X = first index offset, 16-bit A/X/Y. Out: X advanced by $C0. RTS.
@@ -804,10 +806,11 @@ C2:A069 head Unpacks the tileset's metatile word stream (3-byte pointer at Tiles
 C2:A069 head bank | $C0; n = mapHeaderArg & $3F) into layer1Metatiles (first) / layer2Metatiles (second), in bank
 C2:A069 head DB. 2-bit codes: 0 repeat the previous word, 1 previous+1, 2 previous-1, 3 extended: next pair 0/1 =
 C2:A069 head 7-bit signed delta (Tileset_ReadDelta + Tileset_AddDelta, pair = sign), 2 = attribute bits + 6-bit
-C2:A069 head delta, 3 = raw word. mapHeaderArg bits 7/6 (16-bit bit on mapHeaderByte1, so the byte after it): 0/0
+C2:A069 head delta, 3 = raw word. mapHeaderArg bits 7/6 (a 16-bit bit of the byte before it): 0/0
 C2:A069 head every word to both sets ($300 words); 1/1 the first $300 words dropped, then to both; 1/0 first $300
 C2:A069 head words to first, the rest to second; 0/1 first $300 to second, the rest to first. Ends when the set
 C2:A069 head being filled last is full. Leaves 16-bit A. RTS.
+C2:A0D5 eol 16-bit bit: N = mapHeaderArg bit 7
 C2:A15B head Adds a 7-bit signed delta to tilesetPrevWord (16-bit): deltaSign bit 0 clear = +A, set = A-64.
 C2:A15B head In: A = 6-bit value, deltaSign. Out: deltaSign shifted right. 8-bit A/X/Y. RTS.
 C2:A17C head Adds a 6-bit two's-complement delta to tilesetPrevWord (16-bit): A < $20 = +A, else A-64.

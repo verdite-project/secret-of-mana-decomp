@@ -61,6 +61,8 @@ C1:8D64 EFFECT_ON_TARGET
 # Anim_Scripts+38144; D1:F101-F5B0 is a `unit` (db/seeds.txt).
 C1:85FF .loword(Gfx_EffectDigitTiles-24)
 C1:8602 ^(Gfx_EffectDigitTiles-24)
+# bit z:$01 with a 16-bit A reads missileHeading (7E:0002) as the high byte: V = its bit 6 (odd quadrant)
+C1:8F83 missileHeading-1
 C8:EAA3 ELEMENT_EARTH
 C8:EAA8 ELEMENT_WATER
 C8:EAAD ELEMENT_FIRE

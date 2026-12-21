@@ -9,6 +9,9 @@
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C0:805E NMITIMEN_GAME
 C0:808B NMI_REQUEST_FRAME
+# bit z:$E2 with a 16-bit A reads flightMode (7E:00E3) as the high byte: N = its bit 7, V = its bit 6
+C0:81A1 flightMode-1
+C0:81A9 flightMode-1
 C0:823C WorldMap_Destinations+1
 C0:8243 WorldMap_Destinations+2
 C0:8354 .loword(WorldMap_NmiTrampoline)
@@ -70,6 +73,10 @@ C0:AAE5 .loword(Globe_ArcsinSineIndex)
 C0:AB44 .loword(Globe_ArcsinTable)
 C0:AB51 .loword(Globe_ArcsinTable)
 C0:AC18 .loword(FlatMap_NmiTrampoline)
+# World_LoadPalette / World_ReadBackVram: the same 16-bit bit z:$E2, which tests flightMode bits 6 / 7
+C1:F8FA flightMode-1
+C1:FA51 flightMode-1
+C1:FA76 flightMode-1
 C1:FB32 .loword(actors+1*.sizeof(Actor)+Actor::animStep)
 C1:FB42 .loword(actors+2*.sizeof(Actor)+Actor::animStep)
 C1:FD45 actors+1*.sizeof(Actor)+Actor::xPos
@@ -101,6 +108,9 @@ C1:F90A ^Pal_World << 16
 # the bank-$01 mirror of $C1 the code runs in
 C1:FE04 $3FFFFF & (^World_ObjectSpriteLists << 16)
 C1:FECD $3FFFFF & (^World_ObjectSpriteLists << 16)
+# bit z:$C6 with a 16-bit A reads roamerDriftSeed (7E:00C7) as the high byte: N = its bit 7, V = its bit 6
+C2:B13E roamerDriftSeed-1
+C2:B155 roamerDriftSeed-1
 # WorldMap_DrawRoamingSprite / Oam_AddPieceList: X = a list in WorldMap_RoamerPieceData (from
 # WorldMap_RoamerPieceLists / WorldMap_RoamerBlinkLists): count byte, then pieces of y offset,
 # x offset, tile word
