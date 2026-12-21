@@ -1,10 +1,10 @@
 C0:8038 head World map (Mode 7 flight) main loop; entered with jmp from Field_UpdateMapChange. Calls
-C0:8038 head WorldMap_OrbitRoamingSprite, then WorldMap_Restart: blanks the screen, runs WorldMap_Init,
+C0:8038 head WorldMap_PlaceRoamingSprite, then WorldMap_Restart: blanks the screen, runs WorldMap_Init,
 C0:8038 head BGMODE 7, waits two vblanks, NMITIMEN = NMITIMEN_GAME, then once per frame: screen effects,
 C0:8038 head flight input, line uploads, Mode 7 matrix, shadow window, Flammie sprite, party OAM
 C0:8038 head (World_BuildOam), pads, view fade, spin/sound; sets nmiRequest = $81 and waits for the NMI to
 C0:8038 head clear bit 0. Never returns: the field is entered by WorldMap_UpdateSpinAndSound (jmp
-C0:8038 head Field_RestartMainLoop) or WorldMap_LandAndEnterField.
+C0:8038 head Field_RestartMainLoop), WorldMap_LandAndEnterField or WorldMap_EnterFieldAtDestination.
 C0:8038 head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @frameLoop.
 C0:803C head Restart of the world map after the Start overview (jmp from WorldMap_HandleButtons; WorldMap_Run
 C0:803C head falls in here too): S = $01FF, Screen_ForceBlank, WorldMap_Init, BGMODE 7, then the frame
@@ -14,7 +14,8 @@ C0:8093 head bytes) and, when flightMode bit 1 or 2, the reveal stream (revealTi
 C0:8093 head steps the landing or take-off spin (flightSpin: bit 7 = landing, flightHeading += $10 per
 C0:8093 head frame; after 64 frames sets flightAltitude = $44, clears shadowWindowState and screenEffects
 C0:8093 head and enters the field by jmp Field_RestartMainLoop; bit 6 = take-off, flightHeading -= $10,
-C0:8093 head after 64 frames sets controllerNewButtons bit 5 to switch the view). With neither and
+C0:8093 head from $7F: after 63 frames (64 steps, the last frame steps twice) sets controllerNewButtons
+C0:8093 head bit 5 to switch the view). With neither and
 C0:8093 head flightMode bit 6, sends sound command 2 (effect $16) once every 512 frames.
 C0:8093 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (except the jmp above).
 C0:8159 head Landing test: looks up the world map tile under flightX/flightY in worldTileRing and its bit in
@@ -116,13 +117,14 @@ C0:869B head Entered with A 16-bit, X/Y 8-bit (traced); falls through into the n
 C0:8700 head Velocity on the hardware divider: velocityY = (cosValue + velRemainderY) / speedDivisor,
 C0:8700 head velocityX = (sinValue + velRemainderX) / speedDivisor, the remainders kept for the next frame;
 C0:8700 head signs from the heading quadrant (flightHeading bits 8-9). In: 8-bit X (speedDivisor is
-C0:8700 head written with stx). Out: velocityX, velocityY; returns with 16-bit index.
+C0:8700 head written with stx). Out: velocityX, velocityY; returns with 16-bit index. The Y quotient is read
+C0:8700 head with the 8-bit Y (its low byte only), the X quotient as 16 bits.
 C0:8779 head Buttons in flight (controllerNewButtons): L or R toggles the view (unless flightNoViewSwitch);
 C0:8779 head Select is cleared and ignored; Start opens the world overview (Globe_Show, which returns when the
 C0:8779 head player leaves it), pushes the roaming sprite (WorldMap_PushRoamingSprite) and restarts the world
 C0:8779 head map (WorldMap_Restart). Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:87A1 head The rts of WorldMap_HandleButtons, reached when Start was not pressed.
-C0:87A2 head L/R: in the overhead view only above altitude $20; if a view fade is already
+C0:87A2 head L/R: in the overhead view only at altitude $20 or more; if a view fade is already
 C0:87A2 head running re-queues the press (controllerNewButtons bit 4), else branches into
 C0:87A2 head WorldMap_StartViewFade (the next routine), which starts the switch.
 C0:87A2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
@@ -174,7 +176,7 @@ C0:8C78 head 1-2): heading + 1 per frame, the sky every other frame, WorldMap_Or
 C0:8C78 head autoFlightTimer runs out; then flightMode = $80 (bit 1 was set) or $40, eventFlags+2 =
 C0:8C78 head flightMode >> 6, autoFlightActive = 0, sound command 1 and (for $40) World_LoadPaletteFar.
 C0:8C78 head Flying to a target (bit 0): heading = autoFlightHeading plus a sine sway, altitude from the
-C0:8C78 head timer, WorldMap_AutoFlightStep, fades in on the last $40 frames; at 0 flightView = $80 and
+C0:8C78 head timer, WorldMap_AutoFlightStep, fades out over the last $40 frames (INIDISP = timer / 4); at 0 flightView = $80 and
 C0:8C78 head jmp WorldMap_LandAndEnterField. Neither: spins (heading - 4), sets autoFlightScale and lands
 C0:8C78 head when the timer underflows; while the timer is $100 or more it falls through into
 C0:8C78 head WorldMap_AutoFlightStep.
@@ -203,7 +205,8 @@ C0:8F24 head more byte of the arrival tiles (WorldMap_RevealArrivalByte, DB = $7
 C0:8F24 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
 C0:8FF3 head Arrival reveal: steps autoFlightFracY by $2D (mod $400, so every offset comes up once in 1024
 C0:8FF3 head calls) and copies that byte of arrivalTiles to arrivalTilesShown, which the NMI uploads while
-C0:8FF3 head arriving (revealTileSource). Called once per orbit step.
+C0:8FF3 head arriving (revealTileSource). Called once per orbit step: 1022 times in an arrival (timer $3FF),
+C0:8FF3 head so offsets 0 and $3D3 are not reached.
 C0:8FF3 head In: DB = $7E (the absolute operands are bank $7E). Out: A 8-bit, X = offset.
 C0:900A head Heading toward the target from autoFlightX/Y (|dx|/2, |dy|/2): the smaller over the larger, x16,
 C0:900A head on the divider (clamped to 16), looked up in WorldMap_ArctanTable and inverted (eor $FF) when the
@@ -221,8 +224,8 @@ C0:90FA head Fills perspective HDMA buffer 0: per scan line the map row (perspRo
 C0:90FA head the Mode 7 matrix (cosScaled / sinScaled times 1 / distance from the hardware divider, signs
 C0:90FA head from matrixSigns) into perspM7A/B/CLines0, then perspM7A/B/CTail0. In: 16-bit A, 8-bit X = 2,
 C0:90FA head perspRowStep / perspLineRow / perspLineDivisor / perspLastLine set and a division running
-C0:90FA head (WorldMap_UpdateMode7). The first part runs until X wraps to 0, the tail until X =
-C0:90FA head perspLastLine. Carry is not cleared before the row adds.
+C0:90FA head (WorldMap_UpdateMode7). The first part runs until X wraps to 0, the tail at least once and
+C0:90FA head until X >= perspLastLine. Carry is not cleared before the row adds.
 C0:91C7 head Fills buffer 1 and marks it ready (hdmaState = $84).
 C0:91C7 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:91CF head Fills perspective HDMA buffer 1 (perspRowLines1 / perspM7A-CLines1 and the ..Tail1 tables); same
@@ -244,13 +247,14 @@ C0:9332 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts, 8-bit 
 C0:9368 head Sine and cosine of a 10-bit angle from SineQuarterTable. In: A = angle (16-bit). Out:
 C0:9368 head sinValue/cosValue, x0.625 in sinScaled/cosScaled (also in Y/X), headingQuadrant = angle bits
 C0:9368 head 8-9 (high byte of sinCosAngle); returns with 8-bit index.
-C0:9550 head Shadow window set-up: shadowWindowState = 0, W12SEL = 0; builds the 16-line shape in
-C0:9550 head shadowWindowLines+2 (left = $80 - w, right = w | $80, w from WorldMap_ShadowScaleTables), the
-C0:9550 head two list headers (count 1) and DMA channel 7 from WorldMap_ShadowHdmaParams.
+C0:9550 head Shadow window set-up: shadowWindowState = 0, W12SEL = 0; builds 16 shape lines in
+C0:9550 head shadowWindowLines+2 (left = $80 - w, right = w | $80, w from WorldMap_ShadowScaleTables), then
+C0:9550 head the window-off pair (1, 0) at +0 and at +32 (over the 16th line), and DMA channel 7 from
+C0:9550 head WorldMap_ShadowHdmaParams.
 C0:9550 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:9594 head DMA channel 7 register values for the shadow window (8 bytes).
 C0:95A0 head Shadow under Flammie in the perspective view: skipped in the overhead view, in scripted flight
-C0:95A0 head and while shadowWindowState is nonzero, and above altitude $70. Picks shadowLine and a width
+C0:95A0 head and while shadowWindowState is nonzero, and at altitude $70 or more. Picks shadowLine and a width
 C0:95A0 head table by altitude (WorldMap_ShadowLineByAltitude / WorldMap_ShadowWidthTables), a scale table
 C0:95A0 head (WorldMap_ShadowScaleTables; +$20 on alternate 8-frame spans while Up/Down is held without
 C0:95A0 head Left/Right, +$10 moving backward) and a centre table by Left/Right
@@ -337,7 +341,7 @@ C0:9CEF head Sprite set-up: Oam_ClearAndUpload, flammieAnim = WorldMap_FlammieAn
 C0:9CEF head turnDirection = shownTurnDirection = 0.
 C0:9CEF head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:9D0A head Moves the six sprite block offsets (flammieOffset) 2 px a step toward the pose's targets
-C0:9D0A head (flammieTarget); when frameCounter is a multiple of 4 (Up/Down held) or 6 (not), advances the
+C0:9D0A head (flammieTarget); when frameCounter's low byte is a multiple of 4 (Up/Down held) or 6 (not), advances the
 C0:9D0A head animation: flammieAnim[0] + 1, flammieAnim[1-5] - 1 (each mod 16).
 C0:9D0A head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:9D67 head Selects the pose and puts the blocks there at once.
@@ -354,7 +358,8 @@ C0:9DFC head (0, $30, $60, $90), sets its high byte to $E7 (worldPartyFramePiece
 C0:9DFC head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
 C0:9E25 head Draws the party members whose slotState is 1-$7F (actor slots 0-2): one at the screen centre
 C0:9E25 head (128, 112), two at (128, 112) and (128, 144), all three by WorldMap_DrawThreePartyMembers; sets
-C0:9E25 head the large-size bits in oamHighBuffer for the sprites drawn. Expects oamIndex = 0, DB = $7E.
+C0:9E25 head the large-size bits in oamHighBuffer for the sprites drawn. With slots 0 and 1 both absent,
+C0:9E25 head slot 2 is drawn without being tested. Expects oamIndex = 0, DB = $7E.
 C0:9E25 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:9E9C head Draws one party sprite at (128, 112) and sets the large-size bits of sprites 0-3 in
 C0:9E9C head oamHighBuffer. In: A = character offset (0, $10, $20), added to partyFramePtr.
@@ -453,7 +458,7 @@ C0:ABB3 head Entered with A 8-bit, X/Y 8-bit (traced).
 C0:AC14 head Copies the jml at FlatMap_NmiTrampoline to nmiVector ($0100).
 C0:AC14 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:AC22 head Data: jml FlatMap_Nmi, copied to $0100 by FlatMap_InstallNmi.
-C0:AC26 head Flat map NMI: frameCounter + 1; a fade step (FlatMap_NmiFade) when flatNmiWait & flatFadeEnable
+C0:AC26 head Flat map NMI: frameCounter's low byte + 1 (8-bit inc); a fade step (FlatMap_NmiFade) when flatNmiWait & flatFadeEnable
 C0:AC26 head is nonzero with bit 7 clear; then flatNmiWait = 0. Saves A and DB; DB = 0 inside.
 C0:AC26 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 C0:AC49 head NMI part: flatBrightness one step towards flatFadeTarget, written to INIDISP.
@@ -614,7 +619,7 @@ C2:B10A head frame, way by seed bits 6/7); WorldMap_ProjectPoint at height $D0; 
 C2:B10A head flightNoViewSwitch / flightFrozen and lowers roamerContact. On screen: piece list by distance
 C2:B10A head (WorldMap_RoamerPieceLists, Oam_AddPieceList), flightNoViewSwitch bit 7, and in the overhead view
 C2:B10A head controllerNewButtons bit 4. Within $40 of Flammie in x and y at flightAltitude >= $B8, roamerContact counts
-C2:B10A head to $5C, then flightFrozen counts up each frame (while non-zero a second 2-piece list is drawn, from $80
+C2:B10A head up to $5B, then flightFrozen counts up each frame (while non-zero a second 2-piece list is drawn, from $80
 C2:B10A head on brightness fades); when it wraps to 0: mapChangeFlags = 1, flightView bit 7, stack reset to $01FF and
 C2:B10A head jml WorldMap_EnterFieldAtDestination with A = $0A. In: Y = oamBuffer offset. Out: Y past the added
 C2:B10A head sprites. RTL.

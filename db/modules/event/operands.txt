@@ -69,8 +69,13 @@ C1:EF97 ANIM_KEY_RESTART
 C1:F3C0 ANIM_KEY_RESTART
 # constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C1:EA78 .sizeof(Actor)
+C1:EABB EVENT_ID_DOOR
+C1:EB13 EVENT_ID_DOOR
+C1:ED50 SCREEN_FX_FLASH
+C1:EDBF SCREEN_FX_RECENTRE
 C1:EF4A 3*.sizeof(Actor)
 C1:EF62 3*.sizeof(Actor)
 C1:EF7A 3*.sizeof(Actor)
 C1:EF92 3*.sizeof(Actor)
+C1:F2A3 SCREEN_FX_COLOUR_MATH_TIMER
 C1:F36C .sizeof(Actor)

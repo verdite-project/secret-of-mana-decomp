@@ -1,6 +1,6 @@
 C1:E753 head Far entry of Event_Trigger for code that runs with another D or DB: sets
 C1:E753 head D = 0 and DB = $7E. In: A (16 bit) = script id.
-C1:E76D head Far entry of Event_Trigger: sets DB = $7E. In: A (16-bit) = event id. X preserved. RTL.
+C1:E76D head Far entry of Event_Trigger: sets DB = $7E. In: A (16-bit) = event id. X preserved. RTL, with 8-bit A and 16-bit X/Y.
 C1:E77B head Starts event A. Ids below EVENT_ID_DOOR are scripts (EventScripts_Low in bank $C9, from
 C1:E77B head EVENT_ID_SECOND_BANK EventScripts_High in $CA), started only when eventState is idle or in-call: it sets
 C1:E77B head eventScriptPtr and eventState = RUNNING; from idle it also marks eventTriggerActor's controller in
@@ -74,7 +74,8 @@ C1:EBF2 head the next opcode, eventState = EVENT_STATE_IN_CALL, Event_Trigger; c
 C1:EBF2 head the same frame when eventState is non-zero.
 C1:EC1A head Opcode $28: operand 0 waits for a button (EVENT_WAIT_BUTTON; clears controllerNewButtons of
 C1:EC1A head eventTriggerActor's controller), otherwise waits operand frames (eventWaitTimer, EVENT_WAIT_TIMER).
-C1:EC1A head Steps 2 bytes and ends the frame.
+C1:EC1A head Steps 2 bytes and ends the frame. The controller index is controllerMask - 1 (3 -> 2) with no test for
+C1:EC1A head a mask of 0, which gives index $FF (the 0 then goes to 7E:01CB; Event_WaitButton uses controller 0 there).
 C1:EC46 head Opcode $29: increments the low nibble of eventFlags[operand] (stops at 15) and continues. Flag 0 at 0
 C1:EC46 head is special: with mapEntityMode bit 7 clear it sets that bit, clears controllerNewButtons and leaves the
 C1:EC46 head flag 0 (continues); with bit 7 set it sets the flag to 1, runs IrisEffect_Run and tail-jumps to
@@ -108,9 +109,9 @@ C1:EE8C head clearing the low nibble). Steps 3 bytes and ends the frame.
 C1:EEA9 head Opcode $31: starts an action on an actor (Event_StartActorAction, which sets scriptedActionPending for
 C1:EEA9 head a later wait) and continues with the next opcode.
 C1:EEAF head Starts a scripted action on the actor named by the operand (0 eventTriggerActor, bit 7 eventOtherActor,
-C1:EEAF head else character n-1): Actor_StopMotion, actionKind = $40, animId = the byte after the operand,
+C1:EEAF head else actor slot n-1): Actor_StopMotion, actionKind = $40, animId = the byte after the operand,
 C1:EEAF head animKey = $FF, scriptedActionPending = 1. Steps 3 bytes. Out: X = actor, 8-bit A. RTS.
-C1:EEEA head Opcode $32: walks an actor (operand 0 eventTriggerActor, negative eventOtherActor, else character n-1)
+C1:EEEA head Opcode $32: walks an actor (operand 0 eventTriggerActor, negative eventOtherActor, else actor slot n-1)
 C1:EEEA head by the byte that follows: bits 6-7 direction (0 up, $40 down, $80 right, $C0 left; sets facing), bits 0-5
 C1:EEEA head moveTimer at speed 2 (0: one frame, speed 0 = turn only). Clears actionKind, diagonalMove, aiMoveActive; sets
 C1:EEEA head scriptedActionPending. Objects (slots 3+) also get animKey $FF and animId 1 (0 when turning, or when
@@ -125,8 +126,8 @@ C1:EFE7 head opcode and X (8-bit) = the opcode. Steps 3 bytes and ends the frame
 C1:EFFA head Opcode $38: runs the 2-byte opcode that follows only when eventTriggerActor is character operand (0-2);
 C1:EFFA head otherwise skips it (steps 4 instead of 2). Continues. A on entry is stored in opIfTriggerUnusedA, never read.
 C1:F010 head Opcode $39: writes the 4th byte into Actor field $100 + the 3rd byte of the actor named by the operand
-C1:F010 head (0 eventTriggerActor, bit 7 eventOtherActor, else character n-1). Steps 4 bytes and ends the frame.
-C1:F04B head Opcode $3A: sets animStep (word after the operand) of the trigger actor (operand 0) or character n-1.
+C1:F010 head (0 eventTriggerActor, bit 7 eventOtherActor, else actor slot n-1). Steps 4 bytes and ends the frame.
+C1:F04B head Opcode $3A: sets animStep (word after the operand) of the trigger actor (operand 0) or actor slot n-1.
 C1:F04B head Steps 4 bytes and ends the frame.
 C1:F06F head Opcode $3B: runs the 2-byte opcode that follows only when a controller test matches, else skips it.
 C1:F06F head Operand high nibble n: test controllerCharMask byte n-1 (n = 0: byte 2; see the trap below); low nibble =
@@ -158,7 +159,7 @@ C1:F1CF head Opcode $48 v f g: as Event_OpCombineFlag on flag f, with the low ni
 C1:F1CF head eventFlags[g]. Steps 1 byte and branches to Event_CombineFlag (3 more on success). Trap: on a zero result
 C1:F1CF head the 1-byte step is kept, so the retry next frame starts one byte into the instruction.
 C1:F1F1 head Opcodes $49-$4E: run the 2-byte opcode that follows only when Actor field $100 + byte 2 of the actor named by
-C1:F1F1 head the operand (0 eventTriggerActor, $80+ eventOtherActor, else character n-1) passes the test against byte 3:
+C1:F1F1 head the operand (0 eventTriggerActor, $80+ eventOtherActor, else actor slot n-1) passes the test against byte 3:
 C1:F1F1 head $49 >=, $4A <=, $4B AND non-zero, $4C OR non-zero, $4D not equal, $4E equal (unsigned). Steps 4 when true,
 C1:F1F1 head 6 when false; continues.
 C1:F279 head Opcode $4F: unused, rts without stepping.

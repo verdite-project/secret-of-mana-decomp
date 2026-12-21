@@ -334,9 +334,9 @@ C0:4337 local   checkLastHit
 C0:4343 local   checkWeaponHit
 C0:434F local   nextSlot
 C0:436A local   checkHitters
-C0:4370 local   checkKiller
-C0:4384 local   killerNotSlot0
-C0:439A local   killerSlot2
+C0:4370 local   checkHitterSlot
+C0:4384 local   hitterNotSlot0
+C0:439A local   hitterSlot2
 C0:43BF local   checkAlive
 C0:43C5 local   addExp
 C0:43F0 local   belowCap
@@ -559,12 +559,12 @@ C8:E5FB routine Combat_SelectAttackRecordFar
 C8:E5FF routine Combat_SelectAttackRecord
 C8:E6C3 local  setRecord
 # --- local labels: branch targets inside routines
-C8:E14B local   checkGoldFlags
+C8:E14B local   checkKind
 C8:E15C local   dropBGold
 C8:E162 local   itemOrItem
 C8:E16B local   dropBItem
-C8:E171 local   goldOrGold
-C8:E17A local   dropBGoldOnly
+C8:E171 local   goldOrItem
+C8:E17A local   goldOrItemDropB
 C8:E1BA local   orbsIncomplete
 C8:E1CC local   goldFirst
 C8:E1D5 local   dropBGoldFirst

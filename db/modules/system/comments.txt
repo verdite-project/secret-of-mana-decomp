@@ -47,8 +47,8 @@ C0:0072 head -> Party_SaveTriggerPositionEntry -> Party_SaveTriggerPosition.
 C0:0075 head -> Jump_Boot_ReloadProgram -> Boot_ResetToAlternateFar: decompresses the boot program again
 C0:0075 head   and runs its second entry. Entered with JML from Event_OpSystem; does not return.
 C0:0080 head Second stub table (C0:0080-00A4): JMPs to the bodies. Only the public table calls
-C0:0080 head   Jump_Ui_Init...Jump_Menu_RunScreen; the entries from Jump_Dialogue_UpdateSingleLine on are
-C0:0080 head   called directly from other banks.
+C0:0080 head   Jump_Ui_Init...Jump_Menu_RunScreen and Jump_Boot_ReloadProgram; the other entries from Jump_Dialogue_UpdateSingleLine on are
+C0:0080 head   called directly with JSL (from banks C0, C2 and D0).
 C0:0083 head -> Dialogue_Update (reached from Stub_Dialogue_Update).
 C0:0086 head -> Dialogue_UploadVram (reached from Stub_Dialogue_UploadVram).
 C0:0089 head -> Title_RunFileSelect (reached from Stub_Title_RunFileSelect).
@@ -97,7 +97,7 @@ C0:8B5E head bit 1 mosaic sweep (effectCounter); bit 2 flash (white colour math 
 C0:8B5E head frames and when effectCounter runs out normal colour math, and the routine returns there);
 C0:8B5E head bit 3 moves the camera 2 px per axis (Camera_Move) until eventTriggerActor's screen x/y are
 C0:8B5E head in $7F-$81, returning with carry set after a move; bit 4 decrements colourMathTimer every 4
-C0:8B5E head frames and at 0 restores TS / CGADSUB from tsShadow / cgadsubShadow.
+C0:8B5E head frames and at 0 restores TS / CGADSUB from tsShadow / cgadsubShadow (not reached while bit 3 is set).
 C0:8B5E head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:939F head Joypad_Poll with D = 0 and DB = 0, saving P, D and DB.
 C0:939F head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (Joypad_SoftReset after it does not return).
@@ -147,7 +147,9 @@ C1:0085 head ($26E0, now Ai_CommitCallDepth, instead of Ai_Restart's $263C), rea
 C1:0085 head into the copy of Ai_OpEnd (the tracer started at the jsr).
 # data and stale code between the stubs
 C1:000C head Stale far stub (jsr $0040 / rtl), not reached: nothing jumps to C1:000C.
-C1:003C head C1:003C-00FF: stale copies of the handler helpers at C1:0100-01F0 (for example C1:0091-00DA
+C1:003C head C1:0040-0078 is the unreached routine the stub at C1:000C calls: with an RTI in nmiVector it repeats WAI
+C1:003C head and a delay loop until JOY2L bit 4 (R of controller 2) reads set, then restores nmiVector (registers saved, RTS).
+C1:003C head C1:0080-00FF: stale copies of the handler helpers at C1:0100-017F (for example C1:0091-00DA
 C1:003C head repeats C1:0111-015A), reached by nothing. The tier 2/3 routines the tracer found in it are named
 C1:003C head Unused_OldCopy_<original name> after the routine they copy.
 C1:0091 head Older copy of Ai_AdvanceAndYield (C1:0080-00FF repeats C1:0100-017F); unreferenced.
@@ -202,7 +204,7 @@ CF:FE70 head Detects multitaps: waits for auto-read to end, then with the latch 
 CF:FE70 head   data line 2 of each port, then 8 more with it released. A port whose first byte is $FF and
 CF:FE70 head   second is not is a multitap. Uses the caller's frame (D unchanged; port1/port2 Latched/ReleasedBits at z:$11-$14 scratch).
 CF:FE70 head   Out: caller's multitapFlags bit 7 = multitap on port 1, bit 6 = on port 2.
-CF:FE7C eol  latch high
+CF:FE7C eol  latch low, then high (the store of 1 below)
 CF:FE97 eol  latch low
 CF:FF2A head Reads five pads through a multitap on port 2: pad 1 = JOY1, pads 2 and 3 = JOY2 and
 CF:FF2A head JOY4 (data lines 1 and 2 of port 2), then with WRIO bit 7 low it clocks 16 bits of

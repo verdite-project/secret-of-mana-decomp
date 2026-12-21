@@ -35,3 +35,4 @@ C3:006A soundCommand-1
 C3:0122 soundCommand-1
 # 16-bit read for the song number in the high byte
 C3:029D <(soundCurrentSong-1)
+C3:0351 <(soundSlotKeep-2)
