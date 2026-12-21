@@ -14,7 +14,7 @@ struct SaveSlot size=$400
   $289 6 actorHead1
   $28F 6 actorHead2
   $295 3 savedControllerConfig # controllerConfig
-  $298 1 controllerMask    # controllerCharMask of the first controller with bit 7 set (Save_WriteControllerMask)
+  $298 1 controllerMask    # low nibble of controllerCharMask of the first controller with bit 7 set, 1 when none (Save_WriteControllerMask)
   $299 17 windowSettings   # windowColours and windowStyle
   $2AA 2 entrance          # menuEntrance
   $2AC 11 patternsAndGrid  # windowPatterns, then actionGridCells

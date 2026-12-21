@@ -599,8 +599,9 @@ Menu_GetCharacterFieldIndex:
     rts
 
 ; Status attributes: copies strength..wisdom, attack and hit values, evade, defense and magic
-; defense into statusValues (words), then appends each value with its bar (VRAM from $5898)
-; in three rows of five; renders them to VRAM $68C0.
+; defense into statusValues (ten words), then appends 15 words of statusValues in three rows
+; of five (words 10-14 are not filled here), bars (VRAM from $5898) only for words 0-9;
+; renders them to VRAM $68C0.
 Status_DrawAttributes:
     .i16
     ldx #$5898

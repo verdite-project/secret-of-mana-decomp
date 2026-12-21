@@ -8,8 +8,9 @@ C1:E77B head controllerCharMask (bit 7), stops that actor unless a map change ru
 C1:E77B head $0800-$0BFF take door id & $3FF (lastDoor; mapId, doorTargetX/Y from Map_Doors; mapChangeState = $40,
 C1:E77B head mapChangeFlags = 0, Camera_SaveStateAndBackup first). $0C00-$0CFF: flight to the Map_SpotsC00 cell
 C1:E77B head (flightX/Y, heading 0, mapChangeFlags = 4, Camera_SaveState); $0D00-$0D7F: landing at the Map_SpotsD00
-C1:E77B head record (flightX/Y, flightTargetCellX, Field_RequestWorldMapLanding); both skipped while flightSpin
-C1:E77B head bit 7. Higher ids: nothing. Every path clears controllerNewButtons. In: A (16-bit) = id. X preserved. RTS.
+C1:E77B head record (flightX/Y, flightTargetCellX, Field_RequestWorldMapLanding); both skipped while mapChangeState
+C1:E77B head bit 7 (the 16-bit bit z:flightSpin tests bit 15, the byte at $FF). Higher ids: nothing. Every path
+C1:E77B head clears controllerNewButtons except a script started from in-call. In: A (16-bit) = id. X preserved. RTS.
 C1:E8C7 head Far entry of Event_Update: sets DB = $7E.
 C1:E8D3 head Runs the event VM for one frame: a wait state's handler (Event_WaitHandlers) while eventState has bit 7
 C1:E8D3 head set, otherwise the handler of the next opcode (eventOpcode = the next 2 script bytes; all opcodes $50
@@ -49,8 +50,8 @@ C1:EAD6 head Opcode $0F: opens the forge menu: Event_BeginShopMenu (X = eventOth
 C1:EAD6 head A = mapHeaderBit8, then Event_EndShopMenu. Steps 1 byte.
 C1:EAEB head Steps over the opcode and ends the frame.
 C1:EAF0 head Opcodes $10-$17: jump to script (opcode & 7) * $100 + operand: clears eventState so that Event_Trigger
-C1:EAF0 head starts it, and continues with it in the same frame when it started (eventState non-zero); otherwise
-C1:EAF0 head (a door or spot id) the script ends and the frame ends.
+C1:EAF0 head starts it, and continues with it in the same frame when it started (eventState non-zero), which is
+C1:EAF0 head always the case (every id up to $7FF is a script); otherwise the frame would end.
 C1:EB07 head Opcodes $18-$1B: steps 2 bytes and changes map through door (opcode & 3) * $100 + operand (tail-jumps to
 C1:EB07 head Event_Trigger with $0800 added).
 C1:EB19 head Opcode $1C: steps 2 bytes, triggers id $0C00 + operand (Event_Trigger: flight to the Map_SpotsC00 cell),
@@ -80,7 +81,7 @@ C1:EC7F head Opcode $2A: decrements the low nibble of eventFlags[operand] (stops
 C1:EC7F head Event_StoreFlagNibble and continues.
 C1:EC8D head Stores flagNibble in the low nibble of eventFlags,x, steps 2 bytes and continues with the next opcode.
 C1:ECA0 head Opcode $2B: adds character (operand & $0F) to the party: slotState = 1 (word store: +1 cleared),
-C1:ECA0 head position of eventOtherActor, speeds 0, layerFlags / +$8E / groundTile of eventTriggerActor, facing opposite
+C1:ECA0 head position of eventOtherActor, speeds 0, layerFlags / groundAttr / groundTile of eventTriggerActor, facing opposite
 C1:ECA0 head to eventTriggerActor's, animKey = $FF; starts its AI (Ai_StartFar) and tail-jumps to Hud_RebuildSynced.
 C1:ECA0 head Steps 2 bytes.
 C1:ED01 head Opcode $2C: removes character (operand & $0F) from the party: slotState = $80 (word store: +1 cleared);
@@ -107,7 +108,7 @@ C1:EEAF head else character n-1): Actor_StopMotion, actionKind = $40, animId = t
 C1:EEAF head animKey = $FF, scriptedActionPending = 1. Steps 3 bytes. Out: X = actor, 8-bit A. RTS.
 C1:EEEA head Opcode $32: walks an actor (operand 0 eventTriggerActor, negative eventOtherActor, else character n-1)
 C1:EEEA head by the byte that follows: bits 6-7 direction (0 up, $40 down, $80 right, $C0 left; sets facing), bits 0-5
-C1:EEEA head moveTimer at speed 2 (0: one frame, speed 0 = turn only). Clears actionKind, +$13, +$67; sets
+C1:EEEA head moveTimer at speed 2 (0: one frame, speed 0 = turn only). Clears actionKind, diagonalMove, aiMoveActive; sets
 C1:EEEA head scriptedActionPending. Objects (slots 3+) also get animKey $FF and animId 1 (0 when turning, or when
 C1:EEEA head typeRecord+1 bits 5-6 say so; bit 6 also facing 0). Steps 3 bytes and continues.
 C1:EFB8 head Opcode $33: sets the backdrop colour (bgPaletteShadow colour 0) to the word operand + next byte * $100.
@@ -143,7 +144,7 @@ C1:F16F head Opcode $43 v f: combines the low nibble of eventFlags[f] with v: bi
 C1:F16F head none = the flag value itself (the low nibble of v is the value); bit 7 stores the result back. A non-zero
 C1:F16F head result steps 3 bytes and continues; a zero result returns without stepping, so the opcode is retried
 C1:F16F head next frame (a wait until the result is non-zero). Falls into Event_CombineFlag.
-C1:F175 head In: $04 = flag index, eventOperand = operation and value.
+C1:F175 head In: eventOpcode = flag index, eventOperand = operation and value.
 C1:F1C6 head Stores A in eventScriptPtr and continues with the next opcode.
 C1:F1CB head Opcode $44: unused, rts without stepping (the VM stalls on it).
 C1:F1CC head Opcode $45: unused, rts without stepping.
@@ -174,7 +175,7 @@ C1:F37B head Wait $86: until the screen request (screenEffects bit 3, camera rec
 C1:F389 head Waits $87-$8F: not used; continue at once.
 # --- map and world-map graphics
 C1:F390 head Clears the action state of actor X (the character that triggered the script): chargeGauge,
-C1:F390 head animStepActive, actionKind, +$1D, animId, +$13, +$63 (animKey = $FF), and resets its hudCharacters
+C1:F390 head animStepActive, actionKind, padButtons, animId, diagonalMove, dashGaugeFlags (animKey = $FF), and resets its hudCharacters
 C1:F390 head record (character * 16): bytes 0-4 cleared, bytes 6/7 = $17/$28. In: X = character actor (slot 0-2). RTS.
 C1:F3EA head After a shop menu opened by a script: Oam_ClearFar, then Palette_RestoreSprites. RTS.
 C1:F3F3 head Before a shop menu opened by a script: Oam_RedrawObjectsForMenuFar, then Oam_RemapSpritePalettes.

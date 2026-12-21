@@ -169,8 +169,8 @@ Lz_Exit:
 
 ; Reads the next token byte at X (DB = source bank, D = Lz_Decompress's frame); JSL from the stack
 ; copy of the loop. Bit 7 clear: Z set, A = literal count - 1. Bit 7 set: also reads the next byte,
-; z:$03 = offset + 1 (token bits under the type mask : that byte), A = token & $7F, Z clear.
-; Once Y has reached the end (z:$05) it drops its return address and its RTL goes to Lz_Exit.
+; backRefDistance = offset + 1 (token bits under distanceHighMask : that byte), A = token & $7F, Z clear.
+; Once Y has reached the end (destinationEnd) it drops its return address and its RTL goes to Lz_Exit.
 Lz_FetchToken:
 @backRefDistance = $03                  ; Lz_FetchToken: back-reference distance + 1 (token bits under distanceHighMask : next byte); the copied loop subtracts it from Y for the source
 @destinationEnd = $05                   ; destination address + unpacked size; Lz_FetchToken stops at it

@@ -30,7 +30,7 @@
 7E:9400 $700 uiTileStaging        note=tiles staged for a VRAM upload
 7E:A156 1 tileRow                 note=row used by Window_PutTile (1-based)
 7E:A157 1 tileColumn              note=column used by Window_PutTile
-7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and the choice highlight code add tileColumn as a word and rely on this byte being 0 (tail)
+7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and Window_PutTile add tileColumn as a word and rely on this byte being 0 (tail)
 7E:A162 1 windowKind              note=WINDOW_KIND_*: geometry row of the C7:7135 tables
 7E:A163 1 loopRows                note=rows left in a drawing loop
 7E:A164 1 loopColumns             note=columns left in a drawing loop
@@ -59,7 +59,7 @@
 7E:A24E 1 windowStyle             note=selected window style 0-7
 7E:A24F 8 windowPatterns          note=background pattern 0-7 chosen for each style
 7E:A25A 2 menuEntrance            note=entrance number given to the save screen / returned by the file screen
-7E:A1C7 2 uiTemp3                 note=word temporary of the drawing helpers: VRAM address (Status_DrawAttributes), tilemap attribute word (Menu_FillFrameInterior, Menu_DrawLayoutTiles), OAM attributes (LevelsPage_PutIcon)
+7E:A1C7 2 uiTemp3                 note=generic name of the word; every use now has a routine-local name (in=): VRAM address, tilemap attribute word, OAM attributes of the drawing helpers
 7E:A1C5 1 textLineUnused          note=only written: cleared before a text line is rendered (MenuText_Render, Menu_Draw*Text) and by Text_LineFull
 # RAM used by combat (combat and magic). Format: docs/database.md.
 # The combat code runs with D = $0300 and DB = $7E; $0380-$03FF is its work area

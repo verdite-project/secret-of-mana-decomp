@@ -990,7 +990,7 @@ C1:F69B routine Map_InitBg3
 C1:F702 routine Obj_LoadMirroredTiles
 C1:F767 routine Bg3_LoadTiles
 C1:F7CF routine Bg3_ExpandShiftedTiles
-C1:F804 routine Gfx_RotateBytesLeft
+C1:F804 routine Gfx_ShiftBytesLeftKeepBit0
 C1:F817 routine Gfx_ShiftBytesRightSigned
 C1:E0FF local   wait
 C1:E11C local   enabled

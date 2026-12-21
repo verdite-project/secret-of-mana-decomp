@@ -608,7 +608,7 @@ Bg3_ExpandShiftedTiles:
     .i8
     ldx #$10
     ldy #$00
-    jsr Gfx_RotateBytesLeft
+    jsr Gfx_ShiftBytesLeftKeepBit0
     ldx #$10
     ldy #$20
     jsr Gfx_ShiftBytesRightSigned
@@ -628,10 +628,10 @@ Bg3_ExpandShiftedTiles:
 
 ; Shifts bytes left by one bit, keeping bit 0 (bit 7 is lost: (b << 1) | (b & 1)), from
 ; stampTable+X to stampTable+Y, until Y reaches a multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
-Gfx_RotateBytesLeft:
+Gfx_ShiftBytesLeftKeepBit0:
     lda a:.loword(stampTable),x
-    sta z:rotatedByte
-    lsr z:rotatedByte
+    sta z:shiftBit0Copy
+    lsr z:shiftBit0Copy
     rol a
     sta a:.loword(stampTable),y
     inx
@@ -639,7 +639,7 @@ Gfx_RotateBytesLeft:
     tya
     .a8
     and #$0F
-    bne Gfx_RotateBytesLeft
+    bne Gfx_ShiftBytesLeftKeepBit0
     rts
 
 ; Shifts bytes right by one bit, keeping the sign, from stampTable+X to stampTable+Y, until Y reaches a

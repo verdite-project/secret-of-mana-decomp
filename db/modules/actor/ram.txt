@@ -108,8 +108,8 @@
 7E:0000 2 trailStepX             in=WeaponTrail_SteerToTarget note=signed x step toward the target this frame (sine-scaled step size, sign by the side the target is on, forced by the record's direction bits)
 7E:0002 2 trailStepY             in=WeaponTrail_SteerToTarget note=the step size (SineQuarterTable of the record's phase / 32), then the signed y step
 7E:0000 2 trailOwner             in=WeaponTrail_HitTargets,WeaponTrail_TestHit note=the trail's actor (X on entry), restored after each test; WeaponTrail_TestHit reads its high byte (the slot)
-7E:0002 1 trailHitWidth          in=WeaponTrail_TestHit note=trail box size ($08 / $10) + the target's hurt box width: the x distance * 2 must be below it
-7E:0003 1 trailHitHeight         in=WeaponTrail_TestHit note=trail box size + the target's hurt box height
+7E:0002 1 trailHitWidth          in=WeaponTrail_TestHit note=trail box size ($10, $20 for kind 2) + the target's hurtBoxSize low byte (low byte of a 16-bit add whose high byte lands in trailHitHeight): the x distance * 2 must be below it
+7E:0003 1 trailHitHeight         in=WeaponTrail_TestHit note=trail box size + the target's hurtBoxSize high byte + carry: high byte of the 16-bit add on trailHitWidth
 # --- swing arc (ctx3-a)
 7E:0004 1 arcRowPiecesLeft       in=Actor_BuildSwingArc note=pieces left before framePieceTile wraps back to the next tile row (10 per row)
 7E:0000 2 arcAddSource           in=C2:ACBA-C2:ACC6 note=spritePieceBuffers index of the arc piece to add: actor offset / 2 or-ed with arcSourceOffset

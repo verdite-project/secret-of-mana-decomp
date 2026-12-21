@@ -9,7 +9,7 @@
 .export Joy_PollSaveRegs, Joy_Poll
 
 ; Joy_Poll with D = 0 and DB = 0, saving P, D and DB.
-; Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (Joy_SoftReset after it does not return).
 Joy_PollSaveRegs:
     php
     phd
@@ -155,7 +155,7 @@ Joy_ApplyButtonConfigs:
 ; Rearranges one pad word by its config byte. In: A = high byte (B Y Sel Start Up Down Left Right),
 ; Y = low byte (A X L R), X = config: bits 6-7 exchange A/B and X/Y between the bytes, bit 5 B<->Y,
 ; bit 4 A<->X, bit 3 X<->B, bit 2 Y<->A, bit 0 flips Left/Right, bit 1 Up/Down (when either is
-; down). Out: A = high, Y = low. Uses z:$02-$03.
+; down). Out: A = high, Y = low. Uses remapPadHigh and remapSwapMask (z:$02-$03).
 Joy_RemapButtons:
     sta z:remapPadHigh
     txa

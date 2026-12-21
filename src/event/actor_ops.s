@@ -94,7 +94,7 @@ Event_StartActorAction:
 
 ; Opcode $32: walks an actor (operand 0 eventTriggerActor, negative eventOtherActor, else character n-1)
 ; by the byte that follows: bits 6-7 direction (0 up, $40 down, $80 right, $C0 left; sets facing), bits 0-5
-; moveTimer at speed 2 (0: one frame, speed 0 = turn only). Clears actionKind, +$13, +$67; sets
+; moveTimer at speed 2 (0: one frame, speed 0 = turn only). Clears actionKind, diagonalMove, aiMoveActive; sets
 ; scriptedActionPending. Objects (slots 3+) also get animKey $FF and animId 1 (0 when turning, or when
 ; typeRecord+1 bits 5-6 say so; bit 6 also facing 0). Steps 3 bytes and continues.
 Event_OpWalk:
@@ -547,7 +547,7 @@ Event_OpCombineFlag:
     lda [eventScriptPtr],y
     sta z:eventOpcode
 
-; In: $04 = flag index, eventOperand = operation and value.
+; In: eventOpcode = flag index, eventOperand = operation and value.
 Event_CombineFlag:
     ldx z:eventOpcode
     lda a:.loword(eventFlags),x
@@ -942,7 +942,7 @@ Event_WaitNoneUnused:
     brl Event_Update
 
 ; Clears the action state of actor X (the character that triggered the script): chargeGauge,
-; animStepActive, actionKind, +$1D, animId, +$13, +$63 (animKey = $FF), and resets its hudCharacters
+; animStepActive, actionKind, padButtons, animId, diagonalMove, dashGaugeFlags (animKey = $FF), and resets its hudCharacters
 ; record (character * 16): bytes 0-4 cleared, bytes 6/7 = $17/$28. In: X = character actor (slot 0-2). RTS.
 Event_ResetActorState:
     rep #$20

@@ -311,7 +311,8 @@ C0:773A head   through RingMenu_EndEquipAction. Weapons are not swapped while ei
 C0:773A head   non-zero actionKind.
 C0:777D head Swap refused: branches to RingMenu_SwapCancel.
 C0:777F head The exchange itself (owner bits cleared first, clearOwnerBits = 1).
-C0:77E7 head Writes owner bits (character of A + 1) into the inventory byte at Y unless the item is 21.
+C0:77E7 head Writes owner bits (character of A + 1) into the inventory byte at Y unless the item is 21
+C0:77E7 head   on an armour ring (the weapon ring always writes them).
 C0:781E head Stores item A in the slot X (actor offset + slot) of that character; on the armour rings an
 C0:781E head   item the character cannot use is replaced by 21 whatever the ring; then the weapon type
 C0:781E head   (weapon ring) and Equip_RecalculateStats.
@@ -364,13 +365,13 @@ D0:C8A3 head   tile row), palette offsets 0, 5, 10 in turn, builds their palette
 D0:C8A3 head   the 128 bytes of spritePaletteShadow+$80 to CGRAM colours 192-255 by DMA channel 5.
 D0:C8FB head JSL form of RingMenu_UploadIcons: sets iconPaletteOffset so that the first icon gets offset 0
 D0:C8FB head   and X = ringEntryWords.
-D0:C90B head Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 3 at
+D0:C90B head Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 4 at
 D0:C90B head   $7000 (RingMenu_UploadEntryIcons); in a spell list (ringModeFlags bit 7) three spell icons at
 D0:C90B head   $6E00 through RingMenu_UploadSpiritIcon (called twice, then falls through into it).
 D0:C91E head Uploads one spell-list icon (RingMenu_UploadNextIcon) and, when its entry word is not $FFFF and
 D0:C91E head   its ringEntryFlags high byte is non-zero, icon + 1 at iconVramAddr + $1E0 (iconVramAddr restored).
 D0:C91E head   In/Out: X = entry word pointer, += 2.
-D0:C91E head   RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 3 at $7000,
+D0:C91E head   RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 4 at $7000,
 D0:C91E head   ending with a bra into RingMenu_UploadNextIcon.
 D0:C976 head iconVramAddr = A, then RingMenu_UploadNextIcon.
 D0:C979 head Uploads the icon of entry word X (low byte; $FF = icon 0) with the next palette offset; falls
@@ -562,7 +563,7 @@ D0:D7F9 head Math_Divide, then appends the quotient digit.
 D0:D7FD head Appends digit A at X: tile $B5 + digit; while ringFlags bit 4 is clear a 0 becomes a blank ($80)
 D0:D7FD head   and the first non-zero digit sets bit 4; a value with bit 7 set is stored as it is. X += 1. Leaves A 8-bit.
 D0:D822 head Shop details at ringHelpText+4: in the forge an arrow and the weapon's next level (menuTargeting
-D0:D822 head   of Shop_GetForgeWeapon + 1; blanks when the entry is disabled); then the price
+D0:D822 head   of Shop_GetForgeWeapon + 1; three $BF characters when the entry is disabled); then the price
 D0:D822 head   (Text_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
 D0:D89E head Appends A (0-65535) at X in five decimal places, leading zeros as blanks ($80, a value 0
 D0:D89E head   gives five blanks).
@@ -639,12 +640,12 @@ D9:FC90 head   sell shop: any armour or item; buy / forge: always. Far (RTL).
 D9:FCBD head JSL form of RingMenu_DisableEntries.
 D9:FCC1 head Marks unusable entries disabled (ringEntryFlags bit 14): forge (shopMode 3): owned weapon types
 D9:FCC1 head   at level 8 or at their limit (eventFlags+176 / +184 per type); otherwise: every entry when the
-D9:FCC1 head   character's status has bit 10, else the ring's handler of RingMenu_DisableRules (X = ring * 4).
+D9:FCC1 head   character's status has STATUS_BARREL, else the ring's handler of RingMenu_DisableRules (X = ring * 4).
 D9:FD10 head Per ring (X = ring * 4): handler, status mask.
 D9:FD12 head Status-mask column of RingMenu_DisableRules (stride 4): RingMenu_DisableByStatus reads it with X = ring * 4.
 D9:FD12 head (A label of its own: the jump table the tracer reads at RingMenu_DisableRules ends here and cuts the typed rows.)
-D9:FD2C head Magic ring: everything disabled (RingMenu_DisableStatusBlocked) when the character's actor byte $60
-D9:FD2C head   has bits 5-7 set and is not $40; otherwise falls through into RingMenu_DisableByStatus.
+D9:FD2C head Magic ring: everything disabled (RingMenu_DisableStatusBlocked) when the character's effectState
+D9:FD2C head   has any of bits 5-7 set and is not $40; otherwise falls through into RingMenu_DisableByStatus.
 D9:FD46 head When the character's status & the ring's mask (RingMenu_DisableRuleMasks + X) is non-zero:
 D9:FD46 head   settings ring per entry (RingMenu_DisableSettingsByStatus), other rings all entries
 D9:FD46 head   (RingMenu_DisableAll); otherwise the weapon ring goes on to RingMenu_DisableUnusableWeapons and the

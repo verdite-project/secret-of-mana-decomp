@@ -4,7 +4,7 @@
 
 # Actor record, $200 bytes, 7E:E000 + n * $200 (n = 0-2: the three characters).
 struct Actor size=$200
-  $00 2 slotState            # 0 = slot free; bit 7 = present but switched off (Object_FindFreeOrOffscreenSlot, Controller_CanTakeCharacter); read as a byte, often written as a word (lda #$0001 / sta), so +$01 is always 0 and nothing reads it (tail)
+  $00 2 slotState            # 0 = slot free; bit 7 = present but switched off (Object_FindFreeOrOffscreenSlot, Controller_CanTakeCharacter); read as a byte, often written as a word (lda #$0001 / sta); +$01: Entity_TrySpawn clears it, for set-up objects Effect_CloseNumberDigits / Effect_RestoreActorGraphics store 1 / 2 there; no reader of +$01 found (tail)
   $02 2 xPos
   $04 2 yPos
   $06 1 xSpeed               # signed, flipped with facing bit 7 (AnimScript $F8)
@@ -110,7 +110,7 @@ struct Actor size=$200
   $FE 2 effectScriptStart    # start of the effect script; missile effects loop back to it
   $100 4 colorCycle           # first palette cycle: range nibbles, delay, step (Actor_StepPaletteCycle; AnimScript $B0/$B4/$C8-$CF)
   $104 4 colorCycle2          # second palette cycle over a D1:F600 colour set (Actor_StepPaletteCycle2; AnimScript $BA/$C0-$C7)
-  $108 1 pendingSpellHit     # bit 7: a spell landed on this actor and its effect is still to be shown (Spell_ApplyToTarget)
+  $108 1 pendingSpellHit     # bit 7: a spell landed on this actor and its effect is still to be shown (set by Spell_RecordPendingHit)
   $109 1 pendingSpellKind    # caster's spell kind byte (spell record byte 1) for the effect on this actor
   $10A 1 pendingSpellId      # spellId of the caster
   $10B 1 pendingSpellFlags   # caster's spell flags (bit 7 several targets, low nibble level)

@@ -155,8 +155,9 @@ WindowEdit_LoadPreviewTiles:
     tsb a:.loword(menuModeFlags)
     rts
 
-; Copies the two colour triples of the selected style (indexes Window_Tables+48 / +56 into
-; Pal_WindowColourSets) to textLineBuffer+2 / +8, and its colour to textLineBuffer+12 and
+; Copies the two colour triples of the selected style (indexes Window_StyleColoursB /
+; Window_StyleColoursA into Pal_WindowColourSets) to textLineBuffer+2 / +8, and its colour
+; to textLineBuffer+12 and
 ; windowPreviewColour.
 WindowEdit_LoadPreviewColours:
     .a8
@@ -267,8 +268,8 @@ WindowEdit_CopyPreviewTiles:
     rts
 
 ; Draws the preview window of the selected style into menuTilemap: top and bottom rows from
-; Window_Tables+64 (left half as stored, right half mirrored, bottom row flipped), side tiles
-; from Window_Tables+304, two interior rows filled with $3C3E. JSL.
+; Window_EdgeTiles (left half as stored, right half mirrored, bottom row flipped), side tiles
+; from Window_SideTiles, two interior rows filled with $3C3E. JSL.
 WindowEdit_DrawPreview:
     .i16
     ldy #$0182
