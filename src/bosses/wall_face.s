@@ -554,7 +554,7 @@ WallFaceEye_LeftStates:
     .addr .loword(WallFaceEye_DeadLeft)
 
 ; State 0: frame bank $C7, slotState 1, framePieces+2 = $3000, sprite script 0, z 0, state 1, clears bytes
-; initClearedByte, colorCycle2Delay, typeRecord+4, facing FACING_DOWN; allocates WallFaceCaster_UpdateLeft (eye = self, wall, spawnParam), and
+; height+1 (height's high byte), colorCycle2Delay, typeRecord+4, facing FACING_DOWN; allocates WallFaceCaster_UpdateLeft (eye = self, wall, spawnParam), and
 ; makes self a monster of type WallFace_EyeTypes[wall's spawnParam] (Stub_Stats_InitActor); runs on
 ; into the intro wait.
 WallFaceEye_StartLeft:

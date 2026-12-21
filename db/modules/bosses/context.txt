@@ -482,7 +482,6 @@ C2:5D89-C2:5D99 X=JabberHead|SetupObject|Actor
 C2:5D9A-C2:5DAE X=JabberHead|SetupObject|Actor
 C2:5DD3-C2:5DDF X=JabberHead|SetupObject|Actor
 C2:5E61-C2:5E75 X=JabberHead|SetupObject|Actor
-C2:608E-C2:6094 X=SetupObject|Actor
 C2:6106-C2:6150 X=BossObject|SetupObject|Actor
 C2:6909-C2:691D X=BossObject|SetupObject|Actor
 C2:6962-C2:6976 X=BossObject|SetupObject|Actor

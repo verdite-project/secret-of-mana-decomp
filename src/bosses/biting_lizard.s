@@ -116,7 +116,7 @@ BitingLizard_IdleListMode0:
     rts
 
 ; Idle list in mode 1: targets the nearest character (SetupObj_TargetNearestDir4); closer than 3 tiles the
-; list for targetDir at BitingLizard_NearLists unless it equals params (the current list), then
+; list for targetDir at BitingLizard_NearLists unless it equals actionList (the current list), then
 ; the one at BitingLizard_IdleLists; at 3 tiles the one at BitingLizard_IdleLists; farther the one at BitingLizard_FarIdleLists. Out: A = list.
 BitingLizard_IdleListMode1:
     ldx z:<setupCurObject
@@ -131,7 +131,7 @@ BitingLizard_IdleListMode1:
     tax
     lda f:BitingLizard_NearLists,x
     ldx z:<setupCurObject
-    cmp a:SetupObject::params,x
+    cmp a:BossObject::actionList,x      ; X = self: the cell is BossObject::actionList (the list that runs)
     beq @secondList
     rts
 @notNear:
@@ -189,7 +189,11 @@ BitingLizard_AttackMode0:
 ; BitingLizard_NearLists. Otherwise, at distance class < 4, when SetupObj_TestAlignedWith returns
 ; carry clear, self is on screen (x $40-$BF, y $40-$9F), on the target's layer and the target is free
 ; (no effect, no displayFlags, reaction not $24): mode 2 and the grab list for targetDir at BitingLizard_GrabLists.
-; Else at damage level >= 2 BitingLizard_AttackList06 (spawnParam 0) or BitingLizard_AttackList11 (1), carry clear; otherwise
+; The layer and the three "free" tests are 16-bit and take in the byte after each cell (frameChanged of
+; both records, weaponTrailActive, hideTimer, damageBonus: a non-zero damageBonus makes the reaction
+; test succeed whatever the reaction); BitingLizard_GrabTarget repeats the three on bytes.
+; Else at damage level >= 2 BitingLizard_AttackList06 (spawnParam 0) or BitingLizard_AttackList11 (1), carry clear
+; (the spawnParam read uses the X = 0 that SetupObj_GetDamageLevel returns: controller 1's joypadHeld word at 7E:0042); otherwise
 ; carry set (no attack).
 BitingLizard_AttackMode1:
     ldx z:<setupCurObject

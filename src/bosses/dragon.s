@@ -50,7 +50,8 @@ Dragon_IdleChoosers:
 
 ; Snow Dragon idle list: targets the nearest character; |dy| >= $50: Dragon_IdleList03; |dx| >= $20: Dragon_IdleList04;
 ; else the turn list if the side changed (Dragon_TestTurn), else the word at
-; Dragon_IdleListsByDirection [targetDir].
+; Dragon_IdleListsByDirection [targetDir]. X is not reloaded after SetupObj_FindNearestCharacter: when slot 2
+; was skipped, targetSlot is stored into and every later field read from character 2's record (also in Dragon_TestTurn).
 Dragon_ChooseIdleSnow:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -93,7 +94,8 @@ Dragon_ChooseIdleSnow:
 @done:
     rts
 
-; Red Dragon: as the Snow Dragon's with x and y swapped (Dragon_IdleList03, then Dragon_IdleList05).
+; Red Dragon: as the Snow Dragon's with x and y swapped (Dragon_IdleList03, then Dragon_IdleList05); the same
+; stale X for the targetSlot store and the two distance tests, reloaded before Dragon_TestTurn.
 Dragon_ChooseIdleRed:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -138,7 +140,8 @@ Dragon_ChooseIdleRed:
     rts
 
 ; Blue Dragon: distance >= 5: Dragon_IdleList03; >= 2: Dragon_IdleList06; else the turn list (Dragon_TestTurn) or the word at
-; Dragon_IdleListsByDirection [targetDir].
+; Dragon_IdleListsByDirection [targetDir]. targetSlot is stored through the X SetupObj_FindNearestCharacter
+; leaves (character 2's record when slot 2 was skipped); SetupObj_GetTargetDistance16 then restores X.
 Dragon_ChooseIdleBlue:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -342,7 +345,7 @@ Dragon_Hover:
     sta z:<mathOperandB
     jsr Math_MultiplySigned16
     ldx z:<setupCurObject
-    lda z:<(mathResult-1)
+    lda z:<(mathResult-1)               ; word read for its high byte: the product's low byte, as the fraction
     and #$FF00
     clc
     adc a:hoverBaseZSub

@@ -77,11 +77,11 @@ Gigas_ChooseAttack:
     sta a:BossObject::targetDir,x
     .a16
     cmp #$0001
-    bne @notNearFacingUp
+    bne @notCloseBelow
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetTargetDistanceClass
     cmp #$0003
-    bcs @notNearFacingUp
+    bcs @notCloseBelow
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
     asl a
@@ -89,7 +89,7 @@ Gigas_ChooseAttack:
     lda f:Gigas_CloseAttackLists,x
     clc
     rts
-@notNearFacingUp:
+@notCloseBelow:
     lda #$0002
     jsr SetupRng_Range
     bne @kindList
@@ -156,7 +156,7 @@ Gigas_OnDeath:
 
 ; Action step (op $03): targets the nearest character and accelerates toward it in its 8-way direction
 ; (SetupObj_AccelerateInDirection, maxAxisSpeed 4, speed table Gigas_ChaseAccelByDirection), then steps
-; with slide (SetupObj_StepWithSlide, no speed).
+; by xSpeed / ySpeed with slide (SetupObj_StepWithSlide, A = 0).
 Gigas_ChaseTarget:
     jsr SetupObj_FindNearestCharacter
     ldx z:<setupCurObject

@@ -15,9 +15,9 @@
 ; GreatViper_Record Init hook: frame bank C7, path origin (pathOriginX / pathOriginY) = own position, sizeIndex 2,
 ; layerFlags 2, z 0; spawns the body chain: GreatViperSegment records (6 for spawnParam 0, 5 otherwise;
 ; flags $1801 for the first two, $3801 after), then two GreatViperTail records (spawnParam 0 / 1). Each
-; piece gets params = the piece before it (the head for the first), params+2 = its lag (multiples of
-; $CC; the tails keep $4C8 / $594 also when the sixth segment is missing) and params+4 = a size /
-; spacing value (1, 2, 4, then 8). Allocation failures are not checked.
+; piece gets params = the piece before it (the head for the first), params+2 = its starting bob angle (bobAngle; multiples of
+; $CC; the tails keep $4C8 / $594 also when the sixth segment is missing) and params+4 = its bob
+; height (bobHeight: 1, 2, 4, then 8). Allocation failures are not checked.
 GreatViper_Init:
     jsr SetupObj_SelectFrameBankC7
     lda a:SetupObject::mapX,x
@@ -34,51 +34,51 @@ GreatViper_Init:
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
-    sta a:SetupObject::params,x
+    sta a:ViperSegment::leader,x
     lda #$0000
-    sta a:SetupObject::params+2,x
+    sta a:ViperSegment::bobAngle,x
     lda #$0001
-    sta a:SetupObject::params+4,x
+    sta a:ViperSegment::bobHeight,x
     stx z:<prevPiece
     ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
-    sta a:SetupObject::params,x
+    sta a:ViperSegment::leader,x
     lda #$00CC
-    sta a:SetupObject::params+2,x
+    sta a:ViperSegment::bobAngle,x
     lda #$0002
-    sta a:SetupObject::params+4,x
+    sta a:ViperSegment::bobHeight,x
     stx z:<prevPiece
     ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
-    sta a:SetupObject::params,x
+    sta a:ViperSegment::leader,x
     lda #$0198
-    sta a:SetupObject::params+2,x
+    sta a:ViperSegment::bobAngle,x
     lda #$0004
-    sta a:SetupObject::params+4,x
+    sta a:ViperSegment::bobHeight,x
     stx z:<prevPiece
     ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
-    sta a:SetupObject::params,x
+    sta a:ViperSegment::leader,x
     lda #$0264
-    sta a:SetupObject::params+2,x
+    sta a:ViperSegment::bobAngle,x
     lda #$0008
-    sta a:SetupObject::params+4,x
+    sta a:ViperSegment::bobHeight,x
     stx z:<prevPiece
     ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
-    sta a:SetupObject::params,x
+    sta a:ViperSegment::leader,x
     lda #$0330
-    sta a:SetupObject::params+2,x
+    sta a:ViperSegment::bobAngle,x
     lda #$0008
-    sta a:SetupObject::params+4,x
+    sta a:ViperSegment::bobHeight,x
     stx z:<prevPiece
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
@@ -87,33 +87,33 @@ GreatViper_Init:
     ldx #.loword(GreatViperSegment_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
-    sta a:SetupObject::params,x
+    sta a:ViperSegment::leader,x
     lda #$03FC
-    sta a:SetupObject::params+2,x
+    sta a:ViperSegment::bobAngle,x
     lda #$0008
-    sta a:SetupObject::params+4,x
+    sta a:ViperSegment::bobHeight,x
     stx z:<prevPiece
 @tails:
     ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
-    sta a:SetupObject::params,x
+    sta a:ViperSegment::leader,x
     lda #$04C8
-    sta a:SetupObject::params+2,x
+    sta a:ViperSegment::bobAngle,x
     lda #$0008
-    sta a:SetupObject::params+4,x
+    sta a:ViperSegment::bobHeight,x
     stz a:SetupObject::spawnParam,x
     stx z:<prevPiece
     ldy #SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_UPPER_SLOT|$1
     ldx #.loword(GreatViperTail_Update)
     jsr SetupObj_Allocate
     lda z:<prevPiece
-    sta a:SetupObject::params,x
+    sta a:ViperSegment::leader,x
     lda #$0594
-    sta a:SetupObject::params+2,x
+    sta a:ViperSegment::bobAngle,x
     lda #$0008
-    sta a:SetupObject::params+4,x
+    sta a:ViperSegment::bobHeight,x
     lda #$0001
     sta a:SetupObject::spawnParam,x
     stx z:<prevPiece
@@ -409,7 +409,7 @@ GreatViperTail_States:
 GreatViperSegment_Start:
     ldx z:<setupCurObject
     jsr SetupObj_SelectFrameBankC7
-    ldy a:SetupObject::params,x
+    ldy a:ViperSegment::leader,x
     lda a:SetupObject::mapX,y
     sta a:SetupObject::mapX,x
     lda a:SetupObject::mapY,y
@@ -655,7 +655,8 @@ GreatViperSegment_FollowPath:
 @leaderStill:
     rts
 
-; First segment: shifts the signal delay line (signalOut <- signal1 <- signal0 <- word $B4 of the head,
+; First segment: shifts the signal delay line (signalOut <- signal1 <- signal0 <- word $B4 of the head
+; (BossObject::initRoutine's cell, free once the head has started and reused as the signal word),
 ; which is then cleared); a signal of $FFFF leaving the line starts sprite script $13B (hurt).
 GreatViperSegment_TakeHeadSignal:
     ldx z:<setupCurObject

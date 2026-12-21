@@ -125,11 +125,11 @@ Aegagropilon_AttackMode0:
     lda a:BossObject::targetSlot,x
     jsr SetupObj_GetDirection8ToTarget
     cmp #$0004
-    bcc @notBelow
+    bcc @targetRightOrBelow
     lda #.loword(Aegagropilon_AttackList02)
     clc
     rts
-@notBelow:
+@targetRightOrBelow:
     ldx z:<setupCurObject
     lda a:Actor::combatFlags,x
     bit #COMBAT_FLAG_WALL

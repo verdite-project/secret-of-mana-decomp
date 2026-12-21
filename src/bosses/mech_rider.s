@@ -472,7 +472,7 @@ MechRider_TestNearTargetX:
     sec
     rts
 
-; Action move routine: SetupObj_StepWithSlide without speed.
+; Action move routine: SetupObj_StepWithSlide with A = 0 (slide allowed): steps by xSpeed / ySpeed.
 MechRider_StepWithSlide:
     lda z:<setupZero
     jsr SetupObj_StepWithSlide
