@@ -37,9 +37,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import coverage                      # noqa: E402
-from coverage import ROM_SIZE, rom_offset   # noqa: E402
-
-sys.path.insert(0, os.path.join(coverage.ROOT, "tools", "dis"))
+from coverage import canon, rom_offset   # noqa: E402
+from gameenv import M, P             # noqa: E402
 
 M_IMM = {0x09, 0x29, 0x49, 0x69, 0x89, 0xA9, 0xC9, 0xE9}
 X_IMM = {0xA0, 0xA2, 0xC0, 0xE0}
@@ -84,10 +83,10 @@ class Static:
         import db as dbmod
         from c816 import oplen
         self.db = d = dbmod.DB()
-        rom = open(os.path.join(coverage.ROOT, "baserom.sfc"), "rb").read()
+        rom = P.read_rom()
         self.rom = rom
-        self.tier = np.zeros(ROM_SIZE, dtype=np.uint8)          # tier of the code byte, 0 = not code
-        self.start = np.zeros(ROM_SIZE, dtype=np.uint8)         # 1 + (m << 1 | x) at instruction starts
+        self.tier = np.zeros(M.size, dtype=np.uint8)          # tier of the code byte, 0 = not code
+        self.start = np.zeros(M.size, dtype=np.uint8)         # 1 + (m << 1 | x) at instruction starts
         self.mod = {}                                           # module name per code range
         self.ranges = []                                        # (off_lo, off_hi_excl, m, x, tier, module)
         self.ram_code = []                                      # (start, end, tier, module) in $7E/$7F
@@ -132,7 +131,7 @@ class Static:
         return None
 
     def module_of(self, off):
-        m = self.db.module_at(0xC00000 | off)
+        m = self.db.module_at(canon(off))
         return m or "?"
 
     def label_at(self, addr):
@@ -143,8 +142,8 @@ class Static:
 
 
 def executed_map(cov):
-    """uint8[ROM_SIZE]: 1 instruction start, 2 operand byte."""
-    k = np.zeros(ROM_SIZE, dtype=np.uint8)
+    """uint8[ROM size]: 1 instruction start, 2 operand byte."""
+    k = np.zeros(M.size, dtype=np.uint8)
     for a, r in cov.recs.items():
         o = rom_offset(a)
         if o is None or not r.bytes:
@@ -156,15 +155,15 @@ def executed_map(cov):
 
 
 def romread_map(cov):
-    """bool[ROM_SIZE] of bytes read through a memory operand, and {offset: [reader pcs]} lazily."""
+    """bool[ROM size] of bytes read through a memory operand, and {offset: [reader pcs]} lazily."""
     rr = cov.acc.romread
-    m = np.zeros(ROM_SIZE, dtype=bool)
+    m = np.zeros(M.size, dtype=bool)
     if rr.size:
         off = (rr >> np.uint64(26)).astype(np.int64)
         w = ((rr >> np.uint64(24)) & np.uint64(3)).astype(np.int64)
         m[off] = True
         two = off[w == 2] + 1
-        m[two[two < ROM_SIZE]] = True
+        m[two[two < M.size]] = True
     return m
 
 
@@ -180,7 +179,7 @@ def readers_of(cov, lo, hi):
 def load_cdl(path):
     if os.path.exists(path):
         return np.fromfile(path, dtype=np.uint8)
-    return np.zeros(ROM_SIZE, dtype=np.uint8)
+    return np.zeros(M.size, dtype=np.uint8)
 
 
 def main(argv):
@@ -275,8 +274,8 @@ def main(argv):
             if e:
                 el = int((exL[lo:hi] != 0).sum())
                 conf.append((lo, hi, t, mod, e, el))
-                findings.append(("confirm", 0xC00000 | lo, "L" if el else "F",
-                                 "t%d %s-%s %d of %d bytes executed (legit %d)" % (t, fa(0xC00000 | lo), fa(0xC00000 | hi - 1), e, hi - lo, el)))
+                findings.append(("confirm", canon(lo), "L" if el else "F",
+                                 "t%d %s-%s %d of %d bytes executed (legit %d)" % (t, fa(canon(lo)), fa(canon(hi - 1)), e, hi - lo, el)))
 
     # ---------------------------------------------------------------- executed instructions vs database
     recs = both.recs
@@ -320,28 +319,28 @@ def main(argv):
         fl = sorted({f for o in offs for a in by_off[o] for f in recs[a].flags})
         runb = sorted({a >> 16 for o in offs for a in by_off[o]})
         nc_ranges.append((lo, end, n, sets, fl, runb))
-        findings.append(("notcode", 0xC00000 | lo, sets, "to %s, %d instructions, flags %s, run bank %s, module %s" % (
-            fa(0xC00000 | end), n, ",".join(fl), ",".join("%02X" % b for b in runb), S.module_of(lo))))
+        findings.append(("notcode", canon(lo), sets, "to %s, %d instructions, flags %s, run bank %s, module %s" % (
+            fa(canon(end)), n, ",".join(fl), ",".join("%02X" % b for b in runb), S.module_of(lo))))
     P("-- executed, not code in the database (%d ranges) --" % len(nc_ranges))
     for lo, end, n, sets, fl, runb in nc_ranges:
-        P("  %s-%s %4d instr  set %s  %s  run %s  %s" % (fa(0xC00000 | lo), fa(0xC00000 | end), n, sets, ",".join(fl),
+        P("  %s-%s %4d instr  set %s  %s  run %s  %s" % (fa(canon(lo)), fa(canon(end)), n, sets, ",".join(fl),
                                                        ",".join("%02X" % b for b in runb), S.module_of(lo)))
     P()
     for o in misal:
         r = recs[by_off[o][0]]
-        findings.append(("misaligned", 0xC00000 | o, setof(o), "bytes %s flags %s" % (
+        findings.append(("misaligned", canon(o), setof(o), "bytes %s flags %s" % (
             "|".join(b.hex().upper() for b in r.bytes), ",".join(sorted(r.flags)))))
     P("-- instruction starts inside a database instruction --")
     for lo, hi in _ranges(misal, gap=4):
-        P("  %s-%s %d" % (fa(0xC00000 | lo), fa(0xC00000 | hi), sum(1 for o in misal if lo <= o <= hi)))
+        P("  %s-%s %d" % (fa(canon(lo)), fa(canon(hi)), sum(1 for o in misal if lo <= o <= hi)))
     P()
     for off, obs, dbs, dep, seen in flagdiff:
-        findings.append(("flags", 0xC00000 | off, setof(off), "observed %s database %s%s%s" % (
+        findings.append(("flags", canon(off), setof(off), "observed %s database %s%s%s" % (
             ",".join(mxs(*s) for s in sorted(obs)), mxs(*dbs), "" if seen else " NEVER-SEEN", " len" if dep else "")))
     P("-- M/X differs (length-dependent or database state never seen; all in dbfindings.tsv) --")
     for off, obs, dbs, dep, seen in flagdiff:
         if dep or not seen:
-            P("  %s observed %-14s database %s%s%s" % (fa(0xC00000 | off), ",".join(mxs(*s) for s in sorted(obs)), mxs(*dbs),
+            P("  %s observed %-14s database %s%s%s" % (fa(canon(off)), ",".join(mxs(*s) for s in sorted(obs)), mxs(*dbs),
                                                       "" if seen else "  never-seen", "  len" if dep else ""))
     P()
 
@@ -356,12 +355,12 @@ def main(argv):
         # how much of the database range around it ever executed
         r_ex = int((exA[rng[0]:rng[1]] != 0).sum()) if rng else 0
         dr_ranges.append((lo, hi, t, via, rd, S.module_of(lo), r_ex, rng))
-        findings.append(("dataread", 0xC00000 | lo, "A", "to %s, t%d, %s, readers %s, db range %s executed %d bytes" % (
-            fa(0xC00000 | hi), t, via, ",".join("%06X" % v for v in rd) or "-",
-            ("%s-%s" % (fa(0xC00000 | rng[0]), fa(0xC00000 | rng[1] - 1))) if rng else "-", r_ex)))
+        findings.append(("dataread", canon(lo), "A", "to %s, t%d, %s, readers %s, db range %s executed %d bytes" % (
+            fa(canon(hi)), t, via, ",".join("%06X" % v for v in rd) or "-",
+            ("%s-%s" % (fa(canon(rng[0])), fa(canon(rng[1] - 1)))) if rng else "-", r_ex)))
     P("-- database code read as data and never executed (%d ranges, %d bytes) --" % (len(dr_ranges), int(dr.sum())))
     for lo, hi, t, via, rd, mod, r_ex, rng in dr_ranges:
-        P("  %s-%s t%d %-7s %-10s readers %s%s" % (fa(0xC00000 | lo), fa(0xC00000 | hi), t, via, mod,
+        P("  %s-%s t%d %-7s %-10s readers %s%s" % (fa(canon(lo)), fa(canon(hi)), t, via, mod,
                                                  ",".join("%06X" % v for v in rd) or "-",
                                                  "" if r_ex else "  (range never executed)"))
     P()
@@ -421,7 +420,7 @@ def main(argv):
         if r is None:
             continue
         o = rom_offset(t)
-        canon_a = (0xC00000 | o) if o is not None else t
+        canon_a = canon(o) if o is not None else t
         name = ""
         lab = S.labels.get(canon_a) or S.labels.get(t)
         if lab is not None:
@@ -496,7 +495,7 @@ def write_findings(path, reach, S, mdrows, tot, tnc, conf, nc_ranges, misal, fla
     A("")
     A("```")
     for lo, hi, t, mod, e, el in conf:
-        A("%s-%s t%d %-10s %5d/%-5d %s" % (fa(0xC00000 | lo), fa(0xC00000 | hi - 1), t, mod, e, hi - lo, "L" if el else "F"))
+        A("%s-%s t%d %-10s %5d/%-5d %s" % (fa(canon(lo)), fa(canon(hi - 1)), t, mod, e, hi - lo, "L" if el else "F"))
     A("```")
     A("")
     A("## Executed ROM code the database does not mark as code")
@@ -507,7 +506,7 @@ def write_findings(path, reach, S, mdrows, tot, tnc, conf, nc_ranges, misal, fla
     A("")
     A("```")
     for lo, end, n, sets, fl, runb in nc_ranges:
-        A("%s-%s %4d %-2s %-12s run %-6s %s" % (fa(0xC00000 | lo), fa(0xC00000 | end), n, sets, ",".join(fl),
+        A("%s-%s %4d %-2s %-12s run %-6s %s" % (fa(canon(lo)), fa(canon(end)), n, sets, ",".join(fl),
                                               ",".join("%02X" % b for b in runb), S.module_of(lo)))
     A("```")
     A("")
@@ -516,7 +515,7 @@ def write_findings(path, reach, S, mdrows, tot, tnc, conf, nc_ranges, misal, fla
         A("")
         A("```")
         for lo, hi in _ranges(misal, gap=4):
-            A("%s-%s %d" % (fa(0xC00000 | lo), fa(0xC00000 | hi), sum(1 for o in misal if lo <= o <= hi)))
+            A("%s-%s %d" % (fa(canon(lo)), fa(canon(hi)), sum(1 for o in misal if lo <= o <= hi)))
         A("```")
     A("")
     A("## Instructions whose observed M/X differs from the database")
@@ -538,7 +537,7 @@ def write_findings(path, reach, S, mdrows, tot, tnc, conf, nc_ranges, misal, fla
         else:
             grp.append([off, off, sig, 1])
     for lo, hi, (obs, dbs, dep, seen), n in grp:
-        A("%s-%s %4d observed %-14s database %s%s%s" % (fa(0xC00000 | lo), fa(0xC00000 | hi), n, ",".join(mxs(*s) for s in obs),
+        A("%s-%s %4d observed %-14s database %s%s%s" % (fa(canon(lo)), fa(canon(hi)), n, ",".join(mxs(*s) for s in obs),
                                                      mxs(*dbs), "" if seen else " never-seen", " len" if dep else ""))
     A("```")
     A("")
@@ -551,7 +550,7 @@ def write_findings(path, reach, S, mdrows, tot, tnc, conf, nc_ranges, misal, fla
     A("")
     A("```")
     for lo, hi, t, via, rd, mod, r_ex, rng in dr_ranges:
-        A("%s-%s t%d %-7s %-10s %s%s" % (fa(0xC00000 | lo), fa(0xC00000 | hi), t, via, mod,
+        A("%s-%s t%d %-7s %-10s %s%s" % (fa(canon(lo)), fa(canon(hi)), t, via, mod,
                                         ",".join("%06X" % v for v in rd) or "-", "" if r_ex else "  range never executed"))
     A("```")
     A("")

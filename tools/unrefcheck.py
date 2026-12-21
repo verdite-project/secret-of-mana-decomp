@@ -33,9 +33,14 @@ import bisect
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools", "dis"))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "dis"))
+sys.path.insert(0, HERE)
+
+import gameprofile         # noqa: E402
+from mapping import M      # noqa: E402
+
+ROOT = gameprofile.current().root
 
 COV = os.path.join(ROOT, "build", "emu", "coverage")
 
@@ -51,7 +56,7 @@ def load_program():
 
 
 def rom_off(a24):
-    return ((a24 >> 16) & 0x3F) << 16 | (a24 & 0xFFFF)
+    return M.rom_off(a24)
 
 
 def load_romread(paths, size):
@@ -96,7 +101,6 @@ def classify(p):
     why or None, kind, region)], why = None for an unreferenced label; kind = code / typed / table /
     codec / raw."""
     from c816 import to_off
-    ROMSIZE = 0x200000
     refs = {}
     for t, lst in p.refs.items():
         refs.setdefault(t, []).extend(s for (s, _k) in lst)
@@ -137,7 +141,7 @@ def classify(p):
     counts = {}
     rows = []
     for k, o in enumerate(glob):
-        if o >= ROMSIZE:
+        if o >= M.size:
             continue                                   # boot program image: checked through its own build
         reg = p.region_of(o)
         if reg is None:
@@ -242,7 +246,6 @@ def main():
 
     p = load_program()
     from c816 import fa, canon
-    ROMSIZE = 0x200000
     if args.write_allow:
         n = write_allow(p, os.path.join(p.db.dir, ALLOW))
         print("unrefcheck: %d label(s) written to %s" % (n, os.path.join(p.db.dir, ALLOW)))
@@ -252,7 +255,7 @@ def main():
     reads = []
     paths = [(x, "?") for x in args.romread] if args.romread is not None else [
         (os.path.join(COV, "merged.romread.tsv"), "L"), (os.path.join(COV, "merged_forced.romread.tsv"), "F")]
-    reads = load_romread(paths, ROMSIZE)
+    reads = load_romread(paths, M.size)
     rds = [r[0] for r in reads]
     cdl_l = cdl_f = None
     if os.path.exists(os.path.join(COV, "merged.cdl")):
@@ -274,7 +277,7 @@ def main():
     # Pieces a data-padded shifted build can separate (`--shift data=N` inserts in front of every jump
     # table, typed definition and codec range that follows data): such a piece needs a reference of
     # its own even when it has no label (a typed definition that continues the one before it).
-    pts = sorted(set(o for (o, _e, _k) in ranges if o < ROMSIZE and p.region_of(o) is not None
+    pts = sorted(set(o for (o, _e, _k) in ranges if o < M.size and p.region_of(o) is not None
                      and not getattr(p.region_of(o), "fixed", False)
                      and (p.kind[o - 1] == 0 or o == p.region_of(o).off)))
     prow = []

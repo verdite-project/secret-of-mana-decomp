@@ -34,8 +34,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+from gameenv import ROM, ROOT   # noqa: E402
 
 import inputs as inp      # noqa: E402
 
@@ -46,7 +46,7 @@ POS_X, POS_Y = 0xE002, 0xE004
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
+    ap.add_argument("--rom", default=ROM)
     ap.add_argument("--state", required=True)
     ap.add_argument("--name", required=True)
     ap.add_argument("cmds", nargs="+")

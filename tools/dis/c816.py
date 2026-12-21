@@ -1,19 +1,22 @@
-"""65816 opcode table, instruction lengths and the HiROM address model of this ROM.
+"""65816 opcode table, instruction lengths and the address model.
 
 Address model
 -------------
-* A *ROM offset* is the file offset in baserom.sfc (0 .. 0x1FFFFF).
-* The *canonical address* of a ROM byte is `$C00000 | offset` (banks $C0-$DF). The database
-  is keyed by canonical addresses.
-* A *run address* is the address a piece of code executes at. Banks $00-$3F / $80-$BF
-  mirror the upper half ($8000-$FFFF) of ROM banks $C0-$FF, so `$00:8004` and `$C0:8004`
-  are the same ROM byte but different run addresses.
-* *Overlays* are programs that run from RAM (decompressed from the ROM). Their bytes live
-  after the ROM in the image (virtual offsets >= 0x200000) and their canonical address is
+* A *ROM offset* is the file offset in the ROM (0 .. M.size - 1).
+* The *canonical address* of a ROM byte is the one the database is keyed by; mapping.py has the
+  bank for each mapping (HiROM: `$C00000 | offset`).
+* A *run address* is the address a piece of code executes at. With HiROM, banks $00-$3F /
+  $80-$BF mirror the upper half ($8000-$FFFF) of ROM banks $C0-$FF, so `$00:8004` and
+  `$C0:8004` are the same ROM byte but different run addresses.
+* *Overlays* are programs that run from RAM (unpacked from the ROM). Their bytes live
+  after the ROM in the image (virtual offsets >= M.size) and their canonical address is
   the RAM address they run at.
-"""
 
-ROMSIZE = 0x200000
+The ROM size and the mapping come from the game profile. Use `M.size` where it is needed; a copy
+taken at import would not follow the profile.
+"""
+import gameprofile
+from mapping import M
 
 _T = """
 00 BRK i8|01 ORA dxi|02 COP i8|03 ORA sr|04 TSB d|05 ORA d|06 ASL d|07 ORA dil|08 PHP imp|09 ORA im|0A ASL acc|0B PHD imp|0C TSB a|0D ORA a|0E ASL a|0F ORA al
@@ -57,13 +60,30 @@ for _op in range(256):
         OPLEN.append((BASELEN[_mode],) * 4)
 
 
+# opcodes the profile declares as deliberate stops ([trace] trap): one byte, nothing follows
+TRAPS = set()
+_TABLE = [(OPS[op], OPLEN[op]) for op in range(256)]
+
+
+def _apply_profile(profile):
+    for op in TRAPS:
+        OPS[op], OPLEN[op] = _TABLE[op]
+        TERMINATORS.discard(op)
+    TRAPS.clear()
+    for op in profile.traps:
+        TRAPS.add(op)
+        OPS[op], OPLEN[op] = (_TABLE[op][0][0], "imp"), (1,) * 4
+        TERMINATORS.add(op)
+
+
 def oplen(op, m, x):
     return OPLEN[op][m * 2 + x]
 
 
 COND_BRANCH = frozenset((0x10, 0x30, 0x50, 0x70, 0x90, 0xB0, 0xD0, 0xF0))
 # instructions after which execution does not continue at the next byte
-TERMINATORS = frozenset((0x60, 0x6B, 0x40, 0x4C, 0x5C, 0x80, 0x82, 0x6C, 0x7C, 0xDC))
+TERMINATORS = set((0x60, 0x6B, 0x40, 0x4C, 0x5C, 0x80, 0x82, 0x6C, 0x7C, 0xDC))
+gameprofile.on_change(_apply_profile)
 
 OVERLAYS = []   # (start24, end24_exclusive, virtual_offset): RAM-resident code appended to the image
 
@@ -73,21 +93,17 @@ def to_off(addr24):
     for (s, e, vo) in OVERLAYS:
         if s <= addr24 < e:
             return vo + addr24 - s
-    b = addr24 >> 16
-    a = addr24 & 0xFFFF
-    if b in (0x7E, 0x7F):
-        return None
-    if (b & 0x7F) < 0x40:
-        if a < 0x8000:
-            return None
-        return ((b & 0x1F) << 16) | a
-    return ((b & 0x1F) << 16) | a
+    p = _page[(addr24 >> 13) & 0x7FF]
+    return None if p < 0 else p + (addr24 & 0x1FFF)
+
+
+_page = M.page
 
 
 def canon(off):
-    """Image offset -> canonical address ($C0-$DF for ROM, the RAM address for overlays)."""
-    if off < ROMSIZE:
-        return 0xC00000 | off
+    """Image offset -> canonical address (the RAM address for overlays)."""
+    if off < M.size:
+        return M.canon(off)
     for (s, e, vo) in OVERLAYS:
         if vo <= off < vo + (e - s):
             return s + off - vo
@@ -134,7 +150,9 @@ def parse_num(s):
 
 def parse_range(s, nxt=None):
     """Parse 'C0:0000-C0:3297' (end exclusive), 'C0:0000-3297' or 'C0:0000+$3297'.
-    Returns (start, end). `nxt` is an optional following token for the 'start +len' form."""
+    Returns (start, end). `nxt` is an optional following token for the 'start +len' form.
+    With 32 KB banks the end of a bank may be written as the first address of the next one
+    (80:8000-81:8000); it is returned as the address after its last byte (81:0000)."""
     s = s.strip()
     if "+" in s:
         a, n = s.split("+", 1)
@@ -151,6 +169,8 @@ def parse_range(s, nxt=None):
             end = (start & 0xFF0000) | v
             if v == 0 or end <= start:
                 end += 0x10000 if v == 0 else 0
+        if (end >> 16) == (start >> 16) + 1 and M.mode == "lorom" and end & 0xFFFF == 0x8000:
+            end &= 0xFF0000
         return start, end
     start = parse_addr(s)
     if nxt is not None and nxt.startswith("+"):

@@ -27,37 +27,29 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c816
-from c816 import OPS, oplen, to_off, canon, fa, ROMSIZE
+import gameprofile
+from c816 import OPS, oplen, to_off, canon, fa
+from mapping import M
 from tracer import Tracer
-import lz
+import overlays
 import db as dbmod
 
-ROM_PATH = os.path.join(dbmod.ROOT, "baserom.sfc")
 ROUNDS = 4
 HEAD_LINES = 6          # comment lines at the top of every code.txt
 DAMAGE_KEYS = ("overlap", "flag_conflict", "forbidden", "io_call", "bank_conflict")
 
 
-def load_image(database, rom_path=ROM_PATH):
-    """ROM bytes followed by the decompressed overlays; registers the overlays in c816."""
-    with open(rom_path, "rb") as f:
-        rom = f.read()
-    if len(rom) != ROMSIZE:
-        raise SystemExit("%s: expected %d bytes" % (rom_path, ROMSIZE))
-    c816.OVERLAYS.clear()
+def load_image(database, rom_path=None):
+    """ROM bytes followed by the unpacked overlays; registers the overlays in c816."""
+    rom = gameprofile.current().read_rom(rom_path)
     img = bytearray(rom)
-    for (ram, codec, src) in database.overlays:
-        if codec != "lz":
-            raise SystemExit("overlay codec %r not supported" % codec)
-        blob, _ = lz.decompress(rom, to_off(src))
-        c816.OVERLAYS.append((ram, ram + len(blob), len(img)))
-        img += blob
+    img += overlays.load(rom, database)
     img += bytes(16)
     return bytes(img)
 
 
 def image_size():
-    n = ROMSIZE
+    n = M.size
     for (s, e, vo) in c816.OVERLAYS:
         n = max(n, vo + e - s)
     return n
@@ -101,7 +93,7 @@ def run_trace(img, database, verbose=False, immslots=True):
         prev_summary = {k: set(v) for k, v in t.summary.items() if v}
         bases = set(to_off(v[0]) for v in t.tables.values() if to_off(v[0]) is not None)
         if verbose:
-            print("round %d: code bytes %d, tables %d" % (r, sum(1 for k in t.kind[:ROMSIZE] if k), len(t.tables)))
+            print("round %d: code bytes %d, tables %d" % (r, sum(1 for k in t.kind[:M.size] if k), len(t.tables)))
     bad_seeds = []          # (address, file, line, reason); reason "damage" is an error
     for (a, m, x, tier, func, mod, path, line, _seq) in later:
         off = to_off(a)
@@ -160,7 +152,7 @@ def immslot_scan(t, img, database):
                     hit = True
                 j += ln
             if hit:
-                bank = t.ibank.get(o, 0xC0 | (o >> 16))
+                bank = t.ibank.get(o, M.bank_of(o))
                 out.append((o, (bank << 16) | val, m, x))
             o += 3
     return out
@@ -180,22 +172,23 @@ def immarg_scan(t, img, database):
     if not getattr(database, "immargs", None):
         return out
     want = {}
-    for (rt, reg, slot, m, x) in database.immargs:
+    for (rt, reg, slot, m, x, breg) in database.immargs:
         o = to_off(rt)
         if o is not None:
-            want[o] = (reg, slot, m, x)
-    for o in sorted(k for k in t.iflags if k < ROMSIZE):
+            want[o] = (reg, slot, m, x, breg)
+    for o in sorted(k for k in t.iflags if k < M.size):
         op = img[o]
         if op not in (0x20, 0x22) or t.kind[o] != 1:
             continue
         if op == 0x20:
-            bank = t.ibank.get(o, 0xC0 | (o >> 16))
+            bank = t.ibank.get(o, M.bank_of(o))
             tg = to_off((bank << 16) | img[o + 1] | (img[o + 2] << 8))
         else:
             tg = to_off(img[o + 1] | (img[o + 2] << 8) | (img[o + 3] << 16))
         if tg not in want:
             continue
-        reg, slot, m, x = want[tg]
+        reg, slot, m, x, breg = want[tg]
+        found = {}                     # register -> (immediate, site, wide)
         # walk back over straight-line code that leaves the register alone
         j = o
         for _ in range(12):
@@ -213,16 +206,78 @@ def immarg_scan(t, img, database):
             if k + c816.oplen(img[k], st[0], st[1]) != j:
                 break
             mn = c816.OPS[img[k]][0]
-            if img[k] == REG_LOAD[reg]:
-                wide = all(not f[0 if reg == "A" else 1] for f in fl)
+            for r in (reg, breg):
+                if r is not None and r not in found and img[k] == REG_LOAD[r]:
+                    wide = all(not f[0 if r == "A" else 1] for f in fl)
+                    found[r] = (img[k + 1] | (img[k + 2] << 8 if wide else 0), k, wide)
+            if reg in found and (breg is None or breg in found):
+                val, site, wide = found[reg]
                 if wide:
-                    bank = t.ibank.get(k, 0xC0 | (k >> 16))
-                    out.append((k, (bank << 16) | img[k + 1] | (img[k + 2] << 8), m, x, slot))
+                    bank = t.ibank.get(site, M.bank_of(site)) if breg is None else found[breg][0] & 0xFF
+                    out.append((site, (bank << 16) | val, m, x, slot))
                 break
-            if mn in REG_WRITERS[reg] or img[k] in c816.TERMINATORS or mn in ("JSR", "JSL", "MVN", "MVP") or \
+            if any(mn in REG_WRITERS[r] for r in (reg, breg) if r is not None and r not in found) or img[k] in c816.TERMINATORS or mn in ("JSR", "JSL", "MVN", "MVP") or \
                     img[k] in (0x10, 0x30, 0x50, 0x70, 0x90, 0xB0, 0xD0, 0xF0):
                 break
             j = k
+    return out
+
+
+def hook_scan(t, img, database):
+    """24-bit code addresses that are stored to a declared cell (`hook` lines): the low word and the bank
+    byte come from immediates in one stretch of straight-line code. A low word that is stored alone
+    keeps the bank of the code that stores it.
+    -> [(site offset of the low word, target address, m, x, None)]"""
+    out = []
+    if not database.hooks:
+        return out
+    want = {}
+    for (cell, m, x) in database.hooks:
+        c = cell & 0xFFFF if (cell >> 16) & 0x7F < 0x40 or cell < 0x7E2000 else cell
+        want[c] = (cell, 0, m, x)
+        want[c + 2] = (cell, 2, m, x)
+
+    def flush(cells):
+        for c in cells.values():
+            if c.get(0):
+                v, tm, tx = c[0]
+                out.append((v[2], t.ibank.get(v[2], M.bank_of(v[2])) << 16 | v[0], tm, tx, None))
+
+    regs, cells, nxt = {}, {}, None        # register -> (immediate, bytes, site); cell -> {0: , 2: }
+    for o in sorted(k for k in t.iflags if k < M.size):
+        op = img[o]
+        m, x = min(t.iflags[o])
+        ln = oplen(op, m, x)
+        if o != nxt:
+            flush(cells)
+            regs, cells = {}, {}
+        nxt = o + ln if op not in c816.TERMINATORS else None
+        operand = int.from_bytes(img[o + 1:o + ln], "little")
+        mn = OPS[op][0]
+        if op in LOAD_IMM:
+            regs[mn[2]] = (operand, ln - 1, o)
+        elif op in STORE_OPS:
+            hit = want.get(operand)
+            if hit is not None and OPS[op][1] in ("a", "al", "d"):
+                cell, part, tm, tx = hit
+                v = regs.get(mn[2])
+                wide = not (m if mn == "STA" else x)
+                c = cells.setdefault(cell, {})
+                if v is None or (part == 0 and not (wide and v[1] == 2)):
+                    c[part] = None                     # not an immediate: nothing is known of the cell
+                else:
+                    c[part] = (v, tm, tx)
+                if len(c) == 2:
+                    if c[0] and c[2]:
+                        out.append((c[0][0][2], (c[2][0][0] & 0xFF) << 16 | c[0][0][0], tm, tx, None))
+                    cells.pop(cell)
+        else:
+            for r, names in REG_WRITERS.items():
+                if mn in names:
+                    regs.pop(r, None)
+            if mn in ("JSR", "JSL", "MVN", "MVP", "PLB"):
+                regs = {}
+    flush(cells)
     return out
 
 
@@ -231,11 +286,12 @@ def apply_immslots(t, img, database, log=None):
     nothing new turns up. Returns the final list for the code map. `log` collects the seeds
     that were applied, as (address, m, x, tier, 0)."""
     while True:
-        found = [f + (None,) for f in immslot_scan(t, img, database)] + immarg_scan(t, img, database)
+        found = [f + (None,) for f in immslot_scan(t, img, database)] + immarg_scan(t, img, database) + \
+            hook_scan(t, img, database)
         new = False
         for (site, target, m, x, _slot) in found:
             to = to_off(target)
-            if to is None or to >= ROMSIZE or t.kind[to] == 2 or to in t.forbid:
+            if to is None or to >= M.size or t.kind[to] == 2 or to in t.forbid:
                 continue
             if t.kind[to] == 1 and (m, x) in t.iflags[to]:
                 continue
@@ -324,7 +380,7 @@ def render(t, img, database):
         lines.setdefault(reg.module, []).append((cs, "code %s-%s m%d x%d t%d" % (
             fa(cs), fa(ce), 8 if m else 16, 8 if x else 16, tier)))
         banks = set(t.ibank.get(o) for o in range(s, e) if t.kind[o] == 1)
-        if s < ROMSIZE and banks != {reg.run}:
+        if s < M.size and banks != {reg.run}:
             warns.append("code %s-%s traced in bank(s) %s but %s has run=%02X" % (
                 fa(cs), fa(ce), ",".join("%02X" % b for b in sorted(banks)), reg.path, reg.run))
     for site, (tab, ents, is_call) in sorted(t.tables.items()):
@@ -355,10 +411,10 @@ def render(t, img, database):
 
 
 def summary(t, img):
-    n1 = sum(1 for o in range(ROMSIZE) if t.kind[o] and t.tier[o] == 1)
-    n2 = sum(1 for o in range(ROMSIZE) if t.kind[o] and t.tier[o] == 2)
-    n3 = sum(1 for o in range(ROMSIZE) if t.kind[o] and t.tier[o] >= 3)
-    ov = sum(1 for o in range(ROMSIZE, len(t.kind)) if t.kind[o])
+    n1 = sum(1 for o in range(M.size) if t.kind[o] and t.tier[o] == 1)
+    n2 = sum(1 for o in range(M.size) if t.kind[o] and t.tier[o] == 2)
+    n3 = sum(1 for o in range(M.size) if t.kind[o] and t.tier[o] >= 3)
+    ov = sum(1 for o in range(M.size, len(t.kind)) if t.kind[o])
     multi = sum(1 for o, fl in t.iflags.items() if len(fl) > 1)
     return ("code bytes in ROM: %d (tier 1 %d, tier 2 %d, tier 3 %d); overlay %d; instructions %d; "
             "reached in more than one M/X state %d; operand-width conflicts %d; jump tables %d (%d entries)" % (
@@ -366,13 +422,33 @@ def summary(t, img):
                 sum(1 for v in t.tables.values() if v[1]), sum(len(v[1]) for v in t.tables.values())))
 
 
+def recorded_bytes(database):
+    """ROM bytes of the `code` lines of db/modules/*/code.txt."""
+    total = 0
+    for mod in database.module_names():
+        try:
+            with open(os.path.join(database.dir, "modules", mod, "code.txt"), encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("code "):
+                        s, e = c816.parse_range(line.split()[1])
+                        if (s >> 16) not in (0x7E, 0x7F):
+                            total += e - s
+        except OSError:
+            pass
+    return total
+
+
 def main(argv):
+    accept = "--accept-drop" in argv
     check = "--check" in argv
     verbose = "-v" in argv
     only = argv[argv.index("--module") + 1] if "--module" in argv else None
     outdir = argv[argv.index("--out") + 1] if "--out" in argv else None
     t0 = time.time()
     database = dbmod.DB(load_code=False)
+    errors = [p for p in database.problems if p.sev == "error"]
+    for p in errors:                        # a line that was not understood is a seed that is missing
+        print(p)
     img = load_image(database)
     t, bad_seeds = run_trace(img, database, verbose)
     per, warns = render(t, img, database)
@@ -392,6 +468,20 @@ def main(argv):
         print("  seed %s (%s:%d) %s" % (fa(a), os.path.relpath(path, dbmod.ROOT), line, why[reason]))
     for w in warns:
         print("  warning:", w)
+    old_n, new_n = recorded_bytes(database), sum(1 for k in t.kind[:M.size] if k)
+    limit = gameprofile.current().max_drop
+    dropped = new_n < old_n * (1 - limit / 100)
+    if dropped:
+        print("CODE LOST: %d code bytes are traced, the recorded map has %d (%.1f%% less; the limit is %g%%, "
+              "[trace] max_drop in game.toml)" % (new_n, old_n, 100 * (old_n - new_n) / old_n, limit))
+        for e in t.diag["ret_rejected"][:10]:
+            print("  the code at %s, after a call of %s, was not followed: %s does not decode" % (
+                fa(canon_or(e[0])), fa(canon_or(e[1])), fa(canon_or(e[2]))))
+        if len(t.diag["ret_rejected"]) > 10:
+            print("  ... %d such calls in all" % len(t.diag["ret_rejected"]))
+        if not check and not accept and not outdir:
+            print("nothing written; if the loss is intended: --accept-drop")
+            return 1
     changed = []
     mapped = set(r.module for r in database.regions)
     for mod, text in per.items():
@@ -430,7 +520,7 @@ def main(argv):
     else:
         print("code map unchanged")
     print("trace time %.1fs" % (time.time() - t0))
-    if t.badlog or any(t.diag[k] for k in DAMAGE_KEYS):
+    if t.badlog or any(t.diag[k] for k in DAMAGE_KEYS) or (dropped and not accept):
         return 1
     return 1 if (check and changed) else 0
 

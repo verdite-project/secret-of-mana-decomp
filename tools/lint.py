@@ -20,13 +20,14 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "dis"))
+import codecreg                        # noqa: E402
+import gameprofile                     # noqa: E402
 
 import c816                            # noqa: E402
 from c816 import fa, canon, to_off     # noqa: E402
 import db as dbmod                     # noqa: E402
-from db import Problem                 # noqa: E402
+from db import Problem, ROOT                 # noqa: E402
 import trace as tracemod               # noqa: E402
 import analysis                        # noqa: E402
 import gen                             # noqa: E402
@@ -37,7 +38,6 @@ LOCAL_RE = re.compile(r"^[a-z][A-Za-z0-9_]*$")
 CAMEL_RE = re.compile(r"^[a-z][A-Za-z0-9]*$")
 PASCAL_RE = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 CONST_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$")
-ADDR_IN_NAME_RE = re.compile(r"(?:^|_)(?:[CD][0-9A-F]|7[EF])[0-9A-F]{4}(?:_|$)|_[0-9A-Fa-f]{4,6}$")
 
 
 def style_checks(database, prog, out):
@@ -49,7 +49,7 @@ def style_checks(database, prog, out):
             continue
         if analysis.AUTO_RE.match(lb.name):
             continue                    # reported by the generator
-        if ADDR_IN_NAME_RE.search(lb.name):
+        if gameprofile.addr_in_name(lb.name):
             warn(lb, "label %s: no address in a name once the thing is understood" % lb.name)
         if lb.kind in ("routine", "entry") and not ROUTINE_RE.match(lb.name):
             warn(lb, "routine name %s: want Subsystem_VerbNoun" % lb.name)
@@ -60,7 +60,7 @@ def style_checks(database, prog, out):
     for r in database.ram:
         if not CAMEL_RE.match(r.name) and not analysis.AUTO_RE.match(r.name):
             warn(r, "RAM name %s: want lowerCamelCase" % r.name)
-        elif ADDR_IN_NAME_RE.search(r.name) and not analysis.AUTO_RE.match(r.name):
+        elif gameprofile.addr_in_name(r.name) and not analysis.AUTO_RE.match(r.name):
             warn(r, "RAM name %s: no address in a name once the thing is understood" % r.name)
     for st in database.structs.values():
         if not PASCAL_RE.match(st.name):
@@ -138,23 +138,21 @@ def context_checks(database, prog, g, out):
 
 
 def codec_labels_fresh(database, out):
-    """db/assets/labels/<codec>/labels.txt must be what tools/formats/codeclabels.py writes now: a codec
+    """db/assets/labels/<codec>/labels.txt must be what the codecs' label writer writes now: a codec
     change (or a new module label at one of their addresses) must not leave them stale."""
-    sys.path.insert(0, os.path.join(HERE, "formats"))
-    import codeclabels
-    res, _ = codeclabels.collect()
-    res, probs = codeclabels.validate(res, database)
-    for c in codeclabels.CODECS:
+    reg = codecreg.current()
+    files, probs = reg.label_files(database)
+    for c, text in files.items():
         path = os.path.join(database.dir, "assets", "labels", c, "labels.txt")
         try:
             with open(path, encoding="utf-8") as f:
                 old = f.read()
         except OSError:
             old = None
-        if old != codeclabels.render(c, res[c]):
-            out.append(Problem("error", path, 0, "out of date: run python tools/formats/codeclabels.py write"))
+        if old != text:
+            out.append(Problem("error", path, 0, "out of date: run %s" % reg.labels_command))
     for msg in probs:
-        out.append(Problem("warning", None, 0, "codec label skipped by codeclabels.py: %s" % msg))
+        out.append(Problem("warning", None, 0, "codec label left out of db/assets/labels: %s" % msg))
 
 
 def align_checks(database, prog, g, out):
@@ -211,7 +209,7 @@ def main():
     unref_notes = unrefcheck.check(prog, extra, Problem)
     problems = database.problems + prog.problems + extra + style
     if args.module:
-        # SOM_DB may give the database with forward slashes: compare normalised absolute paths
+        # <NAME>_DB may give the database with forward slashes: compare normalised absolute paths
         norm = lambda f: os.path.normcase(os.path.abspath(f))
         want = os.path.join(norm(database.dir), "modules", os.path.normcase(args.module)) + os.sep
         also = set(norm(x[0]) for x in database.extra.get(args.module, ()))

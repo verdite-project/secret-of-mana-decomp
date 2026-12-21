@@ -355,7 +355,7 @@ Pointers a relocatable source has to express symbolically:
 In a moved ROM the program itself stays at `7E:8000`; what changes in it are its references into the
 ROM. In the rotated ROM 30 bytes of the image differ, and 20 of the compressed blob; in the two padded
 ROMs 4 and 1. The build proves them (`shift-report.txt`, [database.md](database.md), "Shifted builds"): the blob is
-decoded with `tools/dis/lz.py` and compared byte for byte with the linked image, and each differing byte
+decoded with `tools/formats/lz/somlz.py` and compared byte for byte with the linked image, and each differing byte
 of that image must lie in a symbolic field that holds its moved target.
 
 ## Files in `db/boot/`

@@ -11,7 +11,8 @@ Calls are followed with per-(target, m, x) exit-state summaries, so the state af
 is the state the callee really returns with. Taken from tools/survey/tracer.py.
 """
 import sys, json, collections
-from c816 import OPS, oplen, to_off
+from c816 import OPS, TRAPS, oplen, to_off
+from mapping import M
 
 BAD = {0x00: "BRK", 0x02: "COP", 0xDB: "STP", 0x42: "WDM"}
 COND = {0x10, 0x30, 0x50, 0x70, 0x90, 0xB0, 0xD0, 0xF0}
@@ -92,7 +93,7 @@ class Tracer:
 
     def _plausible(self, pc, m, x, budget=300):
         """Speculative bounded trace (branches followed, calls assumed flag-preserving).
-        Reject on BRK/COP/STP/WDM/RTI, non-ROM flow, FF-run decode, or landing inside a known operand."""
+        Reject on BRK/COP/STP/WDM (unless the profile declares them as traps), non-ROM flow, FF-run decode, or landing inside a known operand."""
         rom = self.rom
         seen = set()
         stack = [(pc, m, x)]
@@ -120,7 +121,7 @@ class Tracer:
                 if k == 1 and self.strict:
                     self.pl_fail = (pc, 910); return False      # joins traced code in a state it never runs in
                 op = rom[off]
-                if op in BAD:
+                if op in BAD and op not in TRAPS:
                     self.pl_fail = (pc, 23); return False
                 if self.strict:
                     if op in self.rare_ops or off in self.tabledata:
@@ -149,7 +150,7 @@ class Tracer:
                 elif op == 0xE2:
                     if operand & 0x20: m = 1
                     if operand & 0x10: x = 1
-                if op in (0x60, 0x6B, 0x40, 0x6C, 0x7C, 0xDC):
+                if op in (0x60, 0x6B, 0x40, 0x6C, 0x7C, 0xDC) or op in TRAPS:
                     break
                 if op in COND:
                     t = (pc & 0xFF0000) | ((pc + 2 + (operand - 256 if operand > 127 else operand)) & 0xFFFF)
@@ -183,9 +184,9 @@ class Tracer:
                             self.pl_fail = (pc, 908); return False  # call into the I/O area
                     elif t in self.blacklist or t in self.preserve:
                         pass
-                    elif rom[to] in BAD or self.kind[to] == 2:
+                    elif (rom[to] in BAD and rom[to] not in TRAPS) or self.kind[to] == 2:
                         self.pl_fail = (pc, 65); return False
-                    elif self.strict and self.kind[to] == 0 and (to in self.tabledata or (op == 0x22 and (to >> 16) not in self.code_banks)):
+                    elif self.strict and self.kind[to] == 0 and (to in self.tabledata or (op == 0x22 and M.bank_of(to) not in self.code_banks)):
                         self.pl_fail = (pc, 903); return False
                     elif self.kind[to] == 1:
                         self.pl_known_calls += 1
@@ -224,6 +225,9 @@ class Tracer:
                 break
             if i > 0 and (eoff in self.table_bases or eoff in self.pending_bases):
                 break
+            if to_off(tgt) in self.table_bases or to_off(tgt) in self.pending_bases:
+                self.diag["table_entry_is_table"].append((site, tgt))
+                break                          # the start of another jump table is not code
             if not self.plausible(tgt, m, x):
                 self.noplaus += 1
                 self.diag["table_entry_implausible"].append((site, tgt, self.pl_fail[0], self.pl_fail[1]))
@@ -345,6 +349,9 @@ class Tracer:
                 hist.append((op, operand, m, x))
                 nxt = (pc & 0xFF0000) | ((pc + ln) & 0xFFFF)
 
+                if op in TRAPS:               # a deliberate stop: the path ends here
+                    self.diag["trap"].append((pc, ctx[0] if ctx else None))
+                    break
                 if op in BAD:
                     self.diag["bad_" + BAD[op]].append((pc, ctx[0] if ctx else None))
                     self.badlog.append((pc, m, x, ctx))
@@ -436,8 +443,9 @@ class Tracer:
                     break
                 elif op == 0x6C:
                     self.diag["jmp_ind"].append((pc, operand))
-                    if operand >= 0x8000:
-                        t = rom[operand] | (rom[operand + 1] << 8)
+                    to = to_off(operand)          # the pointer is read from bank 0
+                    if operand >= 0x8000 and to is not None:
+                        t = rom[to] | (rom[to + 1] << 8)
                         pc = (pc & 0xFF0000) | t
                         prev_op = op
                         continue

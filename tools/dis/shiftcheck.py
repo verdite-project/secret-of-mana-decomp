@@ -13,7 +13,7 @@
                 from the ORIGINAL BYTES and the layout map, never from the expression the generator
                 wrote: the original value is resolved to the original byte it addresses, that byte is
                 looked up in the map, and the emitted field must encode the address found there.
-   boot program the compressed blob is decoded with tools/dis/lz.py; the result must be the linked
+   program that runs from RAM the packed bytes are unpacked (tools/dis/overlays.py); the result must be the linked
                 image byte for byte, and that image is held to the rules `bytes` and `fields`.
    labels       every label in the linker's label file is at the address the map gives it.
 
@@ -31,7 +31,7 @@
                 the code runs in (LDA/LDX/LDY/PEA/CPX..)
      imm-data   16-bit immediate equal to a data label (start of a typed range, codec range or
                 referenced data) in the bank the code runs in or in the bank of a nearby bank immediate
-     imm-bank   8-bit immediate $C0-$DF (or a mirror bank) pushed/stored next to a pointer
+     imm-bank   8-bit immediate that is a ROM bank ($C0-$DF for 2 MB HiROM, or $40-$5F) pushed/stored next to a pointer
      mvn-rom    MVN/MVP whose source bank is a ROM bank (the source address is in X)
      data-ptr   a word in untyped (incbin) data outside codec ranges that equals a routine start in
                 the same bank (address-like; may be coincidence)
@@ -51,15 +51,18 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import expr as exprmod
-import lz
-from c816 import OPS, canon, fa, to_off, ROMSIZE
+import gameprofile
+from c816 import OPS, canon, fa, to_off
+from mapping import M
 from analysis import DP_MODES, ABS_MODES, LONG_MODES, AUTO_TOKEN_RE
 
 
+_out = None                     # the mapping of the build that is checked, when it is a larger ROM than the original
+
+
 def file_off(addr):
-    """Run address in ROM -> file offset (HiROM)."""
-    o = to_off(addr)
-    return o if o is not None and o < ROMSIZE else None
+    """Run address in ROM -> file offset."""
+    return (_out or M).rom_off(addr)
 
 
 # ---------------------------------------------------------------------------------- fields
@@ -187,7 +190,7 @@ def _operand_fields(prog, ins, out, problems, pinned):
             if consts and t is not None and t < prog.n and c[1] in ("jump16", "jump24"):
                 pinned.append((off, "%s = %s: pinned to its address by a constant of the database" % (
                     text, fa(c[0]))))
-            elif t is not None and t < ROMSIZE and mode not in ("ax", "ay"):
+            elif t is not None and t < M.size and mode not in ("ax", "ay"):
                 add(c[1], t, c[0], "rel" if mode in ("r", "rl") else "addr")
                 return
             const()
@@ -218,6 +221,9 @@ def _operand_fields(prog, ins, out, problems, pinned):
                 problems.append((off, "8-bit immediate is no part of the address of its label"))
                 return
             add(cands[0], label, a, {"imm-bank": "bank", "imm-lo": "lo", "imm-hi": "hi"}[cands[0]])
+        elif v == a & 0xFFFF and "^" not in ent_text(prog, off):
+            # at 80:8000 the address is also bank << 8: the database's operator decides
+            add("imm16", label, a, "addr", anchor=label)
         elif v == a >> 16:
             add("imm-bank", label, a, "bank")
         elif v == (a >> 8) & 0xFF00:
@@ -255,6 +261,11 @@ def _operand_fields(prog, ins, out, problems, pinned):
         problems.append((off, "operand names a label but no ROM address follows from its bytes"))
 
 
+def ent_text(prog, off):
+    ent = prog.db.operands.get(canon(off))
+    return ent[0] if ent is not None else ""
+
+
 def symbolic_fields(prog, g):
     """-> (fields, problems, pinned, bank_starts): every value the generator wrote as an expression, and
     every operand it left as a number although the CPU's rules give it a ROM target."""
@@ -266,7 +277,7 @@ def symbolic_fields(prog, g):
             continue
         c = cpu_target(prog, ins)
         t = to_off(c[0]) if c is not None else None
-        if t is None or t >= prog.n or (t >= ROMSIZE and off < ROMSIZE):
+        if t is None or t >= prog.n or (t >= M.size and off < M.size):
             continue
         mode = OPS[ins.op][1]
         if mode in ("ax", "ay", "alx") and (ins.val & 0xFFFF) < 0x10:
@@ -294,8 +305,8 @@ def symbolic_fields(prog, g):
         v = int.from_bytes(prog.img[off:off + n], "little")
         a = v if n == 3 else (bank << 16) | v
         t = to_off(a)
-        if t is None and n == 3:
-            t = to_off(a | 0xC00000)                    # stored without the $C0 bits
+        if t is None and n == 3 and gameprofile.current().bank_without_base:
+            t = to_off(M.with_base(a))                  # stored without the $C0 bits
         fields.append(Field(off, off, n, kind, t, a, "addr"))
     return fields, problems, pinned, starts
 
@@ -333,6 +344,8 @@ class Result:
         self.rows = []                                  # [(site, off, kind, target moved?, changed?)]
         self.pinned = []
         self.notes = []
+        self.paired = set()                             # bank_pairs(), when files move to other banks
+        self.far_pairs = self.far_own = 0
 
     def bad(self, reason, off, text):
         self.fail.setdefault(reason, []).append((off, text))
@@ -340,6 +353,26 @@ class Result:
     @property
     def ok(self):
         return not self.fail
+
+
+PAIR_SPAN = 24
+
+
+def bank_pairs(fields, lay):
+    """Offsets of the 16-bit immediates that have the bank byte of their address in an immediate at most
+    PAIR_SPAN bytes away that names the same piece of the layout: when that piece moves to another
+    bank, the bank byte follows and the word is still right."""
+    banks = sorted((f.site, f.target) for f in fields if f.kind == "imm-bank" and f.target is not None)
+    sites = [b[0] for b in banks]
+    out = set()
+    for f in fields:
+        if f.kind not in ("imm16", "imm16-1") or f.target is None:
+            continue
+        for i in range(bisect.bisect_left(sites, f.site - PAIR_SPAN), bisect.bisect_right(sites, f.site + PAIR_SPAN)):
+            if canon(banks[i][1]) >> 16 == canon(f.target) >> 16 and lay.delta(banks[i][1]) == lay.delta(f.target):
+                out.add(f.off)
+                break
+    return out
 
 
 def expected(f, lay, res=None):
@@ -371,6 +404,13 @@ def expected(f, lay, res=None):
             return "branch target out of reach"
         return disp & mask
     if f.part == "addr" and f.n == 2 and (new >> 16) != (addr >> 16):
+        if res is not None and f.off in res.paired:
+            res.far_pairs += 1
+            return (new + bias) & mask
+        if lay.delta(f.off) == d and canon(f.off) >> 16 == canon(target) >> 16:
+            if res is not None:
+                res.far_own += 1
+            return (new + bias) & mask                  # the pointer moved to that bank too
         return "its target moved to another bank, which 16 bits cannot say"
     return (PARTS[f.part](new) + bias) & mask
 
@@ -441,7 +481,7 @@ def check_accounting(img, lay, areas, built, res):
     covers in the new ROM is filler. areas: [(file offset, size, filler byte)]."""
     pos = 0
     new = []
-    for (a, b, cur) in [t for t in lay.pieces if t[0] < ROMSIZE] + [(ROMSIZE, ROMSIZE, None)]:
+    for (a, b, cur) in [t for t in lay.pieces if t[0] < M.size] + [(M.size, M.size, None)]:
         if a < pos:
             res.bad("overlap", a, "original bytes placed twice")
         if a > pos:
@@ -456,9 +496,10 @@ def check_accounting(img, lay, areas, built, res):
     new.sort()
     pos = 0
     holes = []
-    for (a, b, o) in new + [(ROMSIZE, ROMSIZE, None)]:
+    out = _out or M
+    for (a, b, o) in new + [(out.size, out.size, None)]:
         if a < pos:
-            res.bad("overlap", o, "two pieces share bytes of the new ROM at %s" % fa(canon(a)))
+            res.bad("overlap", o, "two pieces share bytes of the new ROM at %s" % fa(out.canon(a)))
         if a > pos:
             holes.append((pos, a))
         pos = max(pos, b)
@@ -467,15 +508,14 @@ def check_accounting(img, lay, areas, built, res):
         for i in range(a, b):
             if built[i] != 0xFF and not any(s <= i < s + n and built[i] == fill for (s, n, fill) in areas):
                 res.bad("unexplained change", None, "new ROM %s: $%02X where the layout has only filler" % (
-                    fa(canon(i)), built[i]))
+                    fa(out.canon(i)), built[i]))
                 break
 
 
-def check_stream(slot, want, res, where):
-    """A re-compressed blob: decoded with the project's decoder it must give `want`, and what is left of
-    its slot must be $FF."""
+def check_stream(slot, want, res, where, packing):
+    """A packed program: unpacked it must give `want`, and what is left of its slot must be filler."""
     try:
-        data, used = lz.decompress(slot, 0)
+        data, used = packing.unpack(slot, 0)
     except (ValueError, IndexError) as e:
         res.bad("compressed program", where, "the blob does not decode: %s" % e)
         return
@@ -485,36 +525,41 @@ def check_stream(slot, want, res, where):
         i = next((i for i in range(min(len(data), len(want))) if data[i] != want[i]), min(len(data), len(want)))
         res.bad("compressed program", where, "decodes to %d bytes, the linked image has %d; first difference at +$%X" % (
             len(data), len(want), i))
-    elif set(slot[used:]) - {0xFF}:
-        res.bad("compressed program", where, "bytes other than $FF after the end of the stream")
+    elif set(slot[used:]) - {packing.fill}:
+        res.bad("compressed program", where, "bytes other than $%02X after the end of the stream" % packing.fill)
     else:
         res.notes.append("the blob at %s (%d of %d bytes) decodes to the linked image, %d bytes" % (
             fa(canon(where)), used, len(slot), len(want)))
 
 
 def verify(prog, g, built, overlays=(), labels=None):
-    """Check a shifted build. overlays: [(blob start offset, blob end offset, overlay start offset in the
-    image, linked bytes)]; labels: the linker's label file {name: address}. -> Result"""
+    """Check a shifted build. overlays: [(blob start offset, blob end offset, overlay start and end offset
+    in the image, linked bytes, packing (overlays.py))]; labels: the linker's label file {name: address}. -> Result"""
     res = Result()
     fields, problems, res.pinned, res.bank_starts = symbolic_fields(prog, g)
     for (o, t) in problems:
         res.bad("cannot be checked", o, t)
     res.lone_banks = lone_banks(prog, fields)
     lay = Layout(g.pieces, prog.value)
-    if len(built) != ROMSIZE:
+    if getattr(g, "moves", None):
+        res.paired = bank_pairs(fields, lay)
+    global _out
+    _out = getattr(g, "out", None)
+    size = (_out or M).size
+    if len(built) != size:
         res.bad("unmapped", None, "the build has %d bytes" % len(built))
         return res
 
     def rom(addr, n):
         fo = file_off(addr)
-        return built[fo:fo + n] if fo is not None and fo + n <= ROMSIZE else None
+        return built[fo:fo + n] if fo is not None and fo + n <= size else None
 
     img = bytes(prog.img)
-    check_accounting(img, lay, [(file_off(a[1]), a[2], a[4]) for a in g.areas if a[3] == "rom"], built, res)
+    check_accounting(img, lay, [(file_off(a[1]), a[2], a[4]) for a in getattr(g, "all_areas", g.areas) if a[3] == "rom"], built, res)
 
     # a blob with a verifier: its bytes are explained by the image it decodes to, nothing else is
     masked = bytearray(img)
-    for (bs, be, vo, linked) in overlays:
+    for (bs, be, vo, ve, linked, packing) in overlays:
         slot = b"".join(rom(cur + max(a, bs) - a, min(b, be) - max(a, bs)) or b""
                         for (a, b, cur) in lay.pieces if a < be and b > bs)
         if len(slot) != be - bs:
@@ -522,17 +567,17 @@ def verify(prog, g, built, overlays=(), labels=None):
             continue
         res.count["blob bytes changed"] += sum(1 for i in range(be - bs) if slot[i] != img[bs + i])
         masked[bs:be] = slot
-        check_stream(slot, linked, res, bs)
-    check_image(bytes(masked), lay, fields, rom, 0, ROMSIZE, res)
-    for (bs, be, vo, linked) in overlays:
+        check_stream(slot, linked, res, bs, packing)
+    check_image(bytes(masked), lay, fields, rom, 0, M.size, res)
+    for (bs, be, vo, ve, linked, packing) in overlays:
         base = prog.value(vo)
         check_image(img, lay, fields, lambda addr, n: linked[addr - base:addr - base + n] if addr >= base else None,
-                    vo, prog.n, res)
-        if vo + len(linked) != prog.n:
+                    vo, ve, res)
+        if vo + len(linked) != ve:
             res.bad("compressed program", bs, "the linked image has %d bytes, the original %d" % (
-                len(linked), prog.n - vo))
-    if not overlays and prog.n > ROMSIZE:
-        res.bad("compressed program", None, "the image of the boot program was not checked")
+                len(linked), ve - vo))
+    if M.size + sum(x[3] - x[2] for x in overlays) != prog.n:
+        res.bad("compressed program", None, "the image of a packed program was not checked")
     if labels is not None:
         for name, lab in prog.label_by_name.items():
             if name in labels:
@@ -541,6 +586,32 @@ def verify(prog, g, built, overlays=(), labels=None):
                     res.bad("label", lab.off, "%s is linked at %s, the layout map has it at %s" % (
                         name, fa(labels[name]), fa(lay.new(lab.off)) if lay.new(lab.off) is not None else "none"))
     return res
+
+
+def raw_banks(prog, g):
+    """Instructions that load, as a plain number, the bank that a moved file left: perhaps the bank byte
+    of a pointer to it, which then still names the old bank.
+    Only the bank itself is looked for, not its number in a mirror or its place in a table. -> [(offset, bank)]"""
+    left = {r.start >> 16 for r in prog.regions if r.path in g.moves}
+    return [(o, prog.insn[o].val) for o in prog.insn_offs
+            if prog.insn[o].op in (0xA9, 0xA2, 0xA0) and prog.insn[o].val in left
+            and o not in g.sym_sites]
+
+
+def far_references(prog, g):
+    """For a modified build with files moved to other banks: the 16-bit references that cannot follow.
+    -> [(original offset, text)]"""
+    fields, _problems, _pinned, _banks = symbolic_fields(prog, g)
+    lay = Layout(g.pieces, prog.value)
+    res = Result()
+    res.paired = bank_pairs(fields, lay)
+    out = []
+    for f in fields:
+        if f.part == "addr" and f.n == 2 and f.kind != CONST:
+            want = expected(f, lay, res)
+            if isinstance(want, str):
+                out.append((f.off, "%s (%s): %s" % (f.kind, fa(f.addr), want)))
+    return out
 
 
 def report_lines(res, describe=None, limit=12):
@@ -571,6 +642,12 @@ def report_lines(res, describe=None, limit=12):
     lines.append("  %d field(s) whose bank the database names (kinds marked `database`)" % dbk)
     lines.append("  %d of the 16-bit immediates have neither the program bank nor a bank immediate near by to "
                  "confirm it (listed below as `imm16-bank`)" % len(res.lone_banks))
+    if res.far_own:
+        lines.append("  %d 16-bit pointer(s) moved to another bank together with what they name (their reader must take "
+                     "the bank from a reference that follows)" % res.far_own)
+    if res.far_pairs:
+        lines.append("  %d 16-bit immediate(s) name something that moved to another bank; the bank byte next to them "
+                     "names the same thing" % res.far_pairs)
     for title, lst in (("base(s) below their table, checked against the label the database names", res.biased),
                        ("operand(s) pinned by a constant, not moved", res.pinned)):
         lines.append("  %d %s" % (len(lst), title))
@@ -640,12 +717,6 @@ def coverage_main(argv):
 
 
 ADDR_IMM_OPS = frozenset((0xA9, 0xA2, 0xA0, 0xC9, 0xE0, 0xC0, 0x69, 0xE9))  # LDA LDX LDY CMP CPX CPY ADC SBC
-ROM_BANKS = frozenset(list(range(0xC0, 0xE0)))
-
-
-def _rom_bank(b):
-    return b in ROM_BANKS or (0x40 <= b < 0x60)
-
 
 def _near_banks(prog, off, span=48):
     """ROM bank immediates (LDA/LDX/LDY #$BB, 8- or 16-bit) within `span` bytes of off, same region."""
@@ -656,7 +727,7 @@ def _near_banks(prog, off, span=48):
         if ins is None or prog.region_of(o) is not reg or ins.op not in (0xA9, 0xA2, 0xA0):
             continue
         v = ins.val if ins.ln == 2 else (ins.val if ins.val < 0x100 else None)
-        if v is not None and v in ROM_BANKS and v not in banks:
+        if v is not None and v in M.canon_banks and v not in banks:
             banks.append(v)
     return banks
 
@@ -668,7 +739,8 @@ def lone_banks(prog, fields):
     for f in fields:
         if f.kind in ("imm16", "imm16-1"):
             b = f.addr >> 16
-            if b != prog.run_bank(f.site) and b | 0xC0 not in [x | 0xC0 for x in _near_banks(prog, f.site)]:
+            if b != prog.run_bank(f.site) and (M.canon_bank(b) is None or
+                                                 M.canon_bank(b) not in _near_banks(prog, f.site)):
                 out.append(f.site)
     return out
 
@@ -740,23 +812,23 @@ def raw_scan(prog, g):
                         mn, P, labels[o].name, bk)))
                     break
             continue
-        if mode in ("im", "i8") and ins.ln == 2 and ins.op == 0xA9 and _rom_bank(P):
+        if mode in ("im", "i8") and ins.ln == 2 and ins.op == 0xA9 and M.is_rom_bank(P):
             nxt = prog.insn.get(off + 2)
             if nxt is not None and OPS[nxt.op][0] in ("PHA", "STA"):
                 out["imm-bank"].append((off, "LDA #$%02X then %s" % (P, OPS[nxt.op][0])))
             continue
         if mode == "bm":
             src = P >> 8
-            if _rom_bank(src) or (src < 0x40 and src not in (0x7E, 0x7F)):
+            if M.is_rom_bank(src) or (src < 0x40 and src not in (0x7E, 0x7F)):
                 out["mvn-rom"].append((off, "%s src bank $%02X" % (mn, src)))
     # data words in untyped ROM slices outside codec ranges: equal to a routine start in the bank
     for name, (o0, ln) in g.slices.items():
-        if o0 >= ROMSIZE:
+        if o0 >= M.size:
             continue
-        bank = prog.run_bank(o0) if prog.region_of(o0) else (o0 >> 16) | 0xC0
+        bank = prog.run_bank(o0) if prog.region_of(o0) else M.bank_of(o0)
         for o in range(o0, o0 + ln - 1):
             v = prog.img[o] | (prog.img[o + 1] << 8)
-            if v < 0x8000 and bank < 0x40:
+            if v < 0x8000 and not M.whole_bank(bank):
                 continue
             t = to_off((bank << 16) | v)
             if t is not None and t in routines and labels.get(t) is not None:

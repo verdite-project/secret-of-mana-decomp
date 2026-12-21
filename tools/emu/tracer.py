@@ -21,12 +21,14 @@ import os
 import queue
 import threading
 
+from gameenv import M, P
+
 BLOCK_ROWS = 1 << 20          # rows per reduction block (about 48 MB of text)
 
 
 def _vectors(rom_path):
     with open(rom_path, "rb") as f:
-        f.seek(0xFFE4)
+        f.seek(M.vectors)
         v = f.read(28)
     out = set()
     for i in range(0, 28, 2):
@@ -126,7 +128,7 @@ class Tracer:
     def __init__(self, rom_path):
         ctx = mp.get_context("spawn")
         Tracer._n += 1
-        self.pipe = r"\\.\pipe\somtrace_%d_%d" % (os.getpid(), Tracer._n)
+        self.pipe = r"\\.\pipe\%strace_%d_%d" % (P.name, os.getpid(), Tracer._n)
         self.cmd_q, self.res_q = ctx.Queue(), ctx.Queue()
         self.proc = ctx.Process(target=_worker, args=(self.pipe, _vectors(rom_path), self.cmd_q, self.res_q), daemon=True)
         self.proc.start()

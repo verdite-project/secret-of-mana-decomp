@@ -9,10 +9,11 @@ import glob
 import os
 import re
 
+import gameprofile
 from c816 import parse_addr, parse_num, parse_range, fa
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DBDIR = os.environ.get("SOM_DB") or os.path.join(ROOT, "db")     # SOM_DB: try changes on a copy
+ROOT = gameprofile.current().root
+DBDIR = gameprofile.current().db_dir            # <NAME>_DB in the environment: try changes on a copy
 
 LABEL_KINDS = ("routine", "entry", "local", "data", "table")
 DATA_TYPES = ("bytes", "words", "longs", "ptr16", "ptr24", "struct", "text", "asset", "fill")
@@ -195,7 +196,8 @@ class DB:
         self.wramptr_seeds = []     # (RAM address, size, bank, stride, count, file, line): pointer cells in
                                     # WRAM by hand (tools/emu/wramptr.py decl; not used by the build)
         self.wramstack_seeds = []   # (first RAM address, last RAM address, (banks), file, line): stack memory
-        self.immargs = []           # (routine, register, slot, m, x): routines that store a register into a code slot
+        self.hooks = []             # (RAM cell, m, x): 24-bit cells that hold the address of code
+        self.immargs = []           # (routine, register, slot, m, x, bank register): routines that store a register into a code slot
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
         self.code = []
@@ -516,6 +518,20 @@ class DB:
                         x = mx[1]
                 if rg:
                     self.immslots.append((rg[0], rg[1], slot, m, x))
+            elif cmd == "hook" and len(t) >= 2:
+                # hook <cell> [m8|m16] [x8|x16]: a 24-bit RAM cell that holds the address of code (a JML in
+                # RAM, or the operand of `jml [cell]`): a 16-bit immediate stored there together with a
+                # bank byte stored at cell+2 is code, entered with the given widths (default 16)
+                try:                                   # $0125 or 7E:0125
+                    a = parse_num(t[1]) if t[1].startswith("$") else parse_addr(t[1])
+                except ValueError:
+                    a = None
+                wid = [parse_mx(tok) for tok in t[2:]]
+                if a is None or None in wid:
+                    self.problem("error", path, n, "want: hook <cell> [m8|m16] [x8|x16]")
+                    continue
+                wid = dict(wid)
+                self.hooks.append((a, wid.get("m", 0), wid.get("x", 0)))
             elif cmd == "ptrarg" and len(t) >= 4:
                 # ptrarg <routine> X|Y|A bank=A.lo|A.hi|BB: at a call of <routine> the register holds a
                 # data address whose bank is the low/high byte of A (or BB). `$cell` instead of a
@@ -572,14 +588,15 @@ class DB:
                     continue
                 self.wramstack_seeds.append((a, b, tuple(int(x, 16) for x in banks.split(",") if x), path, n))
             elif cmd == "immarg" and len(t) >= 3:
-                # immarg <routine> A|X|Y [slot=<operand>] m16 x16: a 16-bit immediate in the register at
-                # a call of <routine> is the address of code in the caller's bank (the routine stores it
-                # into the code-pointer slot)
+                # immarg <routine> A|X|Y [slot=<operand>] [bank=A|X|Y] m16 x16: a 16-bit immediate in the
+                # register at a call of <routine> is the address of code (the routine stores it into the
+                # code-pointer slot), in the caller's bank or in the bank that a second register holds
                 a = self._addr(t[1], path, n)
                 reg = t[2].upper()
                 pos, kv = _kv(t[3:])
                 m, x = 0, 0
-                bad = reg not in ("A", "X", "Y")
+                breg = kv.get("bank", "").upper() or None
+                bad = reg not in ("A", "X", "Y") or breg not in (None, "A", "X", "Y") or breg == reg
                 for tok in pos:
                     mx = parse_mx(tok)
                     if mx is None:
@@ -593,10 +610,10 @@ class DB:
                 except ValueError:
                     bad = True
                 if bad:
-                    self.problem("error", path, n, "want: immarg <routine> A|X|Y [slot=<operand>] m16 x16")
+                    self.problem("error", path, n, "want: immarg <routine> A|X|Y [slot=<operand>] [bank=A|X|Y] m16 x16")
                     continue
                 if a is not None:
-                    self.immargs.append((a, reg, slot, m, x))
+                    self.immargs.append((a, reg, slot, m, x, breg))
             elif cmd == "ijump" and len(t) >= 3:
                 # ijump <site> slot=<operand> | <target> ...: targets of the JMP (abs) at <site>
                 a = self._addr(t[1], path, n)

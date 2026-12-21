@@ -32,7 +32,8 @@ from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c816
-from c816 import to_off, canon, fa, ROMSIZE, TERMINATORS
+from c816 import to_off, canon, fa, TERMINATORS
+from mapping import M
 import db as dbmod
 import trace as tracemod
 
@@ -64,18 +65,14 @@ _DB = None
 def region_bank(off):
     """Run bank the module map gives for a ROM offset."""
     r = _DB.region_at(canon(off))
-    return r.run if r is not None else 0xC0 | (off >> 16)
+    return r.run if r is not None else M.bank_of(off)
 
 
 def bank_choices(start, hint):
     """Run banks to try for code at ROM offset `start`: the neighbour's bank first, then the
-    other view of the same bytes (canonical $C0+ or the $00-$3F mirror of the upper half)."""
-    can = 0xC0 | (start >> 16)
-    out = [hint]
-    for b in (can, can & 0x3F):
-        if b not in out and (b >= 0x40 or (start & 0xFFFF) >= 0x8000):
-            out.append(b)
-    return [b for b in out if to_off((b << 16) | (start & 0xFFFF)) == start]
+    other views of the same bytes (the canonical bank, then [run] mirrors of the profile)."""
+    out = [hint] + [b for b in M.run_banks(start) if b != hint]
+    return [b for b in out if M.bank_of_run(start, b) is not None]
 
 
 DEBUG = set()                # ROM offsets whose candidate decisions are printed (--debug C259F7,...)
@@ -91,7 +88,7 @@ def try_candidate(t, start, banks, order, banned, accepted, tier, extra_ok=None)
     for bi, bank in enumerate(banks):
         if bi > 0 and not wrong_bank:
             break
-        pc = (bank << 16) | (start & 0xFFFF)
+        pc = M.bank_of_run(start, bank)
         for (m, x) in order:
             if (start, bank, m, x) in banned:
                 continue
@@ -122,9 +119,9 @@ def try_candidate(t, start, banks, order, banned, accepted, tier, extra_ok=None)
 
 
 def probable_pass(t, img, banned, verbose, max_iter=80):
-    hist = Counter(img[o] for o in range(ROMSIZE) if t.kind[o] == 1)
+    hist = Counter(img[o] for o in range(M.size) if t.kind[o] == 1)
     t.rare_ops = set(op for op in range(256) if hist[op] == 0)
-    t.code_banks = set(o >> 16 for o in range(ROMSIZE) if t.kind[o] == 1)
+    t.code_banks = set(M.bank_of(o) for o in range(M.size) if t.kind[o] == 1)
     t.cur_tier = 2
     t.need_closed = False
     t.prov = {}
@@ -141,7 +138,7 @@ def probable_pass(t, img, banned, verbose, max_iter=80):
         new = 0
         rolled = False
         o = 1
-        while o < ROMSIZE and not rolled:
+        while o < M.size and not rolled:
             if t.kind[o] == 0 and o not in t.tabledata and (t.kind[o - 1] != 0 or (o - 1) in t.tabledata):
                 pred = instr_at_end(t, img, o)
                 src = None
@@ -153,14 +150,14 @@ def probable_pass(t, img, banned, verbose, max_iter=80):
                     pf = sorted(t.iflags[src])
                     hint = region_bank(o)
                     a = o
-                    while a < ROMSIZE and t.kind[a] == 0 and img[a] in (0xFF, 0x00) and a - o < 64:
+                    while a < M.size and t.kind[a] == 0 and img[a] in (0xFF, 0x00) and a - o < 64:
                         a += 1
                     order = list(pf) + [f for f in ((1, 0), (0, 0), (1, 1), (0, 1)) if f not in pf]
                     # behind a jump table (or filler) the next bytes are as likely data as code:
                     # ask for more than a couple of instructions that happen to decode
                     after_table = (o - 1) in t.tabledata
                     for start in ((o, a) if a != o else (o,)):
-                        if start >= ROMSIZE or t.kind[start] != 0 or start in t.forbid:
+                        if start >= M.size or t.kind[start] != 0 or start in t.forbid:
                             continue
                         need = (lambda tr: tr.pl_known_calls >= 1 or tr.pl_count >= 6) if (after_table or start != o) else None
                         r = try_candidate(t, start, bank_choices(start, hint), order, banned, accepted, 2, need)
@@ -185,14 +182,14 @@ def probable_pass(t, img, banned, verbose, max_iter=80):
         new += len(accepted) - n0
         t.cur_tier = 2
         if verbose:
-            print("tier 2 pass %d: accepted %d, code bytes %d" % (it, new, sum(1 for k in t.kind[:ROMSIZE] if k)))
+            print("tier 2 pass %d: accepted %d, code bytes %d" % (it, new, sum(1 for k in t.kind[:M.size] if k)))
         if not new:
             break
     return accepted
 
 
 def interior_pass(t, img, banned, verbose, kinds="ab", max_iter=40, min_llr=0.6):
-    hist = Counter(img[o] for o in range(ROMSIZE) if t.kind[o] == 1)
+    hist = Counter(img[o] for o in range(M.size) if t.kind[o] == 1)
     tot = sum(hist.values())
     t.llr = [math.log(((hist[op] + 0.5) / (tot + 128)) / (1 / 256.0)) for op in range(256)]
     t.rare_ops = set(op for op in range(256) if hist[op] == 0)
@@ -209,7 +206,7 @@ def interior_pass(t, img, banned, verbose, kinds="ab", max_iter=40, min_llr=0.6)
         t.tabledata = t.table_data_bytes()
         cands = []
         # (a) 16-bit immediates and PEA operands of traced code that point at an untraced byte of the same bank
-        for o in (range(ROMSIZE) if "a" in kinds else ()):
+        for o in (range(M.size) if "a" in kinds else ()):
             if t.kind[o] != 1:
                 continue
             op = img[o]
@@ -223,20 +220,21 @@ def interior_pass(t, img, banned, verbose, kinds="ab", max_iter=40, min_llr=0.6)
                 tgt = img[o + 1] | (img[o + 2] << 8)
             if tgt is None:
                 continue
-            bank = t.ibank.get(o, 0xC0 | (o >> 16))
+            bank = t.ibank.get(o, M.bank_of(o))
             for tt in ((tgt, tgt + 1) if op == 0xF4 else (tgt,)):
                 to = to_off((bank << 16) | (tt & 0xFFFF))
-                if to is not None and to < ROMSIZE and t.kind[to] == 0 and to not in t.tabledata and to not in t.forbid:
+                if to is not None and to < M.size and t.kind[to] == 0 and to not in t.tabledata and to not in t.forbid:
                     cands.append((to, region_bank(to), sorted(fl)))
         # (b) bytes after a return/jump byte pattern inside a gap flanked by traced code
-        o = 0 if "b" in kinds else ROMSIZE
-        while o < ROMSIZE:
+        o = 0 if "b" in kinds else M.size
+        while o < M.size:
             if t.kind[o] == 0:
                 s0 = o
-                while o < ROMSIZE and t.kind[o] == 0 and (o >> 16) == (s0 >> 16):
+                s0bank = M.bank_of(o)
+                while o < M.size and t.kind[o] == 0 and M.bank_of(o) == s0bank:
                     o += 1
                 e0 = o
-                if e0 - s0 >= 8 and s0 > 0 and t.kind[s0 - 1] != 0 and e0 < ROMSIZE and t.kind[e0] != 0:
+                if e0 - s0 >= 8 and s0 > 0 and t.kind[s0 - 1] != 0 and e0 < M.size and t.kind[e0] != 0:
                     q = s0 - 1
                     while q > 0 and t.kind[q] != 1:
                         q -= 1
@@ -259,7 +257,7 @@ def interior_pass(t, img, banned, verbose, kinds="ab", max_iter=40, min_llr=0.6)
                             ambiguous = False
                             for alt in range(a + 1, nxt):
                                 t.strict = True
-                                okalt = t.plausible((bank << 16) | (alt & 0xFFFF), pf[0][0], pf[0][1], budget=200)
+                                okalt = t.plausible(M.bank_of_run(alt, bank), pf[0][0], pf[0][1], budget=200)
                                 t.strict = False
                                 if okalt and t.pl_count >= 6:
                                     ambiguous = True
@@ -287,7 +285,7 @@ def interior_pass(t, img, banned, verbose, kinds="ab", max_iter=40, min_llr=0.6)
                 print("tier 3 pass %d: rolled back (%d banned)" % (it, len(banned)))
             continue
         if verbose:
-            print("tier 3 pass %d: accepted %d, code bytes %d" % (it, new, sum(1 for k in t.kind[:ROMSIZE] if k)))
+            print("tier 3 pass %d: accepted %d, code bytes %d" % (it, new, sum(1 for k in t.kind[:M.size] if k)))
         if not new:
             break
     return accepted
@@ -313,9 +311,9 @@ def main(argv):
     database.seeds = [s for s in database.seeds if os.path.basename(s[6]) != AUTO]
     img = tracemod.load_image(database)
     t, bad = tracemod.run_trace(img, database, False, immslots=False)
-    base = sum(1 for k in t.kind[:ROMSIZE] if k)
+    base = sum(1 for k in t.kind[:M.size] if k)
     # banks that long operands of tier 1 code name: a candidate using any other bank is not code
-    for o in range(ROMSIZE):
+    for o in range(M.size):
         if t.kind[o] == 1 and t.tier[o] == 1 and c816.OPLEN[img[o]][0] == 4:
             t.long_banks.add(img[o + 3])
     print("base trace (tier 1 and hand-written seeds): %d code bytes, damage %d" % (base, damage(t)))
@@ -323,7 +321,7 @@ def main(argv):
     order_log = []                  # seeds in the order they were applied: the retrace repeats it
     acc2 = probable_pass(t, img, banned, verbose)
     order_log += acc2
-    c2 = sum(1 for k in t.kind[:ROMSIZE] if k)
+    c2 = sum(1 for k in t.kind[:M.size] if k)
     acc3 = []
 
     def settle(kinds):
@@ -340,10 +338,10 @@ def main(argv):
 
     # addresses named by immediates first (a reference exists), byte patterns in gaps last
     settle("a")
-    c3 = sum(1 for k in t.kind[:ROMSIZE] if k)
+    c3 = sum(1 for k in t.kind[:M.size] if k)
     settle("b")
     settle("ab")
-    c4 = sum(1 for k in t.kind[:ROMSIZE] if k)
+    c4 = sum(1 for k in t.kind[:M.size] if k)
     print("tier 2: %d seeds; tier 3: %d seeds; code bytes %d -> %d -> %d -> %d; %d candidates banned; %.0fs" % (
         len(acc2), len(acc3), base, c2, c3, c4, len(banned), time.time() - t0))
     per = {}

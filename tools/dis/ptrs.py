@@ -20,7 +20,9 @@ import bisect
 import collections
 import os
 
-from c816 import OPS, to_off, canon, fa, ROMSIZE
+import gameprofile
+from c816 import OPS, to_off, canon, fa
+from mapping import M
 
 IND_SHORT = ("di", "diy", "dxi")
 IND_LONG = ("dil", "dily")
@@ -58,14 +60,8 @@ def target_expr(prog, o):
 
 
 def _is_rom_addr(prog, a24):
-    b = a24 >> 16
-    if b in (0x7E, 0x7F):
-        return None
-    if b < 0x40 or 0x80 <= b < 0xC0:
-        if (a24 & 0xFFFF) < 0x8000:
-            return None
-    o = to_off(a24)
-    if o is None or o >= ROMSIZE or prog.region_of(o) is None:
+    o = M.rom_off(a24)
+    if o is None or prog.region_of(o) is None:
         return None
     return o
 
@@ -81,6 +77,10 @@ def _bank_form(E, V, bank):
         return "$7FFFFF & (%s)" % E
     if (vb | 0xC0) == bank:
         return "$C00000 | (%s)" % E
+    if (vb | 0x80) == bank:
+        return "$800000 | (%s)" % E
+    if (vb & 0x3F | 0x80) == bank:
+        return "$800000 | ($3FFFFF & (%s))" % E
     return None
 
 
@@ -149,7 +149,7 @@ class Finder:
                 if db is None or db[0] != "const":
                     continue
                 bank = db[1]
-            if bank < 0xC0:
+            if bank not in M.canon_banks:
                 continue
             start = to_off(bank << 16)
             reads = self.romread.get(p.run_addr(off)) if hasattr(p, "run_addr") else None
@@ -191,7 +191,7 @@ class Finder:
                 # an address inside a program that runs in RAM (the boot overlay): it moves with
                 # that program's own layout
                 t = to_off((bank << 16) | ins.val)
-                if t is not None and (t < ROMSIZE or p.region_of(t) is None):
+                if t is not None and (t < M.size or p.region_of(t) is None):
                     t = None
             E = target_expr(p, t)[0] if t is not None else None
             if E is None:
@@ -829,15 +829,16 @@ class Finder:
             taken = [(a, a + 2 * t[0]) for a, t in self.tables.items()] + \
                     [(a, a + 3 * t[0]) for a, t in self.tables24.items() if a != to]
             o, n = to, 0
-            hi = p.img[to + 2] & 0xC0
+            base = M.base if gameprofile.current().bank_without_base else 0
+            hi = p.img[to + 2] & M.base
             while o + 3 <= lim:
                 if o != to and o in p.labels:
                     break
                 if any(a < o + 3 and o < e for (a, e) in taken):
                     break
                 v = p.img[o] | (p.img[o + 1] << 8) | (p.img[o + 2] << 16)
-                t = _is_rom_addr(p, v | 0xC00000)
-                if t is None or (v >> 16) & 0xC0 != hi or p.kind[t] == 2:
+                t = _is_rom_addr(p, v | base << 16)
+                if t is None or (v >> 16) & M.base != hi or p.kind[t] == 2:
                     break
                 n += 1
                 o += 3
@@ -1003,7 +1004,7 @@ class Finder:
                 t = _is_rom_addr(p, (bank << 16) | v)
                 if t is None:
                     break
-                if t > to and (t >> 16) == (to >> 16) and (lowest is None or t < lowest):
+                if t > to and M.bank_of(t) == M.bank_of(to) and (lowest is None or t < lowest):
                     lowest = t
                 bad = 0
             n += 1

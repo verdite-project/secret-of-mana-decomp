@@ -22,14 +22,17 @@ import collections
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c816                      # noqa: E402
+import codecreg
+import gameprofile               # noqa: E402
 from c816 import OPS, to_off, canon, fa, parse_addr   # noqa: E402
+from mapping import M            # noqa: E402
 import db as dbmod               # noqa: E402
 import trace as tracemod         # noqa: E402
 import analysis                  # noqa: E402
 import regs                      # noqa: E402
 import ptrs                      # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = dbmod.ROOT
 
 AUTO_CTX = "context.auto.txt"
 AUTO_OPS = "operands.auto.txt"
@@ -147,66 +150,8 @@ def render_operands(database, prog, found):
 
 def codec_pointer_fields(prog):
     """Pointer words inside codec ranges that the codec itself writes from labels (its text form
-    rebuilds them), so they must follow the link: [(image offset, n words, bank, why)].
-
-    Codecs that export `pointer_fields(texts) -> [(ROM address, target)]` (the listing decoded from
-    the ROM, so this is a pure function of the ROM): anim (bank $D1 scripts and tables, sprite piece
-    lists in $D0/$D3/$D4); columns of other codecs that hold anim labels (the vm type table); the set-up object codec
-    (action scripts, sprite scripts and frames: its extractor's `*_ptrfields` report)."""
-    sys.path.insert(0, os.path.join(ROOT, "tools", "formats"))
-    from anim import bank as animbank            # noqa: E402
-    with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
-        rom = f.read()
-    texts = list(animbank.extract(rom)[0].items())
-    fields = [(a, t, "anim codec label words") for (a, t) in animbank.pointer_fields(texts)]
-    # the vm codec's type table (Ai_TypeTable D0:0000, 256 x 16 bytes) writes the animation columns
-    # +5 / +7 / +$B / +$D from the anim codec's labels (tools/formats/vm/ai.py ANIM_FIELDS); a value
-    # that is not a label address stays a number there (types $F6-$F8) and is left raw here too
-    anim_addrs = set(animbank.assemble(texts)[1].values())
-    for t in range(256):
-        for k in (0x5, 0x7, 0xB, 0xD):
-            a = 0xD00000 + 16 * t + k
-            o = to_off(a)
-            v = rom[o] | (rom[o + 1] << 8)
-            if (0xD10000 | v) in anim_addrs:
-                fields.append((a, 0xD10000 | v, "vm type table, anim label columns"))
-    # the set-up object codec (tools/formats/setup): every word its text writes from a label or a
-    # routine name (`NAME@XXXX`), as reported by its extractor (`cli.py ptrfields` prints the same list)
-    from setup import parts as setupparts       # noqa: E402
-    _, rep = setupparts.extract(rom)
-    seen = set(a for (a, _t, _w) in fields)
-    for k in sorted(rep):
-        if k.endswith("_ptrfields"):
-            for (a, bank) in sorted(rep[k]):
-                if a not in seen:
-                    seen.add(a)
-                    o = to_off(a)
-                    v = rom[o] | (rom[o + 1] << 8)
-                    fields.append((a, (bank << 16) | v, "setup codec label words"))
-    # the misc codec (tools/formats/misc): `.word LABEL[+-N]` and the `.fxeffect list=LABEL` field are
-    # written from labels of the codec's own texts, so those words must follow the link too
-    from misc import parts as miscparts         # noqa: E402
-    from misc import statements as miscstmts    # noqa: E402
-    from setup.listing import Assembler, Expr   # noqa: E402
-    mtexts, _ = miscparts.extract(rom)
-    _img, mlabels, items = Assembler(miscstmts.FORMATS).assemble(list(mtexts.items()))
-    fx_list = sum(n for (k, n, _kind) in miscstmts.FX_FIELDS[:3])          # offset of `list`
-    for it in items:
-        words = []
-        if it.op == ".word":
-            words = [(it.addr + 2 * k, arg) for k, arg in enumerate(it.args)]
-        elif it.op == ".fxeffect":
-            kv = dict(tok.partition("=")[::2] for tok in it.args)
-            words = [(it.addr + fx_list, kv.get("list", "").strip())]
-        for a, arg in words:
-            e = Expr(arg.strip(), it.where)
-            if e.label is None or a in seen:
-                continue
-            t = e.resolve(mlabels)
-            if to_off(t) is None:
-                continue
-            seen.add(a)
-            fields.append((a, t, "misc codec label words"))
+    rebuilds them), so they must follow the link: [(image offset, n words, bank, why)]."""
+    fields = codecreg.current().pointer_fields(gameprofile.current().read_rom())
     runs = []
     for (a, t, why) in sorted(fields):
         o = to_off(a)
@@ -218,6 +163,25 @@ def codec_pointer_fields(prog):
         else:
             runs.append([o, 1, bank, why])
     return runs
+
+
+def trim_tables(tables):
+    """Tables found from the code are read as far as their entries are plausible, which can run into the
+    next table. A table ends where another one begins, unless both read the same entries (same bank,
+    in step). {offset: (entries, bank, why)}"""
+    starts = sorted(tables)
+    out = {}
+    for i, a in enumerate(starts):
+        n, bank, why = tables[a]
+        for b in starts[i + 1:]:
+            if b >= a + 2 * n:
+                break
+            if (b - a) % 2 or tables[b][1] != bank:
+                n = (b - a) // 2
+                break
+        if n:
+            out[a] = (n, bank, why)
+    return out
 
 
 def render_tables(database, prog, tables, tables24, extra=()):
@@ -235,11 +199,10 @@ def render_tables(database, prog, tables, tables24, extra=()):
         to = to_off(a)
         if isinstance(bank, tuple):                 # bankat=+N: the entry's own bank byte
             if rom is None:
-                with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
-                    rom = f.read()
+                rom = gameprofile.current().read_rom()
             bo = to_off(a + bank[1])
             bank = rom[bo] if bo is not None else None
-            if bank is None or bank < 0xC0 and not 0x40 <= bank < 0x7E:
+            if bank is None or not M.whole_bank(bank):
                 continue
         if to is None or prog.region_of(to) is None:
             continue
@@ -284,7 +247,7 @@ def main(argv):
                 print("  %s %s" % (fa(canon(o)), why))
         return 0
     per = render(database, prog, rc)
-    rr_path = argv[argv.index("--romread") + 1] if "--romread" in argv else os.environ.get("SOM_ROMREAD")
+    rr_path = argv[argv.index("--romread") + 1] if "--romread" in argv else gameprofile.current().env("ROMREAD")
     fnd = ptrs.Finder(prog, rc, ptrs.load_coverage(ROOT) if "--cov" in argv else None,
                       ptrs.load_romread(rr_path) if rr_path else None)
     found = fnd.run()
@@ -295,7 +258,7 @@ def main(argv):
                 found[site] = (expr, why)
                 fnd.why[why.split()[0]] += 1
     opers = render_operands(database, prog, found)
-    tabs = render_tables(database, prog, fnd.tables, fnd.tables24, codec_pointer_fields(prog))
+    tabs = render_tables(database, prog, trim_tables(fnd.tables), fnd.tables24, codec_pointer_fields(prog))
     changed = []
     todo = [(mod, AUTO_CTX, text) for mod, text in per.items()] + [(mod, AUTO_OPS, text) for mod, text in opers.items()] + \
         [(mod, AUTO_DATA, text) for mod, text in tabs.items()]

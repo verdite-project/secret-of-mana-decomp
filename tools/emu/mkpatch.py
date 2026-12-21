@@ -2,12 +2,14 @@
 
     python tools/emu/mkpatch.py baserom.sfc build/emu/roms/poke1.sfc C1BEFC=0E [ADDR=HEX ...]
 
-ADDR is a 24-bit HiROM CPU address or a file offset; the value is one or more hex bytes.
+ADDR is a 24-bit CPU address or a file offset; the value is one or more hex bytes.
 The header checksum is left alone (the game does not verify it). Output goes under build/
 (gitignored); test ROMs are never committed.
 """
 import os
 import sys
+
+from gameenv import M
 
 
 def main(argv):
@@ -18,7 +20,10 @@ def main(argv):
     rom = bytearray(open(src, "rb").read())
     for spec in argv[3:]:
         a, v = spec.split("=")
-        off = int(a, 16) & (len(rom) - 1)
+        a = int(a, 16)
+        off = a if a < len(rom) else M.rom_off(a)
+        if off is None:
+            raise SystemExit("%s is not a ROM address" % spec)
         data = bytes.fromhex(v)
         print("%06X: %s -> %s" % (off, rom[off:off + len(data)].hex().upper(), data.hex().upper()))
         rom[off:off + len(data)] = data

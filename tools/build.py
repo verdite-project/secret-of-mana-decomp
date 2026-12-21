@@ -17,7 +17,7 @@
     --no-assets       ignore db/assets/*.txt: every data range comes from the ROM
     --jobs N          parallel assembler processes (default: number of CPUs)
     --clean           delete the build directory first
-    --map             also write som.map and som.labels (ld65 map file, VICE label file)
+    --map             also write <name>.map and <name>.labels (ld65 map file, VICE label file)
     -q                print only the result line
     --shift SPEC      build a shifted test ROM instead (not compared with baserom.sfc): SPEC is a
                       comma list of pad=N (N bytes of padding before the first routine of every
@@ -40,6 +40,10 @@
                       references follow the link), fix the header checksum, print a report of what
                       changed. Not compared with baserom.sfc. Fails, naming the range and the area,
                       where a size change is not possible (`fixed` file, unit, no room).
+    --expand SIZE     with --shift or --mod: an output ROM of SIZE bytes; the banks it adds hold filler
+    --move FILE=BANK  with --shift or --mod: put this file of src/ into one of those banks (hexadecimal,
+                      canonical); what followed it in its old bank moves up, and the room it leaves is
+                      free there. The size is [output] expand of game.toml unless --expand gives one
     --assets DIR      the asset tree to build from (default assets/). A normal build still
                       compares every codec output with the ROM; use it to test another tree.
 
@@ -49,7 +53,7 @@ files are re-extracted; an edited file the codecs now extract differently is nev
 stops every build with a message naming it and the command that migrates it.
 
 Steps: load db/ -> analyse -> generate ca65 source under DIR/src -> cut the data slices from
-baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/som.sfc -> compare
+baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/<name>.sfc -> compare
 SHA-1 with baserom.sfc. Exit status 0 only on MATCH.
 """
 import argparse
@@ -64,23 +68,29 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "dis"))
 sys.path.insert(0, HERE)
 
 import setup as toolchain          # noqa: E402
+import gameprofile                 # noqa: E402
 import c816                        # noqa: E402
-from c816 import fa, canon, ROMSIZE  # noqa: E402
+from c816 import fa, canon  # noqa: E402
+from mapping import M, MapError   # noqa: E402
 import db as dbmod                 # noqa: E402
 import trace as tracemod           # noqa: E402
 import analysis                    # noqa: E402
 import gen                         # noqa: E402
+import overlays                    # noqa: E402
 import shiftcheck                  # noqa: E402
 import unreadfill                  # noqa: E402
 import modbuild                    # noqa: E402
 import assettree                   # noqa: E402
 
-ROM_SHA1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
+ROOT = gameprofile.current().root
+
+
+def output(ext):
+    return gameprofile.current().output(ext)
 INCBIN_RE = re.compile(r'^\s*\.incbin\s+"([^"]+)"', re.M)
 
 
@@ -106,6 +116,16 @@ def write_if_changed(path, data):
         f.write(data)
     os.replace(tmp, path)
     return True
+
+
+def seed_packed(prog, build_dir):
+    """A packed program whose slot no codec builds (a manifest line without a `cmd`): the first link
+    includes the bytes of the ROM, pack_overlays() replaces them."""
+    built = set(c[0] for c in prog.db.asset_cmds)
+    slots = set(v.src for v in overlays.of(prog))
+    for (o, e, a) in prog.assets:
+        if o in slots and a.codec not in built and "{build}" in a.path:
+            write_if_changed(os.path.join(build_dir, a.path.replace("{build}/", "")), prog.img[o:e])
 
 
 def resolve_assets(prog, build_dir, args, quiet):
@@ -196,13 +216,13 @@ def resolve_assets(prog, build_dir, args, quiet):
 # MAX_OBJECTS source files, consecutive files (in the order of db/modules.txt, which is the order
 # of the segments' contents) are assembled together as one object through a generated wrapper
 # that .includes them (<build>/groups/gNNN.s); the bytes are the same.
-MAX_OBJECTS = int(os.environ.get("SOM_MAX_OBJECTS", "240"))
+MAX_OBJECTS = 240                   # environment variable <NAME>_MAX_OBJECTS
 
 
 def object_groups(regions, limit=None):
     """-> [[region, ...], ...]: one list per object file, in link order. One file per object
     while the count fits, else runs of consecutive files of (nearly) equal length."""
-    limit = limit or MAX_OBJECTS
+    limit = limit or int(gameprofile.current().env("MAX_OBJECTS", MAX_OBJECTS))
     n = len(regions)
     if n <= limit:
         return [[r] for r in regions]
@@ -259,6 +279,7 @@ def describe_offset(prog, off):
 
 def build(args):
     quiet = args.q
+    profile = gameprofile.current()
     t0 = time.time()
     build_dir = os.path.abspath(args.build_dir)
     if os.path.normcase(build_dir) == os.path.normcase(os.path.join(ROOT, "build")):
@@ -271,8 +292,8 @@ def build(args):
 
     database = dbmod.DB()
     img = tracemod.load_image(database)
-    if hashlib.sha1(img[:ROMSIZE]).hexdigest() != ROM_SHA1:
-        raise SystemExit("baserom.sfc is not the expected ROM (SHA-1 %s)" % ROM_SHA1)
+    if hashlib.sha1(img[:M.size]).hexdigest() != profile.sha1:
+        raise SystemExit("%s is not the expected ROM (SHA-1 %s)" % (profile.rom_file, profile.sha1))
     prog = analysis.Program(img, database)
     t1 = time.time()
 
@@ -281,6 +302,7 @@ def build(args):
         if rc_ is not None:
             return rc_
     mod = None
+    seed_packed(prog, build_dir)
     if args.mod:
         asset_files, mod = mod_resolve(prog, build_dir, args, quiet)
         if mod is None:
@@ -303,7 +325,11 @@ def build(args):
                                    len(edited_ranges), "; ".join("%s: %s" % (c, ", ".join(v[:4]) + (
                                        " ..." if len(v) > 4 else "")) for c, v in sorted(files.items()))))
     shift = parse_shift(args.shift) if args.shift else None
-    g = gen.Generator(prog, asset_files, shift=shift, mod=mod)
+    try:
+        g = gen.Generator(prog, asset_files, shift=shift, mod=mod, out=args.out, moves=args.moves)
+    except gen.MoveError as e:
+        print("BUILD FAILED: --move: %s" % e)
+        return 1
     files = g.generate()
     g.unused()
     if mod is not None and getattr(g, "align_errors", None):
@@ -343,7 +369,7 @@ def build(args):
             inc_digest.update(files[rel].encode("utf-8"))
     inc_digest.update((toolchain.installed_version() or "").encode())
     inc_digest = inc_digest.hexdigest()
-    out_rom = os.path.join(build_dir, "som.sfc")
+    out_rom = os.path.join(build_dir, output("sfc"))
     st_ = {"jobs": 0, "t3": None}
 
     def assemble_and_link():
@@ -403,9 +429,9 @@ def build(args):
             return 2
 
         # link (one run: the ROM and the RAM-resident programs)
-        cmd = [ld65, "-C", os.path.join("src", "som.cfg"), "-o", "som.sfc"]
+        cmd = [ld65, "-C", os.path.join("src", output("cfg")), "-o", output("sfc")]
         if args.map or shift or mod is not None:
-            cmd += ["-m", "som.map", "-Ln", "som.labels"]
+            cmd += ["-m", output("map"), "-Ln", output("labels")]
         cmd += [os.path.relpath(o, build_dir) for (_r, o) in objs]
         r = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True)
         if r.returncode != 0:
@@ -417,7 +443,7 @@ def build(args):
     rc_ = assemble_and_link()
     if rc_ is not None:
         return rc_
-    boot_note, rc_ = boot_two_pass(prog, asset_files, build_dir, assemble_and_link, mod)
+    notes, rc_ = pack_overlays(prog, asset_files, build_dir, assemble_and_link, mod)
     if rc_ is not None:
         return rc_
     t3 = st_["t3"]
@@ -428,15 +454,21 @@ def build(args):
     with open(out_rom, "rb") as f:
         built = f.read()
     if shift:
-        return shift_report(prog, g, built, build_dir, quiet)
+        rc_ = shift_report(prog, g, built, build_dir, quiet)
+        if g.out is not M:                        # after the check: the header of the larger ROM
+            rom = bytearray(built)
+            modbuild.fix_size(rom, g.out)
+            modbuild.fix_checksum(rom, g.out)
+            write_if_changed(out_rom, bytes(rom))
+        return rc_
     if mod is not None:
-        return mod_finish(prog, g, mod, built, build_dir, boot_note, quiet)
+        return mod_finish(prog, g, mod, built, build_dir, notes, quiet)
     ok = True
     lines = []
-    if built != img[:ROMSIZE]:
+    if built != img[:M.size]:
         ok = False
         lines.append("ROM MISMATCH: built %d bytes, SHA-1 %s" % (len(built), hashlib.sha1(built).hexdigest()))
-        n = min(len(built), ROMSIZE)
+        n = min(len(built), M.size)
         diffs = []
         i = 0
         while i < n and len(diffs) < 10:
@@ -451,8 +483,8 @@ def build(args):
         for (a, b) in diffs:
             lines.append("    first differences: %s, %d byte(s): built %s, ROM %s" % (
                 describe_offset(prog, a), b - a, built[a:min(b, a + 8)].hex(" "), img[a:min(b, a + 8)].hex(" ")))
-        if len(built) != ROMSIZE:
-            lines.append("    size differs: built %d, ROM %d" % (len(built), ROMSIZE))
+        if len(built) != M.size:
+            lines.append("    size differs: built %d, ROM %d" % (len(built), M.size))
     for (s, e, vo) in c816.OVERLAYS:
         names = [a[0] for a in g.areas if a[3] != "rom" and a[1] == s]
         if not names:
@@ -483,8 +515,8 @@ def build(args):
               "%d from codecs, %d incbin from the ROM" % (
                   code, st["table_bytes"], st["typed_bytes"] + st["inline_bytes"], st["fill_bytes"],
                   st["asset_bytes"], st["incbin_bytes"]))
-        if boot_note:
-            print(boot_note)
+        for note in notes:
+            print(note)
         if nerr or nwarn:
             print("database: %d error(s), %d warning(s) -- run: python tools/lint.py" % (nerr, nwarn))
         print("time: load+analyse %.1fs, generate %.1fs, assemble %.1fs, link %.1fs, total %.1fs" % (
@@ -499,8 +531,8 @@ def build(args):
         print("MISMATCH: --strict-assets and %d codec range(s) could not be used" % max(rejected, 1))
         return 1
     if ok:
-        print("MATCH: %s is byte-identical to baserom.sfc, SHA-1 %s%s" % (
-            os.path.relpath(out_rom, ROOT).replace("\\", "/"), ROM_SHA1, note))
+        print("MATCH: %s is byte-identical to %s, SHA-1 %s%s" % (
+            os.path.relpath(out_rom, ROOT).replace("\\", "/"), profile.rom_file, profile.sha1, note))
     else:
         print("MISMATCH")
 
@@ -567,54 +599,57 @@ def check_tree(build_dir, args, quiet):
     return 1
 
 
-def boot_two_pass(prog, asset_files, build_dir, relink, mod=None):
-    """The boot program (7E:8000, image `boot`) is linked with everything else; its compressed
-    form at C7:7C00 must come from those assembled bytes. Compress <build>/boot.bin, put the
-    result where the ROM includes it, relink until it is stable. -> (note, exit code or None)"""
-    sys.path.insert(0, os.path.join(ROOT, "tools", "formats", "lz"))
-    import somlz
-    slot = None
-    for (o, e), inc in asset_files.items():
-        if canon(o) == BOOT_LZ:
-            slot = (o, e, inc)
-    if slot is None:
-        return "boot program: the compressed blob at C7:7C00 is not built (ROM slice used)", None
-    o, e, inc = slot
-    path = os.path.join(build_dir, inc)
-    for _ in range(4):
-        try:
-            with open(os.path.join(build_dir, "boot.bin"), "rb") as f:
-                prog_bytes = f.read()
-        except OSError:
-            return "boot program: no boot.bin from the link", None
-        z = somlz.compress(prog_bytes, False)
-        if mod is not None:
-            slot_size = os.path.getsize(path)
-            if len(z) > slot_size:
-                raise BootGrew(z)                    # --mod: a size change; build.py starts again
-            e = o + slot_size
-        if len(z) > e - o:
-            print("BUILD FAILED: the boot program compresses to %d bytes; its slot at C7:7C00 holds %d" % (len(z), e - o))
-            return None, 2
-        z = z + b"\xFF" * (e - o - len(z))
-        with open(path, "rb") as f:
-            cur = f.read()
-        if cur == z:
-            return "boot program: %d bytes assembled, compressed into C7:7C00 (%d bytes)" % (len(prog_bytes), len(z)), None
-        with open(path, "wb") as f:
-            f.write(z)
+def pack_overlays(prog, asset_files, build_dir, relink, mod=None):
+    """The programs that run from RAM (`overlay` lines) are linked with everything else; their packed
+    form in the ROM must come from those assembled bytes. Pack <build>/<image>.bin, put the result
+    where the ROM includes it, relink until it is stable. -> ([note], exit code or None)"""
+    notes, slots = [], []
+    for v in overlays.of(prog):
+        slot = next(((o, e, inc) for (o, e), inc in asset_files.items() if o == v.src), None)
+        if slot is None:
+            notes.append("%s: not built (ROM slice used)" % v.what)
+        elif not os.path.exists(os.path.join(build_dir, "%s.bin" % v.image)):
+            notes.append("%s: no %s.bin from the link" % (v.what, v.image))
+        else:
+            slots.append((v, slot))
+    for _ in range(4 if slots else 0):
+        done, changed = [], False
+        for v, (o, e, inc) in slots:
+            path = os.path.join(build_dir, inc)
+            with open(os.path.join(build_dir, v.image + ".bin"), "rb") as f:
+                data = f.read()
+            z = v.packing.pack(data)
+            size = os.path.getsize(path) if mod is not None else e - o
+            if len(z) > size:
+                if mod is not None:
+                    raise OverlayGrew(v, z)          # --mod: a size change; build.py starts again
+                print("BUILD FAILED: %s packs to %d bytes; its slot holds %d" % (v.what, len(z), size))
+                return notes, 2
+            done.append("%s: %d bytes assembled, packed into %d bytes" % (v.what, len(data), len(z)))
+            z = z + bytes([v.packing.fill]) * (size - len(z))
+            with open(path, "rb") as f:
+                if f.read() == z:
+                    continue
+            with open(path, "wb") as f:
+                f.write(z)
+            changed = True
+        if not changed:
+            return notes + done, None
         rc = relink()
         if rc is not None:
-            return None, rc
-    print("BUILD FAILED: the boot program did not settle after 4 links")
-    return None, 2
+            return notes, rc
+    if not slots:
+        return notes, None
+    print("BUILD FAILED: the packed programs did not settle after 4 links")
+    return notes, 2
 
 
-BOOT_LZ = 0xC77C00
+class OverlayGrew(Exception):
+    """--mod: a program that runs from RAM packs to more bytes than its slot holds."""
 
-
-class BootGrew(Exception):
-    """--mod: the boot program compresses to more bytes than its slot holds."""
+    def __init__(self, overlay, packed):
+        super().__init__(overlay.what)
+        self.overlay, self.packed = overlay, packed
 
 
 def mod_resolve(prog, build_dir, args, quiet):
@@ -623,7 +658,7 @@ def mod_resolve(prog, build_dir, args, quiet):
         print("MOD BUILD FAILED: no asset tree at %s" % assets)
         return None, None
     try:
-        files, plan = modbuild.resolve(prog, build_dir, assets, quiet, getattr(args, "boot_blob", None))
+        files, plan = modbuild.resolve(prog, build_dir, assets, quiet, getattr(args, "packed", None))
     except modbuild.ModError as e:
         print("error: %s" % e)
         print("MOD BUILD FAILED: a codec could not build the asset tree %s" % assets)
@@ -640,29 +675,48 @@ def mod_failed(plan):
     return 1
 
 
-def mod_finish(prog, g, plan, built, build_dir, boot_note, quiet):
+MOVE_NOTE = "note: bank bytes that stand in data or are computed are not checked: test the moved file(s) in the emulator"
+
+
+def move_warnings(prog, g):
+    """--move: numbers that may be the bank a moved file left. The check of the addresses cannot tell."""
+    return ["%s loads #$%02X, the bank a moved file left, as a number: if it is the bank of a pointer into "
+            "that file, write it as ^Label (operands.txt)" % (describe_offset(prog, o), b)
+            for (o, b) in shiftcheck.raw_banks(prog, g)] if g.moves else []
+
+
+def mod_finish(prog, g, plan, built, build_dir, notes, quiet):
     lines, errors = modbuild.report(plan, g, build_dir, built)
-    out_rom = os.path.join(build_dir, "som.sfc")
+    if g.moves:
+        far = shiftcheck.far_references(prog, g)
+        errors += ["--move: %s %s" % (describe_offset(prog, o), t) for (o, t) in far[:20]]
+        if len(far) > 20:
+            errors.append("--move: %d more such references" % (len(far) - 20))
+    out_rom = os.path.join(build_dir, output("sfc"))
     if errors or plan.errors:
         plan.errors += errors
         os.remove(out_rom)
         return mod_failed(plan)
     rom = bytearray(built)
-    old_sum, new_sum = modbuild.fix_checksum(rom)
+    if g.out is not M:
+        modbuild.fix_size(rom, g.out)
+    old_sum, new_sum = modbuild.fix_checksum(rom, g.out)
     with open(out_rom, "wb") as f:
         f.write(rom)
-    for w in plan.warns:
+    for w in plan.warns + move_warnings(prog, g):
         print("warning:", w)
     if not quiet:
         for l in lines:
             print(l)
-        if boot_note:
-            print(boot_note)
+        for note in notes:
+            print(note)
         print("header checksum: $%04X -> $%04X (complement $%04X)" % (old_sum, new_sum, new_sum ^ 0xFFFF))
-    same = bytes(rom) == bytes(prog.img[:ROMSIZE])
+    same = bytes(rom) == bytes(prog.img[:M.size])
+    if g.moves:
+        print(MOVE_NOTE)
     print("MOD BUILD OK: %s, %d changed codec range(s), SHA-1 %s%s" % (
         os.path.relpath(out_rom, ROOT).replace("\\", "/"), len(plan.changed), hashlib.sha1(rom).hexdigest(),
-        " (identical to baserom.sfc)" if same else ""))
+        " (identical to %s)" % gameprofile.current().rom_file if same else ""))
     return 0
 
 
@@ -670,6 +724,8 @@ def parse_shift(spec):
     out = {}
     for part in spec.split(","):
         part = part.strip()
+        if part == "none":                 # only --expand / --move
+            continue
         if part == "rotate":
             out["rotate"] = True
         elif part.startswith("at="):
@@ -686,7 +742,7 @@ def parse_shift(spec):
             k, v = part.split("=", 1)
             out[k] = int(v, 0)
         elif part:
-            raise SystemExit("--shift: unknown part %r (want pad=N, data=N, rotate, areas=A+B, at=ADDR+ADDR, cdl=FILE)" % part)
+            raise SystemExit("--shift: unknown part %r (want none, pad=N, data=N, rotate, areas=A+B, at=ADDR+ADDR, cdl=FILE)" % part)
     if "cdl_bytes" not in out and not out.pop("cdl_none", False):
         # the fill runs that end an object and the comparison runs never read (tools/dis/unreadfill.py)
         out["unread"] = unreadfill.unread_set()
@@ -696,24 +752,23 @@ def parse_shift(spec):
 def shift_report(prog, g, built, build_dir, quiet):
     """Static check of a shifted build (tools/dis/shiftcheck.py): every byte and every symbolic field
     against the original through the layout map, and the scan for raw address-like values."""
-    overlays = []
-    for (s, e, vo) in c816.OVERLAYS:
-        image = [r.image for r in prog.regions if r.off == vo][0]
+    packed = []
+    for v in overlays.of(prog):
         try:
-            with open(os.path.join(build_dir, image + ".bin"), "rb") as f:
+            with open(os.path.join(build_dir, "%s.bin" % v.image), "rb") as f:
                 linked = f.read()
         except OSError:
             linked = b""
-        slot = [(o, oe) for (o, oe, _a) in prog.assets if canon(o) == BOOT_LZ]
+        slot = next(((o, oe) for (o, oe, _a) in prog.assets if o == v.src), None)
         if slot:
-            overlays.append((slot[0][0], slot[0][1], vo, linked))
-    labels = modbuild.read_labels(os.path.join(build_dir, "som.labels"))
-    res = shiftcheck.verify(prog, g, built, overlays, labels)
+            packed.append((slot[0], slot[1], v.vo, v.off_end, linked, v.packing))
+    labels = modbuild.read_labels(os.path.join(build_dir, output("labels")))
+    res = shiftcheck.verify(prog, g, built, packed, labels)
     shiftcheck.write_fields(os.path.join(build_dir, "shift-fields.tsv"), res)
     scan = shiftcheck.raw_scan(prog, g)
     align_bad = g.align_check(labels)
     lines = []
-    lines.append("shifted build %s" % os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"))
+    lines.append("shifted build %s" % os.path.relpath(os.path.join(build_dir, output("sfc")), ROOT).replace("\\", "/"))
     for (area, what, n, need, room) in g.shift_report:
         if what in ("padded", "no room"):
             lines.append("  %-10s %-11s %d insertion(s), %d byte(s), room %d" % (area, what, n, need, room))
@@ -751,11 +806,18 @@ def shift_report(prog, g, built, build_dir, quiet):
         for (a, b, cur) in sorted(g.pieces):
             f.write("%s\t%s\t%06X\n" % (fa(canon(a)), fa(canon(b - 1) + 1), cur))
     ok = res.ok and not align_bad
+    raw = move_warnings(prog, g)
+    for w in raw:
+        print("warning:", w)
     for l in lines if not quiet or not ok else lines[first_check:first_check + 1]:
         print(l)
     print("SHIFTED BUILD %s: %s (%d bytes moved; details in %s)" % (
-        "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"),
+        "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, output("sfc")), ROOT).replace("\\", "/"),
         res.count["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))
+    if g.moves:
+        print(MOVE_NOTE)
+    if raw:
+        print("NOT PROVED: %d number(s) above may still name the old bank of a moved file" % len(raw))
     return 0 if ok else 1
 
 
@@ -773,19 +835,39 @@ def main():
     ap.add_argument("--shift", metavar="SPEC")
     ap.add_argument("--mod", action="store_true")
     ap.add_argument("--assets", metavar="DIR")
+    ap.add_argument("--expand", metavar="SIZE", type=lambda v: int(v, 0))
+    ap.add_argument("--move", metavar="FILE=BANK", action="append", default=[])
     args = ap.parse_args()
+    args.moves, args.out = {}, None
+    for spec in args.move:
+        path, _, bank = spec.partition("=")
+        try:
+            args.moves[path] = int(bank, 16)
+        except ValueError:
+            ap.error("--move %s: want FILE=BANK (data/maps.s=E0)" % spec)
+    if (args.moves or args.expand) and args.shift is None and not args.mod:
+        ap.error("--expand and --move go with --shift or --mod: the original ROM has its own size")
+    if args.moves and not args.expand:
+        args.expand = gameprofile.current().expand or ap.error("--move needs --expand SIZE, or [output] expand in game.toml")
+    if args.expand:
+        if args.expand <= M.size:
+            ap.error("--expand: the original has $%X bytes already" % M.size)
+        try:
+            args.out = gameprofile.current().expanded(args.expand)
+        except MapError as e:
+            ap.error("--expand: %s" % e)
     if args.mod and (args.shift or args.write_src or args.no_assets):
         ap.error("--mod does not go with --shift, --write-src or --no-assets")
     if args.mod:
-        args.boot_blob = None
-        for _ in range(4):
+        args.packed = {}
+        for _ in range(8):
             try:
                 return build(args)
-            except BootGrew as e:
-                print("boot program: compresses to %d bytes, more than its slot; building again with "
-                      "the slot grown" % len(e.args[0]))
-                args.boot_blob = e.args[0]
-        print("MOD BUILD FAILED: the boot program did not settle")
+            except OverlayGrew as e:
+                print("%s: packs to %d bytes, more than its slot; building again with "
+                      "the slot grown" % (e.overlay.what, len(e.packed)))
+                args.packed[e.overlay.src] = e.packed
+        print("MOD BUILD FAILED: the packed programs did not settle")
         return 1
     return build(args)
 

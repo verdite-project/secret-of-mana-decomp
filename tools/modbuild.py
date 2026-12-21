@@ -7,7 +7,7 @@ area in order), and every reference that the database knows as symbolic follows 
 
 What this module adds to the normal build:
 
-* `resolve()`: runs the codec build steps with SOM_MOD=1 and SOM_ASSETS=<asset tree>, accepts
+* `resolve()`: runs the codec build steps with <NAME>_MOD=1 and <NAME>_ASSETS=<asset tree>, accepts
   every built file, and records which ranges differ from the ROM (`ModAsset`).
 * `ModPlan.plan()` (called by the generator once the layout is known): for each changed range
   works out where the bytes the database points at ended up in the new binary (the offset map),
@@ -29,16 +29,19 @@ import shlex
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "dis"))
 
-from c816 import fa, canon, to_off, ROMSIZE   # noqa: E402
+import codecreg                                # noqa: E402
+import gameprofile                             # noqa: E402
+from c816 import fa, canon, to_off   # noqa: E402
+import overlays                                # noqa: E402
+from mapping import M   # noqa: E402
 from gen import long_form                      # noqa: E402
 
-LZ_FILL = 0xFF              # bytes after a recompressed LZ stream that came out shorter than its slot
-HEADER = 0xFFB0             # HiROM header at C0:FFB0 (file offset $FFB0)
-CHECKSUM_COMPLEMENT = 0xFFDC
-CHECKSUM = 0xFFDE
+COMPLEMENT = 0x1C           # checksum complement and checksum in the header ($00:FFDC, $00:FFDE)
+
+P = gameprofile.current()
+ROOT = P.root
 
 
 class ModError(Exception):
@@ -54,8 +57,8 @@ def snes(off):
 
 def codec_env(assets_dir):
     env = dict(os.environ)
-    env["SOM_MOD"] = "1"
-    env["SOM_ASSETS"] = assets_dir
+    env[P.var("MOD")] = "1"
+    env[P.var("ASSETS")] = assets_dir
     return env
 
 
@@ -63,10 +66,10 @@ def default_env(assets_dir=None):
     """Environment of the codec steps of a normal build: never a modified one; the asset tree
     is assets/ unless build.py --assets names another."""
     env = dict(os.environ)
-    env.pop("SOM_MOD", None)
-    env.pop("SOM_ASSETS", None)
+    env.pop(P.var("MOD"), None)
+    env.pop(P.var("ASSETS"), None)
     if assets_dir:
-        env["SOM_ASSETS"] = assets_dir
+        env[P.var("ASSETS")] = assets_dir
     return env
 
 
@@ -87,7 +90,7 @@ def select_tree(build_dir, assets_dir, mod):
             f.write(key + "\n")
 
 
-def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
+def resolve(prog, build_dir, assets_dir, quiet, packed=None):
     """Run the codec build steps on `assets_dir` and take every built file as it is.
     -> (asset_files {(off, end): include path}, ModPlan)."""
     database = prog.db
@@ -111,6 +114,8 @@ def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
     img = prog.img
     out = {}
     plan = ModPlan(prog)
+    reg = codecreg.current()
+    slots = {v.src for v in overlays.of(prog)}
     for (o, e, a) in prog.assets:
         if "{build}" in a.path:
             inc = a.path.replace("\\", "/").replace("{build}/", "")
@@ -125,18 +130,19 @@ def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
             raise ModError("%s:%d: %s was not built (range %s-%s)" % (
                 os.path.relpath(a.file, ROOT), a.line, a.path, snes(o), snes(e)))
         old = bytes(img[o:e])
-        if canon(o) == BOOT_LZ:
-            # the boot program's slot is filled by build.py from the assembled program; after a
-            # first pass in which it did not fit, the slot is grown to the compressed size
+        if o in slots:
+            # the slot of a program that runs from RAM is filled by build.py from the assembled program;
+            # after a first pass in which it did not fit, the slot is grown to the packed size
             out[(o, e)] = inc
-            if boot_blob is not None and len(boot_blob) > e - o:
+            blob = (packed or {}).get(o)
+            if blob is not None and len(blob) > e - o:
                 with open(full, "wb") as f:
-                    f.write(boot_blob)
-                plan.add(ModAsset(prog, o, e, a, inc, old, bytes(boot_blob)))
+                    f.write(blob)
+                plan.add(ModAsset(prog, o, e, a, inc, old, bytes(blob)))
             continue
-        if "/assets/lz/" in "/" + inc and len(data) < e - o:
-            # an LZ stream that came out shorter than its slot: the bytes after it are never read
-            data = data + bytes([LZ_FILL]) * (e - o - len(data))
+        fill = reg.padding(a.codec)
+        if fill is not None and len(data) < e - o:
+            data = data + bytes([fill]) * (e - o - len(data))
             with open(full, "wb") as f:
                 f.write(data)
         out[(o, e)] = inc
@@ -144,9 +150,6 @@ def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
             plan.add(ModAsset(prog, o, e, a, inc, old, data))
     plan.codec_label_corr(assets_dir)
     return out, plan
-
-
-BOOT_LZ = 0xC77C00
 
 
 # ---------------------------------------------------------------------------------------------
@@ -218,7 +221,7 @@ class ModAsset:
             return len(self.new)
         if x in self.corr:
             return self.corr[x]
-        if x == 0 and self.man.codec in ("lz", "gfx"):
+        if x == 0 and self.man.codec in codecreg.current().whole:
             return 0        # one picture or stream: its start is the start, whatever its first bytes are
         return self.pos(x)
 
@@ -256,8 +259,8 @@ class ModAsset:
             # the address the codec meant, read the way the original value is read
             a24n = v if size == 3 else ((a24 & 0xFF0000) | v)
             tn = to_off(a24n)
-            if tn is None and size == 3:
-                tn = to_off(a24n | 0xC00000)
+            if tn is None and size == 3 and P.bank_without_base:
+                tn = to_off(M.with_base(a24n))
             if newv == oldv and own is None:
                 self.fields.append((np_, x, "ext", None))
                 continue
@@ -308,24 +311,15 @@ class ModPlan:
 
     def codec_label_corr(self, assets_dir):
         """Where the labels of a codec's text went in the edited tree: the codec assembles its texts
-        from `assets_dir` and from the ROM (tools/formats/codeclabels.py, the same providers that write
+        from `assets_dir` and from the ROM (codecreg.Codecs.text_labels, which also gives the labels of
         db/assets/labels/), and every text label found in both gives old offset -> new offset in the
         changed range that holds it. This places the interior labels (and references to them) of an
         edited layout, also inside the edited part."""
-        sys.path.insert(0, os.path.join(HERE, "formats"))
-        # tools/setup.py (the toolchain fetcher) may already be imported as `setup`; the codec
-        # label providers need the package tools/formats/setup
-        old_setup = sys.modules.get("setup")
-        if old_setup is not None and not hasattr(old_setup, "__path__"):
-            del sys.modules["setup"]
-        import codeclabels
-        codecs = sorted(set(a.man.codec for a in self.changed.values()) & set(codeclabels.PROVIDERS))
-        if not codecs:
-            return
-        rom = codeclabels.read_rom()
-        for c in codecs:
-            old = {src: addr for (addr, _k, _n, src) in codeclabels.PROVIDERS[c](rom, None)}
-            new = {src: addr for (addr, _k, _n, src) in codeclabels.PROVIDERS[c](rom, os.path.join(assets_dir, c))}
+        reg = codecreg.current()
+        rom = P.read_rom() if self.changed else None
+        for c in sorted(set(a.man.codec for a in self.changed.values())):
+            old = reg.text_labels(c, rom)
+            new = reg.text_labels(c, rom, assets_dir) if old else {}
             for src, oa in old.items():
                 o, na = to_off(oa), new.get(src)
                 a = self.containing(o) if o is not None else None
@@ -494,8 +488,7 @@ class ModPlan:
             if name not in growth:
                 continue
             need = growth[name]
-            last = area[5][-1]
-            trailing = last.offend - g.stop.get(last.off, last.offend)
+            trailing = g.end_room(area)
             taken = 0
             if need > trailing:
                 # padding runs inside the area, the ones after the first changed range first
@@ -648,15 +641,24 @@ def main():
 # ---------------------------------------------------------------------------------------------
 # after the link
 
-def fix_checksum(rom):
-    """Recompute the internal checksum of the HiROM header (C0:FFDC complement, C0:FFDE sum) in
-    place: the 16-bit sum of every byte of the image, computed with the two words set to
-    $FFFF / $0000 (which add $1FE, as any complement/checksum pair does). -> (old, new) sums."""
-    old = rom[CHECKSUM] | rom[CHECKSUM + 1] << 8
-    rom[CHECKSUM_COMPLEMENT:CHECKSUM_COMPLEMENT + 4] = b"\xFF\xFF\x00\x00"
-    total = sum(rom) & 0xFFFF
-    rom[CHECKSUM_COMPLEMENT:CHECKSUM_COMPLEMENT + 2] = (total ^ 0xFFFF).to_bytes(2, "little")
-    rom[CHECKSUM:CHECKSUM + 2] = total.to_bytes(2, "little")
+def fix_size(rom, mapping):
+    """The ROM size byte of the header ($00:FFD7: the power of two in KB that holds the ROM)."""
+    rom[mapping.header + 0x17] = (len(rom) - 1).bit_length() - 10
+
+
+def fix_checksum(rom, mapping=None):
+    """Recompute the internal checksum in the header ($00:FFDC complement, $00:FFDE sum) in place:
+    the 16-bit sum of the image as the cartridge shows it (mapping.Mapping.checksum: the last part of
+    a size that is not a power of two counts as often as it repeats), computed with the two words set
+    to $FFFF / $0000 (which add $1FE, as any complement/checksum pair does). `mapping`: that of the
+    output when it is not the game's own (an expanded ROM). -> (old, new) sums."""
+    m = mapping or M
+    at = m.header + COMPLEMENT
+    old = rom[at + 2] | rom[at + 3] << 8
+    rom[at:at + 4] = b"\xFF\xFF\x00\x00"
+    total = m.checksum(rom)
+    rom[at:at + 2] = (total ^ 0xFFFF).to_bytes(2, "little")
+    rom[at + 2:at + 4] = total.to_bytes(2, "little")
     return old, total
 
 
@@ -700,8 +702,12 @@ def report(plan, g, build_dir, built):
     p = plan.p
     lines = []
     errors = []
-    labels = read_labels(os.path.join(build_dir, "som.labels"))
-    segs = read_segments(os.path.join(build_dir, "som.map"))
+
+    def out_addr(a):                        # the canonical address in the output ROM
+        o = g.out.rom_off(a)
+        return fa(g.out.canon(o) if o is not None else a)
+    labels = read_labels(os.path.join(build_dir, P.output("labels")))
+    segs = read_segments(os.path.join(build_dir, P.output("map")))
     errors += ["align: %s" % e for e in g.align_check(labels)]
     pads = getattr(g, "align_pads", {})
     if p.db.aligns:
@@ -713,7 +719,7 @@ def report(plan, g, build_dir, built):
     lines.append("changed ranges: %d" % len(ch))
     for a in ch:
         new_at = labels.get(ModPlan.marker_name(a.o))
-        at = ("now at %s" % fa(canon(to_off(new_at)) if to_off(new_at) is not None else new_at)) if new_at is not None else "address unknown"
+        at = ("now at %s" % out_addr(new_at)) if new_at is not None else "address unknown"
         moved = new_at is not None and new_at != p.value(a.o)
         sz = "%d -> %d bytes (%+d)" % (len(a.old), len(a.new), a.delta) if a.delta else "%d bytes, same size" % len(a.old)
         ndiff = sum(1 for i in range(min(len(a.old), len(a.new))) if a.old[i] != a.new[i]) if not a.delta else None
@@ -744,8 +750,7 @@ def report(plan, g, build_dir, built):
     for (name, start, size, image, fill, regs) in g.areas:
         if name not in touched:
             continue
-        last = regs[-1]
-        before = last.offend - g.stop.get(last.off, last.offend)
+        before = g.end_room((name, start, size, image, fill, regs))
         after = size - used[name] if name in segs else None
         tr, taken = plan.area_room.get(name, (before, 0))
         note = (", %d taken from padding runs" % taken) if taken else ""
@@ -761,7 +766,7 @@ def report(plan, g, build_dir, built):
             continue
         if n != p.value(o):
             moved += 1
-            moved_list.append("%s -> %s (%+d)" % (snes(o), fa(canon(to_off(n))), n - p.value(o)))
+            moved_list.append("%s -> %s (%+d)" % (snes(o), out_addr(n), n - p.value(o)))
             if not any(o <= t < e for t in p.refs) and not any(o <= t < e for t in p.override_refs()):
                 unref.append(snes(o))
     if unref:

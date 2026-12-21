@@ -49,9 +49,11 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from c816 import to_off, canon, fa, parse_addr, parse_range, ROMSIZE   # noqa: E402
+import gameprofile               # noqa: E402
+from c816 import to_off, canon, fa, parse_addr, parse_range   # noqa: E402
+from mapping import M   # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = gameprofile.current().root
 OVERRIDES = os.path.join(ROOT, "tools", "dis", "relayout_docs.txt")
 
 FULL_RE = re.compile(r"(?<![0-9A-Za-z_$#])([0-9A-Fa-f]{2}):([0-9A-Fa-f]{4})(?![0-9A-Za-z])")
@@ -286,7 +288,7 @@ class Maps:
                 continue
             if any(s <= a < e for s, e in ranges):
                 inside[m] += 1
-            elif a >= 0xC00000 and m not in ("data",):
+            elif M.rom_off(a) is not None and m != gameprofile.current().data_module:
                 anywhere[m] += 1
         return inside, anywhere
 

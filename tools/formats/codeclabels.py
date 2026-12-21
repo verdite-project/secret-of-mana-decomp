@@ -52,8 +52,11 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(os.path.dirname(HERE), "dis"))
+import gameprofile                              # noqa: E402
+
+ROOT = gameprofile.current().root
 
 OUT_DIR = os.path.join(ROOT, "db", "assets", "labels")
 CODECS = ("misc", "setup", "anim", "tables", "gfx")
@@ -63,7 +66,6 @@ STYLE = re.compile(r"^[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+)*$")
 # run that misc/itemnames.py or setup/listnames.py does not name, e.g. one an edit added) is
 # published without a name: the label exists (automatic name data_XXXXXX), the codec label is
 # kept in the comment.
-ADDR_IN_NAME_RE = re.compile(r"(?:^|_)(?:[CD][0-9A-F]|7[EF])[0-9A-F]{4}(?:_|$)|_[0-9A-Fa-f]{4,6}$")
 
 # names that the code proves better than the generated rule (address -> name), with evidence
 OVERRIDES = {
@@ -82,8 +84,7 @@ def off(a):
 
 
 def read_rom():
-    with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
-        return f.read()
+    return gameprofile.current().read_rom()
 
 
 def _texts(mod_load, extract, file_names, rom, src):
@@ -266,14 +267,23 @@ def type_names(rom):
     return names.type_label_names(rom)
 
 
+def list_renames():
+    """{codec: {old label: new label}}: the setup codec also accepts the old names when it assembles
+    (tools/formats/setup/listing.py)."""
+    def read():
+        from setup.listnames import LIST_RENAMES
+        return {"setup": dict(LIST_RENAMES)}
+    return with_codec_packages(read)()
+
+
 def none_labels(rom, src=None):
     return []
 
 
-def _with_codec_packages(fn):
+def with_codec_packages(fn):
     """Run a provider with the codec package tools/formats/setup importable as `setup`.
 
-    tools/build.py imports tools/setup.py (the cc65 fetcher) as `setup`; when tools/modbuild.py
+    tools/build.py imports tools/setup.py (the cc65 fetcher) as `setup`; when a --mod build
     then runs a provider in the same process, `from setup import parts` (setup codec) and
     `from setup.listing import ...` (misc codec) found that module and failed (any --mod build
     with an edited misc or setup text).  The wrapper puts the codec package under the name while
@@ -304,13 +314,12 @@ def _with_codec_packages(fn):
 
 _codec_cache = {}       # the codec's `setup` modules while another `setup` is installed
 
-PROVIDERS = {"misc": _with_codec_packages(misc_labels), "setup": _with_codec_packages(setup_labels),
-             "anim": _with_codec_packages(anim_labels), "tables": none_labels, "gfx": none_labels}
+PROVIDERS = {"misc": with_codec_packages(misc_labels), "setup": with_codec_packages(setup_labels),
+             "anim": with_codec_packages(anim_labels), "tables": none_labels, "gfx": none_labels}
 
 
 # ---------------------------------------------------------------- checks and output
 def _db():
-    sys.path.insert(0, os.path.join(ROOT, "tools", "dis"))
     import db as dbmod
     return dbmod.DB(load_code=False)
 
@@ -347,7 +356,7 @@ def validate(res, database=None):
     for c, items in res.items():
         keep = []
         for a, kind, name, src in items:
-            if ADDR_IN_NAME_RE.search(name):
+            if gameprofile.addr_in_name(name):
                 name = None
             if name is None:
                 if a in labelled or a in asset_starts or a in seen_a:

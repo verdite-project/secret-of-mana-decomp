@@ -58,7 +58,7 @@ File format (`*.cov.tsv`, tab separated, one line per executed address, `-` = em
 
 `*.romread.tsv` (which instruction read which ROM bytes through a memory operand):
 
-    pc   width   ranges        ranges = `C0xxxx-C0yyyy,...` canonical ($C0-based) addresses, inclusive;
+    pc   width   ranges        ranges = `C0xxxx-C0yyyy,...` canonical addresses, inclusive;
                                width 1 or 2 = bytes per access (each access starts inside a range)
 
 `*.cdl` is the emulator's own code/data log, one flag byte per ROM byte (1 code, 2 data,
@@ -71,14 +71,13 @@ import sys
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from gameenv import M, P, ROOT          # noqa: E402
 COV_DIR = os.path.join(ROOT, "build", "emu", "coverage")
-# SOM_COV_MERGED_DIR: keep the merged sets somewhere else (new runs can be merged beside
+# environment variable <NAME>_COV_MERGED_DIR (docs/game-profile.md): keep the merged sets somewhere else (new runs can be merged beside
 # the published files and replaces them once at the end); per-run files stay in COV_DIR
-MERGED_DIR = os.environ.get("SOM_COV_MERGED_DIR") or COV_DIR
+MERGED_DIR = P.env("COV_MERGED_DIR") or COV_DIR
 MERGED = os.path.join(MERGED_DIR, "merged.cov.tsv")
 MERGED_FORCED = os.path.join(MERGED_DIR, "merged_forced.cov.tsv")   # runs from poked (forced) states only
-ROM_SIZE = 0x200000
 
 CAP_D = CAP_DB = CAP_EA = 16
 CAP_BYTES = 8
@@ -88,19 +87,20 @@ FLAG_NAMES = ("mx", "mX", "Mx", "MX")         # index = m<<1 | x
 U = np.uint64
 
 
+def __getattr__(name):
+    if name == "ROM_SIZE":                    # read from the mapping at the moment of use
+        return M.size
+    raise AttributeError(name)
+
+
 def rom_offset(addr):
-    """HiROM file offset of a 24-bit CPU address, or None if it is not ROM."""
-    bank, lo = (addr >> 16) & 0xFF, addr & 0xFFFF
-    if bank in (0x7E, 0x7F):
-        return None
-    if bank & 0x40 or lo >= 0x8000:
-        return addr & (ROM_SIZE - 1)
-    return None
+    """File offset of a 24-bit CPU address, or None if it is not ROM."""
+    return M.rom_off(addr)
 
 
 def canon(off):
-    """Canonical CPU address ($C0-based) of a ROM file offset."""
-    return 0xC00000 | off
+    """Canonical CPU address of a ROM file offset."""
+    return M.canon(off)
 
 
 # ---- capped set families -----------------------------------------------------------------
@@ -233,7 +233,7 @@ class Acc:
         recs = self.records()
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write("# som-coverage v1\n")
+            f.write("# %s-coverage v1\n" % P.name)
             for h in header:
                 f.write("# %s\n" % h)
             f.write("# rows %d\n" % self.rows)
@@ -254,7 +254,7 @@ class Acc:
             for o, ww, p in zip(off, w, pc):
                 by.setdefault((p, ww), []).append(o)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write("# som-romread v1\n#pc\twidth\tranges\n")
+            f.write("# %s-romread v1\n#pc\twidth\tranges\n" % P.name)
             for (p, ww) in sorted(by):
                 f.write("%06X\t%d\t%s\n" % (p, ww, _ranges_text(sorted(by[(p, ww)]), ww)))
 
@@ -335,7 +335,7 @@ def _ranges_text(offs, width):
     for o in offs:
         if start is None:
             start = prev = o
-        elif o - prev <= width:
+        elif o - prev <= width and o // M.bank_size == start // M.bank_size:
             prev = o
         else:
             out.append("%06X-%06X" % (canon(start), canon(prev)))
@@ -354,7 +354,7 @@ def _load_romread(path):
             pc, w, rng = line.rstrip("\n").split("\t")
             pc, w = int(pc, 16), int(w)
             for r in rng.split(","):
-                lo, hi = (int(v, 16) & (ROM_SIZE - 1) for v in r.split("-"))
+                lo, hi = (M.rom_off(int(v, 16)) for v in r.split("-"))
                 for o in range(lo, hi + 1, w):
                     keys.append((o << 26) | (w << 24) | pc)
     return np.unique(np.array(keys, dtype=U))
@@ -431,7 +431,7 @@ class Coverage:
         return sorted(self.recs)
 
     def at_rom(self, addr_or_off):
-        off = addr_or_off if addr_or_off < ROM_SIZE else rom_offset(addr_or_off)
+        off = addr_or_off if addr_or_off < M.size else rom_offset(addr_or_off)
         if self._by_off is None:
             self._by_off = {}
             for a in self.recs:
@@ -442,22 +442,22 @@ class Coverage:
 
     def rom_readers(self, addr_or_off):
         """Instruction addresses seen starting a data access at this ROM byte."""
-        off = addr_or_off if addr_or_off < ROM_SIZE else rom_offset(addr_or_off)
+        off = addr_or_off if addr_or_off < M.size else rom_offset(addr_or_off)
         arr = self.acc.romread
         lo = np.searchsorted(arr, U(off) << U(26))
         hi = np.searchsorted(arr, U(off + 1) << U(26))
         return sorted({int(v) & 0xFFFFFF for v in arr[lo:hi].tolist()})
 
     def executed_rom_bytes(self):
-        """bytearray(ROM_SIZE): 1 = first byte of an executed instruction, 2 = operand byte."""
-        k = bytearray(ROM_SIZE)
+        """bytearray(ROM size): 1 = first byte of an executed instruction, 2 = operand byte."""
+        k = bytearray(M.size)
         for a, r in self.recs.items():
             o = rom_offset(a)
             if o is None or not r.bytes:
                 continue
             n = max(len(b) for b in r.bytes)
             for i in range(1, n):
-                if o + i < ROM_SIZE and k[o + i] == 0:
+                if o + i < M.size and k[o + i] == 0:
                     k[o + i] = 2
             k[o] = 1
         return k
@@ -495,11 +495,11 @@ def base_rom_files(base_rom=None, out=MERGED, want_set="legit"):
 
     Other tools run rebuilt ROMs through run.py --trace too, and addresses in a ROM whose
     code has moved mean something else, so a merge must not mix them. A file belongs to the
-    base ROM when its `rom_sha1` header equals the SHA-1 of baserom.sfc (files written
-    before that header existed: when its `rom` header is `baserom.sfc`). A file's set is its
+    base ROM when its `rom_sha1` header equals the SHA-1 of the ROM (files written
+    before that header existed: when its `rom` header is its file name). A file's set is its
     `set` header (`legit` when absent): runs from states poked beyond the game's own
     mechanisms are `forced` and are merged only into merged_forced.cov.tsv."""
-    base_rom = base_rom or os.path.join(ROOT, "baserom.sfc")
+    base_rom = base_rom or P.rom_path
     want = rom_sha1(base_rom) if os.path.exists(base_rom) else None
     keep, skip = [], []
     for p in sorted(glob.glob(os.path.join(COV_DIR, "*.cov.tsv"))):
@@ -611,7 +611,7 @@ def main(argv):
                 for p in skipped:
                     h = header(p)
                     if "merged" not in h and h.get("set", "legit") == want_set:
-                        print("  left out (not recorded from baserom.sfc): " + os.path.basename(p))
+                        print("  left out (not recorded from " + P.rom_file + "): " + os.path.basename(p))
                 if ps:
                     todo.append((ps, o))
         for ps, o in todo:

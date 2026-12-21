@@ -7,14 +7,14 @@
     python tools/assettree.py reextract [--assets DIR] [--build-dir DIR] FILE ... | --codec C
     python tools/assettree.py adopt     [--assets DIR] [--build-dir DIR] FILE ... | --codec C
 
-The codecs of tools/formats/ write their text files into the asset tree (`assets/`, or the tree
+The codecs of the game write their text files into the asset tree (`assets/`, or the tree
 a --mod build is given). When a codec changes the text it writes (format, label names, comments),
 a tree extracted before the change no longer fits the codec. The tree therefore carries a record
 of what was extracted: `<tree>/.extracted/<codec>.json` (the tools stamp it was checked against,
 the SHA-1 of every file as extracted) and a pristine copy of each file under
 `<tree>/.extracted/pristine/<codec>/`. tools/build.py calls sync() before the codec steps:
 
-* tools stamp unchanged (no file under tools/formats/ changed): nothing is done.
+* tools stamp unchanged (no source file of the codecs changed): nothing is done.
 * otherwise every codec is extracted afresh into <build>/fresh-assets/ and each file of the
   tree is compared with the record and the fresh extraction:
   - unedited (equals the record) and extracted differently now: replaced by the fresh file;
@@ -42,27 +42,17 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-FORMATS = os.path.join(HERE, "formats")
+sys.path.insert(0, os.path.join(HERE, "dis"))
+import codecreg                     # noqa: E402
+import gameprofile                  # noqa: E402
 
-CODECS = ["anim", "event", "gfx", "lz", "maps", "misc", "setup", "sound", "tables", "vm"]
+ROOT = gameprofile.current().root
+
 META = ".extracted"
 RECORD_VERSION = 1
 
-# old label -> new label, per codec: applied by `migrate` to an edited file that has no pristine
-# copy (a tree from before the record). The setup codec also accepts the old names when it
-# assembles (tools/formats/setup/listing.py).
-def rename_tables():
-    out = {}
-    sys.path.insert(0, FORMATS)
-    try:
-        from setup.listnames import LIST_RENAMES  # noqa: E402
-        out["setup"] = dict(LIST_RENAMES)
-    except Exception:
-        pass
-    finally:
-        sys.path.remove(FORMATS)
-    return out
+def codec_names():
+    return codecreg.current().names
 
 
 def sha1_file(path):
@@ -74,18 +64,27 @@ def sha1_file(path):
 
 
 def tools_stamp():
-    """SHA-1 over every file under tools/formats/ (what can change an extraction)."""
+    """SHA-1 over every file that can change an extraction: the codecs' sources (codecreg.Codecs.sources),
+    the code they share included."""
     h = hashlib.sha1()
     h.update(b"record %d\n" % RECORD_VERSION)
-    for dp, dn, fn in os.walk(FORMATS):
-        dn[:] = sorted(d for d in dn if d != "__pycache__")
-        for f in sorted(fn):
-            if f.endswith((".pyc", ".pyo")):
-                continue
-            p = os.path.join(dp, f)
-            h.update(os.path.relpath(p, FORMATS).replace("\\", "/").encode() + b"\n")
-            with open(p, "rb") as fh:
-                h.update(fh.read().replace(b"\r\n", b"\n"))
+
+    def add(p):
+        h.update(os.path.relpath(p, ROOT).replace("\\", "/").encode() + b"\n")
+        with open(p, "rb") as fh:
+            h.update(fh.read().replace(b"\r\n", b"\n"))
+
+    for src in codecreg.current().sources:
+        top = os.path.join(ROOT, *src.split("/"))
+        if os.path.isfile(top):
+            add(top)
+        elif not os.path.isdir(top):
+            raise TreeError("codec source %s does not exist" % src)
+        for dp, dn, fn in os.walk(top):
+            dn[:] = sorted(d for d in dn if d != "__pycache__")
+            for f in sorted(fn):
+                if not f.endswith((".pyc", ".pyo")):
+                    add(os.path.join(dp, f))
     return h.hexdigest()[:20]
 
 
@@ -111,10 +110,11 @@ def rel(path):
 # ---------------------------------------------------------------------------------------------
 # fresh extraction (cached per build directory and tools stamp)
 
-def fresh_tree(build_dir, stamp, codecs=CODECS, quiet=True):
-    """Extract `codecs` from baserom.sfc into <build>/fresh-assets/. -> path of that tree."""
+def fresh_tree(build_dir, stamp, codecs=None, quiet=True):
+    """Extract `codecs` from the ROM into <build>/fresh-assets/. -> path of that tree."""
+    codecs = codec_names() if codecs is None else codecs
     top = os.path.join(build_dir, "fresh-assets")
-    key = "%s %s\n" % (stamp, os.environ.get("SOM_DB", ""))
+    key = "%s %s\n" % (stamp, gameprofile.current().env("DB", ""))
     keyfile = os.path.join(top, ".stamp")
     try:
         with open(keyfile, encoding="utf-8") as f:
@@ -133,12 +133,12 @@ def fresh_tree(build_dir, stamp, codecs=CODECS, quiet=True):
     if not todo:
         return top
     env = dict(os.environ)
-    env.pop("SOM_MOD", None)
-    env["SOM_ASSETS"] = top
+    env.pop(gameprofile.current().var("MOD"), None)
+    env[gameprofile.current().var("ASSETS")] = top
 
     def run(c):
         shutil.rmtree(os.path.join(top, c), ignore_errors=True)
-        r = subprocess.run([sys.executable, os.path.join(FORMATS, c, "cli.py"), "extract"], cwd=ROOT,
+        r = subprocess.run(codecreg.current().extract_command(c), cwd=ROOT,
                            capture_output=True, text=True, env=env, timeout=900)
         return c, r
 
@@ -161,11 +161,11 @@ class TreeError(Exception):
 # ---------------------------------------------------------------------------------------------
 # the record
 
-def edited_files(tree, codecs=CODECS):
+def edited_files(tree, codecs=None):
     """{codec: [rel path]} of the files of `tree` that differ from their extraction record (the
     user's edits). A codec without a record has no known edits."""
     out = {}
-    for c in codecs:
+    for c in codec_names() if codecs is None else codecs:
         rec = load_record(tree, c)
         if not rec:
             continue
@@ -300,11 +300,12 @@ def conflict_message(res, mod, assets_arg):
     return "\n".join(lines)
 
 
-def sync(tree, build_dir, mod=False, write=True, codecs=CODECS, quiet=True):
+def sync(tree, build_dir, mod=False, write=True, codecs=None, quiet=True):
     """Bring the extraction record of `tree` up to date (module docstring). -> Result."""
     tree = os.path.abspath(tree)
     res = Result(tree)
     stamp = tools_stamp()
+    codecs = codec_names() if codecs is None else codecs
     recs = {c: load_record(tree, c) for c in codecs}
     todo = [c for c in codecs if not (recs[c] and recs[c].get("stamp") == stamp)]
     if not todo:
@@ -391,7 +392,7 @@ def resolve_files(tree, names, codec):
         if os.path.exists(p) and os.path.normcase(p).startswith(os.path.normcase(tree + os.sep)):
             n = os.path.relpath(p, tree).replace("\\", "/")
         c, _, r = n.partition("/")
-        if c not in CODECS or not r:
+        if c not in codec_names() or not r:
             raise SystemExit("%s: give files as <codec>/<path> inside the tree (setup/actions_v2.txt)" % n)
         out.append((c, r))
     return out
@@ -412,7 +413,7 @@ def main(argv=None):
     ap.add_argument("--assets", help="the asset tree (default assets/)")
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build", "assettree"),
                     help="where the fresh extraction is cached (default build/assettree)")
-    ap.add_argument("--codec", choices=CODECS)
+    ap.add_argument("--codec", choices=codec_names())
     args = ap.parse_args(argv)
     tree = os.path.abspath(args.assets or os.path.join(ROOT, "assets"))
     build_dir = os.path.abspath(args.build_dir)
@@ -422,7 +423,7 @@ def main(argv=None):
         res = sync(tree, build_dir, mod=(args.cmd == "status"), write=(args.cmd == "update"), quiet=False)
         if args.cmd == "status":
             fresh = os.path.join(build_dir, "fresh-assets")
-            for c in CODECS:
+            for c in codec_names():
                 rec = load_record(tree, c)
                 state = "no record" if rec is None else ("up to date" if rec.get("stamp") == stamp else "to check")
                 edited = []
@@ -451,7 +452,7 @@ def main(argv=None):
         print("asset tree %s: up to date" % rel(tree))
         return 0
 
-    fresh = fresh_tree(build_dir, stamp, CODECS, quiet=False)
+    fresh = fresh_tree(build_dir, stamp, codec_names(), quiet=False)
     backup = os.path.join(tree, META, "backup", time.strftime("%Y%m%d-%H%M%S"))
     if args.cmd == "migrate":
         res = sync(tree, build_dir, mod=True, write=False)
@@ -460,7 +461,7 @@ def main(argv=None):
         if not todo:
             print("nothing to migrate")
             return 0
-        renames = rename_tables()
+        renames = codecreg.current().renames()
         bad = 0
         with Lock(tree):
             for (c, r, k) in todo:
