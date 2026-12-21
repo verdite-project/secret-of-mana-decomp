@@ -1,10 +1,10 @@
 # Animation data (bank `$D1`): tables, frame lists, scripts
 
-Bank `$D1` from `D1:0000` to `D1:F101`, plus the frame-list addresses at `D0:FFD0`, holds
+Bank `$D1` from `D1:0000` to `D1:F0FF`, plus the frame-list addresses at `D0:FFD0`, holds
 the animation data of the actor engine: attack animation choice tables, weapon offsets,
 frame lists, animation tables, and the actor animation and effect scripts. The rest of the
-bank is graphics: the rest of the digit tiles `Gfx_EffectDigitTiles` (`D1:F101-F5AF`), `D1:F5B0`
-tiles and `D1:F600` colour sets, in the graphics codec from `D1:F118` on.
+bank is graphics, in the graphics codec: the digit tiles `Gfx_EffectDigitTiles` (`D1:F100-F5AF`),
+`D1:F5B0` tiles and `D1:F600` colour sets.
 
 Codec: `tools/formats/anim/` (`cli.py extract | build | verify | manifest | report`),
 manifest `db/assets/anim.txt`, text under the gitignored `assets/anim/`. The same codec
@@ -53,8 +53,8 @@ Every way into the bank the code has; the codec follows all of them.
 | `D1:85C6-97C7` | 4,610 | effect scripts | (same range) |
 | `D1:97C8-97FF` | 56 | `$FF` fill | (same range) |
 | `D1:9800-F05F` | 22,624 | actor animation scripts | (same range) |
-| `D1:F060-F100` | 161 | `$FF` fill | (same range) |
-| `D1:F101-F5AF` | 1,199 | the rest of 50 3bpp digit tiles at `D1:F100` (`Effect_LoadDigitTiles` expands all 50; the byte at `D1:F100` is the first byte of tile 0, cut into this codec's range) | `Gfx_EffectDigitTiles` from `D1:F118` (graphics); `F101-F117` raw |
+| `D1:F060-F0FF` | 160 | `$FF` fill | (same range) |
+| `D1:F100-F5AF` | 1,200 | 50 3bpp digit tiles (`Effect_LoadDigitTiles` expands all 50) | `Gfx_EffectDigitTiles` (graphics) |
 | `D1:F5B0-F5FF` | 80 | 10 1bpp tiles | `Gfx_MirroredObjectTiles` (graphics) |
 | `D1:F600-FFFF` | 2,560 | 256 colour sets of 5 colours | `Anim_ColorSets` (graphics) |
 
@@ -263,7 +263,7 @@ address of a record. The bank follows `effectState`:
 
 | Bank | effectState | Tables | Records | Table comes from |
 |---|---|---|---|---|
-| `$D4` | other values | `D4:3000-4D1B` | `D4:C124-FDB2` | `D4:C000 + 4 * set` word 2 (`Actor_LoadAttackRecord`; `set` as for the frame list, 73 entries; word 0 `* 24` = tile base) |
+| `$D4` | other values | `D4:3000-4B91` (then `$FF` fill to `D4:4D0F`) | `D4:C124-FDB2` | `D4:C000 + 4 * set` word 2 (`Actor_LoadAttackRecord`; `set` as for the frame list, 73 entries; word 0 `* 24` = tile base) |
 | `$D3` | `$C0`-`$FF` | `D3:6680-7019` | `D3:701A-E905` | spell block `+2`, item `+$A` (`docs/formats/tables.md`) |
 | `$D0` | `$80`-`$BF` | `D0:C0E6-C195` | `D0:C196-C7FF` | `D0:2A80 + 4 * spirit` word 2 (`Spell_StartEffect`) |
 

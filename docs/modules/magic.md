@@ -73,7 +73,7 @@ reload).
   (`$4F`) is used while an effect runs, `baseColorSet` (`$69`) otherwise.
 - Number pop-ups: digits split with the hardware divider (`Effect_SplitNumberDigits`), 3 pieces
   (`effectPieceCount`), tile entries in `tileStreamList` at `effectStreamPtr`; the digit tiles are
-  `Gfx_EffectDigitTiles` (`D1:F118`).
+  `Gfx_EffectDigitTiles` (`D1:F100`, 50 tiles).
 - The Fx engine (module `fx`) runs a spell's full-screen effect only when the missile kind of the
   spell's effect block is `>= 8`, which in the spell records happens only at cast level 8.
 

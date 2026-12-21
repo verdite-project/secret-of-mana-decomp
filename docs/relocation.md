@@ -307,26 +307,21 @@ symbol). That changes bytes, so it is a stage-3 decision.
   - an address computed by arithmetic from a bank start.
 
   Those are what the runtime check finds.
-- **`Gfx_EffectDigitTiles` (D1:F118).** `Effect_LoadDigitTiles` (C1:85F1) has the expanders
+- **`Gfx_EffectDigitTiles` (D1:F100).** `Effect_LoadDigitTiles` (C1:85F1) has the expanders
   C1:C5D1/C731/C8A9 read 50 tiles of 24 bytes from D1:F100: the two halves of the digits 0-9 in
   two tall sizes (tiles 0-19 and 20-39) and the small digits (40-49). `Effect_BuildNumberTiles`
   takes tiles 2 x digit and 2 x digit + 1, so tile 0 is the top of the tall 0, drawn in any
   number of 200 or more that has a zero in it. The block is D1:F100-F5AF and belongs to the tiles
   alone: the animation scripts end at D1:F05F, D1:F060-F0FF is `$FF` fill that no run reads, and
-  the only readers of D1:F100 in the coverage are the three expanders. No byte is shared. What
-  looked like sharing is the place where the codec ranges are cut: the anim codec's range
-  `Anim_Scripts` runs to D1:F100 inclusive and takes the tile's first byte (`$FF`) as the last
-  of 161 fill bytes, D1:F101-F117 is a ROM slice, and the graphics range starts with tile 1 at
-  D1:F118. The build works with that cut. The base (C1:85FF/8602) is written as
-  `Gfx_EffectDigitTiles-24` (magic operand override), so it follows the tiles, and
-  `unit D1:F101-D1:F5B0` keeps the slice and the tiles in one piece (no padding inside, a size
-  change there is refused). A `--mod` edit of the animation scripts moves the tiles with them.
-  The cut has a cost: the tile's first byte is the scripts' last fill byte, so an edit that uses
-  up all of the fill would put a script byte there, and padding in front of D1:F101 (none of
-  the current shift modes puts any there: D1 has no room) would change it. Ending the anim range
-  at D1:F100 (160 fill bytes) and starting the graphics range there (50 tiles) would remove the
-  unit, the slice and the `-24`; it is a change to the two codecs' range lists
-  (`tools/formats/anim/bank.py`, `tools/formats/gfx/ranges.txt`) and has not been made.
+  the only readers of D1:F100 in the coverage are the three expanders. The codec ranges are cut
+  there: `Anim_Scripts` ends at D1:F0FF (160 fill bytes) and the graphics range
+  `Gfx_EffectDigitTiles` holds all 50 tiles from D1:F100. The base (C1:85FF/8602) is written as
+  `.loword(Gfx_EffectDigitTiles)` / `^Gfx_EffectDigitTiles` (magic operand override), so it
+  follows the tiles; the tiles are one codec range, so no `unit` is needed. (Until the cut was
+  moved, the anim range ended with the tile's first byte, D1:F101-F117 was a ROM slice and the
+  label sat on tile 1, written as `Gfx_EffectDigitTiles-24`.) The same holds for weapon tile
+  `$336` at D4:4D10, the first tile of `Gfx_WeaponTiles2` (graphics.md, "Weapon tiles"); bank D4
+  is fixed.
 - **`SetupFrames_CA_Unused` (CA:B57C-BE00).** It has no static reference and no runtime read in
   the merged coverage, so it is unreferenced. The only reads near it are by C2:2314, which reads
   `Setup_PaletteLists` (CA:BE00 on).
@@ -610,7 +605,5 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   and the pad builds have none): timing of the CC piece reader and the C8 tileset stream (see
   "Timing differences"). Proven by instruction traces for both windows, 7F:D018 (frame 2,927,
   full rotate build only) included.
-- **D1:F100**: the codec ranges cut the digit tile block one byte in (above). Nothing is shared;
-  moving the cut is a change to the range lists of two codecs.
 - **Timing model.** The explanations of the SPC and WRAM frames rest on the emulator's model:
   when it advances the SPC700 and where it starts a DMA. Neither was checked on a console.
