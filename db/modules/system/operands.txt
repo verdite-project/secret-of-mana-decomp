@@ -14,21 +14,21 @@ C0:8C63 SCREEN_FX_COLOUR_MATH_TIMER
 # LZ: the loop template copied to the stack, and the pushed return address of the exit
 C1:4C52 .loword(Lz_CopyLoopTemplate)
 C1:4C9D .loword(Lz_Exit)-1
-# constants pass (consts): Cgwsel
+# constants: Cgwsel
 C0:8BDC CGWSEL_SUBSCREEN
 C1:FF91 CGWSEL_SUBSCREEN
-# constants pass (consts): Coldata
+# constants: Coldata
 C0:8BE6 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
 C0:8C71 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass (consts): Hvbjoy
+# constants: Hvbjoy
 CF:FE78 HVBJOY_JOYPAD_BUSY
 CF:FF32 HVBJOY_JOYPAD_BUSY
-# constants pass (consts): Inidisp
+# constants: Inidisp
 C1:4D14 INIDISP_FORCE_BLANK
 C1:FF44 INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
-# constants pass (consts): Interrupts
+# constants: Interrupts
 C1:FF61 NMITIMEN_GAME
-# constants pass (consts): Joypad
+# constants: Joypad
 C0:9499 .hibyte(JOY_Y|JOY_B)
 C0:949D .hibyte(JOY_Y|JOY_B)
 C0:94A3 .hibyte(JOY_Y|JOY_B)
@@ -39,5 +39,5 @@ C0:9502 .hibyte(JOY_RIGHT|JOY_LEFT)
 C0:9506 .hibyte(JOY_RIGHT|JOY_LEFT)
 C0:9511 .hibyte(JOY_DOWN|JOY_UP)
 C0:9515 .hibyte(JOY_DOWN|JOY_UP)
-# constants pass (consts): Layer
+# constants: Layer
 C0:8BF4 LAYER_BG1|LAYER_BG2|LAYER_BG3|LAYER_BG4

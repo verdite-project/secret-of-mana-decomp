@@ -187,7 +187,7 @@
 7E:9E3D  $06  2  block                        # X at entry; pixels written through (block),y
 7E:9E3D  $08  2  offsetPointer                # picColourOffsets entry (low byte stepped, Y low + $70)
 7E:9E3D  $0A  1  lumaQuarter                  # luminance / 4
-7E:9E3D  $0B  1  extreme                      # component furthest outside 0-$3F, then the excess to remove
+7E:9E3D  $0B  1  extreme                      # out-of-range component: a lower negative or higher over-$3F one replaces it (both kinds: the later wins); then the excess
 7E:9FA4  $01  2  creatorTaskId                # X at entry
 7E:9FA4  $03  2  blockRow                     # A at entry
 7E:A009  $01  2  macroblocksLeft              # of the 16 in the row
@@ -206,7 +206,7 @@
 7E:A3FC,7E:A45F  $01  2  mask                 # X at entry
 7E:A3FC,7E:A45F  $03  2  taskId               # Task_GetCurrentId
 7E:A573,7E:A615  $02  2  padWord
-7E:A573,7E:A615  $04  2  line2Word            # always 0 here (stored to 00:0094)
+7E:A573,7E:A615  $04  2  line2Word            # 0, stored to 00:0094; high byte is the saved P (clearing it makes PLP give P = 0)
 7E:A5B2,7E:A654  $01  1  bitsLeft
 7E:A5B2,7E:A654  $02  2  padWord              # data line 1
 7E:A5B2,7E:A654  $04  2  line2Word            # data line 2 (stored to 00:0094)
@@ -224,7 +224,7 @@
 7E:AD02  $01  2  id
 7E:AE37  $01  1  markerShown                  # $FF / 0, toggled when the timer expires
 7E:AE37  $02  2  timer                        # Timer_Alloc slot
-7E:AF59-7E:AFE0  $01  1  blocksToScan         # 256 - heapFirstFree, down; 0 - it = index past the run
+7E:AF59-7E:AFE0  $01  1  blocksToScan         # 256 - X, counted down with X; at the found exit 0 - it = the run's last block index
 7E:AFE0-7E:B00F  $01  1  blocksToMark         # n..1, also the heapBlockRun value
 7E:AF59  $02  2  blockCount                   # A low at entry (high byte cleared)
 7E:AF59  $04  2  runStart                     # block index

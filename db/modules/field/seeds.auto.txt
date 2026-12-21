@@ -10,6 +10,7 @@ seed 00:BC97 m8 x8 t2 n=39
 seed 00:CB8C m16 x8 t2 n=40
 seed 00:CD92 m8 x8 t2 n=41
 seed 01:BC2C m8 x16 t2 n=102
+seed 01:DC37 m8 x16 t2 n=104
 seed 01:E2BC m8 x16 t2 n=105
 seed 01:E335 m8 x16 t2 n=106
 seed 01:E6A4 m8 x16 t2 n=107

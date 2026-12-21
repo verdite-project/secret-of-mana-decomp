@@ -203,7 +203,7 @@ C0:1CDE routine Dialogue_UploadTileRowsMode7
 C0:1D24 routine Dialogue_UploadTileBlock
 C0:1D52 routine Dialogue_UploadCreditsTiles
 C0:1D81 routine Ui_StartVramDma256
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 C0:0255 local   haveKind
 C0:0260 local   done
 C0:027F local   setVramAddr

@@ -1,4 +1,4 @@
-# bosses structs (name-o). Format: docs/database.md.
+# bosses structs. Format: docs/database.md.
 #
 # The handlers of this module run on set-up object records (7E:E600 + $200 * n): the common
 # fields are SetupObject (object), the scripted-object fields BossObject (bosses) and the
@@ -40,20 +40,15 @@ end
 # neck and head of a Jabberwocky head this way.
 struct PieceList size=$80
   $00 1 count                 # number of pieces
-  $01 $7C pieces  of=SpritePiece  # up to 31 pieces of 4 bytes (struct2: Tropicallo_LowerPieces / Brambler move single pieces through it)
+  $01 $7C pieces  of=SpritePiece  # up to 31 pieces of 4 bytes (Tropicallo_LowerPieces / Brambler move single pieces through it)
 end
-struct SpritePiece size=4
-  $00 1 offsetX               # signed x offset from the object
-  $01 1 offsetY               # signed y offset
-  $02 2 tile                  # tile and attribute word (bit 6 = the Jabberwocky head's open-mouth tile)
-end
-# bosses structs (name-p). Format: docs/database.md.
+# bosses structs. Format: docs/database.md.
 #
 # The handlers of this module run on set-up object records (7E:E600 + $200 * n). Common fields
 # are SetupObject (object, bound by X=/Y= in context.txt), the scripted-object fields BossObject
 # (bosses) and the actor fields Actor (global). The structs below name what single handlers
 # keep in the record their own way (mostly the params block $B0-$BF); they are bound by context lines
-# such as X=ManaBeast|SetupObject|Actor (ctx2-b).
+# such as X=ManaBeast|SetupObject|Actor.
 
 # ViperSegment: a body segment or a tail end of the Great Viper / Dragon Worm (handlers
 # GreatViperSegment_Update / GreatViperTail_Update, allocated by GreatViper_Init in bosses).

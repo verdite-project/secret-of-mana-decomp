@@ -72,7 +72,7 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | Data | 376 codec ranges in ten codecs; 2,466 bytes in 26 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | proven in an emulator for the inputs run, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
-| Licence | none chosen yet; there is no `LICENSE` file |
+| Licence | [MIT](LICENSE) for the project's own work (tools, database, documentation, names and comments). It grants no rights to the game: no ROM or game data is included |
 
 **Relocation.** The build can produce shifted test ROMs (`--shift rotate`, `--shift pad=...`)
 in which code and data sit at other addresses. A static check compares every differing byte
@@ -135,7 +135,7 @@ The source is split by subsystem as if written from scratch, not by bank. One di
 | [`magic`](docs/modules/magic.md) | spells and the actor effect system |
 | [`fx`](docs/modules/fx.md) | the Fx engine: large spell effects and field particles |
 | [`object`](docs/modules/object.md) | the set-up object engine of bank C2: scripted objects, action lists |
-| [`bosses`](docs/modules/bosses.md) | one file per boss, under `src/object/bosses/` |
+| [`bosses`](docs/modules/bosses.md) | one file per boss under `src/bosses/`, and the bosses' records, action lists and constant pool |
 | [`cutscene`](docs/modules/cutscene.md) | the Mode 7 scene and the staff roll |
 | [`sound`](docs/modules/sound.md) | the 65816 side of the sound driver; the SPC700 driver source |
 | [`boot`](docs/modules/boot.md) | the boot and title program, decompressed to `7E:8000` and run from RAM |
@@ -241,7 +241,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
 - **Names and comments.**
   - One data label (`data_C80602`) keeps its automatic name.
   - 17 routines have no header.
-  - In the second audit sample, one header in twenty was wrong or incomplete, and one routine
+  - In the second sampled check of 160 routines, one header in twenty was wrong or incomplete, and one routine
     in ten had a raw operand. Expect about the same rates in the rest of the tree.
 - **Not checked in the game.** Some descriptions of what a screen or effect looks like come
   from reading the code alone. In the module pages they are marked as not understood or not

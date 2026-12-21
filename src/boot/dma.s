@@ -156,7 +156,7 @@ Dma_AllocHdmaChannel:
 ; Takes a free request from dmaRequestPool (first with type 0). In: A low = type (1-5), A high
 ; = group: 1-$20 also counts the request in dmaGroups, $FF means do not wait. When the pool is
 ; full it kicks the queue (Dma_Kick) and waits a frame until one frees, unless group is $FF.
-; Sets type, group and dmap / vmainOrChannel / bbad from the per-type tables at 7E:5EB4/5EB9/5EBE;
+; Sets type, group and dmap / vmainOrChannel / bbad from dmaTypeDmap / dmaTypeVmainOrChannel / dmaTypeBbad;
 ; type 5 (HDMA) also claims a channel (Dma_AllocHdmaChannel). Out: X = request, 0 if none.
 Dma_AllocRequest:
 @typeAndGroup = $02                     ; stack: A at entry: type (low byte), group (high byte; $FF = do not wait)
@@ -498,7 +498,9 @@ Dma_RunQueueNow:
 ; Runs the latched requests (dmaActiveCount of them, from dmaQueue) on DMA channel 0 with
 ; HDMA off: per type sets VMADD (1), CGADD (2), WMADD (3) or OAMADD (others) and VMAIN.
 ; Stops early when a transfer would end at or past the scanline limit or vblank is over.
-; In: A = $106 - scanline limit ($0107 = no limit). Out: dmaActiveCount = transfers done.
+; In: A = $106 - scanline limit ($0107 = no limit). Out: dmaActiveCount = transfers done (one
+; after which vblank is over is not counted and runs again; for the last one only when
+; dmaRunImmediately is 0).
 ; Re-submits hdmaChannel0Request (channel 0 was borrowed) and restores HDMAEN from
 ; hdmaEnableShadow.
 Dma_RunQueue:

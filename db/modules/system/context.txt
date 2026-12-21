@@ -10,9 +10,9 @@ C0:0080-C0:3297 DB=$7E D=$0000
 C0:800C-C0:8B09 D=$0000 scope=worldMap
 C0:8B09-C0:8C78 D=$0000
 C0:939F-C0:9550 D=$0000
-# Joy_RemapButtons keeps the high byte of the pad word in $02 and the swap mask in $03 (ctx-a).
+# Joypad_RemapButtons keeps the high byte of the pad word in $02 and the swap mask in $03.
 C0:9476-C0:951C scope=joyRemap
-# Unreferenced stale copies of the AI flow helpers (C1:0085-00F0, review-c): byte-for-byte the
+# Unreferenced stale copies of the AI flow helpers (C1:0085-00F0): byte-for-byte the
 # shape of the live helpers at C1:0100-0197, which run with Y = the actor record (tyx copies it).
 C1:0085-C1:00F9 Y=Actor
 C1:00A4-C1:00A7 X=Actor
@@ -20,7 +20,7 @@ C1:4C30-C1:4C8A X=ptr
 C1:4CC0-C1:4CE5 X=ptr
 C1:4D0F-C1:4D44 X=ptr
 C1:FFB5-C1:FFB7 scope=+worldMap
-# struct2: Lz_FetchToken and Lz_CopyLoopTemplate (run from its copy on the stack) work on
+# Lz_FetchToken and Lz_CopyLoopTemplate (run from its copy on the stack) work on
 # Lz_Decompress's frame, reached by JSL / a jump into the frame copy, without setting D.
 C1:4C06-C1:4C30 D=frame-$36
 C1:4CC0-C1:4CE5 D=frame-$36

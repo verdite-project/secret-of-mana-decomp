@@ -4,8 +4,8 @@ The source tree under `src/`, one line per directory and file. This file is gene
 `python tools/dis/layoutdoc.py` from `db/modules.txt` and `db/layout.txt`: which file holds which
 range, and what it holds, is written in `db/layout.txt` (the comment after each file) and applied
 by `tools/dis/relayout.py` (`docs/database.md`, "The layout"); edit that file, not this one. Each
-directory is one module (`db/modules/<module>/`, notes in `docs/modules/<module>.md`);
-`src/object/bosses/` is module `bosses`. Ranges are canonical addresses, end exclusive; files of
+directory is one module (`db/modules/<module>/`, notes in `docs/modules/<module>.md`).
+Ranges are canonical addresses, end exclusive; files of
 banks C0-C2 above $8000 run in the mirror banks 00-02. `fixed`: the file starts a memory area that
 stays at its address (`db/modules.txt` says why).
 
@@ -15,7 +15,7 @@ stays at its address (`db/modules.txt` says why).
 | `src/sound/spc/` | the SPC700 sound driver, hand-maintained (not generated) |
 | `src/som.cfg` | linker configuration (generated) |
 
-20 directories, 252 files (209 with code, 43 data files).
+20 directories, 255 files (211 with code, 44 data files).
 
 ## `src/system/` (9 files)
 
@@ -70,16 +70,15 @@ The full-screen menus: menu driver and drawing (bank C0) and the screens themsel
 | `controller_edit.s` | `C7:6DAB-C7:7001` | controller configuration screen |
 | `level_icons.s` | `C7:7001-C7:7129` | sprites and icons of the level pages |
 
-## `src/combat/` (10 files)
+## `src/combat/` (9 files)
 
 Combat state of actors: status timers, damage, experience and stats, reactions, item effects and item use, battle messages, treasure chests, status application.
 
 | File | Range | What it holds |
 |---|---|---|
 | `update.s` | `C0:3800-C0:3F69` | per-frame combat update of an actor, status timers, confusion controls |
-| `damage.s` | `C0:3F69-C0:4358` | MP cost, orb/mana magic, applying changes, killing monsters, defeat |
-| `stats.s` | `C0:4358-C0:4C28` | experience, stat recalculation, attack records, equipment pointers |
-| `character.s` | `C0:4C28-C0:4E6B` | combat reset and re-equip of characters, character init |
+| `damage.s` | `C0:3F69-C0:4358` | MP cost, orb/mana magic (two spell steps that run in the combat bank), applying changes, killing monsters, defeat |
+| `stats.s` | `C0:4358-C0:4E6B` | experience, stat recalculation, attack records, equipment pointers, combat reset and re-equip of the party, character init |
 | `reactions.s` | `C0:4E6B-C0:5437` | hit, miss, damage and MP-loss reactions |
 | `items.s` | `C0:5437-C0:57C9` | percent multiplication, item effects, actor init, new game |
 | `battle_messages.s` | `C0:57C9-C0:6400` | battle message queue and texts, clearing transient combat state |
@@ -87,28 +86,29 @@ Combat state of actors: status timers, damage, experience and stats, reactions, 
 | `treasure.s` | `C8:E0B0-C8:E301` | chests: opening, drops, traps |
 | `status.s` | `C8:E301-C8:E6D4` | applying and resolving status effects |
 
-## `src/ringmenu/` (8 files)
+## `src/ringmenu/` (7 files)
 
 The ring menu: rings and their entries, selection, equipment and inventory, icons, the target cursor, disabled entries.
 
 | File | Range | What it holds |
 |---|---|---|
-| `main.s` | `C0:6400-C0:6ADE` | entry table, init, inventory add, main loop, shop entry, session |
-| `ring.s` | `C0:6ADE-C0:73DB` | ring animation states, drawing entries, switching rings, confirming |
+| `main.s` | `C0:6400-C0:6617` | entry table, init, inventory add, run and main loop |
+| `ring.s` | `C0:6696-C0:73DB` | session start, opening the screen, rotate/switch/character/button input, frame waits, characters, ring animation states, drawing entries, switching rings, confirming; Shop_Setup (the shop's set-up, beside the ring helpers it calls) |
 | `select.s` | `C0:73DB-C0:7AB5` | settings, weapon and equipment selection, owners, equipping |
 | `icons.s` | `D0:C800-D0:CEDF` | inventory lists, icon upload, ring palettes |
-| `entries.s` | `D0:CEDF-D0:D66F` | menu sounds, spirits, loading the entries of each ring |
-| `entry_text.s` | `D0:D66F-D0:DA60` | numbers, costs and prices in entry captions |
+| `entries.s` | `D0:CEDF-D0:D822` | menu sounds, spirits, loading the entries of each ring, their captions (spell cost, weapon attack, armour defence) and number helpers (Math_Divide is their division helper) |
 | `target.s` | `D0:DA60-D0:DEFB` | target cursor, swap animation, the debug position display |
 | `disable.s` | `D9:FC00-D9:FE12` | ring geometry, disabled entries |
 
-## `src/shop/` (1 file)
+## `src/shop/` (3 files)
 
-Buying, selling and the forge.
+Buying, selling and the forge: the shop session the ring menu runs, its handlers and its captions.
 
 | File | Range | What it holds |
 |---|---|---|
+| `session.s` | `C0:6617-C0:6696` | opening the ring menu as a buy, sell or forge shop, the shop's main loop, closing |
 | `shop.s` | `C0:7AB5-C0:8000` | confirm, buy, sell, prices, giving items, shop messages, text redraw |
+| `captions.s` | `D0:D822-D0:DA60` | the shop's caption: forge level, price, who can wear an item; between them four small lookups that entries.s calls (item count and slot, recalculation, armour defence) |
 
 ## `src/worldmap/` (15 files)
 
@@ -132,7 +132,7 @@ The world map: Flammie flight, mode 7 view, its NMI, shadow and sprites, the glo
 | `roaming.s` | `C2:B091-C2:B49C` | roaming sprites on the world map, piece lists, point projection |
 | `marker_graphics.s` | `C2:B75E-C2:BAD6` | marker graphics loader |
 
-## `src/field/` (21 files)
+## `src/field/` (22 files)
 
 The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pieces, trigger tiles, camera, spawning, tilesets, tile animation, collision, HUD, layer scroll and display settings, palette animation, screen effects, opening menus from the field.
 
@@ -146,11 +146,12 @@ The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pi
 | `map_scroll.s` | `C0:C45D-C0:CB90` | map header, NPC palettes, scroll requests, row and column building |
 | `map_pieces.s` | `C0:CB90-C0:D1FE` | map frames and pieces, piece token decoder, trigger tiles |
 | `camera.s` | `C0:DA6E-C0:DCDC` | camera scrolling, layer auto-scroll |
-| `spawn.s` | `C0:DCDC-C0:E1A8` | entity lists, spawn windows, object init |
+| `spawn.s` | `C0:DCDC-C0:E1A2` | entity lists, spawn windows, object init |
 | `tile_anim.s` | `C1:B033-C1:B729` | tile animation set-up (two kinds) |
 | `collision.s` | `C1:B729-C1:BFE0` | sidestepping, step tests against map tiles |
 | `tile_anim_update.s` | `C1:BFE0-C1:C583` | tile animation update and frame building |
 | `menu_call.s` | `C1:CB38-C1:CD4E` | opening a menu from the field (sprite palette remap), camera state save and restore |
+| `menu_result.s` | `C1:DB6B-C1:DC8F` | applying the result of the ring menu on the field: items, spells, equipment |
 | `hud.s` | `C1:E0D7-C1:E753` | HUD rebuild and icon sprites, attack animation choice |
 | `tile_graphics.s` | `C1:F403-C1:F828` | tile graphics lists, BG palettes, BG3 tiles |
 | `tileset.s` | `C2:A000-C2:A2E8` | tileset loading and metatile unpacking |
@@ -158,7 +159,7 @@ The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pi
 | `display.s` | `C2:A943-C2:AB54` | next character selection, field state reset, display settings of the map header, sprite palette save/restore |
 | `trigger_tiles.s` | `C2:B517-C2:B59D` | copying layer 1 and layer 2 trigger tiles |
 | `palette_anim.s` | `C2:BAD6-C2:BF1D` | palette animation and blend steps |
-| `screen_effects.s` | `C2:C757-C2:D057` | split screen, palette tint, iris effect, marker tiles |
+| `screen_effects.s` | `C2:C757-C2:D077` | split screen, palette tint, iris effect, marker tiles and their graphics |
 
 ## `src/party/` (7 files)
 
@@ -167,7 +168,7 @@ The party: controllers and character switching, per-frame update, following the 
 | File | Range | What it holds |
 |---|---|---|
 | `controllers.s` | `C0:BCF3-C0:C059` | controllers taking and releasing characters, triggers, HUD marks |
-| `frame.s` | `C0:EB02-C0:EE8C` | per-frame party update, HUD digits, palette cycles |
+| `frame.s` | `C0:EB06-C0:EE8C` | per-frame party update, HUD digits, palette cycles |
 | `follow.s` | `C0:EE8C-C0:F1AE` | following the leader, gathering at triggers |
 | `contacts.s` | `C1:CD4E-C1:D42A` | party/object contacts, weapon hit boxes, striking map tiles |
 | `map_entry.s` | `C1:DC8F-C1:E0D7` | entering a map, ground tiles, palettes, character init |
@@ -181,7 +182,7 @@ Actors (records of 7E:E000): movement, drawing and OAM, animation and animation 
 | File | Range | What it holds |
 |---|---|---|
 | `movement.s` | `C0:D1FE-C0:DA6E` | object movement, Z speed, ground effects, collision moves |
-| `draw.s` | `C0:E1A8-C0:EB02` | clearing and drawing objects, OAM pieces, shadows, draw-list sort |
+| `draw.s` | `C0:E1A2-C0:EB06` | clearing and drawing objects, OAM pieces, shadows, draw-list sort, weapon graphics, the far entry of Sprite_ParseFrame |
 | `weapon_pieces.s` | `C0:F1AE-C0:F4AB` | building weapon sprite pieces |
 | `animation.s` | `C0:F4AB-C0:FB8F` | animation update, frame parsing, animation scripts, weapon piece decoding |
 | `objects.s` | `C0:FB8F-C0:FFB0` | object update and animation per group |
@@ -211,8 +212,8 @@ The AI script interpreter and its opcode handlers, and the routine that carries 
 | `op_counters.s` | `C1:1657-C1:19F1` | counters, compares, weapon toggle |
 | `op_actions.s` | `C1:19F1-C1:1FEB` | action opcodes: move, attack, cast, change type, sound |
 | `op_record.s` | `C1:1FEB-C1:2257` | object operand, record-byte opcodes, on/off-screen tests |
-| `interpreter.s` | `C1:2257-C1:280F` | opcode table, step/run/start, reactions |
-| `actions.s` | `C1:D942-C1:DC8F` | carrying out an AI action, applying menu results |
+| `interpreter.s` | `C1:2257-C1:2800` | opcode table, step/run/start, reactions |
+| `actions.s` | `C1:D942-C1:DB6B` | carrying out an AI action |
 
 ## `src/fx/` (18 files)
 
@@ -220,7 +221,7 @@ The Fx engine of bank C1 (DMA queue, heap, sprites, palettes, register writes) a
 
 | File | Range | What it holds |
 |---|---|---|
-| `dma.s` | `C1:280F-C1:2C0B` | Fx DMA queue |
+| `dma.s` | `C1:2800-C1:2C0B` | Fx DMA queue, far thunks of the D3/DC effects (Dark Force, Fireball, Evil Gate, bursts) |
 | `burst.s` | `C1:2C0B-C1:2EEC` | spell kind 1 bursts, far wrappers for the D3/DC effect code |
 | `nmi.s` | `C1:2EEC-C1:302E` | Fx NMI handler, frame wait |
 | `palette_layer.s` | `C1:302E-C1:376A` | VRAM save/clear, palette capture, palette layer |
@@ -239,7 +240,7 @@ The Fx engine of bank C1 (DMA queue, heap, sprites, palettes, register writes) a
 | `evil_gate.s` | `DC:F927-DC:FA8B` | Evil Gate |
 | `effect_data.s` | `DC:FA8B-DD:0000` | Fx effect data: burst, Fire Bouquet, Lucent Beam and streak tables, VRAM block lists, field particle intervals, sine table, credits tiles |
 
-## `src/data/` (43 files)
+## `src/data/` (44 files)
 
 Banks and ranges that hold only data: almost all of it is rebuilt by the codecs (db/assets/*.txt) and appears as .incbin.
 
@@ -284,7 +285,8 @@ Banks and ranges that hold only data: almost all of it is rebuilt by the codecs 
 | `setup_gfx_da.s` | `DA:0000-DB:0000` fixed | object tiles and packed set-up graphics (bank DA) |
 | `setup_gfx_db.s` | `DB:0000-DB:F900` | packed set-up graphics and blocks (bank DB) |
 | `setup_anim_table.s` | `DB:F9A8-DC:0000` | set-up animation script table, set-up frames (bank DB) |
-| `graphics_dc.s` | `DC:0000-DC:F927` fixed | object tiles, map tiles, set-up constant pool, title logo and foliage, Fx effect data (fixed) |
+| `graphics_dc.s` | `DC:0000-DC:E000` fixed | object tiles, map tiles (fixed) |
+| `title_and_fx_dc.s` | `DC:E800-DC:F927` fixed | title logo and foliage (LZ), Fx effect data of Dark Force, Fireball and Evil Gate (fixed) |
 | `map_tiles_dd.s` | `DD:0000-DE:0000` fixed | map tiles (bank DD) |
 | `map_tiles_de.s` | `DE:0000-DF:0000` fixed | map tiles (bank DE) |
 | `map_tiles_df.s` | `DF:0000-E0:0000` fixed | map tiles (bank DF) |
@@ -295,7 +297,7 @@ Spells: the effect system (number pop-ups, effect tiles), missiles, casting and 
 
 | File | Range | What it holds |
 |---|---|---|
-| `effects.s` | `C1:8000-C1:8898` | C1 entry stubs, number pop-ups, effect tiles, starting spell effects |
+| `effects.s` | `C1:8000-C1:8898` | C1 entry stubs and the far bodies they reach, number pop-ups, effect tiles, starting spell effects |
 | `missiles.s` | `C1:8898-C1:924C` | casting, missiles and their sprites |
 | `spell_apply.s` | `C8:E6D4-C8:EFF0` | applying a spell to its target |
 | `spell_cast.s` | `D0:4C82-D0:4ED0` | hitting a target, beginning a cast, magic experience |
@@ -310,9 +312,9 @@ The event script interpreter and its opcodes.
 | `flow_ops.s` | `C1:E9C4-C1:EE83` | flow, party, map, shop, flag and screen-effect opcodes |
 | `actor_ops.s` | `C1:EE83-C1:F403` | actions, walking, actor bytes, conditions, text, wait states |
 
-## `src/object/` (18 files)
+## `src/object/` (15 files)
 
-The set-up object engine of bank C2: frame, hit boxes, records, behaviour, animation and set-up scripts, sprites and cells, palette tasks, maths, scripted objects and action scripts, projectiles, their data.
+The set-up object engine of bank C2: frame, hit boxes, records, behaviour, animation and set-up scripts, sprites and cells, palette tasks, maths, scripted objects and action scripts, projectiles, the palette rows of the set-up objects (the bosses' data is in module bosses).
 
 | File | Range | What it holds |
 |---|---|---|
@@ -328,16 +330,13 @@ The set-up object engine of bank C2: frame, hit boxes, records, behaviour, anima
 | `tasks.s` | `C2:300B-C2:3372` | random numbers, sound, shadow/explosion/child tasks, target search |
 | `scripted.s` | `C2:3372-C2:3ADB` | scripted objects and action-script opcodes, spell targets |
 | `effects.s` | `C2:3ADB-C2:3D48` | bursts, canvas, hit registration |
-| `aegagropilon.s` | `C2:5150-C2:53F1` | Aegagropilon (a monster with its own behaviour code) |
 | `projectiles.s` | `C2:98DA-C2:A000` | projectiles |
-| `actions_a.s` | `C2:D057-C2:D3F9` | field flash tiles, scripted-object data (runs as bank 02) |
-| `actions_b.s` | `C2:D3F9-C2:EFBE` | Kettle Kin's colour pulse task, scripted-object data |
-| `boss_data.s` | `C2:EFBE-C3:0000` | boss records and palettes |
+| `palette_rows.s` | `C2:F19C-C3:0000` | the palette rows of the set-up objects, an unused grey ramp |
 | `tile_blocks.s` | `DB:F900-DB:F9A8` | tile block upload of the set-up code |
 
-## `src/object/bosses/` (21 files)
+## `src/bosses/` (25 files)
 
-The boss handlers of the set-up object engine, one file per boss (src/object/bosses/).
+The boss handlers of the set-up object engine, one file per boss, and the bosses' data: their scripted-object records and action lists (bank C2) and the constant pool of their routines (bank DC).
 
 | File | Range | What it holds |
 |---|---|---|
@@ -348,6 +347,7 @@ The boss handlers of the set-up object engine, one file per boss (src/object/bos
 | `tropicallo.s` | `C2:44A8-C2:4AFB` | Tropicallo |
 | `brambler.s` | `C2:4AFB-C2:4F7D` | Brambler and its growing vines |
 | `tropicallo_shot.s` | `C2:4F7D-C2:5150` | Tropicallo's shot |
+| `aegagropilon.s` | `C2:5150-C2:53F1` | Aegagropilon (a monster with its own behaviour code, written like the bosses) |
 | `spikey_tiger.s` | `C2:53F1-C2:56DB` | Spikey Tiger, movement helpers |
 | `jabberwocky.s` | `C2:56DB-C2:5FE0` | Jabberwocky and its heads |
 | `biting_lizard.s` | `C2:5FE0-C2:62B8` | Biting Lizard |
@@ -362,6 +362,9 @@ The boss handlers of the set-up object engine, one file per boss (src/object/bos
 | `lime_slime.s` | `C2:8455-C2:8AFC` | Lime Slime |
 | `dragon.s` | `C2:8AFC-C2:8F20` | dragons |
 | `mana_beast.s` | `C2:8F20-C2:98DA` | Mana Beast |
+| `records_mantis_kilroy.s` | `C2:D077-C2:D3F9` | Mantis Ant's and Kilroy's scripted-object records, lists, action tables and scripts (runs as bank 02) |
+| `records.s` | `C2:D3F9-C2:F19C` | Kettle Kin's colour pulse task; the scripted-object records, lists, action tables and scripts of the other bosses, the dragons' last; Great Viper's quiet release, Wall Face caster and overlay tables |
+| `constant_pool.s` | `DC:E000-DC:E800` fixed | the constant pool of the boss and projectile routines: action-list tables, speeds, flips, the projectile tables (fixed, like the rest of bank DC) |
 
 ## `src/sound/` (1 file)
 
@@ -411,8 +414,8 @@ The boot/title program that runs from RAM at 7E:8000 (LZ blob at C7:7C00): sched
 
 ## Old module names
 
-Before the subsystem layout the code was split into placeholder modules; `docs/handoff/` and
-older commits name them.
+Before the subsystem layout the code was split into placeholder modules; older commits name
+them.
 Where their ranges are now (*successor*: the module that received most of the old module's
 routines; old names in the text were pointed at the module that owns the thing named, else at
 the successor):

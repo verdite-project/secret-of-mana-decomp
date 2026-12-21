@@ -12,7 +12,7 @@
 ; Loads save slot menuCursor (from its backup copy if the primary is bad): writes the slot
 ; number to SRAM_LAST_SLOT; if the slot is unusable (menuModeFlags bit 2 from
 ; Save_LocateCursorSlot) returns; otherwise copies every SaveSlot block back to RAM, calls
-; Stub_Party_ResetCombatState with X = slot offset + 1, sets mapHeaderByte4 = $FE and
+; Stub_Combat_ResetPartyState with X = slot offset + 1, sets mapHeaderByte4 = $FE and
 ; loadedSaveChecksum. JSL (FileSubmenu_Confirm).
 Save_LoadSlot:
     lda a:.loword(menuCursor)
@@ -47,7 +47,7 @@ Save_LoadSlot:
     jsr Save_ReadReturnDoor
     plx
     phx
-    jsl Stub_Party_ResetCombatState
+    jsl Stub_Combat_ResetPartyState
     lda #$FE
     sta f:mapHeaderByte4
     plx

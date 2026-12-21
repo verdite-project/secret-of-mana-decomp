@@ -124,7 +124,7 @@ C1:445D  $02  3  tableEntry                 # long pointer into Fx_RegisterInitT
 C1:453C  $01  3  registerBase               # long pointer $00:2100 (bank written with a word store of 0)
 C1:45E0  $01  2  shadows                    # fxRegShadows
 C1:46C3  $01  2  limit                      # A low byte at entry (0 = 256)
-C1:46C3  $03  2  mask                       # next power of two above the limit, minus 1
+C1:46C3  $03  2  mask                       # smallest power of two not below the limit, minus 1 (limit 8: 7)
 C1:4761  $01  2  wordsLeft
 C1:479D  $01  3  destination                # copied from argDestination
 C1:479D  $04  3  source                     # copied from argSource

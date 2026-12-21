@@ -1,3 +1,6 @@
+C1:2800 routine Fx_StartDarkForceThunk
+C1:2805 routine Fx_StepDarkForceThunk
+C1:280A routine Fx_FreeDarkForceThunk
 C1:280F routine Fx_InitDmaQueue
 C1:284B routine Fx_FreeDmaQueue
 C1:2896 routine Fx_AllocDmaDescriptor
@@ -276,7 +279,7 @@ C1:4993 routine Fx_ScaleByteByCosine
 C1:49EC routine Fx_ScaleBySine
 C1:4AA8 routine Fx_ScaleByCosine
 
-# --- LZ decompressor (docs/formats/lz.md) and reset hand-over (docs/handoff/boot.md)
+# --- LZ decompressor (docs/formats/lz.md)
 C1:4C00 data    Lz_TypeMasks
 C1:287D local   scan
 C1:2885 local   stop
@@ -568,7 +571,7 @@ DC:FA54 local   nextSprite
 DC:FA6A routine Fx_StepEvilGateFar
 DC:FA6E routine Fx_StepEvilGate
 DC:FA8B data    Fx_BurstBlocks
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 D3:EB05 local   testOverflowY
 D3:EB07 local   negativeY
 D3:EB0D local   divideY
@@ -656,4 +659,4 @@ D3:FFCF local   move
 D3:FFDD local   return
 DC:F953 local   evilGate
 DC:FA83 local   storePhase
-# --- end of local labels (loc-b)
+# --- end of local labels

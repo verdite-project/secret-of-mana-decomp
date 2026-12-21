@@ -402,10 +402,10 @@ Tmap_Upload:
     pld
     rts
 
-; Allocates deferPool (32 nodes of 8 bytes; nodes 1-31 go on deferFreeHead, offset 0
-; means end of list) and empties the persistent (deferPersistentHead) and one-shot
-; (deferOnceHead) lists, each tail pointing at its head word. Links are byte offsets into
-; the node block. Nothing in this program adds to the persistent list.
+; Allocates deferPool (32 nodes of 8 bytes; nodes 1-31 go on deferFreeHead, linked by
+; address, 0 ending the list) and empties the persistent (deferPersistentHead) and one-shot
+; (deferOnceHead) lists, each tail pointing at its head word. Their links are byte offsets
+; into the node block. Nothing in this program adds to the persistent list.
 Defer_Init:
     phd
     php
@@ -552,7 +552,9 @@ Defer_Queue:
 
 ; In: X = node: +1 24-bit destination, +4 count (0 = 256); counts 1-3 store the bytes
 ; held in the node from +5, larger counts copy from the 24-bit source at +5
-; (Util_CopyFar). A, X, Y clobbered.
+; (Util_CopyFar), but it pushes each address before its bank, the reverse of Util_CopyFar's
+; order, so both pointers would come out scrambled; unused, as every node queued has count
+; 1-3. A, X, Y clobbered.
 Defer_Apply:
 @bytesLeft = $01
 @destination = $02

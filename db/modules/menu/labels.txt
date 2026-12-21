@@ -73,7 +73,7 @@ C0:2930 routine Menu_FadeIn
 C0:2955 routine Menu_FindCharacterController
 C0:29A5 routine Menu_DrawCharacterName
 C0:29D2 routine Ui_PlaySoundEffect
-C0:29FC routine Event_CountFlagsEqualOne
+C0:29FC routine Menu_CountEventFlagsEqualOne
 C0:2A14 routine Save_CountSlotFlags
 C0:2A34 data    Ui_SoundCommands
 C0:2A58 data    Menu_CursorSprites
@@ -661,7 +661,7 @@ C7:7067 routine WeaponLevels_PutIcons
 C7:7092 routine MagicLevels_PutIcons
 C7:70BA routine LevelsPage_NextIconPosition
 C7:70D9 routine LevelsPage_PutIcon
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 C7:52D8 local   drawLines
 C7:56E3 local   copyByte
 C7:56FB local   packPair
@@ -791,4 +791,4 @@ C7:7098 local   nextSpirit
 C7:70B0 local   nextPosition
 C7:70D5 local   advance
 C7:6B31 entry Status_MapAreaRows
-# --- end of local labels (loc-c)
+# --- end of local labels

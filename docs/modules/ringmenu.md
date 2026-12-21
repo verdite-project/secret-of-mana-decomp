@@ -9,12 +9,11 @@ line, the target cursor and the rules that disable entries. Shops reuse the ring
 
 | File | Range | What it holds |
 |---|---|---|
-| `src/ringmenu/main.s` | `C0:6400-C0:6ADE` | entry table, init, inventory add, main loop, shop entry, session |
-| `src/ringmenu/ring.s` | `C0:6ADE-C0:73DB` | ring animation states, drawing entries, switching rings, confirming |
+| `src/ringmenu/main.s` | `C0:6400-C0:6617` | entry table (with the shop's `Shop_Open*Entry`), init, inventory add, run and main loop |
+| `src/ringmenu/ring.s` | `C0:6696-C0:73DB` | session start, opening the screen, rotate / switch / character / button input, frame waits, characters, `Shop_Setup`; ring animation states, drawing entries, switching rings, confirming |
 | `src/ringmenu/select.s` | `C0:73DB-C0:7AB5` | settings, weapon and equipment selection, owners, equipping |
 | `src/ringmenu/icons.s` | `D0:C800-D0:CEDF` | inventory lists, icon upload, ring palettes |
-| `src/ringmenu/entries.s` | `D0:CEDF-D0:D66F` | menu sounds, spirits, loading the entries of each ring |
-| `src/ringmenu/entry_text.s` | `D0:D66F-D0:DA60` | numbers, costs and prices in entry captions |
+| `src/ringmenu/entries.s` | `D0:CEDF-D0:D822` | menu sounds, spirits, loading the entries of each ring, their captions (spell cost, weapon attack, armour defence) and number helpers (`RingMenu_Append*`, `Math_Divide`) |
 | `src/ringmenu/target.s` | `D0:DA60-D0:DEFB` | target cursor, swap animation, the debug position display |
 | `src/ringmenu/disable.s` | `D9:FC00-D9:FE12` | ring geometry (polar to screen), disabled entries |
 
@@ -26,14 +25,14 @@ from `menu`), with the same D = 0 / DB = 0 convention. Static analysis only for 
 | Entry | Target | Callers |
 |---|---|---|
 | `C0:6400` | `RingMenu_Init` | `C0:0012`, from the boot program (`7E:AF20`) |
-| `C0:6403` | `RingMenu_Run` | `C0:0015`, from `Menu_CallAndApply` (`C1:CB38`, `field`; X/Y = actors, A = `$99`) |
+| `C0:6403` | `RingMenu_Run` | `C0:0015`, from `Field_RunRingMenu` (`C1:CB38`, `field`; X/Y = actors, A = `$99`) |
 | `C0:6406` | `Inventory_AdjustItemCount` | none found |
 | `C0:6409` | `Icons_UploadList` (D0) | `C7:703B` (`menu`, X = VRAM `$4300`) |
 | `C0:640E` | `Icons_ExpandTile` (D0) | none |
 | `C0:6411` / `C0:6414` / `C0:6417` | `Shop_OpenBuy` / `Shop_OpenSell` / `Shop_OpenForge` | `C0:0048` / `004B` / `004E` (event ops) |
 | `C0:641A` / `C0:641D` | `RingMenu_DimPaletteFar` / `RingMenu_RestorePaletteFar` | `C1:3318`, `C1:3325` (unreferenced) |
 | `C0:6420` | `Inventory_AddItem` | `C0:0051`, `Treasure_GiveDrop` |
-| `C0:6423` | `Inventory_AddEquippedItem` | `Character_Init` (starting equipment) |
+| `C0:6423` | `Inventory_AddEquippedItem` | `Stats_InitCharacter` (starting equipment) |
 | `C0:6426` | `Inventory_GetWeaponId` | `menu` (`C7:6489`, `C7:65DC`, `C7:7073`) |
 
 Every far entry starts `PHP / PHB / PHD`, calls `RingMenu_ZeroDpAndBank` (D = 0, DB = 0) and
@@ -45,7 +44,7 @@ leaves through `RingMenu_ReturnFar` (`PLD / PLB / PLP / RTL`).
 screen (`RingMenu_OpenScreen`: dimmed background, frame tiles, text window) and runs
 `RingMenu_MainLoop` until `ringRunning` is 0. It returns its result in `7E:19F0-19F3`
 (`menuResultKind`, `menuResultId`, `menuResultCharacters`, `menuResultTarget`), which
-`Menu_ApplyResult` (`C1:DB6B`, `ai`) acts on: 0 item used, 1 spell cast, 2 equipment changed,
+`Field_ApplyMenuResult` (`C1:DB6B`, `ai`) acts on: 0 item used, 1 spell cast, 2 equipment changed,
 `$80` nothing, `$C0` a full-screen menu was opened.
 
 - **Rings** (`ringIndex`, `RING_*`): 0 items, 1 magic (characters 1 and 2), 2 settings, 3 weapons,
@@ -87,7 +86,8 @@ screen (`RingMenu_OpenScreen`: dimmed background, frame tiles, text window) and 
 - **Help line.** `RingMenu_UpdateHelpText` builds `ringHelpText` (`$7F $52`, a name code
   `$54-$57` from `RingMenu_NameSources`, then details: item count, MP, attack before -> after,
   defence before -> after, price, forge level) and prints it with the one-line dialogue window
-  (`RingMenu_WindowCodes`). Number helpers `Text_Append*`, `Math_Divide` (`entry_text.s`).
+  (`RingMenu_WindowCodes`). Number helpers `RingMenu_Append*`, `Math_Divide` (`entries.s`); the shop's details (price,
+  forge level, wearers) are `src/shop/captions.s`.
 - **Targets.** `Target_FindCandidates` (allies at `7E:E000` or enemies at `7E:E600`, up to three,
   on screen, present, fitting the spell or item), `Target_Choose` (cursor sprites, "all"
   blinking).

@@ -12,7 +12,7 @@ struct PaletteTask size=$200
 end
 
 # BurstParticle: one of the 256 entries of burstParticles (7F:2000, 8 bytes each); SetupBurst_Step and
-# SetupBurst_InitParticles walk them with Y = $2000 + 8 * n and DB = $7F (ctx-b).
+# SetupBurst_InitParticles walk them with Y = $2000 + 8 * n and DB = $7F.
 struct BurstParticle size=8
   $00 2 posX                  # 8.8 pixels in the burst canvas; the high byte is the plotted x
   $02 2 posY                  # 8.8 pixels

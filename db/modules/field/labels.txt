@@ -1,7 +1,7 @@
 # field (C0:A462-D1FE, runs in bank $00): the two world overview screens (globe and flat
 # map), the field main loop and its NMI/IRQ handlers, pad-to-party control, controller
 # character assignment, map loading, layer assembly and tilemap streaming.
-# Evidence: docs/modules/field.md, docs/handoff/maps.md, docs/formats/maps.md.
+# Evidence: docs/modules/field.md, docs/formats/maps.md.
 # --- field BG3 scene overlay ($52)
 # --- world overview: globe (Mode 7)
 # --- world overview: flat map (BGMODE 3)
@@ -197,7 +197,7 @@ C0:D037 routine Map_NumberTriggerTiles
 C0:D0C2 routine Map_BuildRowLayer2
 C0:D158 routine Map_BuildColumnLayer2
 C0:D1F9 routine Camera_Move
-# --- local labels: branch targets inside routines (loc-a1)
+# --- local labels: branch targets inside routines
 C0:A4F9 local   absScroll
 C0:B0A0 local   noEvent
 C0:B0EA local   weaponPieces
@@ -453,7 +453,7 @@ C0:D1A4 local   storeVramHigh
 C0:D1B5 local   cellLoop
 C0:D1D0 local   copyMetatile
 C0:D1F4 local   nextCell
-# --- end of local labels (loc-a1)
+# --- end of local labels
 C0:DA6E routine Camera_ScrollWithParty
 C0:DA81 entry   Camera_ApplyStep
 C0:DAB6 entry   Camera_ApplyStepLayer2First
@@ -473,18 +473,17 @@ C0:DD55 routine Entity_CopyRecord
 C0:DD8B routine Entity_SpawnInitial
 C0:DDBE routine Entity_FindSpawnable
 C0:DDE3 routine Entity_TrySpawn
-C0:DF48 routine Object_InitPaletteAndMonster
-C0:DF51 routine Object_InitPaletteAndMonsterFar
-C0:DF55 routine Object_SetSpritePriority
+C0:DF48 routine Entity_InitPaletteAndMonster
+C0:DF51 routine Entity_InitPaletteAndMonsterFar
+C0:DF55 routine Entity_SetSpritePriority
 C0:DF85 routine Entity_IsInWindow
 C0:DFD4 routine Entity_SpawnScrolledIn
-C0:E00C routine Object_Remove
-C0:E034 routine Object_InitMonsterFar
-C0:E038 routine Object_InitMonster
+C0:E00C routine Entity_RemoveObject
+C0:E034 routine Entity_InitMonsterFar
+C0:E038 routine Entity_InitMonster
 C0:E058 routine Entity_SetScrollWindow
 C0:E0EB routine Entity_SetSpawnWindow
 C0:E111 entry   Entity_PositionSpawnWindow
-C0:E1A2 routine Object_SetPaletteOffsets3To5Far
 C0:DA74 local   return
 C0:DA75 local   checkDoor
 C0:DA88 local   layer1Y
@@ -658,8 +657,8 @@ C1:C486 routine TileAnim2_NextWideFrame
 C1:C491 routine TileAnim2_WideShiftColumnsUp
 C1:C50A routine TileAnim2_WideShiftColumnsDown
 # --- menu call, saved camera
-C1:CB38 routine Menu_CallAndApply
-C1:CB82 routine Menu_RemapSpritePalettes
+C1:CB38 routine Field_RunRingMenu
+C1:CB82 routine Field_RemapSpritePalettes
 C1:CB88 routine Oam_RemapSpritePalettes
 C1:CBCB routine Camera_SaveState
 C1:CBCF routine Camera_SaveStateAndBackup
@@ -952,8 +951,26 @@ C1:CC78 local   wrapY2High
 C1:CC7E local   storeY2
 C1:CC9C local   copyEntityState
 C1:CD01 local   copyLoop
-# --- end of local labels (loc-a2)
+# --- end of local labels
 C1:BC2C routine Unused_Map_TestStepBothAxes
+C1:DB6B routine Field_ApplyMenuResult
+# --- party set-up when a map is entered
+C1:DBAE routine Field_ReloadCharacterWeapon
+C1:DBC6 routine Field_ApplyItemResult
+C1:DC38 routine Field_ApplySpellResult
+C1:DC48 routine Field_StartItemEffect
+C1:DB7C local   done
+C1:DB7D local   kindPositive
+C1:DB81 local   notItem
+C1:DB88 local   notSpell
+C1:DB8D local   equipment
+C1:DB98 local   testCharacter1
+C1:DBA4 local   testCharacter2
+C1:DBC5 local   done
+C1:DC31 local   otherItem
+C1:DC3E local   cast
+C1:DC5A local   start
+C1:DC37 local   unreachedRts
 # --- HUD
 C1:E0D7 routine Hud_RebuildFar
 C1:E0DB routine Hud_RebuildSynced
@@ -990,7 +1007,7 @@ C1:F69B routine Map_InitBg3
 C1:F702 routine Obj_LoadMirroredTiles
 C1:F767 routine Bg3_LoadTiles
 C1:F7CF routine Bg3_ExpandShiftedTiles
-C1:F804 routine Gfx_RotateBytesLeft
+C1:F804 routine Gfx_ShiftBytesLeftKeepBit0
 C1:F817 routine Gfx_ShiftBytesRightSigned
 C1:E0FF local   wait
 C1:E11C local   enabled
@@ -1158,8 +1175,8 @@ C2:BCD9 routine PaletteAnim_SetupEntry
 C2:BD8D routine Palette_BuildBlendSteps
 C2:BEB1 routine PaletteAnim_FindColourRange
 # --- object conditions, per-frame dialogue, palette fades
-C2:C757 routine Object_CheckFlagCondition
-C2:C786 routine Dialogue_RunFrame
+C2:C757 routine Entity_CheckFlagCondition
+C2:C786 routine Field_RunDialogueFrame
 C2:C7B2 routine SplitScreen_SetupDma
 C2:C7DD routine Palette_SwapFadeCopy
 C2:C806 routine Palette_SaveForFade
@@ -1183,7 +1200,7 @@ C2:CEC1 routine SplitScreen_Setup
 C2:CFB8 routine Field_FlashMarkerTiles
 C2:CFD5 routine Field_WaitFrame
 C2:CFE0 routine Field_UploadMarkerTiles
-# --- local labels: branch targets inside routines (loc-a2)
+# --- local labels: branch targets inside routines
 C2:A029 local   expandFirst
 C2:A039 local   expandSecond
 C2:A046 local   nextTile
@@ -1381,3 +1398,4 @@ C2:CF3E local   copyTableLoop
 C2:CFC6 local   waitLoop
 C2:CFDB local   wait
 C2:D029 local   flashTiles
+C2:D057 data    Field_FlashTileGraphics

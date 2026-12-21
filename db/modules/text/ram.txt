@@ -28,22 +28,24 @@
 7E:A1E0 16 goldText               scope=dialogue note=encoded gold amount and suffix
 7E:A200 1 choiceHighlight         scope=dialogue
 7E:A178 2 swPatternBase           scope=dialogue note=sprite window: windowPatterns entry of the style * $80, base of the interior pattern tiles
-7E:A1A0 2 uiTemp5                 note=word temporary: help-text line count (Menu_DrawHelpText), top tile of the picked character (NameEntry_*)
+7E:A1A0 2 uiTemp5                 note=generic name; every use now has a routine-local name (in=): help-text line count (Menu_DrawHelpText), top tile of the picked character (NameEntry_*)
 7E:A1A0 2 swPatternIndex          scope=dialogue note=sprite window: index into the C7:7169 border pattern table, stepped by 2
 7E:A1A2 2 swPatternRow            scope=dialogue note=sprite window: pattern table offset of the window style (style * 30), then of the next edge row
-7E:A16D 1 swTileFlags             scope=dialogue note=sprite window: flip bits of the tile being expanded; also 1 once Window_CloseCollapseRows started collapsing
+7E:A16D 1 swTileFlags             scope=dialogue note=sprite window: flip bits of the tile being expanded
+7E:A16D 1 collapseStarted         in=Window_CloseCollapseRows,Window_CloseFinish note=0 until Window_CloseCollapseRows has read the window rectangle, then 1; also cleared by Dialogue_ResetState and Print_EndLine
 7E:A186 1 swRowFlags              scope=dialogue note=sprite window: flip bits of the current row (bit 1 = bottom edge); cleared by Print_ResetLine
-7E:A182 2 swInteriorIndex         scope=dialogue note=pattern offset: sprite-window interior (SpriteWindow_DrawInnerRow), glyph pattern (Text_GetPatternOffset/Text_BlendTilePair), joypad offset of the choice controller (Choice_*)
+7E:A182 2 textPatternOffset       scope=dialogue note=windowPatterns entry of the style * $80 (Text_GetPatternOffset): offset of the pattern tile in Gfx_TextBlendMasks for Text_BlendTilePair; SpriteWindow_DrawInnerRow copies it into swPatternIndex and restores that before any use
+7E:A182 2 choicePadOffset         in=Choice_Init,Choice_ReadInput note=joypadHeld offset (2 * controller) of the controller that triggered the event
 7E:A1C6 1 textLineFullEnds        note=non-zero: Text_LineFull goes to Text_EndLine; zero: it sets it and takes the line-break path (1 from Ui_Init)
 7E:A19F 1 printUnusedA            scope=dialogue note=only written ($48 by Print_ResetLine); nothing reads it
 7E:A15B 1 printUnusedB            scope=dialogue note=only written ($68 by Print_ResetLine); nothing reads it
-7E:A18E 2 printTileCount          scope=dialogue note=tile bytes added per character upload ($100 sprite window, $10 text, 0 after a line upload)
+7E:A18E 2 printVramStep           scope=dialogue note=added (low byte only) to textVramAddr after each character upload: $10 from Print_AdvanceCharSource, 0 after a line upload and after SpriteWindow_OpenStart (which stores $100)
 7E:A16E 1 windowOpenUnused        scope=dialogue note=only written when a window opens: 2 (Window_OpenStart), 4 (SpriteWindow_OpenStart); nothing reads it
-7E:A19B 2 windowTilemapPtr        note=start of the window tilemap ($9C00), set by Ui_Init and Window_OpenStart
+7E:A19B 2 windowTilemapPtr        note=start of the window tilemap ($9C00), set by Ui_Init and Window_OpenStart; nothing reads it
 7E:1D10 1 dialogueSingleLine      note=bit 0 set by Dialogue_UpdateSingleLine (stores WINDOW_KIND_SINGLE_LINE), cleared by Dialogue_Update and Dialogue_ResetState; bits 0-1 cleared by Window_OpenFinish
 7E:A21B 1 savedWindowPattern      scope=dialogue note=windowPatterns entry of the style, kept while Window_OpenStart uses pattern 4; Window_CloseDrawBar puts it back
 7E:A193 1 printWidthUnused        scope=dialogue note=only written (windowWidth, by Print_ResetLine); nothing reads it
-# --- hdr-b: routine-local names for the generic uiScratch/uiTemp* cells (in=, docs/database.md)
+# --- Routine-local names for the generic uiScratch/uiTemp* cells (in=, docs/database.md)
 7E:A171 1 swPlane1Mask            in=C0:02BD-C0:0515 note=sprite window: mask ANDed with plane 1 before it is ORed into plane 2 by SpriteWindow_ExpandTilePlain ($FF border tiles, 0 interior)
 7E:A171 2 windowSideTileOffset    in=Window_OpenDrawEdges,Window_OpenGrowHeight note=offset into the style's Window_SideTiles row, 0 after the edges are drawn, +2 per grow step
 7E:A171 1 copyBlockCount          in=Ui_CopyBlocks16,Print_CopyCharTiles,Print_QueueLineUpload note=16-byte blocks left to copy
@@ -53,6 +55,6 @@
 7E:A173 2 textPairChars           in=C0:1717-C0:172B note=the two characters of a letter pair from Text_PairTable
 7E:A173 2 textBufferPos           in=C0:1755-C0:176F,Text_CodeColumn,Text_SetColumn,Print_OutlineGlyphs note=Print_OutlineGlyphs clears it before the next line is built; textLineBuffer index (X) kept across a code handler; [col] codes set it to the new column
 7E:A173 2 choiceStartColumn       in=Choice_ToggleHighlight note=start column of the choice (high byte cleared), added twice for the tilemap offset
-# --- tail: routine-local names for the remaining uiScratch / uiTemp3 uses of the text code
+# --- Routine-local names for the remaining uiScratch / uiTemp3 uses of the text code
 7E:A173 2 borderTileIndex         in=SpriteWindow_DrawBorderTiles note=edge tile number - $10 (Window_EdgeTiles entry), added to style * 8 for the offset in Gfx_SpriteWindowTiles
 7E:A1C7 2 glyphRowsPartial        in=Text_DrawLineGlyphs note=(character - $80) * 4, added to its double: offset (* 12) of the glyph in Gfx_DialogueFont

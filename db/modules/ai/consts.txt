@@ -1,4 +1,4 @@
-# Constants of ai (name-f). Format: docs/database.md.
+# Constants of ai. Format: docs/database.md.
 
 # Distance classes returned by Ai_GetDistanceClass (squared distance thresholds 16*16 ...
 # 96*96). The AI scripts test one class (d==N), a class or nearer (d<=N), bit 4 (d>=10:
@@ -26,9 +26,3 @@ AI_ACTION_CAST        $44 AiAction   # spellId / spellTargets set, Spell_BeginCa
 AI_ACTION_CHANGE_TYPE $81 AiAction   # aiActionArgs+1 becomes typeId, type record reloaded
 AI_ACTION_SOUND       $C0 AiAction   # aiActionArgs = soundCommand, soundOperands (pan)
 AI_ACTION_MOVE        $C1 AiAction   # aiActionArgs = direction bits, two parameters
-
-# AI: type ids of the three characters (Ai_Start / Ai_RecalculateCharacterStats test
-# typeId - $80 < 3)
-AI_TYPE_FIRST_CHARACTER $80 AiType
-AI_TYPE_FIRST_BOSS      $57 AiType   # types $57-$7F are bosses (Stats_ClassifyActor: ACTOR_KIND_BOSS)
-AI_TYPE_FIRST_NONCOMBAT $83 AiType   # types $83 and up have no stats (ACTOR_KIND_NONCOMBAT)

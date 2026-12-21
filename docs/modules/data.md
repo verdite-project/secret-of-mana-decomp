@@ -29,7 +29,7 @@ of every file: [docs/layout.md](../layout.md).
 | `sprite_frames_d2.s`, `sprite_frames_d3.s` | D2-D3 | sprite frame tables; HUD, window, menu and font tiles; title picture; effect pieces | `gfx`, `anim`, `misc` |
 | `weapon_sprites.s` | D4 | weapon tiles, piece tables, weapon trail rows | `gfx`, `anim`, `misc` |
 | `object_tiles_d5.s` ... `object_tiles_d9.s`, `ring_menu_data.s` | D5-D9 | object sprite tile pools; shops and ring menu tables in D8; ring menu masks and the debug hex font in D9 | `gfx`, `tables`, `misc` |
-| `graphics_dc.s` | DC | object and map tiles, boss constant pool, title logo, Fx effect data | `gfx`, `setup`, `lz`, `misc` |
+| `graphics_dc.s`, `title_and_fx_dc.s` | DC | object and map tiles; title logo and foliage, Fx effect data (the boss constant pool between them is `src/bosses/constant_pool.s`) | `gfx`, `lz`, `misc` |
 | `map_tiles_dd.s`, `map_tiles_de.s`, `map_tiles_df.s` | DD-DF | map tile graphics | `gfx` |
 
 Which codec claims which range, with byte counts: [docs/formats/README.md](../formats/README.md#codecs).

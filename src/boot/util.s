@@ -372,7 +372,8 @@ Util_CopyFarDone:
 ; In: X = source, Y = destination, A = bytes, bank DB. Copies from the end backwards
 ; (safe for overlapping blocks with the destination higher); 21 bytes or more through an
 ; MVP built in the stack frame, entered and left with RTS (returns at
-; Util_CopyBackwardResume). Out: X, Y at the block starts.
+; Util_CopyBackwardResume). Out: X, Y at the block starts (one byte below them after
+; the MVP).
 Util_CopyBackward:
 @savedDB = $01                          ; stack: DB at entry, pushed: both bank operands of the MVP stub
 @stubOpcode = $01                       ; MVP ($44)

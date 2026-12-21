@@ -1,34 +1,29 @@
-7E:CC48 12 inventoryItems         note=items: bits 0-4 item id, bits 5-7 count 1-4, $FF empty; list kept packed
 # --- saved palettes while the ring menu dims the screen
 7E:8000 $100 savedBgPalette       note=bgPaletteShadow before RingMenu_DimPalette halved it
-7E:8100 $80 savedIconPalettes     note=icon palettes (copied from spritePaletteShadow+$00 or +$80) for the colour animation
+7E:8100 $80 savedIconPalettes     note=icon palettes (copied from spritePaletteShadow+$00 or +$80) for the colour animation; Debug_UploadHexDigit builds a tile in it
 7E:1805 1 ringOwnerCharacter      note=character 0-2 of the actor whose controller opened the menu
 7E:1806 1 ringRotateDir           note=requested rotation: $FF one way, 1 the other, 0 none
 7E:1807 1 ringStepActive          note=1 while a rotation step is running
-7E:1809 1 ringIndex               note=RING_*: ring shown
 7E:180B 1 ringEntryCount
 7E:180C 2 ringEntriesHidden       note=1 when no entry was placed on screen this frame
 7E:180C 2 iconVramAddr            scope=ringIcons note=VRAM word address of the next icon
 7E:180E 2 ringAngleTable          note=address in bank D8 of the angle list for ringEntryCount entries (RingMenu_Angles)
 7E:1810 2 iconPaletteOffset       scope=ringIcons note=colour offset 0/5/10 added by Icons_ConvertTile
-7E:1812 2 ringAnimState           note=RING_STATE_*: animation state, 0 = idle
 7E:1812 8 targetCandidates        scope=target note=actor addresses of up to three targets, then $FFFF (all) or $FFFE (no 'all' entry); 0 = none
 7E:1814 2 ringAnimDir             note=+1 / -1: direction of the animation (ring order)
 7E:1816 2 ringRotation            note=angle added to every entry ($400 = full turn)
-7E:181A 2 ringCentreX             note=screen x of the ring centre (the character's screenX - 8)
-7E:181C 2 ringCentreY
 7E:181E 2 ringRadius
 7E:181E 2 targetBlink             scope=target note=cursor blink phase 0/1 while 'all' is selected
-7E:1820 2 ringTemp                note=scratch used by most routines of the module; every use has a routine-local name (scratch2)
+7E:1820 2 ringTemp                note=scratch used by most routines of the module; every use has a routine-local name
 7E:1824 2 ringTurnSpeed           note=angle step per frame of a rotation ($12, less near the end)
 7E:1828 2 ringEntryGroup          note=address in bank D8 of the entry words of the ring being listed
-7E:182A 2 equipSlotPtr            note=address of the character's equipment field (actor + $1E0-$1E3)
-7E:182C 2 inventoryEntry          note=offset from 7E:CC00 of the selected inventory byte
-7E:182E 1 ringFirstEntry          note=list index of the entry at the cursor position 0
-7E:1830 2 ringOpenClearedWord     note=cleared (16-bit) by RingMenu_OpenScreen; nothing in the ring menu reads it (tail)
+7E:182A 2 equipSlotPtr            note=address of the character's equipment field (actor + $1E0-$1E3); the entry loaders leave the bare slot offset there (Y of RingMenu_GetInventoryList; $63 on the weapon ring)
+7E:182C 2 inventoryEntry          note=offset from 7E:CC00 of the selected inventory byte; the entry loaders keep the list start there
+7E:182E 2 ringFirstEntry          note=list index of the entry at the cursor position 0 (byte; the 16-bit stores clear the high byte)
+7E:1830 2 ringOpenClearedWord     note=cleared (16-bit) by RingMenu_OpenScreen; nothing in the ring menu reads it
 7E:1832 2 ringOamPtr              note=next OAM entry to fill (oamBuffer + n)
 7E:1832 16 swapFlightA            scope=swap note=icon flying to the second character (RingMenu_StepFlight)
-7E:1834 1 targetCount             scope=target
+7E:1834 1 targetCount             scope=target note=its 16-bit clear in Target_FindCandidates also zeroes ringSelectedIndex
 7E:1835 1 ringSelectedIndex       note=(ringCursor + ringFirstEntry) mod ringEntryCount
 7E:1836 1 ringController          note=controller 0-2 that drives the menu
 7E:1837 1 paletteAnimTimer
@@ -39,47 +34,43 @@
 7E:1849 2 ringCharOffset          note=ringCharacter * $200 (actor record offset)
 7E:185C 1 pickedCursor            note=cursor of the first press of a two-press equipment action
 7E:185D 1 pickedOwner             note=owner class of that entry (RingMenu_ClassifyOwner)
-7E:1860 4 savedLastRings          note=ringLastRing kept over a shop visit
 7E:1868 2 polarAngle              scope=polar
 7E:186A 2 polarX                  scope=polar note=centre x in, x out
 7E:186C 2 polarY                  scope=polar
 7E:186E 2 polarRadius             scope=polar
-7E:1870 3 ringLastRing            note=per character: ring shown when the menu opens
 7E:1873 4 ringCursors             note=saved selected index: items, magic of character 1, magic of character 2, settings
 7E:1877 1 ringLastCharacter       note=last character other than the owner whose rings were shown
 7E:1878 8 spellCursors            note=per spirit: spell index for character 1 (bits 4-5) and character 2 (bits 0-1)
-7E:1880 32 ringEntryWords         note=entry word per entry (low byte icon, high byte icon palette), $FFFF ends
-7E:18A0 32 ringEntryFlags         note=per entry: low nibble character+1 owning it, $4000 disabled, $8000 no colour cycling
+7E:1880 32 ringEntryWords         note=entry word per entry (low byte icon, high byte icon palette), $FFFF ends; Debug_ShowLeaderPosition keeps its four hex digits in the first bytes
 7E:18C0 $C0 ringEntrySprites      note=12 RingEntrySprite records; also icon ids from callers of Icons_UploadList
 7E:18C0 $40 iconTileBuffer        scope=ringIcons note=one 3bpp tile being converted
 7E:1900 $80 iconBuffer            note=one 16x16 icon in 4bpp: top two tiles, then bottom two
 7E:19CE 2 ringSavedStack          note=stack pointer at RingMenu_Run, restored to leave from a full-screen menu
-7E:19D0 16 ringHelpText           note=text stream of the help line (line break, clear, name code, details)
 7E:186A 2 equipListEntry          note=X of RingMenu_GetInventoryList kept by RingMenu_SelectEquipment: offset of the selected inventory list (polarX inside RingMenu_PolarToScreen)
-7E:186C 2 equipListSlot           note=Y of RingMenu_GetInventoryList: equipment slot pointer, put back into equipSlotPtr by RingMenu_RefreshOwners (polarY inside RingMenu_PolarToScreen)
-# ctx-c: scoped scratch / local variables (scope set in context.txt)
+7E:186C 2 equipListSlot           note=Y of RingMenu_GetInventoryList: equipment slot pointer, copied into equipSlotPtr while RingMenu_RefreshOwners runs (polarY inside RingMenu_PolarToScreen)
+# Scoped scratch / local variables (scope set in context.txt)
 7E:184F 2 esPickedOwner scope=equipSwap note=actor offset (owner * $200) of the entry picked first (RingMenu_FindOwnerEntry X); high byte = owner * 2
 7E:1851 2 esCursorOwner scope=equipSwap note=actor offset of the owner of the entry under the cursor; high byte = owner * 2
 7E:1853 2 esSlotOffset scope=equipSwap note=Y of RingMenu_GetInventoryList: equipment offset added to an owner offset for Equip_GetSlotItem
 7E:1855 2 esPickedEntry scope=equipSwap note=inventory entry offset of the picked entry (RingMenu_FindOwnerEntry Y)
 7E:1857 2 esCursorEntry scope=equipSwap note=inventory entry offset of the cursor entry
 7E:1810 2 rlEntryFlags scope=ringLayout note=ringEntryFlags word of the entry being placed (bit 15 copied into RingEntrySprite::state by RingMenu_Layout)
-7E:1822 1 entryBlinkTimer scope=entryBlink note=frame count of the highlighted entry: hidden at 5-8, wraps to 0 at 9; also added to its tile; cleared by RingMenu_Layout
+7E:1822 2 entryBlinkTimer scope=entryBlink note=frame count of the highlighted entry (byte; read and cleared as a word): hidden at 5-9, 9 wraps it to 0; also added to its tile; cleared by RingMenu_Layout
 7E:1822 2 targetCursor scope=target note=address of the targetCandidates entry under the cursor
 7E:1859 2 ncSourcePtr             scope=nameCode note=address of the RingMenu_NameSources entry of the ring (RingMenu_SetNameCode)
-# ctx-c: scoped scratch / local variables (scope set in context.txt)
-7E:184F 1 slSpellId scope=spellList note=spell id of the next entry (passed to Spell_GetMenuInfo, +1 per entry)
+# Scoped scratch / local variables (scope set in context.txt)
+7E:184F 1 slSpellId scope=spellList note=spell id of the next entry (passed to RingMenu_GetSpellMenuInfo, +1 per entry)
 7E:1810 2 spColour scope=spiritPulse note=pulse colour written to colour 1 of each icon of the first three palette rows
 7E:184B 2 adArmorIndex scope=armorDefense note=ringCharOffset + armour slot: X for the actor's armour byte
 7E:184D 2 adSavedX scope=armorDefense note=X on entry, kept over Armor_GetDefense
 7E:1822 2 pbWritePtr scope=paletteBuild note=next colour to write (RingMenu_StoreColour)
 7E:1822 2 scPhase scope=spellColourCycle note=toggled between 0 and $20 every 12 frames; read only by RingMenu_CycleSpellColours itself
-# tail: RingMenu_CastSpell stores what RingMenu_CheckSpellCost leaves in A and X into the shop and
+# RingMenu_CastSpell stores what RingMenu_CheckSpellCost leaves in A and X into the shop and
 # inventory cells; nothing on the spell path reads them back (Target_*, RingMenu_WriteSpellCast).
 7E:182C 2 castMpFieldUnread       in=RingMenu_CastSpell note=X from RingMenu_CheckSpellCost: offset of the casting character's mp field ($0186 / $0386 from actors+$200); stored, never read on this path
 7E:185B 1 castMpLeftUnread        in=RingMenu_CastSpell note=A from RingMenu_CheckSpellCost: the caster's mp minus menuSpellCost; stored, never read on this path
-# scratch2: routine-local names for the uses of ringTemp (7E:1820), from what each routine keeps there
-7E:1820 1 newItemId               in=Inventory_AddEquippedItem,Inventory_AddItem,Inventory_StoreItem note=item code to store (A of Inventory_AddItem); Inventory_StoreItem rewrites it as the index inside its group (item - $40, weapon grade id mod 9)
+# Routine-local names for the uses of ringTemp (7E:1820), from what each routine keeps there
+7E:1820 1 newItemId               in=Inventory_AddItem,Inventory_StoreItem note=item code to store (A of Inventory_AddItem); Inventory_StoreItem rewrites it as the index inside its group (item - $40, weapon grade id mod 9)
 7E:1821 1 newItemOwner            in=Inventory_AddEquippedItem,Inventory_AddItem,Inventory_StoreItem note=owner character + 1 (X of Inventory_AddEquippedItem, 0 from Inventory_AddItem), shifted into bits 6-7 of the stored byte; cleared for items
 7E:1820 2 ringPaletteArg          in=RingMenu_Run,RingMenu_BeginSession,RingMenu_SetPaletteBank note=A of the session entry; 0 sets ringFlags bit 0 (second icon palette set) in RingMenu_SetPaletteBank
 7E:1820 1 slotsTried              in=RingMenu_NextCharacter note=character slots looked at; the search stops after 3
@@ -87,12 +78,11 @@
 7E:1820 2 charDeadBit             in=RingMenu_TestFreeCharacter note=Actor::status & $8000 of the tested character; its high byte (+1) is tested
 7E:1820 1 castTargetCount         in=RingMenu_WriteSpellCast note=targets written to spellTargets, copied to Actor::spellTargetCount
 7E:1820 2 inventoryListStart      in=RingMenu_SelectEquipment,RingMenu_GetInventoryEntry note=X of RingMenu_GetInventoryList (offset of the ring's inventory list), stored by RingMenu_SelectEquipment before its action runs; RingMenu_GetInventoryEntry adds the entry index to it
-7E:1820 1 clearOwnerBits          in=Inventory_FindOwnedEntry,Inventory_ClearOwnedEntry,RingMenu_SwapBetweenCharacters note=non-zero: Inventory_FindOwnedEntry clears the owner bits of the entry it finds (0 then 1 in the equipment swap)
+7E:1820 1 clearOwnerBits          in=Inventory_ClearOwnedEntry,RingMenu_SwapBetweenCharacters note=non-zero: Inventory_FindOwnedEntry clears the owner bits of the entry it finds (0 then 1 in the equipment swap)
 7E:1820 1 flightOwnCoord          in=RingMenu_SetFlightVelocity note=A on entry: the flight's own start coordinate on the axis
 7E:1821 1 flightPartnerCoord      in=RingMenu_SetupSwapFlights,RingMenu_SetFlightVelocity note=start coordinate of the partner flight on the same axis
 7E:1820 2 iconExpandDest          in=Icons_ExpandTile note=Y on entry: destination offset in 7E of the 4bpp tile
 7E:1820 2 entryFlagsPtr           in=RingMenu_BuildPalettes,RingMenu_CopyIconColour note=address of the ringEntryFlags word of the entry whose colours are copied (bit 14: disabled, grey)
 7E:1820 2 pulseColourIndex        in=RingMenu_SaveIconPalettes,RingMenu_PulseSpiritColours note=index 0-9 into RingMenu_SpiritPulseColours
 7E:1820 1 frameTilesBank          in=RingMenu_UploadFrameTiles note=bank $D2 of RingMenu_FrameTiles, written to A1B5 for each DMA
-7E:1820 2 wearerMarkerPos         in=Shop_ShowWearers,Shop_PlaceWearerMarker note=OAM x (low byte), y (high byte) of the next wearer marker; x + 10 per character
 7E:1820 2 ringCharStatus          in=RingMenu_DisableByStatus note=Actor::status of ringCharacter, tested against the ring's masks

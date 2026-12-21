@@ -3,10 +3,10 @@
 
     python tools/build.py [--build-dir build/<name>] [options]
 
-    --build-dir DIR   where everything is written (default build/default). Each agent uses
-                      its own directory; two builds may run at once if the directories differ.
+    --build-dir DIR   where everything is written (default build/default). Use a directory
+                      of your own; two builds may run at once if the directories differ.
     --write-src       also write the generated source tree to the top-level src/
-                      (coordinator only; a normal build never touches src/). Only files
+                      (the committed copy; a normal build never touches src/). Only files
                       listed in src/GENERATED.txt are ever replaced or removed.
     --src-dir DIR     with --write-src: write the tree to DIR instead of src/
     --strict-assets   fail when a codec range cannot be used. Without it a range falls back to

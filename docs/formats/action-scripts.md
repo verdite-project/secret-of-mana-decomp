@@ -29,7 +29,7 @@ were executed in the recorded runs). Code: `object` (`docs/modules/object.md`), 
 | action lists | bank `$C2`, between the record (or its extra state table) and the action table | addresses come from the record (words 6, 7), from immediates in the boss routines (`lda #$D0AA`), from word tables in bank `$DC` (indexed by direction and phase) and one table in bank `$C2` (`C2:DAD2`) |
 | constant pool | `DC:E000-E7FF` | the boss and projectile routines' constant tables: 133 tables, each named after the routine that reads it (`tools/formats/setup/pooltables.py`): 89 action-list tables (368 list words), the projectile handler table (31 routine words), speeds, direction tables, sprite-script numbers, sounds, flip bits, byte tables; 6 short runs with no reader. See [The constant pool](#the-constant-pool) |
 
-All of it lies in `C2:D080-F19B` (corrected by data3: not to `FFFF`). The data is laid out
+All of it lies in `C2:D080-F19B` (not up to `FFFF`). The data is laid out
 **one block per object**, in this order: the 13-word record, the extra state table (records 5,
 7, 10), all action lists of the object, the action table, the scripts; the next object's record
 follows. Blocks in ROM order: records 0, 2 (`C2:D080-D3F8`), then code of `object`
@@ -116,7 +116,7 @@ not occur in the data (checked over every table entry of the 15 records, below).
 | `01` | `ActionOp_SetSpeeds` | w1-w6 | `xSpeedSub`, `xSpeed`, `ySpeedSub`, `ySpeed`, `zSpeedSub`, `zSpeed` (8.8 split as fraction word and pixel word) |
 | `02` | `ActionOp_SetMoveRoutine` | code | `actionHandler` = routine run each frame by `SetupObj_RunActionHandler` (movement: e.g. `SetupObj_MoveWithCollision` `C2:36BC`, `SetupObj_MoveSubpixelWithCollision` `C2:36FF`, `SetupObj_MoveAndTestMap` `C2:3F4C`) |
 | `03` | `ActionOp_SetStepRoutine` | code | `actionStepRoutine` = routine called each update frame of the action (e.g. `SetupObj_MarkHitOnTarget` `C2:3CAB`) |
-| `04` | `ActionOp_SetEndTest` | code | `actionEndTest` = routine whose carry ends the action (e.g. `SetupObj_TestLanded` `C2:3766`, `SetupObj_EndWhenNearOrTimeout` `C2:4413`) |
+| `04` | `ActionOp_SetEndTest` | code | `actionEndTest` = routine whose carry ends the action (e.g. `SetupObj_TestLanded` `C2:3766`, `Minotaur_EndWhenNearOrTimeout` `C2:4413`) |
 | `05` | `ActionOp_SetDuration` | w | `actionDuration` = w update frames |
 | `06` | `ActionOp_SetHFlip` | - | set `SETUPOBJ_HFLIP` |
 | `07` | `ActionOp_SetVFlip` | - | set `SETUPOBJ_VFLIP` |
@@ -150,7 +150,7 @@ and script addresses in `goto` and the tables are data addresses in bank `$C2`.
 target of several pointers; an action may appear several times in a row (it then simply
 continues, see `ScriptedObj_RunAction`).
 
-**Names of the lists** (codecnames; table `tools/formats/setup/listnames.py`, used as the text
+**Names of the lists** (table `tools/formats/setup/listnames.py`, used as the text
 labels and published by `codeclabels.py`). Owner = the boss whose block holds the list; role =
 the routine that hands it to `ScriptedObj_PickList`, from every reference in the generated
 source (an immediate `lda #list` in a routine, or a word of a constant-pool table that a
@@ -214,7 +214,7 @@ comments), the extra state table (`.rword` per state routine), the lists (`acts 
 `end` = `$FF`; every list start is labelled), the action table (`.word` of
 script labels `objN_act_NN`) and the scripts in mnemonics. A routine word is written
 `NAME@XXXX` (e.g. `Mantis_Init@3D48`): the routine name from `db/modules/*/labels.txt` wins
-while it exists, the address is the fallback once a code owner renames the routine, so a rename
+while it exists, the address is the fallback once the routine is renamed, so a rename
 never breaks the asset. Words with no routine name are plain `$XXXX` (2 such words):
 
 | Op | Text | Op | Text | Op | Text |

@@ -1,3 +1,7 @@
+C0:661F SHOP_MODE_BUY
+C0:664C SHOP_MODE_SELL
+C0:665B SHOP_MODE_FORGE
+C0:6668 RING_WEAPONS
 C0:7DF0 actors+Actor::armor-$60
 C0:7BDF MENU_RESULT_EQUIPMENT
 C0:7B44 inventoryHead-$24
@@ -12,13 +16,28 @@ C0:7E1E inventoryHead-$25
 C0:7E26 inventoryHead-$25
 # Long reads of Shop_Data (bank $D8) with X = a full address inside it (shopListPtr + cursor, the
 # forge cost word, the price groups). Bank $D8 is inside the fixed area D5:0000-D9:FC00
-# (docs/relocation.md), so only the bank byte depends on the table (struct2)
+# (docs/relocation.md), so only the bank byte depends on the table
 C0:7AE3 ^Shop_Data << 16
 C0:7BC2 ^Shop_Data << 16
 C0:7CAD ShopPriceGroup::firstId + (^Shop_Data << 16)
 C0:7CBC ShopPriceGroup::firstId + (^Shop_Data << 16)
 C0:7CC2 ShopPriceGroup::priceTable + (^Shop_Data << 16)
 C0:7CCB ^Shop_Data << 16
-# constants pass (consts): Joypad
+# constants: Joypad
 C0:7E55 .hibyte(JOY_B)
 C0:7E59 .hibyte(JOY_Y)
+D0:D947 inventoryHead-$24
+D0:D884 $00
+D0:D896 $00
+D0:D89B $02
+D0:DA4E $0000
+D0:D90A ^Shop_Data << 16
+D0:D970 ^Shop_Data << 16
+D0:D9AB ^Shop_Data << 16
+# constants: ShopMode
+C0:667F SHOP_MODE_SELL
+D0:D832 SHOP_MODE_FORGE
+D0:D91A RING_HEAD
+# X = an actor record (Shop_PlaceWearerMarker, the target filter; RingMenu_DisableSpellsByState
+# takes ringCharRecord - typeId)
+D0:DA3F $7E0000+Actor::slotState

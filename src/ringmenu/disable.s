@@ -145,7 +145,7 @@ RingMenu_DisableEntriesFar:
 
 ; Marks unusable entries disabled (ringEntryFlags bit 14): forge (shopMode 3): owned weapon types
 ; at level 8 or at their limit (eventFlags+176 / +184 per type); otherwise: every entry when the
-; character's status has bit 10, else the ring's handler of RingMenu_DisableRules (X = ring * 4).
+; character's status has STATUS_BARREL, else the ring's handler of RingMenu_DisableRules (X = ring * 4).
 RingMenu_DisableEntries:
     rep #$30
     .a16
@@ -216,8 +216,8 @@ RingMenu_DisableRuleMasks:
     .addr .loword(RingMenu_DisableNothing)
     .word $D778
 
-; Magic ring: everything disabled (RingMenu_DisableStatusBlocked) when the character's actor byte $60
-; has bits 5-7 set and is not $40; otherwise falls through into RingMenu_DisableByStatus.
+; Magic ring: everything disabled (RingMenu_DisableStatusBlocked) when the character's effectState
+; has any of bits 5-7 set and is not $40; otherwise falls through into RingMenu_DisableByStatus.
 RingMenu_DisableSpellsByState:
     rep #$30
     .a16

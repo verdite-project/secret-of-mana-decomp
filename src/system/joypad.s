@@ -6,11 +6,11 @@
 
 .segment "BANK_00"
 
-.export Joy_PollSaveRegs, Joy_Poll
+.export Joypad_PollSaveRegs, Joypad_Poll
 
-; Joy_Poll with D = 0 and DB = 0, saving P, D and DB.
-; Entered with A 16-bit, X/Y 16-bit (traced); falls through into the next routine.
-Joy_PollSaveRegs:
+; Joypad_Poll with D = 0 and DB = 0, saving P, D and DB.
+; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (Joypad_SoftReset after it does not return).
+Joypad_PollSaveRegs:
     php
     phd
     phb
@@ -22,27 +22,27 @@ Joy_PollSaveRegs:
     .a8
     pha
     plb
-    jsr Joy_Poll
+    jsr Joypad_Poll
     plb
     pld
     plp
     rts
 
 ; Soft reset (L + R + Select + Start on any controller): jsl to the boot code.
-Joy_SoftReset:
+Joypad_SoftReset:
     clc
     jsl Boot_ResetFar
     .byte $60
 
-; Reads the pads (Joy_ReadHardware) into joypadHeld; a pad word with any of bits
+; Reads the pads (Joypad_ReadHardware) into joypadHeld; a pad word with any of bits
 ; 0-3 set (not a standard pad) is zeroed; L+R+Select+Start resets. Applies the
 ; button configs, then packs each pad as A X L R B Y Select Start and ORs the
 ; newly pressed bits into controllerNewButtons (kept until consumed).
 ; In: D = 0, 8-bit A. Uses joypadPrevious.
-Joy_Poll:
+Joypad_Poll:
     sep #$20
     .a8
-    jsr Joy_ReadHardware
+    jsr Joypad_ReadHardware
     rep #$20
     .a16
     lda z:joypadHeld
@@ -51,22 +51,22 @@ Joy_Poll:
     stz z:joypadHeld
 @checkReset1:
     cmp #$3030
-    beq Joy_SoftReset
+    beq Joypad_SoftReset
     lda z:joypadHeld+2
     bit #$000F
     beq @checkReset2
     stz z:joypadHeld+2
 @checkReset2:
     cmp #$3030
-    beq Joy_SoftReset
+    beq Joypad_SoftReset
     lda z:joypadHeld+4
     bit #$000F
     beq @checkReset3
     stz z:joypadHeld+4
 @checkReset3:
     cmp #$3030
-    beq Joy_SoftReset
-    jsr Joy_ApplyButtonConfigs
+    beq Joypad_SoftReset
+    jsr Joypad_ApplyButtonConfigs
     lda z:joypadHeld+5
     lsr a
     lsr a
@@ -111,9 +111,9 @@ Joy_Poll:
     rts
 
 ; Applies controllerConfig to each of the three pads whose config byte is nonzero and which has a
-; button down (Joy_RemapButtons on its joypadHeld word).
+; button down (Joypad_RemapButtons on its joypadHeld word).
 ; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts, 8-bit A/X/Y.
-Joy_ApplyButtonConfigs:
+Joypad_ApplyButtonConfigs:
     sep #$30
     .a8
     .i8
@@ -124,7 +124,7 @@ Joy_ApplyButtonConfigs:
     beq @pad2
     lda z:joypadHeld+1
     ldy z:joypadHeld
-    jsr Joy_RemapButtons
+    jsr Joypad_RemapButtons
     sta z:joypadHeld+1
     sty z:joypadHeld
 @pad2:
@@ -135,7 +135,7 @@ Joy_ApplyButtonConfigs:
     beq @pad3
     lda z:joypadHeld+3
     ldy z:joypadHeld+2
-    jsr Joy_RemapButtons
+    jsr Joypad_RemapButtons
     sta z:joypadHeld+3
     sty z:joypadHeld+2
 @pad3:
@@ -146,7 +146,7 @@ Joy_ApplyButtonConfigs:
     beq @done
     lda z:joypadHeld+5
     ldy z:joypadHeld+4
-    jsr Joy_RemapButtons
+    jsr Joypad_RemapButtons
     sta z:joypadHeld+5
     sty z:joypadHeld+4
 @done:
@@ -155,8 +155,8 @@ Joy_ApplyButtonConfigs:
 ; Rearranges one pad word by its config byte. In: A = high byte (B Y Sel Start Up Down Left Right),
 ; Y = low byte (A X L R), X = config: bits 6-7 exchange A/B and X/Y between the bytes, bit 5 B<->Y,
 ; bit 4 A<->X, bit 3 X<->B, bit 2 Y<->A, bit 0 flips Left/Right, bit 1 Up/Down (when either is
-; down). Out: A = high, Y = low. Uses z:$02-$03.
-Joy_RemapButtons:
+; down). Out: A = high, Y = low. Uses remapPadHigh and remapSwapMask (z:$02-$03).
+Joypad_RemapButtons:
     sta z:remapPadHigh
     txa
     .a8
@@ -266,15 +266,15 @@ Joy_RemapButtons:
     lda z:remapPadHigh
     rts
 
-; Reads the pads through Joy_ReadMultitap (multitap aware; A = 0 back means none). Without a
+; Reads the pads through Joypad_ReadMultitap (multitap aware; A = 0 back means none). Without a
 ; multitap, a third controller that had characters is dropped: controllerCharMask+2 = 0, and
 ; controllerMask / heldControllerMask are cleared on the actor at X = (old mask & 6) << 8 (bit 1
 ; -> actor 1, bit 2 -> actor 2); if controllers 1 and 2 then drive nobody,
 ; Controller_ToggleCharacterFar with X = 0.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-Joy_ReadHardware:
+Joypad_ReadHardware:
     php
-    jsl Joy_ReadMultitap
+    jsl Joypad_ReadMultitap
     plp
     .a8
     and #$FF

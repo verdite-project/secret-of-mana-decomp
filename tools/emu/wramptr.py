@@ -6,17 +6,17 @@ ROM address: the cell holds the relocated value. This tool tells those cells apa
 behaviour differences, so the `wram_safe` channel of a shifted build gets a verdict.
 
     # 1. the pointer cells, derived from the database (written with the evidence of each)
-    python tools/emu/wramptr.py decl --out build/<agent>/wram_ptrs.tsv
+    python tools/emu/wramptr.py decl --out build/<name>/wram_ptrs.tsv
 
     # 2. record both runs: per frame, the WRAM bytes that changed (zlib stream, ~1 MB per 1,000 frames)
     python tools/emu/wramptr.py record --rom baserom.sfc --inputs tools/emu/inputs/play_sword.inp \\
-        --out build/<agent>/a.wd [--frames N] [--inlog-out build/<agent>/a.inlog]
-    python tools/emu/wramptr.py record --rom build/<shift>/som.sfc --inputs build/<agent>/a.inlog \\
-        --out build/<agent>/b.wd
+        --out build/<name>/a.wd [--frames N] [--inlog-out build/<name>/a.inlog]
+    python tools/emu/wramptr.py record --rom build/<shift>/som.sfc --inputs build/<name>/a.inlog \\
+        --out build/<name>/b.wd
 
     # 3. classify every differing WRAM byte of every frame
-    python tools/emu/wramptr.py classify --a build/<agent>/a.wd --b build/<agent>/b.wd \\
-        --map build/<shift>/shift-map.tsv --decl build/<agent>/wram_ptrs.tsv \\
+    python tools/emu/wramptr.py classify --a build/<name>/a.wd --b build/<name>/b.wd \\
+        --map build/<shift>/shift-map.tsv --decl build/<name>/wram_ptrs.tsv \\
         [--exclude build/reloc/wram_exclude.txt] [--list 40]
 
 classify: a differing byte is EXPLAINED when it lies in a declared pointer cell (2 bytes, or 3 for

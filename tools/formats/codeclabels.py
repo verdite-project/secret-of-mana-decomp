@@ -20,7 +20,7 @@ files are a pure function of the ROM and the codec code.  With `--src-root DIR` 
 under DIR/<codec>/ are assembled instead: the addresses of an edited (moved) layout, the
 input a generator needs to place the labels when a codec's built bytes differ from the ROM.
 
-What is published (counts in docs/handoff/data6.md):
+What is published:
   misc    every label of the text (all are project-style names; the items of a list/block run
           are named in misc/itemnames.py, `<table>_<address>` without an entry), except the
           label at a range start (the manifest has it)

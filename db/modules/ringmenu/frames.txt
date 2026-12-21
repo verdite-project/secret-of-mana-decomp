@@ -36,11 +36,5 @@ D0:D1FB          s-5  1  weaponTypeTimes9 # X - $54 (the weapon type), then * 9
 D0:D279          s-6  2  entryAddress     # X at entry: offset of the inventory byte
 D0:D530          s+0  1  listPosition     # A at entry; + the selected or cursor position
 D0:D7FD          s+0  1  digit            # A at entry; $80 (a blank) for a leading zero
-D0:D8C6          s-1  2  placeValue       # A at entry: 10, 100, ...; then the remainder
-D0:D8E8-D0:D977  s-1  2  listOffset       # X: offset of the inventory list
-D0:D977-D0:D990  s-1  2  itemId           # the shop entry's item id
-D0:D990-D0:D9B4  s-1  2  groupFirstId     # ShopPriceGroup::firstId of the item's group
-D0:D9DE          s-3  2  armorTimes2      # armour * 2: + armour * 8 is the Stats_Armor record offset (10 bytes each)
-D0:D9F6          s-1  2  wearerFlags      # Armor_GetEquipFlags: bits 6-4 = who can wear it
 D0:DDBD-D0:DDFC  s+0  1  screenY          # -height, then posY - height
 D0:DDFC-D0:DE29  s-1  2  screenYHigh      # screen Y in the high byte; ored with posX into the OAM word

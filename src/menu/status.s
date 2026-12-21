@@ -535,7 +535,7 @@ WeaponLevels_PutLevel:
     ldx #$0040
     stx a:.loword(charFieldOffset)
 
-; Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + charFieldOffset of
+; Appends nibble uiLoopCount of the 4-byte nibble table at Actor::statBlock + charFieldOffset of
 ; menuCharacter (even index = high nibble) as a digit; the value is also left in
 ; shownSkillNibble.
 Menu_PutSkillNibble:
@@ -599,8 +599,9 @@ Menu_GetCharacterFieldIndex:
     rts
 
 ; Status attributes: copies strength..wisdom, attack and hit values, evade, defense and magic
-; defense into statusValues (words), then appends each value with its bar (VRAM from $5898)
-; in three rows of five; renders them to VRAM $68C0.
+; defense into statusValues (ten words), then appends 15 words of statusValues in three rows
+; of five (words 10-14 are not filled here), bars (VRAM from $5898) only for words 0-9;
+; renders them to VRAM $68C0.
 Status_DrawAttributes:
     .i16
     ldx #$5898
@@ -1013,7 +1014,7 @@ Status_PutFlagCount:
     .i16
     ldy #$7B53
     jsr MenuText_PutMenuString
-    jsl Event_CountFlagsEqualOne
+    jsl Menu_CountEventFlagsEqualOne
     jsr MenuText_PutDigit
     rts
 
@@ -1363,7 +1364,8 @@ Status_BuildBarTiles:
     jsl Menu_UploadTilesFar
     rts
 
-; Writes A to 8 bytes (4 rows of a 2 bpp tile) at uiTileStaging + X.
+; Writes A to 8 bytes (4 rows of a 2 bpp tile) at menuTilemap+1024+X (the area uploaded as
+; uiTileStaging).
 Status_FillTileRows:
     .i16
     ldy #$0004

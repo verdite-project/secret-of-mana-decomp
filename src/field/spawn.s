@@ -1,13 +1,13 @@
 ; field/spawn.s
-; C0:DCDC-C0:E1A8  (runs in bank $00)
+; C0:DCDC-C0:E1A2  (runs in bank $00)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_00"
 
-.export Entity_LoadList, Object_InitPaletteAndMonsterFar, Entity_SpawnScrolledIn, Object_Remove
-.export Object_InitMonsterFar, Object_SetPaletteOffsets3To5Far
+.export Entity_LoadList, Entity_InitPaletteAndMonsterFar, Entity_SpawnScrolledIn
+.export Entity_RemoveObject, Entity_InitMonsterFar
 
 ; Loads the map's entity list (Map_Load): entityCount = entityListCount (hangs for ever when it
 ; is 49 or more), record bank from entityListPointer+2, then Object_ClearAll, Entity_CopyList and
@@ -34,8 +34,8 @@ Entity_LoadList:
 
 ; Copies entityCount 8-byte entity records (entityRecordPtr, set by Object_ClearAll) into the
 ; 16-byte entityTable entries (Entity_CopyRecord). When mapChangeFlags bit 7 was set (it is
-; cleared here) the positions saved at cameraSaveState+$70 (3 bytes per entity, all 48) replace
-; entityTable +10/+11/+12.
+; cleared here) the positions saved in cameraSaveState's entityPositions (3 bytes per entity,
+; all 48) replace the entries' tileX / tileY / placement.
 Entity_CopyList:
     rep #$10
     .i16
@@ -94,8 +94,9 @@ Entity_CopyList:
     bcc @restoreLoop
     rts
 
-; Copies one 8-byte record from [entityRecordPtr] into entityTable+8..+15 at X, sets +7 = bit 7
-; of the record's y byte | (bit 7 of its x byte) >> 1, and +0 = 1 (present, not spawned).
+; Copies one 8-byte record from [entityRecordPtr] into EntityRecord flagIndex..event of the
+; entityTable entry at X, sets flags = bit 7 of the record's y byte | (bit 7 of its x byte) >> 1,
+; and state = 1 (present, not spawned).
 ; In: X = entityTable offset. A 16-bit inside.
 Entity_CopyRecord:
     .i16
@@ -172,7 +173,7 @@ Entity_SpawnInitial:
     rts
 
 ; Scans entityTable from entry Y for an entity that may spawn into actor slot X: stops at an empty
-; entry (+0 = 0), skips spawned ones (+0 bit 7), tries the rest (Entity_TrySpawn), at most
+; entry (state 0), skips spawned ones (state bit 7), tries the rest (Entity_TrySpawn), at most
 ; entityScanLeft entries and not past entry 48. In: X = actor slot, Y = entityTable offset.
 ; Out: carry set = spawned (Y = its entry), clear = none; running off entry 48 also returns set.
 Entity_FindSpawnable:
@@ -202,26 +203,27 @@ Entity_FindSpawnable:
     rts
 
 ; Tries to spawn entity Y into actor slot X. The entity's flag condition must hold
-; (Object_CheckFlagCondition) and, unless entityTable+7 bit 6, it must be inside the spawn window
+; (Entity_CheckFlagCondition) and, unless its flags bit 6, it must be inside the spawn window
 ; (Entity_IsInWindow). Types $57-$7F are set-up objects: objectSetupMode = $80, setupSpawnX/Y =
 ; tile x/y * 16, Setup_RunMapObjectsFar runs the type's script. Other types fill actor X:
 ; slotState 1, a previous offscreen occupant's position saved (Entity_SavePosition), fields
-; +$02-$61 cleared, spawnPlacement, spawnTypeId, objectEvent (+$3C-$3F) = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
-; $D3), type record, position tile * 16 + 8, facing and layer from +$3C, entity links (entityOffset,
-; entityTable+2, +0 = $81). Normally it then sets palette bits from +$3C, Object_SetSpritePriority and
-; Ai_StartFar; in mapEntityMode bit 7 it calls Object_SetSpritePriority and falls through into
-; Object_InitPaletteAndMonster (palette, monster stats, AI). Out: carry set = spawned, clear = not.
+; +$02-$61 cleared, spawnPlacement / spawnTypeId / objectEvent = the entry's placement / typeId /
+; event, then typeId, frameBank ($D2 when type bit 7, else $D3), type record, position tile * 16 + 8,
+; facing and layer from spawnPlacement, entity links (entityOffset, the entry's actorOffset,
+; state = $81). Normally it then sets palette bits from spawnPlacement, Entity_SetSpritePriority and
+; Ai_StartFar; in mapEntityMode bit 7 it calls Entity_SetSpritePriority and falls through into
+; Entity_InitPaletteAndMonster (palette, monster stats, AI). Out: carry set = spawned, clear = not.
 Entity_TrySpawn:
     sep #$20
     .a8
     lda a:.loword(entityTable+EntityRecord::flags),y
     and #$40
     beq @windowed
-    jsl Object_CheckFlagCondition
+    jsl Entity_CheckFlagCondition
     bcs @spawn
     bcc @noSpawn
 @windowed:
-    jsl Object_CheckFlagCondition
+    jsl Entity_CheckFlagCondition
     bcc @noSpawn
     jsr Entity_IsInWindow
     bcs @spawn
@@ -394,7 +396,7 @@ Entity_TrySpawn:
     inc a
     inc a
     sta a:.loword(actors+Actor::paletteOffset),x
-    jsr Object_SetSpritePriority
+    jsr Entity_SetSpritePriority
     rep #$10
     phx
     sep #$20
@@ -405,24 +407,24 @@ Entity_TrySpawn:
     sec
     rts
 @initPaletteAndMonster:
-    jsr Object_SetSpritePriority
+    jsr Entity_SetSpritePriority
 
-; Actor_LoadPaletteFar, then Object_InitMonster (stats, weapon graphics, AI) for actor X.
-; Out: carry set; X = effectActor (see Object_InitMonster).
-Object_InitPaletteAndMonster:
+; Actor_LoadPaletteFar, then Entity_InitMonster (stats, weapon graphics, AI) for actor X.
+; Out: carry set; X = effectActor (see Entity_InitMonster).
+Entity_InitPaletteAndMonster:
     jsl Actor_LoadPaletteFar
-    jsr Object_InitMonster
+    jsr Entity_InitMonster
     sec
     rts
 
-; Far entry of Object_InitPaletteAndMonster. RTL.
-Object_InitPaletteAndMonsterFar:
-    jsr Object_InitPaletteAndMonster
+; Far entry of Entity_InitPaletteAndMonster. RTL.
+Entity_InitPaletteAndMonsterFar:
+    jsr Entity_InitPaletteAndMonster
     rtl
 
 ; Sets the OAM priority bits (oamAttr bits 4-5) of actor X from spawnPlacement bits 0-2: values 4-7 give
 ; priority (value & 3); values 0-3 give priority 2, then Actor_ReadGroundTileFar.
-Object_SetSpritePriority:
+Entity_SetSpritePriority:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::spawnPlacement),x
@@ -451,7 +453,7 @@ Object_SetSpritePriority:
     rts
 
 ; Tests whether entity Y's tile position lies in the spawn window: spawnLeft1/spawnTop1, or
-; spawnLeft2/spawnTop2 when entityTable+12 bit 3, with size spawnWidth x spawnHeight. Both wrap
+; spawnLeft2/spawnTop2 when its placement bit 3, with size spawnWidth x spawnHeight. Both wrap
 ; with layer1Width/Height. Out: carry set = inside.
 Entity_IsInWindow:
     sep #$20
@@ -550,7 +552,7 @@ Entity_SpawnScrolledIn:
 ; Removes object X (Event_RefreshObject): when its slot is active, frees it and saves its position
 ; (Entity_SavePosition); clears offscreen; then rescans the whole entity list with a whole-map
 ; window so a waiting entity can take slot X. RTL.
-Object_Remove:
+Entity_RemoveObject:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
@@ -573,14 +575,14 @@ Object_Remove:
     jsr Entity_FindSpawnable
     rtl
 
-; Far entry of Object_InitMonster. RTL.
-Object_InitMonsterFar:
-    jsr Object_InitMonster
+; Far entry of Entity_InitMonster. RTL.
+Entity_InitMonsterFar:
+    jsr Entity_InitMonster
     rtl
 
 ; Monster set-up of object X: Stub_Stats_InitActor with A = spawnTypeId, Actor_LoadWeaponGraphics,
 ; then Ai_StartFar with A = spawnTypeId of the actor in effectActor. Out: X = effectActor.
-Object_InitMonster:
+Entity_InitMonster:
     sep #$20
     .a8
     phx
@@ -824,10 +826,3 @@ Entity_PositionSpawnWindow:
 @storeTop2:
     sta z:spawnTop2
     rts
-
-; Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
-Object_SetPaletteOffsets3To5Far:
-    rep #$20
-    .a16
-    jsr Object_SetPaletteOffsets3To5
-    rtl

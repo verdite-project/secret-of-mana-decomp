@@ -9,7 +9,7 @@
 .export RingMenu_GetInventoryList, RingMenu_HideSprites, Icons_UploadList, RingMenu_UploadIconsFar
 .export Icons_ExpandTile, RingMenu_BuildPalettes, RingMenu_AnimatePalettes, RingMenu_DimScreen
 .export RingMenu_DimPalette, RingMenu_RestorePalette, RingMenu_UploadFrameTiles
-.export RingMenu_GetSelectedSpell, Spell_GetMenuInfo
+.export RingMenu_GetSelectedSpell, RingMenu_GetSpellMenuInfo
 
 ; Inventory list of the current ring (ringIndex). Out: X = offset from 7E:CC00 of the list
 ; (RING_HEAD $24, RING_BODY and ring 7 $30, RING_ACCESSORY $3C, other rings $54 = weaponGrades),
@@ -199,7 +199,7 @@ RingMenu_UploadIconsFar:
     jsr RingMenu_UploadIcons
     rtl
 
-; Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 3 at
+; Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 4 at
 ; $7000 (RingMenu_UploadEntryIcons); in a spell list (ringModeFlags bit 7) three spell icons at
 ; $6E00 through RingMenu_UploadSpiritIcon (called twice, then falls through into it).
 RingMenu_UploadIcons:
@@ -215,7 +215,7 @@ RingMenu_UploadIcons:
 ; Uploads one spell-list icon (RingMenu_UploadNextIcon) and, when its entry word is not $FFFF and
 ; its ringEntryFlags high byte is non-zero, icon + 1 at iconVramAddr + $1E0 (iconVramAddr restored).
 ; In/Out: X = entry word pointer, += 2.
-; RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 3 at $7000,
+; RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 4 at $7000,
 ; ending with a bra into RingMenu_UploadNextIcon.
 RingMenu_UploadSpiritIcon:
     rep #$20
@@ -1084,7 +1084,7 @@ RingMenu_FrameTileSlots:
 ; Spell under the cursor of a spell list: spell = spirit * 6 + spell index. ringCharacter odd:
 ; spirit from Magic_FindSpiritOfSlot1, index = spellCursors bits 4-5 + 3, and spirit 7 counts 6
 ; less; even: Magic_FindSpiritOfSlot2, index = bits 0-1. ringSelectedId = menuResultId = spell,
-; ringSubIndex = spirit. Then falls into Spell_GetMenuInfo.
+; ringSubIndex = spirit. Then falls into RingMenu_GetSpellMenuInfo.
 RingMenu_GetSelectedSpell:
 @spellId = $01                          ; stack: spirit * 2, then spirit * 6 (the spirit's first spell), + cursor
     rep #$30
@@ -1153,7 +1153,7 @@ RingMenu_GetSelectedSpell:
 
 ; Spell record of A (64 bytes in Stats_Spells): menuSpellCost = byte $3F, menuTargeting =
 ; byte $38. In: A (low byte) = spell. Out: A = ringSelectedId (8-bit), X = spell * 64. Far (RTL).
-Spell_GetMenuInfo:
+RingMenu_GetSpellMenuInfo:
     rep #$30
     .a16
     .i16

@@ -16,7 +16,7 @@
 ; eventState is 0 and a contact was recorded: eventTriggerActor = contactActor, eventOtherActor =
 ; contactObject; for an object event (contactEvent < $8000) the object turns to face the character
 ; and its x/y and z speeds are cleared; then Event_TriggerFar(contactEvent & $0FFF).
-; In: nothing (sets its own widths). Called with jsl (Field_MoveActors); RTL.
+; In: nothing (sets its own widths). Called with jsl (Actor_MoveAll); RTL.
 Party_UpdateObjectContacts:
     rep #$20
     .a16
@@ -203,7 +203,7 @@ Party_TestObjectContact:
 ; stores gapX (word) and the side bits in the object's charOffsets +0/+2 (character 0), +3/+5 (1),
 ; +6/+8 (2). A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's
 ; contactLatches.
-; Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
+; Battle map: Party_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
 ; $10 records the object event once when a controlled character comes near (Party_LatchContactBit,
 ; low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
 ; $30 when the two face each other and Party_TestFacingContact latches (not facing: movement blocked).
@@ -330,7 +330,7 @@ Party_TestObjectContactInRange:
 @inRange:
     bit z:mapEntityMode
     bpl @testNear
-    jsr Combat_TestWeaponBoxes
+    jsr Party_TestWeaponBoxes
 @testNear:
     sep #$20
     lda z:contactGapX
@@ -623,13 +623,13 @@ Party_LatchContactBit:
     rts
 
 ; Battle-map weapon tests between character X and object Y (Collision_TestBoxOverlap, carry clear =
-; overlap), each at most once per strike via actors+90 (struckMask). Character's weapon box against
+; overlap), each at most once per strike via struckMask. Character's weapon box against
 ; the object's weapon box: sound $80 (clash); against its hurt box: object pendingHits |= 1/2/4 for
 ; character 0/1/2; against its guard box: sound $81. Then the object's weapon box against the
 ; character's hurt box (character pendingHits |= 1/2/4 for object slot 3/4/5) and guard box (sound
 ; $81), with contactObjectSideX/Y inverted meanwhile. Masks: contactObjectBit / contactCharacterBit,
 ; low nibble for hits, high nibble for clash/guard. In: X = character, Y = object; RTS.
-Combat_TestWeaponBoxes:
+Party_TestWeaponBoxes:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::weaponBoxSize),x
@@ -807,7 +807,7 @@ Field_QueueActorSoundIfIdleFar:
 
 ; Strikes the map cell at one corner of character X's weapon box (weaponBoxOffset x/y bytes, +-8):
 ; the corner follows fieldFramePhase & $0F (0: -8,-8; 1: +8,-8; 2: -8,+8; 3: no test, returns;
-; 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data 7F:B800 / 7F:BC00,
+; 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data layer1TileProps / layer2TileProps,
 ; pendingRowFlags = 1 / $80). Tile data byte 2 high nibble $C: breakable when its low nibble matches
 ; the character's attackWeaponKind (0-7 exact, 8: 1-2, 9: 3-4, A: 5+, B: 0-2); the cell becomes tile data
 ; byte 3, pendingRowOffset = row y minus the layer's camera y, and sound $D8 + low nibble unless the

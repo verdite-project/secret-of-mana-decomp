@@ -2,7 +2,7 @@
 
 The sprite data of the **set-up object engine** (module `object`, `docs/modules/object.md`):
 the bosses and scripted map objects that the bank `$C2` set-up scripts create. Codec:
-`tools/formats/setup/` (agent data3), manifest `db/assets/setup.txt`, text under the gitignored
+`tools/formats/setup/`, manifest `db/assets/setup.txt`, text under the gitignored
 `assets/setup/`. The same codec holds the action scripts ([action-scripts.md](action-scripts.md)).
 
 ```
@@ -32,7 +32,9 @@ python tools/formats/setup/cli.py ptrfields             ptrfield lines for db/se
 The event-script document said `CA:B57C-FF6F` "holds sprite frame definitions"; this is that
 data. `docs/formats/graphics.md` listed `CA:B57A-BDFF`, `CA:BE58-FF6F` and `C7:C4F5-FFFF` as not
 identified with no reader: the reader is `SetupObj_BuildFrame` (the coverage logs show it reading
-all three banks). `C7:FA22-FFFF` is not frames (see the hand-off).
+all three banks). `C7:FA22-FFFF` is not frames: it holds the world map compass tiles and the menu colours and
+tiles ([graphics.md](graphics.md#menus-icons-font)) and a block no code reads
+([Not identified](graphics.md#not-identified)).
 
 ## Sprite scripts
 
@@ -148,7 +150,7 @@ size (the build accepts a codec range only at its ROM size).
 
 Pointer words written as labels in the text are rebuilt by the codec at the addresses of the
 original layout. For the build to write them as label references (so they follow when code or
-data before them moves), they need `ptrfield` lines; `cli.py ptrfields` prints them (3,400 lines
-for the setup codec, code routine words of the action scripts included). They are not in
-`db/seeds.txt` (owned by the coordinator); a test copy with them builds MATCH
-(see `docs/handoff/data3.md`).
+data before them moves), `tools/dis/reloc.py` reads the codec's `*_ptrfields` report and writes
+every such word as a pointer field (the codec link feed, [database.md](../database.md)); they are
+not `ptrfield` lines in `db/seeds.txt`. `cli.py ptrfields` prints the same list as `ptrfield`
+lines (about 3,600, the code routine words of the action scripts included).

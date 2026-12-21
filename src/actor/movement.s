@@ -6,7 +6,7 @@
 
 .segment "BANK_00"
 
-.export Field_MoveActors
+.export Actor_MoveAll
 
 ; Moves every map object for this frame (Object_Move on actor slots 3-11, or slots 3-5 when
 ; mapEntityMode bit 7). Does nothing while objectSetupMode bit 7. In: D = $0000, DB = $7E.
@@ -159,7 +159,7 @@ Actor_ApplyZSpeed:
 
 ; Applies moveOverride and the ground tile to the move speeds of actor moveActor (X is reloaded
 ; from it). moveOverride bits 0/1 zero moveSpeedX/Y (and cancel bit 2/3 for that axis), bits 2/3 force them
-; from +$3A/+$3B; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
+; from pushSpeedX/pushSpeedY; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
 ; event's actor: a charge gauge of 2 or more slows both speeds to 1; groundEffect high nibble $D0
 ; triggers the tile's event (Event_TriggerFar; eventTriggerActor = +$5B, eventOtherActor = X) when
 ; typeRecord+1 bit 7 and no event runs; $20 deflects or stops the step by frame phase (sound $EF
@@ -615,7 +615,7 @@ Actor_SelectMoveAnimation:
 ; Field step for all actors (Field_RunFrame): skipped while partyScriptControl bit 6. Sets DB = $7E
 ; (restored on exit), runs Party_UpdateObjectContacts, moves the three characters
 ; (Party_MoveCharacter) and the objects (Object_MoveAll).
-Field_MoveActors:
+Actor_MoveAll:
     sep #$20
     .a8
     bit z:partyScriptControl
@@ -855,13 +855,14 @@ Party_LimitToScreen:
     stz z:moveSpeedY
     rts
 
-; Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not
-; when eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7,
-; or an event while a character has displayFlags bit 7); for a character whose step was deflected
+; Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not when
+; eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7, or an
+; event while a character has displayFlags bit 7); for a character whose step was deflected
 ; (moveDeflectedX/Y) it re-runs Party_LimitToScreen on the single-axis step. Then reads the target
 ; cell from the layer map (7F:0000, or 7F:4000 for moveLayerFlags bit 7) and its 4 property bytes
-; (7F:B800 / 7F:BC00), and updates moveLayerFlags (props bit 3: layer switch, bits 0-2: level).
-; Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2) set.
+; (layer1TileProps / layer2TileProps), and updates moveLayerFlags (props bit 3: layer switch, bits
+; 0-2: level). Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2)
+; set.
 Actor_CheckTargetTile:
     sep #$20
     .a8
@@ -1118,7 +1119,7 @@ Actor_ApplyMove:
     bcs @testMarginX
     adc z:layer1PixelWidth
 @testMarginX:
-    bit z:moveDeflectedX                ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
+    bit z:moveSpeedX-1                  ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
     bpl @movingRight
     cmp #$0038
     bcs @noScrollX
@@ -1163,7 +1164,7 @@ Actor_ApplyMove:
     bcs @testMarginY
     adc z:layer1PixelHeight
 @testMarginY:
-    bit z:moveSpeedX                    ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
+    bit z:moveSpeedY-1                  ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
     bpl @movingDown
     cmp #$0048
     bcs @noScrollY
@@ -1213,7 +1214,7 @@ Move_TestLeaveScreenX:
     bcs @testMargin
     adc z:layer1PixelWidth
 @testMargin:
-    bit z:moveDeflectedX                ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
+    bit z:moveSpeedX-1                  ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
     bmi @movingLeft
     cmp #$00C8
     bcs @leaves
@@ -1306,7 +1307,7 @@ Move_TestLeaveScreenY:
     bcs @testMargin
     adc z:layer1PixelHeight
 @testMargin:
-    bit z:moveSpeedX                    ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
+    bit z:moveSpeedY-1                  ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
     bmi @movingUp
     cmp #$00B0
     bcs @leaves

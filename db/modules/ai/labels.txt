@@ -735,7 +735,7 @@ C1:2226 routine Ai_OpJchargeLevel
 C1:2246 local   skipBranch
 C1:2253 local   takeBranch
 C1:2256 local   return
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C1:0206 local   oneByte
 C1:0325 local   return
 C1:036E local   negateDx
@@ -896,10 +896,7 @@ C1:2723 local   found
 
 # --- effect engine: DMA queue
 C1:2725 local   return        # Ai_HighestSetBit
-C1:2800 routine Fx_StartDarkForceThunk
-C1:2805 routine Fx_StepDarkForceThunk
-C1:280A routine Fx_FreeDarkForceThunk
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C1:2499 local   nextController
 C1:24C1 local   notHeld
 C1:24C3 local   setAction
@@ -917,7 +914,7 @@ C1:2795 local   return
 C1:27BC local   shift
 C1:27C7 local   found
 C1:27C9 local   return
-# --- end of local labels (loc-b)
+# --- end of local labels
 C1:2728 local   unreachedRts
 C1:2729 routine Unused_OldCopy_Ai_HighestSetBit
 C1:275A routine Unused_OldCopy_Ai_Random
@@ -927,12 +924,6 @@ C1:279F routine Unused_OldCopy2_Ai_Random
 C1:27B4 routine Unused_OldCopy3_Ai_HighestSetBit
 C1:D942 routine Ai_RunAndApplyAction
 C1:DB27 routine Ai_DirectionToFacing
-C1:DB6B routine Menu_ApplyResult
-# --- party set-up when a map is entered
-C1:DBAE routine Menu_ReloadCharacterWeapon
-C1:DBC6 routine Menu_ApplyItemResult
-C1:DC38 routine Menu_ApplySpellResult
-C1:DC48 routine Menu_StartItemEffect
 C1:D955 local   haveAction
 C1:D962 local   action80Up
 C1:D96D local   actionC0Up
@@ -966,15 +957,3 @@ C1:DB57 local   returnFacing82
 C1:DB5A local   testBit2
 C1:DB61 local   testBit3Only
 C1:DB68 local   noDirection
-C1:DB7C local   done
-C1:DB7D local   kindPositive
-C1:DB81 local   notItem
-C1:DB88 local   notSpell
-C1:DB8D local   equipment
-C1:DB98 local   testCharacter1
-C1:DBA4 local   testCharacter2
-C1:DBC5 local   done
-C1:DC31 local   otherItem
-C1:DC3E local   cast
-C1:DC5A local   start
-C1:DC37 local   unreachedRts

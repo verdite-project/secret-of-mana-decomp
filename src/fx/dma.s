@@ -1,15 +1,30 @@
 ; fx/dma.s
-; C1:280F-C1:2C0B
+; C1:2800-C1:2C0B
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_C1"
 
-.export Fx_InitDmaQueue, Fx_AllocDmaDescriptor, Fx_SubmitDmaDescriptor, Fx_KickDmaQueue
-.export Fx_ExecuteDmaQueue, Fx_RetireDmaQueue, Fx_StartFireballThunk, Fx_StepFireballThunk
-.export Fx_FreeFireballThunk, Fx_StartEvilGateThunk, Fx_FreeEvilGateThunk, Fx_StepEvilGateThunk
-.export Fx_StartTargetBurstsThunk
+.export Fx_StartDarkForceThunk, Fx_StepDarkForceThunk, Fx_FreeDarkForceThunk, Fx_InitDmaQueue
+.export Fx_AllocDmaDescriptor, Fx_SubmitDmaDescriptor, Fx_KickDmaQueue, Fx_ExecuteDmaQueue
+.export Fx_RetireDmaQueue, Fx_StartFireballThunk, Fx_StepFireballThunk, Fx_FreeFireballThunk
+.export Fx_StartEvilGateThunk, Fx_FreeEvilGateThunk, Fx_StepEvilGateThunk, Fx_StartTargetBurstsThunk
+
+; JSL Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
+Fx_StartDarkForceThunk:
+    jsl Fx_StartDarkForceFar
+    rts
+
+; JSL Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce.
+Fx_StepDarkForceThunk:
+    jsl Fx_StepDarkForceFar
+    rts
+
+; JSL Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce.
+Fx_FreeDarkForceThunk:
+    jsl Fx_FreeDarkForceFar
+    rts
 
 ; Allocates the Fx DMA queue on the Fx heap: the descriptor array (32 x 16 bytes, zeroed),
 ; fxDmaPending ($60 bytes zeroed; fxDmaGroupCounts = its last $20 bytes) and fxDmaSpareBlock
@@ -210,7 +225,7 @@ Fx_AllocDmaDescriptor:
     rts
 
 ; Releases DMA descriptor X (0 = nothing): uncounts its group (a count that would drop to 1 or
-; below becomes 0); for FX_DMA_HDMA removes the channel mask (held in vmain) from fxHdmaChannels,
+; 0 becomes 0; a count of 0 wraps to $FF); for FX_DMA_HDMA removes the channel mask (held in vmain) from fxHdmaChannels,
 ; clears its fxHdmaChannelUse byte and, for mask $80, fxHdmaChannel7Desc; then kind = 0.
 ; Frees no memory.
 Fx_ReleaseDmaDescriptor:
@@ -446,8 +461,9 @@ Fx_RunDmaQueueNow:
 ; dmap / bbad / vmain / source / size stored in it and the destination register chosen by kind
 ; (1 VRAM address, 2 CGRAM, 3 WRAM 24-bit, others OAM address); D = $4300 / $2100 meanwhile.
 ; After each transfer it stops once the vertical blank is over (scanline below $E0, HVBJOY bit 7
-; clear or DASL7 not 0) and stores the number of loop steps run in fxDmaRunCount. HDMA descriptors
-; never reach this queue.
+; clear or DASL7 not 0) and stores in fxDmaRunCount the number run before that last transfer (the
+; last one stays counted as not run); when the whole queue ran but the blank is over (and
+; fxDmaImmediate is 0) fxDmaRunCount is lowered by 1 the same way. HDMA descriptors never reach this queue.
 Fx_ExecuteDmaQueue:
     phd
     php

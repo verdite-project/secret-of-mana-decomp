@@ -233,23 +233,16 @@ C1:202D .loword(actors)
 
 # AI
 C1:2612 AI_TYPE_FIRST_CHARACTER
-# Actor fields (generated from the struct by build/name-a/genops.py)
-C1:DBF5 .loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
-C1:DBF8 .loword(actors+1*.sizeof(Actor)+Actor::ySpeed)
-C1:DBFB .loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
-C1:DBFE .loword(actors+2*.sizeof(Actor)+Actor::ySpeed)
-# constants pass (consts): Status
+# constants: Status
 C1:2469 $FFFF ^ (STATUS_TANGLED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED)
 C1:24EE STATUS_CONFUSED
 C1:261D STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_PYGMY|STATUS_BARREL|STATUS_MOOGLE|STATUS_ENGULFED
-# constants pass (consts): AiAction
+# constants: AiAction
 C1:24E3 AI_ACTION_MOVE
 C1:253A AI_ACTION_MOVE
-# constants pass (consts): MenuResult
-C1:DB72 MENU_RESULT_SCREEN
-# constants pass (consts): FACING_UP
+# constants: FACING_UP
 C1:050D FACING_DOWN
-# constants pass (consts): AiTarget
+# constants: AiTarget
 C1:05A8 AI_TARGET_NONE
 C1:05BD AI_TARGET_NONE
 C1:131F AI_TARGET_NONE
@@ -296,15 +289,15 @@ C1:15FF AI_TARGET_NONE
 C1:1611 AI_TARGET_NONE
 C1:1623 AI_TARGET_NONE
 C1:164F AI_TARGET_NONE
-# constants pass (consts): AnimKey
+# constants: AnimKey
 C1:D9BE ANIM_KEY_RESTART
 C1:DA10 ANIM_KEY_RESTART
 C1:DA44 ANIM_KEY_RESTART
 C1:DAA0 ANIM_KEY_RESTART
 C1:DB0D ANIM_KEY_RESTART
 C1:DB1A ANIM_KEY_RESTART
-# constants pass (consts): AiType
+# constants: AiType
 C1:05A0 AI_TYPE_FIRST_NONCOMBAT
-# constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C1:2470 .sizeof(Actor)
 C1:D9E3 3*.sizeof(Actor)

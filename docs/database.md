@@ -21,19 +21,19 @@ Contents: [Quick start](#quick-start) · [Layout](#layout) · [Addresses](#addre
 
 ```
 python tools/setup.py                                   # once: builds ca65/ld65 into tools/ext/cc65
-python tools/build.py --build-dir build/<agent>         # generate + assemble + link + compare (about 2 s)
+python tools/build.py --build-dir build/<name>         # generate + assemble + link + compare (about 2 s)
 python tools/show.py --unnamed <module>                 # what is left to name, most-called first
 python tools/show.py C0:012C                            # a routine as it will appear, callers, callees
 python tools/show.py 7E:1D01                            # who reads and writes a RAM address
 python tools/lint.py --module <module>                  # problems in your module's files
 ```
 
-The loop for a naming agent:
+The loop for naming a routine:
 
 1. `show.py` the routine, read it, follow callers/callees and the RAM it touches.
 2. Write what you proved into your module's files (`db/modules/<module>/labels.txt`,
    `comments.txt`, `ram.txt`, ...).
-3. `python tools/build.py --build-dir build/<agent>` must print `MATCH`.
+3. `python tools/build.py --build-dir build/<name>` must print `MATCH`.
 4. `python tools/lint.py --module <module>` must print `0 error(s)`.
 
 A mistake in the database never breaks the build: an entry that cannot be used (bad
@@ -46,12 +46,12 @@ and why. So `MATCH` alone does not mean your entries were accepted; `lint.py` do
 ```
 db/
   modules.txt                 module map: address range -> module, source file   (written by tools/dis/relayout.py)
-  layout.txt                  the source layout: first address, module, file      (coordinator)
-  seeds.txt                   trace seeds and overrides for the whole ROM        (core/coordinator)
+  layout.txt                  the source layout: first address, module, file      (shared)
+  seeds.txt                   trace seeds and overrides for the whole ROM        (shared)
   unreferenced.txt            labels known to be unreferenced (lint checks it; docs/relocation.md)
   global/
-    ram.txt structs.txt consts.txt   symbols shared by every module             (coordinator)
-  modules/<module>/           one directory per unit of work; ONE agent edits it at a time
+    ram.txt structs.txt consts.txt   symbols shared by every module             (shared)
+  modules/<module>/           one directory per module (subsystem)
     labels.txt                names and kinds of labels                          hand-written
     comments.txt              routine headers and line comments                  hand-written
     ram.txt                   RAM variables                                      hand-written
@@ -64,7 +64,7 @@ db/
     trace.txt                 extra trace seeds / overrides for this module      hand-written
     code.txt                  code map (ranges, M/X, tier, jump tables)          written by tools/dis/trace.py
     seeds.auto.txt            heuristic seeds                                    written by tools/dis/discover.py
-  assets/<codec>.txt          ROM ranges rebuilt by a data codec                 (codec agents)
+  assets/<codec>.txt          ROM ranges rebuilt by a data codec                 written by the codec's manifest command
   boot/                       analysis of the boot/title program (docs/boot-program.md); four of
                               its files are read as part of module `boot` (see `extra`)
 ```
@@ -77,8 +77,7 @@ contain `#`). Keep entries sorted by address; it keeps diffs and merges small.
 An entry belongs in the directory of the module that contains its address
 (`python tools/show.py <address>` prints the module). `lint.py` reports misfiled entries.
 RAM symbols, structs and constants have no address in the ROM: put them in the module that
-owns the code they belong to, or ask the coordinator to move widely used ones to
-`db/global/`.
+owns the code they belong to; widely used ones go to `db/global/`.
 
 ## Addresses
 
@@ -109,7 +108,7 @@ extra boot boot/trace.txt boot/labels.txt boot/data.txt boot/ram.txt
   lines of one module make up the module. The directory part of the file is the subsystem.
 - `module` is the unit of work and the name of the directory under `db/modules/`. There is
   one module per directory of `src/` (module `field` holds the names of every file under
-  `src/field/`; `src/object/bosses/` is module `bosses`). `docs/layout.md` lists them all.
+  `src/field/`). `docs/layout.md` lists them all.
 - `run=BB`: the bank the code executes in when it is not the bank of the range. The files
   are assembled with that bank, so `jsr`, `jmp` and absolute data references inside them
   resolve at the address the code runs at.
@@ -198,7 +197,7 @@ paragraphs, list items and table rows) and gives each to the new module whose co
 moved paragraphs (each opening paragraph marked with the range it was about) and the moved sections
 in address order. Corrections (a forced target for a section, a paragraph to drop, text to cut)
 are in `tools/dis/relayout_docs.txt`. It then rewrites every mention of an old module or old source
-file in `db/`, `docs/` (not `docs/handoff/`), `tools/` and `CLAUDE.md` to the module or file that holds
+file in `db/`, `docs/`, `tools/` and `CLAUDE.md` to the module or file that holds
 what the line talks about (the addresses and names on the line, then in its paragraph or
 database entry, then the module of the file the line is in, then the successor).
 
@@ -775,8 +774,8 @@ comment at the top of `db/modules.txt`).
 ### Shifted builds
 
 ```
-python tools/build.py --build-dir build/<agent>-shift --shift pad=16            # 16 bytes before the first routine of every code region
-python tools/build.py --build-dir build/<agent>-shift --shift pad=16,data=16    # also between data ranges
+python tools/build.py --build-dir build/<name>-shift --shift pad=16            # 16 bytes before the first routine of every code region
+python tools/build.py --build-dir build/<name>-shift --shift pad=16,data=16    # also between data ranges
 python tools/build.py ... --shift pad=16,areas=BANK_C1+BANK_C2      # only these areas (names from shift-report.txt)
 python tools/build.py ... --shift pad=16,at=C6:4000                 # only before these addresses
 python tools/build.py ... --shift rotate                            # move the first file of each area to its end
@@ -884,14 +883,14 @@ overlay 7E:8000 lz C7:7C00
 ```
 python tools/dis/trace.py --check            # retrace, say which modules would change, write nothing
 python tools/dis/trace.py --module <module>  # retrace, rewrite only that module's code.txt
-python tools/dis/trace.py                    # rewrite every module's code.txt   (coordinator)
-python tools/dis/discover.py                 # redo the heuristic search         (core/coordinator only, ~1 min)
+python tools/dis/trace.py                    # rewrite every module's code.txt
+python tools/dis/discover.py                 # redo the heuristic search (every module's seeds.auto.txt, ~1 min)
 ```
 
-A naming agent that adds a `seed`, `notcode` or `tablelen` line to its `trace.txt` runs
+After adding a `seed`, `notcode` or `tablelen` line to a module's `trace.txt`, run
 `trace.py --module <module>` and then the build. If `--check` says that other modules
-change too (your seed reaches code in another module), say so in your report: the
-coordinator runs the full retrace. The tracer prints a summary line; `operand-width
+change too (the seed reaches code in another module), run the full `trace.py` and commit
+the changed `code.txt` files with the seed. The tracer prints a summary line; `operand-width
 conflicts` must stay 0 (an instruction reached with two different immediate sizes), and it
 reports any instruction that overlaps another.
 
@@ -964,7 +963,7 @@ tell a codec problem from a database problem.
 ### Modified builds: `--mod`
 
 ```
-python tools/build.py --build-dir build/<agent>-mod --mod [--assets DIR]
+python tools/build.py --build-dir build/<name>-mod --mod [--assets DIR]
 ```
 
 The opposite of rule 1 above: the codec build steps run on the asset tree as it is (`assets/`,
@@ -1047,14 +1046,14 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 
 | Option | |
 |---|---|
-| `--build-dir DIR` | where everything goes (default `build/default`). **Each agent uses its own** (`build/<agent>`); builds with different directories can run at the same time. |
+| `--build-dir DIR` | where everything goes (default `build/default`). Use a directory of your own (`build/<name>`); builds with different directories can run at the same time. |
 | `--clean` | delete the build directory first |
 | `--strict-assets` | a codec range that cannot be used is a failure (also the fallback of an edited codec) |
 | `--no-assets` | ignore `db/assets/*.txt` |
 | `--map` | also write `som.map` and `som.labels` (ld65 map, VICE label file) |
 | `--jobs N` | assembler processes (default: CPU count) |
 | `-q` | print only the result line |
-| `--write-src` | also write the source tree to top-level `src/`. **Coordinator only**; a normal build never touches `src/`. |
+| `--write-src` | also write the source tree to top-level `src/`, the committed copy of the generated source (refresh it with a change to the database); a normal build never touches `src/`. |
 | `--mod` | modified build from the asset tree as it is, not compared with `baserom.sfc` ([Modified builds](#modified-builds---mod), [modding.md](modding.md)) |
 | `--assets DIR` | the asset tree to build from (default `assets/`); with `--mod` the tree to build the changed game from |
 
@@ -1075,11 +1074,11 @@ no merge elsewhere.
 
 A build takes about 2 s (incremental; only files whose source changed are reassembled) and
 about 3-4 s from clean. If the assembler or linker reports an error the build prints it
-with the file and line of the generated source: that is a generator bug, tell the core
-agent (the generator is supposed to reject anything in the database that cannot assemble).
+with the file and line of the generated source: that is a generator bug in `tools/dis/gen.py`
+(the generator is supposed to reject anything in the database that cannot assemble).
 
 To try database changes without touching the shared `db/`, copy it and point `SOM_DB` at
-the copy: `SOM_DB=build/<agent>/db python tools/build.py --build-dir build/<agent>`
+the copy: `SOM_DB=build/<name>/db python tools/build.py --build-dir build/<name>`
 (all tools honour `SOM_DB`).
 
 ### `python tools/show.py`
@@ -1154,15 +1153,16 @@ Exit status 1 when there are errors.
 
 ## Working in parallel
 
-- One agent per module directory. Do not edit another module's files, `db/modules.txt`,
-  `db/seeds.txt`, `db/global/` or `db/assets/`; put what you need there into your report.
-- Never edit `code.txt` or `seeds.auto.txt`, and never run `discover.py` or a full
-  `trace.py` while others are working: they rewrite files in every module.
+- Keep a change to the module directories it is about. Changes to `db/modules.txt`,
+  `db/seeds.txt`, `db/global/` or `db/assets/` touch everyone: make them on their own, with
+  the reason in the commit.
+- Never edit `code.txt` or `seeds.auto.txt` by hand. `discover.py` and a full `trace.py`
+  rewrite files in every module: run them on a tree of their own and commit the result alone.
 - Global names (labels, RAM symbols, constants, structs) share one namespace. Prefix
   routine and data names with the subsystem. If `lint.py` says a name or a RAM address is
   already taken, use the existing entry instead of adding yours.
-- A RAM variable used by several modules: define it once (whoever proves it first), and
-  ask the coordinator to move it to `db/global/ram.txt`.
-- Build in `build/<agent>/` only. The coordinator regenerates and commits `src/`.
+- A RAM variable used by several modules: define it once, in `db/global/ram.txt`.
+- Build in a directory of your own (`build/<name>/`). `src/` is regenerated with
+  `--write-src` and committed together with the database change.
 - Keep the evidence with the name: a `head` comment that says what the routine does and
   how you know, in terms of the code (CLAUDE.md, "Evidence before names").

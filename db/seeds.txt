@@ -34,14 +34,14 @@ tablelen C0:1A4E 3
 tablelen C0:2BB5 11
 tablelen C7:5437 4
 tablelen D0:CFE9 7
-tablelen C2:D3FE 3               # C2:D3F9 handler: JMP ($D401,X) over D407, D411, D431 (vm hand-off)
+tablelen C2:D3FE 3               # C2:D3F9 handler: JMP ($D401,X) over D407, D411, D431
 
 # Bank $C2 object engine: the object fields $8E and $90 hold handler addresses in bank $C2
 # (read back at C2:0F89 and C2:121B: LDA $008E,X / STA $76 / JMP ($0276)). A 16-bit
 # immediate stored to one of them is the address of code entered with 16-bit A and index.
 immslot C2:0000-C2:A000 $008E m16 x16
 immslot C2:0000-C2:A000 $0090 m16 x16
-# SetupObj_Allocate (C2:0D53) stores X into the new record's $008E (vm hand-off; STA $008E,X at C2:0D9x):
+# SetupObj_Allocate (C2:0D53) stores X into the new record's $008E (STA $008E,X at C2:0D9x):
 # LDX #handler / JSR $0D53 passes a handler address.
 immarg C2:0D53 X slot=$008E m16 x16
 
@@ -82,7 +82,7 @@ ptrfield D3:0000 ptr16 bank=D3 count=851
 # Object type records Ai_TypeTable (D0:0000, 16 bytes each): +2 = the type's part of the frame
 # pointer table, bank D3 below type $80, D2 from $80 (C0:DE83). Records $57-$7F are filler.
 ptrfield D0:0002 ptr16 bank=D3 stride=16 count=87
-# (reloc5) Except the monster forms: a monster keeps frameBank $D3 when Combat_UpdateStatusForm
+# Except the monster forms: a monster keeps frameBank $D3 when Combat_UpdateStatusForm
 # gives it $83 (frozen) and when Monster_HandleDefeat gives it $F9 + (deathInfo & $1E) / 2 (the
 # remains, $F9-$FF and $00-$07); their words index the end of the D3 table (watched: a defeated
 # monster as $FE read D3:067A at C0:F643; with bank D2 a rotated build drew the wrong frame).
@@ -254,7 +254,7 @@ ptrimm D3:FBED bank=DC
 # [$02],y at C1:447C-4484; tier-3 code, so the ptr24 rule does not see it).
 ptrimm C1:446F bank=DC
 # Shop_ShowMessage (C0:7E95): `lda #$D9 / sta textStreamPtr+2 / stx textStreamPtr`: X is a message
-# address in bank D9 (the shop messages D9:FE20-FEEC; data5 hand-off).
+# address in bank D9 (the shop messages D9:FE20-FEEC).
 ptrarg C0:7E95 X bank=D9
 # The other shop messages reach Shop_ShowMessage through `jmp`/`bra` chains the ptrarg walk does not
 # follow (C0:7AFA jmp; C0:7B0D/7B12/7B84/7B8B/7B90 bra to C0:7B7D -> jmp; C0:7B7A across the jsl to
@@ -268,7 +268,7 @@ ptrimm C0:7B8B bank=D9
 ptrimm C0:7B90 bank=D9
 ptrimm C0:7E43 bank=D9
 # ControllerEdit_RedrawOption (C7:6E1F): `lda #$C7 / pha / plb`, `ldy #imm`, jsl Menu_DrawOptionPictureFar:
-# Y is a widget record read with DB = $C7 (Menu_WidgetOptionPicture), in the menu layouts (data5 hand-off).
+# Y is a widget record read with DB = $C7 (Menu_WidgetOptionPicture), in the menu layouts.
 ptrimm C7:6E1F bank=C7
 
 # ---- WRAM pointer cells and stack memory (tools/emu/wramptr.py; not used by the build) ----
@@ -314,7 +314,7 @@ seed C1:00E9 m8 x16 t2
 # stay in front of D1:F101 (docs/relocation.md).
 unit D1:F101-D1:F5B0
 
-# (reloc5) Relocation gaps found by tools/unrefcheck.py (labels in movable files with no reference).
+# Relocation gaps found by tools/unrefcheck.py (labels in movable files with no reference).
 # setupCellTableSource (7E:02CB) is written only by the set-up script opcode `poke $02CB, value`
 # (handler C2:225B, `sta ($33)` at C2:2269; emulator coverage: the only writer of 7E:02CB), and read
 # by SetupObj_LoadCellTable (C2:0E7D, `lda [setupWorkPtr],y` with bank #$C1 at C2:0E85; runtime reads

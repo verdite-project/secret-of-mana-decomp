@@ -361,7 +361,7 @@ non-code ranges and the tracer's diagnostics, `--dis ADDR [N]` a listing with fl
 - The data section (`7E:5000-6BE5`) is rebuilt from its binary. Only the objects listed
   in `dataseg.txt` are identified; the rest (palettes, sprite and tile tables for the
   tasks) is not mapped.
-- All 295 routines but 7 have names (the 190 added by name-l are in
+- All 295 routines but 7 have names (190 of them are in
   `db/modules/boot/labels.txt`, with headers in `db/modules/boot/comments.txt`). The 7
   former automatic labels are not routines: `C412`, `C4A6`, `C537` are where `Util_Copy`,
   `Util_CopyFar` and `Util_CopyBackward` continue after the `MVN`/`MVP` built on the stack

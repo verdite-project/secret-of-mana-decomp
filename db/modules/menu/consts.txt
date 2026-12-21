@@ -10,14 +10,6 @@ MENU_STATE_MAGIC_LEVELS  $08 MenuState
 MENU_STATE_WEAPON_LEVELS $09 MenuState
 MENU_STATE_SAVE_CONFIRM  $0A MenuState
 MENU_STATE_EXIT          $FF MenuState
-UI_SFX_OPEN              $00 UiSound
-UI_SFX_CLOSE             $01 UiSound
-UI_SFX_SAVED             $02 UiSound
-UI_SFX_ERROR             $03 UiSound
-UI_SFX_CURSOR            $04 UiSound
-UI_SFX_CANCEL            $05 UiSound
-UI_SFX_CONFIRM           $06 UiSound
-UI_SFX_NAME_DONE         $07 UiSound
 # Constants of menu. Format: docs/database.md.
 SRAM_SLOTS          $306000 Sram
 SRAM_SLOTS_BACKUP   $307000 Sram
@@ -28,16 +20,11 @@ SAVE_HEAD_MARKER    $C5     Sram
 SAVE_TAIL_MARKER    $3A     Sram
 SAVE_CHECKSUM_BYTES $02B8   Sram
 SAVE_SLOT_COUNT     $04     Sram
-# tail: target of the jsl at C0:1E8C (Menu_RunScreen, only when eventFlags+246 is non-zero). C7:D000 is
+# Target of the jsl at C0:1E8C (Menu_RunScreen, only when eventFlags+246 is non-zero). C7:D000 is
 # not code in this build (it holds sprite frame data, SetupFrames_C7+2827), so the call is written as
 # this fixed number: it must not follow the data when the layout moves, and no label is made there.
 MENU_LEAVE_HOOK $C7D000
-# menuModeFlags bits (consts)
-MENU_TEXT_ENDED          $01 MenuModeFlags
-MENU_SKIP_FADES          $10 MenuModeFlags
-MENU_EDITING             $20 MenuModeFlags
-MENU_VALUE_CHANGED       $80 MenuModeFlags
-# menuFlags bits (consts)
+# menuFlags bits
 MENU_LEAVE_STATE         $01 MenuFlags
 MENU_UPLOAD_TILEMAP      $02 MenuFlags
 MENU_UPLOAD_OAM          $04 MenuFlags     # OAM and colours

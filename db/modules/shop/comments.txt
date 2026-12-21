@@ -1,3 +1,16 @@
+C0:6617 head Buy shop. Far (through Stub_Shop_OpenBuy). In: X = shopkeeper actor, Y = shop id.
+C0:6617 head   Sets shopMode 1, Shop_Setup, opens the ring and runs Shop_MainLoop, then falls into
+C0:6617 head   Shop_Close: ringLastRing (4 bytes) back from savedLastRings, then RingMenu_Close.
+C0:6624 head Shop_Setup, then falls into Shop_Open.
+C0:6627 head Opens the ring screen and runs Shop_MainLoop, then falls into Shop_Close.
+C0:662D head ringLastRing (4 bytes) back from savedLastRings, then jumps to RingMenu_Close.
+C0:663E head Sell shop (through Stub_Shop_OpenSell). As Shop_OpenBuy with shopMode 2; when
+C0:663E head   Inventory_HasEntries finds nothing to sell it goes straight to Shop_Close (ringLastRing
+C0:663E head   reloaded from savedLastRings, RingMenu_Close).
+C0:6653 head Weapon forge (through Stub_Shop_OpenForge). As Shop_OpenBuy with shopMode 3 and
+C0:6653 head   ringSubIndex 0, starting on the weapon ring (RING_WEAPONS).
+C0:666F head Main loop of a shop: one frame, then while idle the switch-ring input (sell only), rotate
+C0:666F head   input and button handler, until ringRunning is 0; then jumps to RingMenu_EndLoop.
 C0:7AB5 head Shop selection with B: confirm sound, ringResultFlags bit 6, then the handler of
 C0:7AB5 head   shopMode (Shop_ConfirmHandlers: buy, sell, forge).
 C0:7AD1 head Buy: asks for confirmation, checks the price against gold ("not enough"), adds the
@@ -49,3 +62,24 @@ C0:7E95 head   released and pressed again; then redraws the help line unless rin
 C0:7ED5 head Requests a help line redraw (ringFlags bit 2) and waits for the dialogue engine.
 C0:7EDE head Shared RTS.
 C0:7EDF pre  C0:7EDF-8000: unreachable leftovers (fragments of Shop_RemoveSoldItem / Shop_ShowMessage).
+D0:D822 head Shop details at ringHelpText+4: in the forge an arrow and the weapon's next level (menuTargeting
+D0:D822 head   of Shop_GetForgeWeapon + 1; three $BF characters when the entry is disabled); then the price
+D0:D822 head   (Shop_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
+D0:D89E head Appends A (0-65535) at X in five decimal places, leading zeros as blanks ($80, a value 0
+D0:D89E head   gives five blanks).
+D0:D8C6 head Appends the digit of Y / A (A = place) and leaves the remainder in Y.
+D0:D8DE head Shop_GetSelectedPrice preserving X, Y and P.
+D0:D8E8 head Price of the entry under the cursor (from the Shop_Data tables, bank D8): forge (shopMode 3):
+D0:D8E8 head   upgrade cost of the weapon's level (Shop_GetForgeWeapon), not adjusted; sell: of the inventory
+D0:D8E8 head   entry (item or armour of ringIndex 4-6); buy: of the shop item, also marking who can wear it
+D0:D8E8 head   (RingMenu_HideMarkerSprites, Shop_ShowWearers). Sell and buy prices go through Shop_AdjustPrice.
+D0:D8E8 head   Out: A = price (16-bit).
+D0:D9B4 head Out: A = count (bits 5-7) of item slot A.
+D0:D9BF head Out: A = inventoryItems[A & 15], 16-bit; X = A & 15.
+D0:D9CE head Recalculates ringCharacter's stats: Stub_Stats_Recalculate with X = ringCharacter * $200.
+D0:D9DE head Out: A = defence (byte 1 of the 10-byte Stats_Armor record) of armour A & $3F. Preserves X.
+D0:D9F6 head Buy shop: shows a marker over each present character that can wear the piece (Armor_GetEquipFlags
+D0:D9F6 head   bits 6-4 for actors 0-2), from OAM $082C, at ringCentre - ($0C, 2) spaced 10 apart. In: A = armour
+D0:D9F6 head   index, X = Shop_Data group offset; nothing for X < 6 (the item group).
+D0:DA3D head Places a marker (OAM entry at Y) at the position in wearerMarkerPos when the caller's bit test was
+D0:DA3D head   non-zero and actor X is present (byte 0 = 1); Y += 4, wearerMarkerPos x + 10.

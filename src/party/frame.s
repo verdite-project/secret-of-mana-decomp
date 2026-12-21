@@ -1,17 +1,12 @@
 ; party/frame.s
-; C0:EB02-C0:EE8C  (runs in bank $00)
+; C0:EB06-C0:EE8C  (runs in bank $00)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_00"
 
-.export Sprite_ParseFrameFar, Party_UpdateFrame, Actor_StepPaletteCycle, Actor_StepPaletteCycle2
-
-; Far entry of Sprite_ParseFrame.
-Sprite_ParseFrameFar:
-    jsr Sprite_ParseFrame
-    rtl
+.export Party_UpdateFrame, Actor_StepPaletteCycle, Actor_StepPaletteCycle2
 
 ; Actor part of the field frame (Field_RunFrame), DB = $7E: Party_UpdateCharacters,
 ; Party_FollowLeader, Object_UpdateAll.

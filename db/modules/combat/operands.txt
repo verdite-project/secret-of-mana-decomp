@@ -1,4 +1,4 @@
-# combat operand overrides (name-c): Actor fields through the actors table, message text
+# combat operand overrides: Actor fields through the actors table, message text
 # offsets. Generated from the field list in db/global/structs.txt.
 C0:38F2 .loword(battleMessages)
 C0:39E4 GOLD_SUBTRACT
@@ -58,8 +58,8 @@ C0:5BC3 .loword(Text_BattleMessages+$498)
 C0:5BEA .loword(BattleMsg_OpenWindowCode)
 C0:5BF8 .loword(BattleMsg_CloseWindowCode)
 C0:5C72 .loword(BattleMsg_PowersOfTen)
-C0:5754 .loword(characterNames)   # review-b: Party_InitNewGame fills the saved block from CC00
-# ctx-c: Combat_InitWorkArea clears $0380-$03FF in four interleaved strides, then the message queue
+C0:5754 .loword(characterNames)   # Party_InitNewGame fills the saved block from CC00
+# Combat_InitWorkArea clears $0380-$03FF in four interleaved strides, then the message queue
 C0:38E4 combatEvents+$20
 C0:38E7 combatEvents+$40
 C0:38EA combatEvents+$60
@@ -71,7 +71,7 @@ C0:5D60 $0000
 C0:5870 $0000
 C0:575C $0000
 C0:5768 $0000
-# combat operand overrides (name-c): Actor fields through the actors table, message text
+# combat operand overrides: Actor fields through the actors table, message text
 # offsets. Generated from the field list in db/global/structs.txt.
 C8:E2BA .hibyte(STATUS_POISONED)
 C8:E2C2 STATUS_PETRIFIED
@@ -79,8 +79,8 @@ C8:E345 REFRESH_STATUS
 C8:E367 STATUS_DEAD
 C8:E378 STATUS_DEAD
 C8:E59D REFRESH_TYPE
-# Character_Init: X = address of the slot's Character_StartingEquipment entry (from
-# Character_StartingEquipmentTable), read with the table's bank as a long base (struct2)
+# Stats_InitCharacter: X = address of the slot's Character_StartingEquipment entry (from
+# Character_StartingEquipmentTable), read with the table's bank as a long base
 C0:4DC9 StartingEquipment::armor + (^Character_StartingEquipment << 16)
 C0:4DD0 StartingEquipment::armor + 1 + (^Character_StartingEquipment << 16)
 C0:4DD7 StartingEquipment::armor + 2 + (^Character_StartingEquipment << 16)
@@ -90,9 +90,9 @@ C0:4DF8 StartingEquipment::armor + 1 + (^Character_StartingEquipment << 16)
 C0:4E06 StartingEquipment::armor + 2 + (^Character_StartingEquipment << 16)
 C0:4E14 StartingEquipment::weapon + (^Character_StartingEquipment << 16)
 # BattleMsg_PutString: X = address of a zero-terminated string; every immediate its callers load
-# is Text_BattleMessages+n (bank $C0) (struct2)
+# is Text_BattleMessages+n (bank $C0)
 C0:5C2A ^Text_BattleMessages << 16
-# constants pass (consts): Status
+# constants: Status
 C0:3B5A $FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_IMMOBILE|STATUS_UNCONSCIOUS|STATUS_CONFUSED|STATUS_TRANSFORMED|STATUS_POISONED)
 C0:3BDB STATUS_UNCONSCIOUS
 C0:3CA8 STATUS_FLINCH
@@ -132,6 +132,10 @@ C0:5D92 STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED
 C8:E225 $FF ^ STATUS_FLINCH
 C8:E333 $FFFF ^ STATUS_FLINCH
 C8:E385 $FFFF ^ STATUS_FLINCH
+# Combat_OnRevive: low bytes of the controllerCharMask addresses, loaded as immediates
+C8:E463 <controllerCharMask
+C8:E46B <(controllerCharMask+1)
+C8:E473 <(controllerCharMask+2)
 C8:E48C STATUS_PETRIFIED
 C8:E491 STATUS_PETRIFIED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_DEAD
 C8:E4A3 STATUS_FROZEN|STATUS_PETRIFIED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_DEAD
@@ -152,7 +156,7 @@ C8:E5AC STATUS_FROZEN
 C8:E5B7 .hibyte(STATUS_TRANSFORMED)
 C8:E67F STATUS_FROZEN|STATUS_PETRIFIED|STATUS_MOOGLE
 C8:E698 .hibyte(STATUS_BARREL)
-# constants pass (consts): ActorKind
+# constants: ActorKind
 C0:3BE2 ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
 C0:3E9A ACTOR_KIND_BOSS
 C0:3FA6 ACTOR_KIND_ORB_OR_CHEST
@@ -171,7 +175,7 @@ C8:E63E ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
 C8:E65B ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
 C8:E689 ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
 C8:E69F ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
-# constants pass (consts): Buff
+# constants: Buff
 C0:3D95 BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN
 C0:3D9E $FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
 C0:3DAC $FF ^ (BUFF_EVADE_UP|BUFF_EVADE_DOWN)
@@ -181,7 +185,7 @@ C0:4FF9 BUFF_EVADE_UP
 C0:5027 BUFF_DEFENSE_UP
 C0:507D BUFF_HIT_UP
 C0:5221 BUFF_ATTACK_DOWN
-# constants pass (consts): Refresh
+# constants: Refresh
 C0:3C95 REFRESH_STATS
 C0:3CFF REFRESH_STATUS
 C0:3E85 REFRESH_TYPE|REFRESH_STATS
@@ -189,31 +193,31 @@ C0:3E93 REFRESH_STATUS
 C0:4281 REFRESH_TYPE|REFRESH_STATUS|REFRESH_STATS
 C0:5113 REFRESH_STATS
 C8:E5D5 REFRESH_TYPE|REFRESH_STATUS|REFRESH_STATS
-# constants pass (consts): SoundCommand
+# constants: SoundCommand
 C0:3990 SOUND_CMD_PLAY_SFX
 C0:4157 SOUND_CMD_PLAY_SFX
-# constants pass (consts): EFFECT_STATE_MASK
+# constants: EFFECT_STATE_MASK
 C0:3AD3 EFFECT_STATE_MASK
 C0:3B4B EFFECT_STATE_MASK
 C0:4011 EFFECT_STATE_MASK
-# constants pass (consts): EffectState
+# constants: EffectState
 C0:3A9C EFFECT_CASTING
 C0:3ACF EFFECT_NUMBER
 C0:3B47 EFFECT_NUMBER
 C2:B4A5 EFFECT_ON_TARGET
-# constants pass (consts): SlotState
+# constants: SlotState
 C0:43BA SLOT_ACTIVE
 C0:4464 SLOT_ACTIVE
-# constants pass (consts): AiTarget
+# constants: AiTarget
 C0:4326 AI_TARGET_NONE
 C0:4332 AI_TARGET_NONE
-# constants pass (consts): AiType
+# constants: AiType
 C0:4822 AI_TYPE_FIRST_BOSS
 C0:4844 AI_TYPE_FIRST_NONCOMBAT
 C0:5924 AI_TYPE_FIRST_NONCOMBAT
 C0:59A0 AI_TYPE_FIRST_NONCOMBAT
 C0:5A8A AI_TYPE_FIRST_NONCOMBAT
-# constants pass (consts): CombatEvent
+# constants: CombatEvent
 C0:3CD3 COMBAT_EVENT_REFRESH_PARTY
 C0:3D6D COMBAT_EVENT_REFRESH_PARTY
 C0:418B $FF ^ COMBAT_EVENT_BOSS_DIED
@@ -222,17 +226,17 @@ C0:44DD COMBAT_EVENT_REFRESH_PARTY
 C0:5504 COMBAT_EVENT_REFRESH_PARTY
 C8:E2ED COMBAT_EVENT_REFRESH_PARTY
 C8:E419 COMBAT_EVENT_REFRESH_PARTY
-# constants pass (consts): DialogueReq
+# constants: DialogueReq
 C0:57ED DIALOGUE_REQ_STREAM
-# constants pass (consts): Reaction
+# constants: Reaction
 C0:3B75 REACTION_NONE
 C0:3B80 REACTION_NONE
 C0:4C54 REACTION_NONE
 C8:E3F9 REACTION_NONE
-# constants pass (consts): Element
+# constants: Element
 C0:492F ELEMENT_TREE
 C0:519F ELEMENT_MOON
-# constants pass (consts): Status
+# constants: Status
 C0:3B6E STATUS_UNCONSCIOUS|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
 C0:3BA6 STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED
 C0:45F8 .hibyte(STATUS_PYGMY|STATUS_MOOGLE)

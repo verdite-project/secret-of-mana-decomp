@@ -22,7 +22,7 @@ Dialogue_ChoiceStep:
 
 ; Choice step 0: finds the controller that triggered the event (the highest of the three
 ; controllerCharMask bytes with bit 7, controller 0 if none), stores its joypad offset
-; (2 * controller) in swInteriorIndex, highlights choice 0 and clears menuPollTimer.
+; (2 * controller) in choicePadOffset, highlights choice 0 and clears menuPollTimer.
 Choice_Init:
     .i16
     ldx #$0003
@@ -41,7 +41,7 @@ Choice_Init:
     txa
     asl a
     tax
-    stx a:.loword(swInteriorIndex)
+    stx a:.loword(choicePadOffset)
     stz a:.loword(choiceHighlight)
     jsr Choice_ToggleHighlight
     stz a:.loword(menuPollTimer)
@@ -79,10 +79,10 @@ Choice_Finish:
 Choice_ReadInput:
     sep #$10
     .i8
-    jsl Joy_PollFar
+    jsl Joypad_PollFar
     rep #$10
     .i16
-    ldx a:.loword(swInteriorIndex)
+    ldx a:.loword(choicePadOffset)
     lda z:joypadHeld+1,x
     bne @checkLatch
     .a8

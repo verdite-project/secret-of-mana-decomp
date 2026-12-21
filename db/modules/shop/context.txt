@@ -3,5 +3,5 @@ C0:7DB1-C0:7E12 scope=inventoryRemove    # Shop_RemoveSoldItem
 C0:7E12-C0:7E30 scope=inventoryRemove    # Inventory_RemoveEntry
 C0:7B95-C0:7C4C scope=shopPrice    # Shop_Forge
 C0:7CD4-C0:7D0D scope=shopPrice    # Shop_AdjustPrice
-C0:7D0D-C0:7D34 scope=shopPrice    # Gold_SubtractPrice
-C0:7D34-C0:7D83 scope=shopPrice    # Gold_AddPrice
+C0:7D0D-C0:7D34 scope=shopPrice    # Shop_SubtractPriceFromGold
+C0:7D34-C0:7D83 scope=shopPrice    # Shop_AddPriceToGold

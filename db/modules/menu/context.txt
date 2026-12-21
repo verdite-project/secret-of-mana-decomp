@@ -40,7 +40,7 @@ C7:5C7C-C7:5CD6 DB=$30
 C7:5D28-C7:5D65 DB=$00
 C7:5E71-C7:5E93 DB=$C8
 C7:67EA-C7:681D DB=$00
-# Status_WriteBarTiles: only caller Status_WriteAttributeBar (C7:680F) runs with DB = $00 (struct2).
+# Status_WriteBarTiles: only caller Status_WriteAttributeBar (C7:680F) runs with DB = $00.
 C7:681F-C7:684D DB=$00
 C7:6851-C7:688E DB=$00
 C7:6AC3-C7:6AD0 DB=?
@@ -48,4 +48,4 @@ C7:6E1E-C7:6E26 DB=$C7
 # Menu_Divide: runtime DB $00 (both callers run in DB=$00 ranges: C7:67EA, C7:6851); hardware divider.
 C7:6BA5-C7:6BB7 DB=$00
 # The stats-block operands of Menu_GetCharacterFieldIndex callers, NewGame_InitState and Status_* are
-# written as actors+Actor::statBlock in operands.txt (struct2; they replaced X=/Y=offset ranges).
+# written as actors+Actor::statBlock in operands.txt.

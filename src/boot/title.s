@@ -42,7 +42,7 @@ Title_TaskMain:
     rtl
 
 ; Writes a text page into titleTilemap and uploads it: 29 rows of 32 tile numbers from
-; 7E:64A6 + X, attribute titleTextAttribute. In: X = offset of the page in that table.
+; titleTextPages + X, attribute titleTextAttribute. In: X = offset of the page in that table.
 Title_DrawTextPage:
 @tilesLeft = $01                        ; in the row
 @rowsLeft = $02
@@ -88,7 +88,8 @@ Title_DrawTextPage:
     rts
 
 ; Title graphics: a BG2 4bpp tile area of $80 tiles with 7E:4000-4FFF uploaded at its
-; first tile (titleGraphicsVram), titlePalette (colours 1-14 from 7E:5120;
+; first tile (titleGraphicsVram), titlePalette (colours 1-14 from the 14 words at 7E:5120,
+; Pal_Load spec $1D;
 ; titleTextAttribute = its palette, priority), a 32x32 BG2 tilemap (titleTilemap, rows 29 on
 ; from Title_InitTilemapAndPalettes), TM |= BG2, BGMODE = 3, and the 9-byte zeroed
 ; titleBandHdmaTable.
@@ -188,7 +189,8 @@ Title_EmptyHook:
 
 ; In: X = band height, Y = centre line. Builds the TM HDMA table at titleBandHdmaTable
 ; through deferred writes (applied at the next interrupt): BG1 and objects (TM bits $11)
-; off above and below the band, on inside it, and queues the matching TM write; starts the
+; off above and below the band, on inside it (when the band starts at line 0 they stay on
+; below it too), and queues the matching TM write; starts the
 ; HDMA channel (titleBandHdma) the first time. Out: X = top line, Y = bottom line.
 Title_SetLayerBand:
 @tableEntry = $01                       ; stack: Y: address of the HDMA table entry the deferred write fills
@@ -409,7 +411,8 @@ Title_SetLayerBand:
 
 ; Picture task message (X, freed here): types 1, 2 and 4 (payload byte 0) are returned in
 ; A; any other type (3 = row request) is answered with a new message whose payload byte 0
-; is 1 when payload byte 1 was 4, else 0, and A = 0. X clobbered.
+; is 1 when payload byte 1 was 4, else 0 (Msg_Alloc clears the first payload word), and
+; A = 0. X clobbered.
 Title_OnPictureMessage:
 @messageType = $01                      ; payload byte 0
 @payloadParam = $02                     ; payload byte 1; the reply carries 1 when it is 4
@@ -656,7 +659,8 @@ Title_ExitTaskMain:
     pld
     rtl
 
-; A button was pressed: once only (titleExitTaskId), sound command $80 $20 when the sound
+; A button was pressed: once only (titleExitTaskId), sound command SOUND_CMD_MUSIC_VOLUME
+; with operand $20 when the sound
 ; task is ready, starts the exit task (descriptor 7E:6492), releases the pads.
 Title_OnButtonPress:
     phd
@@ -815,8 +819,9 @@ Title_FadeIn:
     rts
 
 ; Stage 1: starts the picture task, draws text page $3A0, fades in, waits for the sound
-; task, sound command 01 2D 0B 0F, waits for the picture task's report and replies, waits
-; 270 frames, fades out, text page 0, waits 30 frames, sound command 01 2C 0F 0F, fades in,
+; task, sound command SOUND_CMD_PLAY_SONG 2D 0B 0F, waits for the picture task's report and replies, waits
+; 270 frames, fades out, text page 0, waits 30 frames, sound command SOUND_CMD_PLAY_SONG
+; 2C 0F 0F, fades in,
 ; sets titleShown and starts the caption task. Out: A = 0 when the exit task ended it.
 Title_ShowPicture:
     phd
@@ -953,9 +958,10 @@ Title_OpenBand:
     pld
     rts
 
-; Scrolls BG1 up one line every 8 frames until BG1VOFS = -16. Out: A = 0 when the exit
+; Moves the BG1 picture down the screen one line every 8 frames (BG1VOFS - 1) until
+; BG1VOFS = -16: from the $2F Title_OpenBand sets, 63 lines. Out: A = 0 when the exit
 ; task ended it.
-Title_ScrollBg1Up:
+Title_SlideBg1Down:
     phd
     php
     rep #$30
@@ -1159,11 +1165,11 @@ Title_CheckRegion:
     rts
 
 ; The title sequence: starts the sound task (descriptor 7E:649C), Title_CheckRegion, then
-; repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_ScrollBg1Up,
+; repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_SlideBg1Down,
 ; 198, Title_WidenBand, 2 waves of 3 x (Title_StartFlyers, 300 frames) + 300 frames,
 ; Title_EndRound) until a step returns 0 (the exit task reported). Then kills the sound task
-; if ready, fades out, waits until the sound task is ready, kills it and the picture and
-; caption tasks, Title_StopChildren.
+; if ready, fades out, waits until the sound task is ready, kills it and, when
+; titlePictureTaskId is set, the picture and caption tasks, Title_StopChildren.
 Title_RunSequence:
 @wavesLeft = $01
 @flyerRoundsLeft = $02                  ; Title_StartFlyers calls left in the wave
@@ -1198,7 +1204,7 @@ Title_RunSequence:
     jsr Title_WaitFrames
     cmp #$00
     beq @finish
-    jsr Title_ScrollBg1Up
+    jsr Title_SlideBg1Down
     cmp #$00
     beq @finish
     ldx #$00C6
@@ -1285,7 +1291,8 @@ Title_UpdatePauseMarker:
     pld
     rts
 
-; Main of the sound task (descriptor 7E:649C): Sound_Init with soundCommand $F0, tells its
+; Main of the sound task (descriptor 7E:649C): Sound_Init with soundCommand
+; SOUND_CMD_STOP_ALL, tells its
 ; creator (which sets titleSoundReady), waits for titlePalette, then for ever every 6 frames
 ; queues the upload of its colours 8-11 to CGRAM colours 8-11 (assumes palette 0).
 Title_SoundTaskMain:

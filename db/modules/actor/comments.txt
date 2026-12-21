@@ -1,4 +1,4 @@
-# actor comments (name-j). All routines run in mirror bank $00 with D = $0000 (context.txt).
+# actor comments. All routines run in mirror bank $00 with D = $0000 (context.txt).
 # --- object movement and ground effects
 # --- party movement, collision, camera
 C0:D1FE head Moves every map object for this frame (Object_Move on actor slots 3-11, or slots 3-5 when
@@ -13,7 +13,7 @@ C0:D2C2 head Adds A (zSpeed) to the actor's height, clamping to 0-$7F; zSpeed is
 C0:D2C2 head In: A (8-bit) = zSpeed with N set from it (the caller's lda), X = actor.
 C0:D2E0 head Applies moveOverride and the ground tile to the move speeds of actor moveActor (X is reloaded
 C0:D2E0 head from it). moveOverride bits 0/1 zero moveSpeedX/Y (and cancel bit 2/3 for that axis), bits 2/3 force them
-C0:D2E0 head from +$3A/+$3B; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
+C0:D2E0 head from pushSpeedX/pushSpeedY; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
 C0:D2E0 head event's actor: a charge gauge of 2 or more slows both speeds to 1; groundEffect high nibble $D0
 C0:D2E0 head triggers the tile's event (Event_TriggerFar; eventTriggerActor = +$5B, eventOtherActor = X) when
 C0:D2E0 head typeRecord+1 bit 7 and no event runs; $20 deflects or stops the step by frame phase (sound $EF
@@ -50,13 +50,14 @@ C0:D6C8 head left: set when a step passed the margin, but the Move_CancelIfOther
 C0:D6C8 head either value; Actor_CheckTargetTile cancels the step on carry set. Widths at exit depend on the
 C0:D6C8 head path: X stays 8-bit when no margin test passed (mapChangeState, no step, carry clear), and the
 C0:D6C8 head Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled.
-C0:D74F head Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not
-C0:D74F head when eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7,
-C0:D74F head or an event while a character has displayFlags bit 7); for a character whose step was deflected
+C0:D74F head Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not when
+C0:D74F head eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7, or an
+C0:D74F head event while a character has displayFlags bit 7); for a character whose step was deflected
 C0:D74F head (moveDeflectedX/Y) it re-runs Party_LimitToScreen on the single-axis step. Then reads the target
 C0:D74F head cell from the layer map (7F:0000, or 7F:4000 for moveLayerFlags bit 7) and its 4 property bytes
-C0:D74F head (7F:B800 / 7F:BC00), and updates moveLayerFlags (props bit 3: layer switch, bits 0-2: level).
-C0:D74F head Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2) set.
+C0:D74F head (layer1TileProps / layer2TileProps), and updates moveLayerFlags (props bit 3: layer switch, bits
+C0:D74F head 0-2: level). Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2)
+C0:D74F head set.
 C0:D890 head Commits the step of actor X: stores moveLayerFlags in layerFlags (an uncontrolled character on a
 C0:D890 head bit-3 tile takes bit 7 from the leader's), records a changed ground effect (targetTileProps2 into
 C0:D890 head lastGroundEffect, groundEffect, +$49), and adds the sign-magnitude speeds to xPos/yPos wrapped
@@ -75,6 +76,7 @@ C0:D9AE head $38-$C7 (relative to moveCameraX). Inactive slots are skipped. In: 
 C0:D9E8 head Y version of Move_TestLeaveScreenX: margins $B0 moving down, $48 moving up; result in leaveStepY.
 C0:DA16 eol 16-bit bit of $1E-$1F: N = moveSpeedY sign
 C0:DA34 head Y version of Move_CancelIfOtherLeavesX: zeroes moveSpeedY outside screen y $48-$AF.
+C0:E1A2 head Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
 C0:E1A8 head Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and blankTileBlock, then
 C0:E1A8 head gives each slot its +$6E word and frameTile. entityListPointer is read first into
 C0:E1A8 head entityRecordPtr because it lies in slot 4's space. In mapEntityMode bit 7 only slots 3-5 are set
@@ -125,7 +127,7 @@ C0:E5CE head Draws actor drawActor's frame pieces (framePieceCount, at +$90): sk
 C0:E5CE head displayFlags bit 6 (blink) and when there are none. Falls through into Object_DrawPiecesAt with
 C0:E5CE head Y = the piece list.
 C0:E5F5 head Draws drawPieceCount pieces from Y at actor drawActor's screen position, raised by
-C0:E5F5 head typeRecord+4 & $7F + height. Actor +$0D jitters the origin by 2 pixels on odd frames (bit 0 x,
+C0:E5F5 head typeRecord+4 & $7F + height. drawJitter jitters the origin by 2 pixels on odd frames (bit 0 x,
 C0:E5F5 head bit 1 y) while its high nibble counts down by one per draw. Falls through into Oam_AddPieces
 C0:E5F5 head (X = Y). In: A 16-bit.
 C0:E640 head Adds drawPieceCount sprite pieces to OAM at oamIndex. In: X = piece list in the current data
@@ -166,13 +168,14 @@ C0:EA19 head record (Actor_LoadAttackRecord), expands $40 tiles from weaponTileS
 C0:EA19 head (Gfx_ExpandTilesForActor, A = $D4, destination offset 0) and loads the base colour set
 C0:EA19 head (Actor_LoadBaseColorSetFar). In: X = actor. Out: effectActor = the actor (X is not kept).
 C0:EA3D head Far entry of Actor_LoadAttackRecord. RTL.
-C0:EA41 head Loads actor X's attack record (Stats_Weapons, 12 bytes, index attackRecord & $FF): baseColorSet
-C0:EA41 head from +4 when it is 0, +$68 from +0, the trail kind +3 into weaponTrails+$30 (indexed by actor / 8),
-C0:EA41 head the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or more): weaponTileSource
-C0:EA41 head = word 0 * 24 and weaponPieceTable = word 2. Characters also get attackAnimTable = typeRecord+7
-C0:EA41 head + (+$68) * 240, typeRecord+14 = tile base and animListPtr from Anim_FrameListPointers; objects
-C0:EA41 head take animListPtr from typeRecord+11 (or +13 when attackRecord bit 15). Y preserved; returns
-C0:EA41 head X = actor, A 16-bit.
+C0:EA41 head Loads actor X's attack record (Stats_Weapons, 12 bytes, index attackRecord & $FF): baseColorSet from
+C0:EA41 head +4 when it is 0, attackWeaponKind from +0, the trail kind +3 into the WeaponTrailSlot::kind of
+C0:EA41 head weaponTrails + actor / 8, the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or
+C0:EA41 head more): weaponTileSource = word 0 * 24 and weaponPieceTable = word 2. Characters also get
+C0:EA41 head attackAnimTable = typeRecord+7 + attackWeaponKind * 240, typeRecord+14 = tile base and animListPtr
+C0:EA41 head from Anim_FrameListPointers; objects take animListPtr from typeRecord+11 (or +13 when attackRecord
+C0:EA41 head bit 15). Y preserved; returns X = actor, A 16-bit.
+C0:EB02 head Far entry of Sprite_ParseFrame.
 C0:F1AE head Field phase task (Field_RunPhaseTask, jmp): weapon pieces of characters 1 and 2
 C0:F1AE head (Actor_BuildWeaponPieces), DB = $7E.
 C0:F1C7 head Weapon pieces of character 0: tail-jumps to Actor_BuildWeaponPieces with X = 0.
@@ -190,7 +193,7 @@ C0:F1CF head header bit 5. Without an effectState, header bit 6 gives the weapon
 C0:F1CF head weaponBoxSize; offset as explicit y/x bytes when header bit 4, else one byte of signed nibbles * 4;
 C0:F1CF head the size is always one byte of nibbles * 4); otherwise it is cleared.
 C0:F4AB head Field phase task (Field_RunPhaseTask, jmp): Actor_UpdateAnimation for the three characters, then
-C0:F4AB head the weapon pieces of character 0 (Party_BuildWeaponPiecesSlot0). DB = $7E.
+C0:F4AB head the weapon pieces of character 0 (Actor_BuildWeaponPiecesSlot0). DB = $7E.
 C0:F4CB head One animation frame of actor X (stored in spriteActor); nothing while partyScriptControl bit 6.
 C0:F4CB head A free object slot instead runs scroll spawning into it (jmp Entity_SpawnScrolledIn); an active
 C0:F4CB head offscreen object runs it too (a new entity may take the slot; then it returns). Counts
@@ -372,7 +375,7 @@ C1:CAE7 head Not referenced: redraws the objects for the menu (Oam_RedrawObjects
 C1:CAE7 head a spell effect (Fx_RunSpellEffectFar with the caller's X and Y), clears OAM and waits for NMI again.
 # --- collision and animation-script commands
 # --- palettes, AI actions
-C1:D42A head Tests whether two boxes overlap (weapon / hurt / guard boxes, Combat_TestWeaponBoxes).
+C1:D42A head Tests whether two boxes overlap (weapon / hurt / guard boxes, Party_TestWeaponBoxes).
 C1:D42A head In: contactDistX/Y = x/y distance between the actors with the direction signs in
 C1:D42A head contactObjectSideX/Y bit 7, boxAOffset and boxBOffset = the two boxes' x/y offsets, boxASize and
 C1:D42A head boxBSize = their sizes (summed and halved into boxASize here). Out: carry clear = overlap,
@@ -492,69 +495,74 @@ C2:ACAC head effectPieces at arcRingIndex, pieceAnimCount + 1 (at most 10), arcP
 C2:ACAC head pieceAnimCount - 1 and the newest pieceAnimCount built pieces copied to effectPieces in order, so
 C2:ACAC head the oldest drops off; at 0 pieceAnimFlags and effectPieceCount are cleared.
 C2:ACAC head In: X = actor (16-bit). A width on return varies (16-bit after the copy). RTS.
-C2:BF1D head Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's trail
-C2:BF1D head kind (weaponTrails + X/8 + $30) is non-zero: trailHitMask = 0, weaponTrailActive + 1, record 0 from
-C2:BF1D head WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5 starts record 1 (kind | $50, 10 frames
-C2:BF1D head later), 6+ also record 2 (kind | $A0); trail kind 2 gives records 1 / 2 speed +2 / +4. Then trailRestream
-C2:BF1D head + 1 and WeaponTrail_LoadTiles. In: X = actor (16-bit). RTL.
+C2:BF1D head Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's
+C2:BF1D head trail kind (WeaponTrailSlot::kind of weaponTrails + X/8) is non-zero: trailHitMask = 0,
+C2:BF1D head weaponTrailActive + 1, record 0 from WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5
+C2:BF1D head starts record 1 (kind | $50, 10 frames later), 6+ also record 2 (kind | $A0); trail kind 2 gives
+C2:BF1D head records 1 / 2 speed +2 / +4. Then trailRestream + 1 and WeaponTrail_LoadTiles. In: X = actor
+C2:BF1D head (16-bit). RTL.
 C2:BF83 head Fills the trail's 8 tile-stream words at [effectStreamPtr] + $40 (bank DB) from an 8-byte row of
 C2:BF83 head WeaponTrail_TileRows chosen by trail kind (kinds 1 / 2 also by facing 0-1 or 2-3): byte $FF gives $CB00,
 C2:BF83 head other bytes n * 32 + actor * 8 + $2000. In: X = actor, Y = record offset. X, Y preserved. RTS.
-C2:C000 head Copies bytes 1-15 of trail record 0 to records 1 and 2 (byte 0, kind and delay, stays). In: Y = record
+C2:C000 head Copies bytes 1-15 of trail record 0 to records 1 and 2 (kindAndDelay stays). In: Y = record
 C2:C000 head offset. Leaves 16-bit A. RTS.
-C2:C021 head Initialises trail record Y from actor X: byte 0 = A (kind), +1 = facing (negative = 3) | layerFlags
-C2:C021 head bit 7, +8 / +9 = 0; then WeaponTrail_SetPosition, WeaponTrail_AddTileHeight, WeaponTrail_SetSpeed.
-C2:C021 head Leaves 8-bit A. RTS.
-C2:C04D head Places trail record Y at actor X: +$0E = tile word (effectTileWord | priority bits of the first frame
-C2:C04D head piece, + $20); +2 = xPos; +6 = height (typeRecord+4 & $7F + height), +$0B = its low byte; +4 = yPos -
-C2:C04D head height. Facing left / right: +6 raised by 0 / 8 / 16 (kind 1 / other / 2), y moved by the same, x by
-C2:C04D head +-10 (left also flips the tile), +12 = $F8, +13 by kind. Facing up / down: y by -+10 (down flips v+h),
-C2:C04D head kind 1 flips h, +12 = +13 = $F8. Positions wrap at layer1PixelWidth / Height. Leaves 8-bit A. RTS.
-C2:C148 head Sets trail record Y's motion: +10 = 14 - attackLevel, +8 = 0, +9 = $50 (kind 1), $30 (kind 2) or 0.
+C2:C021 head Initialises trail record Y from actor X: kindAndDelay = A (kind), direction = facing (negative = 3)
+C2:C021 head | layerFlags bit 7, advancePhase / risePhase = 0; then WeaponTrail_SetPosition,
+C2:C021 head WeaponTrail_AddTileHeight, WeaponTrail_SetSpeed. Leaves 8-bit A. RTS.
+C2:C04D head Places trail record Y at actor X: the piece's tile = effectTileWord | priority bits of the first
+C2:C04D head frame piece, + $20; posX = xPos; height = typeRecord+4 & $7F + the actor's height, startHeightUnread
+C2:C04D head = its low byte; posY = yPos - height. Facing left / right: height raised by 0 / 8 / 16 (kind 1 /
+C2:C04D head other / 2), y moved by the same, x by +-10 (left also flips the tile), piece offsetX = $F8, offsetY
+C2:C04D head by kind. Facing up / down: y by -+10 (down flips v+h), kind 1 flips h, piece offsetX = offsetY =
+C2:C04D head $F8. Positions wrap at layer1PixelWidth / Height. Leaves 8-bit A. RTS.
+C2:C148 head Sets trail record Y's motion: phaseStep = 14 - attackLevel, advancePhase = 0, risePhase = $50
+C2:C148 head (kind 1), $30 (kind 2) or 0.
 C2:C148 head In: X = actor. 8-bit A. RTS.
-C2:C171 head Adds the tile height under the trail (WeaponTrail_ReadTilePropertyKeepX, property bits 4-5) to +6 and
-C2:C171 head clears +7. In: Y = record offset. 8-bit A. RTS.
+C2:C171 head Adds the tile height under the trail (WeaponTrail_ReadTilePropertyKeepX, property bits 4-5) to
+C2:C171 head height and clears lingerTimer. In: Y = record offset. 8-bit A. RTS.
 C2:C183 head Tile test for a moving trail record: when the actor has a controller and no event runs, a tile whose
 C2:C183 head property byte 2 has high nibble $F starts its event (byte 3 << 4 | byte 2 & $0F, Event_TriggerFar with
 C2:C183 head eventTriggerActor = X), ends the record and returns A = $FF. Otherwise A = the tile height
 C2:C183 head (property bits 4-5), 0 for trail kind 3+. In: X = actor, Y = record offset. X preserved. RTS.
 C2:C1D1 head WeaponTrail_ReadTileProperty with X preserved. RTS.
-C2:C1D7 head Reads the property of the map cell under trail record Y (layer 2 when +1 bit 7: cells 7F:4000,
+C2:C1D7 head Reads the property of the map cell under trail record Y (layer 2 when direction bit 7: cells 7F:4000,
 C2:C1D7 head properties layer2TileProps; else 7F:0000 and layer1TileProps; 128 cells a row, 16 pixels a cell).
 C2:C1D7 head Out: A = property byte 0 & $30, X = address of the 4-byte property entry (bank $7F). RTS.
 C2:C221 head Updates an actor's three trail records (WeaponTrail_Update with Y = X/8, + $10, + $20); when all three
 C2:C221 head have ended or effectState bit 7 is set, clears weaponTrailActive and attackLevel and sets
 C2:C221 head attackRecoveryTimer = 50 + (100 - agility) / 2 instead. In: X = actor (16-bit). RTL.
-C2:C26C head Moves one trail record. Byte 0 = 0: nothing; bits 3-7 set: count them down by 8 (start delay); +7
-C2:C26C head non-zero: linger count, at 0 the record ends. Else WeaponTrail_CheckHits (carry = blocked) and
-C2:C26C head WeaponTrail_CheckTileTrigger (height at or above +6 = blocked); blocked starts lingering (+7 = 8,
-C2:C26C head tile +2). Moving: +8 / +9 grow by +10 (capped); the advance (8 - sine of +8 / 32) moves it along
-C2:C26C head its facing; for kinds 1-2 a rise from the sine of +9 lifts / lowers +6 (ground hit lingers) and wobbles
-C2:C26C head y when moving sideways. Positions wrap at layer1PixelWidth / Height. In: X = actor, Y = record. RTS.
+C2:C26C head Moves one trail record. kindAndDelay = 0: nothing; bits 3-7 set: count them down by 8 (start delay);
+C2:C26C head lingerTimer non-zero: count it down, at 0 the record ends. Else WeaponTrail_CheckHits (carry =
+C2:C26C head blocked) and WeaponTrail_CheckTileTrigger (a tile at or above height = blocked); blocked starts
+C2:C26C head lingering (lingerTimer = 8, tile + 2). Moving: advancePhase / risePhase grow by phaseStep (capped);
+C2:C26C head the advance (8 - sine of advancePhase / 32) moves it along its facing; for kinds 1-2 a rise from the
+C2:C26C head sine of risePhase lifts / lowers height (ground hit lingers) and wobbles y when moving sideways.
+C2:C26C head Positions wrap at layer1PixelWidth / Height. In: X = actor, Y = record. RTS.
 C2:C3C1 head Draws an actor's three trail records (WeaponTrail_Draw with Y = X/8, + $10, + $20) for
 C2:C3C1 head Object_UpdateScreenPos. In: X = actor (16-bit), preserved. RTL.
-C2:C3E5 head Draws one trail record (nothing while byte 0 = 0 or a start delay runs). Trail kind 2: two pieces built
-C2:C3E5 head at weaponTrails + (Y & $3C0) + $38 from the record's piece (+12..+15), the second 16 pixels away
-C2:C3E5 head (y +16 / -16 for direction 0 / 1, x +16 / -16 for 2 / 3: behind when vertical, ahead when
-C2:C3E5 head horizontal) and flipped (v / h). Other kinds: the record's piece itself; kinds 3+ that are not lingering
-C2:C3E5 head first get WeaponTrail_AnimateTile every 4 frames. WeaponTrail_ToScreen, then Oam_AddPiecesFar with
-C2:C3E5 head drawPieceCount = 1 / 2. In: Y = record offset. RTS.
-C2:C485 head Animates the trail tile (+14): flips cleared and tile bits 0-1 dropped, then by frameCounter bits 2-3:
-C2:C485 head 0 plain, 1 v flip and tile + 2, 2 h flip, 3 tile + 2. In: Y = record offset. Leaves 16-bit A. RTS.
+C2:C3E5 head Draws one trail record (nothing while kindAndDelay = 0 or a start delay runs). Trail kind 2: two
+C2:C3E5 head pieces built at WeaponTrailSlot::doublePieces of weaponTrails + (Y & $3C0) from the record's piece,
+C2:C3E5 head the second 16 pixels away (y +16 / -16 for direction 0 / 1, x +16 / -16 for 2 / 3: behind when
+C2:C3E5 head vertical, ahead when horizontal) and flipped (v / h). Other kinds: the record's piece itself; kinds
+C2:C3E5 head 3+ that are not lingering first get WeaponTrail_AnimateTile every 4 frames. WeaponTrail_ToScreen,
+C2:C3E5 head then Oam_AddPiecesFar with drawPieceCount = 1 / 2. In: Y = record offset. RTS.
+C2:C485 head Animates the trail tile (the piece's tile word): flips cleared and tile bits 0-1 dropped, then by
+C2:C485 head frameCounter bits 2-3: 0 plain, 1 v flip and tile + 2, 2 h flip, 3 tile + 2. In: Y = record offset.
+C2:C485 head Leaves 16-bit A. RTS.
 C2:C4C9 head Screen position of trail record Y: trailScreenX / trailScreenY = x / y minus the camera of its layer
-C2:C4C9 head (+1 bit 7: cameraX2 / cameraY2, else cameraX1 / cameraY1); a negative result gets layer1PixelWidth /
+C2:C4C9 head (direction bit 7: cameraX2 / cameraY2, else cameraX1 / cameraY1); a negative result gets layer1PixelWidth /
 C2:C4C9 head Height added when that lands below $180 / $140. Leaves 16-bit A. RTS.
 C2:C526 head Hit test of a moving trail record (WeaponTrail_ToScreen first). Kinds 1-2: WeaponTrail_HitTargets,
-C2:C526 head carry = hit. Kinds 3+: while +8 < $FF hits are recorded (WeaponTrail_HitTargets) but carry is clear;
-C2:C526 head at +8 = $FF the trail returns to its owner: pla pla drops WeaponTrail_Update's return (control goes
-C2:C526 head back to WeaponTrail_UpdateAll), the record ends within 8 pixels of actor X (WeaponTrail_IsNearTarget),
-C2:C526 head else WeaponTrail_SteerToTarget. In: X = owner, Y = record. RTS.
+C2:C526 head carry = hit. Kinds 3+: while advancePhase < $FF hits are recorded (WeaponTrail_HitTargets) but carry
+C2:C526 head is clear; at advancePhase = $FF the trail returns to its owner: pla pla drops WeaponTrail_Update's
+C2:C526 head return (control goes back to WeaponTrail_UpdateAll), the record ends within 8 pixels of actor X
+C2:C526 head (WeaponTrail_IsNearTarget), else WeaponTrail_SteerToTarget. In: X = owner, Y = record. RTS.
 C2:C54E head Tests the trail against the other side, first hit only: an object's trail tests characters 0-2, a
 C2:C54E head character's slots 3-5, skipping those whose bit (0-2) is set in the owner's trailHitMask (targets already
 C2:C54E head hit). A hit sets the target's bit in owner trailHitMask and the owner's bit in the target's pendingHits
 C2:C54E head (WeaponTrail_TestHit). In: X = owner (kept in trailOwner, restored), Y = record. Out: carry set = hit. RTS.
 C2:C5B4 head Box test of trail record Y against actor X: misses a free or switched-off slot, another layer (layerFlags
-C2:C5B4 head bit 7 against +1 bit 7) or hurtBoxSize (word) 0; hit when twice |screenX - trailScreenX| is below
+C2:C5B4 head bit 7 against direction bit 7) or hurtBoxSize (word) 0; hit when twice |screenX - trailScreenX| is below
 C2:C5B4 head hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - height - trailScreenY| below the high
 C2:C5B4 head byte + 16 / 32 (+ carry; one 16-bit add into trailHitWidth / Height); each under $60. On a hit:
 C2:C5B4 head target pendingHits |= owner bit (1 / 2 / 4 by slot mod 3; trailOwner). Out: carry set = hit,

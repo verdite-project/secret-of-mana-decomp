@@ -1,4 +1,4 @@
-# ctx-c: per-routine scopes for scratch variables (names in ram.txt)
+# Per-routine scopes for scratch variables (names in ram.txt)
 C0:48E6-C0:499A scope=weaponLevelCalc    # Stats_GetWeaponLevel
 C0:532C-C0:541B scope=critCharge    # Combat_ApplyCriticalOrCharge
 C0:43B7-C0:444A scope=weaponExpAdd    # Stats_AddWeaponExp
@@ -8,12 +8,12 @@ C0:5C38-C0:5C6C scope=putNumber8    # BattleMsg_PutNumber8
 C0:4A75-C0:4AFF scope=armorApply    # Stats_ApplyArmor
 C0:38CE-C0:395E scope=randomInit    # Combat_InitWorkArea
 C0:464F-C0:473F scope=charLevelLoad    # Stats_LoadCharacterLevel
-C0:4CB8-C0:4D72 scope=reequipWeapons    # Party_ReequipWeapons
+C0:4CB8-C0:4D72 scope=reequipWeapons    # Stats_ReequipPartyWeapons
 C0:51E7-C0:52E7 scope=attackDamage    # Combat_ComputeAttackDamage
 C0:543B-C0:54B2 scope=mulPercent    # Math_MulPercent
 C0:54B6-C0:54E7 scope=mul8x16    # Math_Mul8x16
 C0:4247-C0:430D scope=monsterDefeat    # Monster_HandleDefeat
-C0:4C28-C0:4CB8 scope=resetCombatState    # Party_ResetCombatState
+C0:4C28-C0:4CB8 scope=resetCombatState    # Combat_ResetPartyState
 C0:4EBC-C0:4F1E scope=damageReaction    # Combat_QueueDamageReaction
 C0:5A87-C0:5AFD scope=statusChangeMsgs    # BattleMsg_QueueStatusChanges
 C0:4B90-C0:4BBE scope=armorBonusBits    # Stats_AddArmorBonusBits
@@ -28,7 +28,7 @@ C0:5921-C0:595F scope=buffChangeMsgs    # BattleMsg_QueueBuffChanges
 C0:55EC-C0:5745 scope=initActor    # Stats_InitActor
 C0:4358-C0:43AC scope=awardWeaponExp    # Stats_AwardWeaponExp
 C0:4A53-C0:4A75 scope=monsterElements    # Stats_ApplyMonsterElements
-C0:3F2C-C0:3F69 scope=confusionControls    # Party_ApplyConfusionControls
+C0:3F2C-C0:3F69 scope=confusionControls    # Combat_ApplyConfusionControls
 C0:39CF-C0:3A79 scope=goldAddSubtract    # Gold_AddOrSubtract
 C0:5D46-C0:5DBB scope=clearTransientState    # Combat_ClearTransientState
 C0:4A0C-C0:4A2D scope=criticalCalc    # Stats_ComputeCritical
@@ -42,7 +42,7 @@ C0:58DB-C0:58F1 scope=itemMsgs    # BattleMsg_QueueItemObtained
 C0:58F1-C0:5907 scope=itemMsgs    # BattleMsg_QueueItemWontFit
 C0:4EAB-C0:4EBE scope=damageReaction    # C0:4EAB-C0:4EBE
 C0:4F1E-C0:4F4F scope=mpLossReaction    # Combat_QueueMpLossReaction
-C0:4D72-C0:4E2B scope=characterInit    # Character_Init
+C0:4D72-C0:4E2B scope=characterInit    # Stats_InitCharacter
 C0:3E80-C0:3F08 scope=statusChangeDetect    # Combat_DetectStatusChanges
 C0:57C9-C0:58AF scope=battleMsgUpdate    # BattleMsg_Update
 C0:3F69-C0:3F94 scope=mpCostCheck    # Spell_CheckMpCost
@@ -63,7 +63,7 @@ C2:B4E0-C2:B4E3 Y=Actor:onTarget
 C2:B4E6-C2:B4E9 Y=Actor:onTarget
 C2:B4EC-C2:B4EF Y=Actor:onTarget
 C2:B50C-C2:B512 Y=Actor:onTarget
-# Register context of combat (name-c). Every entry sets D = $0300 / DB = $7E itself
+# Register context of combat. Every entry sets D = $0300 / DB = $7E itself
 # (Treasure_Open, Treasure_TriggerTrap and Spell_HitTarget / Spell_BeginCast through
 # Combat_SetActorPair) or is called from combat code that has.
 C8:E0B0-C8:EFF0 D=$0300 DB=$7E

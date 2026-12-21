@@ -1,4 +1,4 @@
-"""profiles2.py -- more seeded input profiles for jobs.py (second coverage round, `cover2`).
+"""profiles2.py -- more seeded input profiles for jobs.py (second coverage round).
 
 Registered into explore.PROFILES when jobs.py imports this module:
 

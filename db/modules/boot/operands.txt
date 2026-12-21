@@ -1,11 +1,11 @@
-# OAM image buffers (sprOamBuffer and its copy; struct2): X / Y = buffer + high-table byte index
+# OAM image buffers (sprOamBuffer and its copy): X / Y = buffer + high-table byte index
 7E:B601 OamBuffer::highTable
 7E:B608 OamBuffer::highTable
 7E:B8AE OamBuffer::highTable
 7E:B8B1 OamBuffer::highTable
 # Long references into the initialised data segment 7E:5000-6BE5 (LZ blob C7:B480) are named by
-# the scope=boot RAM symbols in db/boot/ram.txt (struct2; they replaced the raw overrides here).
-# --- ctx-c: index registers that point into a byte/word array rather than at a record:
+# the scope=boot RAM symbols in db/boot/ram.txt.
+# --- Index registers that point into a byte/word array rather than at a record:
 # the operand is the plain offset 0 (or a byte offset into a heap-built HDMA table).
 # tile owner-map bytes
 7E:821A $0000
@@ -155,38 +155,41 @@
 7E:8835 $0000
 7E:884B $0000
 7E:885D $0000
-# Crawl_StopHdma / Caption_StopHdma: X = the HdmaTableSlot (7F) handed to Title_StopHdmaTable (audit2)
+# Crawl_StopHdma / Caption_StopHdma: X = the HdmaTableSlot (7F) handed to Title_StopHdmaTable
 7E:8CB2 .loword(titleGradientSlots+8)
 7E:8CB8 .loword(titleGradientSlots+4)
 7E:8CBE .loword(titleGradientSlots)
 7E:8DB2 .loword(titleGradientSlots+8)
 7E:8DB8 .loword(titleGradientSlots+4)
 7E:8DBE .loword(titleGradientSlots)
+# Ppu_LoadDefaults: long pointer to the default register writes
+7E:BFEC .loword(ppuDefaultWrites)
+7E:BFF1 ^ppuDefaultWrites
 # Rng_Seed (DB = $7F): X walks rngState
 7E:C2F5 .loword(rngState)
 7E:C32D .loword(rngState)
 7E:D15C SOUND_CMD_MUSIC_VOLUME
-# constants pass (consts): SoundCommand
+# constants: SoundCommand
 7E:AE53 SOUND_CMD_PAUSE
 7E:AEB3 SOUND_CMD_RESUME
 7E:D273 SOUND_CMD_PLAY_SONG
 7E:D2C6 SOUND_CMD_PLAY_SONG
 7E:D559 SOUND_CMD_STOP_ALL
-# constants pass (consts): Cgwsel
+# constants: Cgwsel
 7E:BF91 CGWSEL_MATH_NEVER
-# constants pass (consts): Coldata
+# constants: Coldata
 7E:BF96 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass (consts): DmaChannel
+# constants: DmaChannel
 7E:9282 DMA_CH0
-# constants pass (consts): Hvbjoy
+# constants: Hvbjoy
 7E:9299 HVBJOY_VBLANK
 7E:92B0 HVBJOY_VBLANK
 7E:A225 HVBJOY_VBLANK
 7E:A22D HVBJOY_VBLANK
-# constants pass (consts): Inidisp
+# constants: Inidisp
 7E:AE4F INIDISP_BRIGHTNESS_MAX
 7E:BF8C INIDISP_BRIGHTNESS_MAX
-# constants pass (consts): DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 7E:812C <BG34NBA
 7E:813D <BG34NBA
 7E:8156 <BG12NBA
@@ -225,7 +228,7 @@
 7E:D34C <BG1VOFS
 7E:D3BF <TM
 7E:D455 <INIDISP
-# constants pass (consts): TaskState
+# constants: TaskState
 7E:A92E TASK_READY
 7E:A938 TASK_WAITING
 7E:A976 TASK_CREATED
@@ -239,7 +242,7 @@
 7E:AC77 TASK_WAITING
 7E:AC9F TASK_READY
 7E:ACC6 TASK_ENDING
-# constants pass (consts): TimerState
+# constants: TimerState
 7E:CBBF TIMER_STOPPED
 7E:CC2F TIMER_COUNTING
 7E:CC39 TIMER_STOPPED
@@ -250,14 +253,14 @@
 7E:CCAD TIMER_STOPPED
 7E:CCE1 TIMER_COUNTING
 7E:CD31 TIMER_COUNTING
-# Pic_Decode runs with DB = 0 from its plb (7E:A01E): the decoder state in low RAM (struct2).
+# Pic_Decode runs with DB = 0 from its plb (7E:A01E): the decoder state in low RAM.
 7E:A024 picBitReader
 7E:A02B picDcLuma
 7E:A02E picDcCb
 7E:A031 picDcCr
-# Task_InitStack: RTL address of Task_ReturnTrampoline (struct2)
+# Task_InitStack: RTL address of Task_ReturnTrampoline
 7E:AA4F .loword(Task_ReturnTrampoline-1)
-# Joypad serial reads: both routines push and pull DB = 0 before the bit loop (struct2).
+# Joypad serial reads: both routines push and pull DB = 0 before the bit loop.
 7E:A5D6 JOYSER0
 7E:A678 JOYSER1
 

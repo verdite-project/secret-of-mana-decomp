@@ -32,6 +32,10 @@
 
 # Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
 
+# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
+
+# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
+
 # ---------------------------------------------------------------- bank C0, low half
 C0:0000-C0:00A5  system       system/far_calls_c0.s
 C0:00A5-C0:0261  text         text/dialogue.s
@@ -50,13 +54,13 @@ C0:2B06-C0:324A  menu         menu/buttons.s
 C0:324A-C0:3800  menu         menu/input.s
 C0:3800-C0:3F69  combat       combat/update.s
 C0:3F69-C0:4358  combat       combat/damage.s
-C0:4358-C0:4C28  combat       combat/stats.s
-C0:4C28-C0:4E6B  combat       combat/character.s
+C0:4358-C0:4E6B  combat       combat/stats.s
 C0:4E6B-C0:5437  combat       combat/reactions.s
 C0:5437-C0:57C9  combat       combat/items.s
 C0:57C9-C0:6400  combat       combat/battle_messages.s
-C0:6400-C0:6ADE  ringmenu     ringmenu/main.s
-C0:6ADE-C0:73DB  ringmenu     ringmenu/ring.s
+C0:6400-C0:6617  ringmenu     ringmenu/main.s
+C0:6617-C0:6696  shop         shop/session.s
+C0:6696-C0:73DB  ringmenu     ringmenu/ring.s
 C0:73DB-C0:7AB5  ringmenu     ringmenu/select.s
 C0:7AB5-C0:8000  shop         shop/shop.s
 
@@ -83,9 +87,9 @@ C0:C45D-C0:CB90  field        field/map_scroll.s                 run=00
 C0:CB90-C0:D1FE  field        field/map_pieces.s                 run=00
 C0:D1FE-C0:DA6E  actor        actor/movement.s                   run=00
 C0:DA6E-C0:DCDC  field        field/camera.s                     run=00
-C0:DCDC-C0:E1A8  field        field/spawn.s                      run=00
-C0:E1A8-C0:EB02  actor        actor/draw.s                       run=00
-C0:EB02-C0:EE8C  party        party/frame.s                      run=00
+C0:DCDC-C0:E1A2  field        field/spawn.s                      run=00
+C0:E1A2-C0:EB06  actor        actor/draw.s                       run=00
+C0:EB06-C0:EE8C  party        party/frame.s                      run=00
 C0:EE8C-C0:F1AE  party        party/follow.s                     run=00
 C0:F1AE-C0:F4AB  actor        actor/weapon_pieces.s              run=00
 C0:F4AB-C0:FB8F  actor        actor/animation.s                  run=00
@@ -103,8 +107,8 @@ C1:131F-C1:1657  ai           ai/op_target.s
 C1:1657-C1:19F1  ai           ai/op_counters.s
 C1:19F1-C1:1FEB  ai           ai/op_actions.s
 C1:1FEB-C1:2257  ai           ai/op_record.s
-C1:2257-C1:280F  ai           ai/interpreter.s
-C1:280F-C1:2C0B  fx           fx/dma.s
+C1:2257-C1:2800  ai           ai/interpreter.s
+C1:2800-C1:2C0B  fx           fx/dma.s
 C1:2C0B-C1:2EEC  fx           fx/burst.s
 C1:2EEC-C1:302E  fx           fx/nmi.s
 C1:302E-C1:376A  fx           fx/palette_layer.s
@@ -131,7 +135,8 @@ C1:C9F1-C1:CB38  actor        actor/palette_cycle.s              run=01
 C1:CB38-C1:CD4E  field        field/menu_call.s                  run=01
 C1:CD4E-C1:D42A  party        party/contacts.s                   run=01
 C1:D42A-C1:D942  actor        actor/anim_script.s                run=01
-C1:D942-C1:DC8F  ai           ai/actions.s                       run=01
+C1:D942-C1:DB6B  ai           ai/actions.s                       run=01
+C1:DB6B-C1:DC8F  field        field/menu_result.s                run=01
 C1:DC8F-C1:E0D7  party        party/map_entry.s                  run=01
 C1:E0D7-C1:E753  field        field/hud.s                        run=01
 C1:E753-C1:E9C4  event        event/interpreter.s                run=01
@@ -156,28 +161,28 @@ C2:2A59-C2:300B  object       object/math.s
 C2:300B-C2:3372  object       object/tasks.s
 C2:3372-C2:3ADB  object       object/scripted.s
 C2:3ADB-C2:3D48  object       object/effects.s
-C2:3D48-C2:3F78  bosses       object/bosses/mantis_ant.s
-C2:3F78-C2:41F8  bosses       object/bosses/kilroy.s
-C2:41F8-C2:42E1  bosses       object/bosses/kettle_kin.s
-C2:42E1-C2:44A8  bosses       object/bosses/minotaur.s
-C2:44A8-C2:4AFB  bosses       object/bosses/tropicallo.s
-C2:4AFB-C2:4F7D  bosses       object/bosses/brambler.s
-C2:4F7D-C2:5150  bosses       object/bosses/tropicallo_shot.s
-C2:5150-C2:53F1  object       object/aegagropilon.s
-C2:53F1-C2:56DB  bosses       object/bosses/spikey_tiger.s
-C2:56DB-C2:5FE0  bosses       object/bosses/jabberwocky.s
-C2:5FE0-C2:62B8  bosses       object/bosses/biting_lizard.s
-C2:62B8-C2:6501  bosses       object/bosses/gigas.s
-C2:6501-C2:66A0  bosses       object/bosses/hexas.s
-C2:66A0-C2:6B1B  bosses       object/bosses/spring_beak.s
-C2:6B1B-C2:6DE7  bosses       object/bosses/vampire.s
-C2:6DE7-C2:70B3  bosses       object/bosses/dark_lich.s
-C2:70B3-C2:74F9  bosses       object/bosses/mech_rider.s
-C2:74F9-C2:7AF4  bosses       object/bosses/great_viper.s
-C2:7AF4-C2:8455  bosses       object/bosses/wall_face.s
-C2:8455-C2:8AFC  bosses       object/bosses/lime_slime.s
-C2:8AFC-C2:8F20  bosses       object/bosses/dragon.s
-C2:8F20-C2:98DA  bosses       object/bosses/mana_beast.s
+C2:3D48-C2:3F78  bosses       bosses/mantis_ant.s
+C2:3F78-C2:41F8  bosses       bosses/kilroy.s
+C2:41F8-C2:42E1  bosses       bosses/kettle_kin.s
+C2:42E1-C2:44A8  bosses       bosses/minotaur.s
+C2:44A8-C2:4AFB  bosses       bosses/tropicallo.s
+C2:4AFB-C2:4F7D  bosses       bosses/brambler.s
+C2:4F7D-C2:5150  bosses       bosses/tropicallo_shot.s
+C2:5150-C2:53F1  bosses       bosses/aegagropilon.s
+C2:53F1-C2:56DB  bosses       bosses/spikey_tiger.s
+C2:56DB-C2:5FE0  bosses       bosses/jabberwocky.s
+C2:5FE0-C2:62B8  bosses       bosses/biting_lizard.s
+C2:62B8-C2:6501  bosses       bosses/gigas.s
+C2:6501-C2:66A0  bosses       bosses/hexas.s
+C2:66A0-C2:6B1B  bosses       bosses/spring_beak.s
+C2:6B1B-C2:6DE7  bosses       bosses/vampire.s
+C2:6DE7-C2:70B3  bosses       bosses/dark_lich.s
+C2:70B3-C2:74F9  bosses       bosses/mech_rider.s
+C2:74F9-C2:7AF4  bosses       bosses/great_viper.s
+C2:7AF4-C2:8455  bosses       bosses/wall_face.s
+C2:8455-C2:8AFC  bosses       bosses/lime_slime.s
+C2:8AFC-C2:8F20  bosses       bosses/dragon.s
+C2:8F20-C2:98DA  bosses       bosses/mana_beast.s
 C2:98DA-C2:A000  object       object/projectiles.s
 
 # ---------------------------------------------------------------- bank C2, high half (runs as bank 02)
@@ -196,10 +201,10 @@ C2:B59D-C2:B75E  party        party/dash.s                       run=02
 C2:B75E-C2:BAD6  worldmap     worldmap/marker_graphics.s         run=02
 C2:BAD6-C2:BF1D  field        field/palette_anim.s               run=02
 C2:BF1D-C2:C757  actor        actor/weapon_trail.s               run=02
-C2:C757-C2:D057  field        field/screen_effects.s             run=02
-C2:D057-C2:D3F9  object       object/actions_a.s                 run=02
-C2:D3F9-C2:EFBE  object       object/actions_b.s
-C2:EFBE-C3:0000  object       object/boss_data.s
+C2:C757-C2:D077  field        field/screen_effects.s             run=02
+C2:D077-C2:D3F9  bosses       bosses/records_mantis_kilroy.s     run=02
+C2:D3F9-C2:F19C  bosses       bosses/records.s
+C2:F19C-C3:0000  object       object/palette_rows.s
 
 # ---------------------------------------------------------------- banks C3-C9
 C3:0000-C3:06C8  sound        sound/driver.s
@@ -249,8 +254,8 @@ D0:0000-D0:4C82  data         data/stat_tables.s
 D0:4C82-D0:4ED0  magic        magic/spell_cast.s
 D0:4ED0-D0:C800  data         data/ai_scripts.s
 D0:C800-D0:CEDF  ringmenu     ringmenu/icons.s
-D0:CEDF-D0:D66F  ringmenu     ringmenu/entries.s
-D0:D66F-D0:DA60  ringmenu     ringmenu/entry_text.s
+D0:CEDF-D0:D822  ringmenu     ringmenu/entries.s
+D0:D822-D0:DA60  shop         shop/captions.s
 D0:DA60-D0:DEFB  ringmenu     ringmenu/target.s
 D0:DEFB-D1:0000  data         data/caster_tiles.s
 D1:0000-D2:0000  data         data/animation.s
@@ -276,7 +281,9 @@ DA:0000-DB:0000  data         data/setup_gfx_da.s                fixed
 DB:0000-DB:F900  data         data/setup_gfx_db.s
 DB:F900-DB:F9A8  object       object/tile_blocks.s
 DB:F9A8-DC:0000  data         data/setup_anim_table.s
-DC:0000-DC:F927  data         data/graphics_dc.s                 fixed
+DC:0000-DC:E000  data         data/graphics_dc.s                 fixed
+DC:E000-DC:E800  bosses       bosses/constant_pool.s             fixed
+DC:E800-DC:F927  data         data/title_and_fx_dc.s             fixed
 DC:F927-DC:FA8B  fx           fx/evil_gate.s
 DC:FA8B-DD:0000  fx           fx/effect_data.s
 DD:0000-DE:0000  data         data/map_tiles_dd.s                fixed

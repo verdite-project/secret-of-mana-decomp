@@ -21,7 +21,7 @@ C0:BDA4 head Entry: clears controllerMask and heldControllerMask of actor X, the
 C0:BDA4 head Actor_RestartAi. In: X = actor offset (16-bit index).
 C0:BDB0 head Restarts the AI of actor X for its typeId (Ai_StartFar).
 C0:BDB0 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BDBB head Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware (multitap
+C0:BDBB head Far entry of Controller_ToggleCharacter (DB = 0). Called from Joypad_ReadHardware (multitap
 C0:BDBB head change), Actor_ApplyRefreshFlags and Event_OpPartyRemove. In: X = controller.
 C0:BDBB head Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
 C0:BDC5 head Controller X takes or drops a character (skipped while controllerCharMask,x is
@@ -46,7 +46,7 @@ C0:BEAA head & $FFF through Event_TriggerFar.
 C0:BEAA head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:BEFC head Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
 C0:BEFC head eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
-C0:BEFC head Oam_RedrawObjectsForMenu, Menu_CallAndApply (X / Y as on entry), Oam_Clear, then scrolls back
+C0:BEFC head Oam_RedrawObjectsForMenu, Field_RunRingMenu (X / Y as on entry), Oam_Clear, then scrolls back
 C0:BEFC head (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
 C0:BEFC head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:BF38 head Draws the controller mark of each HUD record (record byte 5 = low byte of its BG3 address $5Bxx; 0 =
@@ -65,7 +65,6 @@ C0:C037 head One camera step of A (cameraStepY, sign and magnitude; cameraStepX 
 C0:C037 head Map_UpdateScrollRequests, Oam_BeginFrame, Object_DrawAll, Oam_HideUnused, Oam_BeginFrame, then
 C0:C037 head waits for the NMI. Out: carry set.
 C0:C037 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:EB02 head Far entry of Sprite_ParseFrame.
 C0:EB06 head Actor part of the field frame (Field_RunFrame), DB = $7E: Party_UpdateCharacters,
 C0:EB06 head Party_FollowLeader, Object_UpdateAll.
 C0:EB18 head Runs Party_GatherToTrigger when eventGatherPending, then Party_UpdateCharacter for the three
@@ -152,7 +151,7 @@ C1:CD4E head Party_CheckCharacterContacts for X = 0, $200, $400 (contactCharacte
 C1:CD4E head eventState is 0 and a contact was recorded: eventTriggerActor = contactActor, eventOtherActor =
 C1:CD4E head contactObject; for an object event (contactEvent < $8000) the object turns to face the character
 C1:CD4E head and its x/y and z speeds are cleared; then Event_TriggerFar(contactEvent & $0FFF).
-C1:CD4E head In: nothing (sets its own widths). Called with jsl (Field_MoveActors); RTL.
+C1:CD4E head In: nothing (sets its own widths). Called with jsl (Actor_MoveAll); RTL.
 C1:CDCD head Contact tests for character X. Skips a slot with slotState 0 or negative, displayFlags bit 7 or
 C1:CDCD head status+1 bit 7. Normal map (mapEntityMode bit 7 clear): only a controlled character, tested with
 C1:CDCD head Party_TestObjectContactNear against every active object in slots 3-11 on the same layer. Battle
@@ -169,7 +168,7 @@ C1:CE72 head beyond the range (contactGapX = dx - contactRange, contactGapY = dy
 C1:CE72 head stores gapX (word) and the side bits in the object's charOffsets +0/+2 (character 0), +3/+5 (1),
 C1:CE72 head +6/+8 (2). A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's
 C1:CE72 head contactLatches.
-C1:CE72 head Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
+C1:CE72 head Battle map: Party_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
 C1:CE72 head $10 records the object event once when a controlled character comes near (Party_LatchContactBit,
 C1:CE72 head low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
 C1:CE72 head $30 when the two face each other and Party_TestFacingContact latches (not facing: movement blocked).
@@ -188,7 +187,7 @@ C1:D12C head shifted left 3 when carry is set; also left in contactBitMask. phx 
 C1:D12C head byte (stack balanced). Out: A = 0, Z set when the bit was newly set; A nonzero, Z clear when it was
 C1:D12C head already set. A 8-bit; RTS.
 C1:D14A head Battle-map weapon tests between character X and object Y (Collision_TestBoxOverlap, carry clear =
-C1:D14A head overlap), each at most once per strike via actors+90 (struckMask). Character's weapon box against
+C1:D14A head overlap), each at most once per strike via struckMask. Character's weapon box against
 C1:D14A head the object's weapon box: sound $80 (clash); against its hurt box: object pendingHits |= 1/2/4 for
 C1:D14A head character 0/1/2; against its guard box: sound $81. Then the object's weapon box against the
 C1:D14A head character's hurt box (character pendingHits |= 1/2/4 for object slot 3/4/5) and guard box (sound
@@ -199,7 +198,7 @@ C1:D285 head Actor_ScreenXToPan for actor X. In: A 8-bit = sound id, X = actor; 
 C1:D28F head Far: Field_QueueActorSoundIfIdle. In: A = sound id, X = actor; RTL.
 C1:D293 head Strikes the map cell at one corner of character X's weapon box (weaponBoxOffset x/y bytes, +-8):
 C1:D293 head the corner follows fieldFramePhase & $0F (0: -8,-8; 1: +8,-8; 2: -8,+8; 3: no test, returns;
-C1:D293 head 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data 7F:B800 / 7F:BC00,
+C1:D293 head 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data layer1TileProps / layer2TileProps,
 C1:D293 head pendingRowFlags = 1 / $80). Tile data byte 2 high nibble $C: breakable when its low nibble matches
 C1:D293 head the character's attackWeaponKind (0-7 exact, 8: 1-2, 9: 3-4, A: 5+, B: 0-2); the cell becomes tile data
 C1:D293 head byte 3, pendingRowOffset = row y minus the layer's camera y, and sound $D8 + low nibble unless the
@@ -242,7 +241,7 @@ C1:DF26 head Reads the ground tile under each of the three characters (Actor_Rea
 C1:DF26 head falls through into it with X = slot 2).
 C1:DF37 head Reads the map tile under the actor: tile number from the layer tilemap at 7F:0000 (7F:4000 when
 C1:DF37 head layerFlags bit 7) at (xPos / 16, yPos / 16) in a 128-tile-wide map, then its 4-byte attribute entry
-C1:DF37 head at 7F:B800 (7F:BC00): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
+C1:DF37 head in layer1TileProps (layer2TileProps): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
 C1:DF37 head groundAttr and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
 C1:DF96 head Gives the three characters their palette rows (paletteOffset $22 / $42 / $62) and colour set offsets
 C1:DF96 head (colorSetOffset 2 / $0C / $16), each with bit 7 flipped when spritePaletteShift is non-zero. RTS.
@@ -260,7 +259,7 @@ C1:E06F head Sets up one character for the new map: palette (Actor_LoadPalette),
 C1:E06F head clears forcedAnimId and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
 C1:E06F head framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState layerFlags when
 C1:E06F head mapChangeFlags bit 7), and places it at the view's left + $80, top + $72 (wrapped). In: X = actor. RTS.
-C2:AFD0 head Actor_ClearBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
+C2:AFD0 head Party_ClearCharacterBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
 C2:AFE3 head Ends the Barrel status of an active character: when status+1 bit 2 (STATUS_BARREL) is set and none of
 C2:AFE3 head $C1, clears it; then, with effectState = 0, cancels actionKind and animId (unless actionKind is 0 or
 C2:AFE3 head $20), sets animKey = $FF and reloads the weapon graphics (Actor_LoadWeaponGraphicsFar).

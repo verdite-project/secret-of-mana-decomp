@@ -6,3 +6,9 @@ C0:7C86  s-1  2  price         # A at entry
 C0:7CA5  s-1  2  entryOffset   # (shop id - first id of the group) * 2: offset into the group's price table
 C0:7D0D  s-1  2  price         # spPrice
 C0:7D34  s-1  2  price         # spPrice
+D0:D8C6          s-1  2  placeValue       # A at entry: 10, 100, ...; then the remainder
+D0:D8E8-D0:D977  s-1  2  listOffset       # X: offset of the inventory list
+D0:D977-D0:D990  s-1  2  itemId           # the shop entry's item id
+D0:D990-D0:D9B4  s-1  2  groupFirstId     # ShopPriceGroup::firstId of the item's group
+D0:D9DE          s-3  2  armorTimes2      # armour * 2: + armour * 8 is the Stats_Armor record offset (10 bytes each)
+D0:D9F6          s-1  2  wearerFlags      # Armor_GetEquipFlags: bits 6-4 = who can wear it

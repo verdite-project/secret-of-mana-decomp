@@ -361,7 +361,7 @@ SaveConfirm_PutFlagCount:
     inx
     rts
 
-; Summary field: the slot's gold (gameState offset $6A, 3 bytes) as 7 digits right aligned
+; Summary field: the slot's saved gold (gameState offset $6A, 3 bytes) as 7 digits right aligned
 ; after 8 spaces, then $A1.
 SaveConfirm_PutGold:
     rep #$20

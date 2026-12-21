@@ -1,31 +1,31 @@
 C0:B03F-C0:D1FE D=$0000
-# The BG3 picture overlay is called every frame by Field_RunFrame (D = 0) - name-k.
+# The BG3 picture overlay is called every frame by Field_RunFrame (D = 0).
 C0:A462-C0:A5CC D=$0000
 C0:CB90-C0:D037 scope=mapFrames
 # Tilemap row / column builders (Map_BuildRowLayer1/2, Map_BuildColumnLayer1/2): $10 points at the
-# layer cells being converted, $1A is the column the column builders wrap back to (scope mapBuild, ctx-a).
+# layer cells being converted, $1A is the column the column builders wrap back to (scope mapBuild).
 C0:C859-C0:C8EF scope=mapBuild
 C0:C945-C0:C9E6 scope=mapBuild
 C0:D0C2-C0:D1F9 scope=mapBuild
 # Map_NumberTriggerTiles walks each layer with $10 (row start), $12 (width), $14 (rows left) and
 # hands $18 (offset of the next copy slot) to Map_AddTriggerTileLayer1/2 (C2:B517-B59D, field);
-# scope triggerTiles (ctx-a).
+# scope triggerTiles.
 C0:D037-C0:D0C2 scope=triggerTiles
 # Map_LoadHeader reads the map header through [$1D], keeps byte 1 in $1B and hands one byte at a time
 # to the set-up routines in $1C (TileAnim_Setup C1:B0EC, Tileset_Load C2:A000 also get this scope;
-# scope mapHeader, ctx-a).
+# scope mapHeader).
 C0:C481-C0:C524 scope=mapHeader
-# Map_Load clears the low nibble of flightMode (scope worldMap) when a field map loads - ctx2-a.
+# Map_Load clears the low nibble of flightMode (scope worldMap) when a field map loads.
 C0:BC4C-C0:BC4E scope=+worldMap
-# Field_UpdateMapChange sets flightSpin and flightAltitude right before jmp WorldMap_Run - ctx2-a.
+# Field_UpdateMapChange sets flightSpin and flightAltitude right before jmp WorldMap_Run.
 C0:B5DB-C0:B5E3 scope=+worldMap
-# Map_ReloadTileGraphics reads the map header like Map_LoadHeader before calling Map_LoadTileGraphics (scope mapHeader; ctx4)
+# Map_ReloadTileGraphics reads the map header like Map_LoadHeader before calling Map_LoadTileGraphics (scope mapHeader)
 C0:C45E-C0:C481 scope=+mapHeader
 C0:CB3D-C0:CB3F scope=+mapFrames
 # Map entity list and object removal run with DB = $7E: Entity_LoadList sets it (C0:DCDF-DCE2
-# lda #$7E / pha / plb); Object_Remove is called from the event VM (DB = $7E, field
+# lda #$7E / pha / plb); Entity_RemoveObject is called from the event VM (DB = $7E, field
 # contexts); Entity_SpawnScrolledIn from Actor_UpdateAnimation, whose callers set DB = $7E
-# (Field_AnimateParty C0:F4AB, Field_AnimateObjectsGroup1-3). They read entityTable
+# (Actor_AnimateParty C0:F4AB, Object_AnimateGroup1-3). They read entityTable
 # (7E:C800), entityListCount (7E:E800) and the saved positions at 7E:CD70 as a: operands.
 C0:DCDC-C0:E1A2 DB=$7E
 C0:E038-C0:E058 scope=+effectTiles
@@ -45,30 +45,33 @@ C1:CCF5-C1:CD4E D=$0000 DB=$7E
 # Map collision for a moving actor (Actor_SteerAroundObstacle .. Map_TestTileShapeHorizontal): called
 # from the movement code in actor (Object_Move, Party_MoveCharacter -> Actor_CheckTargetTile,
 # C0:D229-DA6E), which loads the actor's position, speeds, footprint, layer and the two map pointers
-# into $0A-$1F first; they keep that meaning here (scope actorMove, ctx-a).
+# into $0A-$1F first; they keep that meaning here (scope actorMove).
 C1:B729-C1:BFE0 scope=actorMove
 # Generated tile animations: the frame generators work from a source frame ($06) to the next
-# frame ($08); TileAnim2_Setup walks the records with $10/$12/$14 (scope tileAnim2, ctx-a). The
+# frame ($08); TileAnim2_Setup walks the records with $10/$12/$14 (scope tileAnim2). The
 # transpose helpers C1:B5D4-B687 use $08-$0F as an 8-byte buffer and stay out.
 C1:B17E-C1:B5D4 scope=tileAnim2
 C1:B687-C1:B729 scope=tileAnim2
 # The transpose helpers read the frame through tileAnimSrcFrame too; their $08-$0F buffer has its own
-# in= name (transposeRows), which wins over tileAnimDstFrame there (ctx2-a).
+# in= name (transposeRows), which wins over tileAnimDstFrame there.
 C1:B5D4-C1:B687 scope=tileAnim2
 C1:BFE0-C1:C583 scope=tileAnim2
 # TileAnim2_Setup first tests bit 6 of the header byte Map_LoadHeader leaves in $1C (mapHeaderArg):
 # tileAnim2 names first, mapHeader names for the rest (scope list; gen).
 C1:B17E-C1:B1D0 scope=tileAnim2,mapHeader
-# TileAnim_Setup is called from Map_LoadHeader with the header byte in $1C (scope mapHeader, ctx-a).
+# TileAnim_Setup is called from Map_LoadHeader with the header byte in $1C (scope mapHeader).
 C1:B0EC-C1:B147 scope=mapHeader
-# AttackAnim_GetTargetRange keeps the distance to each of the three opposing slots in $00-$02 (ctx-a).
+C1:DC65-C1:DC68 Y=Actor:onTarget
+# Field_ApplyItemResult / Field_StartItemEffect load effect tiles for the item user (scope effectTiles, magic)
+C1:DBC6-C1:DC8F scope=+effectTiles
+# AttackAnim_GetTargetRange keeps the distance to each of the three opposing slots in $00-$02.
 C1:E4CC-C1:E61D scope=attackRange
 # Map_LoadTileGraphics / TileGfx_LoadList are called from Map_LoadHeader with the header byte in $1C
-# (mapHeaderArg) - ctx2-a.
+# (mapHeaderArg).
 C1:F403-C1:F456 scope=mapHeader
-# TileGfx_LoadAnimatedTiles and Map_LoadBgPalettes are called by Map_LoadTileGraphics with the header bytes in mapHeaderArg / mapHeaderByte1 (scope mapHeader, field; ctx4)
+# TileGfx_LoadAnimatedTiles and Map_LoadBgPalettes are called by Map_LoadTileGraphics with the header bytes in mapHeaderArg / mapHeaderByte1 (scope mapHeader, field)
 C1:F5CE-C1:F69B scope=+mapHeader
-# field contexts (name-j). Format: docs/database.md.
+# field contexts. Format: docs/database.md.
 # No routine in C2:A000-D057 changes D. The callers are field code (Field_RunFrame,
 # Field_RunPhaseTask, Map_Load, the event VM, the AI executor, the menu call), all with
 # D = $0000 (field/field contexts), and the reset path (Field_StartFromFileSelect sets
@@ -87,31 +90,31 @@ C2:CDA7-C2:CE0F DB=$00
 C2:CE0F-C2:CE21 DB=$7E
 # Iris effect (IrisEffect_Run .. IrisEffect_InitSparkles) and the split-screen set-up borrow the RAM
 # of actor slots 7-11 for their tables (7E:EF00-EFFF, 7E:F018-F7FF; docs/modules/field.md). The
-# scopes give those tables and the effects' direct-page variables their own names there (ctx-a).
+# scopes give those tables and the effects' direct-page variables their own names there.
 C2:C976-C2:CEC1 scope=iris
 C2:CEC1-C2:CFB8 scope=splitScreen
 # Metatile unpacker and its bit-stream readers (Tileset_UnpackMetatiles .. Tileset_ReadAttributeBits):
 # the stream pointer, the code shift register, the previous metatile word and the two destination
-# pointers keep their meaning across them (scope tilesetUnpack, ctx-a). Tileset_Load uses $10/$12
+# pointers keep their meaning across them (scope tilesetUnpack). Tileset_Load uses $10/$12
 # for property-record offsets and stays out.
 C2:A069-C2:A2E8 scope=tilesetUnpack,mapHeader
-# Field_SelectNextCharacter counts the available other characters in $00 (ctx-a).
+# Field_SelectNextCharacter counts the available other characters in $00.
 C2:A943-C2:A9F4 scope=selectCharacter
 # Map_AddTriggerTileLayer1/2: called by Map_NumberTriggerTiles (C0:D037) with its walk variables
-# (scope triggerTiles, names in field/ram.txt; ctx-a).
+# (scope triggerTiles, names in field/ram.txt).
 C2:B517-C2:B59D scope=triggerTiles
 # Tileset_Load is called from Map_LoadHeader with header byte 2 in $1C and byte 1 in $1B (scope
-# mapHeader, ctx-a).
+# mapHeader).
 C2:A000-C2:A069 scope=mapHeader
 # PaletteAnim_Setup is called from Map_LoadHeader (C0:C4BE) with header byte 1 in $1C (scope mapHeader,
-# field; ctx2-a).
+# field).
 C2:BC7E-C2:BCD9 scope=mapHeader
-# Field_ResetState writes flightMode (7E:00E3, scope worldMap) - ctx2-a.
+# Field_ResetState writes flightMode (7E:00E3, scope worldMap).
 C2:AA59-C2:AA5B scope=+worldMap
-# Field_ResetState sets the initial flight state (flightView, flightHeading, flightAltitude, flightX / flightY) - ctx2-a.
+# Field_ResetState sets the initial flight state (flightView, flightHeading, flightAltitude, flightX / flightY).
 C2:AA33-C2:AA4E scope=+worldMap
 # IrisEffect_LoadSparkleGraphics passes actor $0200 in effectActor to Effect_LoadCommonTilesFar
 C2:CD70-C2:CD75 scope=+effectTiles
-# Camera_SaveStateAndBackup / Camera_RestoreBackup copy the whole cameraSaveState block with X as a byte offset (struct2)
+# Camera_SaveStateAndBackup / Camera_RestoreBackup copy the whole cameraSaveState block with X as a byte offset
 C1:CBDE-C1:CBE1 X=offset
 C1:CD04-C1:CD07 X=offset

@@ -411,7 +411,7 @@ SetupObj_DrawBgFrameBlocks:
     lda z:<(bgBlockSize+1)
     .a16
     and #$00FF
-    sta a:setupBgBlockRow
+    sta a:setupBgBlockHeight
     lda [<setupSrcPtr],y
     sta z:<bgBlockDataPtr
     iny
@@ -855,7 +855,7 @@ SetupObj_SetPieceAttr:
     .a8
     rts
 
-; Emits the current object's piece list (7E:F800 + $80 per object) into OAM from setupOamSlot
+; Emits the current object's piece list (setupPieceLists + $80 per object) into OAM from setupOamSlot
 ; and advances setupOamSlot by the pieces drawn.
 SetupObj_DrawPieces:
     ldx z:<setupCurObject

@@ -8,7 +8,7 @@
 
 .export WorldMap_Run, WorldMap_LandAndEnterField, WorldMap_EnterFieldAtDestination, WorldMap_Turn
 .export WorldMap_ScrollSky, WorldMap_AddVelocity, WorldMap_CalcVelocity, Screen_ForceBlank
-.export Joy_PollForLeader
+.export WorldMap_PollLeaderPads
 
 ; World map (Mode 7 flight) main loop; entered with jmp from Field_UpdateMapChange. Calls
 ; WorldMap_OrbitRoamingSprite, then WorldMap_Restart: blanks the screen, runs WorldMap_Init,
@@ -57,7 +57,7 @@ WorldMap_Restart:
     jsr WorldMap_UpdateShadowWindow
     jsr WorldMap_DrawFlammie
     jsl World_BuildOam
-    jsr Joy_PollForLeader
+    jsr WorldMap_PollLeaderPads
     jsr WorldMap_UpdateViewFade
     jsr WorldMap_UpdateSpinAndSound
     sep #$20
@@ -194,7 +194,7 @@ WorldMap_UpdateSpinAndSound:
     rts
 
 ; Landing test: looks up the world map tile under flightX/flightY in worldTileRing and its bit in
-; WorldMap_LandingBits (bit clear = can land; tiles $A0-$AE also need screenEffects bit 7, $AF
+; WorldMap_LandingBits (bit clear = can land; tiles $A0-$AE also need flightMode bit 7, $AF
 ; bit 6). If allowed: with a view fade running (flightView & 3) re-queues the press
 ; (controllerNewButtons bit 4) and returns; else starts a fade-out when flightView bit 7 is
 ; clear, sets flightSpin = $80 and falls through into WorldMap_FindLandingDestination.
@@ -245,12 +245,12 @@ WorldMap_TryLand:
     bcc @lookUpBit
     cmp #$00AF
     bne @notTileAF
-    bit z:screenEffects
+    bit z:flightMode-1                  ; 16-bit bit: V = flightMode bit 6
     bvc @cannotLand
     bvs @lookUpBit
 @notTileAF:
     bcs @lookUpBit
-    bit z:screenEffects
+    bit z:flightMode-1                  ; 16-bit bit: N = flightMode bit 7
     bpl @cannotLand
 @lookUpBit:
     sta z:landingTile
@@ -1355,11 +1355,11 @@ Screen_ForceBlank:
     rts
 
 ; Reads the pads for the actor eventTriggerActor drives. If its controllerMask has bit 1 (bit 2),
-; first moves pending controllerNewButtons into controller 2's (3's) byte, runs Joy_Poll, then
+; first moves pending controllerNewButtons into controller 2's (3's) byte, runs Joypad_Poll, then
 ; copies that controller's new presses and held word over controller 1's (controllerNewButtons,
 ; joypadHeld).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
-Joy_PollForLeader:
+WorldMap_PollLeaderPads:
     sep #$20
     .a8
     rep #$10
@@ -1377,7 +1377,7 @@ Joy_PollForLeader:
     lda z:controllerNewButtons
     sta z:controllerNewButtons+1
 @poll:
-    jsr Joy_Poll
+    jsr Joypad_Poll
     sep #$20
     rep #$10
     ldx z:eventTriggerActor

@@ -11,11 +11,12 @@
 
 ; Allocates a run of 128-byte heap blocks in bank 7F: the first run of free heapBlockRun
 ; entries from heapFirstFree, marked with the blocks left (n..1) and the current task in
-; heapBlockOwner; updates heapPeakBlocks and, when the run starts at heapFirstFree, moves that
-; past it. In: A low = number of blocks. Out: X = address, 0 when no run fits.
+; heapBlockOwner; raises heapPeakBlocks to the run's last block index and, when the run starts
+; at heapFirstFree, moves that past it.
+; In: A low = number of blocks. Out: X = address, 0 when no run fits.
 Mem_AllocBlocks:
 @blocksToMark = $01                     ; n..1, also the heapBlockRun value
-@blocksToScan = $01                     ; 256 - heapFirstFree, down; 0 - it = index past the run
+@blocksToScan = $01                     ; 256 - X, counted down with X; at the found exit 0 - it = the run's last block index
 @blockCount = $02                       ; A low at entry (high byte cleared)
 @runStart = $04                         ; block index
 @enteredA = $06                         ; stack: A at entry, the copy the prologue pushed
@@ -144,9 +145,10 @@ Mem_AllocBlocks:
     pld
     rts
 
-; Frees the heap run that starts at address X (ignored when X is 0, not 128-byte aligned or not
-; the start of a run): clears its n heapBlockRun / heapBlockOwner entries, walks back over
-; preceding entries whose count exceeds n, lowering them by n, and lowers heapFirstFree.
+; Frees the heap run that starts at address X (ignored when X is 0, not 128-byte aligned or
+; a free block; an address inside a run is not rejected and frees that run's tail): clears its
+; n heapBlockRun / heapBlockOwner entries, walks back over preceding entries whose count
+; exceeds n, lowering them by n, and lowers heapFirstFree.
 Mem_FreeBlocks:
 @blockIndex = $01
 @address = $02                          ; X at entry

@@ -4,6 +4,8 @@
 # n= is the order the seeds were accepted in; the tracer applies them in that order.
 # Neither is proven. To reject one, add `notcode <range>` to trace.txt in this directory;
 # to confirm one, add it to trace.txt as a t1 seed (see docs/database.md, "Tracing").
+seed C1:2805 m16 x16 t2 n=55
+seed C1:280A m16 x16 t2 n=56
 seed C1:284B m16 x16 t2 n=57
 seed C1:286C m16 x16 t2 n=58
 seed C1:2BED m16 x16 t2 n=59

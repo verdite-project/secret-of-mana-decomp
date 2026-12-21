@@ -864,8 +864,9 @@ Fx_StepPaletteFrames3:
     pld
     rts
 
-; Palette step: rotates the caster's 5 colours of palette 0 (colourSelect & $F to + 4) one place
-; (Fx_RotateColoursForward) and uploads it. In: Y = FxPaletteLayer.
+; Palette step: rotates the caster's 5 colours of palette 0 one place (Fx_RotateColoursForward,
+; first = colourSelect unmasked, last = (colourSelect & $F) + 4, so nothing moves when colourSelect
+; has its $40 bit) and uploads palette 0. In: Y = FxPaletteLayer.
 Fx_StepRotatePalette:
 @paletteLayer = $01                     ; Y at entry
     phd

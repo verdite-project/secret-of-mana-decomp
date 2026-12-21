@@ -21,8 +21,8 @@
 ; count, as two rendered rows. JSL.
 FileMenu_DrawSlotList:
     .a8
-    lda #WINDOW_KIND_DIALOGUE
-    sta a:.loword(windowKind)
+    lda #$00
+    sta a:.loword(listedFileSlot)
     jsr Save_CheckAllSlots
     lda a:.loword(saveSlotStatus)
     sta a:.loword(saveSlotBits)
@@ -53,9 +53,9 @@ FileMenu_DrawSlotList:
     jsr FileMenu_RenderSlotRows
     lsr a:.loword(saveSlotBits)
     lsr a:.loword(saveSlotBits)
-    inc a:.loword(windowKind)
+    inc a:.loword(listedFileSlot)
     lda #$04
-    cmp a:.loword(windowKind)
+    cmp a:.loword(listedFileSlot)
     bne @nextSlot
     lda #$02
     trb a:.loword(menuFlags)
@@ -213,7 +213,7 @@ FileMenu_PutSaveCount:
     rts
 
 ; Column 5 and the saved name of character 0, or the 5-byte empty-slot word at
-; Menu_Layouts+795.
+; Menu_EmptySlotWord.
 FileMenu_PutSlotName:
     .a8
     lda #$05
@@ -705,14 +705,15 @@ Menu_FormatNumber:
     plx
     rts
 
-; Renders two text rows of the slot being listed (fileListSlot, named windowKind in this
-; code) at FileMenu_SlotVramAddresses[slot] + textRowVramStep; leaves textRowVramStep =
-; $1C0. In: X = end of the text.
+; Renders two text rows of the slot being listed (listedFileSlot; the cell is fileListSlot in
+; the other file-screen code and windowKind outside the menus) at
+; FileMenu_SlotVramAddresses[slot] + textRowVramStep; leaves textRowVramStep = $1C0.
+; In: X = end of the text.
 FileMenu_RenderSlotRows:
     rep #$20
     .a16
     phx
-    lda a:.loword(windowKind)
+    lda a:.loword(listedFileSlot)
     and #$00FF
     asl a
     tax
@@ -797,7 +798,8 @@ Menu_SelectActiveController:
 ; Loads the menu sprite graphics: the first $100 bytes of each of Gfx_ObjTiles_ShadowX1, ShadowX2 and ShadowX3 to VRAM
 ; $4300 on; on the status screen also $200 bytes from CC:FE00 and the 128 bytes of
 ; Pal_MenuCharacters to CGRAM $C0; then 3 palettes to CGRAM $90: colour 0 gets junk ($C8C8,
-; transparent anyway), colours 1-15 come from Pal_Sprites+$F00 on (DB = $C8 for that copy).
+; then $0202 and $0101; transparent anyway), colours 1-15 come from Pal_Sprites+$F00 on
+; (DB = $C8 for that copy).
 Menu_LoadCharacterSprites:
     rep #$20
     .a16
@@ -990,7 +992,7 @@ Menu_PutSprite16x32:
 
 ; Sets up sprite picture A: menuSpriteRow and menuSpriteColumn from
 ; Menu_SpritePositions[A], X = tile list Menu_SpriteTiles + (A & 3) * 16, Y = OAM offset
-; ((A & 3) + 1) * 16; on the action grid the position follows the selected cell
+; ((A & 3) * 2 + 1) * 16; on the action grid the position follows the selected cell
 ; (ActionGrid_PlaceCharacterSprite).
 Menu_LocateCharacterSprite:
     rep #$20

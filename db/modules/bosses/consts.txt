@@ -1,4 +1,4 @@
-# bosses constants (name-o). Format: docs/database.md.
+# bosses constants. Format: docs/database.md.
 # JabberHead::command: orders from the body (index of JabberHead_CommandHandlers)
 JABBERHEAD_IDLE    1   JabberHead   # sway at rest (JabberHead_StartIdle)
 JABBERHEAD_RECOIL  2   JabberHead   # the body took a hit: spin, then lunge or idle (JabberHead_StartRecoil)
@@ -6,7 +6,7 @@ JABBERHEAD_LUNGE   3   JabberHead   # bite at the target slot given in targetSlo
 JABBERHEAD_DIE     4   JabberHead   # the body died: wait for its fade, then free (JabberHead_WaitBodyDeath)
 JABBERHEAD_RETURN  5   JabberHead   # go back to the rest offset (JabberHead_StartReturn)
 JABBERHEAD_WITHER  6   JabberHead   # damage threshold passed: the neck withers, the head is lost or regrows (JabberHead_StartWither)
-# SetupObject::state values: index of the handler in the object's state table (consts)
+# SetupObject::state values: index of the handler in the object's state table
 BRAMBLER_START_VINE                      1   BramblerState          # Brambler_States[1] = Brambler_StartVine
 BRAMBLER_END_ATTACK                      2   BramblerState          # Brambler_States[2] = Brambler_EndAttack
 BRAMBLER_WAIT_EMERGE                     3   BramblerState          # Brambler_States[3] = Brambler_WaitEmerge

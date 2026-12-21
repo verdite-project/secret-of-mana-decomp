@@ -212,7 +212,7 @@ Dialogue_UploadTileBlock:
 
 ; Uploads the staff-roll tiles staged by Credits_LoadTiles (dialogueDmaFlags bit 2, cleared
 ; here): $100 bytes of uiTileStaging to VRAM $7440, then a fixed-source fill of $100 bytes
-; from 7E:9500 to $7540; falls through into Ui_StartVramDma256 for the second DMA. DB = 0.
+; from uiTileStaging+$100 to $7540; falls through into Ui_StartVramDma256 for the second DMA. DB = 0.
 Dialogue_UploadCreditsTiles:
     lda f:dialogueDmaFlags
     .a8

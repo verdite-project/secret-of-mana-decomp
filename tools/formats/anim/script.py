@@ -32,7 +32,7 @@ def cmd_len(c, effect):
     if c == 0xF9:
         # AnimScript_Cmd4Byte (C1:D48D) steps 4 and then backs up one byte for $F9 (dec at
         # C1:D4F9): sound takes two operands in both dialects.  AnimScript_SkipCommand
-        # (C2:A69C) counts 4 for it all the same (data5).
+        # (C2:A69C) counts 4 for it all the same.
         return 3
     return 4
 

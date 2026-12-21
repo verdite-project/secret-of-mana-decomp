@@ -2,7 +2,7 @@
 
 Own analysis of the effect engine (`fx` in bank `C1`, the spell effects of `fx`
 in banks `D3` and `DC`). Codec: the misc codec, part `FX` of `tools/formats/misc/leftovers.py`,
-asset `assets/misc/fx_effects.txt` (data5). Ranges: `DC:F800-F906` (263 bytes), `DC:FA91-FBE0`
+asset `assets/misc/fx_effects.txt`. Ranges: `DC:F800-F906` (263 bytes), `DC:FA91-FBE0`
 (336), `DC:FC05-FE89` (645). `DC:FE8A-FF29` (`Fx_FieldSpawnIntervals`, `Fx_SineTable`) is the
 `fx.txt` part ([tables.md](tables.md)). The structs named here are declared in
 `db/modules/fx/structs.txt` and `fx/structs.txt`.
@@ -94,7 +94,7 @@ frame, reader):
 - Immediates that hold addresses of this data (`ldx #$F81E`, `adc #$F82E`, `ldy #$FC6A`,
   `ldx #$FCC2`, ...) are plain numbers in `system`; for relocation they need labels.
 
-## Edit tests (data5)
+## Edit tests
 
 On the extracted text: a piece offset `-8 -> -4` -> one byte (`DC:F82F` `$66 -> $76`); `vflip`
 on a piece -> one byte (`DC:F830` `$02 -> $82`); a block made `clear` -> one byte (`DC:F804`);

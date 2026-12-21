@@ -8,7 +8,7 @@
 
 .export Item_BeginUseEffect
 
-; Starts the effect of an item used on a character (Menu_StartItemEffect). In: X = item record offset in
+; Starts the effect of an item used on a character (Field_StartItemEffect). In: X = item record offset in
 ; Stats_Items, Y = actor. effectColorSet = record byte 7, effectScriptPtr = word 12, weaponPieceTable =
 ; word 10; effectState = EFFECT_ON_TARGET; actionKind = $40 after saving it, animCallActive, colorCycle2 (4 bytes),
 ; animReturnPos, xSpeed and zSpeed in the saved* fields; clears pieceAnimFlags, animCallActive, animDelay,

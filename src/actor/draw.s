@@ -1,15 +1,23 @@
 ; actor/draw.s
-; C0:E1A8-C0:EB02  (runs in bank $00)
+; C0:E1A2-C0:EB06  (runs in bank $00)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_00"
 
-.export Object_ClearAll, Object_SetPaletteOffsets3To5, Entity_SavePosition, Oam_AddPiecesFar
+.export Object_SetPaletteOffsets3To5Far, Object_ClearAll, Entity_SavePosition, Oam_AddPiecesFar
 .export Oam_RedrawObjectsForMenuFar, Oam_RedrawObjectsForMenu, Oam_ClearFar, Oam_Clear
 .export Object_DrawAll, Oam_AddPieces, Object_SortDrawLists, Actor_LoadWeaponGraphicsFar
 .export Party_LoadWeaponGraphics, Actor_LoadWeaponGraphics, Actor_LoadAttackRecordFar
+.export Sprite_ParseFrameFar
+
+; Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
+Object_SetPaletteOffsets3To5Far:
+    rep #$20
+    .a16
+    jsr Object_SetPaletteOffsets3To5
+    rtl
 
 ; Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and blankTileBlock, then
 ; gives each slot its +$6E word and frameTile. entityListPointer is read first into
@@ -649,7 +657,7 @@ Object_DrawFramePieces:
     tay
 
 ; Draws drawPieceCount pieces from Y at actor drawActor's screen position, raised by
-; typeRecord+4 & $7F + height. Actor +$0D jitters the origin by 2 pixels on odd frames (bit 0 x,
+; typeRecord+4 & $7F + height. drawJitter jitters the origin by 2 pixels on odd frames (bit 0 x,
 ; bit 1 y) while its high nibble counts down by one per draw. Falls through into Oam_AddPieces
 ; (X = Y). In: A 16-bit.
 Object_DrawPiecesAt:
@@ -1329,13 +1337,13 @@ Actor_LoadAttackRecordFar:
     jsr Actor_LoadAttackRecord
     rtl
 
-; Loads actor X's attack record (Stats_Weapons, 12 bytes, index attackRecord & $FF): baseColorSet
-; from +4 when it is 0, +$68 from +0, the trail kind +3 into weaponTrails+$30 (indexed by actor / 8),
-; the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or more): weaponTileSource
-; = word 0 * 24 and weaponPieceTable = word 2. Characters also get attackAnimTable = typeRecord+7
-; + (+$68) * 240, typeRecord+14 = tile base and animListPtr from Anim_FrameListPointers; objects
-; take animListPtr from typeRecord+11 (or +13 when attackRecord bit 15). Y preserved; returns
-; X = actor, A 16-bit.
+; Loads actor X's attack record (Stats_Weapons, 12 bytes, index attackRecord & $FF): baseColorSet from
+; +4 when it is 0, attackWeaponKind from +0, the trail kind +3 into the WeaponTrailSlot::kind of
+; weaponTrails + actor / 8, the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or
+; more): weaponTileSource = word 0 * 24 and weaponPieceTable = word 2. Characters also get
+; attackAnimTable = typeRecord+7 + attackWeaponKind * 240, typeRecord+14 = tile base and animListPtr
+; from Anim_FrameListPointers; objects take animListPtr from typeRecord+11 (or +13 when attackRecord
+; bit 15). Y preserved; returns X = actor, A 16-bit.
 Actor_LoadAttackRecord:
     phy
     txy
@@ -1453,3 +1461,8 @@ Actor_LoadAttackRecord:
     sta a:.loword(actors+Actor::animListPtr),x
     ply
     rts
+
+; Far entry of Sprite_ParseFrame.
+Sprite_ParseFrameFar:
+    jsr Sprite_ParseFrame
+    rtl

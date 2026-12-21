@@ -6,11 +6,11 @@
 
 .segment "BANK_00"
 
-.export Field_AnimateParty, Actor_UpdateAnimation, Sprite_ParseFrame, Actor_DecodeWeaponPieces
+.export Actor_AnimateParty, Actor_UpdateAnimation, Sprite_ParseFrame, Actor_DecodeWeaponPieces
 
 ; Field phase task (Field_RunPhaseTask, jmp): Actor_UpdateAnimation for the three characters, then
-; the weapon pieces of character 0 (Party_BuildWeaponPiecesSlot0). DB = $7E.
-Field_AnimateParty:
+; the weapon pieces of character 0 (Actor_BuildWeaponPiecesSlot0). DB = $7E.
+Actor_AnimateParty:
     sep #$20
     .a8
     phb
@@ -25,7 +25,7 @@ Field_AnimateParty:
     jsr Actor_UpdateAnimation
     ldx #$0400
     jsr Actor_UpdateAnimation
-    jsr Party_BuildWeaponPiecesSlot0
+    jsr Actor_BuildWeaponPiecesSlot0
     plb
     rts
 

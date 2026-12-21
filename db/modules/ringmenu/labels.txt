@@ -1,4 +1,4 @@
-# ringmenu (C0:6400-8000): ring menu, shops, inventory. Names by name-g.
+# ringmenu (C0:6400-8000): ring menu, shops, inventory.
 # Evidence for every routine is in its header in comments.txt and in docs/modules/ringmenu.md.
 #
 # --- public jump table (JSL'd directly or through the system stubs C0:0012/0015/0048-0051)
@@ -47,13 +47,6 @@ C0:65D4 entry   RingMenu_Return
 C0:65D7 routine RingMenu_MainLoop
 C0:6608 entry   RingMenu_EndLoop
 C0:6610 entry   RingMenu_ClearNewButtons
-C0:6617 routine Shop_OpenBuy
-C0:6624 entry   Shop_SetupAndOpen
-C0:6627 entry   Shop_Open
-C0:662D entry   Shop_Close
-C0:663E routine Shop_OpenSell
-C0:6653 routine Shop_OpenForge
-C0:666F routine Shop_MainLoop
 C0:6696 routine RingMenu_BeginSession
 C0:66B5 routine RingMenu_OpenScreen
 C0:66F3 routine RingMenu_HandleRotateInput
@@ -201,14 +194,12 @@ C0:7A02 routine Armor_GetEquipFlags
 C0:7A28 routine Equip_RecalculateStats
 C0:7A54 routine Equip_GetSlotItem
 C0:7A7D routine Equip_SetSlotItem
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 C0:6448 local   clearLastRings
 C0:6567 local   storeGrade
 C0:65C9 local   checkScreen
 C0:65ED local   checkResult
 C0:65FD local   screenOpened
-C0:6686 local   rotateInput
-C0:668C local   checkRunning
 C0:66D3 local   startOpening
 C0:6736 local   setDirection
 C0:673F local   done
@@ -356,10 +347,10 @@ C0:7732 entry RingMenu_SwapCancel
 C0:7735 entry RingMenu_SwapPickOwnEntry
 C0:777D entry RingMenu_SwapBlocked
 C0:777F entry RingMenu_SwapExchange
-# --- end of local labels (loc-c)
+# --- end of local labels
 C0:640C data    RingMenu_EntrySpritesAddr
 # ringmenu (D0:C68F-DEEC, D9:FC00-FE12): ring menu helpers (icons, palettes, entry lists,
-# help line, target selection, equipment swap animation). Names by name-g.
+# help line, target selection, equipment swap animation).
 # Evidence for every routine is in its header in comments.txt and in docs/modules/ringmenu.md.
 #
 # --- inventory lists, sprites
@@ -431,7 +422,7 @@ D0:CE05 local   nextBlock
 D0:CE53 data    RingMenu_FrameTileSlots
 # --- spells
 D0:CE5D routine RingMenu_GetSelectedSpell
-D0:CEBF routine Spell_GetMenuInfo
+D0:CEBF routine RingMenu_GetSpellMenuInfo
 # --- sounds
 D0:CEDF routine RingMenu_PlaySound
 D0:CEF8 routine RingMenu_SoundCursor
@@ -510,26 +501,12 @@ D0:D66F routine RingMenu_AppendSpellCost
 D0:D6BF routine RingMenu_AppendNothing
 D0:D6C0 routine RingMenu_AppendWeaponAttack
 D0:D720 routine RingMenu_AppendArmorDefense
-D0:D787 routine Text_AppendNumberAndSeparator
-D0:D7A9 routine Text_AppendNumberAndEnd
-D0:D7B8 routine Text_AppendSmallNumber
+D0:D787 routine RingMenu_AppendNumberAndSeparator
+D0:D7A9 routine RingMenu_AppendNumberAndEnd
+D0:D7B8 routine RingMenu_AppendSmallNumber
 D0:D7E2 routine Math_Divide
-D0:D7F9 routine Text_AppendQuotientDigit
-D0:D7FD routine Text_AppendDigit
-D0:D822 routine Shop_AppendPrice
-D0:D89D local   done
-D0:D89E routine Text_AppendNumber5
-D0:D8C6 routine Text_AppendPlaceDigit
-D0:D8CB local   subtractLoop
-D0:D8DE routine Shop_GetSelectedPriceSafe
-D0:D8E8 routine Shop_GetSelectedPrice
-D0:D9B4 routine Inventory_GetItemCount
-D0:D9BF routine Inventory_GetItemSlot
-D0:D9CE routine RingMenu_RecalculateCharacter
-D0:D9DE routine Armor_GetDefense
-D0:D9F6 routine Shop_ShowWearers
-D0:DA3C local   done
-D0:DA3D routine Shop_PlaceWearerMarker
+D0:D7F9 routine RingMenu_AppendQuotientDigit
+D0:D7FD routine RingMenu_AppendDigit
 # --- targets
 D0:DA60 routine Target_FindCandidates
 D0:DAA1 routine Target_CheckCandidate
@@ -586,7 +563,7 @@ D9:FDE9 local   nextSetting
 D9:FDFC entry   RingMenu_DisableNothing
 D9:FDFD routine RingMenu_DisableEntryY
 D9:FE08 routine RingMenu_DisableEntry
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 D0:C887 local   lookUpWord
 D0:C8CA local   countDown
 D0:C945 local   restoreAddr
@@ -673,16 +650,6 @@ D0:D7D1 local   tens
 D0:D811 local   firstDigit
 D0:D816 local   putDigit
 D0:D81E local   store
-D0:D876 local   appendPrice
-D0:D87F local   priceDigits
-D0:D90F local   sellPrice
-D0:D938 local   haveList
-D0:D959 local   armourIndex
-D0:D961 local   buyPrice
-D0:D97F local   findGroup
-D0:D98F local   showWearers
-D0:D9A4 local   readPrice
-D0:DA51 local   next
 D0:DA6F local   storeAllFlag
 D0:DA7D local   collect
 D0:DA9F local   done
@@ -732,9 +699,9 @@ D0:CB2F entry RingMenu_BuildPalettesFrom
 D0:CC78 entry RingMenu_PulseSpiritColoursDone
 D0:CDB2 entry RingMenu_LoadShopkeeperPalette
 D0:D127 entry RingMenu_LoadItemEntriesDone
-D0:D7A5 entry Text_PutCharAndEnd
-D0:D7B1 entry Text_AppendEnd
+D0:D7A5 entry RingMenu_PutCharAndEnd
+D0:D7B1 entry RingMenu_AppendEnd
 D0:DC12 entry Target_WaitReleaseDone
 D9:FC74 entry RingMenu_SineTermAt
 D9:FD69 entry RingMenu_DisableStatusBlocked
-# --- end of local labels (loc-c)
+# --- end of local labels

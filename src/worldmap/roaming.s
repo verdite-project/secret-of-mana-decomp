@@ -118,7 +118,7 @@ WorldMap_DrawRoamingSprite:
     rep #$20
     .a16
     lda a:roamerX
-    bit z:roamerDriftTimer
+    bit z:roamerDriftSeed-1             ; 16-bit bit: V = roamerDriftSeed bit 6
     bvc @driftLeft
     clc
     adc #$0006
@@ -130,7 +130,7 @@ WorldMap_DrawRoamingSprite:
     and #$0FFF
     sta a:roamerX
     lda a:roamerY
-    bit z:roamerDriftTimer
+    bit z:roamerDriftSeed-1             ; 16-bit bit: N = roamerDriftSeed bit 7
     bmi @driftUp
     clc
     adc #$0006
@@ -230,7 +230,7 @@ WorldMap_DrawRoamingSprite:
     inx
     sta z:pieceListLeft
     sta z:roamerPieceCountCopy
-    stz z:roamerPieceZero
+    stz z:pieceListLeftHigh
     jsr Oam_AddPieceList
     sep #$20
     lda z:flightFrozen

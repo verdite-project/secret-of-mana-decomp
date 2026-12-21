@@ -5,13 +5,13 @@ C1:E766-C1:E769 D=$0000 DB=$7E scope=eventVm
 C1:E776-C1:E779 D=$0000 DB=$7E scope=eventVm
 C1:E77B-C1:F3F3 D=$0000 DB=$7E scope=eventVm
 # These routines read or set flightMode (7E:00E3, scope worldMap): the event opcodes that start a
-# flight, the world map loaders and Screen_ReloadState - ctx2-a.
+# flight, the world map loaders and Screen_ReloadState.
 C1:EB37-C1:EB39 scope=+worldMap
 C1:EB41-C1:EB43 scope=+worldMap
 C1:EBA6-C1:EBA8 scope=+worldMap
 # Event_Trigger / Event_OpSystem set the flight start (flightX / flightY from the map spot tables,
-# flightHeading) and test flightSpin before a world map trip - ctx2-a.
+# flightHeading) and test flightSpin before a world map trip.
 C1:E808-C1:E86A scope=+worldMap
 C1:EB86-C1:EBA2 scope=+worldMap
-# Event_OpDrawMapPiece sets the piece destination for Map_RefreshLayersFar (scope mapFrames, field; ctx4)
+# Event_OpDrawMapPiece sets the piece destination for Map_RefreshLayersFar (scope mapFrames, field)
 C1:F10E-C1:F140 scope=+mapFrames

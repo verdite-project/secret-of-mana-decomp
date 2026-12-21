@@ -1,5 +1,5 @@
 ; ringmenu/entries.s
-; D0:CEDF-D0:D66F
+; D0:CEDF-D0:D822
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
@@ -11,8 +11,8 @@
 .export RingMenu_SoundSwapStart, RingMenu_SoundSwapEnd, RingMenu_SoundAccept, RingMenu_LoadEntries
 .export Magic_FindSpiritOfSlot1, Magic_FindSpiritOfSlot2, RingMenu_GetEntryItemId
 .export RingMenu_SetEntryOwnerFar, RingMenu_ClearEntryFlags, RingMenu_UpdateHelpText
-.export RingMenu_GetListPosition, RingMenu_OpenTextWindow, RingMenu_ShowGold
-.export RingMenu_CloseTextWindow, RingMenu_PrintText, RingMenu_WaitDialogue
+.export RingMenu_OpenTextWindow, RingMenu_ShowGold, RingMenu_CloseTextWindow, RingMenu_PrintText
+.export RingMenu_WaitDialogue, Math_Divide, RingMenu_AppendDigit
 
 ; Plays sound effect A (sound command 2, operands A, $0F, 0), then PLP / PLA / RTL: the
 ; tail of RingMenu_SoundCursor and its nine siblings, which push A and P first.
@@ -332,7 +332,7 @@ RingMenu_AddSpellEntry:
     and #$80
     sta a:.loword(ringEntryFlags-ringEntryWords+1),y
     lda a:slSpellId
-    jsl Spell_GetMenuInfo
+    jsl RingMenu_GetSpellMenuInfo
     rep #$30
     .a16
     .i16
@@ -1315,8 +1315,271 @@ RingMenu_AppendItemCount:
     sep #$20
     .a8
     ldx #$19D7
-    jsr Text_AppendDigit
+    jsr RingMenu_AppendDigit
     lda #$00
     sta z:$01,x
 @done:
+    rts
+
+; Magic ring details: in a spell list first the cost (menuSpellCost); then the MP mark and the
+; caster's mp '/' mpMax (actor 1 when ringCharacter is odd, else actor 2) and the end. Falls through
+; into RingMenu_AppendNothing (rts).
+RingMenu_AppendSpellCost:
+    rep #$30
+    .a16
+    .i16
+    lda #$1559
+    sta a:ringHelpText+4
+    ldx #$19D6
+    lda a:ringModeFlags
+    and #RING_SPIRIT_SPELLS
+    beq @appendMp
+    rep #$20
+    lda #$1359
+    sta a:ringHelpText+4
+    lda a:menuSpellCost
+    and #$00FF
+    jsr RingMenu_AppendSmallNumber
+@appendMp:
+    rep #$20
+    lda #$AAA7
+    sta z:$00,x
+    inx
+    inx
+    lda a:ringCharacter
+    and #$0001
+    beq @character2
+    lda f:actors+.sizeof(Actor)+Actor::mp
+    jsr RingMenu_AppendNumberAndSeparator
+    lda f:actors+.sizeof(Actor)+Actor::mpMax
+    bra @appendMax
+@character2:
+    lda f:actors+2*.sizeof(Actor)+Actor::mp
+    jsr RingMenu_AppendNumberAndSeparator
+    lda f:actors+2*.sizeof(Actor)+Actor::mpMax
+@appendMax:
+    jsr RingMenu_AppendNumberAndEnd
+
+; Detail handler of the settings ring: nothing (rts); also the end of RingMenu_AppendSpellCost.
+RingMenu_AppendNothing:
+    rts
+
+; Weapon ring: attackPower now, arrow, attackPower with the weapon under the cursor (the weapon
+; byte is swapped in for RingMenu_RecalculateCharacter and put back; tail-jumps to a final recalculation).
+RingMenu_AppendWeaponAttack:
+    jsr RingMenu_RecalculateCharacter
+    rep #$30
+    .a16
+    .i16
+    lda #$1559
+    sta a:ringHelpText+4
+    ldx a:ringCharOffset
+    lda f:actors+Actor::weapon,x
+    pha
+    lda f:actors+Actor::attackPower,x
+    ldx #$19D6
+    jsr RingMenu_AppendNumberAndSeparator
+    phx
+    jsl RingMenu_GetSelectedIndex
+    sep #$30
+    .a8
+    .i8
+    tay
+    ldx #$54
+@findWeapon:
+    lda f:inventoryHead-$24,x
+    inx
+    cmp #$FF
+    beq @findWeapon
+    dey
+    bpl @findWeapon
+    dex
+    rep #$10
+    .i16
+    jsl RingMenu_GetEntryItemId
+    ldx a:ringCharOffset
+    sep #$20
+    sta f:actors+Actor::weapon,x
+    jsr RingMenu_RecalculateCharacter
+    rep #$20
+    .a16
+    ldx a:ringCharOffset
+    lda f:actors+Actor::attackPower,x
+    plx
+    jsr RingMenu_AppendNumberAndEnd
+    pla
+    ldx a:ringCharOffset
+    sep #$20
+    .a8
+    sta f:actors+Actor::weapon,x
+    jmp RingMenu_RecalculateCharacter
+
+; Armour rings: defence of the worn piece, arrow, defence of the piece under the cursor, or three
+; $BF characters when Equip_CanCharacterUse says ringCharacter cannot wear it; ends through
+; RingMenu_AppendNumberAndEnd / RingMenu_AppendEnd (bra).
+RingMenu_AppendArmorDefense:
+    jsl RingMenu_GetInventoryList
+    rep #$30
+    .a16
+    .i16
+    tya
+    clc
+    adc a:ringCharOffset
+    sta a:adArmorIndex
+    stx a:adSavedX
+    lda #$1559
+    sta a:ringHelpText+4
+    ldx a:adArmorIndex
+    lda f:actors+Actor::armor-$60,x
+    jsr Armor_GetDefense
+    ldx #$19D6
+    jsr RingMenu_AppendNumberAndSeparator
+    rep #$30
+    phx
+    lda #$0000
+    jsr RingMenu_GetListPosition
+    rep #$30
+    and #$00FF
+    clc
+    adc a:adSavedX
+    tax
+    lda f:inventoryHead-$24,x
+    phx
+    php
+    ldy a:ringCharacter
+    jsl Equip_CanCharacterUse
+    plp
+    plx
+    and #$0001
+    beq @cannotWear
+    lda f:inventoryHead-$24,x
+    jsr Armor_GetDefense
+    plx
+    bra RingMenu_AppendNumberAndEnd
+@cannotWear:
+    plx
+    rep #$30
+    lda #$BFBF
+    sta z:$00,x
+    sta z:$02,x
+    inx
+    inx
+    inx
+    bra RingMenu_AppendEnd
+
+; Appends number A (low byte, RingMenu_AppendSmallNumber), then '/' ($C1) on the magic ring or the
+; arrow ($D0, followed by a 0 byte) elsewhere. In/Out: X = text pointer.
+; RingMenu_PutCharAndEnd (inside): stores word A at X, X += 1.
+RingMenu_AppendNumberAndSeparator:
+    rep #$20
+    .a16
+    and #$00FF
+    jsr RingMenu_AppendSmallNumber
+    sep #$20
+    .a8
+    lda a:ringIndex
+    cmp #RING_MAGIC
+    bne @arrow
+    lda #$C1
+    sta z:$00,x
+    inx
+    rep #$20
+    .a16
+    rts
+@arrow:
+    rep #$20
+    lda #$00D0
+
+RingMenu_PutCharAndEnd:
+    sta z:$00,x
+    inx
+    rts
+
+; Appends number A (low byte) and the end of text (0). RingMenu_AppendEnd (inside): the end only.
+RingMenu_AppendNumberAndEnd:
+    rep #$20
+    .a16
+    and #$00FF
+    jsr RingMenu_AppendSmallNumber
+
+RingMenu_AppendEnd:
+    rep #$20
+    .a16
+    lda #$0000
+    bra RingMenu_PutCharAndEnd
+
+; Appends A in decimal at X: on the magic ring (ringIndex 1) two digits with the leading zero
+; kept (0-99), elsewhere three places with leading zeros as blanks ($80) (0-999). Sets ringFlags bit 4.
+RingMenu_AppendSmallNumber:
+    tay
+    sep #$20
+    .a8
+    lda #$10
+    tsb a:ringFlags
+    lda a:ringIndex
+    cmp #RING_MAGIC
+    beq @tens
+    lda #$10
+    trb a:ringFlags
+    lda #$64
+    jsr RingMenu_AppendQuotientDigit
+@tens:
+    sep #$20
+    lda #$0A
+    jsr RingMenu_AppendQuotientDigit
+    lda #$10
+    tsb a:ringFlags
+    lda a:RDMPYL
+    bra RingMenu_AppendDigit
+
+; Hardware division: Out: A (8-bit) = Y / A, Y = remainder. In: A (8-bit) = divisor, Y 16-bit
+; dividend. Far (RTL).
+Math_Divide:
+    sep #$20
+    .a8
+    sty a:WRDIVL
+    sta a:WRDIVB
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    lda a:RDDIVL
+    ldy a:RDMPYL
+    rtl
+
+; Math_Divide, then appends the quotient digit.
+RingMenu_AppendQuotientDigit:
+    jsl Math_Divide
+
+; Appends digit A at X: tile $B5 + digit; while ringFlags bit 4 is clear a 0 becomes a blank ($80)
+; and the first non-zero digit sets bit 4; a value with bit 7 set is stored as it is. X += 1. Leaves A 8-bit.
+RingMenu_AppendDigit:
+@digit = $01                            ; stack: A at entry; $80 (a blank) for a leading zero
+    sep #$20
+    .a8
+    pha
+    lda #$10
+    bit a:ringFlags
+    bne @putDigit
+    lda @digit,s
+    bne @firstDigit
+    lda #$80
+    sta @digit,s
+    bra @putDigit
+@firstDigit:
+    lda #$10
+    tsb a:ringFlags
+@putDigit:
+    pla
+    bit #$80
+    bne @store
+    clc
+    adc #$B5
+@store:
+    sta z:$00,x
+    inx
     rts

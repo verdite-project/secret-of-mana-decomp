@@ -5,7 +5,7 @@
 # A file runs from its start to the next line's start. tools/dis/relayout.py combines this list
 # with db/modules.txt (which keeps the memory-area options: run=, image=, fixed) and moves the
 # database to match. The module is the directory under db/modules/; it is the same as the
-# directory of the file (one module per src/ directory; object/bosses/ is module `bosses`).
+# directory of the file (one module per src/ directory).
 # Files start at routine or table boundaries; a `fixed` line of db/modules.txt must start a file.
 
 # Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
@@ -14,7 +14,7 @@ module text      The dialogue window engine: control codes, text printing and gl
 module menu      The full-screen menus: menu driver and drawing (bank C0) and the screens themselves (bank C7: naming, file and save, SRAM, window edit, status, action grid, controller edit).
 module combat    Combat state of actors: status timers, damage, experience and stats, reactions, item effects and item use, battle messages, treasure chests, status application.
 module ringmenu  The ring menu: rings and their entries, selection, equipment and inventory, icons, the target cursor, disabled entries.
-module shop      Buying, selling and the forge.
+module shop      Buying, selling and the forge: the shop session the ring menu runs, its handlers and its captions.
 module worldmap  The world map: Flammie flight, mode 7 view, its NMI, shadow and sprites, the globe and flat maps and their markers, HDMA, roaming sprites, world-map graphics and OAM.
 module field     The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pieces, trigger tiles, camera, spawning, tilesets, tile animation, collision, HUD, layer scroll and display settings, palette animation, screen effects, opening menus from the field.
 module party     The party: controllers and character switching, per-frame update, following the leader, entering a map, contacts with objects and map tiles, status resets, dashing.
@@ -23,8 +23,8 @@ module ai        The AI script interpreter and its opcode handlers, and the rout
 module event     The event script interpreter and its opcodes.
 module magic     Spells: the effect system (number pop-ups, effect tiles), missiles, casting and spell application.
 module fx        The Fx engine of bank C1 (DMA queue, heap, sprites, palettes, register writes) and the code of each spell effect in banks D3 and DC.
-module object    The set-up object engine of bank C2: frame, hit boxes, records, behaviour, animation and set-up scripts, sprites and cells, palette tasks, maths, scripted objects and action scripts, projectiles, their data.
-module bosses    The boss handlers of the set-up object engine, one file per boss (src/object/bosses/).
+module object    The set-up object engine of bank C2: frame, hit boxes, records, behaviour, animation and set-up scripts, sprites and cells, palette tasks, maths, scripted objects and action scripts, projectiles, the palette rows of the set-up objects (the bosses' data is in module bosses).
+module bosses    The boss handlers of the set-up object engine, one file per boss, and the bosses' data: their scripted-object records and action lists (bank C2) and the constant pool of their routines (bank DC).
 module cutscene  The mode 7 scene and the staff roll.
 module sound     The 65816 side of the sound driver (sound/spc/ is the hand-maintained SPC700 driver, not generated).
 module data      Banks and ranges that hold only data: almost all of it is rebuilt by the codecs (db/assets/*.txt) and appears as .incbin.
@@ -47,14 +47,14 @@ C0:2AC7  menu      menu/far_calls.s            # far (JSL) stubs into the menu d
 C0:2B06  menu      menu/buttons.s              # button dispatch and the handlers of each screen
 C0:324A  menu      menu/input.s                # key repeat and pad decoding, handler tables
 C0:3800  combat    combat/update.s             # per-frame combat update of an actor, status timers, confusion controls
-C0:3F69  combat    combat/damage.s             # MP cost, orb/mana magic, applying changes, killing monsters, defeat
-C0:4358  combat    combat/stats.s              # experience, stat recalculation, attack records, equipment pointers
-C0:4C28  combat    combat/character.s          # combat reset and re-equip of characters, character init
+C0:3F69  combat    combat/damage.s             # MP cost, orb/mana magic (two spell steps that run in the combat bank), applying changes, killing monsters, defeat
+C0:4358  combat    combat/stats.s              # experience, stat recalculation, attack records, equipment pointers, combat reset and re-equip of the party, character init
 C0:4E6B  combat    combat/reactions.s          # hit, miss, damage and MP-loss reactions
 C0:5437  combat    combat/items.s              # percent multiplication, item effects, actor init, new game
 C0:57C9  combat    combat/battle_messages.s    # battle message queue and texts, clearing transient combat state
-C0:6400  ringmenu  ringmenu/main.s             # entry table, init, inventory add, main loop, shop entry, session
-C0:6ADE  ringmenu  ringmenu/ring.s             # ring animation states, drawing entries, switching rings, confirming
+C0:6400  ringmenu  ringmenu/main.s             # entry table, init, inventory add, run and main loop
+C0:6617  shop      shop/session.s              # opening the ring menu as a buy, sell or forge shop, the shop's main loop, closing
+C0:6696  ringmenu  ringmenu/ring.s             # session start, opening the screen, rotate/switch/character/button input, frame waits, characters, ring animation states, drawing entries, switching rings, confirming; Shop_Setup (the shop's set-up, beside the ring helpers it calls)
 C0:73DB  ringmenu  ringmenu/select.s           # settings, weapon and equipment selection, owners, equipping
 C0:7AB5  shop      shop/shop.s                 # confirm, buy, sell, prices, giving items, shop messages, text redraw
 
@@ -82,8 +82,8 @@ C0:CB90  field     field/map_pieces.s          # map frames and pieces, piece to
 C0:D1FE  actor     actor/movement.s            # object movement, Z speed, ground effects, collision moves
 C0:DA6E  field     field/camera.s              # camera scrolling, layer auto-scroll
 C0:DCDC  field     field/spawn.s               # entity lists, spawn windows, object init
-C0:E1A8  actor     actor/draw.s                # clearing and drawing objects, OAM pieces, shadows, draw-list sort
-C0:EB02  party     party/frame.s               # per-frame party update, HUD digits, palette cycles
+C0:E1A2  actor     actor/draw.s                # clearing and drawing objects, OAM pieces, shadows, draw-list sort, weapon graphics, the far entry of Sprite_ParseFrame
+C0:EB06  party     party/frame.s               # per-frame party update, HUD digits, palette cycles
 C0:EE8C  party     party/follow.s              # following the leader, gathering at triggers
 C0:F1AE  actor     actor/weapon_pieces.s       # building weapon sprite pieces
 C0:F4AB  actor     actor/animation.s           # animation update, frame parsing, animation scripts, weapon piece decoding
@@ -102,7 +102,7 @@ C1:1657  ai        ai/op_counters.s            # counters, compares, weapon togg
 C1:19F1  ai        ai/op_actions.s             # action opcodes: move, attack, cast, change type, sound
 C1:1FEB  ai        ai/op_record.s              # object operand, record-byte opcodes, on/off-screen tests
 C1:2257  ai        ai/interpreter.s            # opcode table, step/run/start, reactions
-C1:280F  fx        fx/dma.s                    # Fx DMA queue
+C1:2800  fx        fx/dma.s                    # Fx DMA queue, far thunks of the D3/DC effects (Dark Force, Fireball, Evil Gate, bursts)
 C1:2C0B  fx        fx/burst.s                  # spell kind 1 bursts, far wrappers for the D3/DC effect code
 C1:2EEC  fx        fx/nmi.s                    # Fx NMI handler, frame wait
 C1:302E  fx        fx/palette_layer.s          # VRAM save/clear, palette capture, palette layer
@@ -116,7 +116,7 @@ C1:4C06  system    system/lz.s                 # LZ decompressor, reset hand-ove
 C1:4D80  data      data/setup_scripts.s        # set-up object BG blocks, set-up scripts, cell tables and animation scripts
 
 # ---------------------------------------------------------------- bank C1, high half (runs as bank 01)
-C1:8000  magic     magic/effects.s             # C1 entry stubs, number pop-ups, effect tiles, starting spell effects
+C1:8000  magic     magic/effects.s             # C1 entry stubs and the far bodies they reach, number pop-ups, effect tiles, starting spell effects
 C1:8898  magic     magic/missiles.s            # casting, missiles and their sprites
 C1:924C  actor     actor/sprite_pieces.s       # mirrored pieces, refresh flags
 C1:950D  actor     actor/sprite_stream.s       # sprite tile streaming for characters and object 3
@@ -129,7 +129,8 @@ C1:C9F1  actor     actor/palette_cycle.s       # character palette cycles, actor
 C1:CB38  field     field/menu_call.s           # opening a menu from the field (sprite palette remap), camera state save and restore
 C1:CD4E  party     party/contacts.s            # party/object contacts, weapon hit boxes, striking map tiles
 C1:D42A  actor     actor/anim_script.s         # box overlap test, animation-script commands, sound pan
-C1:D942  ai        ai/actions.s                # carrying out an AI action, applying menu results
+C1:D942  ai        ai/actions.s                # carrying out an AI action
+C1:DB6B  field     field/menu_result.s         # applying the result of the ring menu on the field: items, spells, equipment
 C1:DC8F  party     party/map_entry.s           # entering a map, ground tiles, palettes, character init
 C1:E0D7  field     field/hud.s                 # HUD rebuild and icon sprites, attack animation choice
 C1:E753  event     event/interpreter.s         # triggering and running event scripts
@@ -154,28 +155,28 @@ C2:2A59  object    object/math.s               # sine, cosine and other maths
 C2:300B  object    object/tasks.s              # random numbers, sound, shadow/explosion/child tasks, target search
 C2:3372  object    object/scripted.s           # scripted objects and action-script opcodes, spell targets
 C2:3ADB  object    object/effects.s            # bursts, canvas, hit registration
-C2:3D48  bosses    object/bosses/mantis_ant.s  # Mantis Ant, its homing shot
-C2:3F78  bosses    object/bosses/kilroy.s      # Kilroy, colour rotate and blink tasks
-C2:41F8  bosses    object/bosses/kettle_kin.s  # Kettle Kin
-C2:42E1  bosses    object/bosses/minotaur.s    # Minotaur, glow helpers
-C2:44A8  bosses    object/bosses/tropicallo.s  # Tropicallo
-C2:4AFB  bosses    object/bosses/brambler.s    # Brambler and its growing vines
-C2:4F7D  bosses    object/bosses/tropicallo_shot.s # Tropicallo's shot
-C2:5150  object    object/aegagropilon.s       # Aegagropilon (a monster with its own behaviour code)
-C2:53F1  bosses    object/bosses/spikey_tiger.s # Spikey Tiger, movement helpers
-C2:56DB  bosses    object/bosses/jabberwocky.s # Jabberwocky and its heads
-C2:5FE0  bosses    object/bosses/biting_lizard.s # Biting Lizard
-C2:62B8  bosses    object/bosses/gigas.s       # Frost Gigas and its orb
-C2:6501  bosses    object/bosses/hexas.s       # Hexas
-C2:66A0  bosses    object/bosses/spring_beak.s # Spring Beak
-C2:6B1B  bosses    object/bosses/vampire.s     # Vampire
-C2:6DE7  bosses    object/bosses/dark_lich.s   # Dark Lich
-C2:70B3  bosses    object/bosses/mech_rider.s  # Mech Rider
-C2:74F9  bosses    object/bosses/great_viper.s # Great Viper and its segments
-C2:7AF4  bosses    object/bosses/wall_face.s   # Wall Face (Doom's Wall): eyes, casters, overlay
-C2:8455  bosses    object/bosses/lime_slime.s  # Lime Slime
-C2:8AFC  bosses    object/bosses/dragon.s      # dragons
-C2:8F20  bosses    object/bosses/mana_beast.s  # Mana Beast
+C2:3D48  bosses    bosses/mantis_ant.s         # Mantis Ant, its homing shot
+C2:3F78  bosses    bosses/kilroy.s             # Kilroy, colour rotate and blink tasks
+C2:41F8  bosses    bosses/kettle_kin.s         # Kettle Kin
+C2:42E1  bosses    bosses/minotaur.s           # Minotaur, glow helpers
+C2:44A8  bosses    bosses/tropicallo.s         # Tropicallo
+C2:4AFB  bosses    bosses/brambler.s           # Brambler and its growing vines
+C2:4F7D  bosses    bosses/tropicallo_shot.s    # Tropicallo's shot
+C2:5150  bosses    bosses/aegagropilon.s       # Aegagropilon (a monster with its own behaviour code, written like the bosses)
+C2:53F1  bosses    bosses/spikey_tiger.s       # Spikey Tiger, movement helpers
+C2:56DB  bosses    bosses/jabberwocky.s        # Jabberwocky and its heads
+C2:5FE0  bosses    bosses/biting_lizard.s      # Biting Lizard
+C2:62B8  bosses    bosses/gigas.s              # Frost Gigas and its orb
+C2:6501  bosses    bosses/hexas.s              # Hexas
+C2:66A0  bosses    bosses/spring_beak.s        # Spring Beak
+C2:6B1B  bosses    bosses/vampire.s            # Vampire
+C2:6DE7  bosses    bosses/dark_lich.s          # Dark Lich
+C2:70B3  bosses    bosses/mech_rider.s         # Mech Rider
+C2:74F9  bosses    bosses/great_viper.s        # Great Viper and its segments
+C2:7AF4  bosses    bosses/wall_face.s          # Wall Face (Doom's Wall): eyes, casters, overlay
+C2:8455  bosses    bosses/lime_slime.s         # Lime Slime
+C2:8AFC  bosses    bosses/dragon.s             # dragons
+C2:8F20  bosses    bosses/mana_beast.s         # Mana Beast
 C2:98DA  object    object/projectiles.s        # projectiles
 
 # ---------------------------------------------------------------- bank C2, high half (runs as bank 02)
@@ -194,10 +195,10 @@ C2:B59D  party     party/dash.s                # controller checks for taking a 
 C2:B75E  worldmap  worldmap/marker_graphics.s  # marker graphics loader
 C2:BAD6  field     field/palette_anim.s        # palette animation and blend steps
 C2:BF1D  actor     actor/weapon_trail.s        # weapon trails (thrown and whip weapons): movement, hits
-C2:C757  field     field/screen_effects.s      # split screen, palette tint, iris effect, marker tiles
-C2:D057  object    object/actions_a.s          # field flash tiles, scripted-object data (runs as bank 02)
-C2:D3F9  object    object/actions_b.s          # Kettle Kin's colour pulse task, scripted-object data
-C2:EFBE  object    object/boss_data.s          # boss records and palettes
+C2:C757  field     field/screen_effects.s      # split screen, palette tint, iris effect, marker tiles and their graphics
+C2:D077  bosses    bosses/records_mantis_kilroy.s # Mantis Ant's and Kilroy's scripted-object records, lists, action tables and scripts (runs as bank 02)
+C2:D3F9  bosses    bosses/records.s            # Kettle Kin's colour pulse task; the scripted-object records, lists, action tables and scripts of the other bosses, the dragons' last; Great Viper's quiet release, Wall Face caster and overlay tables
+C2:F19C  object    object/palette_rows.s       # the palette rows of the set-up objects, an unused grey ramp
 
 # ---------------------------------------------------------------- banks C3-C9
 C3:0000  sound     sound/driver.s              # sound driver, 65816 side: init, commands, transfers
@@ -247,8 +248,8 @@ D0:0000  data      data/stat_tables.s          # AI type table, weapon, monster,
 D0:4C82  magic     magic/spell_cast.s          # hitting a target, beginning a cast, magic experience
 D0:4ED0  data      data/ai_scripts.s           # AI reaction scripts and scripts, set-up graphics sets, special attacks, caster pieces
 D0:C800  ringmenu  ringmenu/icons.s            # inventory lists, icon upload, ring palettes
-D0:CEDF  ringmenu  ringmenu/entries.s          # menu sounds, spirits, loading the entries of each ring
-D0:D66F  ringmenu  ringmenu/entry_text.s       # numbers, costs and prices in entry captions
+D0:CEDF  ringmenu  ringmenu/entries.s          # menu sounds, spirits, loading the entries of each ring, their captions (spell cost, weapon attack, armour defence) and number helpers (Math_Divide is their division helper)
+D0:D822  shop      shop/captions.s             # the shop's caption: forge level, price, who can wear an item; between them four small lookups that entries.s calls (item count and slot, recalculation, armour defence)
 D0:DA60  ringmenu  ringmenu/target.s           # target cursor, swap animation, the debug position display
 D0:DEFB  data      data/caster_tiles.s         # caster tiles, animation frame list pointers
 D1:0000  data      data/animation.s            # attack animation choices, weapon offsets, frame lists, animation scripts, effect digit tiles, colour sets
@@ -274,7 +275,9 @@ DA:0000  data      data/setup_gfx_da.s         # object tiles and packed set-up 
 DB:0000  data      data/setup_gfx_db.s         # packed set-up graphics and blocks (bank DB)
 DB:F900  object    object/tile_blocks.s        # tile block upload of the set-up code
 DB:F9A8  data      data/setup_anim_table.s     # set-up animation script table, set-up frames (bank DB)
-DC:0000  data      data/graphics_dc.s          # object tiles, map tiles, set-up constant pool, title logo and foliage, Fx effect data (fixed)
+DC:0000  data      data/graphics_dc.s          # object tiles, map tiles (fixed)
+DC:E000  bosses    bosses/constant_pool.s      fixed  # the constant pool of the boss and projectile routines: action-list tables, speeds, flips, the projectile tables (fixed, like the rest of bank DC)
+DC:E800  data      data/title_and_fx_dc.s      fixed  # title logo and foliage (LZ), Fx effect data of Dark Force, Fireball and Evil Gate (fixed)
 DC:F927  fx        fx/evil_gate.s              # Evil Gate
 DC:FA8B  fx        fx/effect_data.s            # Fx effect data: burst, Fire Bouquet, Lucent Beam and streak tables, VRAM block lists, field particle intervals, sine table, credits tiles
 DD:0000  data      data/map_tiles_dd.s         # map tiles (bank DD)

@@ -46,7 +46,7 @@ AltSeq_TaskExit:
     rtl
 
 ; Places 4 sprite objects (type $0B, list altSceneSprites) from one of three 12-byte sets of
-; the table at 7E:5EEE chosen by Rng_Below(3), 3 bytes per sprite: y (+ $38), x,
+; altSpriteSets chosen by Rng_Below(3), 3 bytes per sprite: y (+ $38), x,
 ; tile (bits 0-5) | flags (bits 6-7); shows each (Spr_Update).
 AltSeq_PlaceSceneSprites:
 @spritesLeft = $01
@@ -334,7 +334,7 @@ AltSeq_StartGradientHdma:
 
 ; Set-up of the second sequence: Spr_Init, View_Init (X=$100, Y=$E0), the gradient,
 ; sprite graphics, 16 random sprites, the scene sprites; starts tasks 7E:601E and,
-; one frame later, 7E:60BE; queues PPU writes to registers $05 (=$09) and $2C (=$15).
+; one frame later, 7E:60BE; queues PPU writes BGMODE = $09 and TM = $15.
 AltSeq_Init:
     phd
     php

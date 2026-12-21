@@ -1,3 +1,4 @@
-7E:184F 2 irListOffset scope=inventoryRemove note=Y at Shop_Sell; Shop_RemoveSoldItem adds twice the sold index to it
-7E:1851 2 irEndOffset scope=inventoryRemove note=last inventory position to close up: Inventory_RemoveEntry shifts the bytes down to it
+7E:184F 2 irEquipSlot scope=inventoryRemove note=offset of the ring's equipment slot from actor + $180 ($60-$63, Y of RingMenu_GetInventoryList at Shop_Sell); Shop_RemoveSoldItem adds the owner's record offset (owner bits 6-7 x 8) to reach the worn piece
+7E:1851 2 irEndOffset scope=inventoryRemove note=offset just past the list being closed up: Inventory_RemoveEntry moves the following bytes down until X reaches it and stores $FF in the byte before it
 7E:1822 2 spPrice scope=shopPrice note=price being handled (doubled for shopkeeperType $99)
+7E:1820 2 wearerMarkerPos         in=Shop_ShowWearers,Shop_PlaceWearerMarker note=OAM x (low byte), y (high byte) of the next wearer marker; x + 10 per character

@@ -12,7 +12,7 @@ C1:8012 head Stub: jmp Map_DrawScreenFarResetDP. No direct jsl found; kept with 
 # --- far entries and combat results
 C1:8015 head Starts a damage/heal number pop-up over actor X (Effect_StartNumberPopup), unless
 C1:8015 head partyScriptControl bit 7. In: A low byte = colour set (-> effectColorSet), X = actor, Y = number
-C1:8015 head (-> popupNumber). Also sets weaponTrailActive (+$61) = 1. Sets D = $0000 and DB = $7E;
+C1:8015 head (-> popupNumber). Also sets weaponTrailActive = 1. Sets D = $0000 and DB = $7E;
 C1:8015 head restores P, D and DB. RTL.
 C1:803D head Far wrapper (via Stub_Map_DrawScreenFarResetDP): D = $0000 and DB = $00, then Map_DrawScreenFar;
 C1:803D head restores P, D and DB. RTL.
@@ -213,11 +213,12 @@ C1:8DDE head speed += 2 up to maxSpeed. A target whose slotState is 0 or negativ
 C1:8DDE head Otherwise Spell_SteerTowardTarget: still flying -> heading, fracX/fracY and effectX/effectY
 C1:8DDE head advance; arrived -> Spell_RecordPendingHit (redirected: target = A; else kind = 0).
 C1:8E93 head Steers a missile toward target Y. Measures from (missileScreenX, missileScreenY) to the target's
-C1:8E93 head top; when the larger leg's low byte is below $18 returns carry clear (arrived). Else, from speed
-C1:8E93 head $20 up, turns missileHeading toward the Math_AtanTable angle by max(3, (~leg) >> 5) (snaps when
-C1:8E93 head the difference is -5..+4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
-C1:8E93 head (missileFracX/Y), / 8, signed by quadrant. Out: carry set. In: X = caster, missileHeading/
-C1:8E93 head missileSpeed, missileFracX/Y.
+C1:8E93 head top; when the larger leg's low byte is below $18 returns carry clear (arrived). Else, from speed $20
+C1:8E93 head up, turns missileHeading toward the Math_AtanTable angle by max(3, (~leg) >> 5) (snaps when the
+C1:8E93 head difference is -5..+4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
+C1:8E93 head (missileFracX/Y), / 8, signed by quadrant (odd quadrants, missileHeading bit 6, swap the sine and
+C1:8E93 head cosine). Out: carry set. In: X = caster, missileHeading/missileSpeed, missileFracX/Y.
+C1:8F83 eol 16-bit bit: V = missileHeading bit 6 (odd quadrant: sine and cosine swap)
 C1:9006 head Arctangent table: atan(i / 16) for i = 0..16 in 1/256 turns ($20 = 45 degrees);
 C1:9006 head used by Spell_SteerTowardTarget.
 # --- sprites and refresh flags

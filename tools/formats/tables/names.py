@@ -54,7 +54,7 @@ def group(base, count):
 
 
 # Types $80-$FF have no name string; these are named from what the code or the set-up data shows
-# them to be (pool agent, docs/handoff/pool.md).  Evidence:
+# them to be.  Evidence:
 #   $99  the shop code treats it specially: Shop_AdjustPrice C0:7CD4 doubles the buying price when
 #        shopkeeperType (= typeId of the actor the shop was opened on, RingMenu_LoadShopkeeperPalette)
 #        is $99; and the map entities of type $99 run events that reach shop_buy / shop_sell in 9

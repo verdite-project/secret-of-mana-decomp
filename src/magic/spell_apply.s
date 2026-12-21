@@ -779,7 +779,7 @@ Spell_Remedy:
     jsr Spell_ComputeDamage
     jsr Spell_DivideLevelByTargets
     jsr Spell_ShortenStatusTimers
-    jsl Party_ApplyConfusionControlsFar
+    jsl Combat_ApplyConfusionControlsFar
     rts
 
 ; pendingHeal += spell damage.

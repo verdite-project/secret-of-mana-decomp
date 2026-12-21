@@ -50,7 +50,7 @@ Shop_Buy:
     bne Shop_RefuseNoGold
     jsr Shop_GiveItem
     bne Shop_RefuseNoRoom
-    jsr Gold_SubtractPrice
+    jsr Shop_SubtractPriceFromGold
 
 ; Paid: Shop_PlayPaidSound, then the Shop_Messages thank-you through Shop_ShowMessage.
 Shop_FinishDeal:
@@ -97,7 +97,7 @@ Shop_Sell:
     ldx #$0048
 @storeList:
     stx a:ringArgY
-    sty a:irListOffset
+    sty a:irEquipSlot
     phx
     jsl RingMenu_GetSelectedIndex
     rep #$20
@@ -127,7 +127,7 @@ Shop_Sell:
     beq @notInterested
     jsr Shop_RemoveSoldItem
     bne @notInterested
-    jsr Gold_AddPrice
+    jsr Shop_AddPriceToGold
     jsl Inventory_HasEntries
     beq @closeShop
     jmp Shop_FinishDeal
@@ -245,7 +245,7 @@ Shop_Forge:
     sta f:actors+Actor::weapon,x
     jsl Stub_Stats_Recalculate
 @pay:
-    jsr Gold_SubtractPrice
+    jsr Shop_SubtractPriceFromGold
     jsr Shop_PlayPaidSound
     sep #$20
     lda #$80
@@ -401,7 +401,7 @@ Shop_AdjustPrice:
     rtl
 
 ; gold -= spPrice (24-bit, no check).
-Gold_SubtractPrice:
+Shop_SubtractPriceFromGold:
 @price = $01                            ; stack: spPrice
     rep #$30
     .a16
@@ -428,7 +428,7 @@ Gold_SubtractPrice:
     rts
 
 ; gold += spPrice, clamped to 9,999,999.
-Gold_AddPrice:
+Shop_AddPriceToGold:
 @price = $01                            ; stack: spPrice
     rep #$30
     .a16
@@ -539,7 +539,7 @@ Shop_RemoveSoldItem:
     asl a
     asl a
     clc
-    adc a:irListOffset
+    adc a:irEquipSlot
     tax
     sep #$20
     .a8
@@ -619,7 +619,7 @@ Shop_AskConfirm:
     sep #$20
     lda #$02
     tsb a:ringModeFlags
-    jsr RingMenu_RequestTextRedraw
+    jsr Shop_RequestTextRedraw
     sep #$20
     lda #$01
 @finish:
@@ -682,17 +682,17 @@ Shop_ShowMessage:
     .a8
     lda #$80
     bit a:ringResultFlags
-    bne RingMenu_RequestTextRedrawDone
+    bne Shop_RequestTextRedrawDone
 
 ; Requests a help line redraw (ringFlags bit 2) and waits for the dialogue engine.
-RingMenu_RequestTextRedraw:
+Shop_RequestTextRedraw:
     .a8
     lda #$04
     tsb a:ringFlags
     jsl RingMenu_WaitDialogue
 
 ; Shared RTS.
-RingMenu_RequestTextRedrawDone:
+Shop_RequestTextRedrawDone:
     rts
     ; C0:7EDF-8000: unreachable leftovers (fragments of Shop_RemoveSoldItem / Shop_ShowMessage).
     .incbin "rom/C07EDF.bin"

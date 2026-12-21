@@ -18,11 +18,13 @@ C0:8093 head after 64 frames sets controllerNewButtons bit 5 to switch the view)
 C0:8093 head flightMode bit 6, sends sound command 2 (effect $16) once every 512 frames.
 C0:8093 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (except the jmp above).
 C0:8159 head Landing test: looks up the world map tile under flightX/flightY in worldTileRing and its bit in
-C0:8159 head WorldMap_LandingBits (bit clear = can land; tiles $A0-$AE also need screenEffects bit 7, $AF
+C0:8159 head WorldMap_LandingBits (bit clear = can land; tiles $A0-$AE also need flightMode bit 7, $AF
 C0:8159 head bit 6). If allowed: with a view fade running (flightView & 3) re-queues the press
 C0:8159 head (controllerNewButtons bit 4) and returns; else starts a fade-out when flightView bit 7 is
 C0:8159 head clear, sets flightSpin = $80 and falls through into WorldMap_FindLandingDestination.
 C0:8159 head Entered with A 8-bit, X/Y 8-bit (traced). Returns with rts when landing is refused.
+C0:81A1 eol 16-bit bit: V = flightMode bit 6
+C0:81A9 eol 16-bit bit: N = flightMode bit 7
 C0:81ED head Sets mapChangeFlags = 1 and picks the landing destination from bits 8-11 of flightX and
 C0:81ED head flightY: index = 16 * the 1024-pixel region (4 x 4, bits 10-11) + the 256-pixel cell in it
 C0:81ED head (4 x 4, bits 8-9); falls through into WorldMap_SetDestination with A (16-bit) = that index.
@@ -128,7 +130,7 @@ C0:87C4 head Forced blank: INIDISP = $8F, NMITIMEN = 1 (only auto-joypad), HDMA 
 C0:87C4 head off. 8-bit A and X on exit.
 C0:87C4 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:87E0 head Reads the pads for the actor eventTriggerActor drives. If its controllerMask has bit 1 (bit 2),
-C0:87E0 head first moves pending controllerNewButtons into controller 2's (3's) byte, runs Joy_Poll, then
+C0:87E0 head first moves pending controllerNewButtons into controller 2's (3's) byte, runs Joypad_Poll, then
 C0:87E0 head copies that controller's new presses and held word over controller 1's (controllerNewButtons,
 C0:87E0 head joypadHeld).
 C0:87E0 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
@@ -173,7 +175,7 @@ C0:8C78 head when the timer underflows; while the timer is $100 or more it falls
 C0:8C78 head WorldMap_AutoFlightStep.
 C0:8C78 head Entered with A 8-bit, X/Y 8-bit (traced).
 C0:8DEE head One step of the straight scripted flight: adds the 8.8 steps autoFlightX / autoFlightY to the
-C0:8DEE head fraction bytes autoFlightRadius / autoFlightAngle; the whole parts (& 15) become velocityX /
+C0:8DEE head fraction bytes autoFlightRadius / autoFlightFracY; the whole parts (& 15) become velocityX /
 C0:8DEE head velocityY, negated by autoFlightSigns bit 7 / bit 6; then X = Y = 0 and jmp
 C0:8DEE head WorldMap_AddVelocity.
 C0:8DEE head Entered with A 8-bit, X/Y 8-bit (traced).
@@ -187,14 +189,14 @@ C0:8E92 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:8E9E head Distance from the position to the target cell flightTargetCellX/Y (x16 pixels) on the wrapping
 C0:8E9E head 4096-pixel world, the shortest way. Out: targetDistX/Y = |dx| / |dy|, autoFlightX/Y = half of
 C0:8E9E head each, autoFlightSigns bit 7 / 6 toggled when the target lies toward smaller x / y (the caller
-C0:8E9E head clears the signs first), autoFlightRadius = autoFlightAngle = 0, autoFlightTimer = $1FF.
+C0:8E9E head clears the signs first), autoFlightRadius = autoFlightFracY = 0, autoFlightTimer = $1FF.
 C0:8E9E head Entered with 8-bit index; A is set 16-bit.
 C0:8F24 head One orbit step: position = autoFlightX/Y + autoFlightRadius * (sin, cos) of flightHeading, signs
 C0:8F24 head from the quadrant; every 8 timer frames the altitude drops by 1 and the radius by 1, and when it
 C0:8F24 head reaches $10 the view fade starts (flightView = 1, viewFadeBrightness = 14). Then reveals one
 C0:8F24 head more byte of the arrival tiles (WorldMap_RevealArrivalByte, DB = $7E).
 C0:8F24 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
-C0:8FF3 head Arrival reveal: steps autoFlightAngle by $2D (mod $400, so every offset comes up once in 1024
+C0:8FF3 head Arrival reveal: steps autoFlightFracY by $2D (mod $400, so every offset comes up once in 1024
 C0:8FF3 head calls) and copies that byte of arrivalTiles to arrivalTilesShown, which the NMI uploads while
 C0:8FF3 head arriving (revealTileSource). Called once per orbit step.
 C0:8FF3 head In: DB = $7E (the absolute operands are bank $7E). Out: A 8-bit, X = offset.
@@ -411,7 +413,7 @@ C0:A733 head (Globe_DrawMap) or waits one frame. R (carry set, A = 1): restores 
 C0:A733 head from the stack and jumps to FlatMap_Show; B (A = 0): restores them and returns with rts to
 C0:A733 head Globe_Show's caller.
 C0:A733 head Entered with A 8-bit, X/Y 8-bit (traced).
-C0:A7D8 head Globe input (Joy_PollForLeader). R pressed: carry set, A = 1; B pressed: carry set, A = 0.
+C0:A7D8 head Globe input (WorldMap_PollLeaderPads). R pressed: carry set, A = 1; B pressed: carry set, A = 0.
 C0:A7D8 head Left/Right: WorldMap_Turn and Globe_CalcMatrix, at most once per NMI (globeTurnPending).
 C0:A7D8 head Up/Down: velocity with speedDivisor $0B (WorldMap_CalcVelocity), globeViewX/Y += it (Down) or
 C0:A7D8 head -= it (Up); carry clear, A (16-bit) = 1. Otherwise carry clear, A = 0.
@@ -454,7 +456,7 @@ C0:AC5E head Flat map main loop: per frame waits for the NMI (flatNmiWait = 1), 
 C0:AC5E head FlatMap_HandleInput. L (A = 1): restores the saved NMI vector bytes and jumps to Globe_Show;
 C0:AC5E head B (A = 0): restores them and returns with rts to the caller of Globe_Show.
 C0:AC5E head Entered with A 8-bit, X/Y 8-bit (traced).
-C0:AC95 head Flat map input (Joy_PollForLeader). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
+C0:AC95 head Flat map input (WorldMap_PollLeaderPads). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
 C0:AC95 head clear, after Left/Right moving globeViewX by 4 and Up/Down globeViewY by 4 (& $1FC), switching
 C0:AC95 head to the lower half (FlatMap_ShowLowerHalf) going up past 0 or down to $180, and to the upper half
 C0:AC95 head going down past $1FC or up to $80 (at $180 and $80 only when the other half is shown; the
@@ -515,9 +517,10 @@ C1:F8A7 head into channel 7) to VRAM $6000. RTS.
 C1:F8DE pre  DMA parameters: mode, B bus register, source, size
 C1:F8E5 head Far entry of World_LoadPalette.
 C1:F8E9 head Loads the world-map palette: 15 colours a row for rows 0-14 from Pal_World (Pal_WorldAlt when
-C1:F8E9 head screenEffects bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
+C1:F8E9 head flightMode bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
 C1:F8E9 head colour 0 of row 0 = 0 (the other rows' colour 0 is not written). Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
 C1:F8E9 head World_LoadPartyPalettes. Does not upload (Palette_Upload does). DB = $7E inside. RTS.
+C1:F8FA eol 16-bit bit: V = flightMode bit 6
 C1:F944 head Uploads bgPaletteShadow and spritePaletteShadow (512 bytes) to CGRAM with DMA.
 C1:F96A head Loads the world-map BG data: clears VRAM $5000 ($800 words), then fills the high bytes of the VRAM ranges in
 C1:F96A head World_VramFills (6 entries: fill byte, VRAM address, byte count), then Gfx_WorldBgTiles ($1000 bytes) to
@@ -527,8 +530,10 @@ C1:F9E1 head VMADD set by the caller. Returns with 8-bit A. RTS.
 C1:F9F2 pre  6 entries: fill value, VRAM address, size
 C1:FA10 head Reads VRAM high bytes (Mode 7 character pixels) back into WRAM for the world map: $1000 bytes from word
 C1:FA10 head $2C00 to 7E:F000, and $400 bytes each from $3C00 / $2800 to arrivalTiles and arrivalTilesShown (order swapped
-C1:FA10 head when screenEffects bit 7); patches them (World_SyncArrivalBottomRows), then writes arrivalTilesShown back to
+C1:FA10 head when flightMode bit 7); patches them (World_SyncArrivalBottomRows), then writes arrivalTilesShown back to
 C1:FA10 head the high bytes at $2800. Entered with jmp from World_ExpandMode7Tiles. RTS.
+C1:FA51 eol 16-bit bit: N = flightMode bit 7
+C1:FA76 eol 16-bit bit: N = flightMode bit 7
 C1:FAAF head By flightMode: $80 / $40 copy the last 64 bytes of arrivalTiles to arrivalTilesShown, $02 copies them back,
 C1:FAAF head $84 swaps them; other values do nothing. Called by World_ReadBackVram before arrivalTilesShown is written
 C1:FAAF head back. RTS.
@@ -576,12 +581,12 @@ C2:A914 head Leaves 8-bit A, 16-bit X/Y. RTL.
 C2:ADAA head World-map HDMA set-up (DB = $02 while it runs): copies WorldMap_HdmaSetup ($28 bytes) to
 C2:ADAA head perspM7AdHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
 C2:ADAA head In: 16-bit A, 8-bit X. DB preserved. RTL.
-C2:ADEE head Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from Map_MarkerTileRows
+C2:ADEE head Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from WorldMap_MarkerTileRows
 C2:ADEE head written straight to VRAM (word $7E00: plane-0 tile, plane-0 tile, plane-1 tile; word $7F00: two
 C2:ADEE head plane-0 tiles), then Oam_InitBuffers and Oam_DmaBuffer. Leaves 8-bit A/X. RTL.
 C2:AE1D head Writes one 4bpp tile to VRAM (VMAIN = $80 set by the caller) with only bit plane 0 used: 8 bytes of
-C2:AE1D head Map_MarkerTileRows at X as the low bytes of words 0-7, then 8 zero words. Out: X + 8. RTS.
-C2:AE39 head Same as Map_UploadMarkerTilePlane0 with the 8 bytes in bit plane 1 (high bytes of words 0-7).
+C2:AE1D head WorldMap_MarkerTileRows at X as the low bytes of words 0-7, then 8 zero words. Out: X + 8. RTS.
+C2:AE39 head Same as WorldMap_UploadMarkerTilePlane0 with the 8 bytes in bit plane 1 (high bytes of words 0-7).
 C2:AE39 head Out: X + 8. RTS.
 C2:AE55 head Sets up oamBuffer for the globe / flat-map marker: all 128 sprites hidden (x/y = $FF/$E0), oamHighBuffer
 C2:AE55 head cleared and its first byte $AA (sprites 0-3 large), sprites 0-3 = tile $E0 of the second name table,
@@ -611,6 +616,8 @@ C2:B10A head to $5C, then flightFrozen counts up each frame (while non-zero a se
 C2:B10A head on brightness fades); when it wraps to 0: mapChangeFlags = 1, flightView bit 7, stack reset to $01FF and
 C2:B10A head jml WorldMap_EnterFieldAtDestination with A = $0A. In: Y = oamBuffer offset. Out: Y past the added
 C2:B10A head sprites. RTL.
+C2:B13E eol 16-bit bit: V = roamerDriftSeed bit 6
+C2:B155 eol 16-bit bit: N = roamerDriftSeed bit 7
 C2:B1D5 eol resets the stack: the world map loop is left for good
 # --- items, trigger tiles, controllers, PPU reset, dash
 # --- palette animation

@@ -78,11 +78,11 @@ Fx_RestoreNmiHandler:
     pld
     rts
 
-; NMI handler of the effect engine: copies the TM / TS / BGMODE shadows, then, while fxNmiDepth is
-; not 0 and no frame is pending (fxFramesPending 0), under forced blank: kicks and executes the DMA
-; queue, writes the queued PPU registers, then retires the queue, commits the register shadows,
-; queues the OAM upload and a CGRAM upload of colours 0-11 from bgPaletteShadow; fxFramesPending + 1.
-; Clears nmiRequest. RTI.
+; NMI handler of the effect engine: copies the TM / TS / BGMODE shadows; with fxNmiDepth 0 it stops
+; there. Otherwise, when no frame is pending (fxFramesPending 0): clears nmiRequest, under forced
+; blank kicks and executes the DMA queue and writes the queued PPU registers, sets full brightness,
+; then retires the queue, commits the register shadows, queues the OAM upload and a CGRAM upload of
+; colours 0-11 from bgPaletteShadow. fxFramesPending + 1 whenever fxNmiDepth is not 0. RTI.
 Fx_Nmi:
     phd
     php

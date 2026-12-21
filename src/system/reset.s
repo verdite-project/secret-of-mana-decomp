@@ -6,13 +6,13 @@
 
 .segment "BANK_00"
 
-.export Joy_PollFar, Reset_Entry, Field_StartFromFileSelect
+.export Joypad_PollFar, Reset_Entry, Field_StartFromFileSelect
 
-; Far wrapper of Joy_PollSaveRegs: reads the pads and updates joypadHeld and
+; Far wrapper of Joypad_PollSaveRegs: reads the pads and updates joypadHeld and
 ; controllerNewButtons. Called with jsl from the menu code.
 ; Entered with A 16-bit, X/Y 16-bit (traced); returns with rtl.
-Joy_PollFar:
-    jsr Joy_PollSaveRegs
+Joypad_PollFar:
+    jsr Joypad_PollSaveRegs
     rtl
 
 ; Emulation-mode RESET vector target (and the target of the event op that

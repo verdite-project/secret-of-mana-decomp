@@ -3,11 +3,11 @@ C0:9550-C0:99F3 D=$0000 scope=worldMap
 C0:99F3-C0:99FC D=$0000
 C0:9A91-C0:A062 D=$0000 scope=worldMap
 # WorldMap_RevealArrivalByte is called by WorldMap_OrbitStep with DB = $7E (phb / lda #$7E / pha
-# / plb at C0:8FE9) - name-k.
+# / plb at C0:8FE9).
 C0:8FF3-C0:900A D=$0000 DB=$7E scope=worldMap
-# WorldMap_RowUnpacker runs from its RAM copy at $0B00 with D = $0B00 (WorldMap_UnpackRowAt; ctx4)
+# WorldMap_RowUnpacker runs from its RAM copy at $0B00 with D = $0B00 (WorldMap_UnpackRowAt)
 C0:9A60-C0:9A91 D=$0B00
-# WorldMap_DrawPartySprite passes the piece count and origin to Oam_AddPieces (scope pieceDraw, actor; ctx4)
+# WorldMap_DrawPartySprite passes the piece count and origin to Oam_AddPieces (scope pieceDraw, actor)
 C0:9EF5-C0:9F02 scope=+pieceDraw
 # field contexts. Format: docs/database.md.
 # The field code runs with D = $0000: Field_RunMainLoop never changes D after the reset
@@ -17,15 +17,15 @@ C0:9EF5-C0:9F02 scope=+pieceDraw
 # D = 0), Globe_Nmi / FlatMap_Nmi set D = 0 themselves, and the only D changes inside are the
 # D = $0B00 windows around WorldMap_UnpackRowAt, which returns with D = 0. They work on the flight
 # variables (flightHeading through WorldMap_Turn, speedDivisor / velocityX/Y through
-# WorldMap_CalcVelocity, m7Cos / m7Sin, flightX / flightY), so they share scope worldMap (name-k).
+# WorldMap_CalcVelocity, m7Cos / m7Sin, flightX / flightY), so they share scope worldMap.
 C0:A5CC-C0:B03F D=$0000 scope=worldMap
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
-# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides; ctx2-a).
+# bank-$7F buffer), so the operands are plain offsets.
 C0:AF42-C0:AF61 X=ptr
 C1:F8B2-C1:F8B4 scope=+worldMap
 C1:F93A-C1:F93C scope=+worldMap
 C1:FAAF-C1:FAB1 scope=+worldMap
-# World_BuildOam runs in the world map loop (jsl from WorldMap_Run): flightHeading at $F6 (ctx4).
+# World_BuildOam runs in the world map loop (jsl from WorldMap_Run): flightHeading at $F6.
 C1:FDE4-C1:FEE2 scope=+worldMap
 # World map: the globe / flat-map marker routines, horizon HDMA and the roaming sprite are
 # called from WorldMap_Run, WorldMap_HandleButtons, World_BuildOam and World_LoadGraphics and
@@ -33,12 +33,12 @@ C1:FDE4-C1:FEE2 scope=+worldMap
 # Globe_UploadMarkerOam is called from Globe_Nmi after it sets D = 0 (C0:A65D-A660);
 # FlatMap_UploadMarkerOam / FlatMap_GetMarkerPosition from FlatMap_Run (main loop, worldmap
 # context C0:A5CC-B03F D=$0000 scope=worldMap); they read frameCounter, flightMode, the
-# globe view position and flatLowerHalf (hdr-i).
+# globe view position and flatLowerHalf.
 C2:A801-C2:A914 D=$0000
 C2:A914-C2:A943 D=$0000 scope=worldMap
 C2:ADAA-C2:AFD0 D=$0000 scope=worldMap
 C2:B091-C2:B49C D=$0000 scope=worldMap
 C2:B75E-C2:B7A4 D=$0000 scope=worldMap
-# ctx4: FlatMap_GetMarkerPosition reads the roaming sprite's position (scope worldMap); AnimScript_SkipCommand
+# FlatMap_GetMarkerPosition reads the roaming sprite's position (scope worldMap); AnimScript_SkipCommand
 # advances animScriptPtr (scope animScript, worldmap); WeaponTrail_Draw passes the piece count to Oam_AddPiecesFar
 C2:A8C8-C2:A914 scope=+worldMap

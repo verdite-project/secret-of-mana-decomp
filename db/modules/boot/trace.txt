@@ -2,15 +2,15 @@
 # The seeds themselves come from db/boot/trace.txt (see `extra` in db/modules.txt).
 
 # Soft reset in the controller routine: pushes the word at 00:FFFC minus one and RTLs to it.
-# Not a return of the routine (docs/handoff/boot.md 1.2).
+# Not a return of the routine.
 noexit 7E:A74A
 
 # Original bug in an unreferenced routine: this branch reaches 7E:B8C6 with 8-bit A, where
-# ADC #$0008 is assembled with a 16-bit operand (docs/handoff/boot.md 1.2).
+# ADC #$0008 is assembled with a 16-bit operand.
 nobranch 7E:B856
 
 # Epilogues that are never reached: the call before each one enters an endless task loop
-# (docs/handoff/boot.md 1.2). Marked heuristic.
+# Marked heuristic.
 seed 7E:9360 m8 x16 t2 entry
 seed 7E:B963 m16 x16 t2 entry
 seed 7E:CA52 m8 x16 t2 entry

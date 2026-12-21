@@ -118,7 +118,7 @@ C2:4865-C2:48F1 scope=setupMath  # Tropicallo_SwingPieces
 C2:4E98-C2:4F22 scope=setupMath  # Brambler_AimVineSegment
 C2:3FB5-C2:3FD1 X=BossObject|SetupObject|Actor
 
-# ctx2-b: pointer walks. In these ranges the index register holds the address of the
+# Pointer walks. In these ranges the index register holds the address of the
 # item (read from a record word or a list), so its indexed operands are displacements and print as numbers.
 C2:4B5B-C2:4B61 X=SetupObject|Actor|ptr  # Brambler_Start
 C2:4CA8-C2:4CBD Y=ptr  # Brambler_RetractVine
@@ -127,11 +127,11 @@ C2:4DDE-C2:4E35 Y=ptr  # Brambler_AddVineSegment
 C2:4E35-C2:4E4F Y=ptr  # Brambler_BendLastSegment
 C2:4E4F-C2:4E98 Y=ptr  # Brambler_StepVineEnd
 
-# ctx2-b: Tropicallo keeps its own state machine and never runs action lists, so BossObject $7A/$7B
+# Tropicallo keeps its own state machine and never runs action lists, so BossObject $7A/$7B
 # (currentAction) hold the saved x offsets of its pieces 4 and 3 there (view tropicallo).
 C2:47F8-C2:4801 X=BossObject:tropicallo
 C2:4AB1-C2:4ABD X=BossObject:tropicallo
-# bosses contexts (name-o). Format: docs/database.md.
+# bosses contexts. Format: docs/database.md.
 # The module holds object handlers and their state / hook routines. They run under the far
 # entries of C2:0000 (Setup_UpdateObjects -> SetupObj_UpdateAll -> SetupObj_CallHandler, the
 # main-record handler C2:34D8 hooks, the action-script interpreter C2:377A), which set
@@ -139,7 +139,7 @@ C2:4AB1-C2:4ABD X=BossObject:tropicallo
 # module all show d=0200 db=7E.
 C2:4FEB-C2:7802 D=$0200 DB=$7E scope=setupObj
 
-# ctx-b: struct bindings. Each range runs from one load of the index register to the next
+# Struct bindings. Each range runs from one load of the index register to the next
 # (ldx/tax/tyx/plx/inx/jsr/rep/sep and the like) and names the record the index points at there,
 # as the loads show (ldx setupCurObject, ldy of a parent, child or character record) and as the
 # hand-checked field overrides of the same instructions in operands.txt confirm. Fields the bound
@@ -153,6 +153,37 @@ C2:50BA-C2:50BF X=SetupObject
 C2:50CA-C2:50EE X=SetupObject
 C2:50F0-C2:511F X=SetupObject
 C2:5121-C2:5150 X=SetupObject
+C2:5153-C2:5193 X=SetupObject
+C2:5193-C2:519B X=BossObject
+C2:51A5-C2:51C4 X=BossObject
+C2:51CD-C2:51D5 X=BossObject
+C2:51DF-C2:5205 X=BossObject
+C2:5211-C2:5233 X=Actor
+C2:5228-C2:5233 Y=Actor
+C2:524A-C2:5262 X=BossObject
+C2:526A-C2:5272 X=BossObject
+C2:5278-C2:52AF X=SetupObject
+C2:52B0-C2:52B7 X=SetupObject
+C2:52BA-C2:52CD X=SetupObject
+C2:52BA-C2:52EE Y=Actor
+C2:52F0-C2:5318 X=BossObject
+C2:52F7-C2:5326 Y=Actor
+C2:5329-C2:5335 X=BossObject
+C2:5335-C2:5353 X=Actor
+C2:5335-C2:5353 Y=Actor
+C2:5354-C2:5359 X=SetupObject
+C2:5365-C2:538B X=SetupObject|Actor
+C2:538D-C2:539B X=SetupObject
+C2:5390-C2:539B Y=SetupObject
+C2:539F-C2:53BD X=SetupObject
+C2:53A2-C2:53BD Y=SetupObject
+C2:53BD-C2:53F0 X=SetupObject
+C2:53BD-C2:53F0 Y=BossObject
+
+# Segment bindings. Each range runs between loads of the index
+# register; the struct list says what the record holds there, as the hand-checked operand
+# overrides of the same instructions showed (they were then removed as redundant).
+C2:521E-C2:5230 X=BossObject|SetupObject|Actor
 C2:53F4-C2:540C X=SetupObject|BossObject
 C2:540F-C2:5429 X=BossObject
 C2:5431-C2:5436 X=SetupObject
@@ -424,7 +455,7 @@ C2:77A7-C2:77AC X=SetupObject
 C2:77BF-C2:77C4 X=SetupObject
 C2:77DC-C2:7802 X=SetupObject|Actor
 C2:77DF-C2:77F1 Y=SetupObject
-# ctx-b: scope setupMath (the maths operand names of bosses ram.txt) for the Math_* routines and
+# Scope setupMath (the maths operand names of bosses ram.txt) for the Math_* routines and
 # the routines that call one of them (or SetupObj_GetDirection4/8ToTarget, GetAngleToTarget).
 C2:5663-C2:56C3 scope=setupMath  # SetupObj_SteerTowardTarget
 C2:5B86-C2:5C0B scope=setupMath  # JabberHead_StartLunge
@@ -462,7 +493,7 @@ C2:7241-C2:7249 X=SetupObject|Actor
 C2:7290-C2:72A0 X=BossObject|SetupObject|Actor
 C2:734D-C2:7376 X=BossObject|SetupObject|Actor
 C2:73E6-C2:7424 X=BossObject|SetupObject|Actor
-# bosses contexts (name-p). Format: docs/database.md.
+# bosses contexts. Format: docs/database.md.
 # The module's code is object handlers, their state routines and helpers. They run under the
 # far entries of C2:0000 (Setup_UpdateObjects -> SetupObj_UpdateAll -> SetupObj_CallHandler,
 # SetupObj_RunActionHandler, the action-script interpreter C2:377A), which set DB = $7E and
@@ -474,7 +505,7 @@ C2:73E6-C2:7424 X=BossObject|SetupObject|Actor
 # (SetupObject|Actor; gen).
 C2:7802-C2:A000 D=$0200 DB=$7E X=SetupObject|Actor Y=SetupObject|Actor scope=setupObj
 
-# ctx-b: struct bindings. Each range runs from one load of the index register to the next
+# Struct bindings. Each range runs from one load of the index register to the next
 # (ldx/tax/tyx/plx/inx/jsr/rep/sep and the like) and names the record the index points at there,
 # as the loads show (ldx setupCurObject, ldy of a parent, child or character record) and as the
 # hand-checked field overrides of the same instructions in operands.txt confirm. Fields the bound
@@ -585,7 +616,7 @@ C2:9641-C2:9649 X=ManaBeast
 C2:96BF-C2:96C6 X=Actor
 C2:97A1-C2:97B6 X=ManaBeast
 C2:97FF-C2:9819 X=ManaBeast
-# ctx-b: scope setupMath (the maths operand names of bosses ram.txt) for the Math_* routines and
+# Scope setupMath (the maths operand names of bosses ram.txt) for the Math_* routines and
 # the routines that call one of them (or SetupObj_GetDirection4/8ToTarget, GetAngleToTarget).
 C2:78AA-C2:78DC scope=setupMath  # GreatViperSegment_FaceLeader
 C2:78DC-C2:7938 scope=setupMath  # GreatViperTail_FaceLeader
@@ -598,7 +629,7 @@ C2:8CFB-C2:8D29 scope=setupMath  # Dragon_Hover
 C2:979F-C2:97FD scope=setupMath  # ManaBeast_UpdateMatrix
 C2:97FD-C2:986D scope=setupMath  # ManaBeast_UpdateMatrixXY
 
-# ctx2-b: segment bindings added in the second pass. Each range runs between loads of the index
+# Segment bindings. Each range runs between loads of the index
 # register; the struct list says what the record holds there, as the hand-checked operand
 # overrides of the same instructions showed (they were then removed as redundant).
 C2:7807-C2:781D X=ViperSegment|SetupObject|Actor
@@ -689,11 +720,16 @@ C2:95BF-C2:9639 X=ManaBeast|SetupObject|Actor
 C2:964D-C2:9664 X=ManaBeast|SetupObject|Actor
 C2:971F-C2:9743 X=ManaBeast|SetupObject|Actor
 
-# ctx2-b: pointer walks. In these ranges the index register holds the address of the
+# Pointer walks. In these ranges the index register holds the address of the
 # item (read from a record word or a list), so its indexed operands are displacements and print as numbers.
 C2:7EF4-C2:7EFA X=Actor|ptr  # WallFaceEye_StartLeft
 C2:8043-C2:8049 X=SetupObject|Actor|ptr  # WallFaceEye_StartRight
 
-# scratch2: scope unitVector (Math_UnitVector cells, object ram.txt) pushed onto the routines that fill or read them
+# Scope unitVector (Math_UnitVector cells, object ram.txt) pushed onto the routines that fill or read them
 C2:67D1-C2:6877 scope=+unitVector  # SpringBeak_StartLeap, SpringBeak_GetLeapPoint, SpringBeak_GetLeapPointSpring, SpringBeak_GetLeapPointAxe
 C2:7E39-C2:7EC3 scope=+setupBodyBox  # WallFace_PushCharacters fills the body and character boxes of SetupObj_TestCharacterOverlap
+C2:D3F9-C2:D451 D=$0200 DB=$7E X=SetupObject|Actor Y=SetupObject|Actor scope=setupObj
+# GreatViper_ReleaseTargetQuiet, called by GreatViper_CheckDefeated under the same registers.
+C2:EFBE-C2:EFDC D=$0200 DB=$7E scope=setupObj
+C2:EFC0-C2:EFCC X=BossObject
+C2:EFCC-C2:EFDB Y=Actor

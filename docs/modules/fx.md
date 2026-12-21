@@ -11,7 +11,7 @@ tables. All the code uses a stack frame for its locals.
 
 | File | Range | What it holds |
 |---|---|---|
-| `src/fx/dma.s` | `C1:280F-C1:2C0B` | Fx DMA queue |
+| `src/fx/dma.s` | `C1:2800-C1:2C0B` | Fx DMA queue; the far thunks of Dark Force, Fireball, Evil Gate and the target bursts |
 | `src/fx/burst.s` | `C1:2C0B-C1:2EEC` | the target bursts (spell kinds 1 and 5), far wrappers for the D3/DC effect code |
 | `src/fx/nmi.s` | `C1:2EEC-C1:302E` | `Fx_Nmi`, frame wait |
 | `src/fx/palette_layer.s` | `C1:302E-C1:376A` | VRAM save and clear, palette capture, palette layer |

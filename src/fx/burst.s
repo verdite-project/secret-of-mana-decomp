@@ -29,9 +29,10 @@ Fx_StartTargetBurstsFar:
     rtl
 
 ; Starts the bursts of a spell effect: loads a palette layer into slot 3 (Fx_LoadEffectFar of
-; Fx_BurstEffects for kind 1, Fx_BurstData+124 for kind 3, +156 when repeat is set, else +140),
+; Fx_BurstEffects for kind 1, Fx_BurstEffects+16 for kind 3, +48 when repeat is set, else +32),
 ; then one target burst (Fx_AllocTargetBurst) per target into slots 0.. with the burst step/end
-; handlers. For other kinds with repeat 0 every burst is on the caster and repeat is set to 1.
+; handlers. For other kinds with repeat 0 every burst is on the caster and repeat is set to 1; in
+; every other case repeat is cleared to 0.
 ; In: Y = FxSpellEffect.
 Fx_StartTargetBursts:
 @targetsLeft = $01

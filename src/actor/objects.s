@@ -6,8 +6,8 @@
 
 .segment "BANK_00"
 
-.export Object_UpdateAll, Field_AnimateObjectsGroup1, Field_AnimateObjectsGroup2
-.export Field_AnimateObjectsGroup3, SineQuarterTable
+.export Object_UpdateAll, Object_AnimateGroup1, Object_AnimateGroup2, Object_AnimateGroup3
+.export SineQuarterTable
 
 ; Per-frame update of the object slots (Object_UpdateOne), slot 11 down to 3 (5 down to 3 in
 ; mapEntityMode bit 7).
@@ -170,7 +170,7 @@ Object_DespawnIfOffscreen:
 
 ; Field phase task (DB = $7E): object slots 3-5 through Object_UpdateAnimation; in mapEntityMode
 ; bit 7 only slot 3, through Object_AnimateOne.
-Field_AnimateObjectsGroup1:
+Object_AnimateGroup1:
     rep #$10
     .i16
     sep #$20
@@ -197,7 +197,7 @@ Field_AnimateObjectsGroup1:
 
 ; Field phase task (jmp from Field_RunPhaseTask, DB = $7E): slots 6-8 through
 ; Object_UpdateAnimation; in mapEntityMode bit 7 only slot 4, through Object_AnimateOne.
-Field_AnimateObjectsGroup2:
+Object_AnimateGroup2:
     rep #$10
     .i16
     sep #$20
@@ -224,7 +224,7 @@ Field_AnimateObjectsGroup2:
 
 ; Field phase task (DB = $7E): slots 9-11 through Object_UpdateAnimation; in mapEntityMode bit 7
 ; only slot 5, through Object_AnimateOne.
-Field_AnimateObjectsGroup3:
+Object_AnimateGroup3:
     rep #$10
     .i16
     sep #$20

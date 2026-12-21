@@ -19,11 +19,11 @@
 7F:009A 2   taskLiveCount
 7F:009C 2   taskPool              note=20 task control blocks of 16 bytes
 7F:009E 2   taskCurrent
-7F:00A0 2   taskReadyHead         note=ready queue, highest priority first
+7F:00A0 2   taskReadyHead         note=ready queue in ascending TaskBlock::priority (Task_InsertReady)
 7F:00A2 2   taskYieldedHead
 7F:00A4 2   taskDeadHead
 7F:00A6 2   taskFreeHead
-7F:00AA 20  taskSlotInUse
+7F:00AA 20  taskSlotInUse         note=one byte per task stack slot (task id - 2): creator id of the task holding it, 0 = free (Task_AllocSlot)
 7F:00BE 1   taskIdleId
 7F:00C0 1   heapPeakBlocks
 7F:00C2 2   heapFirstFree
@@ -37,12 +37,12 @@
 7F:02CE 1   sprSingleObjects      note=non-zero: Spr_Alloc hands out single objects, else groups of four
 7F:02CF 1   sprKeepHighTable      note=non-zero: Spr_WriteOam leaves the OAM high table alone
 7F:02D0 1   sprOrderDirty         note=set by Spr_SetGroupKind, cleared by Spr_ApplyOrder
-7F:02D2 2   palBuffers            note=16 palettes of 16 colours
+7F:02D2 2   palBuffers            note=16 palettes of 16 colours, save copies at +$200
 7F:02D4 2   picTilemap            note=tilemap of the decoded picture (Pic_InitOutput)
 7F:02D6 2   ppuWritePool          note=64 nodes of 4 bytes
 7F:02D8 2   ppuWriteFreeHead
-7F:02DA 2   ppuFlushList
-7F:02DC 2   ppuFlushTail
+7F:02DA 2   ppuFlushList          note=written out before ppuQueuedList (Ppu_FlushQueue); nothing appends to it, so it stays empty
+7F:02DC 2   ppuFlushTail          note=set to the list head by Ppu_InitQueue; nothing reads it
 7F:02DE 2   ppuQueuedList
 7F:02E0 2   ppuQueuedTail
 7F:02E2 2   ppuShadow             note=96 bytes, indexed by the low byte of the register address
@@ -54,7 +54,6 @@
 7F:0310 1   titleTextAttribute
 7F:0315 1   titleSoundTaskId
 7F:0316 1   titleSoundReady
-# Added by name-l
 7F:0016 2   tileAreas             note=8 tile-memory area records of 8 bytes (Tile_InitAreas)
 7F:0018 2   picSearchOffsets      note=$34-byte list of lookup search offsets (Pic_InitColours)
 7F:001A 2   picPalette            note=232 colours of 4 bytes (Pic_ReadPalette)
@@ -67,7 +66,7 @@
 7F:02F4 2   tmapRecords           note=4 tilemap records of 8 bytes
 7F:02F6 2   deferPool             note=32 deferred-write nodes of 8 bytes
 7F:02F8 2   deferFreeHead
-7F:02FA 2   deferPersistentHead   note=list applied every interrupt and kept
+7F:02FA 2   deferPersistentHead   note=list applied every interrupt and kept; nothing adds to it, so it stays empty
 7F:02FE 2   deferOnceHead         note=list applied once and freed
 7F:0300 2   deferOnceTail
 7F:030C 2   titleBandHdmaTable    note=TM HDMA table of Title_SetLayerBand
@@ -78,7 +77,7 @@
 7F:0317 1   titleShown            note=set when stage 1 has shown the title
 7F:0318 20  titleChildTasks       note=ids of flyer tasks, 0 = free
 7F:032C 2   vramOwners            note=32 owner bytes, one per 1K-word VRAM unit
-# Added by ctx-c (scope=boot: the whole program, context.txt of db/modules/boot; the game
+# Scoped to the boot program (scope=boot: the whole program, context.txt of db/modules/boot; the game
 # reuses these addresses for other things once the program has gone)
 7F:0010 1 dmaRunImmediately scope=boot note=non-zero during Boot_Init: Dma_Kick runs the queue at once instead of latching it for the IRQ
 7F:003A 2 crawlScrollHdma scope=boot note=DMA request: HDMA of BG2VOFS from crawlScrollTable
@@ -100,7 +99,7 @@
 7E:1B00 $100 picBlockCr scope=boot
 7E:1C00 $100 picColourOffsets scope=boot note=64 entries of 4 bytes (red, green, blue offsets, one per 2x2 pixels) computed from the Cb / Cr blocks (Pic_ComputeColourOffsets)
 7F:8000 $8000 picColourLookup scope=boot note=colour number of the nearest palette entry per 12-bit colour (Pic_GetLookupIndex), 0 = not computed yet; cleared by Pic_ClearLookup
-7F:02FC 2 deferPersistentTail scope=boot note=last node of the persistent list (deferPersistentHead used as a pseudo node at start)
+7F:02FC 2 deferPersistentTail scope=boot note=last node of the persistent list (deferPersistentHead used as a pseudo node at start); nothing reads it
 7F:0308 2 titleGraphicsVram scope=boot note=VRAM word address of the title graphics (Tile_AllocTile), destination of 7E:4000-4FFF
 7F:030A 2 titlePalette scope=boot note=palette buffer of the title (Pal_Alloc, loaded from 7E:5120)
 7F:006A 2 dmaUnusedBlock scope=boot note=$C0-byte block allocated by Dma_Init and freed by Dma_Shutdown; nothing else uses it
@@ -116,7 +115,7 @@
 7F:0026 1 viewClearedByte scope=boot note=cleared (8-bit) by View_Init; never read
 7F:0034 1 viewClearedByte2 scope=boot note=cleared (8-bit) by View_Init; never read
 # Objects of the initialised data segment 7E:5000-6BE5 (LZ blob C7:B480, db/boot/dataseg.txt) that
-# the code reads with long indexed operands (struct2). scope=boot keeps them away from the game's
+# the code reads with long indexed operands. scope=boot keeps them away from the game's
 # names for the same addresses (effectTileBuffer). Sizes: from the reader where it walks a known
 # count, else up to the next known object (noted).
 7E:59E0 $18 picSeedOffsets scope=boot note=8 colour offsets of 3 bytes (red, green, blue) that Pic_BuildLookup spreads from every palette colour
@@ -127,8 +126,9 @@
 7E:5EBE 5 dmaTypeBbad scope=boot note=B-bus register per request type: $18 $22 $80 $04 $2C (Dma_AllocRequest -> DmaRequest::bbad)
 7E:5EEE $24 altSpriteSets scope=boot note=three 12-byte sets of 4 sprites, 3 bytes each: y (+ $38), x, tile | flags (AltSeq_PlaceSceneSprites)
 7E:5F26 $14 flyerFrames scope=boot note=offset (from this table) of each of the 10 flyer frames' 9 two-byte pieces: y offset 0-63 + flip bit, x offset 0-63 + flip bit (Flyer_PlaceObjects); the pieces follow, extent not traced
-7E:6028 $12 altSceneSpritePos scope=boot note=9 (x, y) byte pairs: positions of the scene's sprite objects (AltScene_Create adds y + $86, x + $60)
+7E:6028 $12 altSceneSpritePos scope=boot note=9 (y, x) byte pairs: positions of the scene's sprite objects (AltScene_Create adds y + $86, x + $60)
 7E:603A 4 altSceneFrameTiles scope=boot note=first tile of each of the 4 scene frames; object n adds n (AltScene_Animate)
 7E:603E $34 ppuRegWriteKind scope=boot note=per PPU register $2100+n: 0 one byte, 1 two registers, else the shadow offset of the second write (Ppu_BeginWrite, Ppu_FlushQueue)
+7E:6072 $4C ppuDefaultWrites scope=boot note=38 (register, value) byte pairs: PPU register low byte ($21xx), value queued with high byte 0 (Ppu_LoadDefaults)
 7E:60C8 $3A0 altLayerTileNumbers scope=boot note=tile numbers of the first 29 rows of the alternative scene's BG1 tilemap (AltLayer_Load)
 7E:64A6 $740 titleTextPages scope=boot note=two text pages of 29 rows of 32 tile numbers, at +0 and +$3A0 (Title_DrawTextPage)

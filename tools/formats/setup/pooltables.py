@@ -1,6 +1,6 @@
 """The tables of the scripted objects' constant pool (`ScriptedObj_ConstPool`, DC:E000-E7FF).
 
-The boss and projectile routines (module bosses, src/object/bosses/) read the pool as
+The boss and projectile routines (module bosses, src/bosses/) read the pool as
 `lda f:$DCxxxx[,x]` (the generated source wrote `ScriptedObj_ConstPool+N`), and six move
 routines pass the address of a direction table to SetupObj_AccelerateInDirection in
 setupCallVector (`lda #$DC00 / sta setupCallVector+1 / lda #lo / sta setupCallVector`).  Each table starts where its reader reads it
@@ -18,14 +18,15 @@ Entries: (offset in the pool, name, kind, reader).  Kinds:
 
 A few tables overlap their neighbour in the original (an index range that runs past the next
 label: Hexas_NearIdleLists is read for 8 directions, so its second half is Hexas_FarIdleLists);
-the label still marks where the second reader starts.  Evidence per table: docs/handoff/pool.md.
+the label still marks where the second reader starts.  Evidence per table: its reader, the
+last column of POOL_TABLES.
 """
 
 POOL = 0xDCE000
 POOL_END = 0xDCE800
 
 POOL_TABLES = [
-    # ---- Mantis Ant / Metal Mantis (record 0; routines in object/bosses/mantis_ant.s)
+    # ---- Mantis Ant / Metal Mantis (record 0; routines in bosses/mantis_ant.s)
     (0x000, "Mantis_IdleListsByDirection", "lists", "Mantis_ChooseIdleList [targetDir 0-7]"),
     (0x010, "Mantis_AttackListsByDirection", "lists", "Mantis_ChooseAttackAnt / Mantis_ChooseAttackMetal [targetDir], near"),
     (0x020, "Mantis_MetalFarAttackLists", "lists", "Mantis_ChooseAttackMetal [random 0-1], distance class >= 3"),
@@ -164,7 +165,7 @@ POOL_TABLES = [
     (0x5D1, "Dragon_BlueAttackLists", "lists", "Dragon_ChooseAttackBlue, other directions [random 0-2]"),
     (0x5D7, "Dragon_AttackListsDir1To3", "lists", "Dragon_ChooseAttackSnow / Red / Blue, targetDir 1-3 [random 0-1]"),
     (0x5DB, "Dragon_AccelByDirection", "words", "Dragon_MoveAccelerating: setupCallVector table of SetupObj_AccelerateInDirection [targetDir]"),
-    # ---- Tropicallo and its Bramblers (object/bosses/tropicallo.s, brambler.s)
+    # ---- Tropicallo and its Bramblers (bosses/tropicallo.s, brambler.s)
     (0x5FB, "Tropicallo_FlipByDirection", "words", "Tropicallo_Ready: flip bits [dir 8 to the nearest character]"),
     (0x60B, None, "unread", "no reader"),
     (0x62B, "Brambler_VineTileByDirection", "bytes", "Brambler_AimVineSegment: tile byte [direction]"),

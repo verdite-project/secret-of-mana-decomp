@@ -13,14 +13,14 @@ C0:0015 routine Stub_RingMenu_Run
 C0:0018 routine Stub_Random_Next
 C0:001B routine Stub_Spell_BeginCast
 C0:001E routine Stub_Spell_HandleOrbOrManaMagic
-C0:0021 routine Stub_Party_ResetCombatState
+C0:0021 routine Stub_Combat_ResetPartyState
 C0:0024 routine Stub_Treasure_TriggerTrap
 C0:0027 routine Stub_BattleMsg_QueueAttackName
 C0:002A routine Stub_Item_ApplyEffect
 C0:002D routine Stub_Combat_UpdateActor
 C0:0030 routine Stub_Party_InitNewGame
 C0:0036 routine Stub_Stats_Recalculate
-C0:0039 routine Stub_Character_Init
+C0:0039 routine Stub_Stats_InitCharacter
 C0:003C routine Stub_Stats_RecalculateMonster
 C0:003F routine Stub_Stats_InitActor
 C0:0045 routine Stub_Combat_InitWorkArea
@@ -30,7 +30,7 @@ C0:004E routine Stub_Shop_OpenForge
 C0:0051 routine Stub_Inventory_AddItem
 C0:0054 routine Stub_Spell_HitTarget
 C0:0057 routine Stub_Gold_AddOrSubtract
-C0:005A routine Stub_Party_ReequipWeapons
+C0:005A routine Stub_Stats_ReequipPartyWeapons
 C0:005D routine Stub_BattleMsg_Update
 C0:0060 routine Stub_Combat_ClearTransientState
 C0:0063 routine Stub_Stats_SkillExpPercent
@@ -52,14 +52,14 @@ C0:0098 routine Jump_Dialogue_Reset
 C0:009B routine Jump_Boot_ReloadProgram
 C0:009F routine Jump_Dialogue_BindWindowObjectFar
 C0:00A2 routine Jump_Ui_NoOp
-# --- end of local labels (loc-c)
+# --- end of local labels
 C0:0033 routine Stub_Combat_NoOp
 C0:0042 routine Stub_Combat_NoOpB
 C0:0069 routine Stub_Combat_NoOpC
 C0:0078 local   unreachedRtl
 # system (C0:8000-A462, runs in bank $00): reset entry, joypad, screen fades, and the
 # Mode 7 world map flight engine (Flammie). Evidence: docs/modules/system.md.
-C0:8000 routine Joy_PollFar
+C0:8000 routine Joypad_PollFar
 C0:8004 routine Reset_Entry
 C0:800C routine Field_StartFromFileSelect
 C0:8B05 routine Fade_OutFastFar
@@ -76,12 +76,12 @@ C0:8B97 local   mosaic
 C0:8BC8 local   flash
 C0:8BFE local   recentre
 C0:8C52 local   colourMathTimer
-C0:939F routine Joy_PollSaveRegs
-C0:93B3 entry   Joy_SoftReset
-C0:93B9 routine Joy_Poll
-C0:9434 routine Joy_ApplyButtonConfigs
-C0:9476 routine Joy_RemapButtons
-C0:951C routine Joy_ReadHardware
+C0:939F routine Joypad_PollSaveRegs
+C0:93B3 entry   Joypad_SoftReset
+C0:93B9 routine Joypad_Poll
+C0:9434 routine Joypad_ApplyButtonConfigs
+C0:9476 routine Joypad_RemapButtons
+C0:951C routine Joypad_ReadHardware
 C0:8B65 local   run
 C0:8B7B local   compareTarget
 C0:8B84 local   brighten
@@ -127,7 +127,7 @@ C0:9527 local   noMultitap
 C0:FFFC data    Header_ResetVector
 # system (C1:0000-2257): far entry stubs of bank C1 and the AI script language:
 # the 217 opcode handlers of Ai_OpcodeHandlers (C1:2257, ai) and their helpers.
-# Format: docs/database.md. Written by name-f (the handler families from a script), edit by hand.
+# Format: docs/database.md. The handler families were written by a script; edit by hand.
 C1:0010 routine Boot_ResetFar
 C1:0014 routine Lz_DecompressFar
 C1:0018 routine Boot_ResetToAlternateFar
@@ -137,7 +137,7 @@ C1:0028 routine Ai_RunFar
 C1:0030 routine Fx_InitFieldEffectFar
 C1:0034 routine Fx_UpdateFieldEffectFar
 C1:0038 routine Fx_RunSpellEffectFar
-# --- end of local labels (loc-b)
+# --- end of local labels
 C1:0085 routine Unused_OldCopy_Ai_OpEnd
 C1:0091 routine Unused_OldCopy_Ai_AdvanceAndYield
 C1:00A1 routine Unused_OldCopy_Ai_Advance1
@@ -161,15 +161,15 @@ C1:FF3A routine Screen_RestoreAfterMenu
 C1:FF6B routine Screen_ReloadState
 C1:FFF4 local   restoreBackdrop
 # system: multitap reader (CF) and the spell / field effects driven by the Fx engine (D3, DC).
-CF:FE00 routine Joy_ReadMultitap
+CF:FE00 routine Joypad_ReadMultitap
 CF:FE34 local   noMultitap
 CF:FE46 local   done
-CF:FE70 routine Joy_DetectMultitap
+CF:FE70 routine Joypad_DetectMultitap
 CF:FE75 local   waitAutoRead
 CF:FE86 local   readLatched
 CF:FE9C local   readReleased
 CF:FEBD local   checkPort2
 CF:FECF local   done
-CF:FF2A routine Joy_ReadMultitapPort2
+CF:FF2A routine Joypad_ReadMultitapPort2
 CF:FF2F local   waitAutoRead
 CF:FF74 local   readPads45

@@ -67,7 +67,6 @@ C0:C015 local   twoSteps
 C0:C024 local   scrollBack
 C0:C029 local   stepBack
 C0:C053 local   waitNmi
-C0:EB02 routine Sprite_ParseFrameFar
 C0:EB06 routine Party_UpdateFrame
 C0:EB18 routine Party_UpdateCharacters
 C0:EB35 entry   Party_UpdateCharactersDone
@@ -198,7 +197,7 @@ C1:CE62 routine Party_TestObjectContact
 C1:CE72 entry   Party_TestObjectContactInRange
 C1:D107 routine Party_TestFacingContact
 C1:D12C routine Party_LatchContactBit
-C1:D14A routine Combat_TestWeaponBoxes
+C1:D14A routine Party_TestWeaponBoxes
 C1:D285 routine Field_QueueActorSoundIfIdle
 C1:D28F routine Field_QueueActorSoundIfIdleFar
 C1:D293 routine Party_StrikeMapTile
@@ -358,7 +357,7 @@ C1:E0BB local   addCentreX
 C1:E0C5 local   storeX
 C1:E0D3 local   storeY
 C2:AFD0 routine Party_ClearBarrelStatusFar
-C2:AFE3 routine Actor_ClearBarrelStatus
+C2:AFE3 routine Party_ClearCharacterBarrelStatus
 C2:B01E routine Actor_ResetAttackCharge
 C2:B053 routine Party_StopIfIdle
 C2:B59D routine Controller_CanTakeCharacter

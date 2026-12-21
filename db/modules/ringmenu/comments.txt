@@ -1,4 +1,4 @@
-# ringmenu routine headers (name-g). Unless a header says otherwise a routine expects
+# ringmenu routine headers. Unless a header says otherwise a routine expects
 # D = 0 and DB = 0 (set by RingMenu_ZeroDpAndBank in every far entry), so $18xx / $19xx are
 # 7E:18xx / 7E:19xx. Text messages are in bank D9 (D9:FE20-FF07), sounds through
 # RingMenu_Sound* (sound command 2).
@@ -14,7 +14,7 @@ C0:6417 head Jump-table entry: Shop_OpenForge (from Stub_Shop_OpenForge).
 C0:641A head Jump-table entry: RingMenu_DimPaletteFar (from Unused_Fx_DimRingMenuPalette).
 C0:641D head Jump-table entry: RingMenu_RestorePaletteFar (from Unused_Fx_RestoreRingMenuPalette).
 C0:6420 head Jump-table entry: Inventory_AddItem (from Stub_Inventory_AddItem and Treasure_GiveDrop).
-C0:6423 head Jump-table entry: Inventory_AddEquippedItem (from Character_Init).
+C0:6423 head Jump-table entry: Inventory_AddEquippedItem (from Stats_InitCharacter).
 C0:6426 head Jump-table entry: Inventory_GetWeaponId (from the WeaponLevels screens).
 C0:6429 head JSL form of Icons_UploadList. In: X = VRAM word address, 12 icon ids at ringEntrySprites,
 C0:6429 head   $FF = blank.
@@ -48,7 +48,7 @@ C0:64D1 head   (id mod 9), keeping its owner bits. Out: event flag $0F as Invent
 C0:6594 head Field ring menu. Far (through Stub_RingMenu_Run), runs until it is closed.
 C0:6594 head   In: A = ringPaletteArg (0 selects the second icon palette set), X = actor whose
 C0:6594 head   rings are shown first, Y = actor whose controller opened the menu.
-C0:6594 head   Out: menuResultKind / Id / Characters / Target for Menu_ApplyResult. If
+C0:6594 head   Out: menuResultKind / Id / Characters / Target for Field_ApplyMenuResult. If
 C0:6594 head   RingMenu_SetupCharacters fails (non-zero) returns at once; else falls into RingMenu_Close.
 C0:6594 head   Saves S in ringSavedStack: a full-screen menu chosen from the settings ring returns
 C0:6594 head   through RingMenu_SelectSetting, which reloads S and leaves by RingMenu_ReturnFar.
@@ -64,19 +64,6 @@ C0:65D7 head   by RingMenu_ResetResult); always clears controllerNewButtons.
 C0:6608 head End of the menu loops: closes the text window, restores the palette, then falls into
 C0:6608 head   RingMenu_ClearNewButtons.
 C0:6610 head Clears controllerNewButtons (both bytes) so the field does not see the press; RTS.
-C0:6617 head Buy shop. Far (through Stub_Shop_OpenBuy). In: X = shopkeeper actor, Y = shop id.
-C0:6617 head   Sets shopMode 1, Shop_Setup, opens the ring and runs Shop_MainLoop, then falls into
-C0:6617 head   Shop_Close: ringLastRing (4 bytes) back from savedLastRings, then RingMenu_Close.
-C0:6624 head Shop_Setup, then falls into Shop_Open.
-C0:6627 head Opens the ring screen and runs Shop_MainLoop, then falls into Shop_Close.
-C0:662D head ringLastRing (4 bytes) back from savedLastRings, then jumps to RingMenu_Close.
-C0:663E head Sell shop (through Stub_Shop_OpenSell). As Shop_OpenBuy with shopMode 2; when
-C0:663E head   Inventory_HasEntries finds nothing to sell it goes straight to Shop_Close (ringLastRing
-C0:663E head   reloaded from savedLastRings, RingMenu_Close).
-C0:6653 head Weapon forge (through Stub_Shop_OpenForge). As Shop_OpenBuy with shopMode 3 and
-C0:6653 head   ringSubIndex 0, starting on the weapon ring (RING_WEAPONS).
-C0:666F head Main loop of a shop: one frame, then while idle the switch-ring input (sell only), rotate
-C0:666F head   input and button handler, until ringRunning is 0; then jumps to RingMenu_EndLoop.
 C0:6696 head Starts a session: ringPaletteArg = A, clears ringFlags / ringModeFlags / ringResultFlags /
 C0:6696 head   ringRunning, resets the result, ringArgX = X, ringArgY = Y. Also sets D = 0, DB = 0.
 C0:66B5 head Opens the ring screen: sprite palette and dimmed background (RingMenu_DimScreen), text
@@ -117,7 +104,7 @@ C0:6943 head Waits for the start of the next vertical blank (HVBJOY bit 7), requ
 C0:6943 head   (nmiRequest bit 3) and refreshes the help line (RingMenu_UpdateHelpText). Returns A 16-bit.
 C0:695A head JSL form of RingMenu_NextFrame.
 C0:695E head One frame: RingMenu_WaitFrame, then falls into RingMenu_ReadPad.
-C0:6961 head Reads the pads (Joy_PollFar) and copies joypadHeld of ringController to ringPad.
+C0:6961 head Reads the pads (Joypad_PollFar) and copies joypadHeld of ringController to ringPad.
 C0:6961 head   Out: A = ringPad, X = ringController * 2, A and index 16-bit.
 C0:6977 head Uploads the icons of the ring (RingMenu_UploadIconsFar) and builds their palettes
 C0:6977 head   (RingMenu_BuildPalettes), each after a vertical blank.
@@ -311,7 +298,8 @@ C0:773A head   through RingMenu_EndEquipAction. Weapons are not swapped while ei
 C0:773A head   non-zero actionKind.
 C0:777D head Swap refused: branches to RingMenu_SwapCancel.
 C0:777F head The exchange itself (owner bits cleared first, clearOwnerBits = 1).
-C0:77E7 head Writes owner bits (character of A + 1) into the inventory byte at Y unless the item is 21.
+C0:77E7 head Writes owner bits (character of A + 1) into the inventory byte at Y unless the item is 21
+C0:77E7 head   on an armour ring (the weapon ring always writes them).
 C0:781E head Stores item A in the slot X (actor offset + slot) of that character; on the armour rings an
 C0:781E head   item the character cannot use is replaced by 21 whatever the ring; then the weapon type
 C0:781E head   (weapon ring) and Equip_RecalculateStats.
@@ -343,7 +331,7 @@ C0:7A7D head Writes item A into equipment slot X (as Equip_GetSlotItem; attackRe
 C0:7A7D head   written together with weapon). Preserves X, P.
 C0:640C head Word $18C0, the address of ringEntrySprites; LevelsPage_InitSprites loads it as its sprite list
 C0:640C head pointer (levelsIconListPtr).
-# ringmenu routine headers (name-g). Unless a header says otherwise a routine expects
+# ringmenu routine headers. Unless a header says otherwise a routine expects
 # D = 0, DB = 0 (set by the far entries of ringmenu), so $18xx / $19xx are 7E:18xx / 7E:19xx.
 # Entry words (RingMenu_Entries...): low byte = icon (Gfx_MenuIcons, 96 bytes each),
 # high byte = icon palette (5 colours at RingMenu_IconColours + 10 * n).
@@ -364,13 +352,13 @@ D0:C8A3 head   tile row), palette offsets 0, 5, 10 in turn, builds their palette
 D0:C8A3 head   the 128 bytes of spritePaletteShadow+$80 to CGRAM colours 192-255 by DMA channel 5.
 D0:C8FB head JSL form of RingMenu_UploadIcons: sets iconPaletteOffset so that the first icon gets offset 0
 D0:C8FB head   and X = ringEntryWords.
-D0:C90B head Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 3 at
+D0:C90B head Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 4 at
 D0:C90B head   $7000 (RingMenu_UploadEntryIcons); in a spell list (ringModeFlags bit 7) three spell icons at
 D0:C90B head   $6E00 through RingMenu_UploadSpiritIcon (called twice, then falls through into it).
 D0:C91E head Uploads one spell-list icon (RingMenu_UploadNextIcon) and, when its entry word is not $FFFF and
 D0:C91E head   its ringEntryFlags high byte is non-zero, icon + 1 at iconVramAddr + $1E0 (iconVramAddr restored).
 D0:C91E head   In/Out: X = entry word pointer, += 2.
-D0:C91E head   RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 3 at $7000,
+D0:C91E head   RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 4 at $7000,
 D0:C91E head   ending with a bra into RingMenu_UploadNextIcon.
 D0:C976 head iconVramAddr = A, then RingMenu_UploadNextIcon.
 D0:C979 head Uploads the icon of entry word X (low byte; $FF = icon 0) with the next palette offset; falls
@@ -441,7 +429,7 @@ D0:CE53 head Tile slot of each block uploaded by RingMenu_UploadFrameTiles.
 D0:CE5D head Spell under the cursor of a spell list: spell = spirit * 6 + spell index. ringCharacter odd:
 D0:CE5D head   spirit from Magic_FindSpiritOfSlot1, index = spellCursors bits 4-5 + 3, and spirit 7 counts 6
 D0:CE5D head   less; even: Magic_FindSpiritOfSlot2, index = bits 0-1. ringSelectedId = menuResultId = spell,
-D0:CE5D head   ringSubIndex = spirit. Then falls into Spell_GetMenuInfo.
+D0:CE5D head   ringSubIndex = spirit. Then falls into RingMenu_GetSpellMenuInfo.
 D0:CEBF head Spell record of A (64 bytes in Stats_Spells): menuSpellCost = byte $3F, menuTargeting =
 D0:CEBF head   byte $38. In: A (low byte) = spell. Out: A = ringSelectedId (8-bit), X = spell * 64. Far (RTL).
 D0:CEDF head Plays sound effect A (sound command 2, operands A, $0F, 0), then PLP / PLA / RTL: the
@@ -549,11 +537,11 @@ D0:D6C0 head Weapon ring: attackPower now, arrow, attackPower with the weapon un
 D0:D6C0 head   byte is swapped in for RingMenu_RecalculateCharacter and put back; tail-jumps to a final recalculation).
 D0:D720 head Armour rings: defence of the worn piece, arrow, defence of the piece under the cursor, or three
 D0:D720 head   $BF characters when Equip_CanCharacterUse says ringCharacter cannot wear it; ends through
-D0:D720 head   Text_AppendNumberAndEnd / Text_AppendEnd (bra).
-D0:D787 head Appends number A (low byte, Text_AppendSmallNumber), then '/' ($C1) on the magic ring or the
+D0:D720 head   RingMenu_AppendNumberAndEnd / RingMenu_AppendEnd (bra).
+D0:D787 head Appends number A (low byte, RingMenu_AppendSmallNumber), then '/' ($C1) on the magic ring or the
 D0:D787 head   arrow ($D0, followed by a 0 byte) elsewhere. In/Out: X = text pointer.
-D0:D787 head   Text_PutCharAndEnd (inside): stores word A at X, X += 1.
-D0:D7A9 head Appends number A (low byte) and the end of text (0). Text_AppendEnd (inside): the end only.
+D0:D787 head   RingMenu_PutCharAndEnd (inside): stores word A at X, X += 1.
+D0:D7A9 head Appends number A (low byte) and the end of text (0). RingMenu_AppendEnd (inside): the end only.
 D0:D7B8 head Appends A in decimal at X: on the magic ring (ringIndex 1) two digits with the leading zero
 D0:D7B8 head   kept (0-99), elsewhere three places with leading zeros as blanks ($80) (0-999). Sets ringFlags bit 4.
 D0:D7E2 head Hardware division: Out: A (8-bit) = Y / A, Y = remainder. In: A (8-bit) = divisor, Y 16-bit
@@ -561,27 +549,6 @@ D0:D7E2 head   dividend. Far (RTL).
 D0:D7F9 head Math_Divide, then appends the quotient digit.
 D0:D7FD head Appends digit A at X: tile $B5 + digit; while ringFlags bit 4 is clear a 0 becomes a blank ($80)
 D0:D7FD head   and the first non-zero digit sets bit 4; a value with bit 7 set is stored as it is. X += 1. Leaves A 8-bit.
-D0:D822 head Shop details at ringHelpText+4: in the forge an arrow and the weapon's next level (menuTargeting
-D0:D822 head   of Shop_GetForgeWeapon + 1; blanks when the entry is disabled); then the price
-D0:D822 head   (Text_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
-D0:D89E head Appends A (0-65535) at X in five decimal places, leading zeros as blanks ($80, a value 0
-D0:D89E head   gives five blanks).
-D0:D8C6 head Appends the digit of Y / A (A = place) and leaves the remainder in Y.
-D0:D8DE head Shop_GetSelectedPrice preserving X, Y and P.
-D0:D8E8 head Price of the entry under the cursor (from the Shop_Data tables, bank D8): forge (shopMode 3):
-D0:D8E8 head   upgrade cost of the weapon's level (Shop_GetForgeWeapon), not adjusted; sell: of the inventory
-D0:D8E8 head   entry (item or armour of ringIndex 4-6); buy: of the shop item, also marking who can wear it
-D0:D8E8 head   (RingMenu_HideMarkerSprites, Shop_ShowWearers). Sell and buy prices go through Shop_AdjustPrice.
-D0:D8E8 head   Out: A = price (16-bit).
-D0:D9B4 head Out: A = count (bits 5-7) of item slot A.
-D0:D9BF head Out: A = inventoryItems[A & 15], 16-bit; X = A & 15.
-D0:D9CE head Recalculates ringCharacter's stats: Stub_Stats_Recalculate with X = ringCharacter * $200.
-D0:D9DE head Out: A = defence (byte 1 of the 10-byte Stats_Armor record) of armour A & $3F. Preserves X.
-D0:D9F6 head Buy shop: shows a marker over each present character that can wear the piece (Armor_GetEquipFlags
-D0:D9F6 head   bits 6-4 for actors 0-2), from OAM $082C, at ringCentre - ($0C, 2) spaced 10 apart. In: A = armour
-D0:D9F6 head   index, X = Shop_Data group offset; nothing for X < 6 (the item group).
-D0:DA3D head Places a marker (OAM entry at Y) at the position in wearerMarkerPos when the caller's bit test was
-D0:DA3D head   non-zero and actor X is present (byte 0 = 1); Y += 4, wearerMarkerPos x + 10.
 D0:DA60 head Collects up to three targets into targetCandidates: allies (7E:E000) or enemies (7E:E600,
 D0:DA60 head   menuTargeting bit 7), each through Target_CheckCandidate; targetCandidates+6 = $FFFF
 D0:DA60 head   ('all' allowed, menuTargeting bit 0) or $FFFE. Out: A = targetCount (one target: no
@@ -639,12 +606,12 @@ D9:FC90 head   sell shop: any armour or item; buy / forge: always. Far (RTL).
 D9:FCBD head JSL form of RingMenu_DisableEntries.
 D9:FCC1 head Marks unusable entries disabled (ringEntryFlags bit 14): forge (shopMode 3): owned weapon types
 D9:FCC1 head   at level 8 or at their limit (eventFlags+176 / +184 per type); otherwise: every entry when the
-D9:FCC1 head   character's status has bit 10, else the ring's handler of RingMenu_DisableRules (X = ring * 4).
+D9:FCC1 head   character's status has STATUS_BARREL, else the ring's handler of RingMenu_DisableRules (X = ring * 4).
 D9:FD10 head Per ring (X = ring * 4): handler, status mask.
 D9:FD12 head Status-mask column of RingMenu_DisableRules (stride 4): RingMenu_DisableByStatus reads it with X = ring * 4.
 D9:FD12 head (A label of its own: the jump table the tracer reads at RingMenu_DisableRules ends here and cuts the typed rows.)
-D9:FD2C head Magic ring: everything disabled (RingMenu_DisableStatusBlocked) when the character's actor byte $60
-D9:FD2C head   has bits 5-7 set and is not $40; otherwise falls through into RingMenu_DisableByStatus.
+D9:FD2C head Magic ring: everything disabled (RingMenu_DisableStatusBlocked) when the character's effectState
+D9:FD2C head   has any of bits 5-7 set and is not $40; otherwise falls through into RingMenu_DisableByStatus.
 D9:FD46 head When the character's status & the ring's mask (RingMenu_DisableRuleMasks + X) is non-zero:
 D9:FD46 head   settings ring per entry (RingMenu_DisableSettingsByStatus), other rings all entries
 D9:FD46 head   (RingMenu_DisableAll); otherwise the weapon ring goes on to RingMenu_DisableUnusableWeapons and the

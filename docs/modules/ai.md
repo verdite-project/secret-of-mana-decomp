@@ -21,8 +21,8 @@ describes the code.
 | `src/ai/op_counters.s` | `C1:1657-C1:19F1` | counters, compares, weapon toggle |
 | `src/ai/op_actions.s` | `C1:19F1-C1:1FEB` | action opcodes: move, attack, cast, change type, sound |
 | `src/ai/op_record.s` | `C1:1FEB-C1:2257` | object operand, record-byte opcodes, on/off-screen tests |
-| `src/ai/interpreter.s` | `C1:2257-C1:280F` | `Ai_OpcodeHandlers`, `Ai_Step` / `Ai_Run` / `Ai_Start`, reactions |
-| `src/ai/actions.s` | `C1:D942-C1:DC8F` | `Ai_RunAndApplyAction`, `Menu_ApplyResult` |
+| `src/ai/interpreter.s` | `C1:2257-C1:2800` | `Ai_OpcodeHandlers`, `Ai_Step` / `Ai_Run` / `Ai_Start`, reactions |
+| `src/ai/actions.s` | `C1:D942-C1:DB6B` | `Ai_RunAndApplyAction`, `Ai_DirectionToFacing` |
 
 In address order inside the handler files:
 
@@ -48,7 +48,7 @@ In address order inside the handler files:
   then calls `Ai_Step` until a handler returns 0 (256 steps at most, then the script restarts
   through `C1:0100`).
 - `Ai_CommitCallDepth` (`C1:26E0`) is an `entry`: the call-depth tail of `Ai_CallReaction`.
-- `Menu_ApplyResult` (`C1:DB6B`) acts on the result of a ring-menu session ([ringmenu.md](ringmenu.md)).
+- `Field_ApplyMenuResult` (`C1:DB6B`) acts on the result of a ring-menu session ([ringmenu.md](ringmenu.md)).
 
 ## Calling convention of the handlers
 

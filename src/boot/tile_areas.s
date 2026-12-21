@@ -9,8 +9,8 @@
 .export Tile_InitAreas, Tile_AllocArea, Tile_FreeArea, Tile_AllocTile, Tile_UploadTile
 
 ; Allocates the table of the 8 tile-memory areas (TileArea, 8 bytes each, zero-filled) and
-; keeps it in tileAreas. Area: +0 first VRAM allocator unit, +1 units, +2 depth
-; (1 = 2bpp, 2 = 4bpp, 3 = 8bpp), +4 next tile to try, +6 tile owner map.
+; keeps it in tileAreas. Area: vramUnit first VRAM allocator unit, unitCount units, depth
+; (1 = 2bpp, 2 = 4bpp, 3 = 8bpp), nextTile next tile to try, ownerMap tile owner map.
 Tile_InitAreas:
     phd
     php
@@ -140,7 +140,7 @@ Tile_GetArea:
 
 ; Allocates a tile area: an owner map of one byte per tile, enough VRAM units of
 ; 1K words (Vram_AllocUnits) for the tiles at that depth, and queues the matching
-; base-address register (OBSEL size bits, BG12NBA or BG34NBA nibble).
+; base-address register (OBSEL name-base bits 0-2, BG12NBA or BG34NBA nibble).
 ; In: A = layer code | depth (1-3), X = number of tiles. Out: X = VRAM word address.
 Tile_AllocArea:
 @layerAndDepth = $01                    ; A low at entry: layer code | depth

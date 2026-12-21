@@ -15,16 +15,16 @@
 7E:A666-7E:A699 DB=?
 7E:AA4D-7E:AA74 DB=?
 7E:C460-7E:C4A6 DB=?
-# Record bindings (review-b): X / Y points at the record for the whole range.
+# Record bindings: X / Y points at the record for the whole range.
 7E:A8D6-7E:A90D X=TaskBlock
 7E:AC69-7E:ACAC X=TaskBlock Y=TaskBlock
 7E:B547-7E:B612 Y=SprObject
 7E:B548-7E:B54B X=SprObject
 7E:C985-7E:C9E5 X=DeferNode
-# ctx-c: one scope for the whole program, so that its RAM names (bank 7F variables reused by
+# One scope for the whole program, so that its RAM names (bank 7F variables reused by
 # the game after the program has gone, and the decoder's low-RAM buffers) stay inside it.
 7E:8000-7E:D6D3 scope=boot
-# --- ctx-c record bindings. Each range starts after the instruction that loads the register
+# --- Record bindings. Each range starts after the instruction that loads the register
 # with the record address (a pool walk, Tile_GetArea, Dma_AllocRequest, Ppu_BeginWrite,
 # Msg_Alloc ...) and ends before the register is reused for something else.
 # Tile-memory areas
@@ -311,7 +311,7 @@
 7E:D45C-7E:D45F X=PpuWriteNode
 7E:D588-7E:D5A6 X=DmaRequest
 # Flyer task routines: D = the task's stack page from Task_SetDirectPage (Flyer_TaskMain,
-# Flyer_TaskExit; the other three are only called from them) (struct2).
+# Flyer_TaskExit; the other three are only called from them).
 7E:9793-7E:991C D=FlyerVars
 
 # The stack frame after a call to Spr_Alloc (7E:B6D0). regs.py has no D summary for it: its group
@@ -332,9 +332,9 @@
 7E:C486-7E:C4B3 D=frame-$07
 7E:C521-7E:C545 D=frame-$09
 # Joy_PollTapStatus: D = $4000 (lda #$40 / xba / lda #$00 / tcd) up to its pld, so z:$16 / z:$17
-# are JOYSER0 / JOYSER1 (struct2).
+# are JOYSER0 / JOYSER1.
 7E:A4F5-7E:A571 D=$4000
-# Task_InitStack: X = the stack page, Y = the task descriptor (struct2).
+# Task_InitStack: X = the stack page, Y = the task descriptor.
 7E:AA52-7E:AA73 X=TaskStackPage Y=TaskRecord
-# Task_Yield, ending task: D = the task's stack page (S & $FF00) (struct2).
+# Task_Yield, ending task: D = the task's stack page (S & $FF00).
 7E:A9AA-7E:A9BA D=TaskStackPage

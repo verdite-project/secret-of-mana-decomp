@@ -17,6 +17,7 @@ code C0:D92D-C0:D962 m8 x16 t1
 code C0:D962-C0:D9AE m8 x8 t1
 code C0:D9AE-C0:DA34 m16 x16 t1
 code C0:DA34-C0:DA6E m16 x16 t1
+code C0:E1A2-C0:E1A8 m8 x16 t1
 code C0:E1A8-C0:E2E1 m8 x16 t1
 code C0:E2E1-C0:E338 m8 x16 t1
 code C0:E338-C0:E354 m16 x16 t1
@@ -38,7 +39,7 @@ code C0:E9F8-C0:EA26 m8 x8 t1
 code C0:EA26-C0:EA38 m16 x16 t1
 code C0:EA38-C0:EA40 m8 x16 t1
 code C0:EA40-C0:EA41 m16 x16 t1
-code C0:EA41-C0:EB02 m8 x16 t1
+code C0:EA41-C0:EB06 m8 x16 t1
 code C0:F1AE-C0:F365 m16 x16 t1
 code C0:F365-C0:F36D m8 x16 t1
 code C0:F36D-C0:F4AB m8 x16 t1

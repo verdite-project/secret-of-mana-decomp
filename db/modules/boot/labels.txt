@@ -1,4 +1,4 @@
-# Names of the boot program added by name-l (the first 105 are in db/boot/labels.txt).
+# Names of the boot program (the first 105 are in db/boot/labels.txt).
 # Tile-memory areas (8000-833D)
 7E:8000 routine Tile_InitAreas
 7E:801A routine Tile_FreeAreas
@@ -200,7 +200,7 @@
 7E:D14C routine Title_OnButtonPress
 7E:D23E routine Title_ShowPicture
 7E:D2FC routine Title_OpenBand
-7E:D348 routine Title_ScrollBg1Up
+7E:D348 routine Title_SlideBg1Down
 7E:D377 routine Title_WidenBand
 7E:D3AA routine Title_StopChildren
 7E:D40D routine Title_EndRound
@@ -213,7 +213,7 @@
 7E:D5F3 routine Vram_AllocUnits
 7E:D678 routine Vram_FreeUnits
 7E:D6B3 routine Vram_GetOwner
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 7E:8031 local   areaLoop
 7E:803B local   freeVram
 7E:8045 local   nextArea
@@ -789,4 +789,4 @@
 7E:C521 entry Util_CopyBackwardMoveChunk
 7E:C545 entry Util_CopyBackwardSmall
 7E:C57A entry Util_CopyBackwardDone
-# --- end of local labels (loc-c)
+# --- end of local labels

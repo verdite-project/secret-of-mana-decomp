@@ -1,10 +1,10 @@
-# Register context of ai (name-f). Format: docs/database.md.
+# Register context of ai. Format: docs/database.md.
 # The opcode handlers and helpers run under Ai_Step with DB = $7E (Ai_Run sets it) and
 # Y = the running actor record. Actor fields are bound in operands.txt, because struct
 # contexts do not apply to absolute operands below $2000.
 C1:0100-C1:2257 DB=$7E
 
-# ctx-b: struct bindings. Each range runs from one load of the index register to the next
+# Struct bindings. Each range runs from one load of the index register to the next
 # (ldx/tax/tyx/plx/inx/jsr/rep/sep and the like) and names the record the index points at there,
 # as the loads show (ldx setupCurObject, ldy of a parent, child or character record) and as the
 # hand-checked field overrides of the same instructions in operands.txt confirm. Fields the bound
@@ -165,7 +165,7 @@ C1:1FD1-C1:1FDE Y=Actor
 C1:1FDE-C1:1FEB Y=Actor
 C1:1FEF-C1:202C Y=Actor
 # The v* opcodes: Ai_GetObjectOperand returns X = record + an offset into the stats block, so
-# $0180,x is the block's base (view stats), not typeId of a record at X (review-c; gen).
+# $0180,x is the block's base (view stats), not typeId of a record at X.
 C1:2045-C1:204B X=Actor:stats
 C1:2045-C1:2054 Y=Actor
 C1:205D-C1:2063 X=Actor:stats
@@ -207,11 +207,8 @@ C1:25B6-C1:26FB Y=Actor
 C1:2787-C1:2791 Y=Actor
 
 # Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
-# selects the view (and the MissileSlot view trail) for the indexed operands in the range (gen2;
-# fields and evidence: ctx3-a, docs/handoff/ctx3-a.md). Replaces the per-instruction overrides.
+# selects the view (and the MissileSlot view trail) for the indexed operands in the range (the
+# fields and their evidence: struct Actor, db/global/structs.txt).
 C1:D9DA-C1:D9DD X=Actor:aiSpawn
 C1:DA6C-C1:DA6F X=Actor:aiSpawn
 C1:DA94-C1:DA97 X=Actor:aiSpawn
-C1:DC65-C1:DC68 Y=Actor:onTarget
-# Menu_ApplyItemResult / Menu_StartItemEffect load effect tiles for the item user (scope effectTiles, magic; ctx4)
-C1:DBC6-C1:DC8F scope=+effectTiles

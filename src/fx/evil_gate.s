@@ -4,7 +4,7 @@
 
 .include "common.inc"
 
-.segment "BANK_DC"
+.segment "BANK_DC_3"
 
 .export Fx_StartEvilGateFar, Fx_FreeEvilGateFar, Fx_StepEvilGateFar
 

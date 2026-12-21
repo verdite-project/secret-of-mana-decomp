@@ -6,7 +6,7 @@ C0:FFEA-C0:FFF0 ptr16 to=code        # native: NMI = $0100, (unused slot) = RESE
 C0:FFF0-C0:FFFC fill                 # emulation: unused, unused, COP, unused, ABORT, NMI = $0000
 C0:FFFC-C0:FFFE ptr16 to=code        # emulation: RESET
 C0:FFFE-C1:0000 fill                 # emulation: IRQ/BRK = $FFFF
-# Data of system (name-f). Format: docs/database.md.
+# Data of system. Format: docs/database.md.
 C1:0000-C1:000C fill
 C1:000C +4      bytes
 C1:001C-C1:0020 fill

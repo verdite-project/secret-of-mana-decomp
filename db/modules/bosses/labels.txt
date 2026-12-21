@@ -53,11 +53,11 @@ C2:4330 routine Minotaur_CheckHalfHp
 C2:4341 routine Minotaur_ChooseAttack
 C2:4412 routine Minotaur_OnDeath
 # --- action-script routines (ops $02-$04 / $10) used by Mantis and Minotaur scripts
-C2:4413 routine SetupObj_EndWhenNearOrTimeout
-C2:4437 routine SetupObj_FadeToGlowPalettes
-C2:4467 routine SetupObj_EndAfterGlow
-C2:4477 routine SetupObj_FadeToNormalPalettes
-C2:44A2 routine SetupObj_StepWithSlideZero
+C2:4413 routine Minotaur_EndWhenNearOrTimeout
+C2:4437 routine Minotaur_FadeToGlowPalettes
+C2:4467 routine Minotaur_EndAfterGlow
+C2:4477 routine Minotaur_FadeToNormalPalettes
+C2:44A2 routine Minotaur_StepWithSlideZero
 # --- Tropicallo / Boreal Face (set-up types $54, $59, $67, $68)
 C2:44A8 routine Tropicallo_Update
 C2:44B7 table   Tropicallo_States
@@ -239,7 +239,7 @@ C2:4F69 local   decDirection
 C2:4F73 local   incDirection
 C2:3E26 local   unreachedRts
 C2:4411 local   unreachedRts
-# bosses labels (name-o). Format: docs/database.md.
+# bosses labels. Format: docs/database.md.
 # Creature names come from the object type of the map entity that runs the set-up script
 # spawning the handler (docs/modules/bosses.md, "Who is who"): the monster name string of
 # the type (event $8CF + type in block ca). A handler shared by several types is named after
@@ -254,6 +254,46 @@ C2:50C2 table   TropicalloBlink_States
 C2:50C8 routine TropicalloBlink_Start
 C2:50EE routine TropicalloBlink_ShowFirst
 C2:511F routine TropicalloBlink_ShowSecond
+
+# --- Aegagropilon (scripted-object record 14, type $6E)
+C2:5150 routine Aegagropilon_Init
+C2:5193 routine Aegagropilon_ChooseIdleList
+C2:519E table   Aegagropilon_IdleListRoutines
+C2:51A2 routine Aegagropilon_IdleListMode0
+C2:51C9 routine Aegagropilon_IdleListMode1
+C2:51CD routine Aegagropilon_ChooseAttack
+C2:51D8 table   Aegagropilon_AttackRoutines
+C2:51DC routine Aegagropilon_AttackMode0
+C2:5248 routine Aegagropilon_AttackMode1
+C2:526A routine Aegagropilon_ChooseHitList
+C2:5277 routine Aegagropilon_OnDeath
+C2:5278 routine Aegagropilon_MoveWithGravity
+C2:52B0 routine Aegagropilon_TestHigh
+C2:52B7 routine Aegagropilon_SwallowTarget
+C2:52F0 routine Aegagropilon_MarkHitOnTarget
+C2:5329 routine Aegagropilon_ReleaseTarget
+C2:5354 routine AegagropilonPart_Update
+C2:535C table   AegagropilonPart_States
+C2:5360 routine AegagropilonPart_Start
+C2:538B routine AegagropilonPart_Run
+C2:539F routine AegagropilonPart_FollowParent
+C2:53BD routine AegagropilonPart_MatchParentAction
+C2:51B1 local   rollChance
+C2:51BD local   walkList
+C2:51FF local   notLanding
+C2:520F local   notBelow
+C2:521E local   hasCombatBit6
+C2:523B local   targetHasStatus
+C2:5256 local   firstTime
+C2:5299 local   addGravity
+C2:52EC local   restoreM
+C2:52EE local   done
+C2:5344 local   setFlinch
+C2:539D local   free
+C2:53DA local   part1
+C2:53F0 local   done
+# --- end of local labels
+C2:52EF local   unreachedRts
 
 # --- Spikey Tiger / Blue Spike (record 12, types $5B / $6B)
 C2:53F1 routine SpikeyTiger_Init
@@ -276,7 +316,7 @@ C2:5612 routine SetupObj_MoveRebounding
 C2:5663 routine SetupObj_SteerTowardTarget
 C2:56A3 data    SetupObj_SteerSpeeds
 C2:56A5 data    SetupObj_SteerSpeedsY
-C2:56C3 routine SetupObj_LandBelowHeight32
+C2:56C3 routine SpikeyTiger_LandBelowHeight32
 
 # --- Jabberwocky / Hydra (handler from the set-up scripts of types $5C / $6D) and its two heads
 C2:56DB routine Jabberwocky_Start
@@ -348,7 +388,7 @@ C2:6175 routine BitingLizard_ChooseHitList
 C2:617F routine BitingLizard_OnDeath
 C2:6183 routine BitingLizard_LoadAttack
 C2:619A routine BitingLizard_TestNearTarget
-C2:61B1 routine SetupObj_SetRandomSpeed
+C2:61B1 routine BitingLizard_SetRandomSpeed
 C2:61BA local   randomYSpeed
 C2:61D0 routine BitingLizard_GrabTarget
 C2:620D routine SetupObj_SwallowTarget
@@ -521,7 +561,7 @@ C2:77AF table   GreatViperSegment_States
 C2:77BF routine GreatViperTail_Update
 C2:77C7 table   GreatViperTail_States
 C2:77D7 routine GreatViperSegment_Start
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C2:5002 local   chase
 C2:5021 local   land
 C2:5053 local   waitBurst
@@ -763,7 +803,7 @@ C2:6BAC local   unreachedRts
 C2:7271 local   unreachedRts
 C2:65D9 local   unreachedClearCarry
 C2:60AD routine Unused_BitingLizard_IdleListByDir
-# bosses: C2:7802-A000, C2:D3F9-FFFF (name-p). See docs/modules/bosses.md.
+# bosses: C2:7802-A000, C2:D3F9-FFFF. See docs/modules/bosses.md.
 # Bosses identified by the set-up type that installs them (assets/vm/setup/scripts.oss, the type
 # = monster id of assets/tables/monsters.tsv) or the D0:BC34 record they belong to.
 # --- Great Viper / Dragon Worm (record 10, bosses): states of its segments and tail ends
@@ -1007,7 +1047,7 @@ C2:9875 table   ManaBeastGlow_States
 C2:9879 routine ManaBeastGlow_Start
 C2:989C routine ManaBeastGlow_Cycle
 C2:98A1 routine ManaBeastGlow_RotateColors
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C2:7850 local   fromLeader
 C2:7853 local   done
 C2:7879 local   tailEnd1
@@ -1176,3 +1216,20 @@ C2:971A local   cycle
 C2:971F local   finished
 C2:979B local   free
 C2:979D local   wait
+# --- Kettle Kin (set-up type $70): colour pulse task
+C2:D3F9 routine ColorPulseTask_Update
+C2:D401 table   ColorPulseTask_States
+C2:D407 routine ColorPulseTask_Start
+C2:D411 routine ColorPulseTask_FadeUp
+C2:D431 routine ColorPulseTask_FadeDown
+# --- data read by the scripted objects and handlers
+C2:EFBE routine GreatViper_ReleaseTargetQuiet
+C2:EFDC table   WallFaceCaster_RightAttacks
+C2:EFE4 table   WallFaceCaster_LeftAttacks
+C2:EFF4 data    WallFaceOverlay_LeftEyeFrames
+C2:EFFA data    WallFaceOverlay_LeftAnims
+C2:F000 data    WallFaceOverlay_RightEyeFrames
+C2:F006 data    WallFaceOverlay_RightAnims
+C2:F00C data    Dragon_Record
+C2:D42F local   done
+C2:D44F local   done

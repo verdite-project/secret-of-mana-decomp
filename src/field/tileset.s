@@ -9,10 +9,10 @@
 .export Tileset_Load
 
 ; Loads the current map's tileset (number = mapHeaderArg & $3F, n): Tileset_ExpandProperties into
-; 7F:B800 and 7F:BC00 from property sets n*$180 and n*$180+$C0 (B800 gets the second set when
-; mapHeaderArg bit 6 is set, BC00 the first when bit 7 is clear; the 16-bit bit on mapHeaderByte1
-; tests bits 15/14, i.e. bits 7/6 of mapHeaderArg = header byte 2), then Tileset_UnpackMetatiles.
-; Runs with DB = $7F. Leaves 8-bit A/X/Y. RTL.
+; layer1TileProps and layer2TileProps from property sets n*$180 and n*$180+$C0 (layer 1 gets the
+; second set when mapHeaderArg bit 6 is set, BC00 the first when bit 7 is clear; both tested with a 16-bit
+; bit of the byte before it; mapHeaderArg = header byte 2), then
+; Tileset_UnpackMetatiles. Runs with DB = $7F. Leaves 8-bit A/X/Y. RTL.
 Tileset_Load:
     sep #$30
     .a8
@@ -38,7 +38,7 @@ Tileset_Load:
     sta z:tilesetPropsSecond
     lda #$B800
     sta z:propertyTableDest
-    bit z:mapHeaderByte1
+    bit z:mapHeaderArg-1                ; 16-bit bit: V = mapHeaderArg bit 6
     bvc @expandFirst
     ldx z:tilesetPropsSecond
 @expandFirst:
@@ -46,7 +46,7 @@ Tileset_Load:
     lda #$BC00
     sta z:propertyTableDest
     ldx z:tilesetPropsSecond
-    bit z:mapHeaderByte1
+    bit z:mapHeaderArg-1                ; 16-bit bit: N = mapHeaderArg bit 7
     bmi @expandSecond
     ldx z:tilesetPropsFirst
 @expandSecond:
@@ -87,12 +87,13 @@ Tileset_ExpandProperties:
     rts
 
 ; Unpacks the tileset's metatile word stream (3-byte pointer at Tilesets_PropertiesAndData+$4000+n*3,
-; bank | $C0; n = mapHeaderArg & $3F) into 7F:C000 (first) / 7F:C800 (second), in bank DB. 2-bit codes:
-; 0 repeat the previous word, 1 previous+1, 2 previous-1, 3 extended: next pair 0/1 = 7-bit signed
-; delta (Tileset_ReadDelta + Tileset_AddDelta, pair = sign), 2 = attribute bits + 6-bit delta, 3 = raw
-; word. mapHeaderArg bits 7/6 (16-bit bit on mapHeaderByte1, so the byte after it): 0/0 every
-; word to both sets ($300 words); 1/1 the first $300 words dropped, then to both; 1/0 first $300 words to first, the rest to second; 0/1 first $300 to second,
-; the rest to first. Ends when the set being filled last is full. Leaves 16-bit A. RTS.
+; bank | $C0; n = mapHeaderArg & $3F) into layer1Metatiles (first) / layer2Metatiles (second), in bank
+; DB. 2-bit codes: 0 repeat the previous word, 1 previous+1, 2 previous-1, 3 extended: next pair 0/1 =
+; 7-bit signed delta (Tileset_ReadDelta + Tileset_AddDelta, pair = sign), 2 = attribute bits + 6-bit
+; delta, 3 = raw word. mapHeaderArg bits 7/6 (a 16-bit bit of the byte before it): 0/0
+; every word to both sets ($300 words); 1/1 the first $300 words dropped, then to both; 1/0 first $300
+; words to first, the rest to second; 0/1 first $300 to second, the rest to first. Ends when the set
+; being filled last is full. Leaves 16-bit A. RTS.
 Tileset_UnpackMetatiles:
     sep #$30
     .a8
@@ -158,7 +159,7 @@ Tileset_UnpackMetatiles:
     rep #$20
     .a16
     lda z:tilesetPrevWord
-    bit z:mapHeaderByte1
+    bit z:mapHeaderArg-1                ; 16-bit bit: N = mapHeaderArg bit 7
     bpl @layerBit7Clear
     bvc @firstUntilSplit
     dec z:tilesetWordsBeforeSplit

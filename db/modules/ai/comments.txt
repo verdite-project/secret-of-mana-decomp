@@ -708,10 +708,7 @@ C1:275A head Byte-identical copy of Ai_Random; unreferenced.
 C1:276F head Byte-identical copy of Ai_HighestSetBit; unreferenced.
 C1:279F head Byte-identical copy of Ai_Random; unreferenced.
 C1:27B4 head Byte-identical copy of Ai_HighestSetBit; unreferenced.
-C1:2800 head JSL Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
-C1:2805 head JSL Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce.
-C1:280A head JSL Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce.
-# --- boot hand-over (docs/handoff/boot.md)
+# --- unreferenced code: a lone RTS and an older copy of Ai_CommitCallDepth
 C1:2728 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C1:2787 head Older copy of Ai_CommitCallDepth from its bcs on, byte for byte except that its jsr goes to
 C1:2787 head   Ai_CommitCallDepth instead of Ai_Restart; unreferenced. C1:2741-2759 holds another copy (jsr to
@@ -729,21 +726,3 @@ C1:DADC eol  rts in a routine entered with jsl (retail bug or unreachable path)
 C1:DB27 head Converts the direction bits in aiActionArgs to a facing in A: bit 0 -> 2, bit 1 -> $82, else
 C1:DB27 head bit 2 -> 1, bit 3 or none -> 0. With bit 0 or 1 plus bit 2 or 3 (a diagonal) it also sets diagonalMove
 C1:DB27 head to 1 or $80. In: X = actor, 8-bit A. RTS.
-C1:DB6B head Applies the result of the ring menu (Menu_CallAndApply) from menuResultKind: 0 item
-C1:DB6B head (Menu_ApplyItemResult), 1 spell (Menu_ApplySpellResult), 2 equipment (Menu_ReloadCharacterWeapon
-C1:DB6B head for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
-C1:DB6B head (Screen_RestoreAfterMenu); other negative values and 3+ do nothing. RTS.
-C1:DBAE head Menu result kind 2 (equipment changed), once per character in menuResultCharacters: unless an
-C1:DBAE head effect runs on it, clears baseColorSet and colorCycle2 and reloads its weapon graphics
-C1:DBAE head (Actor_LoadWeaponGraphicsFar). In: A = character * 2 (0/2/4; xba makes it the actor offset). Out: X = actor.
-C1:DBC6 head Menu result kind 0 (item used). In: menuResultId, menuResultCharacters. Item 7: the user (menuResultCharacters
-C1:DBC6 head bits 0-1, also effectActor) stops, gets effect colour set $7F and forcedAnimId = 5; the whole party stops,
-C1:DBC6 head frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
-C1:DBC6 head $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Menu_StartItemEffect (X preserved). RTS.
-C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
-C1:DC38 head 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
-C1:DC48 head Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
-C1:DC48 head an effect already runs on it: clears effectKind and pendingSpellHit, item id to effectItemId, the user
-C1:DC48 head (menuResultCharacters) to pendingSpellCaster, Item_LoadEffectTiles (X = item * 16, Y = target),
-C1:DC48 head Item_BeginUseEffect, then tail-jumps to Actor_LoadEffectColorSet.
-C1:DC37 head Lone RTS after the routine's last return; nothing branches, jumps or points here.

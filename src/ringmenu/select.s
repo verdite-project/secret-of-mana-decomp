@@ -676,7 +676,8 @@ RingMenu_SwapExchange:
     jsr RingMenu_RefreshAfterEquip
     jmp RingMenu_EndEquipAction
 
-; Writes owner bits (character of A + 1) into the inventory byte at Y unless the item is 21.
+; Writes owner bits (character of A + 1) into the inventory byte at Y unless the item is 21
+; on an armour ring (the weapon ring always writes them).
 Inventory_SetOwner:
 @entryByte = $01                        ; stack: inventory byte; the owner bits are ored in
     rep #$30

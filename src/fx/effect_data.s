@@ -4,7 +4,7 @@
 
 .include "common.inc"
 
-.segment "BANK_DC"
+.segment "BANK_DC_3"
 
 .export Fx_BurstEffects, Fx_BurstFrames, Fx_FireBouquetEffect, Fx_BouquetFlowerFrames
 .export Fx_VramSaveBlocks, Fx_VramRestoreBlocks, Fx_RegisterHighTargets, Fx_RegisterInitTable

@@ -1,11 +1,11 @@
-"""reach.py -- what the batches reached: maps, doors, events, failures (markdown for the hand-off).
+"""reach.py -- what the batches reached: maps, doors, events, failures (markdown for the findings document).
 
     python tools/emu/reach.py [-o build/emu/coverage/reach.md]
 
 Reads every build/emu/batch/*/jobs.jsonl and results.jsonl. A map counts as reached when a
 job saw the field idle in it (`idle_maps`; batches run before that field existed: the map
 the job ended in, or any later map of its map list). Writes a markdown fragment that
-`coverage.py report --handoff ... --reach FILE` puts into docs/handoff/coverage.md.
+`coverage.py report --findings DOC --reach FILE` puts into the findings document DOC.
 """
 import glob
 import json

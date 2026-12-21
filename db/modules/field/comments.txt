@@ -12,32 +12,35 @@ C0:A462 head state 4 with mapChangeState = MAP_STATE_FLIGHT, doorMode = 0 and Fa
 C0:A462 head 4 ends (state 0). Every other path ends in Field_DrawBg3SceneColumn (branch, or falling
 C0:A462 head through into it after Fade_Out).
 C0:A462 head In: nothing (sets 8-bit A and index). D = 0, DB = 0. Out: A, X, Y changed.
-C0:A4EE head Draws the BG3 picture column that the scroll in bg3ScrollX has just exposed into the buffer at
-C0:A4EE head 7F:FF00 (stampTable) and sets bg3SceneVram = $5D00 + VRAM column; Field_NmiUploadHudAndTiles
-C0:A4EE head uploads 18 tilemap words from there (VMAIN $81, a vertical strip) while bg3SceneState is
-C0:A4EE head nonzero. Picture columns are 24 wide: tile bytes from Bg3Scene_PictureTiles (24 bytes a row,
-C0:A4EE head $20 added, >= $80 = blank tile $20) for 18 rows, attribute nibbles from Bg3Scene_PictureAttrs
-C0:A4EE head (12 bytes a row, two columns a byte) for the first 12 rows; state 2, state 4 and columns >= 24
-C0:A4EE head are cleared. In odd states also sets the BG3 V scroll (bg3ScrollY) from the H scroll (a rise
-C0:A4EE head and fall). In: 8-bit A and index, D = 0. Uses $00-$04; DB saved and restored.
+C0:A4EE head Draws the BG3 picture column that the scroll in bg3ScrollX has just exposed into the buffer
+C0:A4EE head stampTable and sets bg3SceneVram = $5D00 + VRAM column; Field_NmiUploadHudAndTiles uploads
+C0:A4EE head $18 bytes from there, 12 tilemap words (VMAIN $81, a vertical strip), while bg3SceneState is
+C0:A4EE head nonzero: it writes only DASL7, and DASH7 is 0 there (the OAM DMA on channel 7 earlier in
+C0:A4EE head Field_Nmi leaves the count at 0, Map_UploadTilemapStrips only clears DASH7), so tile rows
+C0:A4EE head 12-17 never reach VRAM. Picture columns are 24 wide: tile bytes from Bg3Scene_PictureTiles
+C0:A4EE head (24 bytes a row, $20 added, >= $80 = blank tile $20) for 18 rows, attribute nibbles from
+C0:A4EE head Bg3Scene_PictureAttrs (12 bytes a row, two columns a byte) for the first 12 rows; state 2,
+C0:A4EE head state 4 and columns >= 24 are cleared. In odd states also sets the BG3 V scroll
+C0:A4EE head (bg3ScrollY) from the H scroll (a rise and fall).
+C0:A4EE head In: 8-bit A and index, D = 0. Uses $00-$04; DB saved and restored.
 C0:B03F head Field main loop (entered with jmp; never returns). S = $01FF, sei, Screen_ForceBlank,
 C0:B03F head Field_ClearDirectPage, Map_Load, Party_LoadWeaponGraphics, Trigger_SetupForMap; waits for vblank,
 C0:B03F head NMITIMEN = NMITIMEN_GAME, waits for the first NMI, fieldFramePhase = 0; then per frame:
 C0:B03F head Field_RunFrame, nmiRequest bit 0 and wait for Field_Nmi to clear it, then
 C0:B03F head fieldFramePhase = (fieldFramePhase + 1) mod FIELD_PHASE_COUNT.
 C0:B03F head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @frameLoop.
-C0:B08C head One field frame, in this order: Dialogue_RunFrame; Event_UpdateFar (while eventState is
+C0:B08C head One field frame, in this order: Field_RunDialogueFrame; Event_UpdateFar (while eventState is
 C0:B08C head nonzero, only in FIELD_PHASE_EVENT); Oam_BeginFrame; Field_UpdateBg3Scene;
-C0:B08C head Screen_UpdateEffects; Layer_AutoScroll; Joy_Poll; Field_ApplyPads; Field_MoveActors;
+C0:B08C head Screen_UpdateEffects; Layer_AutoScroll; Joypad_Poll; Field_ApplyPads; Actor_MoveAll;
 C0:B08C head Field_UpdateMapChange (may leave the loop); Map_UpdateScrollRequests; TileAnim_Update;
 C0:B08C head TileAnim2_Update; PaletteAnim_Update; Party_UpdateFrame; Field_RunPhaseTask;
 C0:B08C head Object_DrawAll; Oam_HideUnused. D = 0, DB = 0.
 C0:B08C head Entered with A 8-bit, X/Y 16-bit (traced); ends with brl Oam_HideUnused.
 C0:B0D3 head Spreads the slower jobs over the FIELD_PHASE_COUNT phases by fieldFramePhase:
-C0:B0D3 head 0 Field_AnimateObjectsGroup1 + Object_SortDrawLists; 1 Field_EndSpellHold +
-C0:B0D3 head Field_AnimateObjectsGroup2; 2 Field_AnimateObjectsGroup3 + Field_HandleMenuButtons;
-C0:B0D3 head 3 Field_AnimateParty; 4 Palette_StepTint (only while paletteAltSource is set) +
-C0:B0D3 head Party_BuildWeaponPiecesSlots12. Each tail is a jmp. D = 0.
+C0:B0D3 head 0 Object_AnimateGroup1 + Object_SortDrawLists; 1 Field_EndSpellHold +
+C0:B0D3 head Object_AnimateGroup2; 2 Object_AnimateGroup3 + Field_HandleMenuButtons;
+C0:B0D3 head 3 Actor_AnimateParty; 4 Palette_StepTint (only while paletteAltSource is set) +
+C0:B0D3 head Actor_BuildWeaponPiecesSlots12. Each tail is a jmp. D = 0.
 C0:B0D3 head Entered with A 16-bit, X/Y 16-bit (traced); sets 8-bit A.
 C0:B102 head Phase 1 task: ends the spell hold. partyScriptControl bit 6 is set by the spell code
 C0:B102 head (Spell_SetupMissiles, effect kind 8); it is cleared here once no live actor (slotState 1-$7F; slots
@@ -79,7 +82,7 @@ C0:B2F6 head +0-+4 = 0. Out: Y = record offset.
 C0:B2F6 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:B313 head Character_SetPaletteCycle with carry set and DB = $7E (the attack palette effect).
 C0:B313 head In: X = actor. Preserves DB.
-C0:B31F head Party_ClearBarrelStatusFar with DB = $7E: Actor_ClearBarrelStatus for actor slots 0-2 (a live
+C0:B31F head Party_ClearBarrelStatusFar with DB = $7E: Party_ClearCharacterBarrelStatus for actor slots 0-2 (a live
 C0:B31F head character with STATUS_BARREL and none of the status+1 bits $C1 loses it; with effectState 0 also
 C0:B31F head an action other than ACTION_SWING is cancelled and the weapon graphics reloaded). Called by
 C0:B31F head Field_TryTalk. Preserves DB; X changed.
@@ -173,7 +176,7 @@ C0:BB32 head of that layer, wrapped, - 2). Pattern A: 0 = $B2/$B3, 1 = $B6/$B7, 
 C0:BB32 head one cell left. In: A = pattern, X = actor, 8-bit A, 16-bit index. DB = $7E inside, restored.
 C0:BBD1 head An actor stepped on a tile with attribute bit 4 (returnTileFlag, set by Party_MoveWithCollision):
 C0:BBD1 head stops the three party actors, clears zSpeed of X, eventTriggerActor = X (when no event runs),
-C0:BBD1 head Camera_RestoreBackup (mapId and camera from the backup at 7E:CE00), doorMode = $A0,
+C0:BBD1 head Camera_RestoreBackup (mapId and camera from cameraSaveBackup), doorMode = $A0,
 C0:BBD1 head mapChangeState = MAP_STATE_DOOR, mapChangeFlags = MAP_CHANGE_KEEP_CAMERA: the saved map is loaded
 C0:BBD1 head again with the saved camera. In: X = actor offset, 16-bit index. Out: 8-bit A; rts.
 C0:BC01 head Fade_OutFast, then mapChangeState = MAP_STATE_FLIGHT | MAP_STATE_FLIGHT_LANDING ($81):
@@ -208,12 +211,12 @@ C0:C059 head party actors set to 8. Jumped to by Field_UpdateBg3Scene when the s
 C0:C059 head scroll with bg3SceneState below 2.
 C0:C059 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (8-bit A and index).
 C0:C0A8 head Field NMI (through nmiVector). INIDISP forced blank, HDMA off; BGMODE/TM from bgModeShadow/tmShadow
-C0:C0A8 head when bit 2 of bgModeShadow. CGRAM DMA of 512 bytes from 7E:0600 (7E:BE00 with paletteAltSource)
-C0:C0A8 head when dialogueRequests bit 5, when lastDoor is set and hdmaenShadow had bits 0-1 (cleared, after
-C0:C0A8 head Field_NmiRestoreBgPalette), or when nmiRequest & 5; OAM DMA ($220 bytes from oamBuffer) when
-C0:C0A8 head nmiRequest & 9; with bit 0: frameCounter++, Map_UploadTilemapStrips, Field_NmiUploadHudAndTiles,
-C0:C0A8 head Sprite_StreamTiles, Field_NmiSetScroll; then Field_NmiDialogueWindow, HDMAEN = hdmaenShadow,
-C0:C0A8 head INIDISP = brightness, nmiRequest = 0. Saves and restores A, X, Y, D, DB.
+C0:C0A8 head when bit 2 of bgModeShadow. CGRAM DMA of 512 bytes from bgPaletteShadow on (tintedPalette with
+C0:C0A8 head paletteAltSource) when dialogueRequests bit 5, when lastDoor is set and hdmaenShadow had bits 0-1
+C0:C0A8 head (cleared, after Field_NmiRestoreBgPalette), or when nmiRequest & 5; OAM DMA ($220 bytes from
+C0:C0A8 head oamBuffer) when nmiRequest & 9; with bit 0: frameCounter++, Map_UploadTilemapStrips,
+C0:C0A8 head Field_NmiUploadHudAndTiles, Sprite_StreamTiles, Field_NmiSetScroll; then Field_NmiDialogueWindow,
+C0:C0A8 head HDMAEN = hdmaenShadow, INIDISP = brightness, nmiRequest = 0. Saves and restores A, X, Y, D, DB.
 C0:C0A8 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 C0:C170 head Writes the BG1-BG3 scroll registers: BG1 from bg1ScrollX/Y with bit 1 of shakeOffsetX/Y XORed into
 C0:C170 head the low byte; BG2 from bg2ScrollX/Y, with bit 2 of shakeOffsetX/Y (as 2) XORed in when
@@ -228,7 +231,7 @@ C0:C1E7 head writes CGADD from table 00:05DB, channel 1 writes CGDATA twice per 
 C0:C1E7 head data bank $7E) - per-line colour changes for the box - and sets hdmaenShadow bits 0-1.
 C0:C1E7 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C238 head NMI uploads: for each HUD record with byte 5 set, seven tile bytes (record bytes 6, 7, 0-4) to the
-C0:C238 head VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from 7F:FF00, built
+C0:C238 head VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from stampTable, built
 C0:C238 head by Field_DrawBg3SceneColumn) to bg3SceneVram; with tileAnimFlags bit 7 (cleared), $80 bytes from
 C0:C238 head bank $DC tileAnimSource to tileAnimVram; with tileAnim2Count bit 7 (cleared), each pending record
 C0:C238 head of tileAnim2Records (7F:8200, $10 bytes each): modes 2-3 two VRAM words, $0A/$0B/$0D four words
@@ -262,11 +265,10 @@ C0:C59F head 2 = back, also across the wrap to 0), then Map_BuildRequestedRows a
 C0:C59F head With layer 2 and bgModeShadow bit 2 it clears both requests and returns without building.
 C0:C59F head Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Map_BuildRequestedColumns.
 C0:C692 head NMI: DMA of the built strips, two tile lines each: columns (VMAIN $81, $40 bytes at column VRAM and
-C0:C692 head +1) from 7F:D200 (columnDrawRequest bit 7, column1Vram) / 7F:D280 (bit 6, column2Vram); rows
-C0:C692 head (VMAIN $80, split at the 32-tile wrap into row lengths A / B) from 7F:D000 (rowDrawRequest bit 7,
-C0:C692 head row1Vram) / 7F:D100 (bit 6, row2Vram; the row VRAM address is moved to the second line). Clears
-C0:C692 head both requests.
-C0:C692 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+C0:C692 head +1) from layer1ColumnTiles (columnDrawRequest bit 7, column1Vram) / layer2ColumnTiles (bit 6,
+C0:C692 head column2Vram); rows (VMAIN $80, split at the 32-tile wrap into row lengths A / B) from layer1RowTiles
+C0:C692 head (rowDrawRequest bit 7, row1Vram) / layer2RowTiles (bit 6, row2Vram; the row VRAM address is moved to
+C0:C692 head the second line). Clears both requests. Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C7C3 head Builds the requested rows (Map_BuildRows with DB = $7F) when rowDrawRequest is non-zero and below
 C0:C7C3 head $C0; with no request, the pending row (Map_BuildPendingRow) when pendingRowFlags is set.
 C0:C7C3 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
@@ -335,7 +337,7 @@ C0:CB8C head Entered with A 16-bit, X/Y 8-bit (traced); returns with rtl.
 C0:CB90 head Runs each 5-byte frame record of map mapId (bank $C8, Map_FramePointers[mapId] up to the next map's
 C0:CB90 head pointer) through Map_LoadFrame, with DB = $7F (restored).
 C0:CB90 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts (8-bit A and index).
-C0:CBC2 head Zeroes the stamp table 7F:FF00-FFFF (256 bytes; needs DB = $7F).
+C0:CBC2 head Zeroes stampTable (256 bytes; needs DB = $7F).
 C0:CBC2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A).
 C0:CBD1 head One frame record at frameListPtr (DB = $7F): clears the stamp table and stampPlaceCount; a first
 C0:CBD1 head byte $FE / $FF is a layer 1 / layer 2 marker (skipped; record bytes 3-4 after it halved give the
@@ -414,35 +416,37 @@ C0:DCDC head is 49 or more), record bank from entityListPointer+2, then Object_C
 C0:DCDC head Entity_SpawnInitial. Sets DB = $7E for the duration.
 C0:DCFC head Copies entityCount 8-byte entity records (entityRecordPtr, set by Object_ClearAll) into the
 C0:DCFC head 16-byte entityTable entries (Entity_CopyRecord). When mapChangeFlags bit 7 was set (it is
-C0:DCFC head cleared here) the positions saved at cameraSaveState+$70 (3 bytes per entity, all 48) replace
-C0:DCFC head entityTable +10/+11/+12.
-C0:DD55 head Copies one 8-byte record from [entityRecordPtr] into entityTable+8..+15 at X, sets +7 = bit 7
-C0:DD55 head of the record's y byte | (bit 7 of its x byte) >> 1, and +0 = 1 (present, not spawned).
+C0:DCFC head cleared here) the positions saved in cameraSaveState's entityPositions (3 bytes per entity,
+C0:DCFC head all 48) replace the entries' tileX / tileY / placement.
+C0:DD55 head Copies one 8-byte record from [entityRecordPtr] into EntityRecord flagIndex..event of the
+C0:DD55 head entityTable entry at X, sets flags = bit 7 of the record's y byte | (bit 7 of its x byte) >> 1,
+C0:DD55 head and state = 1 (present, not spawned).
 C0:DD55 head In: X = entityTable offset. A 16-bit inside.
 C0:DD8B head Initial spawn at map load: for each object slot (3-11, or 3-5 in mapEntityMode bit 7) sets the
 C0:DD8B head spawn window (Entity_SetSpawnWindow) and scans the whole list from entry 0 for an entity to put
 C0:DD8B head in it (Entity_FindSpawnable). Stops early once objectSetupMode bit 7 (a set-up object ran).
 C0:DDBE head Scans entityTable from entry Y for an entity that may spawn into actor slot X: stops at an empty
-C0:DDBE head entry (+0 = 0), skips spawned ones (+0 bit 7), tries the rest (Entity_TrySpawn), at most
+C0:DDBE head entry (state 0), skips spawned ones (state bit 7), tries the rest (Entity_TrySpawn), at most
 C0:DDBE head entityScanLeft entries and not past entry 48. In: X = actor slot, Y = entityTable offset.
 C0:DDBE head Out: carry set = spawned (Y = its entry), clear = none; running off entry 48 also returns set.
 C0:DDE3 head Tries to spawn entity Y into actor slot X. The entity's flag condition must hold
-C0:DDE3 head (Object_CheckFlagCondition) and, unless entityTable+7 bit 6, it must be inside the spawn window
+C0:DDE3 head (Entity_CheckFlagCondition) and, unless its flags bit 6, it must be inside the spawn window
 C0:DDE3 head (Entity_IsInWindow). Types $57-$7F are set-up objects: objectSetupMode = $80, setupSpawnX/Y =
 C0:DDE3 head tile x/y * 16, Setup_RunMapObjectsFar runs the type's script. Other types fill actor X:
 C0:DDE3 head slotState 1, a previous offscreen occupant's position saved (Entity_SavePosition), fields
-C0:DDE3 head +$02-$61 cleared, spawnPlacement, spawnTypeId, objectEvent (+$3C-$3F) = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
-C0:DDE3 head $D3), type record, position tile * 16 + 8, facing and layer from +$3C, entity links (entityOffset,
-C0:DDE3 head entityTable+2, +0 = $81). Normally it then sets palette bits from +$3C, Object_SetSpritePriority and
-C0:DDE3 head Ai_StartFar; in mapEntityMode bit 7 it calls Object_SetSpritePriority and falls through into
-C0:DDE3 head Object_InitPaletteAndMonster (palette, monster stats, AI). Out: carry set = spawned, clear = not.
-C0:DF48 head Actor_LoadPaletteFar, then Object_InitMonster (stats, weapon graphics, AI) for actor X.
-C0:DF48 head Out: carry set; X = effectActor (see Object_InitMonster).
-C0:DF51 head Far entry of Object_InitPaletteAndMonster. RTL.
+C0:DDE3 head +$02-$61 cleared, spawnPlacement / spawnTypeId / objectEvent = the entry's placement / typeId /
+C0:DDE3 head event, then typeId, frameBank ($D2 when type bit 7, else $D3), type record, position tile * 16 + 8,
+C0:DDE3 head facing and layer from spawnPlacement, entity links (entityOffset, the entry's actorOffset,
+C0:DDE3 head state = $81). Normally it then sets palette bits from spawnPlacement, Entity_SetSpritePriority and
+C0:DDE3 head Ai_StartFar; in mapEntityMode bit 7 it calls Entity_SetSpritePriority and falls through into
+C0:DDE3 head Entity_InitPaletteAndMonster (palette, monster stats, AI). Out: carry set = spawned, clear = not.
+C0:DF48 head Actor_LoadPaletteFar, then Entity_InitMonster (stats, weapon graphics, AI) for actor X.
+C0:DF48 head Out: carry set; X = effectActor (see Entity_InitMonster).
+C0:DF51 head Far entry of Entity_InitPaletteAndMonster. RTL.
 C0:DF55 head Sets the OAM priority bits (oamAttr bits 4-5) of actor X from spawnPlacement bits 0-2: values 4-7 give
 C0:DF55 head priority (value & 3); values 0-3 give priority 2, then Actor_ReadGroundTileFar.
 C0:DF85 head Tests whether entity Y's tile position lies in the spawn window: spawnLeft1/spawnTop1, or
-C0:DF85 head spawnLeft2/spawnTop2 when entityTable+12 bit 3, with size spawnWidth x spawnHeight. Both wrap
+C0:DF85 head spawnLeft2/spawnTop2 when its placement bit 3, with size spawnWidth x spawnHeight. Both wrap
 C0:DF85 head with layer1Width/Height. Out: carry set = inside.
 C0:DFD4 head Scroll spawning (Actor_UpdateAnimation): unless a map change, bg3SceneState, mapChangeFlags bit 2
 C0:DFD4 head or no entities, sets the strip window (Entity_SetScrollWindow), advances entityScanIndex by
@@ -451,7 +455,7 @@ C0:DFD4 head from there. In: X = the actor slot to fill. Out: Entity_FindSpawnab
 C0:E00C head Removes object X (Event_RefreshObject): when its slot is active, frees it and saves its position
 C0:E00C head (Entity_SavePosition); clears offscreen; then rescans the whole entity list with a whole-map
 C0:E00C head window so a waiting entity can take slot X. RTL.
-C0:E034 head Far entry of Object_InitMonster. RTL.
+C0:E034 head Far entry of Entity_InitMonster. RTL.
 C0:E038 head Monster set-up of object X: Stub_Stats_InitActor with A = spawnTypeId, Actor_LoadWeaponGraphics,
 C0:E038 head then Ai_StartFar with A = spawnTypeId of the actor in effectActor. Out: X = effectActor.
 C0:E058 head Sets the spawn strip for scroll spawning on the side the leader (leaderActor) is moving to
@@ -464,7 +468,6 @@ C0:E0EB head left of and above the camera (falls into Entity_PositionSpawnWindow
 C0:E111 head Stores the window size (spawnWidth, spawnHeight) and places the window: spawnLeft1/spawnTop1 =
 C0:E111 head layer 1 camera tile + offset, spawnLeft2/spawnTop2 likewise for layer 2, each wrapped at the
 C0:E111 head layer's size. In: A = height << 8 | y offset, spawnOffsetX = width << 8 | x offset.
-C0:E1A2 head Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
 C1:B033 head Per-frame map tile animation: with DB = $7F, steps entry (frameCounter & 7) of tileAnimEntries
 C1:B033 head (TileAnim_StepEntry), then sets tileAnimFlags = $C0. Skipped unless tileAnimFlags bit 6.
 C1:B033 head Entered with jsl (Field_RunFrame); D = $0000.
@@ -648,11 +651,11 @@ C1:C491 head Builds the next two-tile frame (+$40) scrolled up one pixel row, th
 C1:C491 head column (first tile on top; the top row wraps to the bottom); then tileAnimSrcFrame = the new frame.
 C1:C50A head Builds the next two-tile frame (+$40) scrolled down one pixel row (8x16 column, first tile on top,
 C1:C50A head the bottom row wraps to the top); then tileAnimSrcFrame = the new frame.
-C1:CB38 head Opens the ring menu from the field: menuArgX/menuArgY = X/Y, Menu_RemapSpritePalettes, waits for
+C1:CB38 head Opens the ring menu from the field: menuArgX/menuArgY = X/Y, Field_RemapSpritePalettes, waits for
 C1:CB38 head NMI, swaps the palette fade copy with paletteAltSource cleared, runs Stub_RingMenu_Run (X, Y, A =
 C1:CB38 head mapHeaderBit8), then restores paletteAltSource, the fade copy and the sprite palettes,
-C1:CB38 head Menu_ApplyResult and waits for NMI request 6. Restores DB. Entered with jsl (Field_OpenRingMenu).
-C1:CB82 head Sets DB = $7E (not restored here; Menu_CallAndApply saved it) and falls into
+C1:CB38 head Field_ApplyMenuResult and waits for NMI request 6. Restores DB. Entered with jsl (Field_OpenRingMenu).
+C1:CB82 head Sets DB = $7E (not restored here; Field_RunRingMenu saved it) and falls into
 C1:CB82 head Oam_RemapSpritePalettes.
 C1:CB88 head Palette_SaveSprites, then moves the sprites of OAM entries 64-127 (oamBuffer+$100-$1FF) to the
 C1:CB88 head menu's palettes: bit 15 of spritePaletteShift * 16 set -> palettes 0-3 become 4; clear -> palettes
@@ -662,14 +665,33 @@ C1:CBCB head Far: saves the camera state to cameraSaveState. Entered with jsl.
 C1:CBCF head Far: Camera_BuildSavedState, then copies its $100 bytes to cameraSaveBackup. RTL.
 C1:CBEA head Builds cameraSaveState: cameraX1/Y1/X2/Y2 moved to centre eventTriggerActor (screen position
 C1:CBEA head - $80/$70; an axis whose layerScrollState low nibble is 0 is not moved), wrapped at the layer
-C1:CBEA head sizes; +8 = mapId, +10 = the actor's layerFlags; then for each of the 48 entityTable entries
-C1:CBEA head (Entity_StorePosition for those with bit 7) its word +10 and byte +12 at +$70 + 3n. Restores DB.
-C1:CCBA head Stores entity X's position from its actor (entityTable+2): word +10 = cell x (xPos / 16 & $7F)
-C1:CCBA head | cell y << 8, and bit 3 of byte +12 = the actor's layerFlags bit 7. Y preserved.
+C1:CBEA head sizes; mapId, layerFlags = the actor's layerFlags; then for each of the 48 entityTable entries
+C1:CBEA head (Entity_StorePosition for those with state bit 7) its tileX / tileY / placement into
+C1:CBEA head entityPositions + 3n. Restores DB.
+C1:CCBA head Stores entity X's position from its actor (actorOffset): tileX / tileY (one word) = cell x
+C1:CCBA head (xPos / 16 & $7F) | cell y << 8, and placement bit 3 = the actor's layerFlags bit 7. Y preserved.
 C1:CCF5 head Far: copies the $100 bytes of cameraSaveBackup back to cameraSaveState, sets mapId from it and
 C1:CCF5 head clears doorTargetY (word). RTL.
 C1:CD17 head Far: restores cameraX1/Y1/X2/Y2 from cameraSaveState and sets drawnX1/Y1/X2/Y2 to them rounded
 C1:CD17 head down to 16. RTL.
+C1:DB6B head Applies the result of the ring menu (Field_RunRingMenu) from menuResultKind: 0 item
+C1:DB6B head (Field_ApplyItemResult), 1 spell (Field_ApplySpellResult), 2 equipment (Field_ReloadCharacterWeapon
+C1:DB6B head for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
+C1:DB6B head (Screen_RestoreAfterMenu); other negative values and 3+ do nothing. RTS.
+C1:DBAE head Menu result kind 2 (equipment changed), once per character in menuResultCharacters: unless an
+C1:DBAE head effect runs on it, clears baseColorSet and colorCycle2 and reloads its weapon graphics
+C1:DBAE head (Actor_LoadWeaponGraphicsFar). In: A = character * 2 (0/2/4; xba makes it the actor offset). Out: X = actor.
+C1:DBC6 head Menu result kind 0 (item used). In: menuResultId, menuResultCharacters. Item 7: the user (menuResultCharacters
+C1:DBC6 head bits 0-1, also effectActor) stops, gets effect colour set $7F and forcedAnimId = 5; the whole party stops,
+C1:DBC6 head frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
+C1:DBC6 head $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Field_StartItemEffect (X preserved). RTS.
+C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
+C1:DC38 head 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
+C1:DC48 head Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
+C1:DC48 head an effect already runs on it: clears effectKind and pendingSpellHit, item id to effectItemId, the user
+C1:DC48 head (menuResultCharacters) to pendingSpellCaster, Item_LoadEffectTiles (X = item * 16, Y = target),
+C1:DC48 head Item_BeginUseEffect, then tail-jumps to Actor_LoadEffectColorSet.
+C1:DC37 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C1:E0D7 head Far entry of Hud_Rebuild.
 C1:E0DB head Rebuilds the HUD like Hud_Rebuild, but with DB = $00 and waiting for an NMI (Nmi_RequestAndWait)
 C1:E0DB head before clearing the tilemap and again before drawing the numbers. RTS.
@@ -766,25 +788,29 @@ C1:F817 head Shifts bytes right by one bit, keeping the sign, from stampTable+X 
 C1:F817 head multiple of 16. In: X, Y, DB = $7F, 8-bit A/index. Out: X/Y advanced (repeated calls chain the blocks). RTS.
 C1:E2BC head No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
 C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores).
-# field comments (name-j). Routines run in mirror bank $02 with D = $0000 (context.txt).
+# field comments. Routines run in mirror bank $02 with D = $0000 (context.txt).
 # --- tileset unpacking (stream format: docs/formats/maps.md)
 # --- actor slots and piece morphing
 # --- scroll presets, world-map markers, start-up state
 C2:A000 head Loads the current map's tileset (number = mapHeaderArg & $3F, n): Tileset_ExpandProperties into
-C2:A000 head 7F:B800 and 7F:BC00 from property sets n*$180 and n*$180+$C0 (B800 gets the second set when
-C2:A000 head mapHeaderArg bit 6 is set, BC00 the first when bit 7 is clear; the 16-bit bit on mapHeaderByte1
-C2:A000 head tests bits 15/14, i.e. bits 7/6 of mapHeaderArg = header byte 2), then Tileset_UnpackMetatiles.
-C2:A000 head Runs with DB = $7F. Leaves 8-bit A/X/Y. RTL.
+C2:A000 head layer1TileProps and layer2TileProps from property sets n*$180 and n*$180+$C0 (layer 1 gets the
+C2:A000 head second set when mapHeaderArg bit 6 is set, BC00 the first when bit 7 is clear; both tested with a 16-bit
+C2:A000 head bit of the byte before it; mapHeaderArg = header byte 2), then
+C2:A000 head Tileset_UnpackMetatiles. Runs with DB = $7F. Leaves 8-bit A/X/Y. RTL.
+C2:A023 eol 16-bit bit: V = mapHeaderArg bit 6
+C2:A033 eol 16-bit bit: N = mapHeaderArg bit 7
 C2:A043 head Expands $C0 tile property indices into 4-byte entries: each index byte (Tilesets_PropertiesAndData
 C2:A043 head +$400+X onward) selects the 4 bytes at Tilesets_PropertiesAndData+index*4, stored to
 C2:A043 head (propertyTableDest) in bank DB. In: X = first index offset, 16-bit A/X/Y. Out: X advanced by $C0. RTS.
 C2:A069 head Unpacks the tileset's metatile word stream (3-byte pointer at Tilesets_PropertiesAndData+$4000+n*3,
-C2:A069 head bank | $C0; n = mapHeaderArg & $3F) into 7F:C000 (first) / 7F:C800 (second), in bank DB. 2-bit codes:
-C2:A069 head 0 repeat the previous word, 1 previous+1, 2 previous-1, 3 extended: next pair 0/1 = 7-bit signed
-C2:A069 head delta (Tileset_ReadDelta + Tileset_AddDelta, pair = sign), 2 = attribute bits + 6-bit delta, 3 = raw
-C2:A069 head word. mapHeaderArg bits 7/6 (16-bit bit on mapHeaderByte1, so the byte after it): 0/0 every
-C2:A069 head word to both sets ($300 words); 1/1 the first $300 words dropped, then to both; 1/0 first $300 words to first, the rest to second; 0/1 first $300 to second,
-C2:A069 head the rest to first. Ends when the set being filled last is full. Leaves 16-bit A. RTS.
+C2:A069 head bank | $C0; n = mapHeaderArg & $3F) into layer1Metatiles (first) / layer2Metatiles (second), in bank
+C2:A069 head DB. 2-bit codes: 0 repeat the previous word, 1 previous+1, 2 previous-1, 3 extended: next pair 0/1 =
+C2:A069 head 7-bit signed delta (Tileset_ReadDelta + Tileset_AddDelta, pair = sign), 2 = attribute bits + 6-bit
+C2:A069 head delta, 3 = raw word. mapHeaderArg bits 7/6 (a 16-bit bit of the byte before it): 0/0
+C2:A069 head every word to both sets ($300 words); 1/1 the first $300 words dropped, then to both; 1/0 first $300
+C2:A069 head words to first, the rest to second; 0/1 first $300 to second, the rest to first. Ends when the set
+C2:A069 head being filled last is full. Leaves 16-bit A. RTS.
+C2:A0D5 eol 16-bit bit: N = mapHeaderArg bit 7
 C2:A15B head Adds a 7-bit signed delta to tilesetPrevWord (16-bit): deltaSign bit 0 clear = +A, set = A-64.
 C2:A15B head In: A = 6-bit value, deltaSign. Out: deltaSign shifted right. 8-bit A/X/Y. RTS.
 C2:A17C head Adds a 6-bit two's-complement delta to tilesetPrevWord (16-bit): A < $20 = +A, else A-64.
@@ -834,7 +860,7 @@ C2:AA60 head 0-255), CGWSEL = 2, COLDATA = 0, OBSEL and obselShadow = $63. Leave
 C2:AB03 head Header byte 4 handler (A = the byte): bits 0-4 -> scrollPreset. Unless mapChangeFlags = $83, moves
 C2:AB03 head mapHeaderByte4 to prevMapHeaderByte4 and stores the new byte; when bit 5 is set in exactly one of
 C2:AB03 head the two, returnDoor = lastDoor (set only in the new map) or 0 (set only in the old one). JSL, A 8-bit.
-C2:AB30 head Copies spritePaletteSave back to spritePaletteShadow ($100 bytes) after a menu (Menu_CallAndApply,
+C2:AB30 head Copies spritePaletteSave back to spritePaletteShadow ($100 bytes) after a menu (Field_RunRingMenu,
 C2:AB30 head Event_EndShopMenu). Needs DB = $7E. Y preserved. Leaves 16-bit A/X/Y. RTL.
 C2:AB42 head Saves spritePaletteShadow to spritePaletteSave ($100 bytes) for Oam_RemapSpritePalettes.
 C2:AB42 head Needs DB = $7E. Y preserved. Leaves 16-bit A/X/Y. RTL.
@@ -884,7 +910,7 @@ C2:C7B2 head Sets DMA channels 3 and 2 for the split-screen HDMA (not enabled he
 C2:C7B2 head registers WH0 / WH1, table splitWindowHdma (data bank $7E); channel 2 direct to BGMODE, table
 C2:C7B2 head splitBgModeHdma. 16-bit A. RTS.
 C2:C7DD head Swaps the $200 bytes of bgPaletteShadow / spritePaletteShadow (all 256 colours) with tintedPalette while
-C2:C7DD head paletteAltSource is set (Menu_CallAndApply, before and after the menu). DB = $7E while it runs;
+C2:C7DD head paletteAltSource is set (Field_RunRingMenu, before and after the menu). DB = $7E while it runs;
 C2:C7DD head Y preserved. Leaves 8-bit A, 16-bit X/Y. RTL.
 C2:C806 head Copies all 256 colours (bgPaletteShadow / spritePaletteShadow, $200 bytes) to tintedPalette for
 C2:C806 head Event_OpScreenEffect, then sets bgPaletteShadow colour 16 = colour 0. Needs DB = $7E.
@@ -928,8 +954,8 @@ C2:CD67 head Sparkle graphics and records.
 C2:CD70 head Loads the sparkle graphics: effectActor = $0200 (character 1's slot) with effectColorSet = $83 for
 C2:CD70 head Effect_LoadCommonTilesFar; copies sprite colours 70-74 (spritePaletteShadow +$8C..+$95) to the same
 C2:CD70 head place in tintedPalette; then with DB = $00, after one NMI wait, DMAs to VRAM word $7200 four tiles
-C2:CD70 head from 7E:39E0 on, each followed by the 32 bytes at 7E:CB00 (channels 7 / 6), and to $7300 eight
-C2:CD70 head copies of 7E:CB00. In: 16-bit X/Y. DB restored. RTS.
+C2:CD70 head from 7E:39E0 on, each followed by the first 32 bytes of blankTileBlock (channels 7 / 6), and to $7300 eight
+C2:CD70 head copies of blankTileBlock. In: 16-bit X/Y. DB restored. RTS.
 C2:CE11 head Copies IrisEffect_SparkleRecords ($A0 bytes, 20 records) to irisSparkles. Needs DB = $7E. RTS.
 C2:CEC1 head Split-screen set-up (Map_Load, only when lastDoor = 0): bg2ScrollX - 2, bg2ScrollY - 1; DMA of
 C2:CEC1 head SplitScreen_Tiles ($60 bytes) to VRAM word $4100; three tilemap rows at $5800 + 32 * (first byte of
