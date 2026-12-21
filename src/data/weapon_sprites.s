@@ -3672,11 +3672,10 @@ Pieces_WeaponSet65:
     .addr .loword(Pieces_Weapons+11031)
     .addr .loword(Pieces_Weapons+11031)
     .addr .loword(Pieces_Weapons+11031)
-    .incbin "assets/anim/pieces_d4_tables.bin", $1B92, $18A
-    .incbin "rom/D44D1C.bin"
+    .incbin "assets/anim/pieces_d4_tables.bin", $1B92, $17E
 
 Gfx_WeaponTiles2:
-    .incbin "assets/gfx/sprites/weapons_D44D28.bin"
+    .incbin "assets/gfx/sprites/weapons_D44D10.bin"
 
 Pieces_Weapons:
     .incbin "assets/anim/pieces_d4.bin", $0, $2

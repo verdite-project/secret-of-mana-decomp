@@ -218,9 +218,10 @@ D3:0000 D3:6668 frames frames/D30000 table=$6A6 label=SpriteFrames_D3
 D2:8400 D2:C600 tiles ui/icons fmt=3i block=2 cols=32 label=Gfx_MenuIcons note=176-icons-of-4-tiles,-index*96-(D0:CA6E)
 D4:0000 D4:2FD0 tiles sprites/weapons_D40000 fmt=3i label=Gfx_WeaponTiles note=index*24,-11-bit-index-from-D0:2AA0-(C1:8654)
 # D4:4D10-BFFF: more tiles on the same 24-byte grid (tile bases $0336-$067A of the weapon sets at
-# D4:C000, read by the expanders C1:C5D1/C731/C8A9).  Tile $0336 (D4:4D10) overlaps the end of the
-# piece tables (anim codec, to D4:4D1C), so the range starts at the next tile; D4:4D1C-4D27 stays raw.
-D4:4D28 D4:C000 tiles sprites/weapons_D44D28 fmt=3i label=Gfx_WeaponTiles2 note=tiles-$0337-$07FF-of-the-D4-grid-(weapon-set-tile-bases-D4:C000)
+# D4:C000, read by the expanders C1:C5D1/C731/C8A9).  Tile $0336 (D4:4D10, the first tile of set 68)
+# is read whole by the expanders and by nothing else; its top four rows are $FF.  The piece tables
+# before it (anim codec) end at D4:4D10; the piece reader's last entry is D4:4B90, then $FF fill.
+D4:4D10 D4:C000 tiles sprites/weapons_D44D10 fmt=3i label=Gfx_WeaponTiles2 note=tiles-$0336-$07FF-of-the-D4-grid-(weapon-set-tile-bases-D4:C000)
 # D1:F100-F5AF: 50 tiles of the same form, all expanded by Effect_LoadDigitTiles (C1:85F1, expanders
 # C1:C5D1/C731/C8A9, the only readers): tiles 0-19 the top and bottom halves of the tall digits 0-9,
 # 20-39 a second tall set, 40-49 the small digits.  The animation scripts before them end in $FF fill.

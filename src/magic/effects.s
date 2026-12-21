@@ -868,8 +868,8 @@ Effect_LoadCommonTiles:
     sta z:expandTileCount
     lda #$0800
     sta z:expandDestOffset
-    ldy #.loword(Gfx_WeaponTiles2+27864)
-    lda #^(Gfx_WeaponTiles2+27864)
+    ldy #.loword(Gfx_WeaponTiles2+27888)
+    lda #^(Gfx_WeaponTiles2+27888)
     jsl Gfx_ExpandTilesForActor
     rts
 

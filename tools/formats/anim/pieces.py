@@ -39,11 +39,13 @@ SPIRITS = 0xD02A80
 SETS = 0xD4C000             # 73 x (tile base word, piece table)
 N_SETS = 73
 
-# (pointer table area, record area, end of the range): bank-local addresses
+# (pointer table area, record area, end of the range): bank-local addresses.  The D4 table
+# area ends at D4:4D10, where weapon tile $336 begins (graphics codec); the last table
+# (set 65) ends at D4:4B92 and is followed by $FF fill that no reader reaches.
 AREAS = {
     0xD0: ((0xC0E6, 0xC196), (0xC196, 0xC800)),
     0xD3: ((0x6680, 0x701A), (0x701A, 0xEA00)),
-    0xD4: ((0x3000, 0x4D1C), (0xC124, 0xFDB6)),
+    0xD4: ((0x3000, 0x4D10), (0xC124, 0xFDB6)),
 }
 
 RANGES = [
@@ -51,7 +53,7 @@ RANGES = [
      "piece tables (one per spirit, D0:2A80 +2) and records of the spell caster (effectState $80-$BF)"),
     (0xD36668, 0xD3EA00, "pieces_d3", "Pieces_Effects",
      "piece tables (spell block +2, item +$A) and records of spell and item effects (effectState $C0+)"),
-    (0xD43000, 0xD44D1C, "pieces_d4_tables", "Pieces_WeaponTables",
+    (0xD43000, 0xD44D10, "pieces_d4_tables", "Pieces_WeaponTables",
      "weapon piece tables (D4:C002[set * 4])"),
     (0xD4C000, 0xD4FDB6, "pieces_d4", "Pieces_Weapons",
      "73 weapon sets (tile base, piece table; Actor_LoadAttackRecord) and the weapon piece records"),
