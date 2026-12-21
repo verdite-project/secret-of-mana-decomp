@@ -424,7 +424,7 @@ The boot/title program that runs from RAM at 7E:8000 (LZ blob at C7:7C00): sched
 | `picture_decoder.s` | `7E:991C-7E:A061` | the picture decoder (quantisation, inverse transform, blocks) |
 | `huffman.s` | `7E:A061-7E:A1E2` | Huffman trees and streams |
 | `joypad.s` | `7E:A1E2-7E:A826` | IRQ install, pad owners |
-| `scheduler.s` | `7E:A826-7E:AF59` | task scheduler, boot init, pause |
+| `scheduler.s` | `7E:A826-7E:AF59` | task scheduler, boot init, the hold while a multitap is in controller port 1 |
 | `memory.s` | `7E:AF59-7E:B312` | memory blocks and message pool |
 | `shooting_star.s` | `7E:B312-7E:B42B` | the shooting star |
 | `sprites.s` | `7E:B42B-7E:B949` | sprite objects and OAM |
