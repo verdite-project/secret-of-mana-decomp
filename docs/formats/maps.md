@@ -20,11 +20,11 @@ time from five independent tables, all indexed by the map number in `$DC`:
 
 | What | Pointer table | Data | Reader |
 |---|---|---|---|
-| object block: 8-byte header + 8-byte entity records | `C8:7000` (words) | `C8:9000-E067` | `C0:C481`, `C0:DCDC` |
-| frames: which pieces make up layer 1 and layer 2 | `C8:5000` (words) | `C8:5402-6FAC`, `C8:7408-88F6` | `C0:CB90` |
-| triggers: what stepping on a trigger tile does | `C8:4000` (words) | `C8:4400-4F7D`, `C8:8A00-8FBD` | `C0:B630`, `C0:BEAA` |
-| pieces: compressed rectangles of metatile numbers | `CD:0000` | `CD:0804-CF:FCFD`, `CC:0C00-92F0`, `CC:F000-FBA1` | `C0:CC72` |
-| tilesets: metatile definitions and tile properties | `CB:4000` (3 bytes) | `CB:0000-CC:08E2`, `C8:F000-FED5` | `C2:A000` |
+| object block: 8-byte header + 8-byte entity records | `C8:7000` (words) | `C8:9000-E067` | `Map_LoadHeader`, `Entity_LoadList` |
+| frames: which pieces make up layer 1 and layer 2 | `C8:5000` (words) | `C8:5402-6FAC`, `C8:7408-88F6` | `Map_LoadFrames` |
+| triggers: what stepping on a trigger tile does | `C8:4000` (words) | `C8:4400-4F7D`, `C8:8A00-8FBD` | `Field_UpdateMapChange`, `Trigger_SetupForMap` |
+| pieces: compressed rectangles of metatile numbers | `CD:0000` | `CD:0804-CF:FCFD`, `CC:0C00-92F0`, `CC:F000-FBA1` | `Map_DrawPiece` |
+| tilesets: metatile definitions and tile properties | `CB:4000` (3 bytes) | `CB:0000-CC:08E2`, `C8:F000-FED5` | `Tileset_Load` |
 
 All pointer words are addresses inside bank `C8` (the piece table has its own bank rule).
 A layer is a grid of 8-bit metatile numbers in bank `7F`, 128 cells per row: layer 1 at
@@ -37,24 +37,24 @@ dozen bytes of stale data that nothing refers to. The rebuild keeps those bytes.
 
 ## Load sequence
 
-`C0:BC0B` loads map `$DC` (the code runs in the mirror bank, `$00:BC0B`):
+`Map_Load` loads map `$DC` (the code runs in the mirror bank, `$00:BC0B`):
 
 | Call | Does |
 |---|---|
-| `C0:BC85` | installs two `JML` stubs at `$0100` / `$0104` |
-| `C0:C481` | reads the map header: tile graphics, palettes, tileset, display index, NPC palettes; stores the entity list address and count |
-| `C0:C9EA` | `C0:CB90` assembles the layers from frames, `C0:D037` renumbers trigger tiles, then sets the camera from the door target and draws the first screen |
-| `C2:AA5C` | applies the display setting record (PPU registers, backdrop colour) |
-| `C1:FD4E` | BG mode and tilemap addresses |
-| `C2:A6C5` | layer scroll preset |
-| `C1:DC8F`, `C0:DCDC`, `C1:E0D7`, `C0:E355` | object system reset, entity spawn, sprite set-up |
+| `Map_InstallInterruptVectors` | installs two `JML` stubs at `$0100` / `$0104` |
+| `Map_LoadHeader` | reads the map header: tile graphics, palettes, tileset, display index, NPC palettes; stores the entity list address and count |
+| `Map_BuildLayers` | `Map_LoadFrames` assembles the layers from frames, `Map_NumberTriggerTiles` renumbers trigger tiles, then sets the camera from the door target and draws the first screen |
+| `Map_ApplyDisplaySettingsFar` | applies the display setting record (PPU registers, backdrop colour) |
+| `Map_SetBgRegistersFar` | BG mode and tilemap addresses |
+| `Map_ApplyScrollPresetFar` | layer scroll preset |
+| `Party_InitForMap`, `Entity_LoadList`, `Hud_RebuildFar`, `Oam_Clear` | object system reset, entity spawn, sprite set-up |
 
-After the load, `C0:BEAA` (called from the field loop) sets the trigger tile threshold
+After the load, `Trigger_SetupForMap` (called from the field loop) sets the trigger tile threshold
 `$4D` and runs the map's entry trigger if the header asks for one.
 
 ## Object block: map header and entities
 
-`C0:C481`: `ptr = word at C8:7000 + 2 * map`, block at `C8:ptr`. The block is the 8-byte
+`Map_LoadHeader`: `ptr = word at C8:7000 + 2 * map`, block at `C8:ptr`. The block is the 8-byte
 header followed by 8-byte entity records; the entity count is
 `(next map's pointer - ptr - 8) / 8` (stored in `entityListCount`, the list address in
 `entityListPointer`). The table has 512 entries and then four words `$FFFF`.
@@ -67,58 +67,58 @@ like that, including the last four, which point at the end of the data.
 
 | Byte | Bits | Field in `assets/maps` | Meaning (reader) |
 |---|---|---|---|
-| 0 | 0-5 | `tile_graphics` | which 8x8 tile graphics list to load (`C1:F413`, table `CC:E27E`) |
-| 0 | 6 | `b0_bit6` | enables a second tile animation: index into the word table `C8:0600` (`C1:B17E`) |
-| 0 | 7 | `animated_tiles` | enables tile animation: index into `C8:0400` (`C1:B0EC`; sets `$90`) |
-| 1 | 0-6 | `palette_set` | BG palette set: 7 palettes of 15 colours at `CC:8000 + 210 * n` (`C1:F62D`); the sets that exist are 24-119 |
-| 1 | 7 | `palette_animation` | enables palette animation, index tables at `C8:0802` (`C2:BC7E`) |
-| 2 | 0-5 | `tileset` | metatile set (`C2:A000`) |
+| 0 | 0-5 | `tile_graphics` | which 8x8 tile graphics list to load (`TileGfx_LoadList`, table `CC:E27E`) |
+| 0 | 6 | `b0_bit6` | enables a second tile animation: index into the word table `C8:0600` (`TileAnim2_Setup`) |
+| 0 | 7 | `animated_tiles` | enables tile animation: index into `C8:0400` (`TileAnim_Setup`; sets `$90`) |
+| 1 | 0-6 | `palette_set` | BG palette set: 7 palettes of 15 colours at `CC:8000 + 210 * n` (`Map_LoadBgPalettes`); the sets that exist are 24-119 |
+| 1 | 7 | `palette_animation` | enables palette animation, index tables at `C8:0802` (`PaletteAnim_Setup`) |
+| 2 | 0-5 | `tileset` | metatile set (`Tileset_Load`) |
 | 2 | 6 | `layer1_second_set` | layer 1 uses the second 192 metatiles of the tileset |
 | 2 | 7 | `layer2_second_set` | layer 2 uses the second 192 metatiles |
 | 3 | 0-1 | `shared_trigger_tiles` | n = how many of the ordinary tiles `$C0-n..$BF` are trigger tiles (see Triggers) |
-| 3 | 2 | `entry_trigger` | the first trigger word runs when the map is entered (`C0:BEAA`) |
+| 3 | 2 | `entry_trigger` | the first trigger word runs when the map is entered (`Trigger_SetupForMap`) |
 | 3 | 3, 4-7 | `b3_bit3`, `b3_high` | stored with the rest in `$B8`; readers not traced |
-| 4 | 0-4 | `scroll_preset` | layer scroll preset, record at `C8:0000 + 4 * n` (`C2:A6C9`) |
-| 4 | 5 | `remember_entry_door` | on entering such a map from one without the bit, the door number is kept in `$0108`; on leaving it is cleared (`C2:AB03`) |
+| 4 | 0-4 | `scroll_preset` | layer scroll preset, record at `C8:0000 + 4 * n` (`Map_ApplyScrollPreset`) |
+| 4 | 5 | `remember_entry_door` | on entering such a map from one without the bit, the door number is kept in `$0108`; on leaving it is cleared (`Map_SetHeaderByte4`) |
 | 4 | 6, 7 | `b4_bit6`, `b4_bit7` | kept in `$011F`; readers not traced |
-| 5 | 0-5 | `display_settings` | record at `C8:0100 + 9 * n` (`C2:AA60`) |
-| 5 | 6-7 | `b5_high` | value 1 sets `$99 = 8` (`C0:C4E7`) |
+| 5 | 0-5 | `display_settings` | record at `C8:0100 + 9 * n` (`Map_ApplyDisplaySettings`) |
+| 5 | 6-7 | `b5_high` | value 1 sets `$99 = 8` (`Map_LoadHeader`) |
 | 6 | | `b6` | stored in `$94`; always 0 in this ROM |
 | 7 | | `npc_palette_set` | NPC palette set at `C8:2E00 + 4 * (n & $7F)`; `$FF` sets bit 7 of `$ED` (see below) |
 
-Byte 7 detail (`C0:C524`): `$ED` bit 7 = (byte 7 == `$FF`). The four bytes of the NPC
+Byte 7 detail (`Map_LoadNpcPalettes`): `$ED` bit 7 = (byte 7 == `$FF`). The four bytes of the NPC
 palette set are sprite palette numbers; palette `p` is 30 bytes at `C8:1000 + 30 * p` and is
 copied to CGRAM shadow `$0700 + $82`, `+$A2`, `+$C2`, `+$E2` and to `spritePaletteCopy +` the same
-offsets (`C0:C568`). With `$ED` bit 7 set (byte 7 = `$FF`, 276 of the 394 headers) the
-entity spawner `C0:DD8B` fills three object slots instead of nine, and entity byte 4 bits
-4-5 are not used as a palette slot (`C0:DF0B`). Public documentation describes `$FF` as
+offsets (`Map_CopySpritePalette`). With `$ED` bit 7 set (byte 7 = `$FF`, 276 of the 394 headers) the
+entity spawner `Entity_SpawnInitial` fills three object slots instead of nine, and entity byte 4 bits
+4-5 are not used as a palette slot (`Entity_TrySpawn`). Public documentation describes `$FF` as
 "weapons allowed", that is a map with enemies rather than townspeople; that fits these two
 effects, but nothing else about it was traced.
 
 ### Entity record
 
-`C0:DCDC` copies up to 48 records to `entityTable + 8 + 16 * i`; `C0:DDE3` decides per entity
-whether to spawn it and `C0:DE00` fills the object slot.
+`Entity_LoadList` copies up to 48 records to `entityTable + 8 + 16 * i`; `Entity_TrySpawn` decides per entity
+whether to spawn it and fills the object slot.
 
 | Byte | Bits | Field | Meaning |
 |---|---|---|---|
 | 0 | | `flag` | number of an event flag byte, `eventFlags + n` |
-| 1 | 4-7, 0-3 | `min`, `max` | the entity exists while `min <= flag value <= max` (`C2:C757`) |
+| 1 | 4-7, 0-3 | `min`, `max` | the entity exists while `min <= flag value <= max` (`Entity_CheckFlagCondition`) |
 | 2 | 0-6 | `x` | position in metatiles |
-| 2 | 7 | `spawn_offscreen` | spawn whenever the flag test passes; without it the entity is spawned only while its position is inside the window the caller passes in `$04/$05` (origin; `$06/$07` for layer 2 entities) and `$08/$09` (size), with wrap at the layer size (`C0:DF85`) |
+| 2 | 7 | `spawn_offscreen` | spawn whenever the flag test passes; without it the entity is spawned only while its position is inside the window the caller passes in `$04/$05` (origin; `$06/$07` for layer 2 entities) and `$08/$09` (size), with wrap at the layer size (`Entity_IsInWindow`) |
 | 3 | 0-6 | `y` | |
 | 3 | 7 | `y_bit7` | copied to bit 7 of the object's `+$44`; reader not traced |
-| 4 | 0-2 | `variant` | values 0-3 call `C1:DF22`; 4-7 put the low two bits into object `+$8B` bits 4-5 |
+| 4 | 0-2 | `variant` | values 0-3 call `Actor_ReadGroundTileFar`; 4-7 put the low two bits into object `+$8B` bits 4-5 |
 | 4 | 3 | `on_layer2` | the object moves with layer 2 (the window test uses layer 2's camera, object `+$0B` bit 7) |
 | 4 | 4-5 | `palette_slot` | which of the four NPC palettes (object `+$8B` bits 1-2), only when `$ED` bit 7 is clear |
 | 4 | 6-7 | `facing` | initial value of object `+$10`: 0, 1, 2 -> `$82`, 3 -> 2 |
-| 5 | | `type` | object type (`Ai_TypeTable` record, `C1:DFD3`); types `$57-$7F` are not placed as objects but handed to `C2:0000` with a position |
-| 6-7 | 0-11 | `action` | what interacting with it does: same 12-bit id as a trigger word (`C0:B9AA`, `C0:3FB2`) |
-| 6-7 | 12-15 | `interaction` | how it is interacted with (tested as byte 7 `& $70` in `C0:B89C`, `C1:CF4D`) |
+| 5 | | `type` | object type (`Ai_TypeTable` record, `Object_LoadTypeRecord`); types `$57-$7F` are not placed as objects but handed to `Setup_RunMapObjectsFar` with a position |
+| 6-7 | 0-11 | `action` | what interacting with it does: same 12-bit id as a trigger word (`Field_TryTalk`, `Spell_HandleOrbOrManaMagic`) |
+| 6-7 | 12-15 | `interaction` | how it is interacted with (tested as byte 7 `& $70` in `Field_TryTalk`, `Party_TestObjectContact`) |
 
 ## Frames: how the two layers are assembled
 
-`C0:CB90`: the frame list of a map runs from `C8:[C8:5000 + 2 * map]` to the next map's
+`Map_LoadFrames`: the frame list of a map runs from `C8:[C8:5000 + 2 * map]` to the next map's
 pointer (entry 512 of the table is `$FFFF`). A frame is 5 bytes, optionally preceded by a
 one-byte layer marker:
 
@@ -141,25 +141,25 @@ on flags (opened doors, removed rocks, ...), `$FF`, the full layer 2, its patche
 
 Quirks:
 
-- The loop tests the end after the frame (`C0:CBB0`), so a map with an empty list draws
+- The loop tests the end after the frame (`Map_LoadFrames`), so a map with an empty list draws
   one frame of whatever follows.
 - Map `$13D` starts with a frame without a marker.
 - The first data area ends with a list that belongs to no map (`C8:6FAD-6FFF`), the
   second with `C8:88F7-89FF`: both are stale copies of earlier lists.
 
-After the frames, `C0:D037` scans both layers: every cell whose metatile has bit 15 set in
+After the frames, `Map_NumberTriggerTiles` scans both layers: every cell whose metatile has bit 15 set in
 its first property word is replaced by a new tile number `$C0 + k` (k counts up per layer in
 scan order) and that tile's properties and metatile are copied to slot `$C0 + k` of the
-tables (`C2:B517` for layer 1, `C2:B55A` for layer 2). This gives every such tile on the
+tables (`Map_AddTriggerTileLayer1` for layer 1, `Map_AddTriggerTileLayer2` for layer 2). This gives every such tile on the
 map its own number, which is what the trigger lookup uses.
 
-`C0:CAFF` (called from `C1:EA99` and `C1:F10E`) re-runs the frames of the current map
+`Map_RefreshLayersFar` (called from `Event_OpRebuildMap` and `Event_OpDrawMapPiece`) re-runs the frames of the current map
 (carry set) or draws one piece (carry clear) while the map is shown, and then redraws the
-screen (`C0:CB43`).
+screen (`Map_DrawScreen`).
 
 ## Pieces: compressed tile rectangles
 
-`C0:CC72`, piece number 1..`$3FF` (10 bits):
+`Map_DrawPiece`, piece number 1..`$3FF` (10 bits):
 
 ```
 CD:0000   word: first piece number whose data is in bank CE
@@ -169,7 +169,7 @@ CD:0004 + 2n   word: address of piece n ($FFFF = no such piece)
 ```
 
 The third bank word and the address of piece 0 are the same word. Pieces 1-`$2FF` are one
-continuous stream from `CD:0804` through `CE` into `CF`; `$300-$376` are at `CC:0C00`;
+continuous stream from `CD:0804` through `CE` into `CF`; `$300-$376` are at `CC:0C00` (`MapPieces_Data_CC`);
 `$37F-$387` at `CC:F000`. A table entry that holds the address of the following entry has no
 data (74 entries); 128 entries are `$FFFF`. 821 pieces hold data.
 
@@ -185,7 +185,7 @@ if f0 or f1:  stamp definitions, each:
 token stream of the piece: width * height cells, row by row
 ```
 
-Tokens (decoder `C0:CD93`); "cell" counts in row order, and "the row above" is 128 cells
+Tokens (decoder `Map_DecodePieceTokens`); "cell" counts in row order, and "the row above" is 128 cells
 back in the layer buffer:
 
 | Byte | Operand | Cells | Meaning |
@@ -253,8 +253,8 @@ never happens (0 of 821).
 
 ## Tilesets: metatiles and tile properties
 
-`C2:A000` (header byte 2 in `$1C`). A tileset is two sets of 192 metatiles; metatile
-numbers `$C0-$FF` are the per-map copies made by `C0:D037`.
+`Tileset_Load` (header byte 2 in `$1C`). A tileset is two sets of 192 metatiles; metatile
+numbers `$C0-$FF` are the per-map copies made by `Map_NumberTriggerTiles`.
 
 ```
 CB:0000   256 property records, 4 bytes (two words); 126 are used, the rest is $FF
@@ -269,15 +269,15 @@ C8:F000   compressed data of tilesets 30 and 31
 Pointer 29 is the end of the first data area and pointer 32 the end of the second, so
 tileset 29 has property numbers but no metatiles. `CC:08E3-08FF` holds 29 stale bytes.
 
-`C2:A043` expands the property numbers into 4-byte records in `layer1TileProps` and
-`layer2TileProps`. `C2:A069` unpacks the metatiles to `layer1Metatiles` and `layer2Metatiles`
+`Tileset_ExpandProperties` expands the property numbers into 4-byte records in `layer1TileProps` and
+`layer2TileProps`. `Tileset_UnpackMetatiles` unpacks the metatiles to `layer1Metatiles` and `layer2Metatiles`
 (layer 2), 8 bytes per metatile. Header bits 6 and 7 choose the set per layer; with both
 clear both layers get the first set and the second is not even unpacked.
 
 A metatile is four BG tilemap words in the order top-left, top-right, bottom-left,
-bottom-right (`C0:D11B` copies words 0, 1 to the upper tilemap row and 2, 3 to the lower).
+bottom-right (`Map_BuildRowLayer2` copies words 0, 1 to the upper tilemap row and 2, 3 to the lower).
 
-Property record: bit 15 of the first word marks a trigger tile (see `C0:D037` above). The
+Property record: bit 15 of the first word marks a trigger tile (see `Map_NumberTriggerTiles` above). The
 other bits (collision, layer priority, ...) were not traced.
 
 ### Metatile compression
@@ -301,38 +301,38 @@ the smallest size; `tileset.encode` does the same and reproduces all 31 streams.
 
 ## Triggers, doors and spots
 
-A trigger word is 16 bits; the low 12 bits go to `C1:E76D` / `C1:E77B`:
+A trigger word is 16 bits; the low 12 bits go to `Event_TriggerFar` / `Event_Trigger`:
 
 | Id | Means |
 |---|---|
 | `$000-$7FF` | run event script n (tables of `tools/formats/event`) |
 | `$800-$BFF` | door: record `C8:3000 + 4 * (id & $3FF)` |
-| `$C00-$CFF` | spot: 2-byte record `C6:7A80 + 2 * (id & $FF)`: x, y, stored times 16 in `$FA` / `$FC`; then `$E8 = 4` and `C1:CBCB`. Skipped while bit 7 of `$FE` is set |
-| `$D00-$D7F` | spot 2: 4-byte record `C6:7C80 + 4 * (id & $7F)`: x, y as above, a word stored in `$0110`; then `C0:BC01` (which sets `$FF = $81`) |
+| `$C00-$CFF` | spot: 2-byte record `C6:7A80 + 2 * (id & $FF)`: x, y, stored times 16 in `$FA` / `$FC`; then `$E8 = 4` and `Camera_SaveState`. Skipped while bit 7 of `$FE` is set |
+| `$D00-$D7F` | spot 2: 4-byte record `C6:7C80 + 4 * (id & $7F)`: x, y as above, a word stored in `$0110`; then `Field_RequestWorldMapLanding` (which sets `$FF = $81`) |
 | `$D80-$FFF` | nothing |
 
 The same ids are used by entity records (bytes 6-7) and by the event VM's trigger call.
 In this ROM the map trigger lists hold only events and doors, and entities only events.
 
 Trigger list of a map: words at `C8:[C8:4000 + 2 * map]`. The list has no length; the
-editable form gives a map the words up to the next map's pointer. Lookup (`C0:B630`): the
-tile number under a party member, as renumbered by `C0:D037`, is compared with
+editable form gives a map the words up to the next map's pointer. Lookup (`Field_UpdateMapChange`): the
+tile number under a party member, as renumbered by `Map_NumberTriggerTiles`, is compared with
 `$4D = $C0 - shared_trigger_tiles`; from there up, word index =
 `tile - $4D + (1 if entry_trigger)`. So the list is: the entry trigger if the header has
 one, then one word for each shared trigger tile (`$BD-$BF`, as many as the header says),
-then one word per trigger tile on the map in the order `C0:D037` numbers them (layer 1 row
+then one word per trigger tile on the map in the order `Map_NumberTriggerTiles` numbers them (layer 1 row
 by row). Maps with an empty list whose header asks for words read the next map's.
 
-Door record (`C1:E7CE`):
+Door record (`Event_Trigger`):
 
 | Byte | Bits | Field | Meaning |
 |---|---|---|---|
 | 0, 1 bit 0 | | `map` | target map (9 bits) -> `$DC` |
 | 1 | 1-7 | `x` | target cell -> `$DE` |
 | 2 | 1-7 | `y` | target cell -> `$DF` |
-| 2 | 0 | `on_layer2` | shifted into bit 7 of `$BF` (`C0:CA3F`) |
-| 3 | 0-4 | `transition` | -> `$E0`; 1-4 walk in a direction, `$1E` and 0 are special (`C0:B9C5`) |
-| 3 | 5-6 | `facing` | used when bit 7 is set (`C1:E081`) |
+| 2 | 0 | `on_layer2` | shifted into bit 7 of `$BF` (`Map_BuildLayers`) |
+| 3 | 0-4 | `transition` | -> `$E0`; 1-4 walk in a direction, `$1E` and 0 are special (`Door_StartTransition`) |
+| 3 | 5-6 | `facing` | used when bit 7 is set (`Party_InitCharacter`) |
 | 3 | 7 | `set_facing` | |
 
 All 1,024 door records are in use.
@@ -341,12 +341,12 @@ All 1,024 door records are in use.
 
 | Range | Records | Reader | File |
 |---|---|---|---|
-| `C8:0000` | 32 x 4: layer scroll preset: byte 0 = four 2-bit modes (`$0A80`, `$0A90`, `$0AA0`, `$0AB0`), byte 1 = layer 1 x / y speed nibbles, byte 2 = layer 2, byte 3 = special mode nibbles; 20 used | `C2:A6C9` | `scroll_presets.json` |
-| `C8:0100` | 64 x 9: `MOSAIC`, `TM`, `TS`, `CGADSUB`, three bytes for `$24-$26`, backdrop colour (word, to `$0600`); 25 used | `C2:AA60` | `display_settings.json` |
-| `C8:2E00` | 128 x 4 sprite palette numbers; 78 used | `C0:C524` | `npc_palette_sets.json` |
-| `CC:E270` | four 3-byte pool addresses, `$FFFF`, 65 list pointers (`CC:E27E`), run lists from `CC:E300`: run = word (bits 13-15 type, 0-12 tile index) + byte (count - 1); lists 0-36 hold data | `C1:F413`, `C1:F456` | `tile_graphics.json` |
-| `C6:7A80` | 256 x 2 | `C1:E77B` | `world_spots.json` |
-| `C6:7C80` | 48 x 4 here (the code allows 128). Records 48-63 (`C6:7D40-7D7F`) are in use too: the coverage logs show `C1:E849` reading record 62 (id `$D3E`); they are claimed by the misc codec as `Map_SpotsD00Tail` (kept apart so existing `world_spots.json` files stay valid). `C6:7D80` is the world tile nibble table | `C1:E77B` | `world_spots.json` |
+| `C8:0000` | 32 x 4: layer scroll preset: byte 0 = four 2-bit modes (`$0A80`, `$0A90`, `$0AA0`, `$0AB0`), byte 1 = layer 1 x / y speed nibbles, byte 2 = layer 2, byte 3 = special mode nibbles; 20 used | `Map_ApplyScrollPreset` | `scroll_presets.json` |
+| `C8:0100` | 64 x 9: `MOSAIC`, `TM`, `TS`, `CGADSUB`, three bytes for `$24-$26`, backdrop colour (word, to `$0600`); 25 used | `Map_ApplyDisplaySettings` | `display_settings.json` |
+| `C8:2E00` | 128 x 4 sprite palette numbers; 78 used | `Map_LoadNpcPalettes` | `npc_palette_sets.json` |
+| `CC:E270` | four 3-byte pool addresses, `$FFFF`, 65 list pointers (`CC:E27E`), run lists from `CC:E300`: run = word (bits 13-15 type, 0-12 tile index) + byte (count - 1); lists 0-36 hold data | `TileGfx_LoadList`, `TileGfx_LoadRun` | `tile_graphics.json` |
+| `C6:7A80` | 256 x 2 | `Event_Trigger` | `world_spots.json` |
+| `C6:7C80` | 48 x 4 here (the code allows 128). Records 48-63 (`C6:7D40-7D7F`) are in use too: the coverage logs show `Event_Trigger` reading record 62 (id `$D3E`); they are claimed by the misc codec as `Map_SpotsD00Tail` (kept apart so existing `world_spots.json` files stay valid). `C6:7D80` is the world tile nibble table | `Event_Trigger` | `world_spots.json` |
 
 The tile data the run lists refer to, and the meaning of the run types, are in
 `docs/formats/graphics.md` ("Map tileset graphics").
@@ -354,8 +354,8 @@ The tile data the run lists refer to, and the meaning of the run types, are in
 ## World map
 
 The overworld seen from the air is one grid of 512 x 512 tile numbers for Mode 7,
-unpacked a row at a time (`C0:99F3`, A = row; 512 bytes go to `7F:(row & $7F) << 9`
-through `WMDATA`). The unpacker itself is the 49 bytes at `C0:9A60`, which run from RAM
+unpacked a row at a time (`WorldMap_UnpackRow`, A = row; 512 bytes go to `7F:(row & $7F) << 9`
+through `WMDATA`). The unpacker itself is the 49 bytes at `WorldMap_RowUnpacker`, which run from RAM
 at `$0B00` so that the routine can patch the source address into its two `lda abs,y`.
 
 ```
@@ -411,7 +411,7 @@ overwritten.
 Pointer tables, bank words, the row bank bits and the list ends are not stored anywhere;
 `build` regenerates them. Lists are written in map order; an area that grows eats into
 the stale bytes behind it and then fails with a message when the ROM range is full.
-`cli.py render MAP [--flags N=V,...]` assembles one map the way `C0:CB90` does and writes
+`cli.py render MAP [--flags N=V,...]` assembles one map the way `Map_LoadFrames` does and writes
 both layers as text grids under the build directory.
 
 ## ROM ranges
@@ -439,9 +439,9 @@ tileset or frame list needs its original bytes kept.
 - `cli.py verify`: extract from the ROM into a scratch directory, build, compare every
   range with the ROM.
 - `cli.py selftest` runs the game's own routines in a small 65816 interpreter
-  (`cpu816.py`) and compares their output with the Python decoders: `C0:CC72` for every
-  piece at two buffer positions over random buffer contents (1,642 runs), `C2:A069` for
-  every tileset, `C0:99F3` for every world map row. No differences.
+  (`cpu816.py`) and compares their output with the Python decoders: `Map_DrawPiece` for every
+  piece at two buffer positions over random buffer contents (1,642 runs), `Tileset_UnpackMetatiles` for
+  every tileset, `WorldMap_UnpackRow` for every world map row. No differences.
 - The frame, trigger and object lists were parsed for all 512 maps with no bytes left
   over; the only areas that are not covered by a list are the stale tails named above.
 - `python tools/build.py` assembles the ROM with all 27 ranges taken from the built
