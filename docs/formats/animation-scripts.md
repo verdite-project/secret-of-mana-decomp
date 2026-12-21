@@ -18,19 +18,19 @@ Every way into the bank the code has; the codec follows all of them.
 
 | Reader | Loads | Data |
 |---|---|---|
-| `Object_LoadTypeRecord` (`C1:DFD3`) | type record (`D0:0000 + 16 * type`) to `typeRecord`; `+7` also to `attackAnimTable` | `+5` animation table, `+7` attack table, `+$B` / `+$D` frame lists |
-| `Actor_LoadAttackRecord` (`C0:EA41`) | characters (slots 0-2): `attackAnimTable += weapon type * 240`; `animListPtr = D0:FFD0[set]`; `typeRecord+14 = $1040 + set * $100` (`+ $800` for slot 2). Monsters: `animListPtr` = type `+$B`, or `+$D` while `weaponType` bit 7 | attack tables, frame lists, weapon offsets |
+| `Object_LoadTypeRecord` | type record (`D0:0000 + 16 * type`) to `typeRecord`; `+7` also to `attackAnimTable` | `+5` animation table, `+7` attack table, `+$B` / `+$D` frame lists |
+| `Actor_LoadAttackRecord` | characters (slots 0-2): `attackAnimTable += weapon type * 240`; `animListPtr = D0:FFD0[set]`; `typeRecord+14 = $1040 + set * $100` (`+ $800` for slot 2; sets 8 and up use set 0). Monsters: `animListPtr` = type `+$B`, or `+$D` while `weaponType` bit 7 | attack tables, frame lists, weapon offsets |
 | `Entity_TrySpawn` | `animListPtr = D0:FFF0` (`D0:FFD0[16]`) for map objects | frame list |
-| `Actor_UpdateAnimation` / `Actor_RunAnimScript` (`C0:F4CB` / `C0:F52D`) | table entry to `animScriptStart`; frame list word; weapon offset byte (`typeRecord+14`) to `+$25` | tables, scripts, frame lists, offsets |
-| `AnimScript_Run` (`C0:F90B`), `AnimScript_ExecCmd1Byte` (`C1:D5CB`), `AnimScript_ExecCmd2Byte` (`C1:D6EF`), `AnimScript_Cmd3Byte` / `Cmd4Byte` (`C1:D52A` / `C1:D48D`) | commands, `$F1` sub-script calls | actor scripts |
-| `Effect_StepScript` (`C1:8276`), `Effect_ExecScriptCommand` (`C1:82F9`) | `effectScriptPtr` / `effectScriptStart` | effect scripts |
-| `Spell_StartEffect` (`C1:8707`) | spell record word `+0` (caster script) | effect scripts |
-| `Spell_LaunchMissiles` (`C1:8775`), `Effect_StartOnTarget` (`C1:87C2`) | spell block word `+4` (missiles, also the loop start) and `+6` (on the target) | effect scripts |
-| item effects | item record word `+$C` (`Stats_Items`, `D0:4150`) | effect scripts |
-| `Sprite_SetupPieceMorph` (`C2:A4A5`) with `AnimScript_SkipCommand` (`C2:A69C`) | scans an effect script for its first frame | effect scripts |
+| `Actor_UpdateAnimation` / `Actor_RunAnimScript` | table entry to `animScriptStart`; frame list word; weapon offset byte (`typeRecord+14`) to `weaponOffset` | tables, scripts, frame lists, offsets |
+| `AnimScript_Run`, `AnimScript_ExecCmd1Byte`, `AnimScript_ExecCmd2Byte`, `AnimScript_Cmd3Byte` / `AnimScript_Cmd4Byte` | commands, `$F1` sub-script calls | actor scripts |
+| `Effect_StepScript`, `Effect_ExecScriptCommand` | `effectScriptPtr` / `effectScriptStart` | effect scripts |
+| `Spell_StartEffect` | spell record word `+0` (caster script) | effect scripts |
+| `Spell_LaunchMissiles`, `Effect_StartOnTarget` | spell block word `+4` (missiles, also the loop start) and `+6` (on the target) | effect scripts |
+| item effects | item record word `+$C` (`Stats_Items`) | effect scripts |
+| `Sprite_SetupPieceMorph` with `AnimScript_SkipCommand` | scans an effect script for its first frame | effect scripts |
 | `AttackAnim_Choose` (callers `Actor_StartAttack`, `Actor_StartSwing`) | `D1:0000`, `D1:0240`, `D1:0480`, `D1:05C0` | attack animation choice |
-| `Actor_LoadColorSet` (`C1:859B`), `Actor_StepPaletteCycle2` (`C0:EDD7`) | `D1:F600 + 10 * n` | colour sets (graphics codec) |
-| `Obj_LoadMirroredTiles` (`C1:F702`) | `D1:F5B0`, `$50` bytes | 1bpp tiles (graphics codec) |
+| `Actor_LoadColorSet`, `Actor_StepPaletteCycle2` | `D1:F600 + 10 * n` | colour sets (graphics codec) |
+| `Obj_LoadMirroredTiles` | `D1:F5B0`, `$50` bytes | 1bpp tiles (graphics codec) |
 
 ## Layout of the bank
 
@@ -50,16 +50,16 @@ Every way into the bank the code has; the codec follows all of them.
 | `D1:49B6-5B3D` | 4,488 | animation (`+5`) and attack (`+7`) tables of the monster types | `Anim_MonsterTables` |
 | `D1:5B3E-5BFF` | 194 | `$FF` fill | (same range) |
 | `D1:5C00-85C5` | 10,694 | actor animation scripts | `Anim_Scripts` |
-| `D1:85C6-97C6` | 4,609 | effect scripts | (same range) |
-| `D1:97C7-97FF` | 57 | `$FF` fill | (same range) |
-| `D1:9800-F05E` | 22,623 | actor animation scripts | (same range) |
-| `D1:F05F-F100` | 162 | `$FF` fill | (same range) |
+| `D1:85C6-97C7` | 4,610 | effect scripts | (same range) |
+| `D1:97C8-97FF` | 56 | `$FF` fill | (same range) |
+| `D1:9800-F05F` | 22,624 | actor animation scripts | (same range) |
+| `D1:F060-F100` | 161 | `$FF` fill | (same range) |
 | `D1:F101-F5AF` | 1,199 | not understood, no reader found | - |
 | `D1:F5B0-F5FF` | 80 | 10 1bpp tiles | `Gfx_MirroredObjectTiles` (graphics) |
 | `D1:F600-FFFF` | 2,560 | 256 colour sets of 5 colours | `Anim_ColorSets` (graphics) |
 
-Counts (USA ROM): 128 animation tables, 52 frame lists, 2,189 script labels (166 of them
-effect scripts), 32 unreferenced scripts (403 bytes reached only from them), no
+Counts (USA ROM): 128 animation tables, 52 frame lists, 2,199 script labels (174 of them
+effect scripts), 29 unreferenced scripts (212 bytes reached only from them), no
 undecodable byte in the script section.
 
 Extents: the code never states a length. An animation table is cut where the next table
@@ -89,8 +89,8 @@ frame list (`animListPtr`, `+$2A`, bank `$D1`):
 
 | Bits | Meaning |
 |---|---|
-| 8-15 | entry of the type's frame pointer table (type record `+2`, bank `$D2` for types `>= $80`, else `$D3`; see `graphics.md`); the record goes to `Sprite_ParseFrame` (`C0:F645`) |
-| 7 / 6 | `frameFlip` bits, combined with the script's flip bits |
+| 8-15 | entry of the type's frame pointer table (type record `+2`, bank `$D2` for types `>= $80`, else `$D3`; see `graphics.md`); the record goes to `Sprite_ParseFrame` |
+| 7 / 6 | `frameFlip` bits, combined with the script's flip bits (taken as they are while `animStepActive` is set) |
 | 0-5 | 0 in the whole ROM |
 
 Characters: `set` = the weapon type when the weapon record's byte 3 (`gfx_set` in
@@ -144,42 +144,42 @@ round trip (`$83` = `$82`, `$B3` = `$B2`, `$F3-$F7` = `$F2`).
 | `$FC` | 1 | actor only: hold while `effectState` bit 6 or `status & 3` |
 | `$FB` | 1 | actor only: `WeaponTrail_Start`, go on |
 | `$80` | 1 | object set-up mode (`$5C` bit 7) and slot >= 3: `colorCycle = $80`; else `Actor_RestorePalette` |
-| `$81` | 1 | `baseColorSet` = byte 4 of the attack record, `colorCycle2` off, load that colour set |
+| `$81` | 1 | `baseColorSet` = byte 4 of the weapon record (`Stats_Weapons`, index `attackRecord`), `colorCycle2` off, load that colour set |
 | `$82`, `$83` | 1 | `colorCycle2` off, load colour set `baseColorSet` |
 | `$84` / `$85` | 1 | `displayFlags \|= 2` / `\|= 1`, `shakeTimer = 16` |
 | `$86` / `$87` | 1 | `displayFlags \|= $40` / `$20` |
 | `$88` | 1 | `displayFlags &= $0F` |
-| `$89` | 1 | remove the actor: `slotState = 0`, actor `+$43 = 0` |
-| `$8A` / `$8B` / `$8C` | 1 | RAM `$0049` = 0 / `$E0` / `$60` (handler runs with D = 0: not an actor field) |
-| `$8D` | 1 | actor `+$47 = 0`, then as `$C0` with operand `baseColorSet` |
+| `$89` | 1 | remove the actor: `slotState = 0`, `offscreen = 0` |
+| `$8A` / `$8B` / `$8C` | 1 | `screenShake` (RAM `$0049`) = 0 / `$E0` / `$60` (handler runs with D = 0: not an actor field) |
+| `$8D` | 1 | `colorCycle2Delay = 0`, then as `$C0` with operand `baseColorSet` |
 | `$8E` | 1 | nothing |
-| `$8F-$AA` | 1 | **move N**: speeds from `animSpeedTable` entry N (`7E:C700 + 4 * N`: x, y, z; x mirrored by facing, y adjusted by actor `+$13`; `$80` = keep) |
-| `$AB-$AF` | 1 | **frameskip N**: actor `+$36 = +$37 = N` |
-| `$B0` | 2 | object set-up mode and slot >= 3: `colorCycle = $B0, op`; else `Actor_LoadPaletteById` (`C1:D90D`, 15 colours from `C8:1000 + 30 * op`) |
+| `$8F-$AA` | 1 | **move N**: speeds from `animSpeedTable` entry N (`7E:C700 + 4 * N`: x, y, z; x mirrored by facing; with `diagonalMove` set the x value also gives `ySpeed`; `$80` = keep) |
+| `$AB-$AF` | 1 | **frameskip N**: `moveSkipDelay = moveSkipTimer = N` (N = code - `$AB`) |
+| `$B0` | 2 | object set-up mode and slot >= 3: `colorCycle = $B0, op`; else `colorCycle = 0` and `Actor_LoadPaletteById` (15 colours from `Pal_Sprites + 30 * op`) |
 | `$B1` | 2 | `baseColorSet = op`, `colorCycle2` off, load colour set op |
 | `$B2`, `$B3` | 2 | `colorCycle2` off, load colour set op |
 | `$B4` | 2 | `colorCycle` range from the two nibbles |
-| `$B5` | 2 | `effectCounter = op`, `$1058` = brightness, `screenEffects \|= 4` |
+| `$B5` | 2 | `effectCounter = op`, `flashSavedBrightness = brightness`, `screenEffects \|= 4` |
 | `$B6` / `$B7` | 2 | fade out / in: target 0 / `$0F`, `fadeDelay = fadeDelayReload = op`, `screenEffects \|= 1` |
-| `$B9` | 2 | actor `+$47 = op << 4` |
+| `$B9` | 2 | `colorCycle2Delay = op << 4` |
 | `$BA` | 2 | `colorCycle2` range from the two nibbles |
-| `$BC` | 2 | RAM `$0049 = op` |
+| `$BC` | 2 | `screenShake = op` |
 | `$B8`, `$BB`, `$BD-$BF`, `$D5-$EF` | 2 | nothing |
 | `$C0-$C7` | 2 | **cycle2 N**: start `colorCycle2` over colour set op (`D1:F600`), parameters from `N = code & 7` |
 | `$C8-$CF` | 2 | **cycle N**: object mode `colorCycle = code, op`; else start a palette cycle from palette op |
 | `$D0` | 2 | x / y speed from the nibbles (sign-magnitude, x mirrored) |
 | `$D1` / `$D2` / `$D3` | 2 | `ySpeed` / `xSpeed` (mirrored) / `zSpeed` = op (sign-magnitude) |
-| `$D4` | 2 | the actor whose offset is in `+$5E` takes this position and starts action op (`actionKind = $40`, `animKey = $FF`) if its `effectState` is 0 or `$40` |
+| `$D4` | 2 | the actor whose offset is in `animReturnPos` (the attack target `AttackAnim_Choose` stored there) takes this position, its speeds are cleared and it starts animation op (`animId = op`, `actionKind = $40`, `aiWaitAnimEnd = $80`, `animKey = $FF`) if its `effectState` is 0 or `$40` |
 | `$F0` | 3 | x (low nibble of a), y (high nibble of a), z (low nibble of b) speeds |
 | `$F1` | 3 | **call LABEL**: sub-script (`animCallActive = 1`, `animReturnPos` = next command); one level only |
-| `$F2-$F7` | 3 | colour math: `TS = tsShadow & $F8`, `CGADSUB = (b & $80) \| cgadsubShadow`, `COLDATA = a`, `colourMathTimer = (b & $7F) + 1`, `screenEffects \|= $10` |
-| `$F8` | 4 | x (mirrored), y, z speeds, sign-magnitude |
+| `$F2-$F7` | 3 | colour math: `TS = tsShadow & $F8`, `CGADSUB = (b & $80) \| $23`, `COLDATA = a`, `colourMathTimer = (b & $7F) + 1`, `screenEffects \|= $10` |
+| `$F8` | 4 | y, x (mirrored), z speeds in that byte order; y and x turned into sign-magnitude |
 | `$F9` | 3 | **sound a b**: sound effect a, volume b, panned by `screenX` (the handler reads a third byte into `animCmdOperands+2` but steps back over it) |
 | `$FA` | 4 | nothing |
 
-Corrections to the previous version of this page: `$8A-$8C` and `$BC` write RAM `$0049`,
-not actor `+$49`; `$B9` writes actor `+$47` (which `$8D` clears), not a `colorCycle2`
-field; `$84` sets bit 1 and `$85` bit 0; `$B0` outside object mode loads a 15-colour
+Corrections to the previous version of this page: `$8A-$8C` and `$BC` write `screenShake` (RAM `$0049`),
+not actor `+$49`; `$B9` writes `colorCycle2Delay` (actor `+$47`, which `$8D` clears), not the `colorCycle2`
+record; `$84` sets bit 1 and `$85` bit 0; `$B0` outside object mode loads a 15-colour
 palette from `C8:1000` (now `Pal_Sprites` in the graphics codec), not a colour set; only
 `$80-$AF` reach `AnimScript_ExecCmd1Byte`; in effect scripts frames are bytes `< $80` and
 `$FB-$FE` are four-byte no-ops; `AnimScript_SkipCommand` and the interpreters agree once
@@ -190,7 +190,7 @@ the dialect is taken into account.
 Read by `Effect_StepScript` once `animDelay` has run out, with the same bytes:
 
 - A frame entry stores `b0 << 1` in `frameFlags`, the wait in `animDelay`, `b1 * 2` in
-  actor `+$26` (entry of the piece table `weaponPieceTable`, `+$6A`); `b1 = $FF` sets
+  `weaponPieceIndex` (entry of the piece table `weaponPieceTable`) and 0 in `weaponOffset`; `b1 = $FF` sets
   `effectPieceCount = 0`.
 - `$FF` returns from a sub-script or ends the script; the caller then launches the
   missiles (cast script), loops back to `effectScriptStart` (missiles) or ends the effect.
@@ -198,13 +198,14 @@ Read by `Effect_StepScript` once `animDelay` has run out, with the same bytes:
   item record word `+$C`. Spell blocks (8 bytes at `+8 * n`, `n` = 1-6) are chosen by cast
   level (`Spell_GetEffectBlockOffset`); see `tables.md`.
 
-The effect scripts lie in `D1:85C6-97C6`; no byte is read in both dialects.
+The effect scripts lie in `D1:85C6-97C7`; no byte is read in both dialects.
 
 ## Attack animation choice
 
 `AttackAnim_Choose` returns the `animId` of an attack. Index
-`i = choice * 144 + attackLevel * 16 + kind * 4 + ($1B1 & 2) + ($F4 & 1)`, where `choice`
-(0-3) comes from `AttackAnim_GetTargetRange` and `kind` is 1 / 2 / 3 for `status` bit 0 / 1 / 4 (else 0).
+`i = choice * 144 + attackLevel * 16 + kind * 4 + (combatFlags & 2) + (frameCounter & 1)`, where `choice`
+(0-3) and the target come from `AttackAnim_GetTargetRange`, `kind` is 1 / 2 / 3 for the target's `status` bit 0 / 1 / 4 (else 0)
+and `combatFlags` is the target's (both only for a live target). The target's offset is left in the attacker's `animReturnPos`.
 
 - Characters: `n = D1:0000[i]`, `animId = D1:0480[weapon type * 40 + n]` (an animation of
   that weapon type's attack table).
@@ -216,8 +217,8 @@ The monster table has room for 84 types before `D1:1040`; the codec ends it ther
 
 `D1:1040 + set * $100` (character 1) and `D1:1840 + set * $100` (character 2), one byte per
 frame number: low nibble x, high nibble y. `Actor_UpdateAnimation` copies the byte for the
-current frame to actor `+$25` (slots 1 and 2; slot 0 gets 0), and `Actor_BuildWeaponPieces`
-(`C0:F1CF`) adds the offsets to the weapon piece positions.
+current frame to `weaponOffset` (slots 1 and 2; every other actor gets 0), and `Actor_BuildWeaponPieces`
+adds the offsets to the weapon piece positions.
 
 ## Text form
 
@@ -255,8 +256,8 @@ renaming it there too. Other codecs ask the anim codec for the labels through
 ## Piece lists
 
 Extra sprite pieces of an actor (weapon, spell and item effect pictures), built by
-`Actor_BuildWeaponPieces` (`C0:F1CF`) whenever `frameChanged` is set. The actor's
-`weaponPieceTable` (`+$6A`) is the address of a word table; the word at `+$26` (frame byte
+`Actor_BuildWeaponPieces` whenever `frameChanged` is set. The actor's
+`weaponPieceTable` is the address of a word table; the word at `weaponPieceIndex` (frame byte
 `* 2`: the frame number of the weapon frame or of the effect script's frame entry) is the
 address of a record. The bank follows `effectState`:
 
@@ -270,11 +271,11 @@ Record:
 
 | Part | Bytes | Meaning |
 |---|---|---|
-| header | 1 | low nibble = piece count n (`effectPieceCount`; 11 or more = no pieces, the rest is not read); bit 4 = coordinates at full scale (else halved); bit 5 = morph (`Sprite_StartPieceMorph`) / swing-arc form when `effectState` is `$C0`; bit 6 = tail follows; bit 7 not read. With n = 0 only the tail |
-| tiles | var. | n * 4 tile numbers (four 8x8 tiles per piece, VRAM `$2000 + slot * 8` based): byte `< $80` one tile (`$7F` = blank, `$CB00`); `$80 + k, t` = k + 1 copies of t; `$C0 + k, t` = tiles t, t + 1, ... (k + 1 of them). Reading stops as soon as n * 4 are made, even inside a run |
-| coordinates | 2n | per piece a y byte and an x byte: bit 7 = flip (v for y, h for x), bits 0-6 signed, doubled then halved unless header bit 4; plus the weapon offset (`+$25`) and mirrored with the frame flips (`Actor_DecodeWeaponPieces` `C0:F9F1` for `effectState` `$E0`) |
-| swing arc | 1 + 2k | instead of the coordinates when header bit 5 is set and `Actor_BuildSwingArc` (`C2:ABCA`) takes the record: a byte k, then k & `$3F` pairs; five records of bank `$D3` have this form |
-| tail | 2 / 3 | header bit 6: 2 bytes (bit 4 clear: x/y nibbles * 4, then one byte) or 3 bytes (bit 4 set), read only when `effectState` is 0 (actor `+$C0-$C3`) |
+| header | 1 | low nibble = piece count n (`effectPieceCount`; 11 or more = no pieces, the rest is not read); bit 4 = coordinates at full scale (else halved); bit 5 = morph (`Sprite_StartPieceMorph`) / swing-arc form when `effectState` is `$C0`; bit 6 = tail follows; bit 7 = with both piece lists drawn, these pieces go before the frame's own (`Object_DrawSprite`). With n = 0 only the tail |
+| tiles | var. | n * 4 tile numbers (four 8x8 tiles per piece, numbered from `$2000 + actor offset * 8`): byte `< $80` one tile (`$7F` = blank, `$CB00`); `$80 + k, t` = k + 1 copies of t; `$C0 + k, t` = tiles t, t + 1, ... (k + 1 of them). Reading stops as soon as n * 4 are made, even inside a run |
+| coordinates | 2n | per piece a y byte and an x byte: bit 7 = flip (v for y, h for x), bits 0-6 signed, doubled then halved unless header bit 4; plus the weapon offset (`+$25`) and mirrored with the frame flips (`Actor_DecodeWeaponPieces` for `effectState` `$E0`) |
+| swing arc | 1 + 2k | instead of the coordinates when header bit 5 is set and `Actor_BuildSwingArc` takes the record: a byte k, then k & `$3F` pairs; five records of bank `$D3` have this form |
+| tail | 2 / 3 | header bit 6: the weapon hit box, 2 bytes (bit 4 clear: x/y nibbles * 4, then the size byte) or 3 bytes (bit 4 set: y, x, size), read only when `effectState` is 0 (`weaponBoxOffset`, `weaponBoxSize`; cleared otherwise) |
 
 Text (`assets/anim/pieces.txt`): word tables as `.word` lines of record labels
 (`pc_D4C124`; table labels `wpieces_setNN`, `epieces_spellNN_bN`, `epieces_itemNN`,
@@ -296,7 +297,7 @@ decode (`D4:CFF1`, `D4:D000`, `D4:D00E`, 2 bytes each; `D4:FDB3-FDB5`), 24 bytes
   that start right after a `sound` (`D1:5C39`, `D1:8467`, `D1:85C9`, `D1:86E5`) looked as
   if they began inside it, and the `$F1` calls that follow a `sound` (68 places) were never
   seen as calls. The text form is now `sound A B` and those calls are labelled calls.
-  `AnimScript_SkipCommand` (`C2:A69C`, used by `Sprite_SetupPieceMorph` to scan a script)
+  `AnimScript_SkipCommand` (used by `Sprite_SetupPieceMorph` to scan a script)
   still counts 4 for `$F9`, so that scan goes wrong after a `sound`; a game quirk, not a
   data question.
 - Types `$F6-$F8` point `+7` at `D1:2B90` (inside the character frame lists) and `+$B` /
@@ -307,6 +308,5 @@ decode (`D4:CFF1`, `D4:D000`, `D4:D00E`, 2 bytes each; `D4:FDB3-FDB5`), 24 bytes
 
 - `D1:F101-F5AF` (1,199 bytes): no reader found.
 - `D4:C000` word 0 (`* 24`, a tile offset): where it points was not followed.
-- Readers of actor `+$36/$37`, `+$47`, `+$13` and RAM `$0049` (written by commands).
-- The parts of the attack choice index (`AttackAnim_GetTargetRange`, `$F4`, `$1B1` bit 1).
+- What the parts of the attack choice index mean in play (`AttackAnim_GetTargetRange`'s bands, `combatFlags` bit 1).
 - Animation numbers have no names; the tables give structure, not meaning.

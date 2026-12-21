@@ -26,8 +26,8 @@ were executed in the recorded runs). Code: `object` (`docs/modules/object.md`), 
 | object records | bank `$C2`, `C2:D080-F0xx` | 13 words each (below) |
 | action tables | bank `$C2`, record word 8 | one word per action number: address (bank `$C2`) of its script |
 | action scripts | bank `$C2`, after each action table | the tables are directly followed by their scripts |
-| action lists | bank `$C2`, between the record (or its extra state table) and the action table | addresses come from the record (words 6, 7), from immediates in the boss routines (`lda #$D0AA`), from word tables in bank `$DC` (indexed by direction and phase) and one table in bank `$C2` (`C2:DAD2`) |
-| constant pool | `DC:E000-E7FF` | the boss and projectile routines' constant tables: 133 tables, each named after the routine that reads it (`tools/formats/setup/pooltables.py`): 89 action-list tables (368 list words), the projectile handler table (31 routine words), speeds, direction tables, sprite-script numbers, sounds, flip bits, byte tables; 6 short runs with no reader. See [The constant pool](#the-constant-pool) |
+| action lists | bank `$C2`, between the record (or its extra state table) and the action table | addresses come from the record (words 6, 7), from immediates in the boss routines (`lda #$D0AA`), from word tables in bank `$DC` (indexed by direction and phase) and four small tables in bank `$C2` (`C2:DAD2-DAE9`) |
+| constant pool | `DC:E000-E7FF` | the boss and projectile routines' constant tables: 134 tables, each named after the routine that reads it (`tools/formats/setup/pooltables.py`): 89 action-list tables (376 words: 368 list addresses and 8 zeros), the projectile handler table (31 routine words), speeds, direction tables, sprite-script numbers, sounds, flip bits, byte tables; 6 short runs with no reader. See [The constant pool](#the-constant-pool) |
 
 All of it lies in `C2:D080-F19B` (not up to `FFFF`). The data is laid out
 **one block per object**, in this order: the 13-word record, the extra state table (records 5,
@@ -37,12 +37,12 @@ follows. Blocks in ROM order: records 0, 2 (`C2:D080-D3F8`), then code of `objec
 tables of `object` (`C2:EFBE-F00B`), record 11 (`C2:F00C-F19B`). `C2:F19C-FFDB` are the 114
 palettes of the set-up objects (`D0:BB24`, [setup-sprites.md](setup-sprites.md)), not action
 data. Inside the block of record 14 lie 29 bytes of unreferenced 65816 code (`C2:DAB5-DAD1`)
-and a table of 12 list addresses (`C2:DAD2`, read by `Aegagropilon_IdleListMode0` `C2:51C4`).
+and 12 list addresses in four tables (`Aegagropilon_WalkLists` at `C2:DAD2`, read by `Aegagropilon_IdleListMode0`, then `Aegagropilon_WallAttackLists`, `Aegagropilon_FirstAttackListsMode1`, `Aegagropilon_HitListsByMode`).
 
 Codec: `tools/formats/setup/actions.py` (part of the set-up codec, `db/assets/setup.txt`,
 text `assets/setup/actions_v2.txt` and `boss_pool_v3.txt`); see [Text form](#text-form-codec).
 
-### The object record (13 words, read by `SetupObj_SpawnFromRecord`, `C2:3438`)
+### The object record (13 words, read by `SetupObj_SpawnFromRecord`)
 
 | Word | Field it fills | Meaning |
 |---|---|---|
@@ -69,7 +69,7 @@ record's routines (0 = the first of the two types).
 
 ## Running
 
-`ScriptedObj_Update` (`C2:34D8`) is the record's handler. States:
+`ScriptedObj_Update` is the record's handler. States:
 
 | State | Routine | |
 |---|---|---|
@@ -95,7 +95,7 @@ has reached `thinkDelay`, `decideRoutine` may return an **attack list**; otherwi
    `actionFlags` is set (written by op `$11` or by object code).
 5. Otherwise: done when the sprite script has ended (`SetupObject::animDelay` = 0).
 
-### Starting an action (`ScriptedObj_RunAction`, `C2:377A`)
+### Starting an action (`ScriptedObj_RunAction`)
 
 In: A = action number. If it equals `currentAction` nothing happens (an action repeated in a
 list continues). Otherwise `currentAction` = A, the script address = `actionTable[A]`, and
@@ -107,16 +107,16 @@ to its `$FF`.
 
 A script is a sequence of instructions: an opcode byte, then its operands. Operands are
 16-bit little-endian words unless stated. `$FF` ends the script. Opcodes `$16-$FE` are not in
-the handler table (22 entries, `ActionOp_Handlers`, `C2:37CC`) and must not occur; they do
+the handler table (22 entries, `ActionOp_Handlers`) and must not occur; they do
 not occur in the data (checked over every table entry of the 15 records, below).
 
 | Op | Handler | Operands | Effect |
 |---|---|---|---|
 | `00` | `ActionOp_SetAnimation` | w | start sprite script w (`SetupObj_SetAnimation`; scripts `DB:F9A8`) |
 | `01` | `ActionOp_SetSpeeds` | w1-w6 | `xSpeedSub`, `xSpeed`, `ySpeedSub`, `ySpeed`, `zSpeedSub`, `zSpeed` (8.8 split as fraction word and pixel word) |
-| `02` | `ActionOp_SetMoveRoutine` | code | `actionHandler` = routine run each frame by `SetupObj_RunActionHandler` (movement: e.g. `SetupObj_MoveWithCollision` `C2:36BC`, `SetupObj_MoveSubpixelWithCollision` `C2:36FF`, `SetupObj_MoveAndTestMap` `C2:3F4C`) |
-| `03` | `ActionOp_SetStepRoutine` | code | `actionStepRoutine` = routine called each update frame of the action (e.g. `SetupObj_MarkHitOnTarget` `C2:3CAB`) |
-| `04` | `ActionOp_SetEndTest` | code | `actionEndTest` = routine whose carry ends the action (e.g. `SetupObj_TestLanded` `C2:3766`, `Minotaur_EndWhenNearOrTimeout` `C2:4413`) |
+| `02` | `ActionOp_SetMoveRoutine` | code | `actionHandler` = routine run each frame by `SetupObj_RunActionHandler` (movement: e.g. `SetupObj_MoveWithCollision`, `SetupObj_MoveSubpixelWithCollision`, `SetupObj_MoveAndTestMap`) |
+| `03` | `ActionOp_SetStepRoutine` | code | `actionStepRoutine` = routine called each update frame of the action (e.g. `SetupObj_MarkHitOnTarget`) |
+| `04` | `ActionOp_SetEndTest` | code | `actionEndTest` = routine whose carry ends the action (e.g. `SetupObj_TestLanded`, `Minotaur_EndWhenNearOrTimeout`) |
 | `05` | `ActionOp_SetDuration` | w | `actionDuration` = w update frames |
 | `06` | `ActionOp_SetHFlip` | - | set `SETUPOBJ_HFLIP` |
 | `07` | `ActionOp_SetVFlip` | - | set `SETUPOBJ_VFLIP` |
@@ -126,9 +126,9 @@ not occur in the data (checked over every table entry of the 15 records, below).
 | `0B` | `ActionOp_ClearVFlip` | - | clear `SETUPOBJ_VFLIP` |
 | `0C` | `ActionOp_SetAttackRecord` | w | word at `Actor::attackRecord` (and `weaponType`) = w |
 | `0D` | `ActionOp_SetShadow` | w | `shadowSize` = w (0 removes the shadow, which frees itself) |
-| `0E` | `ActionOp_CastSpell` | w | prepare spell: low byte = spell id, high byte = targets (`SetupObj_SetSpellTargets`: bit 1 clear = characters, bit 0 clear = the target character / set = all living ones; bit 1 set = set-up objects, bit 0 clear = itself / set = all in slots 3-5); cast when the action ends (`setupPendingCaster`) |
-| `0F` | `ActionOp_SpawnProjectile` | k, dx, dy (3 bytes) | projectile kind k (handler `DC:E683[k]`, word `DC:E6C1[k]`) at the object + (dx, dy), signed bytes, dx negated when h-flipped; aimed at `targetSlot` (`SetupObj_SpawnProjectile`) |
-| `10` | `ActionOp_Call` | code | calls the routine (bank `$C2`) at once; it returns with `RTS` (e.g. `Mantis_SpawnHomingShot` `C2:3E7F`) |
+| `0E` | `ActionOp_CastSpell` | w | prepare spell: low byte = spell id, high byte = targets (`SetupObj_SetSpellTargets`: bit 1 clear = characters, bit 0 clear = the target character / set = all living ones; bit 1 set = set-up objects, bit 0 clear = itself / set = all in slots 3-5); `castPending` = 1: cast when the action ends (`ScriptedObj_PerformAction`, through `setupPendingCaster`) |
+| `0F` | `ActionOp_SpawnProjectile` | k, dx, dy (3 bytes) | projectile kind k (handler `Projectile_HandlersByKind[k]`, word `Projectile_PaletteIds[k]`) at the object + (dx, dy), signed bytes, dx negated when h-flipped; aimed at `targetSlot` (`SetupObj_SpawnProjectile`) |
+| `10` | `ActionOp_Call` | code | calls the routine (bank `$C2`) at once; it returns with `RTS` (e.g. `Mantis_SpawnHomingShot`) |
 | `11` | `ActionOp_PokeField` | o, v | word at record + o = v (o is a record offset: a field such as `actionFlags`) |
 | `12` | `ActionOp_AnimCommand` | w | actor animation command w >> 8 with operand w & `$FF` on actor `setupAnimCommandActor` (`Setup_RunAnimCommand`, nothing when that is negative) |
 | `13` | `ActionOp_LoadAttack` | w | attack entry w for the object (`Stub_Stats_LoadAttackRecord`) |
@@ -161,8 +161,8 @@ routine reads with `lda f:ScriptedObj_ConstPool+N,x`):
 | `<Boss>_StartList`, `<Boss>_HitList` | record words 6 / 7 |
 | `<Boss>_IdleListNN` | the idle routine (record word 3) |
 | `<Boss>_AttackListNN` | the decide routine (record word 4) |
-| `<Boss>_HitListHalfHp` / `ModeN` / `DirN` | the hit routine (record word 5), with its condition; `GreatViper_HitListDir1-3` through `GreatViper_HitLists` (`C2:76DB`, by `targetDir`) |
-| `Aegagropilon_WalkListNN` | `Aegagropilon_WalkLists` (`C2:DAD2`) |
+| `<Boss>_HitListHalfHp` / `ModeN` / `DirN` | the hit routine (record word 5), with its condition; `GreatViper_HitListDir1-3` through `GreatViper_HitLists` (by `targetDir`) |
+| `Aegagropilon_WalkListNN` | `Aegagropilon_WalkLists` (`C2:DAD2`) and the tables after it |
 | `Dragon_TurnList` | `Dragon_TestTurn` |
 | `Unused_<Boss>_ListNN` | nothing (no immediate, pool word, table word or raw word in the code; no read in the emulator coverage). 36 lists, mostly one-action lists (`acts N, end`) that sit between used ones: Kettle Kin has one per action, 25 of them unused. (`DarkLich_IdleList15-17` were `Unused_DarkLich_List01-03` until the pool tables `DarkLich_IdleListsMode1` / `Mode1Bit15`, which mix list words with zeros, were found to hold them) |
 

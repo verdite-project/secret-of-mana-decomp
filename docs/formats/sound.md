@@ -45,7 +45,7 @@ All audio data is one contiguous run from `C3:06C8` to the end of bank `$C5`. On
 | `C5:FFE9-FFFF` | 23 | `bulk_C5.bin` | `$FF` padding |
 
 The six "length word + data" blocks are the boot upload: the loader walks the source
-pointers at `C3:0008` and the ARAM targets at `C3:0014`. The bulk files are split at the
+pointers at `Sound_UploadSources` and the ARAM targets at `Sound_UploadTargets`. The bulk files are split at the
 bank boundaries because a manifest range may not cross a bank.
 
 The song pointer table has 64 entries for 59 different songs: ids 59-63 point at song 56.
@@ -54,40 +54,40 @@ the row of ids 59-63 and no song id reaches them.
 
 ## 2. The 65816 side (`C3:0000-06C7`)
 
-Two entry points, both `JSL`: `C3:0000` (initialise: upload the driver) and `C3:0004`
-(execute a sound command). The caller puts the command in `$1E00` and up to three
-operands in `$1E01-$1E03`; the routine clears `$1E00` when it takes the command.
+Two entry points, both `JSL`: `Sound_Init` (initialise: upload the driver) and `Sound_Command`
+(execute a sound command). The caller puts the command in `soundCommand` (`$1E00`) and up to three
+operands in `soundOperands` (`$1E01-$1E03`); the routine clears `soundCommand` when it takes the command.
 
 | `$1E00` | Meaning |
 |---|---|
 | `$01` | play song `$1E01`. `$1E02`: high nibble fade-in length, low nibble echo preset. `$1E03`: high nibble start volume, low nibble target volume. Does nothing if that song with that preset is already current |
 | `$02-$6F`, `$80-$FF` | sent to the driver as they are (section 3.2) |
-| `$70-$7F` | replaced by the 4 bytes of command macro `n & 15` (`C3:06C8`) and processed again. All 16 macros in the ROM are "play song n, echo preset 8, volume 15" |
+| `$70-$7F` | replaced by the 4 bytes of command macro `n & 15` (`Sound_CommandMacros`) and processed again. All 16 macros in the ROM are "play song n, echo preset 8, volume 15" |
 
 Loader state in the direct page at `$1E00` (the symbols are in `db/global/ram.txt` and
 `db/modules/sound/ram.txt`):
 
 | Address | Size | Meaning |
 |---|---|---|
-| `$1E00` | 1 | command (0 = none) |
-| `$1E01-$1E03` | 3 | operands |
-| `$1E05` | 1 | current song, `$FF` = none |
-| `$1E06`, `$1E07` | 2 | echo preset and operand 3 of the current song |
-| `$1E09-$1E0B` | 3 | the same three bytes of the song that was replaced or stopped |
+| `soundCommand` | 1 | command (0 = none) |
+| `soundOperands` | 3 | operands |
+| `soundCurrentSong` | 1 | current song, `$FF` = none |
+| `soundCurrentEcho`, `soundCurrentVolume` | 2 | echo preset and operand 3 of the current song |
+| `soundPreviousSong` | 3 | the same three bytes of the song that was replaced or stopped |
 | `$1E10-$1E1B`, `$1E24`, `$1EEA` | | scratch (handshake counter, far pointer `$14-$16`, byte total `$17`) |
-| `$1E28` | 16 words | instrument number held in each sample slot (0 = free) |
-| `$1E48` | 17 words | ARAM address of each slot's sample; entry n+1 is the end of slot n |
-| `$1E6A` | 16 words | length of each slot's sample |
-| `$1E8A` | 16 words | slots the new song still needs |
-| `$1EAA` | 16 words | instrument list of the new song |
-| `$1ECA` | 16 words | instruments that have to be uploaded |
-| `$1EF0` | 1 | echo delay in effect |
-| `$1EF1` | 2 | start of the echo buffer = upper limit for samples |
-| `$1EF3` | 1 | the current song is `$1200` bytes or longer and has overwritten the sound-effect block |
-| `$1EF8` | 2 | first ARAM address for song samples (`$4800` + size of the sound-effect samples = `$4DF1`) |
-| `$1F00`, `$1F40`, `$1FC0` | 64, 128, 64 | tuning, directory and ADSR tables being built for the song |
+| `soundSlotInstrument` | 16 words | instrument number held in each sample slot (0 = free) |
+| `soundSlotStart` | 17 words | ARAM address of each slot's sample; entry n+1 is the end of slot n |
+| `soundSlotLength` | 16 words | length of each slot's sample |
+| `soundSlotKeep` | 16 words | slots the new song still needs |
+| `soundWantedInstruments` | 16 words | instrument list of the new song |
+| `soundLoadList` | 16 words | instruments that have to be uploaded |
+| `soundEchoDelay` | 1 | echo delay in effect |
+| `soundEchoBufferStart` | 2 | start of the echo buffer = upper limit for samples |
+| `soundSfxOverwritten` | 1 | the current song is `$1200` bytes or longer and has overwritten the sound-effect block |
+| `soundSampleBase` | 2 | first ARAM address for song samples (`$4800` + size of the sound-effect samples = `$4DF1`) |
+| `soundTuningBuffer`, `soundDirectoryBuffer`, `soundAdsrBuffer` | 64, 128, 64 | tuning, directory and ADSR tables being built for the song |
 
-Playing a song (`C3:0198`):
+Playing a song (`Sound_PlaySong`):
 
 1. If music is playing and the fade nibble is not 0, send `$83` (fade to volume 0 over
    that length) and wait until the driver reports the fade finished on port 1.
@@ -230,7 +230,7 @@ assembles; regenerate only if the map is kept in step with any hand edits.
   pan to 0 unless the addition overflows. No sound effect in the ROM uses `pan`.
 - Song 50 (6,654 bytes) is the only song of `$1200` bytes or more; it overwrites the
   sound-effect table and sequences up to `$33FD` while it is loaded, so most sound effects
-  cannot play correctly during it. The loader notes this (`$1EF3`, test at `C3:025D`) and
+  cannot play correctly during it. The loader notes this (`soundSfxOverwritten`, tested in `Sound_PlaySong`) and
   uploads the sound-effect block again before the next song.
 
 ## 5. Sequence format
@@ -370,7 +370,7 @@ bytes no track reaches: two stray `end` bytes in the sound-effect block).
 ### 6.2 Editing rules
 
 - Songs can change size freely: the builder lays the samples and songs out again from
-  `C3:4782`, rewrites both pointer tables and every header, and pads to the end of bank
+  `Sound_SampleData`, rewrites both pointer tables and every header, and pads to the end of bank
   `$C5` with the fill byte. The build fails if they no longer fit (deleting
   `songs/trailing.txt`'s bytes frees 132).
 - A song of more than 4,608 bytes (`$1200`, header included) overwrites the sound-effect

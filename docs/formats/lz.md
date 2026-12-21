@@ -8,12 +8,12 @@ Result: all 22 blobs (61,234 compressed bytes, 86,011 decompressed) are rebuilt 
 
 | Address | What |
 |---|---|
-| `C1:0014` | far entry: `JSR $4C30 / RTL` |
-| `C1:4C30` | near entry (used by the reset code at `C1:4D0F`) |
-| `C1:4C00` | 6-byte mask table `1F 0F 07 03 01 00`, indexed by type |
-| `C1:4C06` | 42-byte copy loop, copied to the stack frame and run there |
-| `C1:4CC0` | token fetch, called by the stack code with `JSL` |
-| `C1:4CB4` | exit: drops the 49-byte frame and returns |
+| `Lz_DecompressFar` | far entry: `JSR $4C30 / RTL` |
+| `Lz_Decompress` | near entry (used by the reset code at `Boot_LoadProgram`) |
+| `Lz_TypeMasks` | 6-byte mask table `1F 0F 07 03 01 00`, indexed by type |
+| `Lz_CopyLoopTemplate` | 42-byte copy loop, copied to the stack frame and run there |
+| `Lz_FetchToken` | token fetch, called by the stack code with `JSL` |
+| `Lz_Exit` | exit: drops the 49-byte frame and returns |
 
 Call interface (16-bit index registers):
 
@@ -22,14 +22,14 @@ Call interface (16-bit index registers):
 - returns with the caller's M/X flags; `D`, `B` preserved
 
 How it runs. The routine opens a 49-byte stack frame, points the direct page at it and
-copies the 42-byte loop from `C1:4C06` to `D+8`. It then patches that copy:
+copies the 42-byte loop from `Lz_CopyLoopTemplate` to `D+8`. It then patches that copy:
 
 - the operands of the two `MVN` instructions get the real banks (`D+$1D/$1E` = destination,
   destination for the back-reference copy; `D+$2C/$2D` = destination, source for literals),
 - the stream type is added to the displacement of the `BNE` at `D+$29`, so the branch lands
   on the first, second ... sixth of five `LSR A` instructions: type `t` executes `5-t` shifts.
 
-Control then bounces between the stack copy and `C1:4CC0` (`JSL` from the stack, `RTL` back).
+Control then bounces between the stack copy and `Lz_FetchToken` (`JSL` from the stack, `RTL` back).
 `MVN` does the actual copying, one byte at a time and forwards, so a back-reference may
 overlap its own output (distance smaller than length repeats a pattern).
 
@@ -83,19 +83,19 @@ runs) and fitting rules, then checking that the rules reproduce every byte.
    matches are used. Minimum length 3. A match may not run past the end of the input.
 2. **Two parsers.**
    - *greedy*: take the longest match at the current position whenever it is 3 or longer.
-     Used by 4 streams, the ones the boot/title program loads for itself: `C7:7C00`,
-     `C7:B480`, `DC:E800`, `DC:F240`. In those streams there are 232 places where waiting
+     Used by 4 streams, the ones the boot/title program loads for itself: `BootProgram_Lz`,
+     `BootData_Lz`, `TitleLogo_Lz`, `TitleFoliage_Lz`. In those streams there are 232 places where waiting
      one byte would have given a longer match and the tool did not wait.
    - *lazy*: if the longest match at position+1 is strictly longer than the one at the
      current position, emit the current byte as a literal and decide again at the next
      position (so deferral can chain). Used by the other 18 streams (315 deferrals).
    Neither parser predicts the other's output, and the choice does not follow from size
-   (lazy would make `C7:7C00` 27 bytes smaller). It is recorded per blob in
+   (lazy would make `BootProgram_Lz` 27 bytes smaller). It is recorded per blob in
    `tools/formats/lz/blobs.txt`.
 3. **Literal runs** are never split before 128 bytes; a run of more than 128 literals
    becomes full 128-byte tokens followed by the rest.
 4. **Type choice**: the tool encodes with every type and keeps the smallest result. On a
-   tie the lowest type wins (`DB:8E86`: types 1 and 2 both give 3,299 bytes, the ROM has
+   tie the lowest type wins (`SetupGfx_Entry07`: types 1 and 2 both give 3,299 bytes, the ROM has
    type 1). The stored type is the size-optimal one for all 22 streams.
 5. **End of stream**: nothing special. No terminator, no padding inside the stream.
 
@@ -105,17 +105,17 @@ in rule 4.
 ## Blobs
 
 All found by following the code: the reset routine, four calls in the boot/title program,
-one call in `CC:0928` (dead duplicate at `C9:FDA8`), and two script opcodes in bank `C2`
-that take their pointer from the table at `D0:BC52`. A strict scan of the whole ROM for
+one call in `Credits_LoadFont` (dead duplicate at `CreditsDup_LoadFont`), and two script opcodes in bank `C2`
+that take their pointer from the table at `SetupGfx_Entries`. A strict scan of the whole ROM for
 valid streams (`tools/survey/lzscan.py`) finds the same 22 and no others.
 
 | ROM | compressed | size | type | parser | destination | loader, content |
 |---|---|---|---|---|---|---|
-| `C7:7C00` | 14,436 | 22,227 | 1 | greedy | `7E:8000` | `C1:4D0F` at reset (and via `C1:0010` / `C1:0018`); the boot/title program, code. See `docs/boot-program.md` |
-| `C7:B480` | 3,389 | 7,142 | 4 | greedy | `7E:5000` | `7E:AD9A`; initialised data of that program (task descriptors, PPU defaults, palettes, two text pages) |
-| `C7:C1C0` | 821 | 1,024 | 3 | lazy | `7E:4C00`, `7E:9400` | `7E:AE0E`, and `CC:0928` during the game; 64 2bpp tiles |
-| `DC:E800` | 2,095 | 3,072 | 3 | greedy | `7E:4000` | `7E:ADFD`; 192 2bpp tiles (logo pieces and letters). `7E:CDBF` sends `7E:4000-4FFF` to VRAM in one transfer, so this blob and `C7:C1C0` form one 256-tile set |
-| `DC:F240` | 1,466 | 8,192 | 5 | greedy | `7E:2000` | `7E:ADEC`; 512 2bpp tiles of one picture 16 tiles wide, sent to VRAM by `7E:BA7F` |
+| `C7:7C00` | 14,436 | 22,227 | 1 | greedy | `7E:8000` | `Boot_LoadProgram` at reset (and via `Boot_ResetFar` / `Boot_ResetToAlternateFar`); the boot/title program, code. See `docs/boot-program.md` |
+| `C7:B480` | 3,389 | 7,142 | 4 | greedy | `7E:5000` | `Boot_Init`; initialised data of that program (task descriptors, PPU defaults, palettes, two text pages) |
+| `C7:C1C0` | 821 | 1,024 | 3 | lazy | `7E:4C00`, `7E:9400` | `Boot_Init`, and `Credits_LoadFont` during the game; 64 2bpp tiles |
+| `DC:E800` | 2,095 | 3,072 | 3 | greedy | `7E:4000` | `Boot_Init`; 192 2bpp tiles (logo pieces and letters). `7E:CDBF` sends `7E:4000-4FFF` to VRAM in one transfer, so this blob and `C7:C1C0` form one 256-tile set |
+| `DC:F240` | 1,466 | 8,192 | 5 | greedy | `7E:2000` | `Boot_Init`; 512 2bpp tiles of one picture 16 tiles wide, sent to VRAM by `AltScene_LoadBackground` |
 | `DA:E598` | 3,631 | 3,947 | 1 | lazy | `7F:6000` | table entry 0 |
 | `DA:C294` | 3,170 | 3,500 | 2 | lazy | `7F:6000` | entry 1 |
 | `DA:CEF6` | 2,865 | 2,997 | 2 | lazy | `7F:6000` | entry 2 |
@@ -139,10 +139,10 @@ so their decompressed form is not plain tiles.
 
 ## The `D0:BC52` table and its two loaders
 
-Entries of 8 bytes starting at `D0:BC52` (indices 0-44 are well-formed; the scripts use
+Entries of 8 bytes starting at `SetupGfx_Entries` (indices 0-44 are well-formed; the scripts use
 0-39), shared by several script opcodes of the bank `C2`
-object engine (interpreter `C2:21B7`, opcode table `C2:21DA`, scripts in bank `C1`; the
-script pointer tables are `C2:00EE` and `C2:0146`, 44 entries each, indexed by
+object engine (interpreter `Setup_RunScript`, opcode table `Setup_OpcodeHandlers`, scripts in bank `C1`; the
+script pointer tables are `Setup_StartScripts` and `Setup_Phase2Scripts`, 44 entries each, indexed by
 `$0FA2 - $54`):
 
 ```
@@ -152,12 +152,12 @@ script pointer tables are `C2:00EE` and `C2:0146`, 44 entries each, indexed by
 +6  size in bytes of the final data
 ```
 
-- Opcode `$1D` -> `C2:2614`: LZ-decompress the source to `7F:6000`, then run `C2:255E`
+- Opcode `$1D` -> `Setup_UnpackLzEntryToVram`: LZ-decompress the source to `7F:6000`, then run `MaskHist_UnpackToVram`
   over `7F:6000` and write the result to VRAM (`$2118/$2119` alternating).
-- Opcode `$1E` -> `C2:2660`: the same, but `C2:25D7` writes only `$2119` (high bytes).
-- Opcodes `$09-$11` -> `C2:24C3` and `$12` -> `C2:2534` use the same table without LZ.
+- Opcode `$1E` -> `Setup_UnpackLzEntryToVramHigh`: the same, but `MaskHist_UnpackToVramHigh` writes only `$2119` (high bytes).
+- Opcodes `$09-$11` -> `Setup_UnpackEntryToRam` and `$12` -> `Setup_UnpackEntryToVram` use the same table without LZ.
 
-Which entries are LZ is decided by the scripts, not by the table. Parsing the scripts reached from the two pointer tables and from `C2:0052` (script `C1:61BA`)
+Which entries are LZ is decided by the scripts, not by the table. Parsing the scripts reached from the two pointer tables and from `Setup_RunMapObjects` (script `Setup_Scripts`)
 gives the entry numbers in the blob list above.
 
 ## Tools
@@ -182,37 +182,37 @@ the decompressed binaries under `assets/lz/` are the editable form.
 
 ## Other decompression routines seen on the way
 
-Not analysed further; addresses for whoever takes them.
+Not analysed further here.
 
-1. **Byte-run unpacker, `C0:9A60` (runs from RAM `$0B00`).** `C0:9985` copies 64 bytes
-   from `C0:9A60` to `$0B00`; the only call is `C0:9A53` (`JSR $0B00`). Caller `C0:9A06`:
-   `Y` = index; word table `C6:8000` gives the source (high byte = page of the source
+1. **Byte-run unpacker, `WorldMap_RowUnpacker` (runs from RAM `$0B00`).** `WorldMap_InstallUnpacker` copies 64 bytes
+   from `WorldMap_RowUnpacker` to `$0B00`; the only call is in `WorldMap_UnpackRowAt` (`JSR $0B00`), which takes
+   `Y` = index; word table `WorldMap_RowPointers` gives the source (high byte = page of the source
    address, patched into the operand of the RAM copy at `$0B01`/`$0B17`; low byte = start
-   offset), bit table `C6:7FC0` (one bit per index) selects bank `C6` or `C7`. Output goes
+   offset), bit table `WorldMap_RowBanks` (one bit per index) selects bank `C6` or `C7`. Output goes
    to WRAM through `$2180` (address set in `$2181-$2183`, bank 1), `X` = `$01FF` counts 512
    output bytes. Format: byte `< $C0` = literal; byte `>= $C0` = repeat the next byte
    `(b & $3F) + 1` times.
-2. **Mask-and-history unpacker, `C2:24F1` (to RAM), `C2:255E` (to VRAM, both data
-   registers), `C2:25D7` (to VRAM, `$2119` only).** Input is groups of one mask byte and up
+2. **Mask-and-history unpacker, `MaskHist_UnpackToRam` (to RAM), `MaskHist_UnpackToVram` (to VRAM, both data
+   registers), `MaskHist_UnpackToVramHigh` (to VRAM, `$2119` only).** Input is groups of one mask byte and up
    to 8 data bytes: for each mask bit, MSB first, 1 = take the next input byte, 0 = repeat
    the byte from two positions back. Size in bytes is rounded up to a multiple of 8.
-   Sources: the `D0:BC52` table (see above; second stage of the LZ graphics, and first
-   stage for the entries whose bank word has `$7F` in the high byte), and `C2:2476`, which
-   walks the lists at `D0:BAC0` / `D0:BADF` with pointers from `D0:BB0C` (source bank `DB`,
+   Sources: the `SetupGfx_Entries` table (see above; second stage of the LZ graphics, and first
+   stage for the entries whose bank word has `$7F` in the high byte), and `Setup_UnpackSetListToRam`, which
+   walks the lists at `SetupGfx_Sets` / `D0:BADF` with pointers from `D0:BB0C` (source bank `DB`,
    `$400` bytes each, destination `7F:7000+`).
 3. **Huffman + 8x8 inverse-DCT picture decoder inside the boot/title program**, task
-   `7E:968D` (see `docs/boot-program.md`). Source data starts at `D2:E536`.
-   - `7E:A090` builds a Huffman tree from the table at `D2:E536`: first word, high byte =
+   `Pic_TaskMain` (see `docs/boot-program.md`). Source data starts at `Gfx_TitlePictureStream`.
+   - `Huff_BuildTree` builds a Huffman tree from the table at `Gfx_TitlePictureStream`: first word, high byte =
      number of nodes minus one (`n`); then two bytes per node (child links), then one value
-     byte per node. The bit stream starts at `D2:E536 + 3n` (`7E:A12E` sets up the reader).
-   - `7E:A14E` reads one symbol (bits MSB first, 16 at a time). `7E:A1A7` turns symbols
+     byte per node. The bit stream starts at `D2:E536 + 3n` (`Huff_InitStream` sets up the reader).
+   - `Huff_DecodeSymbol` reads one symbol (bits MSB first, 16 at a time). `Huff_ReadValue` turns symbols
      into values: `$80+k` = `k+1` zeros, otherwise a 7-bit signed value.
-   - The stream begins with a palette: `7E:83AD` reads 232 values three times (one pass
+   - The stream begins with a palette: `Pic_ReadPalette` reads 232 values three times (one pass
      per colour component, each value a delta from the previous one).
-   - Then the picture: `7E:A009` loops over 12 rows of 16 blocks of 16x16 pixels
-     (256x192). `7E:9DB6` decodes a block as 4 luma and 2 chroma 8x8 blocks with a running
-     DC value per component; `7E:995C` stores 64 coefficients in zig-zag order, `7E:9AA4`
+   - Then the picture: `Pic_Decode` loops over 12 rows of 16 blocks of 16x16 pixels
+     (256x192). `Pic_DecodeMacroblock` decodes a block as 4 luma and 2 chroma 8x8 blocks with a running
+     DC value per component; `Pic_ReadCoefficients` stores 64 coefficients in zig-zag order, `Pic_Dequantise`
      multiplies by a table at `$00:1D00` with the PPU multiplier (`$211B/$211C`),
-     `7E:9AD4` is the inverse transform. `7E:9DF5`/`7E:9E3D` convert to RGB, `7E:87C9`
-     maps each pixel to a palette entry, `7E:9D1E` packs 8x8 pixels into 8 bitplanes.
+     `Pic_InverseTransform` is the inverse transform. `Pic_ComputeColourOffsets`/`Pic_ConvertBlockPixels` convert to RGB, `Pic_MapColour`
+     maps each pixel to a palette entry, `Pic_EmitBlockTiles` packs 8x8 pixels into 8 bitplanes.
    - Where the stream ends in bank `D2` was not determined.

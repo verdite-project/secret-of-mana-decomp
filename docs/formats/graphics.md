@@ -86,12 +86,12 @@ every 16-bit value survives.
 
 | Range | Content | Loader |
 |---|---|---|
-| `CC:93B0-E270` | 96 map palettes of 210 bytes = 7 rows of 15 colours (colour 0 of each row is not stored), numbers 24-119 | `C1:F62D`: `(index & $7F) * $D2 + $8000`, copied to the palette buffer from `7E:0622` |
-| `C6:7E00-7FC0` | world map palette, 224 colours | `C1:F90A` |
-| `C6:75B0-75D0` | 16 colour words; the first 15 are copied to `bgPaletteShadow+2` when bit 0 of `$E8` is set | `C1:F62D` |
-| `D2:DB80-DBB0`, `D2:DBC0-DBF6` | menu/window colours | `C0:2010` reads `D2:DBC0` |
-| `C8:1000-2DFF` | 256 sprite palettes of 15 colours (`Pal_Sprites`, `sprites/palettes_C81000`) | `Actor_LoadPaletteById` (`C1:D90D`): `C8:1000 + 30 * n`; animation command `$B0`, palette cycles `$C8-$CF` |
-| `D1:F600-FFFF` | 256 colour sets of 5 colours (`Anim_ColorSets`, `sprites/colorsets_D1F600`) | `Actor_LoadColorSet` (`C1:859B`), `Actor_StepPaletteCycle2` (`C0:EDD7`): `D1:F600 + 10 * n`; weapon byte 4, spell/item colour bytes, animation commands `$81`, `$B1-$B3`, `$C0-$C7` |
+| `CC:93B0-E270` | 96 map palettes of 210 bytes = 7 rows of 15 colours (colour 0 of each row is not stored), numbers 24-119 | `Map_LoadBgPalettes`: `(index & $7F) * $D2 + $8000`, copied to the palette buffer from `7E:0622` |
+| `C6:7E00-7FC0` | world map palette, 224 colours | `World_LoadPalette` |
+| `C6:75B0-75D0` | 16 colour words; the first 15 are copied to `bgPaletteShadow+2` when bit 0 of `$E8` is set | `Map_LoadBgPalettes` |
+| `D2:DB80-DBB0`, `D2:DBC0-DBF6` | menu/window colours | `Menu_LoadSpriteTiles` reads `D2:DBC0` |
+| `C8:1000-2DFF` | 256 sprite palettes of 15 colours (`Pal_Sprites`, `sprites/palettes_C81000`) | `Actor_LoadPaletteById`: `C8:1000 + 30 * n`; animation command `$B0`, palette cycles `$C8-$CF` |
+| `D1:F600-FFFF` | 256 colour sets of 5 colours (`Anim_ColorSets`, `sprites/colorsets_D1F600`) | `Actor_LoadColorSet`, `Actor_StepPaletteCycle2`: `D1:F600 + 10 * n`; weapon byte 4, spell/item colour bytes, animation commands `$81`, `$B1-$B3`, `$C0-$C7` |
 
 The map palette table is addressed from `CC:8000`, but numbers below 24 do not exist: the
 bytes up to `CC:93B0` are compressed map data (claimed by `db/assets/maps.txt`). About 7% of
@@ -99,14 +99,14 @@ the colour words in the table have bit 15 set, usually whole rows of a palette; 
 ignores the bit and no reader of it was traced (the text form keeps it as `!`).
 
 `D2:7E00`, `D2:7E28`, `D2:7E30` and `D2:7E70` (8 x 16 bytes copied to `stampTable+16` by
-`C1:F767`) are small colour tables next to `D2:7F00`; not claimed (see
+`Bg3_LoadTiles`) are small colour tables next to `D2:7F00`; not claimed (see
 [Not identified](#not-identified)). Object (sprite) palettes are selected by the object
 set-up scripts; their lists are documented in `docs/formats/object-scripts.md`.
 
 ## Mask-and-history packing
 
 Used for boss and large-object graphics and for Mode 7 scene data. Unpackers in bank `C2`:
-`C2:24F1` (to RAM), `C2:255E` (to VRAM through `$2118/$2119`), `C2:25D7` (to VRAM high bytes
+`MaskHist_UnpackToRam` (to RAM), `MaskHist_UnpackToVram` (to VRAM through `$2118/$2119`), `MaskHist_UnpackToVramHigh` (to VRAM high bytes
 `$2119` only).
 
 ```
@@ -128,7 +128,7 @@ Sources of streams:
 
 - the 8-byte entries at `D0:BC52` ([Packed graphics tables](#packed-graphics-tables));
 - twelve consecutive `$400`-byte sets `DB:DE3F-F79D`, addressed by the list at `D0:BB0C`
-  (routine `C2:2476`).
+  (routine `Setup_UnpackSetListToRam`).
 
 Some sources are LZ blobs (`docs/formats/lz.md`) that decompress to `7F:6000` first and are
 then unpacked with the same routines: two stages. For those the editable picture is the
@@ -143,13 +143,13 @@ contains, not by the table size.
 
 ### Object type records, `D0:0000`
 
-256 records of 16 bytes (claimed by `db/assets/vm.txt` as `Ai_TypeTable`; `C1:DFD3` copies a
+256 records of 16 bytes (claimed by `db/assets/vm.txt` as `Ai_TypeTable`; `Object_LoadTypeRecord` copies a
 record to object fields `+$70..+$7F`). The fields that select graphics:
 
 | Offset | Meaning |
 |---|---|
 | `+0` word | bits 0-9 x 64 = address of the type's first tile; bits 10-12 = bank - `$D5` |
-| `+2` word | address of the type's part of the frame pointer table; bank `D2` for types `$80` and up, `D3` below (`C0:DE83`) |
+| `+2` word | address of the type's part of the frame pointer table; bank `D2` for types `$80` and up, `D3` below (`Entity_TrySpawn`) |
 | `+5` word | animation table, bank `D1` |
 | `+$B`, `+$D` words | frame-index lists, bank `D1` |
 
@@ -159,8 +159,8 @@ Records `$57-$7F` are `$FF` filler.
 
 Uncompressed 4bpp tiles (32 bytes) in `D5:0000-DA:0D60` and `DC:0000-7CC0`. A frame names its
 tiles relative to the type's first tile; the tiles of the pieces in view are copied to VRAM
-every frame by the streaming routines at `C1:95BC` (six variants selected through the table
-at `C1:954E`), which run DMA from a list built in `tileStreamList`.
+every frame by the streaming routines at `Sprite_StreamCharacterTiles` (six variants selected through the table
+at `Sprite_StreamTiles`), which run DMA from a list built in `tileStreamList`.
 
 `ranges.txt` cuts the pools at every address some type record starts at (`sets=` lists the
 types), so each sheet begins with a type's first tile. Pool limits: `D5:0000-FFFF`,
@@ -170,15 +170,15 @@ types), so each sheet begins with a type's first tile. Pool limits: `D5:0000-FFF
 
 ### Weapon tiles
 
-`D4:0000-2FD0`: 510 tiles in the row-interleaved 3bpp form. `C1:8654` takes an 11-bit tile
+`D4:0000-2FD0`: 510 tiles in the row-interleaved 3bpp form. `Spell_LoadEffectTiles` takes an 11-bit tile
 index from the 64-byte records at `D0:2AA0`, multiplies by 24 and expands the tile to 4bpp in
-`7E:2000` (expanders `C1:C599`, `C1:C5D1`, `C1:C731`, `C1:C8A9`).
+`7E:2000` (expanders `Gfx_ExpandTilesForActor`, `Gfx_ExpandTilesColorSet0`, `Gfx_ExpandTilesColorSet1`, `Gfx_ExpandTilesColorSet2`).
 
 ## Sprite frame tables
 
 `D2:0000-7D0C` (1,341 pointers, then records) and `D3:0000-6668` (851 pointers, then
 records). A type's frames are a run of 16-bit pointers inside the table of its bank; the
-pointers address frame records in the same bank. Parser: `C0:F645`.
+pointers address frame records in the same bank. Parser: `Sprite_ParseFrame`.
 
 ```
 +0   flags: bits 0-3 = n, the number of 16x16 pieces (0 means 1)
@@ -206,7 +206,7 @@ while they fit in the range: `D2:7D0C-7DFF` (`table=$0 chain=$7D38`, 13 unused r
 
 ## Map tileset graphics
 
-Loader `C1:F413` / `C1:F456`. A tileset's graphics are assembled from a list of runs:
+Loader `TileGfx_LoadList` / `TileGfx_LoadRun`. A tileset's graphics are assembled from a list of runs:
 
 | Address | Content |
 |---|---|
@@ -228,24 +228,24 @@ to the map codec).
 
 Other map-load graphics steps:
 
-- `C1:F5CE` animated tiles: byte table `C8:0400` (per tileset) selects an 8-byte entry at
+- `TileGfx_LoadAnimatedTiles` animated tiles: byte table `C8:0400` (per tileset) selects an 8-byte entry at
   `C8:0441`; each entry byte names a `$200`-byte page in bank `DC` (`(b & $3F) * $200 +
   $8000`) from which `$80` bytes go to VRAM `$3600 + n * $40`.
-- `C1:F69B`: `C6:6C00`, `$800` bytes 4bpp, to VRAM `$4900` when bit 0 of `$E8` is set.
-- `C1:F702` (`Obj_LoadMirroredTiles`): `D1:F5B0`, `$50` bytes = 10 1bpp tiles expanded to VRAM `$6000` (`Gfx_MirroredObjectTiles`, `sprites/D1F5B0`).
-- `C1:F767`: `D2:7F00`, `$300` bytes to VRAM `$4000` (claimed in [Menus, icons, font](#menus-icons-font)).
+- `Map_InitBg3`: `C6:6C00`, `$800` bytes 4bpp, to VRAM `$4900` when bit 0 of `$E8` is set.
+- `Obj_LoadMirroredTiles`: `D1:F5B0`, `$50` bytes = 10 1bpp tiles expanded to VRAM `$6000` (`Gfx_MirroredObjectTiles`, `sprites/D1F5B0`).
+- `Bg3_LoadTiles`: `D2:7F00`, `$300` bytes to VRAM `$4000` (claimed in [Menus, icons, font](#menus-icons-font)).
 
 ## World map (Mode 7)
 
 | Range | Content | Loader |
 |---|---|---|
-| `C6:0000-2000` | 256 tiles, format `n4` (two pixels per byte) | `C1:F83C` expands to Mode 7 character bytes |
-| `C6:7D80-7E00` | 256 nibbles: the high nibble added to every pixel of a tile | `C1:F83C` (misc codec `WorldMap_TileHighNibbles`) |
-| `C6:2000-3000` | 128 4bpp tiles to VRAM `$4000` | `C1:F96A` |
-| `C6:3000-4000` | 128 4bpp tiles to VRAM `$6000` (sprites) | `C1:F8A7`, table `C1:F8DE` |
-| `C6:7E00-7FC0` | palette | `C1:F90A` |
-| `C7:FB00-FB9F` | 10 2bpp tiles (compass letters and arrows), `$A0` bytes to VRAM `$7000` | `C1:FDB8` from `WorldMap_Init` |
-| `C6:8000-C7:423D` | byte-run packed 512-byte chunks, pointer words at `C6:8000`, bank bits at `C6:7FC0` | routine copied from `C0:9A60` to `7E:0B00` |
+| `C6:0000-2000` | 256 tiles, format `n4` (two pixels per byte) | `World_ExpandMode7Tiles` expands to Mode 7 character bytes |
+| `C6:7D80-7E00` | 256 nibbles: the high nibble added to every pixel of a tile | `World_ExpandMode7Tiles` (misc codec `WorldMap_TileHighNibbles`) |
+| `C6:2000-3000` | 128 4bpp tiles to VRAM `$4000` | `World_LoadTiles` |
+| `C6:3000-4000` | 128 4bpp tiles to VRAM `$6000` (sprites) | `World_LoadSpriteTiles`, table `World_SpriteDmaParams` |
+| `C6:7E00-7FC0` | palette | `World_LoadPalette` |
+| `C7:FB00-FB9F` | 10 2bpp tiles (compass letters and arrows), `$A0` bytes to VRAM `$7000` | `WorldMap_UploadCompassTiles` from `WorldMap_Init` |
+| `C6:8000-C7:423D` | byte-run packed 512-byte chunks, pointer words at `C6:8000`, bank bits at `C6:7FC0` | routine copied from `WorldMap_RowUnpacker` to `7E:0B00` |
 
 The last row is the world tile map (chunks of the Mode 7 map), not graphics; it is left to
 the map codec. Its packing, for whoever takes it: a byte below `$C0` is a literal; a byte
@@ -261,20 +261,20 @@ mask-and-history streams kept in unpacked binary form (`fmt=bin`). The LZ blob `
 
 | Range | Content | Reader |
 |---|---|---|
-| `D2:8400-C600` | 176 icons, 4 tiles of format `3i` each (96 bytes per icon) | `D0:CA6E`, `D0:CA8B`: `icon * 96 + $8400` |
-| `D2:D080-D480` | 64 2bpp tiles, expanded to 4bpp | `C0:04E2` |
-| `D2:D480-D880` | 64 2bpp tiles used as masks | `C0:1548` |
-| `D2:D880-DA50` | 29 2bpp tiles: the first 448 bytes copied by `C0:21BE`; tiles 27-28 (`D2:DA30-DA4F`) uploaded as sprite tiles `$20-$21` by `Menu_LoadSpriteTiles` (`C0:2010`) | `C0:21BE`, `C0:2010` |
-| `D2:DC00-DFE4` | dialogue font: 83 glyphs, 8x12, one bit per pixel; glyph = `(code - $80) * 12` | `C0:16A4` |
+| `D2:8400-C600` | 176 icons, 4 tiles of format `3i` each (96 bytes per icon) | `Icons_Build`, `Icons_ExpandIconTile`: `icon * 96 + $8400` |
+| `D2:D080-D480` | 64 2bpp tiles, expanded to 4bpp | `SpriteWindow_ExpandTilePlain` |
+| `D2:D480-D880` | 64 2bpp tiles used as masks | `Text_BlendTilePair` |
+| `D2:D880-DA50` | 29 2bpp tiles: the first 448 bytes copied by `Menu_CopyFrameTiles`; tiles 27-28 (`D2:DA30-DA4F`) uploaded as sprite tiles `$20-$21` by `Menu_LoadSpriteTiles` | `Menu_CopyFrameTiles`, `Menu_LoadSpriteTiles` |
+| `D2:DC00-DFE4` | dialogue font: 83 glyphs, 8x12, one bit per pixel; glyph = `(code - $80) * 12` | `Text_DrawLineGlyphs` |
 | `D2:7E00-7E2F` | 24 colours: BG colours 2-3 (`Map_LoadBgPalettes`, `Field_UpdateBg3Scene`), HUD gauge colours (`Party_UpdateAttackGauge`; `Character_ChargeAttack` reads `+4n`, `+4n+2`, `+4n+6`, full gauge `7E28`/`7E2A`) | `Map_LoadBgPalettes`, `Field_UpdateBg3Scene`, `Party_UpdateAttackGauge`, `Character_ChargeAttack` |
-| `D2:7E70-7EFF` | 9 2bpp tiles; tiles 0-7 copied to `stampTable+16` and expanded by `Bg3_ExpandShiftedTiles` (`Bg3_LoadTiles` `C1:F767`); tile 8 (`D2:7EF0`) is read by nothing | `Bg3_LoadTiles` `C1:F767` |
-| `D2:7F00-81FF` | 48 2bpp BG3 tiles, DMA to VRAM `$4000` (`Bg3_LoadTiles`); tiles 15 and 32 also by `Field_UploadMarkerTiles` (`C2:CFE0`) | `Bg3_LoadTiles`, `Field_UploadMarkerTiles` |
+| `D2:7E70-7EFF` | 9 2bpp tiles; tiles 0-7 copied to `stampTable+16` and expanded by `Bg3_ExpandShiftedTiles` (`Bg3_LoadTiles`); tile 8 (`D2:7EF0`) is read by nothing | `Bg3_LoadTiles` |
+| `D2:7F00-81FF` | 48 2bpp BG3 tiles, DMA to VRAM `$4000` (`Bg3_LoadTiles`); tiles 15 and 32 also by `Field_UploadMarkerTiles` | `Bg3_LoadTiles`, `Field_UploadMarkerTiles` |
 | `C2:D057-D076` | 2 2bpp tiles `Field_FlashTileGraphics`, uploaded by `Field_UploadMarkerTiles` with A = 1 | `Field_UploadMarkerTiles` |
-| `C7:FBE0-FBFF` | 16 menu colours to CGRAM `$20` (`Menu_LoadGraphics` `C0:1F97`; colour 0 also by `C0:20E4`) | `Menu_LoadGraphics`, `C0:20E4` |
+| `C7:FBE0-FBFF` | 16 menu colours to CGRAM `$20` (`Menu_LoadGraphics`; colour 0 also by `Menu_LoadPalette`) | `Menu_LoadGraphics`, `Menu_LoadPalette` |
 | `C7:FC00-FFFF` | 32 4bpp menu background tiles, VRAM `$4000` (`Menu_LoadGraphics`) | `Menu_LoadGraphics` |
-| `CC:FD80-FFFF` | 20 rows of 16 colours; `Menu_LoadCharacterSprites` (`C7:5E53`) reads the first 8 rows (coverage) | `Menu_LoadCharacterSprites` |
+| `CC:FD80-FFFF` | 20 rows of 16 colours; `Menu_LoadCharacterSprites` reads the first 8 rows (coverage) | `Menu_LoadCharacterSprites` |
 | `CC:0B5B-0B60`, `C9:FFDB-FFE0` | 3 colours before each copy of the credits command table | - |
-| `DC:FF80-FFFF` | 4 4bpp tiles copied to `uiTileStaging` by credits command 6 (`CC:0AA1`, copy `C9:FF21`; coverage) | credits command 6 |
+| `DC:FF80-FFFF` | 4 4bpp tiles copied to `uiTileStaging` by credits command 6 (`Credits_LoadTiles`, copy `CreditsDup_LoadTiles`; coverage) | credits command 6 |
 
 Unused but typed by shape (no static reference, no coverage read, no computed index from a
 neighbouring table reaches them):
@@ -295,7 +295,7 @@ gaps); padding in the last row must stay colour 0.
 ## Packed graphics tables
 
 `D0:BC52`: 45 entries of 8 bytes, used by opcodes `$09-$12`, `$1D` and `$1E` of the object
-set-up script interpreter (`C2:21BE`; see `docs/formats/object-scripts.md`):
+set-up script interpreter (`Setup_RunScript`; see `docs/formats/object-scripts.md`):
 
 | Offset | Meaning |
 |---|---|
@@ -306,7 +306,7 @@ set-up script interpreter (`C2:21BE`; see `docs/formats/object-scripts.md`):
 
 The source is either a mask-and-history stream or an LZ blob holding one. 17 LZ blobs and
 18 direct streams are reached from the table (several entries share a source or start inside
-another entry's stream; `entries=` in `ranges.txt` lists them). `C2:2476` uses three more
+another entry's stream; `entries=` in `ranges.txt` lists them). `Setup_UnpackSetListToRam` uses three more
 lists at `D0:BAC0`, `D0:BADF` and `D0:BB0C`; the last one names the twelve `$400`-byte sets
 at `DB:DE3F`. With these, `DA:1000-FFA2` and `DB:0000-F79D` are covered without gaps.
 
@@ -325,7 +325,7 @@ They are `lz1` ranges: the PNG is the decompressed content.
 ## Title picture
 
 `D2:E536-FDFE` (6,344 bytes): the 256x192 picture behind the title, a Huffman-coded
-transform picture decoded by the title program (task entry `7E:968D` in the decompressed
+transform picture decoded by the title program (task entry `Pic_TaskMain` in the decompressed
 boot program). It is lossy, so the stored asset is the stream itself (`bin`);
 `tools/formats/gfx/dct.py` models the container completely (it finds the end of the
 stream by decoding) and renders a preview.
@@ -343,39 +343,39 @@ stream by decoding) and renders a preview.
 ```
 
 In the ROM N is 129: links `D2:E538`, leaves `D2:E63A`, bit stream `D2:E6BC`. The last
-word read ends at `D2:FDFE` with 14 unused bits and no pending run. Tree builder `7E:A090`,
-bit reader `7E:A14E`.
+word read ends at `D2:FDFE` with 14 unused bits and no pending run. Tree builder `Huff_BuildTree`,
+bit reader `Huff_DecodeSymbol`.
 
 ### Symbols and values
 
 A symbol `$80 + k` stands for `k + 1` zero values; any other symbol is a signed 7-bit value
-(`7E:A1A7`). Runs carry over block and section boundaries.
+(`Huff_ReadValue`). Runs carry over block and section boundaries.
 
 1. Palette: three passes (red, green, blue) of 232 values; each value is a delta to the
-   previous one of the pass, 8-bit wrap; the results are 5-bit components (`7E:837E`,
-   `7E:83AD`). The colours are sorted so that the deltas are small.
+   previous one of the pass, 8-bit wrap; the results are 5-bit components (`Pic_ReadColourComponent`,
+   `Pic_ReadPalette`). The colours are sorted so that the deltas are small.
 2. Picture: 12 rows of 16 macroblocks, bottom row first. A macroblock is four luminance
    blocks (top left, bottom left, bottom right, top right) and two colour blocks covering
    the whole macroblock at half resolution. A block is 64 values in zig-zag order
-   (`7E:995C`); the first value is a delta to the first value of the previous block of the
+   (`Pic_ReadCoefficients`); the first value is a delta to the first value of the previous block of the
    same component (only the low byte is used).
 
 ### Reconstruction
 
-- Dequantisation (`7E:9AA4`): each value times the table byte of its position, using the
-  PPU multiplier. The 64-byte table is not in the stream: it is copied by `7E:991C` from
+- Dequantisation (`Pic_Dequantise`): each value times the table byte of its position, using the
+  PPU multiplier. The 64-byte table is not in the stream: it is copied by `Pic_CopyQuantTable` from
   `7E:5FCA` (offset `$FCA` of the decompressed boot data blob `C7:B480`) to `00:1D00`.
-- Transform (`7E:9AD4`): an 8x8 Walsh-Hadamard transform in sequency order - additions and
+- Transform (`Pic_InverseTransform`): an 8x8 Walsh-Hadamard transform in sequency order - additions and
   subtractions only, no cosine table - applied to columns, then rows, the second pass with
   `+4` and an arithmetic shift right by 3. Sign rows: `++++++++ ++++---- ++----++ ++--++--
   +--++--+ +--+-++- +-+--+-+ +-+-+-+-`.
-- Colour (`7E:9DF5`): from colour blocks C1 (fifth) and C2 (sixth): red offset `C2 / 2`,
+- Colour (`Pic_ComputeColourOffsets`): from colour blocks C1 (fifth) and C2 (sixth): red offset `C2 / 2`,
   green offset `-(C2 / 4 + C1 / 8)`, blue offset `C1 / 2`.
-- Pixels (`7E:9E3D`): component = luminance / 4 + offset, as 6-bit values; if a component
+- Pixels (`Pic_ConvertBlockPixels`): component = luminance / 4 + offset, as 6-bit values; if a component
   leaves 0..63 the three are pulled back together; then halved to 5 bits.
-- Palette mapping (`7E:87C9`): the 5-bit components index a nearest-colour table at
-  `7F:8000` (built by `7E:8621` by growing regions around the 232 palette colours); the
-  resulting palette indices are turned into 8bpp tiles (`7E:9D1E`) and queued for VRAM.
+- Palette mapping (`Pic_MapColour`): the 5-bit components index a nearest-colour table at
+  `7F:8000` (built by `Pic_BuildLookup` by growing regions around the 232 palette colours); the
+  resulting palette indices are turned into 8bpp tiles (`Pic_EmitBlockTiles`) and queued for VRAM.
 
 `dct.py` follows these steps up to the 5-bit components and writes them as an RGB preview;
 it does not rebuild the nearest-colour table. Checked against the stream's own palette:
@@ -392,20 +392,20 @@ the preview for viewing).
 | Group | Ranges | Bytes | Format | Driven by |
 |---|---|---|---|---|
 | Object tile pools `D5:0000-DA:0D60`, `DC:0000-7CC0` | 123 | 355,392 | 4bpp | type records `D0:0000` |
-| Weapon tiles `D4:0000-2FD0` | 1 | 12,240 | 3bpp row-interleaved | `D0:2AA0` records, `C1:8654` |
-| More 3bpp tiles `D4:4D28-BFFF`, `D1:F118-F5AF`, `D0:DF00-FFCF` | 3 | 39,032 | 3bpp row-interleaved | `D4:C000` tile bases; `C1:85FF`; `Spell_LoadCasterTiles` `C1:860A` (`D0:DF00 + spell * 48`) |
-| Mode 7 scene `C6:6700-6BFF`, colours `C6:75D0-75FF` | 4 | 1,328 | 4bpp, n4, colours | `Mode7Scene_LoadGraphics` `C6:438F` |
-| Ring menu icon colours `D2:C900-D07F` | 1 | 1,920 | 192 x 5 colours | `RingMenu_CopyIconColour` `D0:CBA2` |
+| Weapon tiles `D4:0000-2FD0` | 1 | 12,240 | 3bpp row-interleaved | `D0:2AA0` records, `Spell_LoadEffectTiles` |
+| More 3bpp tiles `D4:4D28-BFFF`, `D1:F118-F5AF`, `D0:DF00-FFCF` | 3 | 39,032 | 3bpp row-interleaved | `D4:C000` tile bases; `Effect_LoadDigitTiles`; `Spell_LoadCasterTiles` (`D0:DF00 + spell * 48`) |
+| Mode 7 scene `C6:6700-6BFF`, colours `C6:75D0-75FF` | 4 | 1,328 | 4bpp, n4, colours | `Mode7Scene_LoadGraphics` |
+| Ring menu icon colours `D2:C900-D07F` | 1 | 1,920 | 192 x 5 colours | `RingMenu_CopyIconColour` |
 | Map tile pools `DC:7E60-DF:FFFF` | 11 | 220,176 | 4bpp, 3bpp, 2bpp | run lists `CC:E300`, bases `CC:E270` |
-| World map tiles and `C6:6C00` | 4 | 18,432 | Mode 7 nibble form, 4bpp | `C1:F83C`, `C1:F8A7`, `C1:F96A`, `C1:F69B` |
-| Icons, window tiles, font | 5 | 20,388 | 3bpp row-interleaved, 2bpp, 1bpp 8x12 | `D0:CA6E`, `C0:04E2`, `C0:1548`, `C0:21BE`, `C0:16A4` |
-| Palettes | 7 | 30,982 | colour words | `C1:F62D`, `C1:F90A`, `C0:2010`, `C1:D90D`, `C1:859B` |
-| Mirrored object tiles `D1:F5B0` | 1 | 80 | 1bpp | `C1:F702` |
+| World map tiles and `C6:6C00` | 4 | 18,432 | Mode 7 nibble form, 4bpp | `World_ExpandMode7Tiles`, `World_LoadSpriteTiles`, `World_LoadTiles`, `Map_InitBg3` |
+| Icons, window tiles, font | 5 | 20,388 | 3bpp row-interleaved, 2bpp, 1bpp 8x12 | `Icons_Build`, `SpriteWindow_ExpandTilePlain`, `Text_BlendTilePair`, `Menu_CopyFrameTiles`, `Text_DrawLineGlyphs` |
+| Palettes | 7 | 30,982 | colour words | `Map_LoadBgPalettes`, `World_LoadPalette`, `Menu_LoadSpriteTiles`, `Actor_LoadPaletteById`, `Actor_LoadColorSet` |
+| Mirrored object tiles `D1:F5B0` | 1 | 80 | 1bpp | `Obj_LoadMirroredTiles` |
 | Mask-and-history streams `DA:1000-FFA2`, `DB:0000-F79D` | 30 | 87,054 | packed 4bpp / Mode 7 | `D0:BC52`, `D0:BB0C` |
-| Sprite frame tables `D2:0000-7D0C`, `D3:0000-6668` | 2 | 58,228 | pointer table + records | type records, `C0:F645` |
-| Title picture stream `D2:E536-FDFE` | 1 | 6,344 | Huffman + Walsh transform | title task `7E:968D` |
+| Sprite frame tables `D2:0000-7D0C`, `D3:0000-6668` | 2 | 58,228 | pointer table + records | type records, `Sprite_ParseFrame` |
+| Title picture stream `D2:E536-FDFE` | 1 | 6,344 | Huffman + Walsh transform | title task `Pic_TaskMain` |
 | HUD, BG3, menu, credits, world map compass, unused tiles and colours (listed under [Menus, icons, font](#menus-icons-font)); `D2:D880` extended by 16 bytes | 17 | 6,516 | 2bpp, 4bpp, colours, `bits` | see that section |
-| Unused frame records `D2:7D0C` (frames, `chain`), debug hex font `D9:FF08` (`bits`) | 2 | 459 | frame records, 1bpp | frames: none (unused); font: `Debug_UploadHexDigit` `D0:DE94` |
+| Unused frame records `D2:7D0C` (frames, `chain`), debug hex font `Gfx_DebugHexFont` (`bits`) | 2 | 459 | frame records, 1bpp | frames: none (unused); font: `Debug_UploadHexDigit` |
 | **Total claimed** (`cli.py list`, 210 claiming ranges) | | **858,056** | | |
 | Second stage of LZ blobs (`lz2`) | 17 | (39,027 in `lz.txt`) | LZ + mask-and-history 4bpp | `D0:BC52` |
 | Tiles in plain LZ blobs (`lz1`) | 3 | (4,382 in `lz.txt`) | LZ + 2bpp / 4bpp | title program |
@@ -417,20 +417,20 @@ data, where one was found.
 
 | Range | Bytes | Observation |
 |---|---|---|
-| `C6:4840-66FF` | | now typed, readers found: colours `C6:4840-49FF` are `Pal_WorldAlt` (`World_LoadPalette`, above), the "eight 16-column maps" are the two world map sky layers `C6:4A00-53FF` / `C6:5700-64FF` (`WorldMap_ScrollSky`; misc codec, [tables.md](tables.md)), with 48 / 32 unread columns after each. Earlier: sine table `C6:46EA` and gradient `C6:4780` (misc codec), scene sprite tiles `C6:6700-69FF` and mode 7 tiles `C6:6A00-6BFF` |
+| `C6:4840-66FF` | | now typed, readers found: colours `C6:4840-49FF` are `Pal_WorldAlt` (`World_LoadPalette`, above), the "eight 16-column maps" are the two world map sky layers `C6:4A00-53FF` / `C6:5700-64FF` (`WorldMap_ScrollSky`; misc codec, [tables.md](tables.md)), with 48 / 32 unread columns after each. Earlier: sine table `Mode7Scene_Sine` and gradient `Globe_Gradient` (misc codec), scene sprite tiles `C6:6700-69FF` and mode 7 tiles `C6:6A00-6BFF` |
 | `C6:7400-75AF`, `C6:7D40-7DFF` | | now claimed (misc codec): BG3 picture tiles and attributes `C6:7400` (`Field_DrawBg3SceneColumn`), records 48-63 of `Map_SpotsD00` `C6:7D40`, tile high nibbles `C6:7D80` |
 | `C6:7FC0-C7:423D` | ~49,800 | world tile map chunks, byte-run packed (see [World map](#world-map-mode-7)); map codec |
 | `C7:FA22-FAFF`, `C7:FBD0-FBDF` | 238 | `FA22-FAE1`: 192 high-entropy bytes (6.8 bits/byte), then a `$FF` run; `FBD0-FBDF`: 16 bytes; no reader for either. Ruled out: tiles, an LZ header (type `$91`), a title-picture container (node count `$94` needs a 445-byte header), a copy of any other 12-byte stretch of the ROM. The rest of `C7:FA22-FFFF` is claimed: compass tiles `FB00`, scene sprite positions `FBA0`/`FBB8` (misc), menu colours `FBE0`, menu tiles `FC00`. (`C7:C4F5-FA21` = set-up object sprite frames, setup codec) |
-| `CA:B57A-BDFF`, `CA:BE58-FF6F` | | now claimed: set-up object sprite frames, reader `SetupObj_BuildFrame` `C2:1C37` (coverage reads them); a frame is a count byte, a flags byte, 4-byte pieces, then optional box words (not a 16-bit count). `CA:B57C-BDFF` repeats parts of `CA:BE58` and is referenced by no script. Setup codec, [setup-sprites.md](setup-sprites.md) |
+| `CA:B57A-BDFF`, `CA:BE58-FF6F` | | now claimed: set-up object sprite frames, reader `SetupObj_BuildFrame` (coverage reads them); a frame is a count byte, a flags byte, 4-byte pieces, then optional box words (not a 16-bit count). `CA:B57C-BDFF` repeats parts of `CA:BE58` and is referenced by no script. Setup codec, [setup-sprites.md](setup-sprites.md) |
 | `CC:E270-EADA` | 2,154 | tileset graphics bases and run lists ([Map tileset graphics](#map-tileset-graphics)); map codec |
-| `D0:1000-4ED2` | 16,083 | holds 12-byte records per object type from `D0:1000` (`C0:EA5C`) and the 64-byte weapon records at `D0:2AA0` (`C1:8654`); extents not measured |
-| `D0:BAC0-BDBA` | 762 | lists of `C2:2476` and the 45 entries at `D0:BC52` |
-| `D1:F101-F117` | 23 | the rest of tile 0 of the 50 row-interleaved 3bpp tiles at `D1:F100` (expanded by `C1:C5D1`/`C731`/`C8A9`, base `D1:F100` loaded at `C1:85FF`); its first byte is the last byte of the anim range. Tiles 1-49 `D1:F118-F5AF` are claimed above |
+| `D0:1000-4ED2` | 16,083 | holds 12-byte records per object type from `D0:1000` (`Actor_LoadAttackRecord`) and the 64-byte weapon records at `D0:2AA0` (`Spell_LoadEffectTiles`); extents not measured |
+| `D0:BAC0-BDBA` | 762 | lists of `Setup_UnpackSetListToRam` and the 45 entries at `D0:BC52` |
+| `D1:F101-F117` | 23 | the rest of tile 0 of the 50 row-interleaved 3bpp tiles at `D1:F100` (expanded by `Gfx_ExpandTilesColorSet0`/`C731`/`C8A9`, base `D1:F100` loaded at `Effect_LoadDigitTiles`); its first byte is the last byte of the anim range. Tiles 1-49 `D1:F118-F5AF` are claimed above |
 | `D2:7D0C-7DFF` | | now typed: 13 frame records in the `D2` format at `D2:7D38-7DFA` (piece counts 1, 2, ... 6, 6, 6, 5 ... 1; pieces rise frame by frame), reached by no pointer and read by nothing; kind `frames` with `table=$0 chain=$7D38` (option added to `frames.py`). The 44 bytes before them (piece-word-like `$78xx` words) and the 6 after (a record cut off: flags `$08`, one tile word) are `raw` blocks of that text |
 | `D2:8200-8399` | | now typed (misc codec `leftovers.txt`): an older copy of `RingMenu_Entries` (`D8:FD7E`, tables codec), 205 entry words; 37 bytes differ from the table in use; no reader |
 | `D2:C600-D07F` | | now claimed: icon tile words `C600` (misc), ring menu frame tiles `C680` (`RingMenu_FrameTiles`), ring menu icon colours `C900` |
 | `D2:DFE4-E535`, `D2:FDFE-FFFF` | | now typed: 12-pixel 1bpp glyph rows, kind `bits`, no reader |
-| `D9:FF08-FFDE` | | now typed: an 8x8 1bpp hex-digit font (reader: `Debug_UploadHexDigit` `D0:DE94`, glyph = nibble * 8) (16 glyphs `0`-`F`, 8 bytes each) and a partial copy of glyphs `5`-`F` that starts 3 rows into glyph `5` (`D9:FF88`); kind `bits`, width 8. The one coverage read (`D9:FF16` by `C0:717B`) is `RingMenu_SetCentre` indexing `RingMenu_Angles` (`D8:FF18`) with X = `$FFFE` when the ring has no entries, not a reader. Correction: the font does have a reader, `Debug_UploadHexDigit` (`D0:DE82`, called by `Debug_ShowLeaderPosition`) copies glyph `nibble * 8` from `D9:FF08`; label `Gfx_DebugHexFont` |
+| `D9:FF08-FFDE` | | now typed: an 8x8 1bpp hex-digit font (reader: `Debug_UploadHexDigit`, glyph = nibble * 8) (16 glyphs `0`-`F`, 8 bytes each) and a partial copy of glyphs `5`-`F` that starts 3 rows into glyph `5` (`RingMenu_DisableEntry`); kind `bits`, width 8. The one coverage read (`RingMenu_DisableEntry` by `RingMenu_SetCentre`) is `RingMenu_SetCentre` indexing `RingMenu_Angles` (`D8:FF18`) with X = `$FFFE` when the ring has no entries, not a reader. Correction: the font does have a reader, `Debug_UploadHexDigit` (`Debug_UploadHexDigit`, called by `Debug_ShowLeaderPosition`) copies glyph `nibble * 8` from `RingMenu_DisableEntry`; label `Gfx_DebugHexFont` |
 | `D3:EA04-FFFF` | | code of the same kind as the blocks below. (`D3:6668-E9FF` = effect piece lists, `D0:C0E6-C7FF` caster piece lists, `D4:3000-4D1B` and `D4:C000-FDB5` weapon piece lists: anim codec, `docs/formats/animation-scripts.md`) |
 | `D4:4D1C-4D27` | 12 | the end of weapon tile `$336`, whose start overlaps the piece tables (anim codec). `D4:4D28-BFFF` = weapon tiles `$337-$7FF` on the `D4:0000` grid (tile bases `$0336-$067A` of `D4:C000`), claimed above |
 | `DB:F79D-F82D`, `DB:FF8A-FFEE`, `DC:F7FA-F7FF`, `DC:FA8F-FA90`, `DC:FF2A-FF7F` | 339 | The Fx data `DC:F800-F906`, `DC:FA91-FBE0`, `DC:FC05-FE89` is claimed by the misc codec ( [effects.md](effects.md)); `DC:F7FA-F7FF` follows the LZ blob `DC:F240` (one past-the-end read by `Lz_FetchToken`, no layout); `DC:FA8F-FA90` are bytes 4-5 of the burst block list whose start is in `system`'s code file. `DB:F79D-F82D`: structured bytes after the mask-and-history streams, no static reference, no coverage read (entries of the `D0:BB0C` pointer table point into it). `DB:FF8A-FFEE` rises slowly from `$C0` to `$FE` like the top of a sine table, no reader. `DC:FF2A-FF7F`: ten words `$00FF`, then bytes, no reader. Claimed since: `D9:7DE0-7FCE` (misc), `DC:FE8A-FF29` and `DC:FF80-FFFF`, `D8:FB80-FFCC` (tables codec), `DC:E000-E7FF` (setup codec) |
