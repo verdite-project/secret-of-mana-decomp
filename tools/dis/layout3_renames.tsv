@@ -1,0 +1,74 @@
+# Label renames of the layout3 placement pass (docs/handoff/layout3.md).
+# old<TAB>new<TAB>evidence; applied with tools/formats/apply_label_renames.py by tools/dis/layout3_replay.py.
+Text_AppendNumberAndSeparator	RingMenu_AppendNumberAndSeparator	ring-menu caption helper: callers only in ringmenu (RingMenu_Append*), writes ringHelpText; not the text module
+Text_AppendNumberAndEnd	RingMenu_AppendNumberAndEnd	ring-menu caption helper: callers only RingMenu_Append* (ringmenu)
+Text_AppendSmallNumber	RingMenu_AppendSmallNumber	ring-menu caption helper: callers only RingMenu_Append* (ringmenu)
+Text_AppendQuotientDigit	RingMenu_AppendQuotientDigit	ring-menu caption helper: caller only Text_AppendSmallNumber's chain in ringmenu
+Text_AppendDigit	RingMenu_AppendDigit	ring-menu caption helper: callers RingMenu_Append* and ringmenu/entries
+Text_AppendNumber5	Shop_AppendNumber5	shop caption helper: only caller Shop_AppendPrice (shop/captions.s)
+Text_AppendPlaceDigit	Shop_AppendPlaceDigit	shop caption helper: only caller Text_AppendNumber5 (shop/captions.s)
+Gold_SubtractPrice	Shop_SubtractPriceFromGold	shop-only: callers Shop_Buy, Shop_Forge; gold -= spPrice
+Gold_AddPrice	Shop_AddPriceToGold	shop-only: caller Shop_Sell; gold += spPrice, clamped
+RingMenu_RequestTextRedraw	Shop_RequestTextRedraw	shop-only: caller Shop_AskConfirm (shop/shop.s)
+RingMenu_RequestTextRedrawDone	Shop_RequestTextRedrawDone	derived from RingMenu_RequestTextRedraw: shop-only: caller Shop_AskConfirm (shop/shop.s)
+Menu_ApplyResult	Field_ApplyMenuResult	field side of the ring menu: caller Menu_CallAndApply (field/menu_call.s); applies menuResultKind on the field; not the menu module (full-screen menus)
+Menu_ReloadCharacterWeapon	Field_ReloadCharacterWeapon	only caller Menu_ApplyResult (equipment result on the field)
+Menu_ApplyItemResult	Field_ApplyItemResult	only caller Menu_ApplyResult (item result on the field)
+Menu_ApplySpellResult	Field_ApplySpellResult	only caller Menu_ApplyResult (spell result: Spell_StartCasting)
+Menu_StartItemEffect	Field_StartItemEffect	only caller Menu_ApplyItemResult
+Menu_CallAndApply	Field_RunRingMenu	opens the ring menu from the field (caller Field_OpenRingMenu), field/menu_call.s
+Menu_RemapSpritePalettes	Field_RemapSpritePalettes	only caller Menu_CallAndApply (field/menu_call.s)
+Party_ResetCombatState	Combat_ResetPartyState	combat-bank jump-table service: resets the combat fields of the three characters (pending damage, reactions, Mana Magic timers), recalculates them
+Party_ResetCombatStateEntry	Combat_ResetPartyStateEntry	derived from Party_ResetCombatState: combat-bank jump-table service: resets the combat fields of the three characters (pending damage, reactions, Mana Magic timers), recalculates them
+Stub_Party_ResetCombatState	Stub_Combat_ResetPartyState	derived from Party_ResetCombatState: combat-bank jump-table service: resets the combat fields of the three characters (pending damage, reactions, Mana Magic timers), recalculates them
+Party_ReequipWeapons	Stats_ReequipPartyWeapons	combat-bank jump-table service: equips each character's owned weapon of its type, recalculates stats
+Party_ReequipWeaponsEntry	Stats_ReequipPartyWeaponsEntry	derived from Party_ReequipWeapons: combat-bank jump-table service: equips each character's owned weapon of its type, recalculates stats
+Stub_Party_ReequipWeapons	Stub_Stats_ReequipPartyWeapons	derived from Party_ReequipWeapons: combat-bank jump-table service: equips each character's owned weapon of its type, recalculates stats
+Character_Init	Stats_InitCharacter	combat-bank jump-table service: creates a character record (stat fields, level row, HP/MP, starting equipment); pairs with Stats_InitActor
+Character_InitEntry	Stats_InitCharacterEntry	derived from Character_Init: combat-bank jump-table service: creates a character record (stat fields, level row, HP/MP, starting equipment); pairs with Stats_InitActor
+Stub_Character_Init	Stub_Stats_InitCharacter	derived from Character_Init: combat-bank jump-table service: creates a character record (stat fields, level row, HP/MP, starting equipment); pairs with Stats_InitActor
+Party_ApplyConfusionControls	Combat_ApplyConfusionControls	the controller swap of the Confused status (combat status), callers Combat_UpdateActor, combat/status, magic/spell_apply
+Party_ApplyConfusionControlsFar	Combat_ApplyConfusionControlsFar	derived from Party_ApplyConfusionControls: the controller swap of the Confused status (combat status), callers Combat_UpdateActor, combat/status, magic/spell_apply
+Object_InitPaletteAndMonster	Entity_InitPaletteAndMonster	field spawner helper: caller Entity_TrySpawn path (field/spawn.s) and its far entry from ai/actions
+Object_InitPaletteAndMonsterFar	Entity_InitPaletteAndMonsterFar	derived from Object_InitPaletteAndMonster: field spawner helper: caller Entity_TrySpawn path (field/spawn.s) and its far entry from ai/actions
+Object_SetSpritePriority	Entity_SetSpritePriority	field spawner helper: callers only in field/spawn.s; OAM priority from spawnPlacement
+Object_Remove	Entity_RemoveObject	removes an object, saves its entity position (Entity_SavePosition) and rescans the entity list; spawner work
+Object_InitMonster	Entity_InitMonster	monster set-up of a spawned object: callers field/spawn.s and its far entry
+Object_InitMonsterFar	Entity_InitMonsterFar	derived from Object_InitMonster: monster set-up of a spawned object: callers field/spawn.s and its far entry
+Object_CheckFlagCondition	Entity_CheckFlagCondition	tests an entity record's flag condition (entityTable +8/+9); callers Entity_TrySpawn, Event_RefreshObject
+Dialogue_RunFrame	Field_RunDialogueFrame	the field's per-frame dialogue call: caller Field_RunFrame; calls Stub_Dialogue_Update / Stub_BattleMsg_Update
+Event_CountFlagsEqualOne	Menu_CountEventFlagsEqualOne	status-screen helper: only caller Status_PutFlagCount (menu)
+Map_InitMarkerSprites	WorldMap_InitMarkerSprites	world-map marker sprites: callers Globe/FlatMap (worldmap)
+Map_UploadMarkerTilePlane0	WorldMap_UploadMarkerTilePlane0	world-map marker tiles: caller WorldMap_InitMarkerSprites
+Map_UploadMarkerTilePlane1	WorldMap_UploadMarkerTilePlane1	world-map marker tiles: caller WorldMap_InitMarkerSprites
+Joy_PollForLeader	WorldMap_PollLeaderPads	callers only WorldMap_Run, Globe_HandleInput, FlatMap_HandleInput
+Field_AnimateObjectsGroup1	Object_AnimateGroup1	animates object slots (Object_UpdateAnimation / Object_AnimateOne): actor code, field phase task
+Field_AnimateObjectsGroup2	Object_AnimateGroup2	as group 1
+Field_AnimateObjectsGroup3	Object_AnimateGroup3	as group 1
+Field_AnimateParty	Actor_AnimateParty	Actor_UpdateAnimation for the three characters and their weapon pieces: actor code, field phase task
+Party_BuildWeaponPiecesSlots12	Actor_BuildWeaponPiecesSlots12	entry of Actor_BuildWeaponPieces for character slots 1-2 (actor/weapon_pieces.s)
+Party_BuildWeaponPiecesSlot0	Actor_BuildWeaponPiecesSlot0	entry of Actor_BuildWeaponPieces for character slot 0
+Field_MoveActors	Actor_MoveAll	moves the characters and the objects (Party_MoveCharacter, Object_MoveAll): the actor movement step, actor/movement.s
+Combat_TestWeaponBoxes	Party_TestWeaponBoxes	character-object weapon/hurt/guard box test of the party contacts: only caller Party_TestObjectContact
+Actor_ClearBarrelStatus	Party_ClearCharacterBarrelStatus	ends a character's Barrel status: only caller Party_ClearBarrelStatusFar's character loop
+Spell_GetMenuInfo	RingMenu_GetSpellMenuInfo	ring-menu entry info of a spell (menuSpellCost, menuTargeting): only caller RingMenu_AddSpellEntry
+Joy_ApplyButtonConfigs	Joypad_ApplyButtonConfigs	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_DetectMultitap	Joypad_DetectMultitap	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_Poll	Joypad_Poll	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_PollFar	Joypad_PollFar	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_PollSaveRegs	Joypad_PollSaveRegs	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_ReadHardware	Joypad_ReadHardware	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_ReadMultitap	Joypad_ReadMultitap	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_ReadMultitapPort2	Joypad_ReadMultitapPort2	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_RemapButtons	Joypad_RemapButtons	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Joy_SoftReset	Joypad_SoftReset	the game's joypad code (system): the boot program has its own Joy_ routines (boot/joypad.s, 24); Joypad_ keeps the two apart
+Text_PutCharAndEnd	RingMenu_PutCharAndEnd	entry inside RingMenu_AppendNumberAndSeparator, reached from RingMenu_AppendNumberAndEnd (ringmenu)
+Text_AppendEnd	RingMenu_AppendEnd	entry inside RingMenu_AppendNumberAndEnd, reached from RingMenu_AppendArmorDefense (ringmenu)
+Map_MarkerTileRows	WorldMap_MarkerTileRows	data read only by WorldMap_UploadMarkerTilePlane0/1 (world-map marker tiles)
+SetupObj_EndAfterGlow	Minotaur_EndAfterGlow	action end test of Minotaur_Action35 only (bosses/minotaur.s); the bosses module names its helpers by boss
+SetupObj_EndWhenNearOrTimeout	Minotaur_EndWhenNearOrTimeout	action end test of Minotaur_Action34 only
+SetupObj_FadeToGlowPalettes	Minotaur_FadeToGlowPalettes	op $10 routine of Minotaur_Action35 only
+SetupObj_FadeToNormalPalettes	Minotaur_FadeToNormalPalettes	op $10 routine of Minotaur_Action33 only
+SetupObj_StepWithSlideZero	Minotaur_StepWithSlideZero	move routine of Minotaur_ActionTail21 only
+SetupObj_LandBelowHeight32	SpikeyTiger_LandBelowHeight32	action end test of SpikeyTiger_Action11 only (bosses/spikey_tiger.s)
+SetupObj_SetRandomSpeed	BitingLizard_SetRandomSpeed	action call of BitingLizard_Action02/22 only (bosses/biting_lizard.s)
