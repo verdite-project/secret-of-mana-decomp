@@ -22,7 +22,10 @@ the coverage runs executed most of it.
 | `src/menu/input.s` | `C0:324A-C0:3800` | key repeat and pad decoding, `Menu_ButtonHandlers` |
 | `src/menu/naming.s` | `C7:5000-C7:5229` | name entry screen |
 | `src/menu/file.s` | `C7:5229-C7:557A` | file select and save screens: slot drawing, save confirm summary |
-| `src/menu/sram.s` | `C7:557A-C7:5979` | SRAM slots: write, read, counters, packed flags |
+| `src/menu/sram.s` | `C7:557A-C7:57D5` | SRAM slots: write, counters, packed flags |
+| `src/menu/highlight.s` | `C7:57D5-C7:583C` | `Menu_HighlightItem`, `Menu_UnhighlightItem` (the item under the cursor) |
+| `src/menu/sram_read.s` | `C7:583C-C7:595C` | SRAM slots: locating the cursor's slot, reading the blocks back |
+| `src/menu/highlight_colours.s` | `C7:595C-C7:5979` | `Menu_LoadHighlightColours` (palette 6) |
 | `src/menu/file_slots.s` | `C7:5979-C7:5FFD` | slot list, saved values, checksums, character sprites, start or continue |
 | `src/menu/window_edit.s` | `C7:5FFD-C7:62FD` | window colour and pattern editor |
 | `src/menu/status.s` | `C7:62FD-C7:6BE3` | status, magic-level and weapon-level pages |

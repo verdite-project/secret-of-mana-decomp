@@ -6,13 +6,13 @@
 
 .segment "BANK_01"
 
-.export Actor_SteerAroundObstacle
+.export Party_SteerFollowerAroundObstacle
 
 ; Party follower blocked by a wall: moveActor = Y, picks the layer's cell and tile-property maps
 ; (layerFlags bit 7: layer 2) and the cell under the actor (sidestepCell), then by its speeds:
-; only x -> Actor_SidestepVertically, only y -> Actor_SidestepHorizontally, both ->
-; Actor_ReverseVerticalSpeed, none -> nothing. In: Y = actor. Entered with jsl; D = $0000; RTL.
-Actor_SteerAroundObstacle:
+; only x -> Party_FollowerSidestepVertically, only y -> Party_FollowerSidestepHorizontally, both ->
+; Party_FollowerReverseVerticalSpeed, none -> nothing. In: Y = actor. Entered with jsl; D = $0000; RTL.
+Party_SteerFollowerAroundObstacle:
     tyx
     stx z:moveActor
     sep #$20
@@ -64,20 +64,20 @@ Actor_SteerAroundObstacle:
 @notMoving:
     rtl
 @onlyHorizontal:
-    jsr Actor_SidestepVertically
+    jsr Party_FollowerSidestepVertically
     rtl
 @onlyVertical:
-    jsr Actor_SidestepHorizontally
+    jsr Party_FollowerSidestepHorizontally
     rtl
 @diagonal:
-    jsr Actor_ReverseVerticalSpeed
+    jsr Party_FollowerReverseVerticalSpeed
     rtl
 
 ; Follower moving only vertically: sidestepSideCell = the cell one row ahead in its y direction
 ; (wrapping at layer1Height). Toggles trailHitMask bit 0 to pick one side per call (alternating right
 ; and left) and tests up to 4 columns that way; at the first free one sets xSpeed = 3 (right) or $83
 ; (left) and moveTimer = 6 * columns + 2. All 4 blocked: nothing. In: X = actor, sidestepCell.
-Actor_SidestepHorizontally:
+Party_FollowerSidestepHorizontally:
     sep #$20
     .a8
     lda z:sidestepCell
@@ -245,7 +245,7 @@ Map_IsTileSolid:
 ; direction. Toggles trailHitMask bit 0 to pick down or up (alternating) and tests up to 4 rows that way;
 ; at the first free one sets ySpeed = 3 (down) or $83 (up) and moveTimer = 6 * rows + 8. All 4
 ; blocked: nothing. In: X = actor, sidestepCell.
-Actor_SidestepVertically:
+Party_FollowerSidestepVertically:
     sep #$20
     .a8
     lda z:sidestepCell
@@ -362,7 +362,7 @@ Map_TestSidestepRow:
 
 ; Follower moving diagonally: clears blockedStepCount, flips the sign of ySpeed (bit 7) and sets
 ; moveTimer = $20. In: X = actor.
-Actor_ReverseVerticalSpeed:
+Party_FollowerReverseVerticalSpeed:
     sep #$20
     .a8
     lda #$00

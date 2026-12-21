@@ -222,7 +222,7 @@
 7E:AA77  $02  2  block                        # X at entry
 7E:AA77  $04  2  descriptor                   # Y at entry
 7E:AD02  $01  2  id
-7E:AE37  $01  1  markerShown                  # $FF / 0, toggled when the timer expires
+7E:AE37  $01  1  errorShown                  # $FF / 0, toggled when the timer expires
 7E:AE37  $02  2  timer                        # Timer_Alloc slot
 7E:AF59-7E:AFE0  $01  1  blocksToScan         # 256 - X, counted down with X; at the found exit 0 - it = the run's last block index
 7E:AFE0-7E:B00F  $01  1  blocksToMark         # n..1, also the heapBlockRun value

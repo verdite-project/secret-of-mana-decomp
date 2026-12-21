@@ -11,7 +11,9 @@ of battle messages shown in the one-line window. The movement and drawing of act
 | File | Range | What it holds |
 |---|---|---|
 | `src/combat/update.s` | `C0:3800-C0:3F69` | the far-entry table, random numbers, `Combat_UpdateActor`, status timers, confusion controls |
-| `src/combat/damage.s` | `C0:4004-C0:4358` | applying HP/MP changes, killing monsters, defeat |
+| `src/combat/damage.s` | `C0:4004-C0:419C` | applying HP/MP changes, hit sound, killing a monster outright |
+| `src/combat/skill_exp_percent.s` | `C0:419C-C0:4203` | `Stats_SkillExpPercent` (its table `Stats_SkillExpPerLevel` is in `stats.s`) |
+| `src/combat/defeat.s` | `C0:4203-C0:4358` | `Combat_OnHpZero`, `Monster_HandleDefeat`, `Combat_ForgetSlot` |
 | `src/combat/stats.s` | `C0:4358-C0:4E6B` | experience, `Stats_Recalculate`, attack records, equipment pointers; the character services of the jump table: `Combat_ResetPartyState`, `Stats_ReequipPartyWeapons`, `Stats_InitCharacter` |
 | `src/combat/reactions.s` | `C0:4E6B-C0:5437` | hit, miss, damage and MP-loss reactions |
 | `src/combat/items.s` | `C0:5437-C0:57C9` | percent multiplication, `Item_ApplyEffect`, actor init, new game defaults |

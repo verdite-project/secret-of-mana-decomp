@@ -191,18 +191,18 @@ C0:F1A4 local   setSignY
 C0:F1AA local   storeY
 C0:F1AC local   done
 # --- stepping around obstacles
-C1:B729 routine Actor_SteerAroundObstacle
-C1:B78D routine Actor_SidestepHorizontally
+C1:B729 routine Party_SteerFollowerAroundObstacle
+C1:B78D routine Party_FollowerSidestepHorizontally
 C1:B810 routine Map_TestSidestepLeft
 C1:B81E routine Map_TestSidestepRight
 C1:B82B entry   Map_TestSidestepColumn
 C1:B83D entry   Map_TestSidestepTiles
 C1:B84B routine Map_IsTileSolid
-C1:B877 routine Actor_SidestepVertically
+C1:B877 routine Party_FollowerSidestepVertically
 C1:B8F9 routine Map_TestSidestepUp
 C1:B90A routine Map_TestSidestepDown
 C1:B91A entry   Map_TestSidestepRow
-C1:B929 routine Actor_ReverseVerticalSpeed
+C1:B929 routine Party_FollowerReverseVerticalSpeed
 C1:B747 local   layer2
 C1:B751 local   haveLayer
 C1:B780 local   notMoving

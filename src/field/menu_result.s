@@ -134,10 +134,10 @@ Field_ApplyItemResult:
 @unreachedRts:
     rts
 
-; Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
+; Menu result kind 1 (spell chosen): unless menuResultCaster (menuResultId) bit 7 is set, the character in its bits
 ; 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
 Field_ApplySpellResult:
-    lda a:menuResultId
+    lda a:menuResultCaster
     bpl @cast
     rts
 @cast:

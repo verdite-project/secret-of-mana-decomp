@@ -31,7 +31,7 @@
 7E:88E7 routine Crawl_StartHdma
 7E:8A54 routine Caption_StartColourHdma
 7E:8AB5 routine Caption_StartHdma
-7E:8B00 routine Title_WaitFramesWhilePaused
+7E:8B00 routine Title_WaitNoTapThenFrames
 7E:8B15 routine Crawl_SetColourStep
 7E:8B5D routine Caption_SetColourStep
 7E:8BA5 routine Crawl_ScrollLine
@@ -42,7 +42,7 @@
 7E:8DCD routine Caption_TaskMain
 7E:8E94 routine Caption_TaskExit
 7E:8EA6 routine Title_DrawRegionMessage
-7E:8EE0 routine Title_DrawPauseMarker
+7E:8EE0 routine Title_DrawAdapterError
 # DMA queue
 7E:8F65 routine Dma_AllocGroup
 7E:9193 routine Dma_LatchQueue
@@ -152,7 +152,7 @@
 7E:AD4B routine Task_GetPrivateBlock
 7E:AD60 routine Task_GetTimer
 7E:AE28 routine Boot_Finish
-7E:AE37 routine Title_HandlePause
+7E:AE37 routine Title_HoldWhileTapInPort1
 7E:AEC4 routine Title_WaitForMessage
 7E:BA1C local   unreachedExit
 7E:C412 entry   Util_CopyResume
@@ -204,7 +204,7 @@
 7E:D377 routine Title_WidenBand
 7E:D3AA routine Title_StopChildren
 7E:D40D routine Title_EndRound
-7E:D52F routine Title_UpdatePauseMarker
+7E:D52F routine Title_ShowAdapterError
 7E:D5B1 local   unreachedExit
 7E:D5B5 routine Title_SoundTaskExit
 # VRAM allocator (D5C4-D6D2)
@@ -267,7 +267,7 @@
 7E:8855 local   padLoop
 7E:8866 local   listEnded
 7E:8869 local   return
-7E:8B07 local   waitUnpaused
+7E:8B07 local   waitTapRemoved
 7E:8B2A local   secondTable
 7E:8B38 local   thirdTable
 7E:8B46 local   fourthTable
@@ -496,11 +496,11 @@
 7E:AD23 local   scanLoop
 7E:AD36 local   notFound
 7E:AD39 local   return
-7E:AE69 local   toggleMarker
+7E:AE69 local   toggleError
 7E:AE76 local   waitLoop
 7E:AE95 local   dropPadMessage
 7E:AE9A local   timerExpired
-7E:AEA5 local   unpaused
+7E:AEA5 local   tapRemoved
 7E:AEAE local   freeTimer
 7E:AEBD local   return
 7E:AECF local   waitLoop

@@ -321,7 +321,7 @@ DF:0000  data      data/map_tiles_df.s         # map tiles (bank DF)
 7E:991C  boot      boot/picture_decoder.s      # the picture decoder (quantisation, inverse transform, blocks)
 7E:A061  boot      boot/huffman.s              # Huffman trees and streams
 7E:A1E2  boot      boot/joypad.s               # IRQ install, pad owners
-7E:A826  boot      boot/scheduler.s            # task scheduler, boot init, pause
+7E:A826  boot      boot/scheduler.s            # task scheduler, boot init, the hold while a multitap is in controller port 1
 7E:AF59  boot      boot/memory.s               # memory blocks and message pool
 7E:B312  boot      boot/shooting_star.s        # the shooting star
 7E:B42B  boot      boot/sprites.s              # sprite objects and OAM

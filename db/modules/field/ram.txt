@@ -159,7 +159,7 @@
 # --- movement working set (scope=actorMove: C1:B729-BFE0 here, C0:D229-DA6E in actor).
 # Loaded by Object_Move / Party_MoveCharacter from the actor record, used by Actor_CheckTargetTile,
 # Map_TestActorStep and the tile-shape tests, written back by Actor_ApplyMove.
-7E:000A 3 moveLayerCells         scope=actorMove note=long pointer to the actor's layer cells: 7F:0000 (layer 1) or 7F:4000 (layer 2) (Actor_CheckTargetTile, Actor_SteerAroundObstacle)
+7E:000A 3 moveLayerCells         scope=actorMove note=long pointer to the actor's layer cells: 7F:0000 (layer 1) or 7F:4000 (layer 2) (Actor_CheckTargetTile, Party_SteerFollowerAroundObstacle)
 7E:000D 3 moveTileProps          scope=actorMove note=long pointer to that layer's tile properties: 7F:B800 or 7F:BC00
 7E:0010 2 moveActor              scope=actorMove note=offset of the actor being moved; high byte < 6 = a character (Party_LimitToScreen, Actor_CheckTargetTile)
 7E:0012 2 moveX                  scope=actorMove note=actor xPos before the step

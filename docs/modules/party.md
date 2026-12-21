@@ -15,6 +15,7 @@ steps of every actor against the map tiles, are moved by `actor`, which also dra
 | `src/party/screen_limits.s` | `C0:D962-C0:DA6E` | the scroll-margin tests of `Party_LimitToScreen` (`Move_TestLeaveScreenX/Y`, `Move_CancelIfOtherLeavesX/Y`) |
 | `src/party/frame.s` | `C0:EB06-C0:ED08` | `Party_UpdateFrame`, attack gauge, HUD digits |
 | `src/party/follow.s` | `C0:EE8C-C0:F1AE` | `Party_FollowLeader`, `Party_ComputeFollowSpeed`, gathering at triggers |
+| `src/party/follow_sidestep.s` | `C1:B729-C1:B93E` | a blocked follower sidestepping: `Party_SteerFollowerAroundObstacle` (jsl from `Party_FollowLeader` after 6 blocked frames, `blockedStepCount`) picks a direction from the speeds and `Party_FollowerSidestepHorizontally` / `Party_FollowerSidestepVertically` test up to 4 tiles to one side (`Map_TestSidestep*`, `Map_IsTileSolid`) and set a timed move (`moveTimer`) |
 | `src/party/contacts.s` | `C1:CD4E-C1:D42A` | `Party_UpdateObjectContacts`, weapon hit boxes, striking map tiles |
 | `src/party/map_entry.s` | `C1:DC8F-C1:DFCF` | entering a map, entry walks, ground tiles, palette rows of the characters |
 | `src/party/character_init.s` | `C1:E06F-C1:E0D7` | `Party_InitCharacter`: one character set up for the new map |

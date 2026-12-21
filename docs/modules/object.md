@@ -16,11 +16,11 @@ constant pool are in module `bosses` (`src/bosses/`, [bosses.md](bosses.md)).
 | `src/object/engine.s` | `C2:0000-C2:0501` | the far-entry stubs and the per-frame object engine |
 | `src/object/hit_boxes.s` | `C2:0501-C2:0A47` | strikes, hurt and guard boxes, distances, damage level |
 | `src/object/records.s` | `C2:0A47-C2:102B` | stepping, death, spawning, allocation, update and draw of records |
-| `src/object/behaviour.s` | `C2:102B-C2:1462` | BG scroll, colour commands, gravity, character contacts, the sprite script |
-| `src/object/anim.s` | `C2:1462-C2:1A81` | object animation commands, nudges, map collision |
+| `src/object/behaviour.s` | `C2:102B-C2:1394` | BG scroll, colour commands, gravity, character contacts, self-drawn objects |
+| `src/object/anim.s` | `C2:1394-C2:1A81` | the sprite script (`SetupObj_SetAnimation` .. `SetupObj_RunAnimCommand`) and its commands, nudges, map collision |
 | `src/object/sprites.s` | `C2:1A81-C2:21B7` | frame cells, BG blocks, piece lists, OAM |
-| `src/object/script.s` | `C2:21B7-C2:272D` | set-up script interpreter, unpacking to RAM and VRAM |
-| `src/object/palette.s` | `C2:272D-C2:2A59` | palette tasks and fades |
+| `src/object/script.s` | `C2:21B7-C2:26AC` | set-up script interpreter, unpacking to RAM and VRAM |
+| `src/object/palette.s` | `C2:26AC-C2:2A59` | palette rows (`Setup_LoadPaletteRow`, `Setup_SetPaletteRow`, `Setup_CopyPaletteRow`), palette tasks and fades |
 | `src/object/math.s` | `C2:2A59-C2:300B` | sine, cosine, division, directions and other maths |
 | `src/object/tasks.s` | `C2:300B-C2:3372` | random numbers, sound, shadow / explosion / child tasks, target search |
 | `src/object/scripted.s` | `C2:3372-C2:3ADB` | scripted objects and action-script opcodes, spell targets, projectile spawn |

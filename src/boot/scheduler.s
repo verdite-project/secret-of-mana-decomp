@@ -1102,12 +1102,12 @@ Boot_Finish:
     rts
 
 ; If tap-status bit 6 is set while the screen is at full brightness: sound command $F6, then
-; toggles the pause marker every $30 frames (own timer), dropping pad messages and passing
-; other messages back to itself, until the bit clears; removes the marker, sound command $F7.
+; toggles the adapter error notice every $30 frames (own timer), dropping pad messages and passing
+; other messages back to itself, until the bit clears; removes the notice, sound command $F7.
 ; X preserved (Title_WaitForMessage's timeout). Bit 6 means a multitap in controller port 1
-; (Joy_PollTapStatus); the marker is the adapter error notice, string $1A2.
-Title_HandlePause:
-@markerShown = $01                      ; $FF / 0, toggled when the timer expires
+; (Joy_PollTapStatus); the notice is string $1A2 of titleCrawlStrings.
+Title_HoldWhileTapInPort1:
+@errorShown = $01                       ; $FF / 0, toggled when the timer expires
 @timer = $02                            ; Timer_Alloc slot
     phd
     php
@@ -1135,17 +1135,17 @@ Title_HandlePause:
     jsr Timer_Alloc
     stx z:@timer
     lda #$FF
-    sta z:@markerShown
-@toggleMarker:
-    lda z:@markerShown
-    jsr Title_UpdatePauseMarker
+    sta z:@errorShown
+@toggleError:
+    lda z:@errorShown
+    jsr Title_ShowAdapterError
     ldy #$0030
     ldx z:@timer
     jsr Timer_Start
 @waitLoop:
     jsr Joy_GetTapStatus
     and #$40
-    beq @unpaused
+    beq @tapRemoved
     jsr Msg_Receive
     lda a:MsgRecord::kind,x
     cmp #$FF
@@ -1162,15 +1162,15 @@ Title_HandlePause:
     bra @waitLoop
 @timerExpired:
     jsr Msg_Free
-    lda z:@markerShown
+    lda z:@errorShown
     eor #$FF
-    sta z:@markerShown
-    bra @toggleMarker
-@unpaused:
-    lda z:@markerShown
+    sta z:@errorShown
+    bra @toggleError
+@tapRemoved:
+    lda z:@errorShown
     beq @freeTimer
     eor #$FF
-    jsr Title_UpdatePauseMarker
+    jsr Title_ShowAdapterError
 @freeTimer:
     ldx z:@timer
     jsr Timer_Free
@@ -1186,7 +1186,7 @@ Title_HandlePause:
     pld
     rts
 
-; In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
+; In: X = frames (0 = use the task's timer). Waits for a message after Title_HoldWhileTapInPort1.
 ; A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other
 ; controller messages are dropped and the wait goes on with X = 0 (the task's timer, so
 ; the rest of the time). Out: X = message (A = its kind - $FE), or 0 with
@@ -1204,7 +1204,7 @@ Title_WaitForMessage:
     pha
     plb
 @waitLoop:
-    jsr Title_HandlePause
+    jsr Title_HoldWhileTapInPort1
     cpx #$0000
     beq @waitTimer
     jsr Task_WaitMessage

@@ -156,10 +156,10 @@ ends `Title_TaskMain`; with no task left the scheduler returns to `Boot_Main`.
 
 `Title_WaitFrames` (`D17F`, `X` = frames) is the sequence's message pump: it waits for a
 message or the timeout and dispatches by sender (caption task, exit task, sound task,
-picture task, the flyer tasks) and handles a button press. `Title_HandlePause`, called by
-its wait, handles pause: while a multitap sits in controller port 1 (`joyTapStatus` bit 6,
-`Joy_PollTapStatus`) and the screen is at full brightness, it sends sound command `$F6`, toggles
-the marker, which is the adapter error notice (`Title_UpdatePauseMarker`), every `$30` frames,
+picture task, the flyer tasks) and handles a button press. `Title_HoldWhileTapInPort1`, called by
+its wait, holds the title while a multitap sits in controller port 1 (`joyTapStatus` bit 6,
+`Joy_PollTapStatus`): when that bit is set and the screen is at full brightness, it sends sound command `$F6`, toggles
+the adapter error notice (`Title_ShowAdapterError`) every `$30` frames,
 and sends `$F7` when the bit clears.
 
 ## Modules
@@ -171,7 +171,7 @@ Ranges are code ranges; "vars" are the module's variables in bank `$7F`.
 | `8000-833D` | 830 | tile-memory areas | `$16` | 8 areas; `809B` allocates VRAM for a number of tiles of a given depth and programs the base registers, `81D6` hands out tiles, `82D4` uploads |
 | `833E-87DE` | 1,185 | picture colours | `$18-$1C` | palette of the decoded picture, RGB -> nearest palette entry (lookup at `7F:8000`) |
 | `87DF-881F` | 65 | `View_Init` | `$1E-$34` | stores origin and size (`X=$100`, `Y=$E0`) and allocates a 32-byte block; nothing reads them |
-| `8820-8F07` | 1,768 | tasks `8D1A`, `8DCD` | `$3A-$63` | text crawl and caption: text lines, HDMA scroll and colour tables, pause marker |
+| `8820-8F07` | 1,768 | tasks `8D1A`, `8DCD` | `$3A-$63` | text crawl and caption: text lines, HDMA scroll and colour tables, adapter error notice |
 | `8F08-934E` | 1,095 | DMA request queue | `$64-$7B` | 32 requests of 16 bytes; types 1 VRAM, 2 CGRAM, 3 WRAM, 4 OAM, 5 HDMA channel |
 | `934F-964A` | 764 | task `934F` | `$7C-$7E` | second sequence |
 | `964B-9715` | 203 | task `968D` | | picture decoding driver |
@@ -182,7 +182,7 @@ Ranges are code ranges; "vars" are the module's variables in bank `$7F`.
 | `A1E2-A2EA` | 265 | interrupt | `$8C-$90` | |
 | `A2EB-A825` | 1,339 | controllers | `$92-$97` | 5 pads (multitap), automatic or serial read per port through two 4-entry tables; a task claims pads and gets messages of type `$FE` |
 | `A826-AD74` | 1,359 | tasks | `$98-$BE` | |
-| `AD75-AF3B` | 455 | boot | | `Boot_Init`, pause handling, the two entries |
+| `AD75-AF3B` | 455 | boot | | `Boot_Init`, the hold while a multitap is in port 1, the two entries |
 | `AF3C-B128` | 493 | heap | `$C0-$2C3` | 256 blocks of 128 bytes, run-length and owner maps |
 | `B129-B311` | 489 | messages | `$2C4-$2C6` | 256 messages of 8 bytes: `+0` link, `+2` type or sender, `+3..` payload |
 | `B312-B42A` | 281 | task `B312` | | shooting star |

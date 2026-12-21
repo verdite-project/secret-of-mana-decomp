@@ -105,7 +105,7 @@ C0:EE8C head follow gap ($40 on each axis, 0 on the other axis while the leader 
 C0:EE8C head or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
 C0:EE8C head effectState or aiMoveActive, unless partyScriptControl and eventGatherPending both have bit 7), active and
 C0:EE8C head with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (blockedStepCount)
-C0:EE8C head it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
+C0:EE8C head it steers instead (Party_SteerFollowerAroundObstacle). The gap doubles for the second follower only when the first
 C0:EE8C head follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
 # --- weapon pieces, animation, sprite frames
 C0:F025 head Gathers the party on the trigger character (eventTriggerActor) before an event runs: clears
@@ -140,8 +140,8 @@ C0:F124 head 3), with the sign toward the leader. In: followerX/Y, followLeaderX
 C0:F124 head Out: followSpeed (x byte, y byte, sign-magnitude), carry set. X 8-bit; A 8-bit except on the zero y-step exit (A still 16-bit).
 C1:B729 head Party follower blocked by a wall: moveActor = Y, picks the layer's cell and tile-property maps
 C1:B729 head (layerFlags bit 7: layer 2) and the cell under the actor (sidestepCell), then by its speeds:
-C1:B729 head only x -> Actor_SidestepVertically, only y -> Actor_SidestepHorizontally, both ->
-C1:B729 head Actor_ReverseVerticalSpeed, none -> nothing. In: Y = actor. Entered with jsl; D = $0000; RTL.
+C1:B729 head only x -> Party_FollowerSidestepVertically, only y -> Party_FollowerSidestepHorizontally, both ->
+C1:B729 head Party_FollowerReverseVerticalSpeed, none -> nothing. In: Y = actor. Entered with jsl; D = $0000; RTL.
 # --- map collision for a movement step (C0:D74F)
 C1:B78D head Follower moving only vertically: sidestepSideCell = the cell one row ahead in its y direction
 C1:B78D head (wrapping at layer1Height). Toggles trailHitMask bit 0 to pick one side per call (alternating right

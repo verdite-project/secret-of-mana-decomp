@@ -602,7 +602,7 @@ C1:FED8 local   skipSprite
 # --- end of local labels
 C1:FEF2 data    World_ObjectSpriteListData
 C1:FDB8 routine WorldMap_UploadCompassTiles
-C1:FAAF routine World_SyncArrivalBottomRows
+C1:FAAF routine World_SyncArrivalLastTile
 C2:A801 routine Globe_UploadMarkerOam
 C2:A852 routine FlatMap_UploadMarkerOam
 C2:A8C8 routine FlatMap_GetMarkerPosition

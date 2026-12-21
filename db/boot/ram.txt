@@ -61,7 +61,7 @@
 7F:0030 2   viewBufferPtr         note=address of the 32-byte block View_Init allocates (Mem_Alloc); nothing reads it
 7F:0068 2   dmaGroups             note=32-byte table of group allocation bytes (Dma_AllocGroup)
 7F:0094 2   joyForcedBits         note=ORed into the reads of the second pad of a multitap port and returned for an empty one; the Auto/Serial readers write 00:0094 instead (DB = 0)
-7F:0096 1   joyTapStatus          note=multitap detection: bit 6 port 1, bit 7 port 2 (Joy_PollTapStatus); bit 6 = pause condition
+7F:0096 1   joyTapStatus          note=multitap detection: bit 6 port 1, bit 7 port 2 (Joy_PollTapStatus); bit 6 (a multitap in controller port 1) holds the title in Title_HoldWhileTapInPort1 / Title_WaitNoTapThenFrames
 7F:0097 1   joyNotifyTask         note=task that gets tap-status messages
 7F:02F4 2   tmapRecords           note=4 tilemap records of 8 bytes
 7F:02F6 2   deferPool             note=32 deferred-write nodes of 8 bytes
