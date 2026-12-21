@@ -22,7 +22,8 @@ fixed banks C6/C7 (module `data`). The frame model shared with the field is desc
 | `src/worldmap/globe.s` | `C0:A5CC-C0:ABB3` | the globe overview screen |
 | `src/worldmap/flat_map.s` | `C0:ABB3-C0:B03F` | the flat-map overview screen |
 | `src/worldmap/graphics.s` | `C1:F828-C1:FB79` | Mode 7 tiles, sprite tiles, palettes, VRAM read-back, party sprite tiles |
-| `src/worldmap/oam.s` | `C1:FCF7-C1:FF3A` | party palettes, X wrap, BG registers, compass tiles, OAM and object sprites |
+| `src/worldmap/party_palettes.s` | `C1:FCF7-C1:FD37` | `World_LoadPartyPalettes`, `Palette_LoadSpriteRow` |
+| `src/worldmap/oam.s` | `C1:FDB8-C1:FF3A` | compass tiles, OAM and object sprites |
 | `src/worldmap/markers.s` | `C2:A801-C2:A943` | position markers on the globe and flat map, world-map music |
 | `src/worldmap/hdma.s` | `C2:ADAA-C2:AFD0` | world map HDMA, marker sprites and tiles, OAM buffers, horizon HDMA |
 | `src/worldmap/roaming.s` | `C2:B091-C2:B49C` | the roaming sprite, piece lists, point projection |

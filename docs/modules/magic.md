@@ -1,8 +1,8 @@
 # Module `magic`
 
-Spells and the actor effect system. It holds the bank C1 far-entry table, the link from the actor
-update into `combat` (number pop-ups, hit reactions, HUD numbers, refresh flags), the effect
-state machine of an actor (casting, number pop-up, cast animation, effect on target, missiles),
+Spells and the actor effect system. It holds the bank C1 far-entry table, the two spell steps
+that run in the combat bank (the MP cost check of a cast, an orb or Mana Magic spell ending on its
+target), the effect state machine of an actor (casting, number pop-up, cast animation, effect on target, missiles),
 the effect scripts, colour sets and effect tiles, and the spell code proper: beginning a cast,
 hitting a target, applying a spell, magic experience. The large level-8 spell effects (Fireball,
 Lucent Beam, ...) are drawn by the Fx engine (module `fx`).
@@ -11,12 +11,14 @@ Lucent Beam, ...) are drawn by the Fx engine (module `fx`).
 
 | File | Range | What it holds |
 |---|---|---|
-| `src/magic/effects.s` | `C1:8000-C1:8898` | the C1 entry stubs, the combat link, number pop-ups, effect tiles, starting spell effects |
+| `src/magic/mp_and_mana_magic.s` | `C0:3F69-C0:4004` | `Spell_CheckMpCost` (second half of `Spell_BeginCast`), `Spell_HandleOrbOrManaMagic`, their shared epilogue `Spell_RestoreAndReturnFar`; run in bank C0 with the combat conventions |
+| `src/magic/entry.s` | `C1:8000-C1:8089` | the C1 entry stubs and the far bodies they reach (`Actor_ShowNumberFar`, `Spell_CastFar`, ...) |
+| `src/magic/effects.s` | `C1:810E-C1:8898` | number pop-ups, effect animation and scripts, effect tiles and colour sets, starting spell effects |
 | `src/magic/missiles.s` | `C1:8898-C1:924C` | casting (`Spell_StartCasting`), missiles and their sprites |
 | `src/magic/spell_apply.s` | `C8:E6D4-C8:EFF0` | `Spell_ApplyToTarget` and the per-spell effect handlers |
 | `src/magic/spell_cast.s` | `D0:4C82-D0:4ED0` | `Spell_HitTarget`, `Spell_BeginCast`, magic experience |
 
-`C1:8000-924C` runs in mirror bank `$01`. The C8 and D0 parts use the conventions of `combat`
+`C1:8000-924C` runs in mirror bank `$01` (`C1:8089-810E` of it is `actor/combat_gate.s`). The C8 and D0 parts use the conventions of `combat`
 (D = `$0300`, DB = `$7E`, actors by offset).
 
 ## Entry points
@@ -43,6 +45,7 @@ table, for example `Spell_FlameSaber`).
 
 ## Combat link
 
+In `actor/combat_gate.s` (module `actor`), between the stubs and the effect code:
 `Actor_UpdateCombatIfActive` (from `Actor_UpdateAnimation`, `C0:F4CB`) gates and falls into
 `Actor_RunCombatUpdate`, which calls `Combat_UpdateActor` (`C0:002D`) and handles its codes: 1
 number pop-up, 2 hit reaction, 3 HUD numbers, 4 refresh flags (`Actor_ApplyRefreshFlags`: bit 0

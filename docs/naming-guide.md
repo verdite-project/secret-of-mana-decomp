@@ -62,8 +62,11 @@ they are, by design:
 - the boot program (module `boot`) is a separate program with its own `Joy_`, `Title_`,
   `Boot_` routines; the game's joypad routines are `Joypad_*`.
 
-The tree is at the limit of ld65 2.18, 255 object files (`ld65: Too many input files` at 256):
-a new file must be paid for by merging two others.
+The number of files is not limited: ld65 takes at most 255 input files, so above 240 source files
+the build assembles runs of consecutive files as one object (`docs/database.md`, "Many source
+files"), and a new file needs no merge elsewhere. Cut where the code changes owner, not to save
+files; a routine that falls through into the next one, or an 8-bit branch, keeps the two in one
+file (`relayout.py` refuses such a cut).
 
 ## RAM, fields, constants
 
