@@ -530,6 +530,17 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
 - **In normal play.** Not determined: it matters only when slot 15 holds a kept sample while a new
   song does not fit.
 
+### Sound_PlaySong sends one word past the song (C3:0230)
+
+- **What the code does.** The song is sent to the sound CPU a word at a time with X = the length
+  from the song's length word: `dex / dex / bpl` runs the loop once more after X reaches 0 (or 1),
+  so L + 2 bytes are sent for an even length L and L + 1 for an odd one. The extra bytes are the
+  start of the next song's length word (for the last song, the first stale byte at C5:FF65) and
+  land in sound RAM right after the song. The run follows the source over a bank boundary (`iny /
+  bne / inc`): song 5 lies at C4:FDE4-C5:06B8.
+- **Probably meant.** `bne` after the decrement, or the count taken as L - 2.
+- **In normal play.** Yes, on every song upload; nothing was seen to read the extra word.
+
 ## AI scripts
 
 ### Ai_GetDistanceClass wraps on large distances (C1:0358)
@@ -852,6 +863,45 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
   forcing does not touch part z or character heights, but no unforced recording reaches these
   bosses, so how often the 7E:185A case happens in normal play is not determined; neither is the
   effect of a touch that sets a bit in the `JSL` operand at 7E:AE5A.
+
+### MaskHist_UnpackToRam writes one byte past its output (C2:24F1)
+
+- **What the code does.** Each literal is read with a 16-bit `lda [setupSrcPtr]` and stored with a
+  16-bit `sta [setupDestPtr]`, a repeat stores the 16-bit `unpackPrevByte` (high byte 7E:026D,
+  always 0). Each store writes the byte after the current one too; the next store overwrites it,
+  except after the last store of the run and after the store at 7F:3FFF, whose skip to 7F:6000
+  comes only after it. So the byte after the output gets the stream byte after the last literal
+  (the first byte of the next stream when the run ends on a literal) or 0, and an unpack that
+  passes 7F:3FFF writes one byte into 7F:4000-5FFF, the layer map the skip is meant to spare.
+  Values in the original, per graphics entry (`SetupGfx_Entries`): entry 21 (to 7F:2000-3FFF)
+  writes `$02` (DB:5B9E, the first byte of `SetupGfx_Entry14`) to 7F:4000; entries 8, 12, 13, 14
+  and 22 (to 7F:2000, `$2400`-`$3000` bytes) write their own next stream byte or 0 to 7F:4000 in
+  the middle of the run: `$1F`, `$00`, `$00`, `$EF`, `$00`; entry 39 (to 7F:7000-77FF) writes
+  `$00` (DB:DE3F, first byte of `SetupGfx_Block00`) to 7F:7800, and `SetupGfx_Block03` in list
+  position 1 (graphics sets 7-9, to 7F:7400-77FF) writes `$00` (DB:E908) to 7F:7800. Every other
+  entry the game unpacks to RAM ends on a repeat and writes 0 one past its output. 7F:4000 is cell
+  0 of the layer map at layer2Origin's default; `Map_BuildColumnLayer2` reads it (C0:D1B5), so in
+  the boss fight of type `$62` on map `$198` the layer 2 cell at row 0, column 0 shows metatile
+  `$02` after the unpack.
+- **Probably meant.** 8-bit stores (or the size not rounded and the last byte stored alone), and
+  the 7F:4000 test made before the store.
+- **In normal play.** Yes: entry 21 is unpacked by the set-up scripts of types `$62` and `$78`,
+  entries 8, 12, 13, 14 and 22 by other boss scripts. A port reproduces the original by writing
+  those values.
+
+### Graphics unpacks read past their data (C2:24F1, C2:255E, C2:25D7, C1:4C30)
+
+- **What the code does.** Every mask-and-history unpack reads one byte past its stream: the
+  high byte of the last 16-bit read (a literal, or the mask of a group without literals). It is
+  used only as described above. The LZ decompressor fetches the next token byte before it tests
+  the end (`Lz_FetchToken`), so it reads one byte past each blob and does not use it. Entries 20
+  and 29 ask the mask-and-history stage for more than their LZ blob produces (`$1800` for `$AEC`
+  bytes, `$1400` for `$9BA`), so 128 bytes of each come from whatever `setupGfxBuffer` held past
+  the decompressed data. Entry 17 (no script or routine uses it) asks `$2400` bytes of the stream
+  at DB:2B7A, which ends at DB:35B1; the run would go on through `SetupGfx_Entry34` to DB:44B2.
+- **Probably meant.** Sizes that match the data.
+- **In normal play.** Entries 20 and 29: yes, whenever they are unpacked; the stale bytes depend
+  on what was unpacked before. Entry 17: no.
 
 ## Boot program and Fx engine
 

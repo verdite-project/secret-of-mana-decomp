@@ -158,10 +158,12 @@ static check OK, `alignment ... 6 rule(s), 1 fix(es)` (one fill byte left out at
 other areas have no free byte that may be taken: D9 has room only in front of the pinned
 `D9:FFE0`, and the only fill run of `BANK_DC_3` lies in the burst-frame unit (gap "A fill run
 read as burst frames" below; until then the pad build also padded DC, 48 insertions, 259,114
-bytes moved). On the current pad build (SHA-1 `9cee4b4e...`) play_sword is identical in video,
-apu and spc, with spcio identical (10,143,570 reads) and ppu differing only in frames
+bytes moved). On the current pad build (SHA-1 `cd9d5e32...`; DB's insertion that had gone to
+DB:5B9E now goes to DB:C64A, gap "The byte after a packed stream" below) play_sword is identical
+in video, apu and spc, with spcio identical (10,143,570 reads) and ppu differing only in frames
 25,044-25,151, the colour triple read below; `wram_safe` differs in those 85 frames only. The
-pad build of b7e0364 (`cbbb7f81...`) gave the same.
+pad builds of b7e0364 (`cbbb7f81...`) and of the tree before that gap (`9cee4b4e...`) gave the
+same.
 
 **Work RAM** (`wramptr.py classify`, b7e0364 rotate and pad builds against the original, with
 `--boot-a` and `--exclude 00100-001FF`): frames in which a differing byte is not a declared
@@ -196,7 +198,8 @@ WRAM channel"), and what those bytes are:
 
 **Data-only pad build** (`--shift data=16,cdl=merged.cdl`, insertions only in front of data
 ranges, 39 insertions in the same 7 areas, 261,424 bytes moved, static check OK; SHA-1
-`91d99fcc...`, the same ROM as before the burst unit, whose one insertion in DC changed nothing). An earlier
+`a6cf85e3...`; before the gap "The byte after a packed stream" it was `91d99fcc...`, with DB's
+insertion at DB:5B9E instead of DB:C64A). An earlier
 build of this kind gave play_sword video, apu and spc identical and WRAM 0 frames with
 unexplained bytes; the current one was not run in the emulator.
 
@@ -418,6 +421,67 @@ bank C8, by keeping the area `fixed`.
     DB:FF8A-FFEE (rising `$C0`-`$FF`) that has no static reference and no read in any run. The
     rest follow code (C1:27CC, C1:4B64, C1:4D44, C2:BEFD, D3:FFE0), and D2:DA80-DB80 lies in a
     unit.
+- **The byte after a packed stream (bank DB, padded build only).** Found by a forced boss job
+  (type `$62` on map `$198`, `bosses2_t62_m198_f7_s2`): `ppu` differed from frame 4,177 and video
+  from 4,178 to the end (2,294 and 2,079 frames), apu, spc and spcio identical. VRAM
+  `$7E84-7E87` / `$7EC4-7EC7` (a BG2 column) held the tilemap words `4412 0412 0768 0769` in the
+  original and `B0B0` four times in the padded ROM.
+  - Cause: `MaskHist_UnpackToRam` (C2:24F1) reads every literal with a 16-bit `lda
+    [setupSrcPtr]` and stores it with a 16-bit `sta [setupDestPtr]`; the high byte is the next
+    stream byte, overwritten by the following store except after the last one. Graphics entry 21
+    (`SetupGfx_Entry21`, DB:44B2-5B9E, unpacked by `unpack_ram 21` to 7F:2000, size `$2000`)
+    ends on a literal, so its last store, at 7F:3FFF, puts DB:5B9E, the first byte of the next
+    stream (`SetupGfx_Entry14`), in 7F:4000: cell 0 of the layer map (the skip over 7F:4000-5FFF
+    comes after that store). The padded build inserted 16 fill bytes at DB:5B9E, so 7F:4000 got
+    `$FF` instead of `$02`, and `Map_BuildColumnLayer2` (C0:D1B5 `lda (buildCellPtr)`) built that
+    column from metatile `$FF`.
+  - Proof: instruction traces of both ROMs; the only differing input is the byte the last store
+    of the unpack takes. Then the game's unpackers were run in a 65816 interpreter
+    (`tools/formats/maps/cpu816.py`) for every graphics entry on the path the game uses for it
+    (`unpack_ram`, `unpack_vram`, `unpack_vram_hi`, `unpack_lz_vram`, `unpack_lz_vram_hi` in the
+    set-up scripts and the boss routines' direct calls) and for the set lists of
+    `Setup_UnpackSetListToRam`, on the original, rotated and padded ROMs. Every stream reads
+    exactly one byte past its end (the high byte of the last 16-bit read). That byte reaches the
+    output only where the stream ends on a literal and goes to RAM: entry 21 (7F:4000), entry
+    39 (`SetupGfx_Entry39`, DB:D989-DE3F, to 7F:7000: DB:DE3F, `$00`, in 7F:7800) and
+    `SetupGfx_Block03` (DB:E617-E908, list position 1 of sets 7-9: DB:E908, `$00`, in 7F:7800,
+    the first byte of sheet cell `$70`). Where the stream ends on a repeat the extra store is 0;
+    the VRAM unpackers store 8 bits; the LZ entries read one byte past their blob (the token fetch
+    before the end test) and do not use it, and their mask-and-history stage reads RAM. Only entry
+    21 differed on the padded ROM; the other two were equal there only because DB ran out of room
+    before DB:D989. Entry 17 (`DB:2B7A`, size `$2400`) would run through two more streams, but no
+    script or routine unpacks it.
+  - Fix: `unit DB:44B2-DB:5B9F`, `unit DB:D989-DB:DE40` and `unit DB:E617-DB:E909` (each stream
+    and the byte after it). Cost: no insertion at DB:5B9E, DB:DE3F or DB:E908; in the current
+    padded and data-padded builds DB's insertion that went to DB:5B9E goes to DB:C64A (still 14
+    insertions in DB, 258,412 and 261,424 bytes moved); the rotated build is unchanged (it moves
+    the whole file). With `--mod`, a size change of any of those six streams is refused.
+  - The same shape elsewhere: every decoder whose input could run past its asset was run on
+    every stream (the game routine in the interpreter where it is long: tile-layer pieces
+    C0:CC72, tilesets C2:A069, world map rows; simulations of the same termination test where
+    it is short: LZ, frame boxes, map frame lists, song upload), and the byte-code and text
+    families were checked through their codecs' flow analysis. One more case is a real
+    dependency: the song upload (`Sound_PlaySong`, C3:0230-028B) sends song 5 (C4:FDE4-C5:06B8)
+    as one run over the bank boundary, plus one word past its length; the bulk data of bank C4 is
+    `fixed` but that of C5 is not, so a build with room in C5 could insert at C5:0000. Fix: `unit
+    C4:FDE4-C5:06BA` (no current build changes; song size changes are refused by the sound codec
+    already). Runs that cross a range end into a `fixed` file need nothing: sample 18 (C3 into
+    C4), world map row 357 (C6 into C7), tileset 27 (CB into CC), pieces `$0A2` and `$205` (CD
+    into CE into CF). Runs that only an unused number reaches need nothing either: pieces `$2FF`
+    (into the code at CF:FE00) and `$376` (into `Pal_Maps`), tileset 29 (no data: the
+    stale bytes and the staff roll code), the frame lists of the headerless maps `$0F3` (into
+    `Map_ObjectPointers`) and `$1FF` (to C8:FFFF: its end pointer is the `$FFFF` sentinel), and
+    frame CA:BDE4 of the unused frames (its boxes run into `Setup_PaletteLists`). No map frame,
+    event script (`op_41` draws a single piece; no script uses it) or sprite script names them,
+    and no door or warp leads to those maps.
+  - Result: on the fixed padded ROM (`cd9d5e32...`) the job is identical in video, apu, spc,
+    map, `ppu` and spcio (3,271 blocks) for 7,000 frames; the same harness on the old padded ROM
+    reproduces the difference (video 2,079 frames from 4,178, `ppu` 2,294 from 4,177). The
+    other two runs of the same fight (7,000 and 10,500 frames) are identical in every channel.
+    The 114 jobs that differed on the old padded ROM give the same per-frame result on the
+    fixed one, except this fight, which is now identical. A further 60 jobs that were
+    identical before stay identical (47 of them boss fights whose code coverage reaches bank
+    DB).
 
 ### Jobs run on both ROMs
 
@@ -1088,6 +1152,11 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
 
 - **C7:6117** reads D3:0780, 8D80, 9B80, A180 and D180 with an index whose high byte is left in
   B: not pinned by a unit.
+- **Map trigger lists**: a trigger tile's number indexes the map's list in `Map_Triggers` /
+  `Map_Triggers_Added` (`Field_UpdateMapChange`, C0:B630); whether any map numbers more
+  trigger tiles than its list holds (a read into the next map's list, or past the range for the
+  last map of an area) was not checked when the decoders were searched for reads past their
+  assets.
 - **Run-on reads past units**: `Map_SpotsD00` ids $D40 and up would read the fixed C6:7D80.
   None seen. (`AttackAnim_ByMonsterType` with type ids above about $B3 reads
   `Anim_CharFrameLists`, which is in the same `unit` since it runs to D1:37CC.)

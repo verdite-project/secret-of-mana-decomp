@@ -448,6 +448,27 @@ unit C0:AC22-C0:AC26
 # `jmp (RingMenu_DisableRules,x)` and the mask reads (D9:FD54, `RingMenu_DisableRuleMasks,x`) index
 # the whole block with X = ring * 4, so its rows move only together.
 unit D9:FD10-D9:FD2C
+# Mask-and-history streams whose unpack takes the first byte of the next stream. MaskHist_UnpackToRam
+# (C2:24F1) reads every literal with a 16-bit `lda [setupSrcPtr]` and stores it with a 16-bit `sta
+# [setupDestPtr]`: the high byte is the following stream byte, overwritten by the next store except
+# after the last one. When the last output byte of a stream is a literal, the byte one past its output
+# therefore gets the byte one past the stream, the first byte of the next one (a repeat stores the
+# high byte of unpackPrevByte+1, always 0). Of the streams the game unpacks to RAM, three end so:
+# graphics entry 21 (SetupGfx_Entry21, to 7F:2000-3FFF): its last store puts DB:5B9E, the first byte of
+# SetupGfx_Entry14 ($02), in 7F:4000, cell 0 of the layer map, which Map_BuildColumnLayer2 reads (C0:D1B5
+# `lda (buildCellPtr)`); entry 39 (SetupGfx_Entry39, to 7F:7000-77FF) puts DB:DE3F, the first byte of
+# SetupGfx_Block00 ($00), in 7F:7800; block 3 of the graphics sets (SetupGfx_Block03, list position 1 of
+# sets 7-9, to 7F:7400-77FF) puts DB:E908, the first byte of SetupGfx_Block04 ($00), in 7F:7800, the
+# first byte of sheet cell $70 (Vram_UploadTileBlock). Each stream and the byte after it: one piece.
+unit DB:44B2-DB:5B9F
+unit DB:D989-DB:DE40
+unit DB:E617-DB:E909
+# The song upload (Sound_PlaySong, C3:0230-028B) sends a song as one run from its length word over the
+# bank boundary (`iny / bne / inc soundSrcPtr+2`): song 5 starts at C4:FDE4 and ends at C5:06B8, and the
+# loop (`dex / dex / bpl`) sends one word more than the length, up to C5:06B9. The bulk song data is two
+# codec ranges only because a range may not cross a bank; the file of bank C4 is fixed, that of bank C5
+# is not, so nothing may be inserted at C5:0000.
+unit C4:FDE4-C5:06BA
 
 # Alignment. A sprite script of the set-up object engine tells a frame entry from a command
 # by bit 0 of its first byte (SetupObj_StepAnimScript C2:13FF-1406: `lda [spriteScriptPtr],y / bit #$01

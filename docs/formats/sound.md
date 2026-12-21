@@ -46,7 +46,8 @@ All audio data is one contiguous run from `C3:06C8` to the end of bank `$C5`. On
 
 The six "length word + data" blocks are the boot upload: the loader walks the source
 pointers at `Sound_UploadSources` and the ARAM targets at `Sound_UploadTargets`. The bulk files are split at the
-bank boundaries because a manifest range may not cross a bank.
+bank boundaries because a manifest range may not cross a bank; the songs and samples run on
+over them (sample 18 from C3 into C4, song 5 from C4 into C5).
 
 The song pointer table has 64 entries for 59 different songs: ids 59-63 point at song 56.
 The instrument-list table has three more rows (64-66) than the pointer table; they repeat
@@ -95,7 +96,11 @@ Playing a song (`Sound_PlaySong`):
    set). If the echo delay changes, cached samples that would lie inside the new echo
    buffer are forgotten.
 3. Transfer (section 3.3): the song to ARAM `$1A00` (if the previous song overwrote the
-   sound-effect block, that block is uploaded again first).
+   sound-effect block, that block is uploaded again first). The loop sends one word more
+   than the length word says (L + 2 bytes for an even length, L + 1 for an odd one: the start
+   of the next song's length word), and it follows the source over a bank boundary: song 5 runs
+   from C4:FDE4 to C5:06B8, so the two bulk files are one stream (`unit C4:FDE4-C5:06BA` in
+   `db/seeds.txt`).
 4. Samples are cached across songs. The song's instrument list is compared with the 16
    slots; if the missing samples do not fit below the echo buffer, the slots the song
    still needs are moved down inside ARAM (transfer mode 7) and the rest dropped. The
