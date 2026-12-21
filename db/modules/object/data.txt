@@ -11,7 +11,7 @@ C2:3C70 +8       bytes               # SetupBurst_PixelMasks: $80 >> n, the bit 
 C2:9B60 +32      words               # ProjectileShot_DirAnims: sprite script per direction 0-15 (C2:9B05)
 C2:9B80 +32      words               # ProjectileShot_DirFlips: flip bits per direction 0-15 (C2:9B0B)
 C2:9BA0 +128     words cols=4        # ProjectileShot_DirSpeeds: xSpeedSub, xSpeed, ySpeedSub, ySpeed per direction 0-15 (C2:9B15-9B27)
-C2:EFF4 +6       words               # WallFaceOverlay_LeftEyeFrames: eye frame pointers (C2:83BC)
+C2:EFF4 +6       ptr16 bank=C7       # WallFaceOverlay_LeftEyeFrames: eye frame pointers (C2:83BC), compared with framePtr low words of frames in bank C7 (the eye scripts select bank $C7); the third, C7:BE58, is the frame anim_281 shows by mistake (inside BootData_Lz)
 C2:EFFA +6       words               # WallFaceOverlay_LeftAnims (C2:83CD)
-C2:F000 +6       words               # WallFaceOverlay_RightEyeFrames (C2:8439)
+C2:F000 +6       ptr16 bank=C7       # WallFaceOverlay_RightEyeFrames (C2:8439), the same three bank C7 frame addresses
 C2:F006 +6       words               # WallFaceOverlay_RightAnims (C2:844A)
