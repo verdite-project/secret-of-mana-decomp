@@ -42,7 +42,7 @@
 7E:A16C 1 windowWidth
 7E:A170 1 dialogueCode            note=control code in progress (0 = fetch the next byte)
 7E:A173 2 uiScratch               note=generic name of the word; every use in the source now has a routine-local name (in=) that says what it holds there
-7E:A175 1 uiLoopCount             note=loop counter; ActionGrid_Init keeps the level cap here, ActionGrid_GetWeaponType the weapon type (read by WeaponLevels_PutLevel), ActionGrid_DrawLevelBar a 16-bit count
+7E:A175 1 uiLoopCount             note=loop counter; ActionGrid_Init keeps the level cap here, ActionGrid_GetWeaponType the weapon type (read by WeaponLevels_PutLevel), ActionGrid_DrawLevelBar and WindowEdit_DrawPreview a count stored and decremented as a word (high byte 7E:A176 always 0 there, no other use)
 7E:A175 1 saveCounterValue       in=Save_UpdateCounters,Save_FindLatestCounter,Save_StoreLatestCounter note=save counter value being compared / stored
 7E:A17E 2 textNextTile            note=tile number of the next character cell
 7E:A17E 2 flagSpriteTileOffset   in=Status_DrawFlagSprites,Status_DrawFlagSprite,Status_PutSprite16x16 note=tile / attribute offset of the flag sprite, added to $1848
@@ -51,11 +51,11 @@
 7E:A18C 2 textVramAddr            note=VRAM word address for the next character tiles
 7E:A191 2 uiDmaSize
 7E:A1A4 33 textLineBuffer         note=characters of the row being built
-7E:A1A4 14 windowEditColours     in=WindowEdit_LoadPreviewColours,WindowEdit_CopyColourTriple note=colour words of the window-edit screen: WindowEdit_CopyColourTriple copies Pal_WindowColourSets bytes to +2 on, WindowEdit_LoadPreviewColours stores the preview colour at +12
-7E:A1CE 1 textColumn              note=column reached in the row; bit7 = ended by a line break
+7E:A1A4 $10 windowEditColours    in=WindowEdit_LoadPreviewColours,WindowEdit_CopyColourTriple note=colour words of the window-edit screen (8 colours, uploaded to CGRAM colour $18 by Menu_UploadWindowPreview): WindowEdit_CopyColourTriple copies Pal_WindowColourSets bytes to +2..+15, WindowEdit_LoadPreviewColours stores the preview colour at +12
+7E:A1CE 1 textColumn              note=column reached in the row; bit7 = ended by a line break. Text_CodeColumn stores it with a 16-bit store (C0:188A, value masked to the low byte), which also zeroes the unused byte 7E:A1CF
 7E:A1CE 2 colourBitsLeft         in=WindowEdit_ApplyColour note=bits of the colour component still to shift in (5 down to 0)
 7E:A1D0 1 textCharsPlaced         note=characters placed on the current row (Print_PlaceNextChar compares it with the row end in textColumn)
-7E:A1D4 1 choiceCount
+7E:A1D4 1 choiceCount             note=choices of the [options] list; the window-edit screen's 16-bit store of the blue component (editColourRgb+2, WindowEdit_StoreComponent) zeroes it
 7E:A20C 1 menuNmiCount
 7E:A20C 1 creditsScrollPhase     in=Credits_PrintLine,Credits_ScrollLine,Credits_ScrollOut,CreditsDup_PrintLine,CreditsDup_ScrollLine,CreditsDup_ScrollOut note=3 after a line is printed, then (n - 1) & 1 each frame: the scroll steps when it reaches 0, every other frame
 7E:A212 1 menuModeFlags           note=bit0 text reached its end, bit1 draw the save-slot list (Menu_DrawScreen), bit2 the slot has no good copy (Save_LocateCursorSlot), bit3 an item is picked on a level page, bit4 skip fades, bit5 editing, bit6 a button is held on the controller screen, bit7 value changed
@@ -87,8 +87,8 @@
 # --- party data
 7E:CC54 8 weaponGrades          note=per weapon type: grade (low 6 bits) of the owned weapon, $FF none; weapon = type * 9 + grade
 7E:CC6A 3 gold
-7E:CC78 1 manaMagicTimerA       note=set by the first Mana Magic spell; the Mana Sword needs both timers running
-7E:CC79 1 manaMagicTimerB       note=set by the second Mana Magic spell
+7E:CC78 1 manaMagicTimerA       note=set by the first Mana Magic spell; the Mana Sword needs both timers running; Stats_ApplyWeapon (C0:49D4) tests both timers at once with a 16-bit load, Spell_ApplySaber clears both with a 16-bit stz (C8:EADC), and Combat_ResetPartyState's word store indexed by the character offset (C0:4C46, X = 0/$200/$400) clears this pair and 7E:CE78 / 7E:D078
+7E:CC79 1 manaMagicTimerB       note=set by the second Mana Magic spell; read and cleared together with manaMagicTimerA by the 16-bit accesses named there
 # RAM used by ringmenu / ringmenu (ring menu, shops, inventory).
 # The module runs with D = 0 and DB = 0 (RingMenu_ZeroDpAndBank), so absolute $18xx/$19xx
 # operands are 7E:18xx/19xx. Evidence: docs/modules/ringmenu.md, docs/modules/ringmenu.md.
@@ -187,14 +187,14 @@
 7E:00BA 2 leaderActor         note=actor offset of the character the others follow (Party_FollowLeader)
 7E:00BC 1 entityCount         note=entries in entityTable (Entity_LoadList; hangs above 48)
 7E:C800 $300 entityTable      of=EntityRecord note=16 bytes x 48 map entities: +0 state (1 listed, $81 spawned), +2 object offset, +7 flags, +8..+F the map record
-7E:E802 3 entityListPointer   note=long address of the map's entity list
+7E:E802 3 entityListPointer   note=long address of the map's entity list; Map_LoadHeader stores the bank with a 16-bit store (C0:C512), which also writes 7E:E805 (no other use)
 # --- entity list copy
 7E:000D 3 entityRecordPtr        in=Entity_LoadList,Object_ClearAll,Entity_CopyList,Entity_CopyRecord note=long pointer to the next 8-byte record of the map's entity list (entityListPointer; bank stored by Entity_LoadList), +8 per record
 # --- Entity_SavePosition / Entity_StorePosition
 7E:0000 2 entityCellX            in=C0:E2ED-C0:E2FC,C1:CCCA-C1:CCD9 note=xPos / 16 (0-$7F), or-ed with the cell y in the high byte into entityTable +10
 7E:0000 1 entityLayerBit         in=C0:E30E-C0:E317,C1:CCE7-C1:CCF0 note=layerFlags bit 7 moved to bit 3: the layer-2 bit of entityTable +12
 # RAM symbols of ai. Format: docs/database.md.
-7E:CC7D 3 aiChargeLevel   note=per character (slot 0-2); capped at the character's weaponLevel (C0:7A3x), set by the menu (ActionGrid_Apply, C7:6CD3, from menuCursor; ActionGrid_Init reads it); Character_ChargeAttack cannot charge at 0; AI act_06 (Ai_OpAct06) needs it non-zero, op_F2 (Ai_OpJchargeLevel) compares it with attackLevel
+7E:CC7D 3 aiChargeLevel   note=per character (slot 0-2); capped at the character's weaponLevel (C0:7A3x), set by the menu (ActionGrid_Apply, C7:6CD3, from menuCursor; ActionGrid_Init reads it); Character_ChargeAttack cannot charge at 0; AI act_06 (Ai_OpAct06) needs it non-zero, op_F2 (Ai_OpJchargeLevel) compares it with attackLevel; both index it by the actor's slot, so for a monster (slot 3 on) they read 7E:CC80 on
 # RAM used by fx. Format: docs/database.md. Evidence: comments.txt and
 # docs/modules/fx.md.
 
@@ -204,9 +204,9 @@
 7E:0023 1 cgadsubShadow          note=colour-math control written back to CGADSUB by Fx_EndPaletteLayer
 7E:0029 1 bgModeShadow           note=written to BGMODE by Fx_Nmi, and by Field_Nmi when bit 2 is set; set by Map_SetBgRegisters ($09, or $07 for mode 7)
 
-7E:0104 4 irqVector              note=JML trampoline the native IRQ vector ($FFEE = $0104) jumps through; Irq_Install writes JML 7E:A266, Boot_LoadProgram an RTI ($40)
+7E:0104 4 irqVector              note=JML trampoline the native IRQ vector ($FFEE = $0104) jumps through; Irq_Install writes JML 7E:A266, Boot_LoadProgram an RTI ($40); WorldMap_InstallInterruptVectors and Map_InstallInterruptVectors write it together with nmiVector (one 8-byte copy indexed from nmiVector)
 # RAM used by magic. Format: docs/database.md.
-7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr
+7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr. Party_InitForMap fills $400 bytes with $CB00 (C1:DCA2, X = $3FE down), so the fill also covers 7E:0F80-0FFF (set-up engine cells such as setupObjectType and setupGravity)
 7E:C000 $600 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60. Only slots 0-5 seen at run time (writes 7E:C000-C5xx); slots 6-11 would land on Palette_SaveSprites (7E:C600), animSpeedTable (7E:C700) and entityTable (7E:C800), so the symbol stops at C600
 # field RAM (see docs/modules/field.md)
 7E:CD00 $100 cameraSaveState of=CameraSaveState note=camera/map state saved by Camera_BuildSavedState: +0 cameraX1, +2 cameraY1, +4 cameraX2, +6 cameraY2, +8 mapId; restored by Camera_RestoreSaved
@@ -230,12 +230,12 @@
 7E:010C 2 fadeTargetColour       note=target of the palette tint: BGR555 amounts, bit 15 = subtract instead of add; the colour word of event op $2D (5, 6, $80-$8F); Palette_StepTint steps tintColour toward it
 7E:1D01 3 textStreamPtr          note=long pointer to the text being printed
 7E:CF00 256 eventFlags           note=256 event flags; most hold a 4-bit value in the low nibble
-7E:0600 $100 bgPaletteShadow     note=CGRAM colours 0-127, uploaded with spritePaletteShadow by Field_Nmi (field) and Palette_Upload (world map load)
-7E:0700 $100 spritePaletteShadow note=CGRAM colours 128-255
+7E:0600 $100 bgPaletteShadow     note=CGRAM colours 0-127, uploaded with spritePaletteShadow by Field_Nmi (field) and Palette_Upload (world map load); whole-palette routines (Palette_SwapFadeCopy) index it up to +$1FF, through spritePaletteShadow
+7E:0700 $100 spritePaletteShadow note=CGRAM colours 128-255. World_LoadMarkerGraphics copies 16 colours to +226..+257 (C2:B79C, X = $1E down to 0): the last word lands on oamBuffer entry 0 (7E:0800-0801, its x and y)
 7E:DE00 $100 bgPaletteCopy       note=saved copy of bgPaletteShadow (palette animation, fades)
 7E:DF00 $100 spritePaletteCopy   note=saved copy of spritePaletteShadow
-7E:0800 $200 oamBuffer          of=OamEntry note=the OAM low table (128 entries), uploaded each frame with oamHighBuffer
-7E:0A00 $20 oamHighBuffer
+7E:0800 $200 oamBuffer          of=OamEntry note=the OAM low table (128 entries), uploaded each frame with oamHighBuffer; World_LoadMarkerGraphics's palette copy writes one colour word past spritePaletteShadow into entry 0's x and y
+7E:0A00 $20 oamHighBuffer       note=OAM high table (2 bits per sprite); Oam_ClearAndUpload (C0:9CC5) and Oam_Clear (C0:E36F) clear $40 bytes from it, through the unnamed 7E:0A20-0A3F
 7E:007C 2 oamIndex               note=offset of the next free entry in oamBuffer
 7E:0A50 $30 hudCharacters        note=3 records of 16 bytes, one per character: +0..+4 gauge and percent tiles and +6..+7 two more tiles that Field_NmiUploadHudAndText writes to VRAM, +5 HUD row (0 = record not shown; Hud_DrawFrames), +8..+15 four gauge colours (Character_ChargeAttack) copied to bgPaletteShadow / bgPaletteCopy +12
 7E:00EC 1 nmiRequest             note=NMI_REQUEST_* bits set by the code that waits for the next NMI (Nmi_RequestAndWait stores 2; world map also bit 7); Field_Nmi clears all of them, WorldMap_NmiSetPpu only bit 0
@@ -313,7 +313,7 @@
 7E:1860 4 savedLastRings          note=ringLastRing kept over a shop visit
 7E:1870 3 ringLastRing            note=per character: ring shown when the menu opens
 7E:18A0 32 ringEntryFlags         note=per entry: low nibble character+1 owning it, $4000 disabled, $8000 no colour cycling
-7E:19D0 16 ringHelpText           note=text stream of the help line (line break, clear, name code, details)
+7E:19D0 $15 ringHelpText          note=text stream of the help line (line break, clear, name code, details); 21 bytes: Shop_AppendPrice writes through +20 (price digits, $AAA1, closing zero word), RingMenu_AppendSpellCost through +16
 # --- bank $7F map buffers
 7F:B800 $400 layer1TileProps     note=4-byte property record of each layer 1 metatile, 256 (192 from Tileset_ExpandProperties, $C0-$FF the per-map trigger copies of Map_AddTriggerTileLayer1); read by the collision (moveTileProps) and Map_NumberTriggerTiles
 7E:CC77 1 manaSwordSavedWeapon  note=weapon of character 0 before the Mana Sword replaced it

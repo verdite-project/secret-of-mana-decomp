@@ -47,7 +47,9 @@
 7E:009F 1 layer1OriginRow        scope=mapFrames
 7E:00A2 1 layer2OriginCol        scope=mapFrames note=layer 2 marker frame x (cells); with layer2OriginRow gives layer2Origin
 7E:00A3 1 layer2OriginRow        scope=mapFrames
-7F:FF00 $20 stampTable           note=8 stamp definitions of the piece being drawn, 4 bytes each: size byte, 24-bit address of the stamp's token stream (Map_DrawPiece); zeroed per frame with stampPlacements. The same bytes also hold the BG3 picture column (Field_DrawBg3SceneColumn, uploaded by the NMI) and Bg3_LoadTiles's shifted tile blocks ($90 bytes, Bg3_ExpandShiftedTiles)
+7F:FF00 $20 stampTable           note=8 stamp definitions of the piece being drawn, 4 bytes each: size byte, 24-bit address of the stamp's token stream (Map_DrawPiece); zeroed per frame with stampPlacements. The same bytes, and the start of stampPlacements, also hold the BG3 picture column (bg3SceneColumn, $24 bytes, uploaded by the NMI) and Bg3_LoadTiles's shifted tile blocks (bg3ShiftedTiles, $90 bytes)
+7F:FF00 $24 bg3SceneColumn       in=Field_DrawBg3SceneColumn note=the BG3 picture column being built over stampTable and the start of stampPlacements: tile low bytes at even offsets, attribute bytes at odd ones; cleared as 18 words (cpx #$24)
+7F:FF00 $90 bg3ShiftedTiles      in=Bg3_LoadTiles,Gfx_ShiftBytesLeftKeepBit0,Gfx_ShiftBytesRightSigned note=9 blocks of 16 bytes built by Bg3_ExpandShiftedTiles over stampTable and stampPlacements: +$10 the source block, +$00 shifted left, +$20..+$80 shifted right one more bit each; DMAed to VRAM
 7F:FF20 $E0 stampPlacements      note=4-byte entries: +0 = $80 | stamp number, +2 = cell address in bank $7F; 0 ends the list (Map_DecodePieceTokens writes, Map_DrawPiece draws)
 7F:BC00 $400 layer2TileProps     note=same for layer 2
 7F:C000 $800 layer1Metatiles     note=256 metatiles of 8 bytes, four tilemap words (192 from Tileset_UnpackMetatiles, $C0-$FF copied by Map_AddTriggerTileLayer1); read by Map_BuildRowLayer1 / Map_BuildColumnLayer1
@@ -269,7 +271,7 @@
 7E:0019 1 irisShrinking         scope=iris note=bit 7 set once the radius reached 255 (dec at C2:C99F); while shrinking below $80 the sparkles stop pulsing
 7E:001E 1 irisCenterX           scope=iris note=circle centre: character 0's screenX (IrisEffect_InitHdma)
 7E:001F 1 irisCenterY           scope=iris note=circle centre: character 0's screenY - height - (type record byte 4 & $7F)
-7E:F018 7 irisHdmaTable         scope=iris note=indirect HDMA table of channel 2 (WH0 / WH1): two repeat entries pointing into irisWindowTable, then 0
+7E:F018 7 irisHdmaTable         scope=iris note=indirect HDMA table of channel 2 (WH0 / WH1): two repeat entries pointing into irisWindowTable, then 0 (stored as a word at C2:CB47, which also zeroes the unused byte 7E:F01F)
 7E:F020 $1C0 irisWindowTable    scope=iris note=left / right window edge per scanline ($E0 lines), read by the HDMA; copied from irisWindowBuffer after the NMI
 7E:F220 $1C0 irisWindowBuffer   scope=iris note=window edges built from irisRowHalfWidths around irisCenterX / Y (IrisEffect_BuildWindowTable)
 7E:F500 $E0 irisRowHalfWidths   scope=iris note=half width of the circle per line from the centre: irisCircleTable scaled by irisRadius, odd lines interpolated

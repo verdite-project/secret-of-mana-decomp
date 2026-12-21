@@ -10,10 +10,11 @@
 7E:A194 2 uiDmaSource
 7E:A1CC 1 nameLength              note=characters entered on the naming screen
 7E:A1CD 1 nameLengthHigh          note=cleared by NameEntry_StoreName so that its loop can count nameLength down as a word (dec a16); nothing else uses it
-7E:A1D7 2 controllerEditPick      scope=menu note=button picked (0 Y, 1 X, 2 B, 3 A) and the one picked before (4 = none)
+7E:A1D7 1 controllerEditPick      scope=menu note=button picked (0 Y, 1 X, 2 B, 3 A)
+7E:A1D8 1 controllerEditFirstPick scope=menu note=button picked first (0-3) while a pick is held; 4 = none (ControllerEdit_Init, ControllerEdit_Release)
 7E:A1E0 32 menuFrameList          scope=menu note=position and size of each recorded frame (4 bytes each)
 7E:A200 1 menuItemCount           scope=menu note=items the cursor moves over: frames recorded in menuFrameList (Menu_WidgetFrame); on the action grid the level-bar height (ActionGrid_DrawLevelBar, a word store that also zeroes menuPollTimer)
-7E:A201 1 menuPollTimer           scope=menu note=buttons are dispatched when it reaches 4
+7E:A201 1 menuPollTimer           scope=menu note=buttons are dispatched when it reaches 4; ActionGrid_DrawLevelBar's word store to menuItemCount zeroes it
 7E:A202 1 menuState               note=MENU_STATE_*
 7E:A203 6 menuPreviousPads        note=joypadHeld at the previous dispatch
 7E:A209 1 menuButtonIndex         note=button being dispatched (0 A ... 11 Right)
@@ -121,7 +122,7 @@
 7E:A173 2 barTileOffset           in=Status_WriteBarTiles note=partial bar tile number * 2, added to the character's tile base
 7E:A173 2 colourComponentsLeft    in=WindowEdit_ApplyColour note=components left to pack (3)
 7E:A178 2 levelsIconListPtr       in=LevelsPage_FinishSprites,LevelsPage_InitSprites,WeaponLevels_PutIcons,MagicLevels_PutIcons note=next byte of the icon list (from RingMenu_EntrySpritesAddr); $FF ends it
-7E:A178 2 savedMenuCursor         in=Save_UpdateCounters note=menuCursor kept across Save_FindLatestCounter and Save_StoreLatestCounter
+7E:A178 1 savedMenuCursor         in=Save_UpdateCounters note=menuCursor kept across Save_FindLatestCounter and Save_StoreLatestCounter
 7E:A178 2 listTextPos             in=MagicLevels_DrawList,WeaponLevels_DrawList note=menuTextBuffer position (X) at the start and end of a row; only MagicLevels_DrawList reads it, straight back after the store
 7E:A178 1 attrRowsLeft            in=Status_DrawAttributes note=rows of five values left (3)
 7E:A1C7 2 levelsIconTile          in=LevelsPage_InitSprites,LevelsPage_PutIcon note=OAM tile/attribute word of the next icon ($3030, +2 per icon)
