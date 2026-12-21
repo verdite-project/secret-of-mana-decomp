@@ -1,0 +1,114 @@
+# settings_body.inp -- the menus of menu_settings.inp without its load_slot1.inp start: from a
+# party of three on the field, the weapon- and magic-level pages of the second character, the
+# action grid (a cell and the gauge level set), the window editor (window, pattern, two colour
+# gauges, set) and the controller editor (two button assignments changed, the controller type,
+# set with Start). Included by settings_revert.inp. Not reactive.
+wait 60
+press Y              # ring menu, weapon ring of the first character
+wait 40
+press X              # the second character
+wait 40
+press Down           # settings ring
+wait 30
+press Left
+wait 30
+press Left
+wait 30
+press Left           # levels
+wait 30
+press B              # weapon-level page of the second character
+wait 150
+mark weapon_levels
+shot weapon_levels
+press R 8            # magic-level page
+wait 150
+mark magic_levels
+shot magic_levels
+press B 8            # cursor
+wait 150
+press Right 8
+wait 60
+press B 8
+wait 150
+press L 8            # back to the weapon-level page
+wait 150
+press Y 8            # leave
+wait 200
+press Y              # ring menu (weapon ring of the first character)
+wait 40
+press Down           # settings ring, on the levels entry
+wait 30
+press Left           # action grid
+wait 30
+press B
+wait 150
+mark action_grid
+shot action_grid
+press Right 8        # move the cell cursor
+wait 30
+press Down 8
+wait 30
+press B 8            # place the character: the gauge step
+wait 60
+shot action_gauge
+press Left 8
+wait 30
+press B 8
+wait 60
+press A 8            # back to the field
+wait 60
+press Y              # ring menu, settings ring on the action grid entry
+wait 40
+press Left
+wait 30
+press Left           # window edit
+wait 30
+press B
+wait 150
+mark window_edit
+shot window_edit
+press Down 8         # next window
+wait 30
+press Right 8        # its pattern
+wait 30
+hold A 20            # a colour gauge
+hold A+Right 8
+hold A 10
+wait 20
+hold X 20            # another one
+hold X+Left 8
+hold X 10
+wait 20
+shot window_colours
+press B 8            # set: back to the field
+wait 100
+press Y              # ring menu, on the window edit entry
+wait 40
+press Right          # controller edit
+wait 30
+press B
+wait 150
+mark controller_edit
+shot controller_edit
+hold B 30            # hold a face button, Right: its assignment changes
+hold B+Right 8
+hold B 20
+wait 30
+hold Y 30            # another one, Left
+hold Y+Left 8
+hold Y 20
+wait 30
+press Up 8
+wait 30
+press Right 8
+wait 30
+press B 8
+wait 60
+press R 8            # controller type
+wait 60
+shot controller_changed
+press Start 8        # set: back to the field
+wait 200
+mark field
+shot field
+wait 60

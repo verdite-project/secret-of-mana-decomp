@@ -24,7 +24,7 @@ keyboard or mouse. Controller input goes through the emulator's own input-overri
 
 ```
 python tools/emu/setup.py                 # once: fetch Mesen 2.1.1 into tools/ext/mesen/
-python tools/emu/selftest.py              # 6 checks, about 6 minutes (--quick: 3)
+python tools/emu/selftest.py              # 8 checks, about 6 minutes (--quick: 3)
 
 # a run: power-on to the hero under control, with screenshots
 python tools/emu/run.py --rom baserom.sfc --inputs tools/emu/inputs/newgame.inp --shot-every 600
@@ -205,6 +205,9 @@ Scripts in `tools/emu/inputs/`:
 | `shop_buy_sell.inp` | 11,047 | `load_slot1.inp` with a battery file saved in the item shop of map `$101` (`mkstate.py --from build/emu/states/party3w.mss --out S.mss warp:059 script:1F0600 sram:FILE.srm`): the shop's Buy / Sell choice (`choice` 2,956), the buy ring with no gold (`buy` 3,145), the sell ring: items sold, one refused, the second sell ring (`sell` 6,520), buying with the gold: an item several times (`rebuy` 9,692) and two pieces of armour, leaving the shop (`field` 10,987). Needs `--sram` |
 | `inn_save.inp` | 4,802 | `load_slot1.inp` with a battery file saved in the inn of map `$103` with gold (the end of `shop_buy_sell.inp`, `run.py --save-at-end`, then `mkstate.py --from END.mss --out S.mss warp:05C script:1F0600 sram:FILE.srm`): the price and its Yes / No choice (`choice` 2,638), the night, the save choice (`save_choice` 3,622), the save screen (`save_screen` 3,950) with the cursor moved, the confirmation with the summary of the saved game, saving over slot 1. Needs `--sram` |
 | `inn_nogold.inp` | 3,134 | `load_slot1.inp` with a battery file saved in the inn of map `$103` by `party3w` (no gold; door `$05C` as above): Yes, the "not enough" text (`nogold` 2,826), back to the field. Needs `--sram` |
+| `settings_revert.inp` | 5,771 | for a job on the field with a party of three (job `menu_settings` of `joblists/unexecuted.jsonl`): `settings_body.inp` (the menus of `menu_settings.inp` without its load screen), then the cancel and Select-revert paths of the action grid, the window editor and the controller editor |
+| `ring_debug.inp` | 514 | the ring menu opened, turned and left a few times; with event flag `$F5` poked it shows the leader's position (job `debug_pos`) |
+| `debug_combo.inp` | 460 | R held alone, then A+L+R with R pressed twice: the marker-tile combination, for a job with the count poked to `$27` (job `debug_combo`) |
 | `name_entry.inp` | 2,250 | power-on, New Game, the name entry screen (`name_entry` 1,246): letters with the cursor moved in all four directions, the name filled past its limit of six (`full` 1,518), two letters deleted with Y, every other button, Start (`named` 1,950), the opening story |
 
 The name typed in `newgame.inp` is three key presses but only two letters are accepted
@@ -273,7 +276,8 @@ the game run its own map changes and event scripts from a savestate in the field
 | `jobs.py` | one bounded job: load a state (or power on with a battery file), optional WRAM pokes, make the event VM run an action, play seeded input |
 | `batch.py` | runs a list of jobs on up to 3 traced emulators, writes coverage chunks and merges them into the merged files as it goes, survives crashed workers, resumable |
 | `mkjobs.py` | writes a batch's job list: one job per door record, per event, per spot trigger, or plain play |
-| `mkstate.py` | builds a savestate by running events, raw VM scripts, warps and pokes in order (party members, weapons, items, spells), and dumps the battery RAM |
+| `mkstate.py` | builds a savestate by running events, raw VM scripts, warps and pokes in order (party members, weapons, items, spells), and dumps the battery RAM; `--rom ROM --states DIR` builds the four job start states below for any ROM |
+| `jobcmp.py` | runs a job list on the original and on moved ROMs, each ROM from its own states, and compares video, sound writes, sound chip, map, picture memory and sound port reads frame by frame |
 | `reach.py` | what the batches reached (maps, doors, events, failures), as markdown for the findings document |
 | `dbreport.py` | compares the coverage with the database code map (`coverage.py report`) |
 
@@ -295,7 +299,9 @@ then runs the script with the game's own handlers:
 
 After the action the job plays `frames` frames of seeded input (`explore.py` profiles:
 `blind`, `explore`, `magic`, `cast`, `none`), optionally after `input_after` frames, and
-optionally on a second pad (`pad2`, needs `batch.py --port2`). A job can instead power on
+optionally on a second pad (`pad2`; it reaches the game only with something in controller port
+2: `batch.py --port2`, or the job's own `port2`, `"pad"` or `"multitap"`, in `jobcmp.py`). `hooks`
+write or copy WRAM at frames counted from the action, under conditions on live RAM (below). A job can instead power on
 with a battery file (`sram`) and play an input script first (`inputs`), which is how the
 load screen is reached. The result line (`results.jsonl`) lists the maps in which the field
 was idle (`idle_maps`), the end map and the VM state at the end.
@@ -329,7 +335,36 @@ gives every job on such a state the `forced` set.
 | `build/emu/states/party3w.mss` | `party3` + `script:1E80 1F08 1E89 1F08 ... 2F44` + `script:1E40 ... 1E4C` | legit | `give_item $80+9t` for the eight weapon types (each followed by `op_1F $08`, as the scripts do), `restore $44`, `give_item $40-$4C` |
 | `build/emu/states/partyF.mss` | `party3w` + pokes | forced | hp / hpMax 999 (`+$182`), weapon levels 8 (`+$1C0`), magic levels 8 (`+$1C4`), MP 99 (`+$186`), every spell known (`7E:E3C8+n` bits 3-5, `7E:E5C8+n` bits 0-2), gold 999,999 |
 
-The exact step lists are in each state's `.json` sidecar.
+The exact steps are `RECIPES` in `mkstate.py` (and each state's `.json` sidecar).
+`python tools/emu/mkstate.py --rom ROM --states DIR` makes all four in `DIR` for any ROM, from the
+ROM and the tracked input scripts alone: `sword.inp` for `bushes_cut`, then the three recipes. A
+shifted build gets the field NMI trampoline from the `shift-map.tsv` beside it. Rebuilt for the
+original and the rotate build, all four states are byte-identical from one build to the next.
+
+### jobcmp.py: a job list on the original and a moved ROM
+
+The jobs that were compared on the original and on moved ROMs ([relocation.md](relocation.md#jobs-run-on-both-roms))
+for code that no other comparison executed are in `tools/emu/joblists/unexecuted.jsonl` (65 jobs:
+RAM addresses, values, frame numbers, event numbers and input names). From a clean tree, with the
+original ROM as `baserom.sfc`:
+
+```
+python tools/build.py --build-dir build/x/rot --shift rotate          # SHA-1 291838f1...
+python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
+python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
+python tools/emu/jobcmp.py run tools/emu/joblists/unexecuted.jsonl build/x/jobs \
+       --states build/x/states --b rot=build/x/rot/som.sfc --workers 3
+python tools/emu/jobcmp.py summary build/x/jobs
+```
+
+`--b` may be given more than once (another moved ROM, with its states made the same way in
+`build/x/states/<name>`); `--ids` runs a subset; `--keep-frames` keeps the per-frame arrays of
+identical jobs too. A job's `state` is looked up by file name in `DIR/<rom name>/` (`base` for
+ROM A). Jobs with `port2` run in workers whose emulator has a pad or a multitap in controller
+port 2; at most `--workers` (1-3) emulator processes run at once. The docstring lists the output
+files. 14 of the jobs (one or more for hooks, the second pad, the multitap, each profile and
+each input script below) were run this way from rebuilt states and gave, channel for channel,
+the frame counts and first frames of the original comparison.
 
 ### batch.py
 
@@ -500,7 +535,22 @@ Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
   / `ringModeFlags` every frame; `profile_opt` `chars`, `spirits`, `spells`, `combos`,
   `rounds`), `fight` (walk to the nearest live monster actor, attack, charge to a gauge level,
   occasional casts), `weapons`, `items`, `fly` (`land` = share of long B holds), `drum`
-  (item-ring entry `entry`, then `fly`). `jobs.py` registers them.
+  (item-ring entry `entry`, then `fly`), and for the jobs of `joblists/unexecuted.jsonl`: `menu`
+  (random buttons held 6-10 frames, 10-40 frames apart, for menus that poll the pad every few
+  frames), `idle` (no input, usable as a phase of `seq`), `chest` (`fight`, but first walk to the
+  nearest chest actor and press A facing it), `castall` (as `cast2`, with the target "all" when
+  the spell offers it, then `fight`), `seq` (other profiles one after another, each for a number
+  of frames) and `press` (a fixed list of presses, repeated). `jobs.py` registers them.
+- `hooks` (`jobs.py` `parse_hooks`): each hook runs from frame `at` to `until` after the action
+  (every `every`-th frame), when all its `if` tests (`[addr, mask, value]` on live bytes) hold,
+  and ends for good when its `stop` tests hold or after one run with `once`. It writes bytes
+  (`write`), or sets a word to another word plus a constant under a mask (`copy`) or a byte to
+  another byte plus a constant (`copy8`). Hooks run after the other writes of the frame and
+  before its input is set. The jobs use them to keep the roaming fortress near Flammie, to open a
+  chest through the game's chest event when one is present, and to place the leader next to a
+  map trigger once the door transition has ended.
+- `port2` (`"pad"`, `"multitap"`): `mesen.Mesen(port2=...)` plugs a second SNES pad, or a
+  multitap with four pads, into controller port 2 (`batch.py --port2` = `"pad"`).
 - Job fields (`jobs.py`): `repoke` (WRAM writes every frame after the action fired),
   `late_pokes` (`[frame, addr, hex]`, once), `monster_hp` (`[frame, percent]`: hp of every live
   monster actor in slots 3-15 set to that share of hpMax). A job whose program counter is in

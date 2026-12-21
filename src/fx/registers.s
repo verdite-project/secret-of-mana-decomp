@@ -176,6 +176,7 @@ Fx_NewRegisterWrite:
     lda f:Fx_RegisterHighTargets,x
     and #$00FF
     beq @readShadow
+    ; Never runs: only CGWSEL, CGADSUB and COLDATA are queued, and their Fx_RegisterHighTargets entries are 0.
     cmp #$0001
     beq @readShadow
     tax
@@ -285,6 +286,7 @@ Fx_WriteQueuedRegisters:
     lda a:FxRegWrite::next,y
     and #$00FF
     beq @frameList
+    ; Never runs: nothing puts a node on fxRegPersistentList, so this loop ends at once.
     clc
     adc a:.loword(fxRegNodes)
     tay
@@ -334,6 +336,7 @@ Fx_WriteQueuedRegisters:
     .a8
     txy
     bne @frameWrite
+    ; Never runs: register 0 (INIDISP) is never queued (only CGWSEL, CGADSUB and COLDATA are).
     ldx a:.loword(fxRegShadows)
     sta a:FxRegShadows::inidisp,x
     tyx
@@ -342,6 +345,7 @@ Fx_WriteQueuedRegisters:
     sta [@registerBase],y
     lda f:Fx_RegisterHighTargets,x
     beq @frameNext
+    ; Never runs: the queued registers' Fx_RegisterHighTargets entries are 0.
     cmp #$01
     bne @frameHighByte
     iny
@@ -394,6 +398,7 @@ Fx_CommitRegisterShadows:
     lda a:FxRegWrite::next,y
     and #$00FF
     beq @frameList
+    ; Never runs: nothing puts a node on fxRegPersistentList, so this loop ends at once.
     clc
     adc a:.loword(fxRegNodes)
     tax
@@ -457,6 +462,7 @@ Fx_CommitRegisterShadows:
     tyx
     lda f:Fx_RegisterHighTargets,x
     beq @frameNext
+    ; Never runs: the queued registers' Fx_RegisterHighTargets entries are 0.
     cmp #$01
     bne @frameAltShadow
     iny

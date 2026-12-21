@@ -1,4 +1,4 @@
-"""profiles2.py -- more seeded input profiles for jobs.py (second coverage round).
+"""profiles2.py -- more seeded input profiles for jobs.py.
 
 Registered into explore.PROFILES when jobs.py imports this module:
 
@@ -10,6 +10,14 @@ Registered into explore.PROFILES when jobs.py imports this module:
             opt["charge"] levels, default random 0-max), now and then a spell (cast2 step) and
             a character switch (Select). Without a monster it wanders.
     items   uses each inventory item (item ring, entries 0..n) on the default target, then fight.
+    weapons, fly, drum   see their docstrings.
+    menu    random buttons held 6-10 frames, 10-40 frames apart (menus that poll the pad slowly).
+    idle    no input; unlike "none" it can be a phase of `seq`.
+    chest   `fight`, but first walks to the nearest chest actor (type opt["chest_type"], $EA)
+            and presses A facing it.
+    castall cast2 with the target "all" when the spell offers it (opt["all"] = share of casts).
+    seq     opt["phases"] = [[profile, frames, opt], ...], one after another.
+    press   opt["keys"] = [[buttons, hold, gap], ...], repeated opt["rounds"] times.
 
 RAM used (ringmenu / engine names): ringRunning $1826, ringAnimState $1812, ringStepActive
 $1807, ringCharacter $1808, ringIndex $1809, ringEntryCount $180B, ringSelectedIndex $1835,
@@ -336,6 +344,159 @@ def profile_drum(rng, ctx, opt):
     yield from profile_fly(rng, ctx, opt)
 
 
+def profile_menu(rng, ctx, opt):
+    """Full-screen and ring menus: random buttons from opt["keys"] (default all twelve), each
+    held 6-10 frames (long enough for the menus' 4-frame pad poll), 10-40 frames apart."""
+    keys = opt.get("keys", ["A", "B", "X", "Y", "L", "R", "Up", "Down", "Left", "Right", "Select", "Start"])
+    while True:
+        yield from _press(BIT[rng.choice(keys)], rng.randint(6, 10), rng.randint(10, 40))
+
+
+def profile_idle(rng, ctx, opt):
+    """No buttons at all (unlike profile "none", it can be a phase of `seq`)."""
+    while True:
+        yield 0
+
+
+def profile_chest(rng, ctx, opt):
+    """`fight`, but first walk to the nearest live actor of type opt["chest_type"] (default
+    $EA, a chest) and press A facing it; without one, 30 frames of `fight` at a time."""
+    r = _R(ctx.m)
+    ct = opt.get("chest_type", 0xEA)
+    fight = profile_fight(rng, ctx, opt)
+    while True:
+        chests = []
+        for s in range(3, 16):
+            b = 0xE000 + 0x200 * s
+            if r.b(b) and not (r.b(b) & 0x80) and r.b(b + 0x180) == ct:
+                chests.append((r.wd(b + 2), r.wd(b + 4), s))
+        if not chests:
+            for _ in range(30):
+                yield next(fight)
+            continue
+        ls = _leader(r)
+        hx, hy = r.wd(0xE000 + 0x200 * ls + 2), r.wd(0xE000 + 0x200 * ls + 4)
+        mx, my, _ = min(chests, key=lambda t: abs(t[0] - hx) + abs(t[1] - hy))
+        dx, dy = mx - hx, my - hy
+        if dx > 0x8000:
+            dx -= 0x10000
+        if dy > 0x8000:
+            dy -= 0x10000
+        d = ""
+        if dy < -10:
+            d = "Up"
+        elif dy > 10:
+            d = "Down"
+        if dx < -10:
+            d = (d + "+" if d else "") + "Left"
+        elif dx > 10:
+            d = (d + "+" if d else "") + "Right"
+        if abs(dx) > 18 or abs(dy) > 18:
+            p0 = (hx, hy)
+            yield from _hold(parse_buttons(d) if d else 0, rng.randint(6, 16))
+            if (r.wd(0xE000 + 0x200 * ls + 2), r.wd(0xE000 + 0x200 * ls + 4)) == p0:
+                yield from _hold(parse_buttons(rng.choice(["Up", "Down", "Left", "Right"])), rng.randint(8, 30))
+            continue
+        face = ("Right" if dx > 0 else "Left") if abs(dx) > abs(dy) else ("Down" if dy > 0 else "Up")
+        yield from _hold(parse_buttons(face), 3)
+        yield from _press(BIT["A"], 3, 40)
+
+
+def _confirm_all(r, want_all=True):
+    """Target choice of a spell: when the candidates (targetCandidates $1812) offer the 'all'
+    entry ($1818 = $FFFF), move the cursor ($1822) onto it with Right, then B; otherwise B on
+    the default target. ringModeFlags $1803 bit 5 = target choice open."""
+    for _ in range(12):
+        yield from _wait(r, lambda: (r.b(0x1803) & 0x20) or r.wd(0x1826) == 0, 30)
+        if r.b(0x1803) & 0x20:
+            if want_all and r.wd(0x1818) == 0xFFFF:
+                for _ in range(5):
+                    if r.wd(0x1822) == 0x1818:
+                        break
+                    yield from _press(BIT["Right"], 2, 6)
+            yield from _press(BIT["B"], 2, 6)
+            continue
+        break
+
+
+def cast_all_one(r, c, sp, k, want_all=True, settle=240, log=None):
+    """cast_one, with the 'all' target taken when want_all and the spell offers it."""
+    if r.wd(0x1826) == 0:
+        yield from _press(BIT["X"], 2, 2)
+        yield from _wait(r, lambda: r.wd(0x1826) != 0, 40)
+    yield from _wait(r, lambda: _ring_ready(r), 80)
+    for _ in range(4):
+        if r.b(0x1808) == c:
+            break
+        yield from _press(BIT["X"], 2, 2)
+        yield from _wait(r, lambda: _ring_ready(r), 60)
+    for _ in range(8):
+        if r.b(0x1809) == 1:
+            break
+        yield from _press(BIT["Down"], 2, 2)
+        yield from _wait(r, lambda: _ring_ready(r), 60)
+    if r.b(0x1809) == 1 and r.b(0x1808) == c:
+        yield from _select(r, sp)
+        yield from _press(BIT["B"], 2, 2)
+        yield from _wait(r, lambda: (r.b(0x1803) & 0x80) and _ring_ready(r), 60)
+        if r.b(0x1803) & 0x80:
+            yield from _select(r, k)
+            yield from _press(BIT["B"], 2, 2)
+            yield from _confirm_all(r, want_all)
+    for _ in range(4):
+        if r.wd(0x1826) == 0:
+            break
+        yield from _press(BIT["Y"], 2, 2)
+        yield from _wait(r, lambda: r.wd(0x1826) == 0, 30)
+    began = yield from _wait(r, lambda: r.b(0xE000 + 0x200 * c + 0x60) != 0, 40)
+    if log is not None:
+        log.append((c, sp, k, r.b(0xE000 + 0x200 * c + 0x170) if began else -1, r.b(0xE000 + 0x200 * c + 0x176) if began else -1))
+    yield from _hold(0, 20)
+    yield from _wait(r, lambda: all(r.b(0xE060 + 0x200 * s) == 0 for s in range(3)), settle)
+
+
+def profile_castall(rng, ctx, opt):
+    """Like cast2, but the target is 'all' when the spell offers it (opt["all"]: the share of
+    casts that take it, default 1.0): every (character, spirit, spell) of opt["combos"] or of
+    opt["chars"] x opt["spirits"] x opt["spells"], opt["rounds"] times, then `fight`."""
+    r = _R(ctx.m)
+    combos = [tuple(t) for t in opt["combos"]] if "combos" in opt else \
+        [(c, sp, k) for c in opt.get("chars", (1, 2)) for sp in opt.get("spirits", range(8))
+         for k in opt.get("spells", range(3))]
+    for _ in range(opt.get("rounds", 1)):
+        rng.shuffle(combos)
+        for c, sp, k in combos:
+            yield from cast_all_one(r, c, sp, k, rng.random() < opt.get("all", 1.0), log=getattr(ctx, "castlog", None))
+    yield from profile_fight(rng, ctx, opt)
+
+
+_PROFILES = [{}]               # the table register() filled (seq looks its phases up there)
+
+
+def profile_seq(rng, ctx, opt):
+    """Profiles one after another: opt["phases"] = [[profile, frames, opt], ...]; the last
+    phase runs until the job ends."""
+    ph = opt["phases"]
+    for i, (name, n, o) in enumerate(ph):
+        g = _PROFILES[0][name](rng, ctx, o)
+        if i == len(ph) - 1:
+            yield from g
+        for _ in range(n):
+            yield next(g)
+
+
+def profile_press(rng, ctx, opt):
+    """Fixed presses: opt["keys"] = [[buttons, hold, gap], ...] in order (buttons "" = none),
+    the list repeated opt["rounds"] times (default 1000), then nothing."""
+    for _ in range(opt.get("rounds", 1000)):
+        for b, n, gap in opt["keys"]:
+            yield from _hold(parse_buttons(b) if b else 0, n)
+            yield from _hold(0, gap)
+
+
 def register(profiles):
     profiles.update({"cast2": profile_cast2, "fight": profile_fight, "items": profile_items,
-                     "fly": profile_fly, "weapons": profile_weapons, "drum": profile_drum})
+                     "fly": profile_fly, "weapons": profile_weapons, "drum": profile_drum,
+                     "menu": profile_menu, "idle": profile_idle, "chest": profile_chest,
+                     "castall": profile_castall, "seq": profile_seq, "press": profile_press})
+    _PROFILES[0] = profiles

@@ -234,6 +234,8 @@ C0:C238 head of tileAnim2Records (7F:8200, $10 bytes each): modes 2-3 two VRAM w
 C0:C238 head (tileAnim2WordUploads), modes 0-1 / 6-7 $20 bytes and the other modes $40 bytes by DMA from
 C0:C238 head bank $7F. uploadPending is not cleared here.
 C0:C238 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts (8-bit A and index).
+C0:C378 pre Never runs (word modes 2 and 3): no TileAnim2 record word (C8:0682-06BF) has mode 2 or 3; they hold modes 1, 4, 6, 7, 9 and 12 only.
+C0:C3ED pre Never runs (modes 10, 11 and 13): no TileAnim2 record word (C8:0682-06BF) has mode 10, 11 or 13; they hold modes 1, 4, 6, 7, 9 and 12 only.
 C0:C42C head Restores BG colours 1-7 of bgPaletteShadow from bgPaletteCopy (DB = $7E inside, restored).
 C0:C42C head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:C45D head Handler of map header byte 3 (empty).
@@ -583,6 +585,10 @@ C1:C026 head one-tile frames ($20); 4-5, 14-15 = next of 16 two-tile frames ($40
 C1:C026 head frames; 12 = next of 4 (uploadSource = framesAddr + frameOffset, uploadVram = vramAddr). Modes 2-3,
 C1:C026 head 10-11 and 13 instead step one pixel row and put its words (planes 0-1 and 2-3, of one or two
 C1:C026 head tiles) with their VRAM addresses into tileAnim2WordUploads. In: X = record offset, DB = $7F.
+C1:C04B pre Never runs (modes 2 and 3): no TileAnim2 record word (C8:0682-06BF) has mode 2 or 3; they hold modes 1, 4, 6, 7, 9 and 12 only.
+C1:C09D pre Never runs (mode 5): no TileAnim2 record word (C8:0682-06BF) has mode 5; they hold modes 1, 4, 6, 7, 9 and 12 only.
+C1:C0C9 pre Never runs (modes 10 and 11): no TileAnim2 record word (C8:0682-06BF) has mode 10 or 11; they hold modes 1, 4, 6, 7, 9 and 12 only.
+C1:C136 pre Never runs (modes 13-15): no TileAnim2 record word (C8:0682-06BF) has mode 13, 14 or 15; they hold modes 1, 4, 6, 7, 9 and 12 only.
 C1:C162 head Wide mode 8: builds 31 more frames (32 with the first), alternately rotating the even and the odd pixel rows of the
 C1:C162 head 16-pixel-wide two-tile frame one pixel left, then TileAnim2_NextWideFrame.
 C1:C175 head Wide mode 9: as TileAnim2_BuildWideRowsLeft, rotating right.

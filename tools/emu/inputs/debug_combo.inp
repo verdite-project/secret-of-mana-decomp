@@ -1,0 +1,10 @@
+# debug_combo.inp -- R held alone, then A+L+R with R pressed twice: the marker-tile combination of
+# Field_HandleMenuButtons / Field_UpdateMapChange (docs/dead-code.md). For a job with
+# debugComboCount (7E:002B) poked to $27; job debug_combo of tools/emu/joblists/unexecuted.jsonl.
+wait 20
+hold R 90
+wait 120
+hold A+L+R 10
+press R 4 6
+press R 4 6
+wait 200

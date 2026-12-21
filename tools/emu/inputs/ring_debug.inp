@@ -1,0 +1,14 @@
+# ring_debug.inp -- open and leave the ring menu a few times, turning it between openings. With
+# event flag $F5 (7E:CFF5) poked non-zero the ring menu shows the leader's position
+# (Debug_ShowLeaderPosition, docs/dead-code.md); job debug_pos of tools/emu/joblists/unexecuted.jsonl.
+wait 30
+press Y 3 60
+press Right 3 30
+press Right 3 30
+press Down 3 40
+press Y 3 60
+wait 30
+press X 3 60
+press Left 3 30
+press Y 3 60
+wait 60

@@ -1,0 +1,68 @@
+# settings_revert.inp -- settings_body.inp, then the cancel and revert paths of the same screens:
+# the action grid left with Y and with Select, the window editor's colours changed and put back
+# with Select, the controller editor's assignments toggled with L / R and put back with Select,
+# then left with Start. For a job that starts on the field with a party of three (the jobs list
+# tools/emu/joblists/unexecuted.jsonl, job menu_settings). The full-screen menus read the pad
+# every few frames: presses are held 8 frames. Not reactive.
+include settings_body.inp
+# action grid again: Y cancels, Select cancels
+press Y
+wait 40
+press Down
+wait 30
+press Left
+wait 30
+press B
+wait 150
+press Right 8
+wait 30
+press B 8
+wait 60
+press Y 8
+wait 60
+press Select 8
+wait 120
+# window edit: adjust colours, then Select reverts, then B
+press Y
+wait 40
+press Down
+wait 30
+press Left
+wait 30
+press Left
+wait 30
+press B
+wait 150
+hold A 20
+hold A+Right 8
+hold A+Left 16
+hold A 10
+hold Y 20
+hold Y+Right 8
+hold Y 10
+hold X 20
+hold X+Left 8
+hold X 10
+press Select 8
+wait 60
+press B 8
+wait 100
+# controller edit: L / R toggle, Select reverts, Start leaves
+press Y
+wait 40
+press Down
+wait 30
+press Right
+wait 30
+press B
+wait 150
+press L 8
+wait 40
+press R 8
+wait 40
+press Select 8
+wait 60
+press L 8
+wait 40
+press Start 8
+wait 200

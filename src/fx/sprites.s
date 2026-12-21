@@ -390,6 +390,7 @@ Fx_FindFreeSprite:
 
 ; Finds a free sprite group, last first: an inactive one of priority A, else any inactive one.
 ; In: A low byte = priority. Out: X = FxSpriteGroup, or 0 (none, or no pool).
+; Never runs: its only caller is the group path of Fx_AllocSprite, and fxSingleSprites is always 1.
 Fx_FindFreeSpriteGroup:
 @priority = $01                         ; A low byte at entry
     phd
@@ -501,6 +502,7 @@ Fx_AllocSprite:
     sta a:FxSprite::priority,x
     bra @return
 @allocGroup:
+    ; Never runs: fxSingleSprites is always 1 (Fx_InitSprites is called with $0F01 and $0F03 only).
     lda z:@priority
     jsr Fx_FindFreeSpriteGroup
     cpx #$0000
@@ -612,6 +614,7 @@ Fx_FreeSprite:
     jsr Fx_FreeSpriteEntry
     bra @return
 @freeGroup:
+    ; Never runs: fxSingleSprites is always 1 (Fx_InitSprites is called with $0F01 and $0F03 only).
     stz a:FxSpriteGroup::active,x
     txy
     lda #$04
