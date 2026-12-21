@@ -6,7 +6,7 @@
 
 .segment "BANK_01"
 
-.export Map_TestActorStep
+.export Map_TestActorStep, PaletteAnim_Kind3StrayTarget
 
 ; Tests the move in moveX/moveY by moveSpeedX/Y (sign-magnitude, low nibble) against
 ; [moveLayerCells]/[moveTileProps] for actor moveActor. Destination tile at or above
@@ -1017,10 +1017,16 @@ Map_TestTileShapeHorizontal:
     inc a
     sta z:stepSpanLeft
     lda #$0F
+
+; Not an entry point. PaletteAnim_SetupEntry kind 3 reads 15 words from this address as colours
+; (it sets bank $01 where bank $C2 was probably meant; see docs/original-bugs.md). The label only keeps
+; that operand pointing at the same bytes when the code moves.
+PaletteAnim_Kind3StrayTarget:
     sta z:stepTileY
     lda z:stepCellOffset+1
     asl z:stepCellOffset
     rol a
+    .a8
     and #$7F
     dec a
     bpl @storeUpperCell

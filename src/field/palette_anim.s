@@ -406,7 +406,7 @@ PaletteAnim_SetupEntry:
     phy
     rep #$20
     .a16
-    lda #$BEFD
+    lda #.loword(PaletteAnim_Kind3StrayTarget)
     sta z:blendTargetPtr
     lda #$0001
     sta z:blendTargetPtr+2

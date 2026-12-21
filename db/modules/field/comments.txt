@@ -567,6 +567,9 @@ C1:BE15 head Collision shape test for a horizontal step (from Map_TestHorizontal
 C1:BE15 head Map_TestTileShapeVertical with the axes swapped: an 8-pixel span checked upward from stepTileY
 C1:BE15 head into the cells above; wall corners give stepBlockShape 8/9, slopes 4-7 their shape.
 C1:BE15 head Out: carry set = blocked, stepBlockShape (0 = plain stop).
+C1:BEFD head Not an entry point. PaletteAnim_SetupEntry kind 3 reads 15 words from this address as colours
+C1:BEFD head (it sets bank $01 where bank $C2 was probably meant; see docs/original-bugs.md). The label only keeps
+C1:BEFD head that operand pointing at the same bytes when the code moves.
 # --- tile expansion (also reached from the C1:3007 frame-macro code; D not fixed)
 # --- palettes and motion
 C1:BFE0 head Per-frame update of the generated tile animations (nothing while tileAnim2Count is 0): with DB =
