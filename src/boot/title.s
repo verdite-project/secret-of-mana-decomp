@@ -42,7 +42,7 @@ Title_TaskMain:
     rtl
 
 ; Writes a text page into titleTilemap and uploads it: 29 rows of 32 tile numbers from
-; 7E:64A6 + X, attribute titleTextAttribute. In: X = offset of the page in that table.
+; titleTextPages + X, attribute titleTextAttribute. In: X = offset of the page in that table.
 Title_DrawTextPage:
 @tilesLeft = $01                        ; in the row
 @rowsLeft = $02
@@ -188,7 +188,8 @@ Title_EmptyHook:
 
 ; In: X = band height, Y = centre line. Builds the TM HDMA table at titleBandHdmaTable
 ; through deferred writes (applied at the next interrupt): BG1 and objects (TM bits $11)
-; off above and below the band, on inside it, and queues the matching TM write; starts the
+; off above and below the band, on inside it (when the band starts at line 0 they stay on
+; below it too), and queues the matching TM write; starts the
 ; HDMA channel (titleBandHdma) the first time. Out: X = top line, Y = bottom line.
 Title_SetLayerBand:
 @topLine = $01
@@ -654,7 +655,8 @@ Title_ExitTaskMain:
     pld
     rtl
 
-; A button was pressed: once only (titleExitTaskId), sound command $80 $20 when the sound
+; A button was pressed: once only (titleExitTaskId), sound command SOUND_CMD_MUSIC_VOLUME
+; with operand $20 when the sound
 ; task is ready, starts the exit task (descriptor 7E:6492), releases the pads.
 Title_OnButtonPress:
     phd
@@ -813,8 +815,9 @@ Title_FadeIn:
     rts
 
 ; Stage 1: starts the picture task, draws text page $3A0, fades in, waits for the sound
-; task, sound command 01 2D 0B 0F, waits for the picture task's report and replies, waits
-; 270 frames, fades out, text page 0, waits 30 frames, sound command 01 2C 0F 0F, fades in,
+; task, sound command SOUND_CMD_PLAY_SONG 2D 0B 0F, waits for the picture task's report and replies, waits
+; 270 frames, fades out, text page 0, waits 30 frames, sound command SOUND_CMD_PLAY_SONG
+; 2C 0F 0F, fades in,
 ; sets titleShown and starts the caption task. Out: A = 0 when the exit task ended it.
 Title_ShowPicture:
     phd
@@ -1157,8 +1160,8 @@ Title_CheckRegion:
 ; repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_ScrollBg1Up,
 ; 198, Title_WidenBand, 2 waves of 3 x (Title_StartFlyers, 300 frames) + 300 frames,
 ; Title_EndRound) until a step returns 0 (the exit task reported). Then kills the sound task
-; if ready, fades out, waits until the sound task is ready, kills it and the picture and
-; caption tasks, Title_StopChildren.
+; if ready, fades out, waits until the sound task is ready, kills it and, when
+; titlePictureTaskId is set, the picture and caption tasks, Title_StopChildren.
 Title_RunSequence:
 @wavesLeft = $01
 @flyerRoundsLeft = $02                  ; Title_StartFlyers calls left in the wave
@@ -1280,7 +1283,8 @@ Title_UpdatePauseMarker:
     pld
     rts
 
-; Main of the sound task (descriptor 7E:649C): Sound_Init with soundCommand $F0, tells its
+; Main of the sound task (descriptor 7E:649C): Sound_Init with soundCommand
+; SOUND_CMD_STOP_ALL, tells its
 ; creator (which sets titleSoundReady), waits for titlePalette, then for ever every 6 frames
 ; queues the upload of its colours 8-11 to CGRAM colours 8-11 (assumes palette 0).
 Title_SoundTaskMain:

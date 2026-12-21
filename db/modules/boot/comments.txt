@@ -597,7 +597,7 @@
 7E:CA56 head Exit routine of task 7E:60BE: does nothing. RTL.
 7E:CA65 head Loads the alternative scene's BG1 layer: a 4bpp tile area of 17 tiles from 7E:57C0
 7E:CA65 head ($220 bytes), colours 1-15 of a BG palette from 7E:51A0, and a 32x32 tilemap whose
-7E:CA65 head first 29 rows take their tile numbers from the bytes at 7E:60C8 (attribute =
+7E:CA65 head first 29 rows take their tile numbers from altLayerTileNumbers (attribute =
 7E:CA65 head palette, priority).
 7E:CAF8 head Loads the layer and sets colour math: CGWSEL 0 (fixed colour), CGADSUB $81 (bit 7 =
 7E:CAF8 head subtract, bit 0 = BG1), COLDATA $FF (all three channels at intensity 31): BG1 starts black.
@@ -606,7 +606,8 @@
 7E:CB57 head Allocates timerPool: 32 zeroed TimerSlots.
 7E:CB71 head Frees timerPool. Unreferenced.
 7E:CB86 head Claims a free TimerSlot (state 0), with interrupts off. In: A low = owner task id.
-7E:CB86 head Out: X = slot (owner set, state 1 = stopped), 0 if all are taken; A low = entry DB.
+7E:CB86 head Out: X = slot (owner set, state 1 = stopped), 0 if all are taken; A low = owner task id
+7E:CB86 head (ownerId sits in the first pushed DB byte, which the last pla returns).
 7E:CBCA head Frees a timer (state 0). In: X = slot.
 7E:CBDC head Frees every timer owned by a task, with interrupts off. In: A low = task id.
 7E:CBDC head A, X, Y clobbered.
@@ -628,7 +629,7 @@
 7E:CD50 head (Title_LoadGraphics), becomes the tap-status receiver, runs Title_RunSequence, then
 7E:CD50 head clears the receiver and returns (RTL), ending the task.
 7E:CD82 head Writes a text page into titleTilemap and uploads it: 29 rows of 32 tile numbers from
-7E:CD82 head 7E:64A6 + X, attribute titleTextAttribute. In: X = offset of the page in that table.
+7E:CD82 head titleTextPages + X, attribute titleTextAttribute. In: X = offset of the page in that table.
 7E:CDBF head Title graphics: a BG2 4bpp tile area of $80 tiles with 7E:4000-4FFF uploaded at its
 7E:CDBF head first tile (titleGraphicsVram), titlePalette (colours 1-14 from 7E:5120;
 7E:CDBF head titleTextAttribute = its palette, priority), a 32x32 BG2 tilemap (titleTilemap, rows 29 on
@@ -637,7 +638,8 @@
 7E:CE62 head Empty routine called by Title_TaskMain.
 7E:CE6B head In: X = band height, Y = centre line. Builds the TM HDMA table at titleBandHdmaTable
 7E:CE6B head through deferred writes (applied at the next interrupt): BG1 and objects (TM bits $11)
-7E:CE6B head off above and below the band, on inside it, and queues the matching TM write; starts the
+7E:CE6B head off above and below the band, on inside it (when the band starts at line 0 they stay on
+7E:CE6B head below it too), and queues the matching TM write; starts the
 7E:CE6B head HDMA channel (titleBandHdma) the first time. Out: X = top line, Y = bottom line.
 7E:CFE2 head Picture task message (X, freed here): types 1, 2 and 4 (payload byte 0) are returned in
 7E:CFE2 head A; any other type (3 = row request) is answered with a new message whose payload byte 0
@@ -653,7 +655,8 @@
 7E:D0CC head lowers the brightness one step per frame, draws text page 0, raises it to 15 one step
 7E:D0CC head per frame and waits 30 frames; then fades out one step every 4 frames, sends its creator
 7E:D0CC head a message and ends (RTL).
-7E:D14C head A button was pressed: once only (titleExitTaskId), sound command $80 $20 when the sound
+7E:D14C head A button was pressed: once only (titleExitTaskId), sound command SOUND_CMD_MUSIC_VOLUME
+7E:D14C head with operand $20 when the sound
 7E:D14C head task is ready, starts the exit task (descriptor 7E:6492), releases the pads.
 7E:D17F head Waits X frames (Title_WaitForMessage), handling messages meanwhile: caption, sound and
 7E:D17F head flyer messages by their handlers, a button press by Title_OnButtonPress (the wait goes on).
@@ -664,8 +667,9 @@
 7E:D20D head Fades the brightness up to 15 one step every 4 frames, not while the exit task runs.
 7E:D20D head Out: A nonzero when done, 0 when the exit task's report ended it.
 7E:D23E head Stage 1: starts the picture task, draws text page $3A0, fades in, waits for the sound
-7E:D23E head task, sound command 01 2D 0B 0F, waits for the picture task's report and replies, waits
-7E:D23E head 270 frames, fades out, text page 0, waits 30 frames, sound command 01 2C 0F 0F, fades in,
+7E:D23E head task, sound command SOUND_CMD_PLAY_SONG 2D 0B 0F, waits for the picture task's report and replies, waits
+7E:D23E head 270 frames, fades out, text page 0, waits 30 frames, sound command SOUND_CMD_PLAY_SONG
+7E:D23E head 2C 0F 0F, fades in,
 7E:D23E head sets titleShown and starts the caption task. Out: A = 0 when the exit task ended it.
 7E:D2FC head Sets BG1VOFS to $2F, starts the crawl task (in titleCaptionTaskId), then opens the TM
 7E:D2FC head band (centre line $70) from 2 to $40 lines, 2 lines every 3 frames. Out: A = 0 when the
@@ -687,18 +691,19 @@
 7E:D473 head repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_ScrollBg1Up,
 7E:D473 head 198, Title_WidenBand, 2 waves of 3 x (Title_StartFlyers, 300 frames) + 300 frames,
 7E:D473 head Title_EndRound) until a step returns 0 (the exit task reported). Then kills the sound task
-7E:D473 head if ready, fades out, waits until the sound task is ready, kills it and the picture and
-7E:D473 head caption tasks, Title_StopChildren.
+7E:D473 head if ready, fades out, waits until the sound task is ready, kills it and, when
+7E:D473 head titlePictureTaskId is set, the picture and caption tasks, Title_StopChildren.
 7E:D52F head In: A = 0 hide / non-zero show. Draws or removes the pause marker in the title
 7E:D52F head tilemap and uploads it.
-7E:D54C head Main of the sound task (descriptor 7E:649C): Sound_Init with soundCommand $F0, tells its
+7E:D54C head Main of the sound task (descriptor 7E:649C): Sound_Init with soundCommand
+7E:D54C head SOUND_CMD_STOP_ALL, tells its
 7E:D54C head creator (which sets titleSoundReady), waits for titlePalette, then for ever every 6 frames
 7E:D54C head queues the upload of its colours 8-11 to CGRAM colours 8-11 (assumes palette 0).
 7E:D5B5 head Exit routine of the sound task (7E:649C): does nothing. RTL.
 7E:D5C4 head Allocates vramOwners: 32 zeroed owner bytes, one per 1K-word VRAM unit.
 7E:D5DE head Frees the owner bytes. Unreferenced.
 7E:D5F3 head In: A low = units, A high = owner (layer code; its high nibble is the alignment step in
-7E:D5F3 head units: 4 for BG, 8 for OBJ). Finds that many free consecutive units at an aligned start and
+7E:D5F3 head units: 4 for BG tiles, 8 for OBJ, 1 for Tmap_Alloc's tilemaps). Finds that many free consecutive units at an aligned start and
 7E:D5F3 head marks them with the owner. Out: A low = first unit, $FF if none.
 7E:D678 head In: A low = unit. Frees every unit whose owner byte equals that unit's (all VRAM of the
 7E:D678 head same layer code). A, X clobbered.
