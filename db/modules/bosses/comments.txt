@@ -58,7 +58,7 @@ C2:4173 head State 1: on every update (stateTimer reads 1 each time, as it is re
 C2:4173 head   (colour 15 moves to 12).
 C2:41A0 head Handler of a blinking task (spawned from a set-up script, Setup_Scripts): BlinkTask_States[state].
 C2:41A8 head States of the blinking task.
-C2:41AE head State 0: state + 1, stateTimer = 0.
+C2:41AE head State 0: state + 1, stateTimer = 0; carry clear (keeps the record).
 C2:41B8 head State 1: after 6 frames starts a 3-step palette task (SetupObj_SpawnPaletteTask: palette $15, target
 C2:41B8 head   $8F0D = one colour, index 15 of row 13), state 2.
 C2:41D8 head State 2: after 6 frames the same with palette $12, back to state 1.
@@ -445,7 +445,8 @@ C2:5FE0 head   state + 1, stateTimer 0, lets a held target go (BitingLizard_Rele
 C2:5FE0 head   BitingLizard_DeathWaitKill.
 C2:5FF1 head Death state 5: after $24 frames triggers the defeat event (SetupObj_TriggerEvent) and calls
 C2:5FF1 head   Stub_Combat_KillMonster, state + 1. Carry clear.
-C2:600F head Death state 6: after $18 frames sets drawFlags bit 2 and removes the shadow; state + 1.
+C2:600F head Death state 6: after $18 frames sets drawFlags bit 2 and removes the shadow; state + 1. Carry clear
+C2:600F head (keeps the record).
 C2:602D head Death state 7: after another $18 frames frees the record (carry set).
 C2:603B head BitingLizard_Record Init hook: frame bank C7, mode = spawnParam (0 tadpole form, 1 lizard form),
 C2:603B head   sizeIndex $10. In: X = self. Executed (coverage).
@@ -1086,7 +1087,8 @@ C2:8F33 head   ManaBeast_States[state] (21 states; the flow is in docs/modules/b
 C2:8F7B head State 0: frame bank $C7, slotState 1, Actor::layerFlags = 2, M7SEL, matrix; allocates ManaBeastGlow_Update
 C2:8F7B head   and DialogueAnchor_Update; next state 8.
 C2:8FB3 head State 1: scale + $20 until $800 (flies off), then hidden (slotState 0), scale $200, script $111, state 2.
-C2:9027 head State 2: when the animation ends, script $112, state 3.
+C2:9027 head State 2: when the animation ends, script $112, state 3 and setupMode7Matrix+8 / +10 = $0C / 6; every frame
+C2:9027 head ManaBeast_UpdateMatrix, carry clear (keeps the record).
 C2:904E head State 3: at frame 60 scale $300, script $116, rows 4-7 <- palettes $62-$65, sound $D6, state 4.
 C2:90AC head State 4: angle + $80, scale - $18; below $10: state 9, attack $72, hits every character.
 C2:90E4 head Marks a hit on all three characters: self's bit (SetupObj_BitMasks[setupCurIndex]) into each

@@ -23,7 +23,7 @@ struct FxSprite size=$10
   $04 2 posX                 # bit 8 goes to the OAM high table
   $06 1 tile
   $07 1 tileHigh             # bit 0: OAM name-table bit
-  $08 1 active
+  $08 2 active               # 1 = in use (set as a byte; Fx_FreeSpriteEntry clears the word)
   $0A 1 oamIndex             # OAM entry 0-63 this record owns
   $0B 1 priority             # bits 0-1: OAM priority; Fx_AllocSprite matches it first
   $0C 2 group                # FxSpriteGroup that owns the sprite
@@ -55,7 +55,7 @@ struct FxSpellEffect size=$2E
   $22 2 posX                 # caster screenX (+/- $14 when facing left or right)
   $24 1 heading              # 256-step angle of the caster's facing ($00 = +x, $40 = +y, $80 = -x, $C0 = -y; Fx_FacingToHeading); sets the side of the $14 posX/posY offset, Fireball / Lucent Beam start from it
   $25 1 kind                 # 0-6: index into Fx_SpellKindHandlers
-  $26 1 flags                # bit 3 copied from 7E:0099
+  $26 1 flags                # bit 3 copied from 7E:0099 (Fx_StartPaletteLayer tests bit 2, which is never set)
   $27 1 targetCount
   $28 2 caster               # caster's actor record; high byte gives the slot
   $2A 2 frameLimit           # frames a round may last
@@ -72,12 +72,12 @@ struct FxPaletteLayer size=$28
   $12 2 paletteTimer         # frames to the next palette step; reloaded from paletteInterval
   $14 2 paletteInterval      # definition byte 7
   $16 2 paletteFrame         # frame 0-2 / 0-4 of Fx_StepPaletteFrames3 / Fx_StepPaletteFrames5
-  $18 2 colourSelect         # low nibble: first colour the palette steps write in palettes+0; bits 4-6: sprite palette of the bursts (Fx_AllocTargetBurst)
+  $18 2 colourSelect         # low nibble: first colour the palette steps write in palettes+0; bits 4-6: sprite palette of the effect's sprites (Fx_AllocTargetBurst, Fx_AllocFireball and the other Fx_Alloc* routines)
   $1A 2 frameColours         # address in bank $D1 of the palette frames, 5 colours (10 bytes) per frame (definition word 8)
   $1E 2 colourTimer          # frames to the next colour step; reloaded from colourInterval
   $20 2 colourInterval       # definition byte $0A
   $22 1 pulseStep            # 0-9 counter of Fx_StepPulseRed
-  $24 1 colourMath           # definition byte $0B; nonzero: the layer writes CGWSEL / CGADSUB / COLDATA and Fx_EndPaletteLayer restores them
+  $24 1 colourMath           # definition byte $0B; nonzero and the effect's repeat 0: the layer writes CGWSEL / CGADSUB / COLDATA and Fx_EndPaletteLayer restores them
   $26 2 rotateTimer          # frames to the next Fx_RotateLayerPalettes (set to 2)
 end
 
@@ -171,7 +171,7 @@ struct FxFireball size=$240
   $234 3 posY                # fixed
   $237 3 posX                # fixed
   $23A 1 heading             # angle 0-255 for Fx_ScaleByteBySine/Cosine
-  $23B 1 historyIndex        # next entry of history to write
+  $23B 1 historyIndex        # entry of history written last (stepped 0-119 before each write)
   $23C 1 turn                # remaining turn, signed, stepped by 8
   $23D 1 phase               # counted down 6..1; no steering step when it reaches 2 or wraps to 6
   $23E 2 distance            # distance along the heading at the last steering step
@@ -209,7 +209,7 @@ struct FxFieldParticle size=$0A
   $00 2 sprite               # FxSprite
   $02 3 posY                 # fixed
   $05 3 posX                 # fixed
-  $08 1 driftSet             # 0-2: entry of FxFieldParticles::drift that moves it
+  $08 2 driftSet             # 0-2: entry of FxFieldParticles::drift that moves it
 end
 
 # Velocity of a group of field particles (FxFieldParticles::drift).
@@ -227,7 +227,7 @@ struct FxFieldParticles size=$112
   $10A 2 nextParticle        # particle respawned next
   $10C 2 spawnTimer
   $10E 2 spawnInterval       # set by Fx_UpdateFieldEffect from Fx_FieldSpawnIntervals
-  $110 1 driftTimer          # frames until the next change of the drift
+  $110 2 driftTimer          # frames until the next change of the drift
 end
 
 # Segment of a Lucent Beam (FxLucentBeam::segments).
@@ -237,7 +237,7 @@ struct FxBeamSegment size=$10
   $04 2 posX
   $06 2 frame                # offset of the current frame in Fx_EffectData
   $08 2 frameTimer
-  $0A 2 direction            # FxLucentBeam::direction when it was laid
+  $0A 2 direction            # bits 0-1: direction it was laid in, bits 2-3: the one before (the same on a straight segment); not read
   $0C 2 framesLeft
 end
 
@@ -264,7 +264,7 @@ struct FxStreak size=$10
   $04 2 posX
   $06 1 posXFraction
   $08 2 velX                 # negative: moves left
-  $0A 1 velXFraction
+  $0A 2 velXFraction         # random byte; the last streak's is cleared as a word
   $0C 2 frame                # 0-3; $FFFF = not in use
   $0E 2 frameTimer
 end

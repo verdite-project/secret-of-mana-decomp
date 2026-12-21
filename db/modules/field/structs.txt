@@ -4,7 +4,7 @@
 # uploaded by Field_NmiUploadHudAndTiles.
 struct TileAnim2Record size=$10
   $00 1 uploadPending        # set when the record stepped this frame; the NMI uploads it (cleared each update)
-  $01 1 mode                 # generator / step kind 0-15 (record word bits 12-15): 0-7 one 8x8 tile, 8-15 a 16x16 frame
+  $01 1 mode                 # generator / step kind 0-15 (record word bits 12-15): 0-7 built by TileAnim2_BuildFrames (4-5 step two tiles), 8-15 by TileAnim2_BuildWideFrames on a two-tile frame
   $02 2 framesAddr           # address in bank $7F of the record's first built frame (7F:8400 on)
   $04 2 frameOffset          # offset of the current frame from framesAddr, wrapped per mode
   $06 2 vramAddr             # VRAM word address of the animated tile (record bits 0-9 * 16)
@@ -14,14 +14,14 @@ struct TileAnim2Record size=$10
   $0C 2 uploadVram           # VRAM address of that upload (= vramAddr)
 end
 
-# Single-word VRAM writes of a tile animation step (modes 2-3, 10-11: one row pair of the tile),
+# Single-word VRAM writes of a tile animation step (modes 2-3, 10-11, 13: one pixel row, planes 0-1 then 2-3, of one tile or two),
 # tileAnim2WordUploads (7F:8300) + 16 * n, parallel to tileAnim2Records.
 struct TileAnim2WordUpload size=$10
   $00 2 vram0
   $02 2 data0
   $04 2 vram1
   $06 2 data1
-  $08 2 vram2                # 16x16 modes only
+  $08 2 vram2                # two-tile modes (10, 11, 13) only: the second tile
   $0A 2 data2
   $0C 2 vram3
   $0E 2 data3
@@ -31,8 +31,8 @@ end
 # frameCounter & 7 is stepped each frame (TileAnim_Update / StepEntry), built by TileAnim_AddEntry
 # from TileAnim_Sets.
 struct TileAnimEntry size=8
-  $00 1 kind                 # set byte: bits 7 / 6 select the frame order (cycle, ping-pong, random pause); low 6 bits pick the frames
-  $01 1 phase                # step counter of the ping-pong / pause orders
+  $00 1 kind                 # set byte: bits 7 / 6 select the frame order (cycle, ping-pong, two forward one back, random pause); low 6 bits pick the frames
+  $01 1 phase                # step counter of the ping-pong / two-forward-one-back orders; pause order: random countdown, bit 7 = draw a new one
   $02 2 framesAddr           # $8000 + (kind & $3F) * $200: source of the frames; bit 15 set = entry in use (cleared by TileAnim_Setup)
   $04 2 vramAddr             # VRAM word address: $3600 + $40 * entry
   $06 2 frameOffset          # offset of the current frame from framesAddr, steps of $80 wrapped at $200
@@ -43,7 +43,7 @@ end
 # Y = record offset; initial values in IrisEffect_SparkleRecords).
 struct IrisSparkle size=8
   $00 1 radius               # distance from the circle centre (scaled by the pulse); bit 4 flipped when pulsePhase wraps
-  $01 1 pulsePhase           # += pulseSpeed every frame; 256 - sine(phase) scales radius
+  $01 1 pulsePhase           # += pulseSpeed every frame; 256 - sine(255 - phase) scales radius
   $02 1 pulseSpeed           # 0 = no pulse (set while the circle shrinks below radius $80)
   $03 1 angle                # position on the circle: bits 0-5 sine index, bits 6-7 quadrant; bit 3 flipped when pulsePhase wraps
   $05 1 animCounter          # += $55 every 4 radius steps; bits 0-1 pick the tile
@@ -53,16 +53,16 @@ end
 # Filled by PaletteAnim_SetupEntry from a PaletteAnim_Entries byte, stepped by PaletteAnim_Update /
 # PaletteAnim_StepEntry (kinds: see PaletteAnim_StepEntry).
 struct PaletteAnimEntry size=$10
-  $00 1 kind                  # entry byte >> 5 (PaletteAnim_SetupEntry); 0/1 rotate, 2 rotate back and forth, 3/4 blend, 5 colour 15 from the table, 6-8 rows from the table (PaletteAnim_StepEntry)
+  $00 1 kind                  # entry byte >> 5 (PaletteAnim_SetupEntry); 0/1 rotate, 2 rotate back and forth, 3/4 blend, 5 colour 15 from the table, 6/7 rows from the table (PaletteAnim_StepEntry)
   $01 1 direction             # 0/1: the way of a back-and-forth entry (kinds 2-4), flipped at each end
   $02 1 delay                 # counts down on even frames; below 0 reloaded from delayReload and the entry steps (PaletteAnim_Update)
   $03 1 delayReload           # entry byte bits 3-4
   $04 2 rowOffset             # byte offset of the palette row in bgPaletteShadow: (entry byte & 7) * 32
   $06 2 step                  # current step (blend step, table step or rotation count); 0 at set-up
-  $08 2 dataPtr               # bank $C8 table row (PaletteAnim_Data + row * $1E) or, kinds 3/4, the blend buffer (bank $7E)
+  $08 2 dataPtr               # bank $C8 table row (PaletteAnim_Colours + row * $1E; the base is the first word of PaletteAnim_Data) or, kinds 3/4, the blend buffer (bank $7E)
   $0A 1 firstColour           # byte offset in the row of the first colour a rotating entry moves (PaletteAnim_FindColourRange)
   $0B 1 lastColour            # byte offset of the last one
-  $0C 1 colourSpan            # lastColour - firstColour (0 = nothing to rotate); kind 2 flips direction every colourSpan steps
+  $0C 1 colourSpan            # colours moved: (lastColour - firstColour) / 2 (0 = nothing to rotate); kind 2 flips direction every colourSpan steps
 end
 struct SavedEntityPos size=3
   $00 1 tileX                 # EntityRecord::tileX (Entity_StorePosition first writes the actor's cell for spawned entries)

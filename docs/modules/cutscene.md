@@ -1,7 +1,7 @@
 # Module `cutscene`
 
 Two self-contained screens that take over the display: the Mode 7 scene (a small rotating,
-shrinking Mode 7 picture with a colour band and sprites, started from the field) and the staff
+growing Mode 7 picture with a colour band and sprites, started from the field) and the staff
 roll (credits text scrolled through the dialogue window engine), plus an unused byte-for-byte copy
 of the staff roll code in bank C9.
 
@@ -25,7 +25,8 @@ to `7E:1040` with MVN (which leaves DB = `$00`) and puts it back at the end, so 
 `Mode7Scene_Tiles`, two pixels per byte), a backdrop colour band made with HDMA, and sprites placed
 from two tables in bank C7. It runs its own frame loop (waiting on HVBJOY) in three phases: the
 band and the sprites scroll; the scroll slows down; the picture rotates (5 degrees a frame, sine
-table `Mode7Scene_Sine`) and shrinks until its zoom step overflows; then the screen fades out.
+table `Mode7Scene_Sine`) and grows (the scale divisor rises, so M7A falls from `$7FFF`) until its
+zoom step overflows; then the screen fades out.
 Which scene of the game this is was not checked in an emulator, so the names describe the
 mechanics.
 

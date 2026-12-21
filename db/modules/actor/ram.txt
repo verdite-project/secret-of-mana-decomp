@@ -78,7 +78,7 @@
 # Actor_DmaFrameTiles DMAs each frame's tiles and Actor_CopyFramePieces stores its piece words in a buffer
 7E:0000 2 frameTileVramAddr      in=Actor_DmaFrameTiles,Dma_TileRowsTo8Channels note=VRAM word address of the frame's tiles ($6000 + frameTile * 16); +$100 (inc of the high byte) for the second tile row
 7E:0000 2 framePiecesLeft        in=Actor_CopyFramePieces note=piece words still to copy (of 8)
-7E:E700 $C0 worldPartyFramePieces note=4 frames x 3 characters, 16 bytes each: the 8 piece words of each world-map character frame (Actor_CopyFramePieces; unused pieces $7F7F). Inside actor slot 3's record, which the world map does not use
+7E:E700 $C0 worldPartyFramePieces note=4 frames x 3 characters, 16 bytes each: the 8 piece words of each world-map character frame (Actor_CopyFramePieces; unused pieces have their first word $7F7F). Read by WorldMap_DrawPartyMembers through partyFramePtr ($E700 + frame * $30 + character * $10). Inside actor slot 3's record, which the world map does not use
 7E:C700 $70 animSpeedTable    note=28 x 4 bytes x/y/z speeds for animation-script commands $8F-$AA (AnimScript_LoadSpeedTable copies AnimScript_SpeedTableRom)
 # Piece morph (Sprite_StartPieceMorph / Sprite_SetupPieceMorph / Sprite_ComputePieceStep /
 # Sprite_StepPieceMorph, C2:A407-A699): spriteActor / spriteFramePtr come from Actor_BuildWeaponPieces
@@ -106,7 +106,7 @@
 7E:0002 1 trailHitWidth          in=WeaponTrail_TestHit note=trail box size ($10, $20 for kind 2) + the target's hurtBoxSize low byte (low byte of a 16-bit add whose high byte lands in trailHitHeight): the x distance * 2 must be below it
 7E:0003 1 trailHitHeight         in=WeaponTrail_TestHit note=trail box size + the target's hurtBoxSize high byte + carry: high byte of the 16-bit add on trailHitWidth
 # --- swing arc
-7E:0004 1 arcRowPiecesLeft       in=Actor_BuildSwingArc note=pieces left before framePieceTile wraps back to the next tile row (10 per row)
+7E:0004 1 arcRowPiecesLeft       in=Actor_BuildSwingArc note=pieces left (of 10) before framePieceTile goes back by $24 (and $10 more across a 16-tile row) to the first tile of the run: every 10 pieces reuse the same 10 tiles
 7E:0000 2 arcAddSource           in=C2:ACBA-C2:ACC6 note=spritePieceBuffers index of the arc piece to add: actor offset / 2 or-ed with arcSourceOffset
 7E:0000 2 arcActor               in=C2:ACC6-C2:ACD7 note=actor offset, added to the ring slot's effectPieces offset to give X
 7E:0000 2 arcCopySource          in=C2:AD1E-C2:AD30 note=spritePieceBuffers index of the oldest piece still shown: high byte actor offset / 2, low byte arcSourceOffset - 4 * pieceAnimCount

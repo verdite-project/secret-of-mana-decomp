@@ -5,7 +5,7 @@
 struct TaskRecord size=$0A
   $00 3 mainRoutine        # 24-bit address of the main routine (ends with RTL)
   $03 1 priority           # ready queue is sorted ascending
-  $04 2 exitRoutine        # same bank, 0 = none
+  $04 2 exitRoutine        # same bank; Task_InitStack stores it - 1 without testing for 0 (two records hold 0)
   $06 2 unused             # $0100 in every record but the idle task's; not read
   $08 2 privateSize        # bytes of the private block, 0 = none
 end
@@ -33,7 +33,7 @@ end
 
 # Message (256 of 8 bytes).
 struct MsgRecord size=8
-  $00 2 link
+  $00 2 link               # next message in a queue; while held, the holder's task id (Msg_Take)
   $02 1 kind               # type or sender
   $03 5 payload
 end
@@ -139,11 +139,12 @@ end
 struct HuffReader size=8
   $00 3 pointer            # 24-bit address of the next input word
   $04 2 bitBuffer          # shifted left one bit per decoded bit
-  $06 1 bitsLeft
+  $06 1 bitsLeft           # bits left in bitBuffer (refilled 16 at a time); read and written as a word
   $07 1 pendingRun         # bit 7 set: a run of zero coefficients is still being returned (count in bits 0-6)
 end
 
-# Node of the Huffman tree (huffTree; Huff_BuildTree). A child word with a zero high byte is a symbol.
+# Node of the Huffman tree (huffTree; Huff_BuildTree). A child points at another node or at a leaf word
+# (leaves start at huffTree + $3FC, 2 bytes each); a word there with a zero high byte is a symbol.
 struct HuffNode size=4
   $00 2 zeroChild
   $02 2 oneChild
@@ -153,7 +154,7 @@ end
 struct ShootStar size=6
   $00 2 sprite             # its SprObject
   $02 1 phase              # 0-6 move, 7 hold, 8-$0E step back, $0F done
-  $04 1 holdCount
+  $04 2 holdCount          # 1-16 frames of phase 7 (stored as a word, counted down as a byte)
 end
 
 # Sprite group of four objects (32 of 16 bytes at sprGroups; Spr_Init, Spr_Alloc, Spr_RebuildOam).
@@ -161,7 +162,7 @@ struct SprGroup size=$10
   $00 8 objects            # the four SprObject addresses (code walks it with X/Y += 2)
   $08 1 inUse
   $09 1 order              # OAM order value (Spr_RebuildOam copies the group's entries there)
-  $0A 1 index              # 0-31
+  $0A 1 index              # group number * 8 (set by Spr_Init only)
   $0B 1 kind               # type given to Spr_Alloc, copied to the four objects
 end
 
@@ -195,13 +196,13 @@ struct FlyerVars size=$24
   $0C $12 objects          # the nine SprObject addresses
   $1E 2 moveCount          # moves so far; the frame steps every 4
   $20 2 piecesLeft         # loop count of Flyer_PlaceObjects / Flyer_Init
-  $22 2 pieceIndexOrTile   # Flyer_PlaceObjects: saved piece index; Flyer_Init: tile of the next object
+  $22 2 pieceIndexOrTile   # Flyer_PlaceObjects: saved piece index; Flyer_Init: tile of the last object (the next gets one less; $F0 becomes $C0)
 end
 
 # Top of a task's stack page (page = id * $100; Task_InitStack builds it, S = page + $F6 so the
 # first RTL enters the task). Each slot is an RTL address (target - 1, then bank).
 struct TaskStackPage size=$100
-  $F7 3 entryReturn        # main routine - 1: Task_Yield / the scheduler RTL into it (Task_Yield copies exitReturn here to run the exit routine)
+  $F7 3 entryReturn        # main routine - 1: Task_Resume's RTL enters it (Task_Resume copies exitReturn here to run the exit routine)
   $FA 3 trampolineReturn   # Task_ReturnTrampoline - 1, bank $7E: where the main routine's RTL goes
   $FD 3 exitReturn         # exit routine - 1, bank of the main routine
 end

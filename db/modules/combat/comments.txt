@@ -253,8 +253,9 @@ C0:4F7B head   rolls the hit: a hit sets weaponHitBy and computes the species fa
 C0:4F7B head   inflicted status; a miss queues a dodge reaction. Ends with Combat_ApplyStatus. RTL.
 C0:4FED head hitEvade = evade +/- 1/4 (BUFF_EVADE_*), at most 99; hitDefense = defence +/- 1/4
 C0:4FED head (BUFF_DEFENSE_*), / 4 under STATUS_PYGMY, at most 999. X = target.
-C0:505B head Hit roll. hitChance = attacker's hitRate (- 1/16 under STATUS_TANGLED, +/- 1/4 by BUFF_HIT_*,
-C0:505B head   99 at most, halved while attackRecoveryTimer runs). Y = attacker, hitEvade from
+C0:505B head Hit roll. hitChance = attacker's hitRate (- 1/16 under STATUS_TANGLED; +/- a delta by BUFF_HIT_UP /
+C0:505B head   BUFF_HIT_DOWN: hitChance / 4 under STATUS_TANGLED, otherwise the status low byte / 4, because A still
+C0:505B head   holds that byte at C0:5076; 99 at most, halved while attackRecoveryTimer runs). Y = attacker, hitEvade from
 C0:505B head   Combat_GetDefense. Out: carry set (hit) when hitChance >= evade / 2 + random(evade / 2).
 C0:50CA head damageMultiplier from attackSpecies/attackElement against the target's resistMask (1)
 C0:50CA head and weakMask (4), else 2. Counts down the attacker's saberHits; at 0 removes the saber.
@@ -439,7 +440,7 @@ C8:E5F2 head Shared RTS (also the boss exit of Combat_SelectAttackRecord).
 C8:E5FB head JSL form of Combat_SelectAttackRecord.
 C8:E5FF head Picks attackRecord from the status, first match wins; bosses are left alone. Dead: a
 C8:E5FF head   character $FF when it just died (newStatus high byte; also statusTickCounter $1E,
-C8:E5FF head   hpChangeKind 0), else $F1; a monster 0 (Shadow X keep theirs). Petrified: $FD (+1 pygmy) for
-C8:E5FF head   characters and Shadow X, $F6 others. Flinch bit 0: $F7 / $F2 + 0-2 by skillLevel (< 4, < 8).
+C8:E5FF head   hpChangeKind 0), else $F1; a monster 0 (Shadow X keep theirs). Engulfed: $FD (+1 pygmy) for
+C8:E5FF head   characters and Shadow X, $F6 others. Spaced out: $F7 / $F2 + 0-2 by skillLevel (< 4, < 8).
 C8:E5FF head   Frozen, petrified or moogle: $F1 / 0. Barrel: $FB (+1 pygmy) / $F5. Pygmy: $FA. Else weapon,
 C8:E5FF head   or weaponAlt when weaponType bit 7. Sets REFRESH_STATS when it changes. In: X = actor.

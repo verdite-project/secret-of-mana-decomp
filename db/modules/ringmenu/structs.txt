@@ -2,7 +2,7 @@
 
 # One ring entry on screen, 16 bytes, 12 records at ringEntrySprites (7E:18C0).
 struct RingEntrySprite size=$10
-  $00 2 state                # bit 7: highlighted (bobs up and down, RingMenu_DrawEntry); bit 15 copied from ringEntryFlags bit 15
+  $00 2 state                # bit 7: highlighted (RingMenu_MarkSelectedEntry): blinks, hidden while entryBlinkTimer is 5-9 (RingMenu_DrawEntry); bit 15 copied from ringEntryFlags bit 15: entryBlinkTimer is added to the tile
   $02 2 screenX              # OAM x of the icon (from RingMenu_PolarToScreen)
   $04 2 screenY              # OAM y; $E8 = hidden
   $06 2 tileAttr             # OAM tile number and attributes
@@ -18,8 +18,8 @@ struct SwapFlight size=$10
   $02 1 height               # lift above posY; the flight ends when it reaches $E8 or more
   $03 1 liftSpeed            # starts at $50, falls by 3 a frame; /8 (signed) is added to height
   $04 2 velX                 # x step per frame, 8.8 (RingMenu_SetFlightVelocity)
-  $06 1 fracX                # fraction byte of posX
+  $06 2 fracX                # fraction of posX in the low byte; the high byte stays 0 (cleared and added as a word)
   $08 2 velY                 # y step per frame, 8.8
-  $0A 1 fracY                # fraction byte of posY
+  $0A 2 fracY                # fraction of posY, laid out as fracX
   $0C 2 oamEntry             # OAM entry the flight draws into
 end

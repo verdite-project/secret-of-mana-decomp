@@ -198,7 +198,7 @@
 7E:990D head Exit routine of task 7E:5F1C: frees the sprite group. RTL.
 7E:991C head Copies the 64-byte quantisation table from 7E:5FCA to picQuantTable (DB = 0 inside) and
 7E:991C head clears the byte after it, the terminator Pic_Dequantise stops at.
-7E:994D head Pushes the data bank, sets it to 0 and pulls the old one again: no net effect.
+7E:994D head Pushes the data bank, sets it to 0 and pulls the old one again: no net effect except A low = 0.
 7E:995C head Reads 64 values with Huff_ReadValue in zigzag order into the block (16-bit words at D);
 7E:995C head the first is a DC delta added to A. In: A (16-bit) = previous DC value, X = bit stream,
 7E:995C head D = block. Out: A = this block's DC value. No frame of its own.

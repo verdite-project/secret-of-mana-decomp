@@ -41,7 +41,7 @@
 7E:0092 2 revealTileSource       scope=worldMap note=address in bank $7E of the 64 bytes uploaded per frame while arriving
 7E:0094 2 revealTileVram         scope=worldMap
 7E:0096 2 autoFlightHeading      scope=worldMap note=heading aimed at the target
-7E:009C 1 partyFlyFrame          scope=worldMap
+7E:009C 2 partyFramePtr          scope=worldMap note=address (DB $7E) of the current frame's pieces in worldPartyFramePieces: low byte the frame offset 0 / $30 / $60 / $90 (+$30 every 4 frames, WorldMap_DrawPartyFlying), high byte $E7 (stored each call); + character * $10 = X for Oam_AddPieces
 7E:00A2 2 animTileSource         scope=worldMap note=address in bank $7E of the 128 bytes uploaded per frame: + $80 a frame or-ed with $F000, so it runs $F000-$FF80 and wraps; animTileVram = (it & $3FF) + $2C00
 7E:00A4 2 animTileVram           scope=worldMap
 7E:00A8 3 skyScrollX             scope=worldMap note=sky layer 1 (BG1 in BGMODE 1) H scroll, 16.8 fixed point: byte 0 the fraction, +1 the pixel scroll written to BG1HOFS
@@ -163,7 +163,7 @@
 # --- world map row unpacker in RAM: WorldMap_InstallUnpacker copies WorldMap_RowUnpacker (49 bytes of code,
 # 64 copied) to $0B00; WorldMap_UnpackRowAt patches its two source operands and runs it with D = $0B00
 7E:0B00 $31 rowUnpackerRam       note=RAM copy of WorldMap_RowUnpacker (jsr $0B00 from WorldMap_UnpackRowAt)
-7E:0B01 2 unpackLiteralSrc       note=operand of the unpacker's first lda abs,y (literal bytes): the row's source pointer & $FF00 (Y = low byte)
+7E:0B01 2 unpackLiteralSrc       note=operand of the unpacker's first lda abs,y (each packed byte: a literal or a run header): the row's source pointer & $FF00 (Y = low byte)
 7E:0B17 2 unpackRunSrc           note=operand of the unpacker's second lda abs,y (byte of a run): the same page
 7E:0B3A 2 unpackRowStart         in=WorldMap_UnpackRowAt note=low byte of the row's source pointer (high byte cleared): Y for the unpacker
 7E:0B3A 1 unpackRunLength        in=WorldMap_RowUnpacker note=run byte & $3F: bytes after the first in the run (also subtracted from the byte count in X)
@@ -270,10 +270,9 @@
 7E:0004 2 projDepth              in=C2:B379-C2:B435 note=signed distance along the view axis; negative = in front (visible between 8 and $200)
 7E:0000 2 projLateralHalf        in=C2:B39E-C2:B3A8 note=|projLateral| / 2; minus a quarter of itself it is the dividend for the screen x
 7E:0000 2 mulHighPartial         in=Math_MultiplySigned note=high byte of (low byte of X) * WRMPYA, added to (high byte of X) * WRMPYA
-7E:0002 1 pieceListLeft          in=Oam_AddPieceList,WorldMap_DrawRoamingSprite note=pieces still to add from the list (the list's first byte)
+7E:0002 2 pieceListLeft          in=Oam_AddPieceList,WorldMap_DrawRoamingSprite note=pieces still to add, a word (Oam_AddPieceList counts it down with a 16-bit dec): the distance list's first byte with the high byte cleared, or 2 for the blink list
 # Flat map marker (FlatMap_GetMarkerPosition)
 7E:0000 1 flatMarkerX            in=FlatMap_GetMarkerPosition note=marker sprite x: globe view x / 2 - 16 (first roamerX / 16 for the roaming sprite)
 7E:0001 1 flatMarkerY            in=FlatMap_GetMarkerPosition note=marker sprite y: globe view y / 2 - 16 - flatMarkerHalfShift
 7E:0002 1 flatMarkerHalfShift    in=FlatMap_GetMarkerPosition note=$20 when the lower half of the flat map is shown (flatLowerHalf non-zero), else 0
-7E:0003 1 pieceListLeftHigh      in=WorldMap_DrawRoamingSprite note=high byte of pieceListLeft, cleared before the first Oam_AddPieceList call: that routine counts the pieces down with a 16-bit dec
 7E:0004 1 roamerPieceCountCopy   in=WorldMap_DrawRoamingSprite note=the piece count stored with pieceListLeft; no reader found

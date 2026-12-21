@@ -7,7 +7,7 @@
 7E:0022 1 sceneSpriteY           scope=mode7Scene note=Mode7Scene_AddSprite input: y
 7E:0024 2 sceneSpriteTile        scope=mode7Scene note=Mode7Scene_AddSprite input: tile and attributes
 7E:0026 2 sceneCameraY           scope=mode7Scene note=$320 - sceneScroll: subtracted from the y of the sprite tables
-7E:0040 2 sceneScaleA            scope=mode7Scene note=divisor of the sine and cosine for M7A and M7B (Mode7Scene_SetMatrix; larger = smaller picture)
+7E:0040 2 sceneScaleA            scope=mode7Scene note=divisor of the sine and cosine for M7A and M7B (Mode7Scene_SetMatrix: M7A/M7B = sine * $80 / it, so larger = smaller matrix = larger picture)
 7E:0042 2 sceneScaleD            scope=mode7Scene note=divisor of the sine and cosine for M7D and M7C
 7E:0044 1 sceneAngle             scope=mode7Scene note=rotation step 0-$47 (5 degrees each) into the sine table C6:46EA
 7E:0045 1 sceneZoomPhase         scope=mode7Scene note=0-3; the zoom step doubles every 4 frames

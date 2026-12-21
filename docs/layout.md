@@ -195,7 +195,7 @@ Actors (records of 7E:E000): movement, drawing and OAM, animation and animation 
 | `combat_gate.s` | `C1:8089-C1:810E` | the per-frame combat gate of an actor and acting on the combat update's result |
 | `sprite_pieces.s` | `C1:924C-C1:950D` | mirrored pieces, refresh flags |
 | `sprite_stream.s` | `C1:950D-C1:A185` | sprite tile streaming for characters and object 3 |
-| `sprite_stream_objects.s` | `C1:A185-C1:B033` | sprite tile streaming for objects 4 to 11 |
+| `sprite_stream_objects.s` | `C1:A185-C1:B033` | sprite tile streaming for objects 4 to 11 (3 to 11 on 9-object maps) |
 | `expand_tiles.s` | `C1:C583-C1:C9F1` | tile expansion with the three colour sets |
 | `palette_cycle.s` | `C1:C9F1-C1:CB38` | character palette cycles, actor palette restore, attack reset, stopping motion, the far animation-script command entry |
 | `anim_script.s` | `C1:D42A-C1:D942` | box overlap test, animation-script commands, sound pan |
@@ -394,7 +394,7 @@ The mode 7 scene and the staff roll.
 
 | File | Range | What it holds |
 |---|---|---|
-| `mode7_scene.s` | `C6:4000-C6:46EA` | the mode 7 scene (rotating, shrinking picture) |
+| `mode7_scene.s` | `C6:4000-C6:46EA` | the mode 7 scene (rotating, growing picture) |
 | `staff_roll_unused.s` | `C9:FD80-CA:0000` | an unused copy of the staff roll, with its colours and handler tables |
 | `staff_roll.s` | `CC:0900-CC:0B5B` | staff roll |
 

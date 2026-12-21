@@ -252,6 +252,7 @@ C0:77FD RING_WEAPONS
 C0:7833 RING_WEAPONS
 C0:784D RING_WEAPONS
 C0:79CC RING_WEAPONS
+D0:C809 RING_HEAD
 D0:CFCF RING_HEAD
 D0:D209 RING_WEAPONS
 D0:D291 RING_WEAPONS
@@ -273,6 +274,7 @@ D0:DED7 DMA_CH5
 # constants: Joypad
 C0:66FF .hibyte(JOY_RIGHT)
 C0:6759 .hibyte(JOY_UP)
+C0:6763 .hibyte(JOY_DOWN)
 C0:677F JOY_X
 C0:67A4 JOY_X
 C0:67B4 .hibyte(JOY_Y)
@@ -305,6 +307,7 @@ D0:DEC1 <VMDATAL
 # X = actors + slot * $200 (RingMenu_NextCharacter, RingMenu_TestFreeCharacter)
 C0:69AF .loword(actors)
 C0:69B3 $7E0000+Actor::slotState
+C0:69BA SLOT_ACTIVE
 C0:6B1E .loword(actors)
 C0:6B22 $7E0000+Actor::slotState
 # RingMenu_CheckSpellCost: X = ringCharRecord (actor + typeId) + effectState - typeId

@@ -57,4 +57,6 @@ C3:060A head   returned advanced by 2 (caller sets it with inc a / xba). Out: X 
 C3:060A head   when the delay changed; P (widths) restored.
 C3:067E head Uploads Sound_SfxSequenceBlock again to SOUND_ARAM_SFX_TABLE (a long song
 C3:067E head overwrote it).
+C3:067E head   In: B (high byte of A) = next APUIO0 handshake value; X 16-bit. Out: A low byte = the next
+C3:067E head   handshake value, high byte 0 (so the caller's xba sends 0 next); X changed; P restored.
 C3:05DF head Unreferenced: soundSrcPtr+1 += (soundSrcPtr+1 & $FF80) - soundPtrBias; keeps A and P. No caller in the ROM.

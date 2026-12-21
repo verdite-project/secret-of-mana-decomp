@@ -12,7 +12,7 @@
 7E:A1CD 1 nameLengthHigh          note=cleared by NameEntry_StoreName so that its loop can count nameLength down as a word (dec a16); nothing else uses it
 7E:A1D7 2 controllerEditPick      scope=menu note=button picked (0 Y, 1 X, 2 B, 3 A) and the one picked before (4 = none)
 7E:A1E0 32 menuFrameList          scope=menu note=position and size of each recorded frame (4 bytes each)
-7E:A200 1 menuItemCount           scope=menu
+7E:A200 1 menuItemCount           scope=menu note=items the cursor moves over: frames recorded in menuFrameList (Menu_WidgetFrame); on the action grid the level-bar height (ActionGrid_DrawLevelBar, a word store that also zeroes menuPollTimer)
 7E:A201 1 menuPollTimer           scope=menu note=buttons are dispatched when it reaches 4
 7E:A202 1 menuState               note=MENU_STATE_*
 7E:A203 6 menuPreviousPads        note=joypadHeld at the previous dispatch
@@ -22,16 +22,16 @@
 7E:A20D 2 menuLayoutPtr           note=C7 layout record of the state (C7:780A + 6 * state)
 7E:A20F 1 menuHelpText            note=index into Menu_HelpTextPointers, $FF = none
 7E:A210 1 menuNextState           note=$FF = leave the screen
-7E:A211 1 menuCursor
+7E:A211 1 menuCursor              note=item the cursor is on; the save routines also step it over slots 0-3 (Save_FindLatestCounter, Save_StoreLatestCounter; Save_UpdateCounters restores it)
 7E:A21B 4 menuSavedNmiVector      scope=menu
 7E:A21F 1 menuSavedCharacter
-7E:A220 1 menuCharacterController
+7E:A220 1 menuCharacterController note=controller 0-2 the screen works for (Menu_FindCharacterController: the one controlling menuCharacter; Menu_SelectActiveController; 0 on the file screens); ControllerEdit_* index controllerConfigEdit with it
 7E:A221 1 menuCharacterControllerHigh note=cleared by Menu_FindCharacterController: the ControllerEdit_* routines read menuCharacterController with a 16-bit ldx
-7E:A22B 1 menuArgument            note=X passed to Menu_RunScreen (character to name)
+7E:A22B 1 menuArgument            note=X passed to Menu_RunScreen (character to name); ActionGrid_Init sets it to menuCharacter
 # --- Work variables of the window, text and menu code. The generic uiTemp* names are
 # --- reused with a different meaning per routine (like uiScratch); see the notes.
 7E:A171 2 uiTemp                  note=generic name; every use now has a routine-local name (in=): fill byte (SpriteWindow), Actor field offset (Menu_GetCharacterFieldIndex), save slot offset (Save_GetSaved*), counts
-7E:A178 2 uiTemp2                 note=generic name; every use now has a routine-local name (in=): row counter, saved menuCursor (Save_UpdateCounters), OAM high-table pointer (LevelsPage_*)
+7E:A178 2 uiTemp2                 note=generic name; every use now has a routine-local name (in=): row counter, saved menuCursor (Save_UpdateCounters), icon-list pointer (levelsIconListPtr, LevelsPage_* and *Levels_PutIcons), text buffer position (listTextPos)
 7E:A198 1 uiTemp4                 note=generic name; every use now has a routine-local name (in=): attribute ORed into Menu_DrawTileBlock tiles, bit accumulator of Ui_ReverseBits, tries left in ControllerEdit_FindConfig
 7E:A1A2 2 uiTemp6                 note=generic name; every use now has a routine-local name (in=): bottom tile of the picked character (NameEntry_*), SwapMasks index (ControllerEdit_FindConfig)
 7E:A217 2 labelTextPos            note=tile offset of the label or help-text line being drawn (Menu_DrawLabelText, Menu_DrawHelpText)
@@ -46,7 +46,7 @@
 7E:A17A 1 savedWeaponCursor       scope=menu note=menuCursor of the weapon-levels page, kept while the magic-levels page shows (Menu_PageTo*Levels)
 7E:A17B 1 savedMagicCursor        scope=menu note=menuCursor of the magic-levels page, kept while the weapon-levels page shows; 0 from Menu_InitScreen
 7E:A16E 1 statusLevelShown        scope=menuText note=level + 1 printed by Status_PutLevel, compared with 99 by Status_PutExpToNext
-7E:A1E0 $12 statusValues          scope=menuText note=attribute values as words, filled by Status_Copy* for Status_DrawAttributes
+7E:A1E0 $14 statusValues          scope=menuText note=attribute values as words (ten), filled by Status_Copy* for Status_DrawAttributes, which reads 15 words: words 10-14 are whatever follows
 7E:A146 4 goldBcd                 note=packed-decimal gold amount built by Gold_ToDecimal (shift-and-add), least significant byte first
 7E:A17A 2 summaryField            scope=menuText note=index (2 per field) of the save-summary field being built (SaveConfirm_DrawSummary)
 7E:A1CB 1 uiOrBits                note=generic name; every use now has a routine-local name (in=) for the byte ORed into a value: tile palette bits (Menu_SetItemPalette, $18 = highlight), option mask (ControllerEdit_FindConfig), high nibble (Save_WritePackedFlags)
@@ -70,7 +70,7 @@
 7E:A162 1 fileListSlot           scope=menu note=save slot 0-3 being drawn by the file-screen list / save confirmation (windowKind outside the menus)
 7E:A162 1 listedFileSlot         in=FileMenu_DrawSlotList,FileMenu_RenderSlotRows note=save slot 0-3 being listed (counts 0-3, picks FileMenu_SlotVramAddresses); fileListSlot in the other file-screen code
 7E:A215 1 saveSlotStatus         note=2 bits per save slot (slot 0 in bits 0-1): bit 0 primary copy bad, bit 1 backup copy bad (Save_CheckAllSlots)
-7E:A216 1 saveSlotBits           note=saveSlotStatus shifted right by 2 * slot (bits 0-1 = the slot in hand)
+7E:A216 1 saveSlotBits           note=saveSlotStatus shifted right by 2 * slot (bits 0-1 = the slot in hand); inside Save_CheckAllSlots first the marker results, one bit per copy
 7E:A222 1 windowStyleBackup      note=windowStyle when the window-edit screen opened
 7E:A223 8 windowPatternsBackup   note=windowPatterns when the window-edit screen opened
 7E:A22D 2 windowPreviewColour    note=colour word of the selected window style, for the preview
@@ -78,17 +78,17 @@
 # --- scoped
 7E:9C00 $100 menuTextBuffer      scope=menuText note=text built for MenuText_Render (menu text codes, $7F ends a row, $00 ends the text)
 7E:9C00 2 levelBarDigit          in=ActionGrid_DrawLevelBar note=menuTextBuffer +0: the level digit WeaponLevels_PutLevel (X = 0) just wrote; digit - $B5 + 1 = bar height
-7E:A136 7 menuDigits             scope=menuText note=decimal digits 0-9 of a number, most significant first (Gold_ToDecimal)
+7E:A136 7 menuDigits             scope=menuText note=decimal digits 0-9 of a number, most significant first (Gold_ToDecimal); on entry the 24-bit number to convert, low byte first
 7E:A136 16 windowColoursBackup   scope=windowEdit note=windowColours when the window-edit screen opened
-7E:A1D1 3 editColourRgb          scope=windowEdit note=red, green, blue (0-31) of the edited window colour
+7E:A1D1 3 editColourRgb          scope=windowEdit note=red, green, blue (0-31) of the edited window colour; WindowEdit_StoreComponent writes each as a word, so the blue store also zeroes choiceCount ($A1D4)
 7E:9C00 12 controllerButtonOrder scope=controllerEdit note=+0-3 = button picture (0-3) shown at each of the 4 positions (ControllerEdit_DrawButtons; built from the config by ControllerEdit_BuildOrder, offsets 0-3); +4 = the order being edited (ControllerEdit_Rotate); +8 = copy before the edit (ControllerEdit_CopyOrder)
 # The controller and window-edit screens keep two copies of controllerConfig in the bytes of
 # textNameCopy (Menu_BackupControllerConfig); used through operand overrides (the routines are not all
 # inside the controllerEdit context ranges).
-7E:A22F 3 controllerConfigEdit   scope=controllerEdit note=working copy of controllerConfig while the menu runs (option bits only, Menu_BackupControllerConfig); ControllerEdit_* edit it
+7E:A22F 3 controllerConfigEdit   scope=controllerEdit note=working copy of controllerConfig while the menu runs (the full value; Menu_BackupControllerConfig cuts controllerConfig itself to its option bits meanwhile); ControllerEdit_* edit it, Menu_StoreControllerConfig writes it back
 7E:A237 3 controllerConfigSaved  scope=controllerEdit note=controllerConfig as it was when the menu opened; Menu_RevertControllerConfig puts it back
 # Routine-local names for the generic ui temporaries, where the use is one thing
-7E:A177 1 savedCharIndex          in=SaveConfirm_Init,SaveConfirm_PutCharacterLine,MenuText_PutSavedName,MenuText_PutSavedMpLine,FileMenu_DrawSlotList,FileMenu_PutLevelMark,Save_GetSavedLevel,Save_GetSavedHp,Save_GetSavedHpMax,Save_GetSavedMp,Save_GetSavedMpMax note=saved character 0-2 of the slot fileListSlot (Save_GetSaved* index SaveSlot::actorHead0-2 with it)
+7E:A177 1 savedCharIndex          in=SaveConfirm_Init,SaveConfirm_PutCharacterLine,MenuText_PutSavedName,MenuText_PutSavedMpLine,FileMenu_DrawSlotList,FileMenu_PutLevelMark,Save_GetSavedLevel,Save_GetSavedHp,Save_GetSavedHpMax,Save_GetSavedMp,Save_GetSavedMpMax note=saved character 0-2 of the slot fileListSlot (SaveConfirm_PutCharacterLine indexes SaveSlot::actorHead0-2 with it (* 6), Save_GetSaved* SaveSlot::character0-2 (* $80), MenuText_PutSavedName the names (* 12))
 7E:A1A0 2 pickedCharTopTile       in=NameEntry_GetCharUnderCursor,NameEntry_ErasePickedChar,NameEntry_PutPickedChar note=upper tile word of the character under the naming cursor, written to menuTilemap by NameEntry_PutPickedChar
 7E:A1A2 2 pickedCharBottomTile    in=NameEntry_GetCharUnderCursor,NameEntry_ErasePickedChar,NameEntry_PutPickedChar note=lower tile word (menuTilemap + 64)
 # --- Routine-local names for the generic uiTemp / uiTemp2 / uiTemp3 / uiScratch / uiOrBits
@@ -132,3 +132,5 @@
 7E:A1CB 1 itemPaletteBits         in=Menu_UnhighlightItem,Menu_HighlightItem note=palette bits written into the tiles of the item frame ($18 highlighted, 0 normal)
 7E:A198 1 configTriesLeft         in=ControllerEdit_FindConfig note=option masks still to try ($18 down to 0)
 7E:A1A2 2 swapMaskIndex           in=ControllerEdit_FindConfig note=index of the next ControllerEdit_SwapMasks entry
+7E:A1D0 1 nameBytesLeft           in=NameEntry_CompareNames note=bytes of the two 12-byte name records still to compare (12 down to 1)
+7E:A1D0 1 detailSpellNumber       in=MagicLevels_ShowDetail note=spell number of the bit being tested: menuCursor * 6, +1 per known-spell bit; $2A and up take 6 off for the description

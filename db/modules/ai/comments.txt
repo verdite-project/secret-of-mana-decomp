@@ -121,14 +121,18 @@ C1:0755 head axis is vertical with an offset under 16 pixels relative to the act
 C1:0755 head the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
 C1:0755 head +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
 C1:0755 head In: Y = actor. Frame: $01 = loop count.
-C1:078D head jnfind monster, L: branches when no monster has Ai_GetDirection main axis vertical with an offset under 16 pixels (Ai_FindMonsterInColumn).
+C1:078D head Opcode 64 op_64 L (meant as jnfind monster, vline): branches when Ai_FindMonsterInColumn finds nothing (A = $FF). Meant: no monster has
+C1:078D head Ai_GetDirection main axis vertical with an offset under 16 pixels; by the finder's slip it tests actors+6, +$206,
+C1:078D head +$406 as records instead of slots 3-5.
 C1:078D head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 C1:079D head Meant to return the slot of the first monster (slots 3-5, Ai_IsValidMonster) whose Ai_GetDirection main
 C1:079D head axis is horizontal with an offset under 16 pixels relative to the actor, A = $FF when none. Original slip:
 C1:079D head the loop starts at actors + 6 (not slot 3) and steps by $200, so it tests the addresses actors+6,
 C1:079D head +$206, +$406 as records (byte 6 of slots 0-2 as the active byte) and a match would give slot 0-2.
 C1:079D head In: Y = actor. Frame: $01 = loop count.
-C1:07D5 head jnfind monster, L: branches when no monster has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindMonsterInRow).
+C1:07D5 head Opcode 6D op_6D L (meant as jnfind monster, hline): branches when Ai_FindMonsterInRow finds nothing (A = $FF). Meant: no monster has
+C1:07D5 head Ai_GetDirection main axis horizontal with an offset under 16 pixels; by the finder's slip it tests actors+6, +$206,
+C1:07D5 head +$406 as records instead of slots 3-5.
 C1:07D5 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 C1:07E5 head Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose Ai_GetDirection main axis vertical with an offset under 16 pixels
 C1:07E5 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
