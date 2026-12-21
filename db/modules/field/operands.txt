@@ -310,6 +310,8 @@ C0:C1F9 DIALOGUE_REQ_WINDOW
 # constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C0:B129 .sizeof(Actor)
 C0:B67C .sizeof(Actor)
+C0:B733 JOY_L|JOY_R
+C0:B76F JOY_A
 C0:B95D .sizeof(Actor)
 C0:DDAF .sizeof(Actor)
 C1:B9A9 3*.sizeof(Actor)

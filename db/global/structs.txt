@@ -15,7 +15,7 @@ struct Actor size=$200
   $0C 1 frameChanged         # counted up when the animation script shows a new frame; Actor_BuildWeaponPieces rebuilds and clears it
   $0D 1 drawJitter           # Object_DrawPiecesAt: bit 0 / bit 1 move the draw origin 2 px in x / y on odd frames, the high nibble counts down by one per draw (cleared when it borrows); no writer found besides that countdown
   $0E 1 displayFlags         # bits 0-1: shake in x / y while shakeTimer runs, then cleared (AnimScript $85/$84); bit 5: effect pieces drawn on even frames only ($87, C0:E506); bit 6: frame pieces drawn on even frames only ($86, C0:E5D7); $88 clears the high nibble (Object_UpdateScreenPos); bit 7: not drawn and left out of collisions, contacts and the shadow (C0:E481; set for characters by Party_InitForMap C1:DD5B, flipped by Event_OpToggleCharacterDisplay, set while a boss holds the character swallowed)
-  $0F 1 hideTimer            # counts down by 2 a frame; the sprite is hidden while it runs (Object_TickHideTimer)
+  $0F 1 hideTimer            # counts down by 2 a frame and stops at 0; the sprite is hidden while it is $01-$7F and drawn while it is $80-$FF, still counting (Object_TickHideTimer)
   $10 1 facing               # bit 7 = facing left
   $11 1 animId               # animation number; with facing it selects the script (Actor_UpdateAnimation). Bit 7 with an action: use the type table
   $12 1 animDelay            # frames left before the animation script reads its next byte (C0:F590, Effect_StepScript)
@@ -75,7 +75,7 @@ struct Actor size=$200
   $62 1 aiMoveFrames         # frames left of the move the AI started (Ai_RunAndApplyAction action $C1, operand byte 3); counted down each frame while moveTimer is 0 and aiWaitAnimEnd bit 7 is clear (Party_UpdateCharacter, Object_UpdateOne); the AI is not run while it is nonzero (Actor_UpdateAnimation)
   $63 1 dashGaugeFlags       # bit 0: a dash was started (Party_TryStartDash; Field_PadToActor then sets attackRecoveryTimer on the dash button); high nibble: steps +$10 a frame while the full attack gauge shows (Party_UpdateAttackGauge); cleared by Actor_ResetAttackState and Event_ResetActorState
   $64 1 aiWaitAnimEnd        # bit 7: the action the AI (or an animation command) started runs until its animation script ends; then AnimScript_Restart runs the AI again; it stops the aiMoveFrames countdown; Ai_RunAndApplyAction clears it before each AI step
-  $65 2 attackAnimTable      # animation table of actions with actionKind bit 7 clear: entry (actionKind & $7F) * 3 + facing index (Actor_UpdateAnimation C0:F56F; bit 7 set uses typeRecord+5); typeRecord+7 (Object_LoadTypeRecord), for characters + attackWeaponKind * 240 (Actor_LoadAttackRecord)
+  $65 2 attackAnimTable      # animation table of an action (actionKind non-zero) whose animId has bit 7 clear: word animId * 3 + facing index (Actor_UpdateAnimation C0:F56F; animId bit 7 set, or no action, uses typeRecord+5); typeRecord+7 (Object_LoadTypeRecord), for characters + attackWeaponKind * 240 (Actor_LoadAttackRecord)
   $67 1 aiMoveActive         # $80 while the AI's move in a direction runs (Ai_RunAndApplyAction action $C1): the actor counts as busy for Actor_SelectMoveAnimation and Party_FollowLeader, and AI action 1 stops it; cleared by Field_PadToActor, Event_OpWalk, Actor_StopMotion and others
   $68 1 attackWeaponKind     # attack record byte 0 (Stats_Weapons, Actor_LoadAttackRecord): attackAnimTable = typeRecord+7 + n * 240 for characters; Party_StrikeMapTile and AttackAnim_Choose test it
   $69 1 baseColorSet         # colour set the actor returns to after an effect (Actor_RestorePalettes, Actor_LoadBaseColorSetFar): attack record byte 4 (Stats_Weapons), loaded by Actor_LoadAttackRecord while it is 0; animation commands set it from an attack record or an operand and load it (C1:D609, C1:D731); cleared at spawn, by Actor_ApplyRefreshFlags and by Field_ReloadCharacterWeapon so the next load takes it again
@@ -185,7 +185,7 @@ struct Actor size=$200
   $194 1 attackSpecies        # species bits of the attack; read as a word with attackElement against weakMask / resistMask
   $195 1 attackElement        # ELEMENT_* bits added by a saber spell; bit 6 (moon) makes hits drain HP, bit 7 set by the Mana Sword
   $196 1 criticalRate         # Stats_ComputeCritical
-  $197 1 hitRate              # percent; Stats_ApplyWeapon caps a character's at 99 (monsters: attack record byte 2, Stats_LoadAttackRecord)
+  $197 1 hitRate              # percent; Stats_ApplyWeapon caps it at 99 for characters and ordinary monsters (bosses and Stats_LoadAttackRecord: attack record byte 2, not capped)
   $198 1 attackPower          # weapon attack + strength
   $199 2 attackStatus         # STATUS_* bits the attack inflicts
   $19B 1 attackLevel          # charge level of the attack (Character_ChargeAttack, AI attack opcodes; cleared when the attack ends, AnimScript_Run); the level term of the damage formula (2 * n + 4), the Mana Sword adds manaSwordPower for slot 0

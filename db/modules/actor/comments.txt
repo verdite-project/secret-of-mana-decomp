@@ -34,7 +34,7 @@ C0:D229 head Moves one map object for this frame. Honours the frame-skip counter
 C0:D229 head applies zSpeed (Actor_ApplyZSpeed) unless effectState bit 7, fills the move scratch (speeds,
 C0:D229 head camera of its layer, footprint from shadowSize), applies ground effects and, when it moves, tests
 C0:D229 head the target tile (Actor_CheckTargetTile; in mapEntityMode bit 7 only for objects with
-C0:D229 head typeRecord+4 bit 7), stores the tile's props+1 bits 0-2 in +$8E and commits the step
+C0:D229 head typeRecord+4 bit 7), stores the tile's props+1 bits 0-2 in +$8E (groundAttr; only when they are non-zero and props bit 2 is clear) and commits the step
 C0:D229 head (Actor_ApplyMove). A blocked step is dropped. In: X = actor (16-bit index); stored in moveActor.
 C0:D2C2 head Adds A (zSpeed) to the actor's height, clamping to 0-$7F; zSpeed is zeroed when it clamps.
 C0:D2C2 head In: A (8-bit) = zSpeed with N set from it (the caller's lda), X = actor.
@@ -43,16 +43,16 @@ C0:D2E0 head from it). moveOverride bits 0/1 zero moveSpeedX/Y (and cancel bit 2
 C0:D2E0 head from pushSpeedX/pushSpeedY; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
 C0:D2E0 head event's actor: a charge gauge of 2 or more slows both speeds to 1; groundEffect high nibble $D0
 C0:D2E0 head triggers the tile's event (Event_TriggerFar; eventTriggerActor = +$5B, eventOtherActor = X) when
-C0:D2E0 head typeRecord+1 bit 7 and no event runs; $20 deflects or stops the step by frame phase (sound $EF
-C0:D2E0 head for a controlled character); $30 is a conveyor (step (n >> 2) + 1 in direction n & 3, low
-C0:D2E0 head nibble n); $40 queues ambient sound $70 | n (Field_QueueActorSoundIfIdleFar). Most paths end in
+C0:D2E0 head typeRecord+1 bit 7, no event runs and the height low byte is 0 (this path returns without Actor_SelectMoveAnimation); $20 deflects or stops the step by frame phase (sound $EF
+C0:D2E0 head for a controlled character); $30 is a conveyor (step (n >> 2) + 1 in direction n & 3: 0 up, 1 down, 2 left, 3 right; low
+C0:D2E0 head nibble n); $40 queues ambient sound $70 | n (passed as $F0 | n to Field_QueueActorSoundIfIdleFar; not when queuedSound already equals $70 | n). Most paths end in
 C0:D2E0 head Actor_SelectMoveAnimation (brl); the conveyor calls it first. Out: moveSpeedX/Y adjusted.
 C0:D47A head Clears the actor's moveOverride (the exit Actor_SelectMoveAnimation takes when it picks no
 C0:D47A head animation). In: X = actor.
 C0:D482 head Picks a character's facing and animId from its movement (actor moveActor; X is reloaded from
 C0:D482 head it). Objects (slot 3+), busy actors (actionKind, effectState, +$67, status & $4160) only get
 C0:D482 head moveOverride cleared (Actor_ClearForcedMove). +$2F nonzero is used as the animId. Facing comes from
-C0:D482 head xSpeed/ySpeed unless +$1D bits 4-5. animId: 0 standing, 1 walking (speed < 3), 2 running, 3
+C0:D482 head xSpeed/ySpeed unless +$1D bits 4-5 (padButtons, then cut to its bit 7). animId: 0 standing, 1 walking (speed < 3), 2 running, 3
 C0:D482 head standing ready in mapEntityMode bit 7, 4 charging there, 8 when moveOverride bit 7. Status $8404:
 C0:D482 head status bit 15 turns a moveSpeedX/Y of 3+ into 2, status bit 2 / bit 10 turns 2+ into 1 (sign kept;
 C0:D482 head not while mapChangeState), with their own animIds (bit 15: 0/1; bit 10: always 4; bit 2 only: 0/4).
@@ -65,14 +65,14 @@ C0:D74F head event while a character has displayFlags bit 7); for a character wh
 C0:D74F head (moveDeflectedX/Y) it re-runs Party_LimitToScreen on the single-axis step. Then reads the target
 C0:D74F head cell from the layer map (7F:0000, or 7F:4000 for moveLayerFlags bit 7) and its 4 property bytes
 C0:D74F head (layer1TileProps / layer2TileProps), and updates moveLayerFlags (props bit 3: layer switch, bits
-C0:D74F head 0-2: level). Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2)
+C0:D74F head 0-2: level). Out: carry set = blocked (after a Party_LimitToScreen refusal with both speeds zeroed and A 16-bit); clear = targetCellIndex, targetTileNumber, targetTileProps(2)
 C0:D74F head set.
 C0:D890 head Commits the step of actor X: stores moveLayerFlags in layerFlags (an uncontrolled character on a
 C0:D890 head bit-3 tile takes bit 7 from the leader's), records a changed ground effect (targetTileProps2 into
 C0:D890 head lastGroundEffect, groundEffect, +$49), and adds the sign-magnitude speeds to xPos/yPos wrapped
-C0:D890 head at the layer size. For a character (slot 0-2) cameraStepX/Y = the speed when the new screen
+C0:D890 head at the layer 1 size (also for an actor on layer 2). For a character (slot 0-2) cameraStepX/Y = the speed when the new screen
 C0:D890 head position is past the scroll margin in the move direction (x $38/$C8, y $48/$B0), else 0; for an
-C0:D890 head object they are 0. In: X = actor, move scratch.
+C0:D890 head object they are 0. In: X = actor, move scratch. A returns 8- or 16-bit depending on the path.
 C0:D8FE eol 16-bit bit of $1D-$1E: N = moveSpeedX sign
 C0:D94D eol 16-bit bit of $1E-$1F: N = moveSpeedY sign
 C0:E1A2 head Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
@@ -84,7 +84,7 @@ C0:E1A8 head normal path returns without it.
 C0:E1B8 eol original: the same store twice
 # --- sprite drawing (OAM)
 C0:E2A8 head Sets paletteOffset ($A2, $C2, $E2) and colorSetOffset ($82, $8C, $96) of object slots 3-5, each
-C0:E2A8 head eor $80 when spritePaletteShift is nonzero. A/X/Y 16-bit inside.
+C0:E2A8 head eor $80 when spritePaletteShift is nonzero. A/X/Y 16-bit inside; Y returns spritePaletteShift (through the far entry too).
 C0:E2E1 head Saves object X's tile position (x / 16, y / 16) and layer (layerFlags bit 7 -> +12 bit 3) into
 C0:E2E1 head its entityTable entry (entityOffset) and clears the entry's spawned bit (+0 bit 7) so it can
 C0:E2E1 head spawn again. Y preserved.
@@ -99,7 +99,7 @@ C0:E355 head table and the 32 bytes after it, 7E:0A20-0A3F, which no code addres
 C0:E355 head oamHighIndex and oamHighBit (to 0, see the inline note) and tail-jumps to Object_SortDrawLists.
 C0:E37B eol original: lda #$01 is unused; stz clears oamHighBit (an sta was probably meant)
 C0:E382 head Counts actor X's hideTimer down by 2. In: A (8-bit) = hideTimer. Out: carry set = still hidden
-C0:E382 head (new value 1 or more), clear = expired (0 or below).
+C0:E382 head (new value $01-$7F), clear = drawn: 0, where the count stops, or $80-$FF, which is stored and keeps counting down into the hidden range (the $A8 of Party_StartEntryWalk shows the sprite for 20 frames, then hides it).
 C0:E38E head Draws all actors into OAM: Hud_DrawIconSpritesFar, then Object_Draw for each actor of drawListUpper
 C0:E38E head and then drawList (each list from its last entry to its first), then Setup_DrawAllFar while
 C0:E38E head objectSetupMode bit 7. DB = $7E for the duration.
@@ -109,7 +109,7 @@ C0:E3CF head Object_DrawSprite first). Otherwise an active actor (slotState posi
 C0:E3CF head Object_UpdateScreenPos and then Object_DrawShadow (brl).
 C0:E40E head Sets actor X's screenX/screenY from its position and the camera of its layer (cameraX2/Y2 when
 C0:E40E head layerFlags bit 7; a negative result is wrapped by layer1PixelWidth/Height when that stays below
-C0:E40E head $180/$140). Returns without drawing while hideTimer runs (Object_TickHideTimer) or displayFlags
+C0:E40E head $180/$140). Returns without drawing while Object_TickHideTimer returns carry set (hideTimer $01-$7F) or displayFlags
 C0:E40E head bit 7. displayFlags bits 0-1 (bit 0 x, bit 1 y) shake the sprite by 1 pixel on even frames until shakeTimer runs out
 C0:E40E head (then the low nibble is cleared). Draws the weapon trail (WeaponTrail_DrawAll) while
 C0:E40E head weaponTrailActive, except in mapEntityMode bit 6, and falls through into Object_DrawSprite.
@@ -143,7 +143,7 @@ C0:E6CF head Object_DrawSpriteDone (brl). In: A (8-bit) = effectKind.
 # --- weapon graphics, attack records, party frame update
 C0:E760 head Draws actor X's ground shadow (shadowSize & 3: 1, 2, 2 or 3 pieces of shadow tiles, the right
 C0:E760 head half mirrored), 8 pixels above its screen position, with the priority from +$8E (when nonzero)
-C0:E760 head or oamAttr. None while hideTimer runs, with displayFlags bit 7 or typeRecord+4 bit 7 clear, for
+C0:E760 head or oamAttr. None while hideTimer is non-zero (also in its $80-$FF range, where the sprite is drawn), with displayFlags bit 7 or typeRecord+4 bit 7 clear, for
 C0:E760 head the eventTriggerActor when eventFlags+1 bit 2, or for characters when only bit 1. The last case
 C0:E760 head falls through into Oam_AddShadowPiece.
 C0:E807 head Adds one shadow piece to OAM for actor X. In: A (16-bit) = tile | attributes << 8 (ORed with
@@ -172,12 +172,12 @@ C0:EA41 head Loads actor X's attack record (Stats_Weapons, 12 bytes, index attac
 C0:EA41 head +4 when it is 0, attackWeaponKind from +0, the trail kind +3 into the WeaponTrailSlot::kind of
 C0:EA41 head weaponTrails + actor / 8, the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or
 C0:EA41 head more): weaponTileSource = word 0 * 24 and weaponPieceTable = word 2. Characters also get
-C0:EA41 head attackAnimTable = typeRecord+7 + attackWeaponKind * 240, typeRecord+14 = tile base and animListPtr
+C0:EA41 head attackAnimTable = typeRecord+7 + attackWeaponKind * 240, typeRecord+14 = the address of their weapon offset table (Anim_WeaponOffsets + entry * $100, entry 8+ counted as 0, + $800 for character 2) and animListPtr
 C0:EA41 head from Anim_FrameListPointers; objects take animListPtr from typeRecord+11 (or +13 when attackRecord
-C0:EA41 head bit 15). Y preserved; returns X = actor, A 16-bit.
+C0:EA41 head bit 15, which is weaponType bit 7). Y preserved; returns X = actor, A 16-bit.
 C0:EB02 head Far entry of Sprite_ParseFrame.
 C0:ED08 head Steps actor X's first palette cycle every 4th frame. In: A (8-bit) = colorCycle (bit 7 set).
-C0:ED08 head Bit 5: rotates colours +1..+3 of the actor's palette row (Palette_RotateColours, brl). Otherwise
+C0:ED08 head Bit 5: rotates the colours numbered +1 to +3 (low nibbles) of the actor's palette row (Palette_RotateColours, brl). Otherwise
 C0:ED08 head the index +3 moves between +1 and +2, bit 6 = counting down; at the top, control bit 0 turns it
 C0:ED08 head round, else it restarts at +1. Then copies 15 colours from Pal_Sprites + 30 * index to
 C0:ED08 head spritePaletteShadow at paletteOffset.
@@ -185,7 +185,7 @@ C0:EDA8 head Rotates a range of colours in spritePaletteShadow left by one (the 
 C0:EDA8 head end). In: A low nibble = first colour, B low nibble = last colour, Y = row offset. Returns A 8-bit.
 C0:EDD7 head Steps actor X's second palette cycle. In: A (8-bit) = colorCycle2 (bit 7 set). colorCycle2Delay:
 C0:EDD7 head high nibble = reload (set by AnimScript command $B9), low nibble = count; no delay when the
-C0:EDD7 head high nibble is 0. Bit 5: rotates colours +1..+3 at colorSetOffset (Palette_RotateColours, brl).
+C0:EDD7 head high nibble is 0. Bit 5: rotates the colours numbered +1 to +3 (low nibbles), counted from colorSetOffset (Palette_RotateColours, brl).
 C0:EDD7 head Otherwise the same up/down stepping as Actor_StepPaletteCycle, copying 5 colours from
 C0:EDD7 head Anim_ColorSets + 10 * index to spritePaletteShadow at colorSetOffset.
 C0:F1AE head Field phase task (Field_RunPhaseTask, jmp): weapon pieces of characters 1 and 2
@@ -197,7 +197,7 @@ C0:F1CF head in mapEntityMode bit 7; except $20, Effect_UpdateAnimation first an
 C0:F1CF head $D3 for $C0+). The frame [weaponPieceTable + weaponPieceIndex] gives weaponPieceHeader (count in
 C0:F1CF head the low nibble -> effectPieceCount, 11+ cancels), count * 4 tile-stream words at
 C0:F1CF head effectStreamPtr (tile n -> actor * 8 + $2000 + n * 32, $7F -> $CB00 blank, runs), then the
-C0:F1CF head pieces into effectPieces: y and x bytes (bit 7 = flip, offset halved unless header bit 4) plus
+C0:F1CF head pieces into effectPieces: y and x bytes (bit 7 = flip, bits 0-6 a signed offset, doubled when header bit 4) plus
 C0:F1CF head weaponOffset, mirrored with frameFlags, tiles from effectTileWord in steps of 2. effectState $E0
 C0:F1CF head ends in Actor_DecodeWeaponPieces (brl); $C0 with header bit 5 and effectKind 5 in
 C0:F1CF head Actor_BuildSwingArc; other $C0 frames clear pieceAnimFlags and start Sprite_StartPieceMorph when
@@ -211,7 +211,7 @@ C0:F4CB head A free object slot instead runs scroll spawning into it (jmp Entity
 C0:F4CB head offscreen object runs it too (a new entity may take the slot; then it returns). Counts
 C0:F4CB head animStepActive down (forcing a new lookup), runs Actor_UpdateCombatIfActive, returns on
 C0:F4CB head effectState bit 7, runs the AI (Actor_RunAiIfIdle) when the actor has no controller, action,
-C0:F4CB head effectState, moveTimer, +$62 or +$64, and falls into Actor_RunAnimScript.
+C0:F4CB head effectState, moveTimer, aiMoveFrames or aiWaitAnimEnd, and falls into Actor_RunAnimScript. X is not kept through the frame parse (spriteActor holds the actor).
 C0:F52D head Runs actor X's animation script up to the next frame entry (format: docs/formats/
 C0:F52D head animation-scripts.md). When facing/animId differ from animKey: new lookup (clears animCallActive,
 C0:F52D head +$36, struckMask), script = entry (animId * 3 + facing) of attackAnimTable when actionKind is
@@ -228,13 +228,13 @@ C0:F645 head byte bit 7 = h-flip, y byte bit 7 = one priority level up when +$8E
 C0:F645 head in steps of 2, priority bits changed by +$8E (1, 3: eor $30; 4-7: from its low bits). In
 C0:F645 head mapEntityMode bit 7 it also reads the hurt box (header bit 6) and guard box (bit 5): explicit
 C0:F645 head y/x offset bytes when bit 4, else one byte of signed nibbles * 4; the size is always one byte of
-C0:F645 head nibbles * 4; y relative to the height; absent ones cleared.
+C0:F645 head nibbles * 4; y relative to the height; absent ones cleared. Out: X = the actor only in mapEntityMode bit 7 (otherwise actor + 4 * piece count).
 C0:F8B3 head Runs actor X's AI (Ai_RunAndApplyAction) unless a scene, map change, scripted party or
 C0:F8B3 head mapChangeFlags bit 2 is active or slotState is negative. Characters also need hideTimer 0 and
-C0:F8B3 head status bit 15 clear (while eventGatherPending bit 7 they get +$67 cleared instead); objects need
+C0:F8B3 head status bit 15 clear (while eventGatherPending bit 7 they get aiMoveActive cleared instead); objects need
 C0:F8B3 head entityFlags bit 7 clear and must not be eventOtherActor.
 C0:F8EE head Script end for AnimScript_Run (beq/brl): forces a new lookup (animKey = $FF), runs
-C0:F8EE head Actor_RunAiIfIdle when the actor has no controller or effectState and +$64 bit 7, pulls the
+C0:F8EE head Actor_RunAiIfIdle when the actor has no controller or effectState and aiWaitAnimEnd bit 7, pulls the
 C0:F8EE head return address of the jsr AnimScript_Run and jumps back to Actor_RunAnimScript.
 C0:F90B head Animation-script command interpreter. In: A (8-bit) = command byte ($80+), X = actor,
 C0:F90B head animScriptPtr = the script. $FB-$FF are handled here, $80-$FA by AnimScript_Cmd1Byte ($80-$AF),
@@ -248,7 +248,7 @@ C0:F90B head ($20: Spell_StartEffect); $FB starts the weapon trail. Out: carry s
 C0:F90B head To stop for this frame it saves animScriptPos and pulls its return address (16-bit pla), so the
 C0:F90B head rts goes to Actor_UpdateAnimation's caller; also after a 1-byte command that freed the slot.
 C0:F9F1 head Decodes Y weapon pieces from [spriteFramePtr] into spritePieceBuffers at X (same coding as
-C0:F9F1 head Actor_BuildWeaponPieces: offsets halved unless weaponHeaderFlags bit 6, plus weaponOffsetX/Y,
+C0:F9F1 head Actor_BuildWeaponPieces: 7-bit signed offsets, doubled when weaponHeaderFlags bit 6, plus weaponOffsetX/Y,
 C0:F9F1 head mirrored by frameFlipBits), looping by brl. Then for effectKind 4 (three missiles) it records
 C0:F9F1 head this frame's byte count in missileSlots[0].trailBytes, saves this frame's tile-stream words
 C0:F9F1 head (effectStreamPtr) at spritePieceBuffers+$60 + trail offset, appends the saved words of missiles
@@ -262,7 +262,7 @@ C0:FBB0 head Per-frame update of object X (skipped unless slotState is positive)
 C0:FBB0 head first runs weapon trails, the attackRecoveryTimer count-down and colour cycle 1 (not while
 C0:FBB0 head objectSetupMode bit 7), colour cycle 2, and Effect_UpdateMotion when effectState (then returns).
 C0:FBB0 head Otherwise, unless partyScriptControl bit 6 or objectSetupMode bit 7: Object_DespawnIfOffscreen,
-C0:FBB0 head then the moveTimer / +$62 count-downs as in Party_UpdateCharacter.
+C0:FBB0 head then the moveTimer / aiMoveFrames count-downs as in Party_UpdateCharacter.
 C0:FC2E head Off-screen handling of object X on a map with many entities (10+, or 4+ in mapEntityMode bit 7),
 C0:FC2E head unless entityFlags bit 6, an event runs or it is eventOtherActor: clears offscreen, then when it
 C0:FC2E head is more than 64 px outside the screen frees the slot if removeWhenOffscreen (and clears it),
@@ -276,7 +276,7 @@ C0:FCDE head only slot 5, through Object_AnimateOne.
 C0:FD07 head Animates object X in mapEntityMode bit 7: while objectSetupMode bit 7 it runs
 C0:FD07 head Setup_UpdateObjectsFar (A 16-bit) unless effectState bit 7; otherwise Actor_UpdateAnimation. Both
 C0:FD07 head the effectState path and the normal one end in Actor_BuildWeaponPieces (jmp).
-C0:FD1F head Tail-jumps to Actor_UpdateAnimation (the Field_AnimateObjectsGroup* tasks).
+C0:FD1F head Tail-jumps to Actor_UpdateAnimation (the Object_AnimateGroup* tasks).
 C0:FD22 head Quarter sine wave: word n = sin(n * 90 / 256 degrees) * 256, n = 0-256. Callers mirror
 C0:FD22 head the index (eor #$01FE) for the cosine and the other quadrants.
 C1:8089 head Per-frame combat gate (Actor_UpdateAnimation): returns (rtl) during a map change or bg3SceneState,
@@ -292,7 +292,7 @@ C1:80D4 eol code 2: hit reaction
 C1:80F3 eol code 3: HUD numbers changed
 C1:80FE eol code 4: refresh flags in the low nibble
 C1:924C head Far: builds a four-way symmetric sprite in actor X's spritePieceBuffers (4-byte pieces x, y,
-C1:924C head tile, attr): moves piece 9 to 27 (its tile/attr also into pieces 24-26), mirrors pieces 0-2
+C1:924C head tile, attr): copies piece 9's x/y to piece 27 and its tile/attr to pieces 24-26 (piece 27's is not written), mirrors pieces 0-2
 C1:924C head vertically into 9-11 (y' = -16 - y, v-flip), pieces 3-5 horizontally into 12-14, vertically into
 C1:924C head 18-20 and both ways into 21-23, pieces 6-8 horizontally into 15-17. In: X = actor. Out: X =
 C1:924C head actor / 2. RTL.
@@ -331,7 +331,7 @@ C1:95BC head DMA pair: 4 tiles of $20 bytes to a row and the row below, i.e. two
 C1:95BC head also set DASL = $20). Characters 0-2: framePieceCount pieces (up to 4) at VRAM $7C00/$7C80/$7E00
 C1:95BC head from bank tileBank. Character 0 effect: effectPieceCount pieces (up to 10) at $7440-$7640 from bank
 C1:95BC head $7E. When the low byte of trailRestream (raised by WeaponTrail_Start) is set, it is cleared and the
-C1:95BC head last pair is streamed once more (TAX with 8-bit X tests only that byte; X = 4 is unused).
+C1:95BC head fifth pair (pieces 9-10, where WeaponTrail_LoadTiles puts the trail's tile words) is streamed, whatever the piece count; with a count of 0 the channel banks are not set first (TAX with 8-bit X tests only that byte; X = 4 is unused).
 C1:95BC head Restores D. RTL.
 C1:99CB head Streams character 1's and 2's effect tiles (effectPieceCount pieces, up to 10 each, from bank
 C1:99CB head $7E) to VRAM $7680-$7880 and $78C0-$7AC0 (rows below at +$100), each re-streaming its last pair
@@ -362,7 +362,7 @@ C1:ADFD head Same as Sprite_StreamObjects3To5Tiles for objects 9, 10 and 11 (VRA
 C1:C583 head Far (Stub_Gfx_ExpandTilesWithColorSet): expandTileCount = A low; expands with expander A high (0,
 C1:C583 head 1, else 2) from DB:Y into effectTileBuffer + X. RTL.
 C1:C599 head Far: expands expandTileCount packed 3bpp tiles from bank A (-> DB), offset Y, into actor X's
-C1:C599 head effectTileBuffer slot at expandDestOffset + slot * $1000. The expander goes by slot: 0/3 ->
+C1:C599 head effectTileBuffer slot at expandDestOffset + slot * $1000 (the slot nibble is ORed into the high byte and the low byte is taken as 0). The expander goes by slot: 0/3 ->
 C1:C599 head Gfx_ExpandTilesColorSet0, 1/4 -> ...Set1, others -> ...Set2. Restores DB; RTL.
 C1:C5D1 head Expands expandTileCount 3bpp tiles (24 bytes at DB:Y) to 4bpp (32 bytes at effectTileBuffer + X),
 C1:C5D1 head pixel values 6-7 becoming 0, plane 3 clear. X/Y advance per tile.
@@ -440,10 +440,10 @@ C1:D6EF head Runs a 2-byte animation command (also from AnimScript_ExecCmdFar an
 C1:D6EF head X = actor, animCmdOperands = operand. Set-up objects (objectSetupMode bit 7, slots 3+) keep the command
 C1:D6EF head and operand in colorCycle instead for $B0, $B4 and $C8-$CF.
 C1:D6EF head $B0 colorCycle = 0 and palette paletteLoadId (= the operand) via Actor_LoadPaletteById; $B1 baseColorSet =
-C1:D6EF head operand and load it; $B2-$B3 load colour set operand; $B4 colour cycle bounds from the operand's nibbles;
+C1:D6EF head operand and load it; $B2-$B3 load colour set operand; $B4 colour rotation between the operand's nibbles (colorCycle+1 = high, +3 = low; control $A0, or the high nibble itself, which leaves the cycle off, when it is not below the low one);
 C1:D6EF head $B5 flash: effectCounter = operand, flashSavedBrightness = brightness, screenEffects bit 2; $B6/$B7 fade
 C1:D6EF head to brightness 0 / 15 with the operand as delay (screenEffects bit 0); $B9 colorCycle2Delay = operand * 16;
-C1:D6EF head $BA colour cycle 2 bounds from the nibbles; $BC screenShake = operand; $C0-$C7 colour cycle 2 over sets
+C1:D6EF head $BA the same for colour cycle 2 with +3 = low nibble - 1; $BC screenShake = operand; $C0-$C7 colour cycle 2 over sets
 C1:D6EF head operand .. operand + (command & 3) + 1 (bit 2 of the command = mode bit) and load the first; $C8-$CF the same
 C1:D6EF head for colorCycle with Actor_LoadPaletteById; $D0 x/y speeds from the nibbles; $D1 ySpeed, $D2 xSpeed
 C1:D6EF head (mirrored by facing), $D3 zSpeed = operand; $D4 the actor in animReturnPos (if its effectState is 0 or $40)
@@ -471,7 +471,7 @@ C1:FB79 head (+$10 more when that sets bit 4). Also sets frameStreamPtr+1 = $0E 
 C1:FBDC head DMAs the parsed frame's tile rows of spriteActor to VRAM $6000 + (frameTile & $1FF) * 16 and the next
 C1:FBDC head row $100 words on (Dma_TileRowsTo8Channels twice; Y = frameStreamPtr row list, +4 the second time), all 8
 C1:FBDC head channels set to bank tileBank, DMAP $1801. DB = $00 inside. Tail-jumps to Actor_CopyFramePieces.
-C1:FC49 head DMAs 8 tile rows of 32 bytes at once (channels 0-7, one each) to VRAM frameTileVramAddr onward: the
+C1:FC49 head DMAs 8 tiles of 32 bytes at once (channels 0-7, one each) to VRAM frameTileVramAddr onward: the
 C1:FC49 head source offsets are the words at Y+0, +2, +8, +$0A, +$10, +$12, +$18, +$1A (read with DB = $00). Channel
 C1:FC49 head banks and DMAP are set by the caller. In: Y = row list. Returns with 8-bit A. RTS.
 C1:FCA3 head Copies the 8 framePieces words of actor X (4 pieces) to worldPartyFramePieces + framePieceOffset,
@@ -499,7 +499,7 @@ C2:A480 head Sprite_SetupPieceMorph; else animDelay = 0, pieceAnimFlags = $40 an
 C2:A480 head effectPieceCount - 4 (at least 0). Out: X = spriteActor. 8-bit A. RTL.
 C2:A4A5 head Sets up a piece morph toward the first frame of the effect script (effectScriptPtr, bank $D1,
 C2:A4A5 head commands skipped by AnimScript_SkipCommand; $FF there returns at once with carry set). The frame's
-C2:A4A5 head piece list (weaponPieceTable) gives the target offsets (halved unless header bit 4, mirrored by the
+C2:A4A5 head piece list (weaponPieceTable) gives the target offsets (7-bit signed, doubled when header bit 4, mirrored by the
 C2:A4A5 head frame byte's flips) into spritePieceBuffers + X/2; extra start pieces keep their own position.
 C2:A4A5 head Sets buffer +$60 = actor's piece count, +$61 = frames (animDelay * 5 + 5), pieceAnimFlags = $80,
 C2:A4A5 head and per piece the step, fraction and signs (Sprite_ComputePieceStep). In: X = spriteActor (16-bit).
@@ -530,6 +530,9 @@ C2:ACAC head effectPieces at arcRingIndex, pieceAnimCount + 1 (at most 10), arcP
 C2:ACAC head pieceAnimCount - 1 and the newest pieceAnimCount built pieces copied to effectPieces in order, so
 C2:ACAC head the oldest drops off; at 0 pieceAnimFlags and effectPieceCount are cleared.
 C2:ACAC head In: X = actor (16-bit). A width on return varies (16-bit after the copy). RTS.
+C2:AD52 head Four 10-byte HDMA indirect tables, copied by WorldMap_InitHdma to perspM7AdHdma, perspM7BHdma, perspM7CHdma
+C2:AD52 head and perspRowHdma: table n (0-3) gives 96 lines the word at $1n00, then 127 lines one word a line from $1n02
+C2:AD52 head and 32 lines one word a line from $0C00 + n * $40, then the end byte.
 C2:BF1D head Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's
 C2:BF1D head trail kind (WeaponTrailSlot::kind of weaponTrails + X/8) is non-zero: trailHitMask = 0,
 C2:BF1D head weaponTrailActive + 1, record 0 from WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5
@@ -565,13 +568,13 @@ C2:C1D7 head properties layer2TileProps; else 7F:0000 and layer1TileProps; 128 c
 C2:C1D7 head Out: A = property byte 0 & $30, X = address of the 4-byte property entry (bank $7F). RTS.
 C2:C221 head Updates an actor's three trail records (WeaponTrail_Update with Y = X/8, + $10, + $20); when all three
 C2:C221 head have ended or effectState bit 7 is set, clears weaponTrailActive and attackLevel and sets
-C2:C221 head attackRecoveryTimer = 50 + (100 - agility) / 2 instead. In: X = actor (16-bit). RTL.
+C2:C221 head attackRecoveryTimer = 50 + (100 - agility) / 2 instead. In: X = actor (16-bit), preserved. RTL.
 C2:C26C head Moves one trail record. kindAndDelay = 0: nothing; bits 3-7 set: count them down by 8 (start delay);
 C2:C26C head lingerTimer non-zero: count it down, at 0 the record ends. Else WeaponTrail_CheckHits (carry =
 C2:C26C head blocked) and WeaponTrail_CheckTileTrigger (a tile at or above height = blocked); blocked starts
 C2:C26C head lingering (lingerTimer = 8, tile + 2). Moving: advancePhase / risePhase grow by phaseStep (capped);
 C2:C26C head the advance (8 - sine of advancePhase / 32) moves it along its facing; for kinds 1-2 a rise from the
-C2:C26C head sine of risePhase lifts / lowers height (ground hit lingers) and wobbles y when moving sideways.
+C2:C26C head sine of risePhase lifts / lowers height (ground hit lingers) and wobbles y when moving sideways. Moving up it goes one pixel more a frame than the advance (C2:C3A5 adds the complement with carry clear).
 C2:C26C head Positions wrap at layer1PixelWidth / Height. In: X = actor, Y = record. RTS.
 C2:C3C1 head Draws an actor's three trail records (WeaponTrail_Draw with Y = X/8, + $10, + $20) for
 C2:C3C1 head Object_UpdateScreenPos. In: X = actor (16-bit), preserved. RTL.
@@ -598,13 +601,13 @@ C2:C54E head hit). A hit sets the target's bit in owner trailHitMask and the own
 C2:C54E head (WeaponTrail_TestHit). In: X = owner (kept in trailOwner, restored), Y = record. Out: carry set = hit. RTS.
 C2:C5B4 head Box test of trail record Y against actor X: misses a free or switched-off slot, another layer (layerFlags
 C2:C5B4 head bit 7 against direction bit 7) or hurtBoxSize (word) 0; hit when twice |screenX - trailScreenX| is below
-C2:C5B4 head hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - height - trailScreenY| below the high
+C2:C5B4 head hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - (typeRecord+4 & $7F) - height - 1 - trailScreenY| below the high
 C2:C5B4 head byte + 16 / 32 (+ carry; one 16-bit add into trailHitWidth / Height); each under $60. On a hit:
 C2:C5B4 head target pendingHits |= owner bit (1 / 2 / 4 by slot mod 3; trailOwner). Out: carry set = hit,
-C2:C5B4 head A = owner bit, B = target bit. 8-bit A. RTS.
+C2:C5B4 head A = the target's pendingHits after the OR, B = target bit. 8-bit A. RTS.
 C2:C64E head Tests whether the trail (trailScreenX / Y) is within 8 pixels of actor X (screenX, screenY - height
 C2:C64E head - (typeRecord+4 & $7F) - 1; the trail's owner when called from WeaponTrail_CheckHits). Out: carry clear = near. 8-bit A. RTS.
-C2:C681 head Steers a returning trail toward actor X (its owner): +10 += 8 (unless it would wrap), step = sine of +10
+C2:C681 head Steers a returning trail toward actor X (its owner): phaseStep += 8 (unless it would wrap), step = sine of phaseStep
 C2:C681 head / 32; x / y each move by the step toward screenX / screenY - height - (typeRecord+4 & $7F)
 C2:C681 head (by the distance itself when it is -8..7), the axis of the
 C2:C681 head facing forced to point back (facing 0: down, 1: up, 2: left, 3: right). Positions wrap at

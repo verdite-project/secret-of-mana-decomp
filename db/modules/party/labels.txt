@@ -136,9 +136,9 @@ C0:ECC6 local   clamped
 C0:ECCD local   twoDigits
 C0:ECE1 local   threeDigits
 C0:EE9E local   notGathering
-C0:EEA3 local   controller1
-C0:EEB1 local   controller2
-C0:EEBF local   controller3
+C0:EEA3 local   controller0
+C0:EEB1 local   controller1
+C0:EEBF local   controller2
 C0:EECD local   noController
 C0:EECE local   leader0
 C0:EEE0 local   leader1
@@ -258,7 +258,7 @@ C1:D0EF local   pushObjectBlockY
 C1:D100 local   recordPusher
 C1:D112 local   notFacing0
 C1:D11C local   facingSideways
-C1:D124 local   facing3
+C1:D124 local   facingLeft
 C1:D128 local   notFacing
 C1:D12B local   facing
 C1:D133 local   haveCharacterBit

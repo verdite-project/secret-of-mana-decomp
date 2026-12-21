@@ -51,7 +51,7 @@ C0:B35C local   aiCharacter
 C0:B37C local   noCharge
 C0:B380 local   done
 C0:B381 local   canCharge
-C0:B3A2 local   drawGauge
+C0:B3A2 local   paletteOnly
 C0:B3A5 local   step
 C0:B3BA local   stepLoop
 C0:B3DF local   storeGauge
@@ -59,7 +59,7 @@ C0:B3F2 local   noTick
 C0:B44F local   hudDone
 C0:B465 local   stepped
 C0:B483 local   notFull
-C0:B4AB local   oddStep
+C0:B4AB local   evenLevel
 C0:B4C5 local   storeColours
 C0:B4CB local   setPalette
 C0:B4D9 local   evenFrame

@@ -178,9 +178,9 @@ C0:D51B local   walkOrRun
 C0:D526 local   storeAnim
 C0:D52A local   overrideAnim
 C0:D531 local   statusMove
-C0:D548 local   capYTo3
+C0:D548 local   capYTo2
 C0:D556 local   testSlowStatus
-C0:D56E local   capYTo2
+C0:D56E local   capYTo1
 C0:D57C local   statusFacing
 C0:D587 local   statusFaceLeft
 C0:D58B local   statusFaceFromY

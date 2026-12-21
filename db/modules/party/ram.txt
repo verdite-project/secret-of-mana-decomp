@@ -19,7 +19,7 @@
 7E:0014 2 followSecondActor    in=Party_FollowLeader note=offset of the second follower (handled after the first, Y)
 # --- attack gauge percentage
 7E:0000 1 gaugeSlotNumber        in=C0:EC18-C0:EC23 note=actor slot number (X / $200): the percentage is redrawn when frameCounter & 3 equals it
-7E:0000 1 gaugeDivisor           in=C0:EC2D-C0:EC41 note=(100 - agility) / 2 + 50: charge * 100 is divided by it
+7E:0000 1 gaugeDivisor           in=C0:EC2D-C0:EC41 note=(100 - agility) / 2 + 50: attackRecoveryTimer * 100 is divided by it
 7E:0000 1 percentOnes            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=ones digit of the percentage ($0B = blank; +8 = HUD tile)
 7E:0001 1 percentTens            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=tens digit ($0B = blank)
 7E:0002 1 percentHundreds        in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=hundreds digit ($0B = blank)

@@ -80,7 +80,7 @@
 7E:0001 1 talkObjectType       in=Field_TryTalk note=byte +63 of the object looked at: bits 4-6 = interaction type ($40 near, $50 / $60 wider reach, $60+ must face each other)
 7E:0002 1 talkReachX           in=Field_TryTalk note=x distance limit: the object counts as in front only below it (1 when facing up / down, so distance 0)
 7E:0003 1 talkReachY           in=Field_TryTalk note=y distance limit: only distances below it count (3 when facing left / right)
-7E:0000 1 talkSideFlags        in=Field_TryTalk note=sign byte of the character-to-object distance: bit 7 / bit 6 = which side the object is on
+7E:0000 1 talkSideFlags        in=Field_TryTalk note=side byte of the object's charOffsets entry for this character: bit 7 = the object is below the character, bit 6 = it is to the right
 # --- Door_ReplaceTilesAbove
 7E:0000 2 doorLayerBase        in=C0:BB50-C0:BB6F note=offset of the actor's layer cells in bank $7F ($0000 layer 1, $4000 layer 2)
 7E:0000 3 doorCellPtr          in=C0:BB38-C0:BB3C,C0:BB6F-C0:BBD1 note=long pointer to the cell above the actor (bank $7F)
@@ -169,8 +169,8 @@
 7E:001B 1 moveLayerFlags         scope=actorMove note=the actor's layerFlags (bit 7 = on layer 2)
 7E:001C 1 moveDeflectedY         scope=actorMove note=counted up when a sloped tile turned the y step into an x step (Map_TestVerticalStep); Actor_CheckTargetTile also parks a speed here
 7E:001D 1 moveDeflectedX         scope=actorMove note=counted up when a sloped tile turned the x step into a y step (Map_TestHorizontalStep); Actor_CheckTargetTile also parks a speed here
-7E:001E 1 moveSpeedX             scope=actorMove note=signed x step of this frame (from xSpeed; bit 7 = left); zeroed or redirected by the collision tests
-7E:001F 1 moveSpeedY             scope=actorMove note=signed y step of this frame (from ySpeed)
+7E:001E 1 moveSpeedX             scope=actorMove note=sign-and-magnitude x step of this frame (from xSpeed; bit 7 = left, bits 0-6 pixels); zeroed or redirected by the collision tests
+7E:001F 1 moveSpeedY             scope=actorMove note=sign-and-magnitude y step of this frame (from ySpeed; bit 7 = up)
 # Step tests: names local to Map_TestVerticalStep / Map_TestHorizontalStep and their shape tests
 # Map_TestTileShapeVertical / Map_TestTileShapeHorizontal (in=; the horizontal pair
 # is the same: C1:BA16 / BA58 build the cell offset, BA65 / BA6B read property bytes 0 and 2, BA82 branches
