@@ -8,7 +8,8 @@
 #
 # KIND
 #   tiles   uncompressed tiles <-> PNG sheet.  fmt = 1 2 3 4 8 n4 m7 (tiles.py), cols = sheet
-#           width in tiles (default 16).
+#           width in tiles (default 16), block = n (n x n tiles drawn as one square) or WxH
+#           (W x H tiles drawn as one rectangle: 1x2 for a top and a bottom tile).
 #   pal     15-bit colour words <-> text (palette.py).  cols = colours per line.
 #   mh      a mask-and-history stream (maskhist.py) <-> PNG sheet of its unpacked tiles, or
 #           <-> raw .bin when fmt=bin.  The range is the stream, END is where it ends.
@@ -225,7 +226,7 @@ D4:4D10 D4:C000 tiles sprites/weapons_D44D10 fmt=3i label=Gfx_WeaponTiles2 note=
 # D1:F100-F5AF: 50 tiles of the same form, all expanded by Effect_LoadDigitTiles (C1:85F1, expanders
 # C1:C5D1/C731/C8A9, the only readers): tiles 0-19 the top and bottom halves of the tall digits 0-9,
 # 20-39 a second tall set, 40-49 the small digits.  The animation scripts before them end in $FF fill.
-D1:F100 D1:F5B0 tiles sprites/digit_tiles_D1F100 label=Gfx_EffectDigitTiles fmt=3i cols=10 note=50-digit-tiles-(Effect_LoadDigitTiles-C1:85F1)
+D1:F100 D1:F5B0 tiles sprites/digit_tiles_D1F100 label=Gfx_EffectDigitTiles fmt=3i block=1x2 cols=10 note=50-digit-tiles-(Effect_LoadDigitTiles-C1:85F1)
 # D0:DF00-FFCF: 350 tiles of the same form; Spell_LoadCasterTiles (C1:860A) expands from
 # D0:DF00 + spell * 48.  D0:DEEC-DEFB before it is the tail of ringmenu's code.
 D0:DF00 D0:FFD0 tiles sprites/caster_D0DF00 fmt=3i label=Gfx_CasterTiles note=350-tiles,-D0:DF00+spell*48-(Spell_LoadCasterTiles-C1:860A)

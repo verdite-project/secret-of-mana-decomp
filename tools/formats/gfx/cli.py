@@ -169,7 +169,7 @@ def write_asset(rom, r, path):
         tb = tiles.TILE_BYTES[fmt]
         if len(data) % tb:
             raise ValueError("%s: %d bytes is not a whole number of %s tiles" % (r.name, len(data), fmt))
-        tiles.write_png(tmp, fmt, data, cols, None, int(r.opts.get("block", "1")))
+        tiles.write_png(tmp, fmt, data, cols, None, r.opts.get("block", "1"))
     elif d[0] == "bits":
         bitmap.to_png(tmp, d[1], int(r.opts["width"]), int(r.opts.get("rows", "120")))
     elif d[0] == "text":
@@ -185,9 +185,9 @@ def encode(rom, r, path):
     """Asset file -> the bytes of the ROM range (for lz2: the decompressed LZ blob)."""
     k = r.kind
     if k == "tiles":
-        return tiles.read_png(path, r.opts.get("fmt", "4"), tile_count(rom, r), int(r.opts.get("block", "1")))
+        return tiles.read_png(path, r.opts.get("fmt", "4"), tile_count(rom, r), r.opts.get("block", "1"))
     if k == "lz1":
-        return tiles.read_png(path, r.opts.get("fmt", "2"), tile_count(rom, r), int(r.opts.get("block", "1")))
+        return tiles.read_png(path, r.opts.get("fmt", "2"), tile_count(rom, r), r.opts.get("block", "1"))
     if k == "pal":
         return palette.from_text(open(path, encoding="utf-8").read())
     if k in ("mh", "lz2"):
@@ -195,7 +195,7 @@ def encode(rom, r, path):
         if fmt == "bin":
             data = open(path, "rb").read()
         else:
-            data = tiles.read_png(path, fmt, tile_count(rom, r), int(r.opts.get("block", "1")))
+            data = tiles.read_png(path, fmt, tile_count(rom, r), r.opts.get("block", "1"))
         return maskhist.pack(data)
     if k == "frames":
         return frames.from_text(open(path, encoding="utf-8").read(), r)

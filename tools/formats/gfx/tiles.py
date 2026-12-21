@@ -90,15 +90,29 @@ def encode_tile(fmt, pix):
     return bytes(out)
 
 
+def parse_block(value):
+    """The `block=` option: "n" = n x n tiles, "WxH" = W tiles wide and H high (an 8x16
+    character drawn as a top and a bottom tile: 1x2)."""
+    if isinstance(value, tuple):
+        return value
+    text = str(value).lower()
+    if "x" in text:
+        w, h = text.split("x", 1)
+        return max(1, int(w)), max(1, int(h))
+    n = max(1, int(text))
+    return n, n
+
+
 def _cell(t, cols, block):
-    """Sheet position (column, row) of tile t.  With block = n the tiles come in groups
-    of n*n that are drawn as n x n squares (a 16x16 icon is four tiles: block=2)."""
-    if block <= 1:
+    """Sheet position (column, row) of tile t.  With a block of W x H the tiles come in
+    groups of W*H, each drawn row by row as a W x H rectangle (a 16x16 icon is four
+    tiles: block=2)."""
+    bw, bh = parse_block(block)
+    if bw * bh == 1:
         return t % cols, t // cols
-    per = block * block
-    b, k = divmod(t, per)
-    bcols = max(1, cols // block)
-    return (b % bcols) * block + k % block, (b // bcols) * block + k // block
+    b, k = divmod(t, bw * bh)
+    bcols = max(1, cols // bw)
+    return (b % bcols) * bw + k % bw, (b // bcols) * bh + k // bw
 
 
 def to_sheet(fmt, data, cols=16, block=1):
@@ -108,9 +122,10 @@ def to_sheet(fmt, data, cols=16, block=1):
         raise ValueError("%d bytes is not a whole number of %s tiles" % (len(data), fmt))
     n = len(data) // tb
     cols = max(1, min(cols, n)) if n else 1
-    if block > 1:
-        cols = max(block, cols - cols % block)
-        rows = max(1, -(-n // (block * block * (cols // block)))) * block
+    bw, bh = parse_block(block)
+    if bw * bh > 1:
+        cols = max(bw, cols - cols % bw)
+        rows = max(1, -(-n // (bw * bh * (cols // bw)))) * bh
     else:
         rows = max(1, (n + cols - 1) // cols)
     ch = CELL_H.get(fmt, 8)
