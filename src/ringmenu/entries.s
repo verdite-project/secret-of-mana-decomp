@@ -244,6 +244,7 @@ RingMenu_EntryLoaders:
 ; spellCursors (bits 4-7 / 0-3), slSpellId = spirit * 6 (+3 for odd ringCharacter; spirit 7 as 6),
 ; ringEntryGroup = RingMenu_SpiritSpellGroups[spirit], then three RingMenu_AddSpellEntry.
 RingMenu_LoadSpellEntries:
+@spellId = $01                          ; stack: spirit * 2, then spirit * 6 (+ 3 for character 1): first spell id
     lda a:ringCharacter
     .a16
     and #$00FF
@@ -275,16 +276,16 @@ RingMenu_LoadSpellEntries:
     pha
     asl a
     clc
-    adc $01,s
-    sta $01,s
+    adc @spellId,s
+    sta @spellId,s
     lda a:ringCharacter
     bit #$0001
     beq @storeSpellId
-    lda $01,s
+    lda @spellId,s
     inc a
     inc a
     inc a
-    sta $01,s
+    sta @spellId,s
 @storeSpellId:
     pla
     sta a:slSpellId
@@ -448,6 +449,7 @@ RingMenu_LoadItemEntriesDone:
 ; is group entry = spirit, except that character 1's seventh takes group entry 7.
 ; ringFirstEntry = ringCursors+1 (character 1) or ringCursors+2.
 RingMenu_LoadSpiritEntries:
+@spiritIndex = $01                      ; stack: X - 1
     lda a:ringCharacter
     .a16
     and #$00FF
@@ -484,7 +486,7 @@ RingMenu_LoadSpiritEntries:
     clc
     adc a:ringEntryGroup
     tax
-    lda $01,s
+    lda @spiritIndex,s
     cmp #$0006
     bcc @storeEntry
     inx
@@ -493,7 +495,7 @@ RingMenu_LoadSpiritEntries:
     and #$00FF
     cmp #$0002
     bne @storeEntry
-    lda $01,s
+    lda @spiritIndex,s
     cmp #$0006
     bne @storeEntry
     dex
@@ -573,6 +575,8 @@ RingMenu_LoadWeaponEntries:
 ; Item id of an inventory byte A & $3F; on the weapon ring the weapon record
 ; (X - $54) * 9 + grade. Far (RTL); preserves X.
 RingMenu_GetEntryItemId:
+@itemId = $01                           ; stack: A & $3F; on the weapon ring + weapon type * 9
+@weaponTypeTimes9 = $01                 ; stack: X - $54 (the weapon type), then * 9
     php
     rep #$30
     .a16
@@ -596,15 +600,15 @@ RingMenu_GetEntryItemId:
     asl a
     asl a
     clc
-    adc $01,s
-    sta $01,s
+    adc @weaponTypeTimes9,s
+    sta @weaponTypeTimes9,s
     pla
     rep #$20
     .a16
     and #$00FF
     clc
-    adc $01,s
-    sta $01,s
+    adc @itemId,s
+    sta @itemId,s
 @done:
     pla
     plx
@@ -668,6 +672,7 @@ RingMenu_SetEntryOwnerFar:
 ; becomes ringFirstEntry unless ringModeFlags bit 1; with bit 1 the index is taken relative to
 ; ringFirstEntry (negative wraps by ringEntryCount - 1). Preserves A, X, Y, P.
 RingMenu_SetEntryOwner:
+@entryAddress = $02                     ; stack: X at entry: offset of the inventory byte
     php
     rep #$30
     .a16
@@ -694,7 +699,7 @@ RingMenu_SetEntryOwner:
     rep #$20
     .a16
     txa
-    cmp $02,s
+    cmp @entryAddress,s
     beq @haveIndex
     sep #$20
     .a8
@@ -1035,7 +1040,7 @@ RingMenu_SetNameCode:
     rep #$10
     .i16
     ldx a:ncSourcePtr
-    lda f:1+(RingMenu_NameSources & $FF0000),x
+    lda f:0+(RingMenu_NameSources & $FF0000)+1,x
     clc
     adc a:ringHelpText+3
 @storeIndex:
@@ -1094,6 +1099,7 @@ RingMenu_SetNameCode:
 ; Followed by the RingMenu_NameSources table and RingMenu_WaitDialogueThenOpen (waits a frame and
 ; falls into RingMenu_OpenTextWindow).
 RingMenu_GetListPosition:
+@listPosition = $01                     ; stack: A at entry; + the selected or cursor position
     sep #$30
     .a8
     .i8
@@ -1122,8 +1128,8 @@ RingMenu_GetListPosition:
     txa
 @addToA:
     clc
-    adc $01,s
-    sta $01,s
+    adc @listPosition,s
+    sta @listPosition,s
     pla
     rts
 
@@ -1552,16 +1558,17 @@ RingMenu_AppendQuotientDigit:
 ; Appends digit A at X: tile $B5 + digit; while ringFlags bit 4 is clear a 0 becomes a blank ($80)
 ; and the first non-zero digit sets bit 4; a value with bit 7 set is stored as it is. X += 1. Leaves A 8-bit.
 RingMenu_AppendDigit:
+@digit = $01                            ; stack: A at entry; $80 (a blank) for a leading zero
     sep #$20
     .a8
     pha
     lda #$10
     bit a:ringFlags
     bne @putDigit
-    lda $01,s
+    lda @digit,s
     bne @firstDigit
     lda #$80
-    sta $01,s
+    sta @digit,s
     bra @putDigit
 @firstDigit:
     lda #$10

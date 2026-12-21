@@ -193,6 +193,7 @@ Title_EmptyHook:
 ; below it too), and queues the matching TM write; starts the
 ; HDMA channel (titleBandHdma) the first time. Out: X = top line, Y = bottom line.
 Title_SetLayerBand:
+@tableEntry = $01                       ; stack: Y: address of the HDMA table entry the deferred write fills
 @topLine = $01
 @bottomLine = $03
 @bandHeight = $05                       ; X at entry
@@ -254,7 +255,7 @@ Title_SetLayerBand:
     sta a:DeferNode::count,x
     rep #$20
     .a16
-    lda $01,s
+    lda @tableEntry,s
     sta a:DeferNode::dest,x
     sep #$20
     .a8
@@ -282,7 +283,7 @@ Title_SetLayerBand:
     sta a:DeferNode::count,x
     rep #$20
     .a16
-    lda $01,s
+    lda @tableEntry,s
     sta a:DeferNode::dest,x
     sep #$20
     .a8
@@ -321,7 +322,7 @@ Title_SetLayerBand:
     sta a:DeferNode::count,x
     rep #$20
     .a16
-    lda $01,s
+    lda @tableEntry,s
     sta a:DeferNode::dest,x
     sep #$20
     .a8
@@ -348,7 +349,7 @@ Title_SetLayerBand:
     sta a:DeferNode::count,x
     rep #$20
     .a16
-    lda $01,s
+    lda @tableEntry,s
     sta a:DeferNode::dest,x
     sep #$20
     .a8
@@ -369,7 +370,7 @@ Title_SetLayerBand:
     sta a:DeferNode::count,x
     rep #$20
     .a16
-    lda $01,s
+    lda @tableEntry,s
     sta a:DeferNode::dest,x
     sep #$20
     .a8
@@ -415,6 +416,7 @@ Title_SetLayerBand:
 Title_OnPictureMessage:
 @messageType = $01                      ; payload byte 0
 @payloadParam = $02                     ; payload byte 1; the reply carries 1 when it is 4
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -448,7 +450,7 @@ Title_OnPictureMessage:
     jsr Msg_Send
     lda #$00
 @return:
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -909,6 +911,7 @@ Title_ShowPicture:
 ; exit task ended it.
 Title_OpenBand:
 @bandHeight = $02
+@returnA = $03                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -947,7 +950,7 @@ Title_OpenBand:
     cmp #$00
     bne @openLoop
 @return:
-    sta $03,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -990,6 +993,7 @@ Title_SlideBg1Down:
 ; when done, 0 when the exit task ended it.
 Title_WidenBand:
 @bandHeight = $02
+@returnA = $03                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -1017,7 +1021,7 @@ Title_WidenBand:
     cmp #$00
     bne @widenLoop
 @return:
-    sta $03,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -1097,6 +1101,7 @@ Title_TaskCleanup:
 ; picture task ids, Title_StopChildren, waits 180 frames. Out: A = 0 when the exit task
 ; ended it.
 Title_EndRound:
+@returnA = $01                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -1123,7 +1128,7 @@ Title_EndRound:
     ldx #$00B4
     jsr Title_WaitFrames
 @return:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld

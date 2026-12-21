@@ -172,7 +172,8 @@ def describe(prog, L, out):
             "D=frame%+d of the caller's entry (%d operands)" % (k, n) for k, n in sorted(L.inherited.items())))
     for (lo, n, what) in sorted(L.pushes, reverse=True):
         out.append(";   positions %+d..%+d  %s" % (lo, lo + n - 1, what))
-    out.append(";   %-5s %-5s %-24s %-5s %-24s %s" % ("dp", "pos", "name", "uses", "accesses", "what"))
+    if L.uses:
+        out.append(";   %-5s %-5s %-24s %-5s %-24s %s" % ("dp", "pos", "name", "uses", "accesses", "what"))
     for b in sorted(L.uses):
         lst = L.uses[b]
         k = lst[0][3]
@@ -227,6 +228,83 @@ def counts(prog):
     return c
 
 
+def stack_counts(prog):
+    """{module: (stack-relative operands named, total)} over every `$nn,s` / `($nn,s),y` operand."""
+    c = collections.defaultdict(lambda: [0, 0])
+    for o in prog.insn_offs:
+        if OPS[prog.insn[o].op][1] not in ("sr", "sry"):
+            continue
+        reg = prog.region_of(o)
+        if reg is None:
+            continue
+        c[reg.module][1] += 1
+        if o in prog.frame_ref:
+            c[reg.module][0] += 1
+    return c
+
+
+def describe_stack(prog, start, end, out):
+    """Text lines for the stack-relative operands of a routine: S at the instruction (from the entry),
+    the operand, the position of the cell, what it is, its name."""
+    offs = prog.insn_offs
+    lo, hi = bisect.bisect_left(offs, start), bisect.bisect_left(offs, end)
+    rows = []
+    for i in range(lo, hi):
+        o = offs[i]
+        ins = prog.insn[o]
+        if OPS[ins.op][1] not in ("sr", "sry"):
+            continue
+        rows.append(o)
+    if not rows:
+        return
+    pushes = stack_pushes(prog, start, end)
+    ret = return_size(prog, start)
+    out.append(";   stack-relative operands (positions from S at entry; s+N / s-N in frames.txt):")
+    out.append(";   %-8s %-6s %-7s %-6s %-24s %s" % ("at", "S", "operand", "pos", "name", "what"))
+    for o in rows:
+        ins = prog.insn[o]
+        k = prog.sdepth.get(o)
+        f = prog.frame_ref.get(o)
+        name = ("@%s" % f[0].name + ("+%d" % f[1] if f[1] else "")) if f else "-"
+        if k is None:
+            out.append(";   %-8s %-6s $%02X,s   %-6s %-24s %s" % (fa(canon(o)), "?", ins.val, "?", name, "S unknown here"))
+            continue
+        pos = k + ins.val
+        what = what_at(pos, pushes.get(o, []), ret)
+        out.append(";   %-8s %-6s $%02X,s   %-6s %-24s %s" % (fa(canon(o)), "%+d" % k, ins.val, "s%+d" % pos, name, what))
+
+
+def stack_pushes(prog, start, end):
+    """{insn off: [(low position, size, what)]} -- the bytes pushed since entry that are still on the
+    stack at each instruction, along the straight line of the routine (pulls drop them; a branch target
+    keeps the list of the line before it). A rough guide for show.py, not used by the generator."""
+    res = {}
+    pushes = []
+    s = 0
+    o = start
+    while o in prog.insn and o < end:
+        ins = prog.insn[o]
+        mn = OPS[ins.op][0]
+        k = prog.sdepth.get(o)
+        if k is not None and k != s:          # resynchronise with the tracked depth
+            s = k
+            while pushes and pushes[-1][0] <= s:
+                pushes.pop()
+        res[o] = list(pushes)
+        if mn in PUSH_WHAT:
+            n = {"PHD": 2, "PHP": 1, "PHB": 1, "PHK": 1, "PEA": 2, "PEI": 2, "PER": 2,
+                 "PHA": 1 if ins.m else 2, "PHX": 1 if ins.x else 2, "PHY": 1 if ins.x else 2}[mn]
+            pushes.append((s - n + 1, n, PUSH_WHAT[mn] + " (at %s)" % fa(canon(o))))
+            s -= n
+        elif mn in ("PLA", "PLX", "PLY", "PLB", "PLP", "PLD"):
+            n = {"PLD": 2, "PLB": 1, "PLP": 1, "PLA": 1 if ins.m else 2}.get(mn, 1 if ins.x else 2)
+            s += n
+            while pushes and pushes[-1][0] <= s:
+                pushes.pop()
+        o += ins.ln
+    return res
+
+
 def show(prog, routine, module, resolve):
     """show.py --frame ROUTINE / --frames MODULE."""
     if routine:
@@ -236,7 +314,9 @@ def show(prog, routine, module, resolve):
             return 1
         start = prog.routine_of(r[1])
         out = []
-        describe(prog, layout(prog, start), out)
+        L = layout(prog, start)
+        describe(prog, L, out)
+        describe_stack(prog, L.start, L.end, out)
         print("\n".join(out))
         return 0
     rows = module_summary(prog, module)

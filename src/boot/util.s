@@ -58,6 +58,7 @@ Util_HighestBit:
 ; Over $80 bytes it stores the first byte and lets Util_Copy smear it forward one byte at
 ; a time (relies on its forward MVN); shorter fills store words.
 Util_Fill:
+@fillByte = $01                         ; stack: A low byte at entry
     phd
     php
     rep #$30
@@ -92,7 +93,7 @@ Util_Fill:
     beq @return
     pha
 @fillWords:
-    lda $01,s
+    lda @fillByte,s
     xba
     pla
     rep #$20
@@ -116,11 +117,13 @@ Util_Fill:
 ; with interrupts off during each run; Util_CopyResume is where it returns. Out: X, Y
 ; past the end; A clobbered.
 Util_Copy:
+@savedDB = $01                          ; stack: DB at entry, pushed: both bank operands of the MVN stub
 @stubOpcode = $01                       ; MVN ($54)
 @stubDestBank = $02
 @stubSourceBank = $03
 @stubReturn = $04                       ; RTL ($6B)
 @byteCount = $05                        ; A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -132,7 +135,7 @@ Util_Copy:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     cmp #$0000
     bne @checkSize
     jmp Util_CopyDone
@@ -146,9 +149,9 @@ Util_Copy:
     .a8
     lda #$54
     sta z:@stubOpcode
-    lda $01,s
+    lda @savedDB,s
     sta z:@stubDestBank
-    lda $01,s
+    lda @savedDB,s
     sta z:@stubSourceBank
     lda #$6B
     sta z:@stubReturn
@@ -372,11 +375,13 @@ Util_CopyFarDone:
 ; Util_CopyBackwardResume). Out: X, Y at the block starts (one byte below them after
 ; the MVP).
 Util_CopyBackward:
+@savedDB = $01                          ; stack: DB at entry, pushed: both bank operands of the MVP stub
 @stubOpcode = $01                       ; MVP ($44)
 @stubDestBank = $02
 @stubSourceBank = $03
 @stubReturn = $04                       ; RTS ($60)
 @byteCount = $05                        ; A at entry, then count - 1: low byte = run length - 1, high byte + 1 = runs left
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -388,7 +393,7 @@ Util_CopyBackward:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     cmp #$0000
     bne @checkSize
     jmp Util_CopyBackwardDone
@@ -402,9 +407,9 @@ Util_CopyBackward:
     .a8
     lda #$44
     sta z:@stubOpcode
-    lda $01,s
+    lda @savedDB,s
     sta z:@stubDestBank
-    lda $01,s
+    lda @savedDB,s
     sta z:@stubSourceBank
     lda #$60
     sta z:@stubReturn
@@ -513,6 +518,7 @@ Util_CopyBackwardDone:
 ; position of the value or where it would be inserted, Y = the value if found, else 0.
 Util_SearchSorted:
 @lowBound = $01                         ; address of the first entry still in range
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
 @highBound = $03                        ; address past the last entry still in range
     phd
     php
@@ -525,7 +531,7 @@ Util_SearchSorted:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     stx z:@lowBound
     asl a
     beq @notFound
@@ -579,6 +585,8 @@ Util_InsertSorted:
 @array = $01
 @value = $03
 @count = $05                            ; A at entry
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
+@returnA = $05                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -590,7 +598,7 @@ Util_InsertSorted:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -627,7 +635,7 @@ Util_InsertSorted:
     lda z:@value
     sta a:$0000,x
     plb
-    sta $05,s
+    sta @returnA,s
     tsc
     clc
     adc #$0004
@@ -644,7 +652,9 @@ Util_IntersectRects:
 @overlapLeft = $03
 @overlapTop = $05
 @overlapRight = $07
+@enteredA = $09                         ; stack: A at entry, the copy the prologue pushed
 @overlapBottom = $09                    ; in the cell of A at entry
+@returnA = $09                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -656,7 +666,7 @@ Util_IntersectRects:
     sbc #$0008
     tcd
     tcs
-    lda $09,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -716,7 +726,7 @@ Util_IntersectRects:
     lda #$0000
 @return:
     plb
-    sta $09,s
+    sta @returnA,s
     tsc
     clc
     adc #$0008

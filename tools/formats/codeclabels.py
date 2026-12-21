@@ -67,7 +67,8 @@ ADDR_IN_NAME_RE = re.compile(r"(?:^|_)(?:[CD][0-9A-F]|7[EF])[0-9A-F]{4}(?:_|$)|_
 
 # names that the code proves better than the generated rule (address -> name), with evidence
 OVERRIDES = {
-    # 12 list addresses read `lda f:,x` by targetDir in Aegagropilon_IdleListMode0 (C2:51C4)
+    # 4 list addresses, one per direction: Aegagropilon_IdleListMode0 (C2:51A2) reads
+    # `lda f:Aegagropilon_WalkLists,x` with X = targetDir * 2 (SetupObj_TargetNearestDir4)
     0xC2DAD2: "Aegagropilon_WalkLists",
 }
 

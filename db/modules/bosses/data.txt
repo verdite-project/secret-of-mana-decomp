@@ -29,7 +29,7 @@ C2:8746 +4       bytes               # LimeSlime_BlobAttacks: attack per element
 C2:8AF6 +6       bytes               # LimeSlimeFlash_PaletteIds: palette ids cycled into colour row 14 (C2:8AD4)
 C2:8EB0 +56      words cols=7        # DragonLowPart_Anims: sprite script per dragon action number 0-27 (C2:8E07)
 C2:8EE8 +56      words cols=7        # DragonOverlay_Anims: sprite script per dragon action number 0-27 (C2:8E72)
-C2:EFF4 +6       words               # WallFaceOverlay_LeftEyeFrames: eye frame pointers (C2:83BC)
+C2:EFF4 +6       ptr16 bank=C7       # WallFaceOverlay_LeftEyeFrames: eye frame pointers (C2:83BC), compared with framePtr low words of frames in bank C7 (the eye scripts select bank $C7); the third, C7:BE58, is the frame anim_281 shows by mistake (inside BootData_Lz)
 C2:EFFA +6       words               # WallFaceOverlay_LeftAnims (C2:83CD)
-C2:F000 +6       words               # WallFaceOverlay_RightEyeFrames (C2:8439)
+C2:F000 +6       ptr16 bank=C7       # WallFaceOverlay_RightEyeFrames (C2:8439), the same three bank C7 frame addresses
 C2:F006 +6       words               # WallFaceOverlay_RightAnims (C2:844A)

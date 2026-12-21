@@ -18,6 +18,7 @@ Joypad_ReadMultitap:
 @pad3Buttons = $06                      ; JOY4, multitap data line 2
 @pad2Buttons = $08                      ; JOY2, multitap data line 1
 @pad1Buttons = $0A                      ; JOY1
+@returnA = $13                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -59,7 +60,7 @@ Joypad_ReadMultitap:
     sta a:joypadHeld+4
 @done:
     plb
-    sta $13,s                           ; keep A through the epilogue
+    sta @returnA,s                      ; keep A through the epilogue
     tsc
     clc
     adc #$0012

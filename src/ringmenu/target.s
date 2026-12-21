@@ -521,6 +521,8 @@ RingMenu_StepSwapFlights:
 ; When height wraps to $E8 or more (the arc is back down) the sprite is hidden (y = $E8) and
 ; ringRunning is incremented.
 RingMenu_StepFlight:
+@screenY = $01                          ; stack: -height, then posY - height
+@screenYHigh = $01                      ; stack: screen Y in the high byte; ored with posX into the OAM word
     lda z:SwapFlight::oamEntry,x
     tay
     sep #$20
@@ -557,8 +559,8 @@ RingMenu_StepFlight:
     adc z:SwapFlight::posY,x
     sta z:SwapFlight::posY,x
     clc
-    adc $01,s
-    sta $01,s
+    adc @screenY,s
+    sta @screenY,s
     pla
     cmp #$F0
     bcc @clampY
@@ -582,7 +584,7 @@ RingMenu_StepFlight:
     rep #$20
     .a16
     and #$00FF
-    ora $01,s
+    ora @screenYHigh,s
     sta a:OamEntry::posX,y
     pla
     rts

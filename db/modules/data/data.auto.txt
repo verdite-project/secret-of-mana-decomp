@@ -1034,6 +1034,7 @@ C1:77EF +$2 ptr16 bank=C7  # setup codec label words
 C1:77F5 +$2 ptr16 bank=C7  # setup codec label words
 C1:77FA +$2 ptr16 bank=C7  # setup codec label words
 C1:77FD +$2 ptr16 bank=C7  # setup codec label words
+C1:7800 +$2 ptr16 bank=C7  # ptrfield, seeds.txt:433
 C1:7805 +$2 ptr16 bank=C7  # setup codec label words
 C1:7808 +$2 ptr16 bank=C7  # setup codec label words
 C1:780D +$2 ptr16 bank=C7  # setup codec label words

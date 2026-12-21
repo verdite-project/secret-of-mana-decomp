@@ -16,6 +16,7 @@
 ; read as statBlock,x. In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
 Ai_GetObjectOperand:
 @offset = $01                           ; operand byte 2
+@returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A
     phd
     php
     rep #$20
@@ -69,7 +70,7 @@ Ai_GetObjectOperand:
     tax
     sep #$20
     .a8
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp

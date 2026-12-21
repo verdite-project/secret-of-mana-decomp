@@ -3707,13 +3707,17 @@ WallFaceCaster_LeftAttacks:
 
 ; Eye frame pointers (words) the left overlay looks for; WallFaceOverlay_LeftAnims holds the matching scripts.
 WallFaceOverlay_LeftEyeFrames:
-    .word $EF8C, $EFA6, $BE58
+    .addr .loword(SetupFrames_C7+10903)
+    .addr .loword(SetupFrames_C7+10929)
+    .addr .loword(BootData_Lz+2520)
 
 WallFaceOverlay_LeftAnims:
     .word $012C, $012B, $012A
 
 WallFaceOverlay_RightEyeFrames:
-    .word $EF8C, $EFA6, $BE58
+    .addr .loword(SetupFrames_C7+10903)
+    .addr .loword(SetupFrames_C7+10929)
+    .addr .loword(BootData_Lz+2520)
 
 WallFaceOverlay_RightAnims:
     .word $0132, $0131, $0130

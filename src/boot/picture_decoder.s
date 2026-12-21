@@ -69,138 +69,138 @@ Pic_EndQuantTable:
 ; the first is a DC delta added to A. In: A (16-bit) = previous DC value, X = bit stream,
 ; D = block. Out: A = this block's DC value. No frame of its own.
 Pic_ReadCoefficients:
-    sta z:$00
+    sta z:0*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
     clc
-    adc z:$00
-    sta z:$00
+    adc z:0*PIC_ROW+0*PIC_COL
+    sta z:0*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
-    sta z:$02
+    sta z:0*PIC_ROW+1*PIC_COL
     jsr Huff_ReadValue
-    sta z:$10
+    sta z:1*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
-    sta z:$20
+    sta z:2*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
-    sta z:$12
+    sta z:1*PIC_ROW+1*PIC_COL
     jsr Huff_ReadValue
-    sta z:$04
+    sta z:0*PIC_ROW+2*PIC_COL
     jsr Huff_ReadValue
-    sta z:$06
+    sta z:0*PIC_ROW+3*PIC_COL
     jsr Huff_ReadValue
-    sta z:$14
+    sta z:1*PIC_ROW+2*PIC_COL
     jsr Huff_ReadValue
-    sta z:$22
+    sta z:2*PIC_ROW+1*PIC_COL
     jsr Huff_ReadValue
-    sta z:$30
+    sta z:3*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
-    sta z:$40
+    sta z:4*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
-    sta z:$32
+    sta z:3*PIC_ROW+1*PIC_COL
     jsr Huff_ReadValue
-    sta z:$24
+    sta z:2*PIC_ROW+2*PIC_COL
     jsr Huff_ReadValue
-    sta z:$16
+    sta z:1*PIC_ROW+3*PIC_COL
     jsr Huff_ReadValue
-    sta z:$08
+    sta z:0*PIC_ROW+4*PIC_COL
     jsr Huff_ReadValue
-    sta z:$0A
+    sta z:0*PIC_ROW+5*PIC_COL
     jsr Huff_ReadValue
-    sta z:$18
+    sta z:1*PIC_ROW+4*PIC_COL
     jsr Huff_ReadValue
-    sta z:$26
+    sta z:2*PIC_ROW+3*PIC_COL
     jsr Huff_ReadValue
-    sta z:$34
+    sta z:3*PIC_ROW+2*PIC_COL
     jsr Huff_ReadValue
-    sta z:$42
+    sta z:4*PIC_ROW+1*PIC_COL
     jsr Huff_ReadValue
-    sta z:$50
+    sta z:5*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
-    sta z:$60
+    sta z:6*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
-    sta z:$52
+    sta z:5*PIC_ROW+1*PIC_COL
     jsr Huff_ReadValue
-    sta z:$44
+    sta z:4*PIC_ROW+2*PIC_COL
     jsr Huff_ReadValue
-    sta z:$36
+    sta z:3*PIC_ROW+3*PIC_COL
     jsr Huff_ReadValue
-    sta z:$28
+    sta z:2*PIC_ROW+4*PIC_COL
     jsr Huff_ReadValue
-    sta z:$1A
+    sta z:1*PIC_ROW+5*PIC_COL
     jsr Huff_ReadValue
-    sta z:$0C
+    sta z:0*PIC_ROW+6*PIC_COL
     jsr Huff_ReadValue
-    sta z:$0E
+    sta z:0*PIC_ROW+7*PIC_COL
     jsr Huff_ReadValue
-    sta z:$1C
+    sta z:1*PIC_ROW+6*PIC_COL
     jsr Huff_ReadValue
-    sta z:$2A
+    sta z:2*PIC_ROW+5*PIC_COL
     jsr Huff_ReadValue
-    sta z:$38
+    sta z:3*PIC_ROW+4*PIC_COL
     jsr Huff_ReadValue
-    sta z:$46
+    sta z:4*PIC_ROW+3*PIC_COL
     jsr Huff_ReadValue
-    sta z:$54
+    sta z:5*PIC_ROW+2*PIC_COL
     jsr Huff_ReadValue
-    sta z:$62
+    sta z:6*PIC_ROW+1*PIC_COL
     jsr Huff_ReadValue
-    sta z:$70
+    sta z:7*PIC_ROW+0*PIC_COL
     jsr Huff_ReadValue
-    sta z:$72
+    sta z:7*PIC_ROW+1*PIC_COL
     jsr Huff_ReadValue
-    sta z:$64
+    sta z:6*PIC_ROW+2*PIC_COL
     jsr Huff_ReadValue
-    sta z:$56
+    sta z:5*PIC_ROW+3*PIC_COL
     jsr Huff_ReadValue
-    sta z:$48
+    sta z:4*PIC_ROW+4*PIC_COL
     jsr Huff_ReadValue
-    sta z:$3A
+    sta z:3*PIC_ROW+5*PIC_COL
     jsr Huff_ReadValue
-    sta z:$2C
+    sta z:2*PIC_ROW+6*PIC_COL
     jsr Huff_ReadValue
-    sta z:$1E
+    sta z:1*PIC_ROW+7*PIC_COL
     jsr Huff_ReadValue
-    sta z:$2E
+    sta z:2*PIC_ROW+7*PIC_COL
     jsr Huff_ReadValue
-    sta z:$3C
+    sta z:3*PIC_ROW+6*PIC_COL
     jsr Huff_ReadValue
-    sta z:$4A
+    sta z:4*PIC_ROW+5*PIC_COL
     jsr Huff_ReadValue
-    sta z:$58
+    sta z:5*PIC_ROW+4*PIC_COL
     jsr Huff_ReadValue
-    sta z:$66
+    sta z:6*PIC_ROW+3*PIC_COL
     jsr Huff_ReadValue
-    sta z:$74
+    sta z:7*PIC_ROW+2*PIC_COL
     jsr Huff_ReadValue
-    sta z:$76
+    sta z:7*PIC_ROW+3*PIC_COL
     jsr Huff_ReadValue
-    sta z:$68
+    sta z:6*PIC_ROW+4*PIC_COL
     jsr Huff_ReadValue
-    sta z:$5A
+    sta z:5*PIC_ROW+5*PIC_COL
     jsr Huff_ReadValue
-    sta z:$4C
+    sta z:4*PIC_ROW+6*PIC_COL
     jsr Huff_ReadValue
-    sta z:$3E
+    sta z:3*PIC_ROW+7*PIC_COL
     jsr Huff_ReadValue
-    sta z:$4E
+    sta z:4*PIC_ROW+7*PIC_COL
     jsr Huff_ReadValue
-    sta z:$5C
+    sta z:5*PIC_ROW+6*PIC_COL
     jsr Huff_ReadValue
-    sta z:$6A
+    sta z:6*PIC_ROW+5*PIC_COL
     jsr Huff_ReadValue
-    sta z:$78
+    sta z:7*PIC_ROW+4*PIC_COL
     jsr Huff_ReadValue
-    sta z:$7A
+    sta z:7*PIC_ROW+5*PIC_COL
     jsr Huff_ReadValue
-    sta z:$6C
+    sta z:6*PIC_ROW+6*PIC_COL
     jsr Huff_ReadValue
-    sta z:$5E
+    sta z:5*PIC_ROW+7*PIC_COL
     jsr Huff_ReadValue
-    sta z:$6E
+    sta z:6*PIC_ROW+7*PIC_COL
     jsr Huff_ReadValue
-    sta z:$7C
+    sta z:7*PIC_ROW+6*PIC_COL
     jsr Huff_ReadValue
-    sta z:$7E
-    lda z:$00
+    sta z:7*PIC_ROW+7*PIC_COL
+    lda z:0*PIC_ROW+0*PIC_COL
     rts
 
 ; Multiplies every word of the block at D (only its low byte, signed) by the quantisation
@@ -248,134 +248,134 @@ Pic_InverseTransform:
     .i16
     ldx #$0000
 @columnLoop:
-    lda z:$00
+    lda z:0*PIC_ROW
     clc
-    adc z:$10
+    adc z:1*PIC_ROW
     clc
-    adc z:$20
+    adc z:2*PIC_ROW
     clc
-    adc z:$30
+    adc z:3*PIC_ROW
     clc
-    adc z:$40
+    adc z:4*PIC_ROW
     clc
-    adc z:$50
+    adc z:5*PIC_ROW
     clc
-    adc z:$60
+    adc z:6*PIC_ROW
     clc
-    adc z:$70
-    sta z:$80,x
-    lda z:$00
+    adc z:7*PIC_ROW
+    sta z:PIC_SCRATCH+0*PIC_COL,x
+    lda z:0*PIC_ROW
     clc
-    adc z:$10
+    adc z:1*PIC_ROW
     clc
-    adc z:$20
+    adc z:2*PIC_ROW
     clc
-    adc z:$30
+    adc z:3*PIC_ROW
     sec
-    sbc z:$40
+    sbc z:4*PIC_ROW
     sec
-    sbc z:$50
+    sbc z:5*PIC_ROW
     sec
-    sbc z:$60
+    sbc z:6*PIC_ROW
     sec
-    sbc z:$70
-    sta z:$82,x
-    lda z:$00
+    sbc z:7*PIC_ROW
+    sta z:PIC_SCRATCH+1*PIC_COL,x
+    lda z:0*PIC_ROW
     clc
-    adc z:$10
+    adc z:1*PIC_ROW
     sec
-    sbc z:$20
+    sbc z:2*PIC_ROW
     sec
-    sbc z:$30
+    sbc z:3*PIC_ROW
     sec
-    sbc z:$40
+    sbc z:4*PIC_ROW
     sec
-    sbc z:$50
+    sbc z:5*PIC_ROW
     clc
-    adc z:$60
+    adc z:6*PIC_ROW
     clc
-    adc z:$70
-    sta z:$84,x
-    lda z:$00
+    adc z:7*PIC_ROW
+    sta z:PIC_SCRATCH+2*PIC_COL,x
+    lda z:0*PIC_ROW
     clc
-    adc z:$10
+    adc z:1*PIC_ROW
     sec
-    sbc z:$20
+    sbc z:2*PIC_ROW
     sec
-    sbc z:$30
+    sbc z:3*PIC_ROW
     clc
-    adc z:$40
+    adc z:4*PIC_ROW
     clc
-    adc z:$50
+    adc z:5*PIC_ROW
     sec
-    sbc z:$60
+    sbc z:6*PIC_ROW
     sec
-    sbc z:$70
-    sta z:$86,x
-    lda z:$00
+    sbc z:7*PIC_ROW
+    sta z:PIC_SCRATCH+3*PIC_COL,x
+    lda z:0*PIC_ROW
     sec
-    sbc z:$10
+    sbc z:1*PIC_ROW
     sec
-    sbc z:$20
+    sbc z:2*PIC_ROW
     clc
-    adc z:$30
+    adc z:3*PIC_ROW
     clc
-    adc z:$40
+    adc z:4*PIC_ROW
     sec
-    sbc z:$50
+    sbc z:5*PIC_ROW
     sec
-    sbc z:$60
+    sbc z:6*PIC_ROW
     clc
-    adc z:$70
-    sta z:$88,x
-    lda z:$00
+    adc z:7*PIC_ROW
+    sta z:PIC_SCRATCH+4*PIC_COL,x
+    lda z:0*PIC_ROW
     sec
-    sbc z:$10
+    sbc z:1*PIC_ROW
     sec
-    sbc z:$20
+    sbc z:2*PIC_ROW
     clc
-    adc z:$30
+    adc z:3*PIC_ROW
     sec
-    sbc z:$40
+    sbc z:4*PIC_ROW
     clc
-    adc z:$50
+    adc z:5*PIC_ROW
     clc
-    adc z:$60
+    adc z:6*PIC_ROW
     sec
-    sbc z:$70
-    sta z:$8A,x
-    lda z:$00
+    sbc z:7*PIC_ROW
+    sta z:PIC_SCRATCH+5*PIC_COL,x
+    lda z:0*PIC_ROW
     sec
-    sbc z:$10
+    sbc z:1*PIC_ROW
     clc
-    adc z:$20
+    adc z:2*PIC_ROW
     sec
-    sbc z:$30
+    sbc z:3*PIC_ROW
     sec
-    sbc z:$40
+    sbc z:4*PIC_ROW
     clc
-    adc z:$50
+    adc z:5*PIC_ROW
     sec
-    sbc z:$60
+    sbc z:6*PIC_ROW
     clc
-    adc z:$70
-    sta z:$8C,x
-    lda z:$00
+    adc z:7*PIC_ROW
+    sta z:PIC_SCRATCH+6*PIC_COL,x
+    lda z:0*PIC_ROW
     sec
-    sbc z:$10
+    sbc z:1*PIC_ROW
     clc
-    adc z:$20
+    adc z:2*PIC_ROW
     sec
-    sbc z:$30
+    sbc z:3*PIC_ROW
     clc
-    adc z:$40
+    adc z:4*PIC_ROW
     sec
-    sbc z:$50
+    sbc z:5*PIC_ROW
     clc
-    adc z:$60
+    adc z:6*PIC_ROW
     sec
-    sbc z:$70
-    sta z:$8E,x
+    sbc z:7*PIC_ROW
+    sta z:PIC_SCRATCH+7*PIC_COL,x
     txa
     clc
     adc #$000E
@@ -395,21 +395,21 @@ Pic_InverseTransform:
 @rowLoop:
     lda #$0004
     clc
-    adc z:$80
+    adc z:PIC_SCRATCH+0*PIC_ROW
     clc
-    adc z:$90
+    adc z:PIC_SCRATCH+1*PIC_ROW
     clc
-    adc z:$A0
+    adc z:PIC_SCRATCH+2*PIC_ROW
     clc
-    adc z:$B0
+    adc z:PIC_SCRATCH+3*PIC_ROW
     clc
-    adc z:$C0
+    adc z:PIC_SCRATCH+4*PIC_ROW
     clc
-    adc z:$D0
+    adc z:PIC_SCRATCH+5*PIC_ROW
     clc
-    adc z:$E0
+    adc z:PIC_SCRATCH+6*PIC_ROW
     clc
-    adc z:$F0
+    adc z:PIC_SCRATCH+7*PIC_ROW
     lsr a
     lsr a
     lsr a
@@ -417,24 +417,24 @@ Pic_InverseTransform:
     beq @storePixel0
     ora #$F000
 @storePixel0:
-    sta z:$00,x
+    sta z:0*PIC_COL,x
     lda #$0004
     clc
-    adc z:$80
+    adc z:PIC_SCRATCH+0*PIC_ROW
     clc
-    adc z:$90
+    adc z:PIC_SCRATCH+1*PIC_ROW
     clc
-    adc z:$A0
+    adc z:PIC_SCRATCH+2*PIC_ROW
     clc
-    adc z:$B0
+    adc z:PIC_SCRATCH+3*PIC_ROW
     sec
-    sbc z:$C0
+    sbc z:PIC_SCRATCH+4*PIC_ROW
     sec
-    sbc z:$D0
+    sbc z:PIC_SCRATCH+5*PIC_ROW
     sec
-    sbc z:$E0
+    sbc z:PIC_SCRATCH+6*PIC_ROW
     sec
-    sbc z:$F0
+    sbc z:PIC_SCRATCH+7*PIC_ROW
     lsr a
     lsr a
     lsr a
@@ -442,24 +442,24 @@ Pic_InverseTransform:
     beq @storePixel1
     ora #$F000
 @storePixel1:
-    sta z:$02,x
+    sta z:1*PIC_COL,x
     lda #$0004
     clc
-    adc z:$80
+    adc z:PIC_SCRATCH+0*PIC_ROW
     clc
-    adc z:$90
+    adc z:PIC_SCRATCH+1*PIC_ROW
     sec
-    sbc z:$A0
+    sbc z:PIC_SCRATCH+2*PIC_ROW
     sec
-    sbc z:$B0
+    sbc z:PIC_SCRATCH+3*PIC_ROW
     sec
-    sbc z:$C0
+    sbc z:PIC_SCRATCH+4*PIC_ROW
     sec
-    sbc z:$D0
+    sbc z:PIC_SCRATCH+5*PIC_ROW
     clc
-    adc z:$E0
+    adc z:PIC_SCRATCH+6*PIC_ROW
     clc
-    adc z:$F0
+    adc z:PIC_SCRATCH+7*PIC_ROW
     lsr a
     lsr a
     lsr a
@@ -467,24 +467,24 @@ Pic_InverseTransform:
     beq @storePixel2
     ora #$F000
 @storePixel2:
-    sta z:$04,x
+    sta z:2*PIC_COL,x
     lda #$0004
     clc
-    adc z:$80
+    adc z:PIC_SCRATCH+0*PIC_ROW
     clc
-    adc z:$90
+    adc z:PIC_SCRATCH+1*PIC_ROW
     sec
-    sbc z:$A0
+    sbc z:PIC_SCRATCH+2*PIC_ROW
     sec
-    sbc z:$B0
+    sbc z:PIC_SCRATCH+3*PIC_ROW
     clc
-    adc z:$C0
+    adc z:PIC_SCRATCH+4*PIC_ROW
     clc
-    adc z:$D0
+    adc z:PIC_SCRATCH+5*PIC_ROW
     sec
-    sbc z:$E0
+    sbc z:PIC_SCRATCH+6*PIC_ROW
     sec
-    sbc z:$F0
+    sbc z:PIC_SCRATCH+7*PIC_ROW
     lsr a
     lsr a
     lsr a
@@ -492,24 +492,24 @@ Pic_InverseTransform:
     beq @storePixel3
     ora #$F000
 @storePixel3:
-    sta z:$06,x
+    sta z:3*PIC_COL,x
     lda #$0004
     clc
-    adc z:$80
+    adc z:PIC_SCRATCH+0*PIC_ROW
     sec
-    sbc z:$90
+    sbc z:PIC_SCRATCH+1*PIC_ROW
     sec
-    sbc z:$A0
+    sbc z:PIC_SCRATCH+2*PIC_ROW
     clc
-    adc z:$B0
+    adc z:PIC_SCRATCH+3*PIC_ROW
     clc
-    adc z:$C0
+    adc z:PIC_SCRATCH+4*PIC_ROW
     sec
-    sbc z:$D0
+    sbc z:PIC_SCRATCH+5*PIC_ROW
     sec
-    sbc z:$E0
+    sbc z:PIC_SCRATCH+6*PIC_ROW
     clc
-    adc z:$F0
+    adc z:PIC_SCRATCH+7*PIC_ROW
     lsr a
     lsr a
     lsr a
@@ -517,24 +517,24 @@ Pic_InverseTransform:
     beq @storePixel4
     ora #$F000
 @storePixel4:
-    sta z:$08,x
+    sta z:4*PIC_COL,x
     lda #$0004
     clc
-    adc z:$80
+    adc z:PIC_SCRATCH+0*PIC_ROW
     sec
-    sbc z:$90
+    sbc z:PIC_SCRATCH+1*PIC_ROW
     sec
-    sbc z:$A0
+    sbc z:PIC_SCRATCH+2*PIC_ROW
     clc
-    adc z:$B0
+    adc z:PIC_SCRATCH+3*PIC_ROW
     sec
-    sbc z:$C0
+    sbc z:PIC_SCRATCH+4*PIC_ROW
     clc
-    adc z:$D0
+    adc z:PIC_SCRATCH+5*PIC_ROW
     clc
-    adc z:$E0
+    adc z:PIC_SCRATCH+6*PIC_ROW
     sec
-    sbc z:$F0
+    sbc z:PIC_SCRATCH+7*PIC_ROW
     lsr a
     lsr a
     lsr a
@@ -542,24 +542,24 @@ Pic_InverseTransform:
     beq @storePixel5
     ora #$F000
 @storePixel5:
-    sta z:$0A,x
+    sta z:5*PIC_COL,x
     lda #$0004
     clc
-    adc z:$80
+    adc z:PIC_SCRATCH+0*PIC_ROW
     sec
-    sbc z:$90
+    sbc z:PIC_SCRATCH+1*PIC_ROW
     clc
-    adc z:$A0
+    adc z:PIC_SCRATCH+2*PIC_ROW
     sec
-    sbc z:$B0
+    sbc z:PIC_SCRATCH+3*PIC_ROW
     sec
-    sbc z:$C0
+    sbc z:PIC_SCRATCH+4*PIC_ROW
     clc
-    adc z:$D0
+    adc z:PIC_SCRATCH+5*PIC_ROW
     sec
-    sbc z:$E0
+    sbc z:PIC_SCRATCH+6*PIC_ROW
     clc
-    adc z:$F0
+    adc z:PIC_SCRATCH+7*PIC_ROW
     lsr a
     lsr a
     lsr a
@@ -567,24 +567,24 @@ Pic_InverseTransform:
     beq @storePixel6
     ora #$F000
 @storePixel6:
-    sta z:$0C,x
+    sta z:6*PIC_COL,x
     lda #$0004
     clc
-    adc z:$80
+    adc z:PIC_SCRATCH+0*PIC_ROW
     sec
-    sbc z:$90
+    sbc z:PIC_SCRATCH+1*PIC_ROW
     clc
-    adc z:$A0
+    adc z:PIC_SCRATCH+2*PIC_ROW
     sec
-    sbc z:$B0
+    sbc z:PIC_SCRATCH+3*PIC_ROW
     clc
-    adc z:$C0
+    adc z:PIC_SCRATCH+4*PIC_ROW
     sec
-    sbc z:$D0
+    sbc z:PIC_SCRATCH+5*PIC_ROW
     clc
-    adc z:$E0
+    adc z:PIC_SCRATCH+6*PIC_ROW
     sec
-    sbc z:$F0
+    sbc z:PIC_SCRATCH+7*PIC_ROW
     lsr a
     lsr a
     lsr a
@@ -592,7 +592,7 @@ Pic_InverseTransform:
     beq @storePixel7
     ora #$F000
 @storePixel7:
-    sta z:$0E,x
+    sta z:7*PIC_COL,x
     txa
     clc
     adc #$000E
@@ -1082,6 +1082,7 @@ Pic_ConvertMacroblock:
 Pic_RequestRow:
 @creatorTaskId = $01                    ; X at entry
 @blockRow = $03                         ; A at entry
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -1093,7 +1094,7 @@ Pic_RequestRow:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -1156,6 +1157,7 @@ Pic_Decode:
 @macroblocksLeft = $01                  ; of the 16 in the row
 @blockRow = $03
 @creatorTaskId = $05                    ; A at entry (low byte)
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -1167,7 +1169,7 @@ Pic_Decode:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb

@@ -223,6 +223,7 @@ Inventory_AddItemForOwner:
 ; inventoryItems or take a new slot; weapons $80-$C7 set weaponGrades[id / 9] to the grade
 ; (id mod 9), keeping its owner bits. Out: event flag $0F as Inventory_AddItem.
 Inventory_StoreItem:
+@entryByte = $01                        ; stack: inventory byte: owner (bits 7-6) and item id; the new owner is ored in
     rep #$10
     .i16
     sep #$20
@@ -320,8 +321,8 @@ Inventory_StoreItem:
     asl a
     asl a
     asl a
-    ora $01,s
-    sta $01,s
+    ora @entryByte,s
+    sta @entryByte,s
     pla
     sta f:inventoryHead-$24,x
 @success:

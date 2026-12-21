@@ -16,6 +16,7 @@
 Fx_QueueVramBlocks:
 @blocksLeft = $01
 @sourceBase = $03                       ; X at entry
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
 @entry = $05                            ; offset of the current 3-byte list entry in Fx_EffectData
     phd
     php
@@ -28,7 +29,7 @@ Fx_QueueVramBlocks:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -181,6 +182,7 @@ Fx_PickSetupObjPalettes:
 @candidates = $06                       ; 16 palette slots allocated for the choice
 @setupObject = $08                      ; record of the target, advanced by one per paletteRows byte
 @itemsLeft = $0A                        ; count of the current loop
+@enteredA = $0C                         ; stack: A at entry, the copy the prologue pushed
 @paletteCursor = $0C                    ; next word of candidates, then of the layer's palettes
     phd
     php
@@ -193,7 +195,7 @@ Fx_PickSetupObjPalettes:
     sbc #$000B
     tcd
     tcs
-    lda $0C,s
+    lda @enteredA,s
     sep #$20
     .a8
     sta z:@effectArg
@@ -312,6 +314,7 @@ Fx_PickActorPalettes:
 @paletteCursor = $06                    ; next word of the layer's palettes
 @itemsLeft = $08                        ; count of the current loop
 @effectSlot = $0A                       ; FxEffectSlot of the current target
+@enteredA = $0A                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -323,7 +326,7 @@ Fx_PickActorPalettes:
     sbc #$0009
     tcd
     tcs
-    lda $0A,s
+    lda @enteredA,s
     sep #$20
     .a8
     stx z:@paletteLayer
@@ -415,6 +418,7 @@ Fx_CapturePalettes:
 @effectArg = $01                        ; A low byte at entry, passed on to the pickers
 @paletteLayer = $02                     ; X at entry
 @spellEffect = $04                      ; Y at entry
+@enteredA = $06                         ; stack: A at entry, the copy the prologue pushed
 @palettesLeft = $06
     phd
     php
@@ -427,7 +431,7 @@ Fx_CapturePalettes:
     sbc #$0005
     tcd
     tcs
-    lda $06,s
+    lda @enteredA,s
     sep #$20
     .a8
     stx z:@paletteLayer

@@ -9,6 +9,11 @@ label before it): then it is a relocation gap. This lists every such label.
     python tools/unrefcheck.py                      # the table, with emulator evidence if present
     python tools/unrefcheck.py --summary            # counts only
     python tools/unrefcheck.py --romread FILE ...   # other ROM-read logs (default: the merged ones)
+    python tools/unrefcheck.py --write-allow        # write the list to db/unreferenced.txt
+
+tools/lint.py runs the same test (check()) against db/unreferenced.txt, the list of the labels known to
+be unreferenced: a warning for any other unreferenced label, a note for a listed one that is referenced
+now or no longer exists.
 
 What counts as a reference to label L (span = L up to the next global label or the end of its
 file): an operand, jump-table entry, typed pointer table, pointer field (data.auto.txt, seeds, codec
@@ -83,15 +88,14 @@ def readers(reads, starts, o, e):
     return out
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    ap.add_argument("--summary", action="store_true")
-    ap.add_argument("--romread", nargs="*", default=None)
-    ap.add_argument("--all", action="store_true", help="also list the excluded labels, with the reason")
-    args = ap.parse_args()
+ALLOW = "unreferenced.txt"         # in the database directory: the known unreferenced labels
 
-    p = load_program()
-    from c816 import fa, canon
+
+def classify(p):
+    """Every global label in a movable ROM file -> (rows, counts, helpers). rows: [(off, end, label,
+    why or None, kind, region)], why = None for an unreferenced label; kind = code / typed / table /
+    codec / raw."""
+    from c816 import to_off
     ROMSIZE = 0x200000
     refs = {}
     for t, lst in p.refs.items():
@@ -112,7 +116,6 @@ def main():
         return None
 
     units = []
-    from c816 import to_off
     for (us, ue, _f, _l) in p.db.units:
         uo = to_off(us)
         if uo is not None:
@@ -131,18 +134,6 @@ def main():
         return False
 
     glob = sorted(o for o, lb in p.labels.items() if not lb.cheap)
-    reads = []
-    cdl = None
-    paths = [(x, "?") for x in args.romread] if args.romread is not None else [
-        (os.path.join(COV, "merged.romread.tsv"), "L"), (os.path.join(COV, "merged_forced.romread.tsv"), "F")]
-    reads = load_romread(paths, ROMSIZE)
-    rds = [r[0] for r in reads]
-    cdl_l = cdl_f = None
-    if os.path.exists(os.path.join(COV, "merged.cdl")):
-        cdl_l = open(os.path.join(COV, "merged.cdl"), "rb").read()
-    if os.path.exists(os.path.join(COV, "merged_forced.cdl")):
-        cdl_f = open(os.path.join(COV, "merged_forced.cdl"), "rb").read()
-
     counts = {}
     rows = []
     for k, o in enumerate(glob):
@@ -168,13 +159,114 @@ def main():
             elif r is not None and r[0] != o and external_ref(r[0], r[1]):
                 why = "interior of a referenced %s range" % r[2]
         counts[why or "UNREFERENCED"] = counts.get(why or "UNREFERENCED", 0) + 1
+        r = range_of(o)
+        rows.append((o, e, lb, why, "code" if p.kind[o] == 1 else (r[2] if r else "raw"), reg))
+    helpers = {"ranges": ranges, "range_of": range_of, "units": units, "external_ref": external_ref,
+               "glob": glob}
+    return rows, counts, helpers
+
+
+def read_allow(path):
+    """db/unreferenced.txt -> {address: (kind, name, line)}; a missing file is an empty list."""
+    import db as dbmod
+    out = {}
+    if not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            s = line.split("#", 1)[0].split()
+            if not s:
+                continue
+            try:
+                a = dbmod.parse_addr(s[0])
+            except ValueError:
+                continue
+            out[a] = (s[1] if len(s) > 1 else "?", s[2] if len(s) > 2 else "?", n)
+    return out
+
+
+def check(p, out_problems, Problem):
+    """lint: a warning for an unreferenced label that db/unreferenced.txt does not list, a note for a
+    listed label that is referenced now (or gone)."""
+    from c816 import fa, canon
+    path = os.path.join(p.db.dir, ALLOW)
+    allow = read_allow(path)
+    rows, _counts, _h = classify(p)
+    notes = []
+    seen = set()
+    for (o, e, lb, why, kind, reg) in rows:
+        a = canon(o)
+        if a in allow:
+            seen.add(a)
+            if why is not None:
+                notes.append((path, allow[a][2], "%s %s is listed as unreferenced but is %s now: remove "
+                              "the line" % (fa(a), lb.name, why)))
+        elif why is None:
+            out_problems.append(Problem("warning", lb.file if getattr(lb, "file", None) else None,
+                                        getattr(lb, "line", 0) or 0,
+                                        "label %s (%s, %s) is referenced by nothing in the database: a relocation "
+                                        "gap or dead; give the reference, or list it in db/%s (tools/unrefcheck.py)"
+                                        % (lb.name, fa(a), kind, ALLOW)))
+    for a, (kind, name, n) in sorted(allow.items()):
+        if a not in seen:
+            notes.append((path, n, "%s %s is listed as unreferenced but no label starts there: remove the line"
+                          % (fa(a), name)))
+    return notes
+
+
+def write_allow(p, path):
+    from c816 import fa, canon
+    rows, _c, _h = classify(p)
+    lines = ["# Labels in movable files that nothing in the database references (tools/unrefcheck.py;",
+             "# written by its --write-allow). tools/lint.py warns about an unreferenced label that is not",
+             "# listed here and prints a note for a listed label that is referenced now. A label belongs",
+             "# here only when it is dead or its readers use an address no database form can hold",
+             "# (docs/relocation.md); otherwise give it the reference.",
+             "# <address> <kind: code / typed / table / codec / raw> <label name (for the reader; the address counts)>"]
+    for (o, e, lb, why, kind, reg) in rows:
+        if why is None:
+            lines.append("%s  %-6s %s" % (fa(canon(o)), kind, lb.name))
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    return len(lines) - 6
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--romread", nargs="*", default=None)
+    ap.add_argument("--all", action="store_true", help="also list the excluded labels, with the reason")
+    ap.add_argument("--write-allow", action="store_true",
+                    help="write the unreferenced labels to db/%s (the list lint checks against)" % ALLOW)
+    args = ap.parse_args()
+
+    p = load_program()
+    from c816 import fa, canon
+    ROMSIZE = 0x200000
+    if args.write_allow:
+        n = write_allow(p, os.path.join(p.db.dir, ALLOW))
+        print("unrefcheck: %d label(s) written to %s" % (n, os.path.join(p.db.dir, ALLOW)))
+        return 0
+    lrows, counts, h = classify(p)
+    ranges, range_of, units, external_ref, glob = h["ranges"], h["range_of"], h["units"], h["external_ref"], h["glob"]
+    reads = []
+    paths = [(x, "?") for x in args.romread] if args.romread is not None else [
+        (os.path.join(COV, "merged.romread.tsv"), "L"), (os.path.join(COV, "merged_forced.romread.tsv"), "F")]
+    reads = load_romread(paths, ROMSIZE)
+    rds = [r[0] for r in reads]
+    cdl_l = cdl_f = None
+    if os.path.exists(os.path.join(COV, "merged.cdl")):
+        cdl_l = open(os.path.join(COV, "merged.cdl"), "rb").read()
+    if os.path.exists(os.path.join(COV, "merged_forced.cdl")):
+        cdl_f = open(os.path.join(COV, "merged_forced.cdl"), "rb").read()
+
+    rows = []
+    for (o, e, lb, why, what, reg) in lrows:
         if why and not args.all:
             continue
         rd = readers(reads, rds, o, e) if reads else {}
         dl = sum(1 for i in range(o, e) if (cdl_l and cdl_l[i] & 2) or (cdl_f and cdl_f[i] & 2)) if cdl_l else -1
         cl = sum(1 for i in range(o, e) if (cdl_l and cdl_l[i] & 1) or (cdl_f and cdl_f[i] & 1)) if cdl_l else -1
-        r = range_of(o)
-        what = "code" if p.kind[o] == 1 else (r[2] if r else "raw")
         rdtext = ",".join("%s%s" % (pc, "".join(sorted(t))) for pc, t in sorted(rd.items())[:4])
         if len(rd) > 4:
             rdtext += ",+%d" % (len(rd) - 4)

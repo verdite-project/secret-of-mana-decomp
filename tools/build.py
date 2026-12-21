@@ -9,8 +9,11 @@
                       (the committed copy; a normal build never touches src/). Only files
                       listed in src/GENERATED.txt are ever replaced or removed.
     --src-dir DIR     with --write-src: write the tree to DIR instead of src/
-    --strict-assets   fail when a codec manifest line cannot be used (default: fall back to
-                      the ROM slice and warn)
+    --strict-assets   fail when a codec range cannot be used. Without it a range falls back to
+                      the ROM slice only when the asset tree holds edits of its codec (one
+                      summary line; build edits with --mod); a failed codec step, a missing or
+                      wrong built file with an unedited tree, or an extraction conflict stop
+                      every build
     --no-assets       ignore db/assets/*.txt: every data range comes from the ROM
     --jobs N          parallel assembler processes (default: number of CPUs)
     --clean           delete the build directory first
@@ -38,7 +41,7 @@
 Before the codec steps the asset tree is checked against its extraction record
 (tools/assettree.py, docs/database.md "The extraction record"): after a codec change, unedited
 files are re-extracted; an edited file the codecs now extract differently is never touched and
-stops a --mod or --strict-assets build with a message naming it and the command that migrates it.
+stops every build with a message naming it and the command that migrates it.
 
 Steps: load db/ -> analyse -> generate ca65 source under DIR/src -> cut the data slices from
 baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/som.sfc -> compare
@@ -101,10 +104,22 @@ def write_if_changed(path, data):
 
 def resolve_assets(prog, build_dir, args, quiet):
     """Run the codec build steps and decide, for each manifest range, whether its built file
-    can be used. -> ({(off, end): include path}, [warnings])"""
-    warns = []
+    can be used. -> ({(off, end): include path}, [errors], [(range text, codec)] edited).
+
+    A codec range falls back to the ROM slice only when the asset tree holds edits of that codec
+    (files that differ from the extraction record, tools/assettree.py): the built file then
+    differs from the ROM in content or size because of the edit, and a normal build, which must
+    give the original ROM, uses the ROM bytes (--mod builds the edit). Everything else is an
+    error in every build, because with an unedited tree it can only be a tool bug: a build step
+    that fails, a built file that is missing, or one that differs from the ROM. (A build step can
+    fail because of an edit -- the misc build refuses a text shorter than its range -- so a failed
+    step of an edited codec is an edit too: its ranges fall back, and its message is kept.)"""
+    errors = []
+    edited_ranges = []
+    edited_notes = []
+    step_errors = {}
     if args.no_assets:
-        return {}, warns
+        return {}, errors, edited_ranges
     database = prog.db
     rel_build = os.path.relpath(build_dir, ROOT).replace("\\", "/")
     failed = set()
@@ -115,13 +130,27 @@ def resolve_assets(prog, build_dir, args, quiet):
                                env=modbuild.default_env(args.assets and os.path.abspath(args.assets)))
             if r.returncode != 0:
                 failed.add(codec)
-                warns.append("codec %s: build step failed (exit %d): %s" % (
-                    codec, r.returncode, (r.stderr or r.stdout).strip().splitlines()[-1:] or ""))
+                step_errors[codec] = "codec %s: build step failed (exit %d): %s" % (
+                    codec, r.returncode, " ".join((r.stderr or r.stdout).strip().splitlines()[-1:]))
         except (OSError, subprocess.TimeoutExpired, ValueError) as e:
             failed.add(codec)
-            warns.append("codec %s: build step could not run: %s" % (codec, e))
+            step_errors[codec] = "codec %s: build step could not run: %s" % (codec, e)
     out = {}
     img = prog.img
+    tree = os.path.abspath(args.assets or os.path.join(ROOT, "assets"))
+    edited = None
+
+    def is_edited(codec):
+        nonlocal edited
+        if edited is None:
+            edited = assettree.edited_files(tree) if os.path.isdir(tree) else {}
+        return codec in edited
+
+    for codec, msg in sorted(step_errors.items()):
+        if is_edited(codec):
+            edited_notes.append(msg)
+        else:
+            errors.append(msg)
     for (o, e, a) in prog.assets:
         where = "%s:%d" % (os.path.relpath(a.file, ROOT).replace("\\", "/"), a.line)
         if "{build}" in a.path:
@@ -134,19 +163,58 @@ def resolve_assets(prog, build_dir, args, quiet):
             with open(full, "rb") as f:
                 data = f.read()
         except OSError:
-            warns.append("%s: %s not found; using the ROM slice for %s-%s" % (where, a.path, fa(a.start), fa(a.end)))
+            if a.codec in failed and is_edited(a.codec):
+                edited_ranges.append(("%s-%s" % (fa(a.start), fa(a.end)), a.codec))
+            elif a.codec not in failed:
+                errors.append("%s: %s was not built (range %s-%s)" % (where, a.path, fa(a.start), fa(a.end)))
             continue
-        if len(data) != e - o:
-            warns.append("%s: %s is %d bytes, the range %s-%s is %d; using the ROM slice" % (
-                where, a.path, len(data), fa(a.start), fa(a.end), e - o))
-            continue
-        if data != img[o:e]:
-            first = next(i for i in range(e - o) if data[i] != img[o + i])
-            warns.append("%s: %s differs from the ROM at +$%X (%s); using the ROM slice" % (
-                where, a.path, first, fa(canon(o + first))))
+        if len(data) != e - o or data != img[o:e]:
+            if is_edited(a.codec):
+                edited_ranges.append(("%s-%s" % (fa(a.start), fa(a.end)), a.codec))
+            elif len(data) != e - o:
+                errors.append("%s: %s is %d bytes, the range %s-%s is %d, and the %s files are not edited" % (
+                    where, a.path, len(data), fa(a.start), fa(a.end), e - o, a.codec))
+            else:
+                first = next(i for i in range(e - o) if data[i] != img[o + i])
+                errors.append("%s: %s differs from the ROM at +$%X (%s), and the %s files are not edited" % (
+                    where, a.path, first, fa(canon(o + first)), a.codec))
             continue
         out[(o, e)] = inc
-    return out, warns
+    if edited_ranges:
+        edited_ranges.append((edited, edited_notes))  # last item: edited files per codec, step messages
+    return out, errors, edited_ranges
+
+
+# ld65 (cc65 V2.19, src/ld65/main.c: MAX_INPUTFILES 256, "Too many input files" when the count
+# of input files on its command line reaches it) links at most 255 object files. Above
+# MAX_OBJECTS source files, consecutive files (in the order of db/modules.txt, which is the order
+# of the segments' contents) are assembled together as one object through a generated wrapper
+# that .includes them (<build>/groups/gNNN.s); the bytes are the same.
+MAX_OBJECTS = int(os.environ.get("SOM_MAX_OBJECTS", "240"))
+
+
+def object_groups(regions, limit=None):
+    """-> [[region, ...], ...]: one list per object file, in link order. One file per object
+    while the count fits, else runs of consecutive files of (nearly) equal length."""
+    limit = limit or MAX_OBJECTS
+    n = len(regions)
+    if n <= limit:
+        return [[r] for r in regions]
+    k = -(-n // limit)
+    return [regions[i:i + k] for i in range(0, n, k)]
+
+
+def group_wrapper(regs):
+    """Source of an object made of several generated files: each part is included as it is (its
+    `.include "common.inc"` is read once, the include guard skips the others); a global label
+    between parts ends the cheap-local scope of the part before, as the end of a file does."""
+    out = ["; Generated by tools/build.py: %d consecutive source files assembled as one object" % len(regs),
+           "; (ld65 links at most 255 object files). Do not edit."]
+    for i, r in enumerate(regs):
+        if i:
+            out.append("__part_%06X:" % r.start)
+        out.append('.include "../src/%s"' % r.path)
+    return "\n".join(out) + "\n"
 
 
 def assemble_one(job):
@@ -213,11 +281,27 @@ def build(args):
             return 1
         asset_warns = []
     else:
-        asset_files, asset_warns = resolve_assets(prog, build_dir, args, quiet)
+        asset_files, asset_errors, edited_ranges = resolve_assets(prog, build_dir, args, quiet)
+        if asset_errors:
+            for w in asset_errors:
+                print("error:", w)
+            print("BUILD FAILED: %d codec problem(s) above; with an unedited asset tree they are tool bugs "
+                  "(no ROM was built)" % len(asset_errors))
+            return 2
+        asset_warns = []
+        if edited_ranges:
+            files, notes = edited_ranges.pop()
+            asset_warns += notes
+            asset_warns.append("%d codec range(s) come from the ROM because the asset tree is edited (%s); "
+                               "build the edits with --mod (docs/modding.md)" % (
+                                   len(edited_ranges), "; ".join("%s: %s" % (c, ", ".join(v[:4]) + (
+                                       " ..." if len(v) > 4 else "")) for c, v in sorted(files.items()))))
     shift = parse_shift(args.shift) if args.shift else None
     g = gen.Generator(prog, asset_files, shift=shift, mod=mod)
     files = g.generate()
     g.unused()
+    if mod is not None and getattr(g, "align_errors", None):
+        mod.errors += ["align: %s" % e for e in g.align_errors]
     if mod is not None and mod.errors:
         return mod_failed(mod)
     t2 = time.time()
@@ -266,11 +350,21 @@ def build(args):
                 asset_digest[inc] = hashlib.sha1(img[o:e]).hexdigest()
         jobs = []
         objs = []
-        for reg in prog.regions:
-            rel = "src/" + reg.path
-            text = files[rel]
-            src = os.path.join(build_dir, rel)
-            obj = os.path.join(build_dir, "obj", os.path.splitext(reg.path)[0] + ".o")
+        groups = object_groups(prog.regions)
+        for gi, regs in enumerate(groups):
+            if len(regs) == 1:
+                reg = regs[0]
+                rel = "src/" + reg.path
+                text = files[rel]
+                src = os.path.join(build_dir, rel)
+                obj = os.path.join(build_dir, "obj", os.path.splitext(reg.path)[0] + ".o")
+            else:
+                reg = regs[0]
+                text = group_wrapper(regs)
+                src = os.path.join(build_dir, "groups", "g%03d.s" % gi)
+                write_if_changed(src, text)
+                obj = os.path.join(build_dir, "obj", "groups", "g%03d.o" % gi)
+                text = text + "".join(files["src/" + r.path] for r in regs)
             objs.append((reg, obj))
             h = hashlib.sha1(text.encode("utf-8"))
             h.update(inc_digest.encode())
@@ -395,7 +489,7 @@ def build(args):
     note = ""
     if prog.assets and not args.no_assets:
         note = " (%d codec range(s) used, %d fell back to the ROM)" % (len(asset_files), rejected)
-    if ok and args.strict_assets and (rejected or asset_warns):
+    if ok and args.strict_assets and rejected:
         print("MISMATCH: --strict-assets and %d codec range(s) could not be used" % max(rejected, 1))
         return 1
     if ok:
@@ -463,7 +557,8 @@ def check_tree(build_dir, args, quiet):
     if args.strict_assets:
         print("MISMATCH: --strict-assets and the asset tree needs migrating")
         return 1
-    return None
+    print("BUILD FAILED: the asset tree needs migrating (above); no ROM was built")
+    return 1
 
 
 def boot_two_pass(prog, asset_files, build_dir, relink, mod=None):
@@ -591,6 +686,7 @@ def shift_report(prog, g, built, build_dir, quiet):
     """Static check of a shifted build: layout-map diff and the scan for raw address-like values."""
     res, bad = shiftcheck.diff(prog, g, built)
     scan = shiftcheck.raw_scan(prog, g)
+    align_bad = g.align_check(modbuild.read_labels(os.path.join(build_dir, "som.labels")))
     lines = []
     lines.append("shifted build %s" % os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"))
     for (area, what, n, need, room) in g.shift_report:
@@ -605,6 +701,13 @@ def shift_report(prog, g, built, build_dir, quiet):
     if g.auto_rejected:
         lines.append("  generated operand expressions that did not evaluate to the ROM operand: %d (%s)" % (
             len(g.auto_rejected), " ".join(fa(a) for a in g.auto_rejected[:10])))
+    pads = getattr(g, "align_pads", {})
+    fixes = ["%d byte(s) of padding before %s" % (k, fa(canon(o))) for o, k in sorted(pads.items())] + [
+        "%d fill byte(s) left out at %s" % (k, fa(canon(o))) for o, k in sorted(getattr(g, "align_shrinks", {}).items())]
+    lines.append("alignment (align lines in db/seeds.txt): %d rule(s), %d fix(es)%s, %d broken" % (
+        len(prog.db.aligns), len(fixes), (": " + ", ".join(fixes)) if fixes else "", len(align_bad)))
+    for e in align_bad:
+        lines.append("    alignment broken: %s" % e)
     lines.append("bytes moved: %d; compared through the layout map: %d unchanged, %d relocated operands/pointers, "
                  "%d in codec ranges, %d unexpected, %d unmapped" % (
                      res["moved"], res["same"], res["relocated"], res["codec"], res["unexpected"], res["unmapped"]))
@@ -626,7 +729,7 @@ def shift_report(prog, g, built, build_dir, quiet):
             f.write("%s\t%s\t%06X\n" % (fa(canon(a)), fa(canon(b - 1) + 1), cur))
     for l in lines if not quiet else lines[-11:]:
         print(l)
-    ok = res["unexpected"] == 0
+    ok = res["unexpected"] == 0 and not align_bad
     print("SHIFTED BUILD %s: %s (%d bytes moved; details in %s)" % (
         "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"),
         res["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))

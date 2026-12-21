@@ -98,6 +98,7 @@ Shop_AppendNumber5:
 
 ; Appends the digit of Y / A (A = place) and leaves the remainder in Y.
 Shop_AppendPlaceDigit:
+@placeValue = $01                       ; stack: A at entry: 10, 100, ...; then the remainder
     pha
     tya
     .i16
@@ -105,11 +106,11 @@ Shop_AppendPlaceDigit:
 @subtractLoop:
     iny
     sec
-    sbc $01,s
+    sbc @placeValue,s
     bcs @subtractLoop
     clc
-    adc $01,s
-    sta $01,s
+    adc @placeValue,s
+    sta @placeValue,s
     tya
     ply
     jsr RingMenu_AppendDigit
@@ -134,6 +135,9 @@ Shop_GetSelectedPriceSafe:
 ; (RingMenu_HideMarkerSprites, Shop_ShowWearers). Sell and buy prices go through Shop_AdjustPrice.
 ; Out: A = price (16-bit).
 Shop_GetSelectedPrice:
+@groupFirstId = $01                     ; stack: ShopPriceGroup::firstId of the item's group
+@itemId = $01                           ; stack: the shop entry's item id
+@listOffset = $01                       ; stack: X: offset of the inventory list
     rep #$30
     .a16
     .i16
@@ -181,7 +185,7 @@ Shop_GetSelectedPrice:
     and #$00FF
     phx
     clc
-    adc $01,s
+    adc @listOffset,s
     plx
     tax
     lda f:inventoryHead-$24,x
@@ -218,7 +222,7 @@ Shop_GetSelectedPrice:
     inx
     inx
     lda f:Shop_Data+4,x
-    cmp $01,s
+    cmp @itemId,s
     beq @showWearers
     bcs @findGroup
 @showWearers:
@@ -226,7 +230,7 @@ Shop_GetSelectedPrice:
     pha
     tya
     sec
-    sbc $01,s
+    sbc @groupFirstId,s
     pha
     phx
     php
@@ -287,6 +291,7 @@ RingMenu_RecalculateCharacter:
 
 ; Out: A = defence (byte 1 of the 10-byte Stats_Armor record) of armour A & $3F. Preserves X.
 Armor_GetDefense:
+@armorTimes2 = $01                      ; stack: armour * 2: + armour * 8 is the Stats_Armor record offset (10 bytes each)
     rep #$30
     .a16
     .i16
@@ -297,7 +302,7 @@ Armor_GetDefense:
     asl a
     asl a
     clc
-    adc $01,s
+    adc @armorTimes2,s
     tax
     pla
     lda f:Stats_Armor+1,x
@@ -309,6 +314,7 @@ Armor_GetDefense:
 ; bits 6-4 for actors 0-2), from OAM $082C, at ringCentre - ($0C, 2) spaced 10 apart. In: A = armour
 ; index, X = Shop_Data group offset; nothing for X < 6 (the item group).
 Shop_ShowWearers:
+@wearerFlags = $01                      ; stack: Armor_GetEquipFlags: bits 6-4 = who can wear it
     sep #$30
     .a8
     .i8
@@ -333,15 +339,15 @@ Shop_ShowWearers:
     sta a:wearerMarkerPos
     ldy #$082C
     ldx #$E000
-    lda $01,s
+    lda @wearerFlags,s
     bit #$0040
     jsr Shop_PlaceWearerMarker
     ldx #$E200
-    lda $01,s
+    lda @wearerFlags,s
     bit #$0020
     jsr Shop_PlaceWearerMarker
     ldx #$E400
-    lda $01,s
+    lda @wearerFlags,s
     bit #$0010
     jsr Shop_PlaceWearerMarker
     pla

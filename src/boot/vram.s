@@ -61,6 +61,8 @@ Vram_AllocUnits:
 @owner = $04                            ; A high at entry
 @alignStep = $05                        ; owner >> 4 (high byte cleared)
 @candidate = $07                        ; vramOwners address of the start unit tried
+@enteredA = $07                         ; stack: A at entry, the copy the prologue pushed
+@returnA = $07                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -72,7 +74,7 @@ Vram_AllocUnits:
     sbc #$0006
     tcd
     tcs
-    lda $07,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -146,7 +148,7 @@ Vram_AllocUnits:
     plb
     rep #$20
     .a16
-    sta $07,s
+    sta @returnA,s
     tsc
     clc
     adc #$0006

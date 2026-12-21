@@ -19,6 +19,7 @@ Fx_AllocFireball:
 @startPos = $02                         ; X at entry: low byte x, high byte y
 @fireball = $04
 @spritesLeft = $06                      ; minus 1 = index into the trail tables
+@enteredA = $08                         ; stack: A at entry, the copy the prologue pushed
 @target = $08                           ; A high byte at entry
 @spritePalette = $09                    ; colourSelect, then its bits 4-6
     phd
@@ -32,7 +33,7 @@ Fx_AllocFireball:
     sbc #$0007
     tcd
     tcs
-    lda $08,s
+    lda @enteredA,s
     sep #$20
     .a8
     sta z:@heading
@@ -396,6 +397,7 @@ Fx_DrawFireballTrailSprite:
 ; Returns the address of an entry of the fireball's position history.
 ; In: A = entry index (0-119), X = FxFireball. Out: Y = FxFireball::history + 4*A.
 Fx_GetFireballHistoryEntry:
+@fireball = $01                         ; stack: X at entry: the FxFireball record
     phd
     php
     rep #$30
@@ -406,7 +408,7 @@ Fx_GetFireballHistoryEntry:
     asl a
     phx
     clc
-    adc $01,s
+    adc @fireball,s
     clc
     adc #$0050
     ply
@@ -426,6 +428,7 @@ Fx_MoveFireball:
 @trail = $05                            ; FxFireballTrail of the current sprite
 @stepY = $07                            ; speed * sine of the heading, 8.8; +1 is the whole part
 @stepX = $09                            ; speed * cosine of the heading, 8.8; +1 is the whole part
+@enteredA = $0B                         ; stack: A at entry, the copy the prologue pushed
 @octantStep = $0B                       ; frame step from the heading's octant
     phd
     php
@@ -438,7 +441,7 @@ Fx_MoveFireball:
     sbc #$000A
     tcd
     tcs
-    lda $0B,s
+    lda @enteredA,s
     sep #$20
     .a8
     stx z:@fireball
@@ -689,6 +692,7 @@ Fx_StepFireball:
 @fireball = $01                         ; X at entry
 @sidewaysSign = $03                     ; $FFFF when the sideways distance is negative
 @aheadDistance = $05                    ; |ahead|; +1 (its whole part) is the divisor
+@returnA = $05                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -803,7 +807,7 @@ Fx_StepFireball:
     plb
     rep #$20
     .a16
-    sta $05,s
+    sta @returnA,s
     tsc
     clc
     adc #$0004

@@ -18,6 +18,8 @@ from analysis import DP_MODES, ABS_MODES, LONG_MODES, AUTO_TOKEN_RE
 import expr as exprmod
 import hardware
 
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 COMMENT_COL = 40
 RAW_INLINE_MAX = 16          # an untyped run this short inside a code file is written as .byte
 # Typed data (bytes/words/longs/struct) is listed in the source only when it is a small table
@@ -238,7 +240,9 @@ class Generator:
                     rregs.pop(0)
                 if any(getattr(r, "fixed", False) for r in rregs):
                     rregs = []
-                cut = self._rotation_cut(rregs) if rregs else None
+                rules = [(to_off(a_), k_) for (a_, _e, k_, _f, _l) in self.db.aligns
+                         if to_off(a_) is not None and any(r.off <= to_off(a_) < r.offend for r in rregs)]
+                cut = self._rotation_cut(rregs, rules) if rregs else None
                 # a unit moves only as one piece: moving whole files keeps it intact, a cut must not split it
                 if cut is not None and cut[1] is not None and any(
                         to_off(us) is not None and to_off(us) < cut[1] < to_off(us) + (ue - us)
@@ -247,8 +251,9 @@ class Generator:
                 if cut is None:
                     self.shift_report.append((area[0], "not rotated", 0, 0, 0))
                 elif cut[1] is None:
-                    self.rot_whole.add(cut[0].off)
-                    self.shift_report.append((area[0], "rotated", cut[0].offend - cut[0].off, 0, 0))
+                    for rr in cut[2]:
+                        self.rot_whole.add(rr.off)
+                    self.shift_report.append((area[0], "rotated", sum(rr.offend - rr.off for rr in cut[2]), 0, 0))
                 else:
                     self.rot_cut[cut[0].off] = cut[1]
                     self.shift_report.append((area[0], "rotated", cut[1] - cut[0].off, 0, 0))
@@ -327,30 +332,78 @@ class Generator:
             i += 1
         return False
 
-    def _rotation_cut(self, regs):
-        """-> (region, None) to move a whole first file to the end of its area, (region, cut) to move
-        the part of a single file before `cut`, or None."""
+    def _rotation_cut(self, regs, rules=()):
+        """-> (region, None, [regions]) to move whole first files to the end of their area, (region,
+        cut, []) to move the part of a single file before `cut`, or None. The first candidate wins
+        (the whole first file, else the first cut inside it); with `align` rules in the area
+        (`rules`: [(offset, n)]) the first candidate that moves every aligned range by a multiple of
+        its n, which may also be the first two or more files."""
+        cands = []
         if len(regs) >= 2:
             r = regs[0]
             if not self._crosses(r.offend, regs[0].off, regs[1].offend):
-                return (r, None)
+                cands.append((r, None, [r]))
         r = regs[0]
         e = self.stop.get(r.off, r.offend)
         for b in self._boundaries(r):
             if b - r.off >= 16 and e - b >= 16 and not self._crosses(b, r.off, e):
-                return (r, b)
+                cands.append((r, b, []))
+                if not rules:
+                    break
+        if rules:
+            for k in range(2, len(regs)):
+                b = regs[k - 1].offend
+                if self._crosses(b, regs[0].off, regs[k].offend) or any(
+                        to_off(us) is not None and to_off(us) < b < to_off(us) + (ue - us)
+                        for (us, ue, _f, _l) in self.db.units):
+                    continue
+                cands.append((regs[0], None, regs[:k]))
+        for c in cands:
+            if self._rotation_keeps_alignment(c, regs, rules):
+                return c
         return None
 
+    def _rotation_keeps_alignment(self, cand, regs, rules):
+        """True when moving `cand` (see _rotation_cut) to the end of the area moves every aligned
+        range among `regs` by a multiple of its n."""
+        if not rules:
+            return True
+        r0, cut, whole = cand
+        if cut is not None:
+            moved = [(r0.off, cut)]
+            rest = [(cut, self.stop.get(r0.off, r0.offend))] + [
+                (r.off, self.stop.get(r.off, r.offend)) for r in regs[1:]]
+        else:
+            moved = [(r.off, self.stop.get(r.off, r.offend)) for r in whole]
+            rest = [(r.off, self.stop.get(r.off, r.offend)) for r in regs[len(whole):]]
+        L = sum(b - a for (a, b) in moved)
+        R = sum(b - a for (a, b) in rest)
+        for (o, n) in rules:
+            if any(a <= o < b for (a, b) in moved):
+                d = R
+            elif any(a <= o < b for (a, b) in rest):
+                d = -L
+            else:
+                d = 0
+            if d % n:
+                return False
+        return True
+
     def _pieces(self):
-        """Map every emitted original byte to its address in the (shifted) layout."""
+        """Map every emitted original byte to its address in the (shifted) layout. In a modified
+        build the size change of every changed codec range is applied at its end (self.grow), so the
+        map is exact outside the changed ranges. self.area_end: area name -> end of what is emitted."""
         self.pieces = []
+        self.area_end = {}
+        grow = getattr(self, "grow", {})
         for area in self.areas:
             cur = area[1]
             tail = []
             for r in area[5]:
                 stop = self.stop.get(r.off, r.offend)
                 events = sorted(set([o for o in self.pads if r.off <= o < stop] +
-                                    [o for o in self.shrink if r.off <= o < stop]))
+                                    [o for o in self.shrink if r.off <= o < stop] +
+                                    [o for o in grow if r.off < o <= stop]))
                 if r.off in self.rot_whole:
                     tail.append((r.off, stop, events))
                     continue
@@ -362,10 +415,17 @@ class Generator:
                 cur = self._walk(r.off, stop, events, cur)
             for (a, b, ev) in tail:
                 cur = self._walk(a, b, ev, cur)
+            self.area_end[area[0]] = cur
 
     def _walk(self, a, b, events, cur):
         o = a
+        grow = getattr(self, "grow", {})
         for x in events:
+            if x in grow and o < x <= b:
+                # a modified build: the changed range that ends here grew or shrank
+                self.pieces.append((o, x, cur))
+                cur += x - o + grow[x]
+                o = x
             if x >= b:
                 break
             if x in self.pads and x >= o:
@@ -386,6 +446,158 @@ class Generator:
             self.pieces.append((o, b, cur))
             cur += b - o
         return cur
+
+    def _keep_alignment(self):
+        """`align <range> <n>` (db/seeds.txt): in a shifted or modified build every such range must move
+        by a multiple of n. For a range that would not, bytes are left out of a fill run in front of it
+        (after the aligned range before it in the area), or else padding ($FF) is inserted in front of
+        it, taken from the free space at the end of the area, else from fill runs that the layout
+        places after the aligned ranges of the area. A rule that cannot be kept goes to self.align_errors."""
+        p = self.p
+        self.align_pads = {}
+        self.align_shrinks = {}
+        self.align_errors = []
+        rules = []
+        for (s, e, n, f, l) in self.db.aligns:
+            o = to_off(s)
+            if o is None or o >= p.n:
+                continue
+            rules.append((o, o + (e - s), n, f, l))
+        if not rules or not (self.shift or self.mod is not None):
+            return
+        area_of = {}
+        for area in self.areas:
+            for r in area[5]:
+                area_of[r.off] = area
+        for _round in range(4 * len(rules) + 8):
+            self._pieces()
+            if hasattr(self, "_piece_starts"):
+                del self._piece_starts
+            bad = None
+            for (o, e, n, f, l) in rules:
+                new = self.map_offset(o)
+                if new is not None and (new - p.value(o)) % n:
+                    bad = (o, n, (n - (new - p.value(o)) % n))
+                    break
+            if bad is not None:
+                o, n, k = bad
+                # first choice: leave (n - k) bytes out of a fill run in front of the range (after the
+                # aligned range before it); that needs no room. Otherwise k bytes of padding.
+                r_ = n - k
+                new = self.map_offset(o)
+                area = area_of[p.region_of(o).off]
+                prev = max([self.map_offset(q) for (q, _e, _n, _f, _l) in rules
+                            if q != o and any(rr.off <= q < rr.offend for rr in area[5])
+                            and self.map_offset(q) is not None and self.map_offset(q) < new] or [area[1] - 1])
+                took = False
+                for rr in area[5]:
+                    if getattr(rr, "fixed", False) or took:
+                        continue
+                    stop = self.stop.get(rr.off, rr.offend)
+                    for (fo, fe) in self._fill_runs(rr):
+                        at = self.map_offset(fo)
+                        left = fe - fo - 1 - self.shrink.get(fo, 0)
+                        if at is not None and prev < at < new and left >= r_ and (fe == stop or p.kind[fe] != 0):
+                            self.shrink[fo] = self.shrink.get(fo, 0) + r_
+                            self.align_shrinks[fo] = self.align_shrinks.get(fo, 0) + r_
+                            took = True
+                            break
+                if took:
+                    continue
+                self.pads[o] = self.pads.get(o, 0) + k
+                self.align_pads[o] = self.align_pads.get(o, 0) + k
+                continue
+            # room: an area must still hold what is emitted into it
+            over = None
+            for area in self.areas:
+                if area[0] in self.area_end and self.area_end[area[0]] > area[1] + area[2] and \
+                        any(r.off <= o < r.offend for (o, _e, _n, _f, _l) in rules if o in self.align_pads
+                            for r in area[5]):
+                    over = area
+                    break
+            if over is None:
+                break
+            need = self.area_end[over[0]] - (over[1] + over[2])
+            last = max(self.map_offset(o) for (o, _e, _n, _f, _l) in rules if o in self.align_pads
+                       and any(r.off <= o < r.offend for r in over[5]))
+            fills = []
+            for r in over[5]:
+                if getattr(r, "fixed", False):
+                    continue
+                stop = self.stop.get(r.off, r.offend)
+                for (fo, fe) in self._fill_runs(r):
+                    at = self.map_offset(fo)
+                    left = fe - fo - 1 - self.shrink.get(fo, 0)
+                    if at is not None and at > last and left > 0 and (fe == stop or p.kind[fe] != 0):
+                        fills.append((-left, fo))
+            for (neg, fo) in sorted(fills):
+                if need <= 0:
+                    break
+                k = min(-neg, need)
+                self.shrink[fo] = self.shrink.get(fo, 0) + k
+                need -= k
+            if need > 0:
+                self.align_errors.append("area %s has no room for %d byte(s) of alignment padding" % (
+                    over[0], self.area_end[over[0]] - (over[1] + over[2])))
+                break
+        else:
+            self.align_errors.append("the alignment padding did not settle")
+        if self.align_errors:
+            # leave the layout as the shift planned it (it links); the check reports the broken rules
+            for o, k in self.align_pads.items():
+                self.pads[o] -= k
+                if not self.pads[o]:
+                    del self.pads[o]
+            for o, k in self.align_shrinks.items():
+                self.shrink[o] -= k
+                if not self.shrink[o]:
+                    del self.shrink[o]
+            self.align_pads = {}
+            self.align_shrinks = {}
+            self._pieces()
+            if hasattr(self, "_piece_starts"):
+                del self._piece_starts
+        for (o, e, n, f, l) in rules:
+            new = self.map_offset(o)
+            if new is not None and (new - p.value(o)) % n:
+                self.align_errors.append("%s-%s (%s:%d) moves by %+d, not a multiple of %d" % (
+                    fa(canon(o)), fa(canon(e - 1) + 1), os.path.relpath(f, ROOT_DIR).replace("\\", "/"), l, new - p.value(o), n))
+
+    def align_check(self, labels=None):
+        """After the link: every `align` range moved by a multiple of its n, by the layout map (every
+        piece that overlaps the range) and, given the linker's label file ({name: address}), by the
+        address its marker symbol got. -> [error text]."""
+        p = self.p
+        out = list(getattr(self, "align_errors", []))
+        for (s, e, n, f, l) in self.db.aligns:
+            o = to_off(s)
+            if o is None or o >= p.n:
+                continue
+            oe = o + (e - s)
+            where = "%s-%s (%s:%d)" % (fa(s), fa(e), os.path.relpath(f, ROOT_DIR).replace("\\", "/"), l)
+            if self.mod is None:
+                for (a, b, cur) in self.pieces:
+                    if a < oe and o < b and (cur - p.value(a)) % n:
+                        out.append("align %s: the bytes from %s move by %+d, not a multiple of %d" % (
+                            where, fa(canon(max(a, o))), cur - p.value(a), n))
+                        break
+            else:
+                for (co, ce), ch in self.mod.changed.items():
+                    if o < co < oe and ch.delta % n:
+                        out.append("align %s: the changed range %s inside it changes size by %+d, not a "
+                                   "multiple of %d" % (where, ch.name, ch.delta, n))
+            if labels is not None:
+                v = labels.get(self.align_marker_name(o))
+                if v is None:
+                    out.append("align %s: its marker %s is not in the label file" % (where, self.align_marker_name(o)))
+                elif (v - p.value(o)) % n:
+                    out.append("align %s: linked at $%06X, moved by %+d, not a multiple of %d" % (
+                        where, v, v - p.value(o), n))
+        return out
+
+    @staticmethod
+    def align_marker_name(off):
+        return "__align_%06X" % canon(off)
 
     def _fill_cache_for(self, x):
         reg = self.p.region_of(x)
@@ -497,7 +709,11 @@ class Generator:
                       ent[1], ent[2])
             return None
         if self.mod is not None:
-            return self.mod.remap_expr(text, ins.off)       # Label+N into a changed codec range
+            text = self.mod.remap_expr(text, ins.off)       # Label+N into a changed codec range
+        if text.lstrip().startswith("(") and mode not in ("im", "ix", "i8"):
+            # ca65 reads `lda f:(X)+1,x` as indirect addressing ("Illegal addressing mode"): an
+            # expression that starts with a parenthesis is written `0+(X)+1`
+            text = "0+" + text.lstrip()
         return text
 
     def _of_views(self, ins, mode):
@@ -691,7 +907,13 @@ class Generator:
         if ins.op == 0xF4:
             return _hex(P, 4), False
         digits = 2 if mode in DP_MODES or mode in ("sr", "sry") else (6 if mode in LONG_MODES else 4)
-        if mode in ("sr", "sry", "bm"):
+        if mode in ("sr", "sry"):
+            fr = p.frame_ref.get(ins.off)
+            if fr is not None:
+                # a stack cell (frames.txt, stack position): a cheap-local constant, the offset from S here
+                return "@%s" % fr[0].name + ("+%d" % fr[1] if fr[1] else ""), False
+            return _hex(P, digits), False
+        if mode == "bm":
             return _hex(P, digits), False
         fr = p.frame_ref.get(ins.off) if mode in DP_MODES else None
         if fr is not None:
@@ -822,7 +1044,10 @@ class Generator:
         self._frame_defs_done.add(off)
         for name, (v, f) in sorted(defs.items(), key=lambda x: (x[1][0], x[0])):
             text = "@%s = $%02X" % (name, v)
-            out.append((off, self._with_eol(text, [f.note] if f.note else ())))
+            note = f.note
+            if f.stack:                     # an offset from S (`lda @name,s`), not a direct-page offset
+                note = "stack" + (": " + note if note else "")
+            out.append((off, self._with_eol(text, [note] if note else ())))
 
     def emit_region(self, reg):
         """-> [(offset or None, text)] for the body of one source file."""
@@ -1157,6 +1382,14 @@ class Generator:
         self.plan_layout(self.shift_spec)
         if self.mod is not None:
             self.mod.plan(self)
+            self.grow = {}
+            for (co, ce), ch in self.mod.changed.items():
+                if ch.delta:
+                    self.grow[ce] = self.grow.get(ce, 0) + ch.delta
+        self._keep_alignment()
+        self._align_starts = set(to_off(s) for (s, _e, _n, _f, _l) in self.db.aligns)
+        self.item_starts = set()
+        self._align_done = set()
 
     def _item_start(self, o, out):
         """Hooks before the item at `o`: padding of a shifted build, and the switch back to the main
@@ -1165,12 +1398,20 @@ class Generator:
         if reg_cut is not None:
             out.append((None, ""))
             out.append((None, '.segment "%s"' % reg_cut))
+        if o in self._align_starts:
+            self.item_starts.add(o)
         n = self.pads.get(o)
-        if n:
-            if o in self._pads_done:
-                return
+        if n and o not in self._pads_done:
             self._pads_done.add(o)
-            out.append((None, "    .res %d, $FF    ; shifted build: padding" % n))
+            k = self.align_pads.get(o, 0) if hasattr(self, "align_pads") else 0
+            if n - k:
+                out.append((None, "    .res %d, $FF    ; shifted build: padding" % (n - k)))
+            if k:
+                out.append((None, "    .res %d, $FF    ; alignment padding (align in db/seeds.txt)" % k))
+        if o in self._align_starts and (self.shift or self.mod is not None) and o not in self._align_done:
+            self._align_done.add(o)
+            name = self.align_marker_name(o)
+            out.append((None, "    .export %s\n%s = *" % (name, name)))
 
     def source(self, reg, body=None):
         if body is None:
@@ -1206,7 +1447,10 @@ class Generator:
         p = self.p
         files = {}
         files["include/common.inc"] = "\n".join([
-            "; Included at the top of every source file.",
+            "; Included at the top of every source file. Read once per object file: tools/build.py may",
+            "; assemble several consecutive source files as one object (ld65 takes at most 255 input files).",
+            ".ifndef SOM_COMMON_INC",
+            "SOM_COMMON_INC = 1",
             ".p816",
             ".autoimport +",
             '.include "macros.inc"',
@@ -1214,6 +1458,7 @@ class Generator:
             '.include "constants.inc"',
             '.include "structs.inc"',
             '.include "ram.inc"',
+            ".endif",
             ""])
         files["include/macros.inc"] = "\n".join([
             "; Shared macros.",

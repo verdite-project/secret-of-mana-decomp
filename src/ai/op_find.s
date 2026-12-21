@@ -18,6 +18,7 @@
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyInColumn:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -54,7 +55,7 @@ Ai_FindPartyInColumn:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -78,6 +79,7 @@ Ai_OpJnfindPartyInColumn:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyInRow:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -114,7 +116,7 @@ Ai_FindPartyInRow:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -141,6 +143,7 @@ Ai_OpJnfindPartyInRow:
 ; In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterInColumn:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -177,7 +180,7 @@ Ai_FindMonsterInColumn:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -204,6 +207,7 @@ Ai_OpJnfindMonsterInColumn:
 ; In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterInRow:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -240,7 +244,7 @@ Ai_FindMonsterInRow:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -264,6 +268,7 @@ Ai_OpJnfindMonsterInRow:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialInColumn:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -300,7 +305,7 @@ Ai_FindSpecialInColumn:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -324,6 +329,7 @@ Ai_OpJnfindSpecialInColumn:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialInRow:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -360,7 +366,7 @@ Ai_FindSpecialInRow:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -384,6 +390,7 @@ Ai_OpJnfindSpecialInRow:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDist1:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -419,7 +426,7 @@ Ai_FindPartyDist1:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -443,6 +450,7 @@ Ai_OpJnfindPartyDist1:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDist2:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -478,7 +486,7 @@ Ai_FindPartyDist2:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -502,6 +510,7 @@ Ai_OpJnfindPartyDist2:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDist4:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -537,7 +546,7 @@ Ai_FindPartyDist4:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -561,6 +570,7 @@ Ai_OpJnfindPartyDist4:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDist8:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -596,7 +606,7 @@ Ai_FindPartyDist8:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -620,6 +630,7 @@ Ai_OpJnfindPartyDist8:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistGe10:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -655,7 +666,7 @@ Ai_FindPartyDistGe10:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -665,6 +676,7 @@ Ai_FindPartyDistGe10:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistLe2:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -701,7 +713,7 @@ Ai_FindPartyDistLe2:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -725,6 +737,7 @@ Ai_OpJnfindPartyDistLe2:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistLe4:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -761,7 +774,7 @@ Ai_FindPartyDistLe4:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -785,6 +798,7 @@ Ai_OpJnfindPartyDistLe4:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistLe8:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -821,7 +835,7 @@ Ai_FindPartyDistLe8:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -845,6 +859,7 @@ Ai_OpJnfindPartyDistLe8:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindPartyDistLe30:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -881,7 +896,7 @@ Ai_FindPartyDistLe30:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld

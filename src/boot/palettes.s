@@ -139,6 +139,7 @@ Pal_Free:
 ; In: X = buffer. Out: A low = palette number 0-15; X, Y clobbered.
 Pal_Upload:
 @buffer = $01                           ; X at entry
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -179,7 +180,7 @@ Pal_Upload:
     lsr a
     lsr a
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -191,6 +192,7 @@ Pal_Upload:
 ; Unreferenced.
 Pal_ReadBack:
 @buffer = $01                           ; X at entry
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -238,7 +240,7 @@ Pal_ReadBack:
     lsr a
     lsr a
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -252,6 +254,7 @@ Pal_Load:
 @coloursLeft = $01
 @source = $03                           ; Y, A high at entry
 @buffer = $06                           ; X at entry
+@enteredA = $06                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -263,7 +266,7 @@ Pal_Load:
     sbc #$0005
     tcd
     tcs
-    lda $06,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -319,6 +322,7 @@ Pal_FixedColours:
 ; buffer itself is not changed). Out: A low = palette number. Unreferenced.
 Pal_UploadFixed:
 @buffer = $01                           ; X at entry
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -359,7 +363,7 @@ Pal_UploadFixed:
     lsr a
     lsr a
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -373,6 +377,7 @@ Pal_RotateDown:
 @firstColour = $03                      ; A low at entry, doubled into a byte offset
 @savedColour = $03                      ; the first colour, stored at the end
 @colourRange = $05                      ; A at entry: first | last << 8
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
 @shiftsLeft = $05                       ; last - first
     phd
     php
@@ -385,7 +390,7 @@ Pal_RotateDown:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -440,6 +445,7 @@ Pal_RotateUp:
 @firstColour = $03                      ; A low at entry
 @shiftsLeft = $03                       ; last - first
 @colourRange = $05                      ; A at entry: first | last << 8
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
 @lastColour = $05                       ; doubled into a byte offset
 @savedColour = $05                      ; the last colour, stored at the start
     phd
@@ -453,7 +459,7 @@ Pal_RotateUp:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb

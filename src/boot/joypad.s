@@ -391,6 +391,7 @@ Joy_Release:
 ; In: A low = pad 0-4, or 5 and up for every pad the current task owns; X = mask (16-bit).
 Joy_SetMask:
 @mask = $01                             ; X at entry
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
 @taskId = $03                           ; Task_GetCurrentId
     phd
     php
@@ -403,7 +404,7 @@ Joy_SetMask:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -464,6 +465,7 @@ Joy_SetMask:
 ; the current task owns; X = mask. Unreferenced.
 Joy_SetSecondMask:
 @mask = $01                             ; X at entry
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
 @taskId = $03                           ; Task_GetCurrentId
     phd
     php
@@ -476,7 +478,7 @@ Joy_SetSecondMask:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -579,6 +581,8 @@ Joy_ClearNotifyTask:
 ; status was pulled, so it gets the saved P byte, not the status. Out: A = new status,
 ; but 0 when it changed while joyNotifyTask is 0.
 Joy_PollTapStatus:
+@savedP = $01                           ; stack: read for payload+2 after the status was pulled (retail slip)
+@tapStatus = $01                        ; stack: detection bits: port 1 bit 0, port 2 bit 1, cleared by the latch-low polls
     phd
     php
     rep #$30
@@ -611,8 +615,8 @@ Joy_PollTapStatus:
     bne @pollPort2High
 @combineHigh:
     asl a
-    ora $01,s
-    sta $01,s
+    ora @tapStatus,s
+    sta @tapStatus,s
     stz z:<JOYSER0
     ldy #$0008
 @pollPort1Low:
@@ -622,8 +626,8 @@ Joy_PollTapStatus:
     dey
     bne @pollPort1Low
     eor #$FF
-    and $01,s
-    sta $01,s
+    and @tapStatus,s
+    sta @tapStatus,s
 @port1LowDone:
     ldy #$0008
 @pollPort2Low:
@@ -634,8 +638,8 @@ Joy_PollTapStatus:
     bne @pollPort2Low
     asl a
     eor #$FF
-    and $01,s
-    sta $01,s
+    and @tapStatus,s
+    sta @tapStatus,s
 @storeStatus:
     pla
     asl a
@@ -653,7 +657,7 @@ Joy_PollTapStatus:
     sta a:MsgRecord::kind,x
     lda #$03
     sta a:MsgRecord::payload+1,x
-    lda $01,s
+    lda @savedP,s
     sta a:MsgRecord::payload+2,x
     lda a:.loword(joyNotifyTask)
     jsr Msg_Send
@@ -669,6 +673,7 @@ Joy_PollTapStatus:
 Joy_ReadPort1Auto:
 @padWord = $02
 @line2Word = $04                        ; 0, stored to 00:0094; high byte is the saved P (clearing it makes PLP give P = 0)
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -697,7 +702,7 @@ Joy_ReadPort1Auto:
     plb
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -727,6 +732,7 @@ Joy_ReadPort1Serial:
 @bitsLeft = $01
 @padWord = $02                          ; data line 1
 @line2Word = $04                        ; data line 2 (stored to 00:0094)
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -773,7 +779,7 @@ Joy_ReadPort1Serial:
     sta a:$0094
     lda z:@padWord
     plb
-    sta $04,s
+    sta @returnA,s
     tsc
     clc
     adc #$0003
@@ -808,6 +814,7 @@ Joy_Port1ReadHandlers:
 Joy_ReadPort2Auto:
 @padWord = $02
 @line2Word = $04                        ; 0, stored to 00:0094; high byte is the saved P (clearing it makes PLP give P = 0)
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -836,7 +843,7 @@ Joy_ReadPort2Auto:
     plb
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -866,6 +873,7 @@ Joy_ReadPort2Serial:
 @bitsLeft = $01
 @padWord = $02                          ; data line 1
 @line2Word = $04                        ; data line 2 (stored to 00:0094)
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -912,7 +920,7 @@ Joy_ReadPort2Serial:
     sta a:$0094
     lda z:@padWord
     plb
-    sta $04,s
+    sta @returnA,s
     tsc
     clc
     adc #$0003

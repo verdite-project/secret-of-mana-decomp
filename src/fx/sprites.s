@@ -15,6 +15,7 @@
 ; set bit 0), A high byte = group priority (sprite priority = it / 4).
 Fx_InitSprites:
 @itemsLeft = $01                        ; sprites left (byte), then groups left (word)
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
 @groupPriority = $03                    ; A high byte at entry
     phd
     php
@@ -27,7 +28,7 @@ Fx_InitSprites:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -185,6 +186,8 @@ Fx_FreeSprites:
 ; palette, tileHigh), plus the size and x bit 8 in the high table unless fxNoOamHighWrites.
 ; In: X = FxSprite.
 Fx_WriteSpriteToOam:
+@attrBits = $01                         ; stack: OAM attribute byte: priority, palette, tile bit 8, then the flip bits
+@highBits = $01                         ; stack: the sprite's two bits of the OAM high table: size (flags bit 1), X bit 8; shifted into place
 @oamIndex = $01
 @shiftCount = $02                       ; oamIndex & 3, plus 1: 2-bit shifts to the entry's pair in the high table
 @highBitsMask = $03                     ; the entry's two bits, then inverted to keep the others
@@ -238,16 +241,16 @@ Fx_WriteSpriteToOam:
     pha
     lda a:FxSprite::palette,y
     and #$07
-    ora $01,s
+    ora @attrBits,s
     asl a
-    sta $01,s
+    sta @attrBits,s
     lda a:FxSprite::tileHigh,y
     and #$01
-    ora $01,s
-    sta $01,s
+    ora @attrBits,s
+    sta @attrBits,s
     lda a:FxSprite::flags,y
     and #$C0
-    ora $01,s
+    ora @attrBits,s
     sta a:OamEntry::attr,x
     lda a:FxSprite::tile,y
     sta a:OamEntry::tile,x
@@ -259,11 +262,11 @@ Fx_WriteSpriteToOam:
     bne @skipHighBits
     lda a:FxSprite::flags,y
     and #$02
-    sta $01,s
+    sta @highBits,s
     lda a:FxSprite::posX+1,y
     and #$01
-    ora $01,s
-    sta $01,s
+    ora @highBits,s
+    sta @highBits,s
     lda z:@oamIndex
     and #$03
     inc a
@@ -297,7 +300,7 @@ Fx_WriteSpriteToOam:
     .a8
     lda a:OamBuffer::highTable,x
     and z:@highBitsMask
-    ora $01,s
+    ora @highBits,s
     sta a:OamBuffer::highTable,x
 @skipHighBits:
     pla

@@ -417,3 +417,18 @@ unit C0:AC22-C0:AC26
 # `jmp (RingMenu_DisableRules,x)` and the mask reads (D9:FD54, `RingMenu_DisableRuleMasks,x`) index
 # the whole block with X = ring * 4, so its rows move only together.
 unit D9:FD10-D9:FD2C
+
+# Alignment. A sprite script of the set-up object engine tells a frame entry from a command
+# by bit 0 of its first byte (SetupObj_StepAnimScript C2:13FF-1406: `lda [spriteScriptPtr],y / bit #$01
+# / beq @frameEntry`; odd = command byte, even = low byte of the frame address, stored to framePtr and
+# read by SetupObj_BuildFrame C2:1C37 in the bank the script selects). Every frame address a script
+# names is therefore even, and the frame banks may move only by an even number of bytes.
+align C7:C4F5-C7:FA22 2
+align CA:BE58-CA:FF70 2
+align DB:FCA0-DB:FF8A 2
+# Sprite script anim_281 (a Wall Face eye) selects bank $C7 and then shows the frame at $BE58, the
+# address of the first frame of the default bank CA: in bank C7 that is inside BootData_Lz, whose
+# bytes are drawn as a frame (a retail slip). WallFaceOverlay_LeftEyeFrames / _RightEyeFrames hold
+# the same $BE58 (C2:EFF8, C2:F004). The script word follows the blob, and so its parity must too.
+ptrfield C1:7800 ptr16 bank=C7
+align C7:B480-C7:C1BD 2

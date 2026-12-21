@@ -150,6 +150,7 @@ Ai_GetCounter3:
 
 ; Sets counter c0 to A & 15. In: Y = actor. Out: A = A & 15 (the low byte is masked). Saves P and D.
 Ai_SetCounter0:
+@counterValue = $01                     ; stack: operand & $0F: the new low nibble
     phd
     php
     rep #$30
@@ -161,7 +162,7 @@ Ai_SetCounter0:
     pha
     lda a:Actor::aiCounters,y
     and #$F0
-    ora $01,s
+    ora @counterValue,s
     sta a:Actor::aiCounters,y
     pla
     plp
@@ -171,6 +172,7 @@ Ai_SetCounter0:
 ; Sets counter c1 to A & 15 (shifted into bits 4-7). In: Y = actor. Out: A = the value << 4 (not
 ; preserved). Saves P and D.
 Ai_SetCounter1:
+@counterValue = $01                     ; stack: operand << 4: the new high nibble
     phd
     php
     rep #$30
@@ -185,7 +187,7 @@ Ai_SetCounter1:
     pha
     lda a:Actor::aiCounters,y
     and #$0F
-    ora $01,s
+    ora @counterValue,s
     sta a:Actor::aiCounters,y
     pla
     plp
@@ -194,6 +196,7 @@ Ai_SetCounter1:
 
 ; Sets counter c2 to A & 15. In: Y = actor. Out: A = A & 15 (the low byte is masked). Saves P and D.
 Ai_SetCounter2:
+@counterValue = $01                     ; stack: operand & $0F: the new low nibble
     phd
     php
     rep #$30
@@ -205,7 +208,7 @@ Ai_SetCounter2:
     pha
     lda a:Actor::aiCounters+1,y
     and #$F0
-    ora $01,s
+    ora @counterValue,s
     sta a:Actor::aiCounters+1,y
     pla
     plp
@@ -215,6 +218,7 @@ Ai_SetCounter2:
 ; Sets counter c3 to A & 15 (shifted into bits 4-7). In: Y = actor. Out: A = the value << 4 (not
 ; preserved). Saves P and D.
 Ai_SetCounter3:
+@counterValue = $01                     ; stack: operand << 4: the new high nibble
     phd
     php
     rep #$30
@@ -229,7 +233,7 @@ Ai_SetCounter3:
     pha
     lda a:Actor::aiCounters+1,y
     and #$0F
-    ora $01,s
+    ora @counterValue,s
     sta a:Actor::aiCounters+1,y
     pla
     plp
@@ -317,6 +321,7 @@ Ai_SkipBranchAt5:
 ; In: X = script address of the operand, Y = actor. Returns A = $FFFF (continue with the next instruction this frame).
 Ai_TakeBranch:
 @operandEnd = $01                       ; script address after the operand (X at entry is the operand)
+@returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A
     phd
     php
     rep #$20
@@ -356,7 +361,7 @@ Ai_TakeBranch:
     lda #$FFFF
     sep #$20
     .a8
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -416,6 +421,7 @@ Ai_TakeBranchAt5:
 ; Returns A = $FF (continue) or 0 after a restart.
 Ai_OpCall:
 @stackSlot = $01                        ; Actor::aiCallStack + 2 * aiCallDepth (with Y = the actor)
+@returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A
     phd
     php
     rep #$20
@@ -449,7 +455,7 @@ Ai_OpCall:
 @overflow:
     jsr Ai_OpEnd
 @exit:
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -461,6 +467,7 @@ Ai_OpCall:
 ; Returns A = $FF (continue) or 0 after a restart.
 Ai_OpReturn:
 @stackSlot = $01                        ; Actor::aiCallStack + 2 * the new aiCallDepth (with Y = the actor)
+@returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A
     phd
     php
     rep #$20
@@ -491,7 +498,7 @@ Ai_OpReturn:
 @return:
     sep #$20
     .a8
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp

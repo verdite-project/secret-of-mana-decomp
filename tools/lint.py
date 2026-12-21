@@ -157,6 +157,25 @@ def codec_labels_fresh(database, out):
         out.append(Problem("warning", None, 0, "codec label skipped by codeclabels.py: %s" % msg))
 
 
+def align_checks(database, prog, g, out):
+    """`align <range> <n>` lines: the start must be where the generator starts an item (an
+    instruction, a label, a typed, table or codec range), so that padding can go in front of it, and
+    the range must lie in one source file."""
+    for (s, e, n, f, l) in database.aligns:
+        o = to_off(s)
+        if o is None or o >= prog.n:
+            out.append(Problem("error", f, l, "align %s-%s: not a ROM address" % (fa(s), fa(e))))
+            continue
+        reg = prog.region_of(o)
+        if reg is None or o + (e - s) > reg.offend:
+            out.append(Problem("error", f, l, "align %s-%s: the range must lie inside one source file" % (fa(s), fa(e))))
+        elif o not in g.item_starts:
+            out.append(Problem("error", f, l, "align %s-%s: no item starts at %s (want an instruction, a label, "
+                               "or the start of a typed, table or codec range)" % (fa(s), fa(e), fa(s))))
+        elif getattr(reg, "fixed", False):
+            out.append(Problem("warning", f, l, "align %s-%s: the file is `fixed` and never moves" % (fa(s), fa(e))))
+
+
 def code_overlaps(database, out):
     prev = None
     for c in database.code:
@@ -186,13 +205,17 @@ def main():
         ram_overlaps(prog, style)
         context_checks(database, prog, g, style)
     code_overlaps(database, extra)
+    align_checks(database, prog, g, extra)
     codec_labels_fresh(database, extra)
+    import unrefcheck
+    unref_notes = unrefcheck.check(prog, extra, Problem)
     problems = database.problems + prog.problems + extra + style
     if args.module:
-        want = os.path.join(database.dir, "modules", args.module) + os.sep
-        also = set(os.path.abspath(x[0]) for x in database.extra.get(args.module, ()))
-        problems = [p for p in problems if p.file and (os.path.abspath(p.file).startswith(want)
-                                                       or os.path.abspath(p.file) in also)]
+        # SOM_DB may give the database with forward slashes: compare normalised absolute paths
+        norm = lambda f: os.path.normcase(os.path.abspath(f))
+        want = os.path.join(norm(database.dir), "modules", os.path.normcase(args.module)) + os.sep
+        also = set(norm(x[0]) for x in database.extra.get(args.module, ()))
+        problems = [p for p in problems if p.file and (norm(p.file).startswith(want) or norm(p.file) in also)]
     if args.errors:
         problems = [p for p in problems if p.sev == "error"]
     seen = set()
@@ -210,12 +233,20 @@ def main():
                 nerr += 1
             else:
                 nwarn += 1
+    for (f, n, msg) in unref_notes:
+        if not args.module:
+            print("%s:%d: note: %s" % (os.path.relpath(f, ROOT).replace("\\", "/") if f else "?", n, msg))
     import frames
     fc = frames.counts(prog)
     mods = [args.module] if args.module else sorted(fc)
     print("frames: frame operands named %d of %d%s" % (
         sum(fc[m][0] for m in mods if m in fc), sum(fc[m][1] for m in mods if m in fc),
         "" if args.module else " (" + ", ".join("%s %d/%d" % (m, fc[m][0], fc[m][1]) for m in mods) + ")"))
+    sc = frames.stack_counts(prog)
+    smods = [args.module] if args.module else sorted(sc)
+    print("frames: stack-relative operands named %d of %d%s" % (
+        sum(sc[m][0] for m in smods if m in sc), sum(sc[m][1] for m in smods if m in sc),
+        "" if args.module else " (" + ", ".join("%s %d/%d" % (m, sc[m][0], sc[m][1]) for m in smods) + ")"))
     named = sum(1 for l in prog.labels.values() if not l.auto)
     print("lint: %d error(s), %d warning(s); %d labels named of %d; %d RAM symbols, %d structs, %d constants" % (
         nerr, nwarn, named, len(prog.labels), len(prog.ram_syms), len(database.structs), len(database.consts)))

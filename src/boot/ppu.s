@@ -583,6 +583,8 @@ Rng_Step:
 Rng_Below:
 @limit = $01                            ; n; 256 when A low was 0
 @drawMask = $03                         ; bit length of n - 1, as a mask
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -594,7 +596,7 @@ Rng_Below:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -634,7 +636,7 @@ Rng_Below:
     plb
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla

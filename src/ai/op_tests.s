@@ -56,6 +56,7 @@ Ai_GetDistanceClass:
 @absDy = $01
 @selfY = $01                            ; Ai_GetSelfY of the record in Y
 @dxSquared = $03
+@returnA = $04                          ; stack: the epilogue's last PLA pulls it into A
     phd
     php
     rep #$20
@@ -153,7 +154,7 @@ Ai_GetDistanceClass:
 @store:
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -177,6 +178,7 @@ Ai_GetDirection:
 @majorMask = $07                        ; direction bits of the main axis: 3 horizontal, $C vertical
 @lowByteMask = $09                      ; majorMask, or $F when the minor axis counts too
 @signBits = $0B                         ; AI_DIR_* bits of the record's side (eored with 5)
+@returnA = $0D                          ; stack: the epilogue's PLA pulls it into A
 @selfY = $0D                            ; Ai_GetSelfY of the record in Y
     phd
     php
@@ -291,7 +293,7 @@ Ai_GetDirection:
     ora z:@resultByte
     rep #$20
     .a16
-    sta $0D,s
+    sta @returnA,s
     tsc
     clc
     adc #$000C
@@ -398,6 +400,7 @@ Ai_IsActiveOnScreen:
 ; has none of dead, barrel, petrified, frozen. Out: Z set (A = 0) when valid; Z clear otherwise
 ; (A = $FF, or byte 0 itself when it is not 1). Enter with A 8-bit.
 Ai_IsValidOther:
+@testedRecord = $01                     ; stack: X: the record tested, compared with Y (the running actor)
     lda a:$0000,x
     .a8
     cmp #$01
@@ -406,7 +409,7 @@ Ai_IsValidOther:
     .a16
     phx
     tya
-    cmp $01,s
+    cmp @testedRecord,s
     beq @self
     plx
     lda a:Actor::screenX,x

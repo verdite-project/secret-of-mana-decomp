@@ -78,6 +78,7 @@ Fx_AllocFireBouquet:
 @listsLeft = $01                        ; the group's two flowers
 @groupsLeft = $03
 @bouquet = $05
+@enteredA = $07                         ; stack: A at entry, the copy the prologue pushed
 @spritePalette = $07                    ; colourSelect bits 4-6
 @target = $08                           ; A low byte at entry
     phd
@@ -91,7 +92,7 @@ Fx_AllocFireBouquet:
     sbc #$0006
     tcd
     tcs
-    lda $07,s
+    lda @enteredA,s
     sep #$20
     .a8
     sta z:@target
@@ -453,6 +454,7 @@ Fx_StepFireBouquetFar:
 Fx_StepFireBouquet:
 @groupsLeft = $01
 @bouquet = $03                          ; X at entry
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -486,7 +488,7 @@ Fx_StepFireBouquet:
     lda #$00FF
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla

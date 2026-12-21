@@ -15,7 +15,9 @@
 Fx_InitFieldParticles:
 @spritesLeft = $01                      ; 40 reserved sprites, then the 24 particles
 @particles = $03                        ; the new FxFieldParticles record
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
 @particle = $05
+@returnA = $05                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -27,7 +29,7 @@ Fx_InitFieldParticles:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -73,7 +75,7 @@ Fx_InitFieldParticles:
     bne @nextParticle
     ldx z:@particles
     plb
-    sta $05,s
+    sta @returnA,s
     tsc
     clc
     adc #$0004
@@ -152,6 +154,7 @@ Fx_DampFieldDrift:
 @larger = $05                           ; max(absX, absY)
 @smaller = $07                          ; min(absX, absY)
 @dampingFactor = $09                    ; A low byte at entry
+@enteredA = $09                         ; stack: A at entry, the copy the prologue pushed
 @scale = $09                            ; 128 - length * factor / 64, 7 bits
     phd
     php
@@ -164,7 +167,7 @@ Fx_DampFieldDrift:
     sbc #$0008
     tcd
     tcs
-    lda $09,s
+    lda @enteredA,s
     and #$00FF
     sta z:@dampingFactor
     lda a:FxFieldDrift::velX,x
@@ -386,6 +389,7 @@ Fx_UpdateFieldDrift:
 ; In: X = FxFieldParticle. Stack frame without locals.
 Fx_SpawnFieldParticle:
 @particle = $01                         ; X at entry
+@returnA = $03                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -429,7 +433,7 @@ Fx_SpawnFieldParticle:
     sta a:FxFieldParticle::driftSet,x
     sep #$20
     .a8
-    sta $03,s
+    sta @returnA,s
     pla
     pla
     pla

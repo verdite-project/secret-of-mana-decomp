@@ -302,3 +302,69 @@
 7E:BFDA  $02  3  defaultPair                  # 7E:6072 + 2 per write: register, value
 7E:C0FD  $01  3  registerBase                 # 00:2100
 7E:C18B  $01  2  shadow                       # ppuShadow
+
+# Stack cells (s+N / s-N: position from S at routine entry). enteredA: the copy of A the prologue
+# pushed; returnA: the slot the epilogue's PLA pulls, so the result goes back in A.
+7E:805F  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:809B-7E:819E  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:819E+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:81D6  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:82D4  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:8411  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:8444  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:84AE  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:84EB  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:8577  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:8621  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:86F1  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:9FA4  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:A009  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:A090-7E:A122  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:A122+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:A14E  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:A3FC  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:A45F  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:A573  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:A5B2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:A615  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:A654  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:AA77  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:AAFF  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:AF59  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:B0A1  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:B258  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:B2AB  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:B42B  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:BBFE  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:BC43  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:BC9A  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:BD09  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:BD4F  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:BDA7  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:C288-7E:C2D0  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:C2D0+2  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:C3BF  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:C4DC  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:C583  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:C5D1-7E:C615  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:C615+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:C621-7E:C6A5  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:C6A5+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:C76D  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:CFE2  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:D2FC  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:D377  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:D40D  s-3  1  returnA  # the epilogue's PLA pulls it into A
+7E:D5F3-7E:D66C  s-4  2  enteredA  # A at entry, the copy the prologue pushed
+7E:D66C+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
+7E:8FC7          s-6  2  typeAndGroup  # A at entry: type (low byte), group (high byte; $FF = do not wait)
+7E:91B8-7E:91E2  s-5  2  lineLimit     # A at entry ($106 - scanline limit), then the scanline limit
+7E:91E2-7E:92E9  s-5  2  lineLimitInLoop  # lineLimit, reached from inside the request loop (saved D, a word and Y pushed since)
+7E:A4E9          s-3  1  tapStatus     # detection bits: port 1 bit 0, port 2 bit 1, cleared by the latch-low polls
+7E:A4E9          s-2  1  savedP        # read for payload+2 after the status was pulled (retail slip)
+7E:B53D-7E:B5C2  s-6  1  attrBits      # OAM attribute byte: priority, palette, tile page bit, then the flip bits
+7E:B5C2-7E:B60B  s-6  1  highBits      # the sprite's two bits of the OAM high table: size (flags bit 1), X bit 8; shifted into place
+7E:C37D          s-3  1  fillByte      # A low byte at entry
+7E:C3BF          s-9  1  savedDB       # DB at entry, pushed: both bank operands of the MVN stub
+7E:C4DC          s-9  1  savedDB       # DB at entry, pushed: both bank operands of the MVP stub
+7E:CE6B          s-12 2  tableEntry    # Y: address of the HDMA table entry the deferred write fills

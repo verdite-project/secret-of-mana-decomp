@@ -48,6 +48,7 @@ db/
   modules.txt                 module map: address range -> module, source file   (written by tools/dis/relayout.py)
   layout.txt                  the source layout: first address, module, file      (shared)
   seeds.txt                   trace seeds and overrides for the whole ROM        (shared)
+  unreferenced.txt            labels known to be unreferenced (lint checks it; docs/relocation.md)
   global/
     ram.txt structs.txt consts.txt   symbols shared by every module             (shared)
   modules/<module>/           one directory per module (subsystem)
@@ -58,7 +59,7 @@ db/
     consts.txt                named constants                                    hand-written
     context.txt               register context (D, DB, X, Y) per code range      hand-written
     operands.txt              per-instruction operand expressions                hand-written
-    frames.txt                names of stack-frame locals and stack arguments    hand-written
+    frames.txt                names of stack-frame locals and stack cells        hand-written
     data.txt                  types of data ranges                               hand-written
     trace.txt                 extra trace seeds / overrides for this module      hand-written
     code.txt                  code map (ranges, M/X, tier, jump tables)          written by tools/dis/trace.py
@@ -458,7 +459,9 @@ prefix. Do not write `#`, `a:` or `,x`.
   `operand override at C0:0147: X = $2 but the ROM has $0` and the raw operand is written.
 - Allowed: numbers, names of labels / RAM symbols / constants / hardware registers,
   `Struct::field`, `.sizeof(Struct)`, unary `< > ^ - ~`, `.loword() .hiword() .lobyte()
-  .hibyte() .bankbyte()`, binary `+ - * / & | ^ << >>`, parentheses.
+  .hibyte() .bankbyte()`, binary `+ - * / & | ^ << >>`, parentheses. An expression that
+  starts with a parenthesis (`(RingMenu_NameSources & $FF0000)+1`) is written `0+(...)` in a
+  memory operand, because ca65 reads `lda f:(X)+1,x` as indirect addressing.
 - You may refer to a label by its automatic name (`sub_C25775`, `loc_...`, `data_...`):
   a label is created there if needed, and the reference follows the label when it is named
   later.
@@ -517,6 +520,35 @@ with the name: `sta z:@fillByte`, `lda z:@address+1` (the high byte of the word 
   (`pushed A`, `saved DB`) that the body uses as a local gets a local's name, with the
   register it starts with in the note (`# A low byte at entry`).
 
+- **Stack cells** (`$nn,s`, `($nn,s),y`). An offset written `s+N` or `s-N` (decimal, or
+  `s-$0A`) names a stack *position*, counted as above from S at routine entry, instead of a
+  direct-page offset:
+
+  ```
+  C0:7C86          s-1   2  price        # A at entry
+  7E:C3BF          s-9   1  savedDB      # DB at entry, pushed: both bank operands of the MVN stub
+  7E:91B8-7E:91E2  s-5   2  lineLimit    # A at entry ($106 - scanline limit), then the limit
+  ```
+
+  The stack-relative operand `$nn,s` at an instruction where S = S at entry + k is the byte at
+  position k + nn; every such operand in the line's code whose byte lies in the position range
+  is written with the name (`sbc @price,s`, `(@name,s),y` for a pointer, `@price+1,s` for the high
+  byte). S is tracked from the routine's start along its flow by the register analysis
+  (`tools/dis/regs.py`: pushes, pulls, `TSC/SBC #n/TCS`, `PLD`; a call keeps S), so one line
+  covers the routine although the same cell is `$01,s` after one push and `$03,s` after two.
+  An instruction whose S is not known (reached with two depths, after a `TCS` of an unknown
+  value, or not reached from the routine's start) is never named; the line reports it.
+  The constant is the operand for the cell's first byte, so its value depends on the depth:
+  inside one cheap-local scope (the routine part up to the next global label) all uses of a
+  name must be at one depth (lint error otherwise: give the uses at the other depth a range and
+  a name of their own, as `lineLimitInLoop` in `Dma_RunQueue`). Its comment in the source
+  starts with `stack:`, so that `@price = $01` is not read as a direct-page offset.
+  Names follow the rules above. Two names recur: `enteredA` for the copy of A that the prologue
+  pushed (`pha` before `tsc / sbc / tcd / tcs`) when the body reads it back, and `returnA`
+  for a slot the epilogue's `PLA` pulls (the pushed A, the high byte of a pushed X, the saved
+  DB slot), stored on purpose so that the routine returns a value in A. A saved register read on
+  purpose is named after the register (`savedDB`, `savedP`).
+
 **Source form.** A name becomes a ca65 cheap-local constant, defined after the routine's
 label (and after every global label inside the routine whose part uses it, because a
 cheap-local scope ends at each global label, exactly as for `@loop`):
@@ -546,8 +578,11 @@ instruction under `D=frame` (error), two lines naming intersecting bytes in inte
 line that names no operand (warning), a line filed under the wrong module (warning), a name
 that is not `lowerCamelCase` (warning), and operands inside one routine or range of a line
 that run on two different frames (error: split the range; the routines of a comma list may
-each have their own frame size, since the name stands for the D offset). `lint.py` prints `frames: frame operands named N of M`
-(per module, or for `--module`).
+each have their own frame size, since the name stands for the D offset). For stack cells: code
+with no stack-relative instruction (error), a line that names no operand (warning, with the
+instructions whose S is unknown), one name at two depths in one scope (error).
+`lint.py` prints `frames: frame operands named N of M` and `frames: stack-relative operands named
+N of M` (per module, or for `--module`).
 
 **Helpers.** `python tools/show.py --frames <module>` lists the routines with frame operands:
 frame value (`frame-12`; `caller-23` for a helper on its caller's frame), named / total, the
@@ -555,7 +590,8 @@ offsets still unnamed. `python tools/show.py --frame <routine>` prints the prolo
 position of every pushed register, and for every offset used: its position, its name, the
 number of uses and the access widths (`r8` read byte, `w16` word write, `ptr24` used as a long
 pointer), what the byte is (local, saved register, return address, argument) and the
-addresses of the instructions.
+addresses of the instructions; then every stack-relative operand with S at the instruction
+(from the entry), the operand, the position of its byte, its name and what was pushed there.
 
 ## Data: `data.txt`
 
@@ -725,6 +761,7 @@ field (`why` = "misc codec label words").
 | `ijump <site> [slot=$off] <targets...>` | known targets of a `JMP (abs)` through RAM |
 | `immarg <routine> X slot=$off m16 x16` | immediates passed in X are handler addresses |
 | `unit <range>` | addressed by computed arithmetic (index * size), moves only as one piece: the shift test inserts nothing inside, a rotation cut never splits it, and a `--mod` size change inside it is refused |
+| `align <range> <n>` | a reader takes meaning from the low bits of addresses inside the range (the set-up sprite scripts tell a frame address from a command byte by bit 0): the range keeps its address modulo `n`. A shifted or modified build moves it only by a multiple of `n` (next section); the normal build is not changed. The start must be an item start (an instruction, a label, a typed, table or codec range) and the range must lie in one source file (lint) |
 
 ### Layout
 
@@ -760,6 +797,21 @@ also lists 16-bit immediates equal to a data label of a bank that a nearby instr
 a bank immediate (`lda #$D2` within 48 bytes): `lda #$C680 ... lda #$D2` is a DMA source that
 needs a `ptrimm`. The runtime check of the WRAM of a shifted build is `tools/emu/wramptr.py`
 (see `docs/relocation.md`).
+
+**Alignment.** Every `align <range> <n>` line (table above) is honoured by the shifted and the
+modified builds, in this order: `rotate` takes the first rotation candidate of an area that moves
+every aligned range of the area by a multiple of its `n` (the whole first file, a cut inside it, or
+the first two or more files; an area with no such candidate is not rotated); then, for a range that
+would still move by a wrong amount, `n - k` bytes are left out of a fill run that the layout places
+in front of the range (after the aligned range before it), or else `k` bytes of `$FF` padding go in
+front of it (`.res k, $FF ; alignment padding`), taken from the free space at the end of the area or
+from fill runs after it. In a `--mod` build the size changes of the edited codec ranges count as
+well, and a size change of a codec range strictly inside an aligned range by a non-multiple of `n` is
+an error. Each aligned range gets an exported marker `__align_XXXXXX` in those builds; after the
+link the check compares the marker's address in the label file and every layout piece that overlaps
+the range with the original: a broken rule is `alignment broken: ...` in `shift-report.txt` and
+`SHIFTED BUILD FAILED` (a `--mod` build fails and writes no ROM). The report line
+`alignment (align lines in db/seeds.txt): N rule(s), K fix(es)...` lists what was done.
 
 The boot program is built in two passes: the assembled program (`<build>/boot.bin`) is
 LZ-compressed into the slot at `C7:7C00`, so changes to the boot module reach the ROM.
@@ -887,11 +939,21 @@ What `build.py` does with a manifest line:
 
 1. If the file exists, its size equals `end - start` **and its bytes equal the ROM range**,
    the range is assembled from the file.
-2. Otherwise (missing file, wrong size, different bytes, failed `!build`) the range falls
-   back to the ROM slice and the build prints a warning naming the manifest line and, for
-   different bytes, the first differing offset. The build still matches, so one codec's
-   regression does not stop everybody else; `--strict-assets` turns any fallback into a
-   failure, and the result line always says how many ranges fell back.
+2. Otherwise (missing file, wrong size, different bytes, failed `!build`) it depends on
+   whether the asset tree holds edits of that codec, that is files that differ from their
+   extraction record (next section):
+   - **edited codec**: the difference comes from the edit; the range falls back to the ROM
+     slice, so that the normal build still gives the original ROM. The build prints one
+     summary line (`warning: 10 codec range(s) come from the ROM because the asset tree is
+     edited (misc: menus_v2.txt); build the edits with --mod`) and the message of a failed
+     `!build` step (an edit can make it fail: the misc build refuses a text shorter than its
+     range); the result line says how many ranges fell back. `--strict-assets` turns this
+     into `MISMATCH`. Build the edits with `--mod` ([modding.md](modding.md)).
+   - **unedited codec**: the extraction record keeps an unedited tree in the form the codecs
+     write, so the difference can only be a tool bug. It is an error in every build:
+     `error: <manifest line>: <file> differs from the ROM at +$1C (C7:7506), and the misc files
+     are not edited` (or `was not built`, `is N bytes, the range ... is M`, `build step
+     failed`), then `BUILD FAILED: ... (no ROM was built)`, exit status 2.
 3. Ranges may not overlap each other, typed data, or traced code; an overlapping line is
    ignored and reported by `python tools/lint.py`.
 
@@ -946,8 +1008,9 @@ extracted into it: `<tree>/.extracted/<codec>.json` (the *tools stamp*, a SHA-1 
 | missing | | extracted |
 | no record (tree older than records), differs | | normal build: moved to `.extracted/backup/<time>/` and re-extracted; `--mod`: conflict |
 
-A conflict stops a `--mod` or `--strict-assets` build (a plain build prints the same message and goes
-on, the ranges concerned falling back to the ROM). The message names each file and the way out:
+A conflict stops every build (`--mod`: `MOD BUILD FAILED`, `--strict-assets`: `MISMATCH`, a plain
+build: `BUILD FAILED: the asset tree needs migrating`); no ROM is written. The message names each
+file and the way out:
 
 ```
 python tools/assettree.py status    [--assets DIR]          what differs, per file
@@ -985,7 +1048,7 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 |---|---|
 | `--build-dir DIR` | where everything goes (default `build/default`). Use a directory of your own (`build/<name>`); builds with different directories can run at the same time. |
 | `--clean` | delete the build directory first |
-| `--strict-assets` | a codec range that cannot be used is a failure |
+| `--strict-assets` | a codec range that cannot be used is a failure (also the fallback of an edited codec) |
 | `--no-assets` | ignore `db/assets/*.txt` |
 | `--map` | also write `som.map` and `som.labels` (ld65 map, VICE label file) |
 | `--jobs N` | assembler processes (default: CPU count) |
@@ -993,6 +1056,21 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 | `--write-src` | also write the source tree to top-level `src/`, the committed copy of the generated source (refresh it with a change to the database); a normal build never touches `src/`. |
 | `--mod` | modified build from the asset tree as it is, not compared with `baserom.sfc` ([Modified builds](#modified-builds---mod), [modding.md](modding.md)) |
 | `--assets DIR` | the asset tree to build from (default `assets/`); with `--mod` the tree to build the changed game from |
+
+**Many source files.** ld65 (cc65 V2.19) takes at most 255 input files: `src/ld65/main.c` keeps
+its command-line inputs in an array of `MAX_INPUTFILES` (256) entries and stops with "Too many input
+files" when the count reaches it (a hard array size; the object and debug formats have no such
+limit). The build therefore links one object per source file only while there are at most 240 files;
+above that it assembles runs of consecutive files (in the order of `db/modules.txt`, which is the
+order of every segment's contents) as one object, through a generated wrapper
+`<build>/groups/gNNN.s` that `.include`s them. The bytes do not change: `common.inc` has an include
+guard, a global label between the parts ends the cheap-local scope of the part before (as the end
+of a file does), every part sets its own `.segment`, the generator restates `.a8`/`.i16` before the
+first width-dependent immediate of each part, and the symbols of sibling parts resolve as they did
+through `.autoimport`. Tested with 260 files (eight test splits): MATCH, lint clean, `--shift rotate`
+OK; the same tree linked file by file fails with "Too many input files". `SOM_MAX_OBJECTS=N` sets
+the threshold (a low value exercises the grouped link on the normal tree). Adding a source file needs
+no merge elsewhere.
 
 A build takes about 2 s (incremental; only files whose source changed are reassembled) and
 about 3-4 s from clean. If the assembler or linker reports an error the build prints it

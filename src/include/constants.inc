@@ -345,6 +345,11 @@ NMI_REQUEST_WAIT             = $02
 NMI_REQUEST_PALETTE          = $04
 NMI_REQUEST_OAM              = $08
 
+; PicBlock
+PIC_COL                      = $02
+PIC_ROW                      = $10
+PIC_SCRATCH                  = $80
+
 ; Reaction
 REACTION_RELEASED            = $0E
 REACTION_NONE                = $FF

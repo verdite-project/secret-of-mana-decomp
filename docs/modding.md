@@ -91,9 +91,14 @@ are thrown away and rebuilt whenever `--assets` names another tree (some codecs 
 time), and the normal build of the same directory would then rebuild everything.
 
 The normal build is not affected: without `--mod` the codec steps run without `SOM_ASSETS` and
-`SOM_MOD` (even if they are set in the shell), an edited asset falls back to the ROM slice with a
-warning, and `--strict-assets` refuses it (`MISMATCH: --strict-assets and 1 codec range(s) could
-not be used`). So a modified tree can never produce a build that claims `MATCH`.
+`SOM_MOD` (even if they are set in the shell), and the ranges of an edited codec come from the ROM
+slice, with one summary line (`warning: 10 codec range(s) come from the ROM because the asset tree
+is edited (misc: menus_v2.txt); build the edits with --mod`); `--strict-assets` refuses it
+(`MISMATCH: --strict-assets and 10 codec range(s) could not be used`). So a modified tree can never
+produce a build that claims `MATCH` with your edits in it. A codec range that differs from the ROM
+while its codec's files are *not* edited, a built file that is missing, a failed codec step of an
+unedited codec and an extraction conflict stop every build (`BUILD FAILED`): those are tool bugs
+or a tree that needs `tools/assettree.py migrate`, not edits.
 
 ## The report
 

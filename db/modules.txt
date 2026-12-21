@@ -34,6 +34,8 @@
 
 # Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
 
+# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
+
 # ---------------------------------------------------------------- bank C0, low half
 C0:0000-C0:00A5  system       system/far_calls_c0.s
 C0:00A5-C0:0261  text         text/dialogue.s

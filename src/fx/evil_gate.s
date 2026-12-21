@@ -105,6 +105,7 @@ Fx_StartEvilGate:
 Fx_AllocEvilGate:
 @target = $01                           ; A low byte at entry
 @evilGate = $02
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
 @spritePalette = $04                    ; colourSelect bits 4-6
     phd
     php
@@ -117,7 +118,7 @@ Fx_AllocEvilGate:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     sta z:@target

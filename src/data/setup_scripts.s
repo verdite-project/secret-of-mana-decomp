@@ -2841,7 +2841,9 @@ SetupAnim_Script281:
     .addr .loword(SetupFrames_C7+10903)
     .incbin "assets/setup/sprite_scripts.bin", $11AE, $1
     .addr .loword(SetupFrames_C7+10929)
-    .incbin "assets/setup/sprite_scripts.bin", $11B1, $4
+    .incbin "assets/setup/sprite_scripts.bin", $11B1, $1
+    .addr .loword(BootData_Lz+2520)
+    .incbin "assets/setup/sprite_scripts.bin", $11B4, $1
 
 SetupAnim_Script282:
     .incbin "assets/setup/sprite_scripts.bin", $11B5, $2

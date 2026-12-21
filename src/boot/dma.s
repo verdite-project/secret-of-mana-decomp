@@ -159,6 +159,7 @@ Dma_AllocHdmaChannel:
 ; Sets type, group and dmap / vmainOrChannel / bbad from dmaTypeDmap / dmaTypeVmainOrChannel / dmaTypeBbad;
 ; type 5 (HDMA) also claims a channel (Dma_AllocHdmaChannel). Out: X = request, 0 if none.
 Dma_AllocRequest:
+@typeAndGroup = $02                     ; stack: A at entry: type (low byte), group (high byte; $FF = do not wait)
     phd
     php
     rep #$30
@@ -198,7 +199,7 @@ Dma_AllocRequest:
     .a8
     dey
     bne @scanLoop
-    lda $02,s
+    lda @typeAndGroup,s
     inc a
     beq @giveUp
     jsr Dma_Kick
@@ -503,6 +504,8 @@ Dma_RunQueueNow:
 ; Re-submits hdmaChannel0Request (channel 0 was borrowed) and restores HDMAEN from
 ; hdmaEnableShadow.
 Dma_RunQueue:
+@lineLimit = $01                        ; stack: A at entry ($106 - scanline limit), then the scanline limit
+@lineLimitInLoop = $07                  ; stack: lineLimit, reached from inside the request loop (saved D, a word and Y pushed since)
     phd
     php
     rep #$30
@@ -531,8 +534,8 @@ Dma_RunQueue:
     .a16
     lda #$0106
     sec
-    sbc $01,s
-    sta $01,s
+    sbc @lineLimit,s
+    sta @lineLimit,s
     phd
     lda #$4300
     tcd
@@ -565,7 +568,7 @@ Dma_RunQueue:
     lsr a
     lsr a
     lsr a
-    cmp $07,s
+    cmp @lineLimitInLoop,s
     bcc @fitsInTime
     ply
     jmp @outOfTime

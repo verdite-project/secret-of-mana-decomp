@@ -109,6 +109,8 @@ RingMenu_SelectWeapon:
 ; then the action of RingMenu_EquipActions[class of this entry * 4 + class of the
 ; picked entry] (classes from RingMenu_ClassifyOwner).
 RingMenu_SelectEquipment:
+@pickedClass = $01                      ; stack: RingMenu_ClassifyOwner of pickedOwner
+@slotOffset = $01                       ; stack: Y at entry: offset of the equipment slot in the actor record
     jsl RingMenu_GetInventoryList
     rep #$30
     .a16
@@ -124,7 +126,7 @@ RingMenu_SelectEquipment:
     clc
     adc #.loword(actors+Actor::typeId)
     clc
-    adc $01,s
+    adc @slotOffset,s
     sta a:equipSlotPtr
     pla
     stx a:inventoryListStart
@@ -141,7 +143,7 @@ RingMenu_SelectEquipment:
     asl a
     asl a
     clc
-    adc $01,s
+    adc @pickedClass,s
     ply
     asl a
     tax
@@ -214,6 +216,7 @@ RingMenu_EquipFirstPick:
 ; allows it: frees the character's previous piece, marks the new one, writes the item
 ; into equipSlotPtr and records the change.
 RingMenu_EquipPicked:
+@ownerBits = $01                        ; stack: Inventory_ClearOwnedEntry: owner bits ored into the picked entry
     rep #$30
     .a16
     .i16
@@ -231,7 +234,7 @@ RingMenu_EquipPicked:
     pha
     ldx a:inventoryEntry
     lda f:inventoryHead-$24,x
-    ora $01,s
+    ora @ownerBits,s
     sta f:inventoryHead-$24,x
     jsl RingMenu_GetEntryItemId
     ldx a:equipSlotPtr
@@ -387,6 +390,7 @@ RingMenu_RefreshAfterEquip:
 ; inventoryEntry = list offset of entry A (A + ringFirstEntry, wrapped; on the weapon ring
 ; counts owned weapon types). In: inventoryListStart = list start.
 RingMenu_GetInventoryEntry:
+@entryOffset = $01                      ; stack: X, then the owned entry's offset from inventoryListStart (pulled into X)
     sep #$20
     .a8
     rep #$10
@@ -428,7 +432,7 @@ RingMenu_GetInventoryEntry:
     txa
     sec
     sbc a:inventoryListStart
-    sta $01,s
+    sta @entryOffset,s
     sep #$20
     .a8
     plx
@@ -455,6 +459,7 @@ RingMenu_GetInventoryEntry:
 ; Copies byte 0 (weapon type) of the weapon record of the item in slot X to actor
 ; weaponType and clears attackElement and saberHits (a saber ends when weapons change).
 Equip_ApplyWeaponType:
+@itemTimes4 = $01                       ; stack: item * 4: + item * 8 is the record offset (12 bytes each)
     jsr Equip_GetSlotItem
     rep #$30
     .a16
@@ -464,7 +469,7 @@ Equip_ApplyWeaponType:
     pha
     asl a
     clc
-    adc $01,s
+    adc @itemTimes4,s
     pla
     phx
     tax
@@ -507,6 +512,7 @@ Inventory_ClearOwnedEntry:
 
 ; Shared body of Inventory_FindOwnedEntry / Inventory_ClearOwnedEntry (P already pushed).
 Inventory_FindOwnedEntryBody:
+@ownerBits = $01                        ; stack: owner (bits 7-6) of the entry to clear
     inc a
     rep #$20
     .a16
@@ -529,7 +535,7 @@ Inventory_FindOwnedEntryBody:
     cmp #$FF
     beq @next
     and #$C0
-    cmp $01,s
+    cmp @ownerBits,s
     beq @found
 @next:
     inx
@@ -673,6 +679,7 @@ RingMenu_SwapExchange:
 ; Writes owner bits (character of A + 1) into the inventory byte at Y unless the item is 21
 ; on an armour ring (the weapon ring always writes them).
 Inventory_SetOwner:
+@entryByte = $01                        ; stack: inventory byte; the owner bits are ored in
     rep #$30
     .a16
     .i16
@@ -703,8 +710,8 @@ Inventory_SetOwner:
     lsr a
     sep #$20
     .a8
-    ora $01,s
-    sta $01,s
+    ora @entryByte,s
+    sta @entryByte,s
     pla
     sta f:inventoryHead-$24,x
 @done:
@@ -716,6 +723,7 @@ Inventory_SetOwner:
 ; item the character cannot use is replaced by 21 whatever the ring; then the weapon type
 ; (weapon ring) and Equip_RecalculateStats.
 Equip_StoreForCharacter:
+@itemId = $01                           ; stack: A at entry; $15 when the character cannot use it (not on the weapon ring)
     rep #$30
     .a16
     .i16
@@ -737,7 +745,7 @@ Equip_StoreForCharacter:
     rep #$30
     .a16
     lda #$0015
-    sta $01,s
+    sta @itemId,s
 @storeItem:
     rep #$30
     pla
@@ -836,6 +844,7 @@ RingMenu_GetTargetResult:
 ; plus one. A slot whose count reaches 0 is removed (the list moves up, $FF at the end,
 ; ringCursors item cursor adjusted). Far (RTL); preserves P.
 Inventory_AdjustItemCount:
+@countBits = $01                        ; stack: $20 (+1) or $E0 (-1) in bits 7-5, then the new count in bits 7-5
     php
     sep #$30
     .a8
@@ -849,12 +858,12 @@ Inventory_AdjustItemCount:
     lda f:inventoryItems,x
     tay
     clc
-    adc $01,s
+    adc @countBits,s
     and #$E0
-    sta $01,s
+    sta @countBits,s
     tya
     and #$1F
-    ora $01,s
+    ora @countBits,s
     sta f:inventoryItems,x
     and #$E0
     bne @done
@@ -1050,6 +1059,8 @@ Armor_IsUnremovable:
 ; Out: A = (armour byte 0 & $80) | (byte 5 & $E0) >> 1 for armour A & $3F: bit 7 the
 ; byte-0 flag, bits 6-4 which of characters 0-2 can wear it. Far (RTL); preserves P.
 Armor_GetEquipFlags:
+@armorTimes2 = $01                      ; stack: armour * 2: + armour * 8 is the Stats_Armor record offset (10 bytes each)
+@usableBit = $01                        ; stack: bit 7 of the armour's first stat byte
     php
     rep #$30
     .a16
@@ -1060,7 +1071,7 @@ Armor_GetEquipFlags:
     asl a
     asl a
     clc
-    adc $01,s
+    adc @armorTimes2,s
     tax
     pla
     sep #$20
@@ -1071,7 +1082,7 @@ Armor_GetEquipFlags:
     lda f:Stats_Armor+5,x
     and #$E0
     lsr a
-    ora $01,s
+    ora @usableBit,s
     tax
     pla
     txa
@@ -1144,6 +1155,7 @@ Equip_GetSlotItem:
 ; Writes item A into equipment slot X (as Equip_GetSlotItem; attackRecord below $F1 is
 ; written together with weapon). Preserves X, P.
 Equip_SetSlotItem:
+@itemId = $01                           ; stack: A at entry (low byte)
     phx
     php
     rep #$30
@@ -1160,16 +1172,16 @@ Equip_SetSlotItem:
     lda f:actors+Actor::armor-$60,x
     cmp #$F1
     bcc @writeBoth
-    lda $01,s
+    lda @itemId,s
     sta f:actors+Actor::weapon-$63,x
     bra @done
 @writeBoth:
-    lda $01,s
+    lda @itemId,s
     sta f:actors+Actor::armor-$60,x
     sta f:actors+Actor::weapon-$63,x
     bra @done
 @writeArmor:
-    lda $01,s
+    lda @itemId,s
     sta f:actors+Actor::armor-$60,x
 @done:
     rep #$30
