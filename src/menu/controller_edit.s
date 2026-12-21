@@ -14,7 +14,7 @@
 ; Set-up of the controller-edit screen (state 6): help text 7, backs up controllerConfig,
 ; draws the screen, builds the button order, mirrors the option picture when set;
 ; menuCursor = 0, textLine = 0, menuPreviousPads cleared, no button picked
-; (controllerEditPick+1 = 4), menuModeFlags bit 7 cleared. JSL.
+; (controllerEditFirstPick = 4), menuModeFlags bit 7 cleared. JSL.
 ControllerEdit_Init:
     .a8
     lda #$07
@@ -43,7 +43,7 @@ ControllerEdit_Init:
     dex
     bne @clearState
     lda #$04
-    sta a:.loword(controllerEditPick+1)
+    sta a:.loword(controllerEditFirstPick)
     lda #MENU_VALUE_CHANGED
     trb a:.loword(menuModeFlags)
     rtl

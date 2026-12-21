@@ -922,24 +922,24 @@ ControllerEdit_PickY:
     bne ControllerEdit_PickDone
     lda #$00
 
-; Records the picked button A in controllerEditPick, and in controllerEditPick+1 when that is 4
+; Records the picked button A in controllerEditPick, and in controllerEditFirstPick when that is 4
 ; (none yet); while the two match: the first time sets menuModeFlags bit 6, cursor sound and
 ; menuCursor = A; Menu_HighlightItem, ControllerEdit_HandleDpad.
 ControllerEdit_PickButton:
     pha
     xba
-    lda a:.loword(controllerEditPick+1)
+    lda a:.loword(controllerEditFirstPick)
     .a8
     cmp #$04
     bne @storePick
     xba
-    sta a:.loword(controllerEditPick+1)
+    sta a:.loword(controllerEditFirstPick)
 @storePick:
     pla
     sta a:.loword(controllerEditPick)
-    cmp a:.loword(controllerEditPick+1)
+    cmp a:.loword(controllerEditFirstPick)
     bne ControllerEdit_PickDone
-    sta a:.loword(controllerEditPick+1)
+    sta a:.loword(controllerEditFirstPick)
     pha
     lda #$40
     bit a:.loword(menuModeFlags)
@@ -959,7 +959,7 @@ ControllerEdit_PickDone:
 
 ; Controller edit, idle handler: when nothing is held and a face button was held the frame before:
 ; confirm sound, Menu_UnhighlightItem, ControllerEdit_FindConfig, ControllerEdit_BuildOrder,
-; clears textLine, controllerEditPick+1 = 4, menuFlags bit 1, clears menuModeFlags bit 6.
+; clears textLine, controllerEditFirstPick = 4, menuFlags bit 1, clears menuModeFlags bit 6.
 ControllerEdit_Release:
     jsr Menu_GetPadOffset
     lda z:joypadHeld,x
@@ -976,7 +976,7 @@ ControllerEdit_Release:
     jsl ControllerEdit_BuildOrder
     stz a:.loword(textLine)
     lda #$04
-    sta a:.loword(controllerEditPick+1)
+    sta a:.loword(controllerEditFirstPick)
     lda #MENU_UPLOAD_TILEMAP
     tsb a:.loword(menuFlags)
     lda #$40
