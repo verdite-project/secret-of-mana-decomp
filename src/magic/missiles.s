@@ -274,7 +274,8 @@ Spell_SteerMissilesStep:
 ; Lines up the three missiles in front of caster X: copies slot 0's kind word into slots 1-2,
 ; clears chainSlot and chainStepTimer, sets trailOffset $10/$08/$00 and trailBytesDelay 0/$0404/
 ; $0404, blanks 16 words of spritePieceBuffers+96 + X/2, and places slots 1-2 at 12 and 30 pixels
-; beyond slot 0 along facing. Out: carry set. Reached by brl from Spell_SetupMissiles.
+; beyond slot 0 along facing. The two tests at the start, which zero the kind of slot 1 / 2 when its target
+; is slot 0's, are undone by that copy. Out: carry set. Reached by brl from Spell_SetupMissiles.
 Spell_SetupSpreadMissiles:
     lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target+1),x
     cmp a:.loword(actors+Actor::missileSlots+MissileSlot::target+1),x

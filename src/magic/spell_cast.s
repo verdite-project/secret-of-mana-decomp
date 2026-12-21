@@ -331,7 +331,7 @@ Spell_SetCastLevel:
 @characterOrBoss:
     lda z:<skillLevel
     cmp #$08
-    bne @storeReduced
+    bne @storeCastLevel
     jsl Random_NextLong
     lsr a
     inc a
@@ -339,6 +339,6 @@ Spell_SetCastLevel:
     bcc @storeLevel
     lda z:<skillLevel
     dec a
-@storeReduced:
+@storeCastLevel:
     sta a:.loword(actors+Actor::spellLevel),x
     rts
