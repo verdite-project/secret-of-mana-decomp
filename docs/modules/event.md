@@ -45,7 +45,8 @@ and DB = `$7E` (`context.txt`).
 - Opcode handlers of note: `Event_OpToggleCharacterDisplayBit7`, `Event_OpRebuildMap`,
   `Event_OpDrawMapPiece` (both through `Map_RefreshLayersFar`, `field`), `Event_OpTriggerSpot`,
   `Event_OpTriggerWorldSpot`, `Event_OpScreenEffect`, `Event_OpPartyRemove`,
-  `Event_OpIncFlag` (also starts `IrisEffect_Run`), `Event_RunCombatUpdate`.
+  `Event_OpIncFlag` (also starts `IrisEffect_Run`), `Event_OpRestore` (with its helper
+  `Event_RunCombatUpdate`).
 - Event op `$1F` (`Event_OpSystem`) reaches the naming screen (`$00-$02`), the save screen
   (`$06`), and by default reloads the boot program or resets the game
   ([system.md](system.md)).
@@ -70,5 +71,5 @@ and DB = `$7E` (`context.txt`).
 - `Field_InitDialogueWindowHdma` / `Field_CopyDialogueWindowHdma` (`C1:F29C` / `C1:F2AC`, at the
   end of `event/actor_ops.s`): at map load they copy colours 1-7 of `bgPaletteShadow` to
   `bgPaletteCopy` and 40 bytes from `Field_DialogueWindowHdma` (`C1:F3C9`) to `7E:05D0`; the copy
-  overruns the 33-byte table into the code after it. What reads the `$05D0` table is not settled
-  (the names say a dialogue-window HDMA table).
+  overruns the 33-byte tables by 7 bytes into the code after them. `Field_NmiDialogueWindow` uses
+  the `$05D0` copy for the open dialogue window; why 40 bytes are copied is not known.

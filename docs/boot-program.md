@@ -31,28 +31,31 @@ no other `JSL`/`JML` to `7E:8000-D6D2` in traced code.
 
 ## Entry, boot sequence, hand-off
 
-Reset: `00:8004` -> `JML C1:0010` -> `C1:4CE5` (16-bit index, 8-bit A, `S=$01FF`, `B=0`)
--> `C1:4D0F` (screen off, interrupts off, `RTI` opcodes at `$0100`/`$0104`, decompress the
-program) -> `JML 7E:AF0B`.
+Reset: `Reset_Entry` (`00:8004`) -> `JML Boot_ResetFar` (`C1:0010`) -> `Boot_Reset` (16-bit
+index, 8-bit A, `S=$01FF`, `B=0`), which calls `Boot_LoadProgram` (screen off, interrupts off,
+`RTI` opcodes at `$0100`/`$0104`, decompress the program) and then `JML 7E:AF0B`.
 
 `Boot_Main` (`AF0B`):
 
 1. `Boot_Init` (`AD75`): clear and reserve the zero data; decompress the data section;
    initialise every module (PPU queue and register defaults, deferred-write queue, random
-   numbers seeded from four save-RAM bytes `30:6001/6401/6801/6C01`, tasks, messages,
+   numbers seeded from four save-RAM words `30:6001/6401/6801/6C01` XORed together, tasks, messages,
    timers, controllers, DMA queue, VRAM allocator, palettes, tile areas, tilemaps);
    decompress the three graphics blobs; queue the first PPU writes.
 2. `Task_Spawn` the task described at `7E:6488` (`Title_TaskMain`).
 3. `Task_RunScheduler` (`A88F`): installs the IRQ handler, creates the idle task and runs
    tasks until none is left. Then the idle task restores the caller's stack, releases the
    IRQ and returns here.
-4. `JSL C0:0000`, `JSL C0:0012`, `JML C0:0009`. From then on the program is gone: the ROM
-   code at `C0:00C9` uses `7E:A212`, `7E:A23C`, `7E:A25A`, `7E:CFF6` and other addresses
-   inside the old image as ordinary variables. When that code wants the title again
-   (`7E:A213` = `$0707`) it jumps to `C1:0010`, which decompresses the program afresh.
+4. `Boot_Finish` (no net effect), then `JSL C0:0000`, `JSL C0:0012`, `JML C0:0009`
+   (`Stub_Ui_Init`, `Stub_RingMenu_Init`, `Stub_Title_RunFileSelect`). From then on the
+   program is gone: `Title_RunFileSelect` uses `menuModeFlags`, `loadedSaveChecksum`,
+   `menuEntrance`, `eventFlags` and other addresses inside the old image as ordinary
+   variables. When the file screen is left by the idle timeout (`titleIdleFrames` =
+   `$0707`) it jumps to `Boot_ResetFar`, which decompresses the program afresh.
 
-Second entry `Boot_MainAlternate` (`AF28`), reached by `C1:0018` <- `C0:009B` <- `C0:0075`
-<- `JML` in the event-script interpreter at `C1:EBEE`: the same, but it first runs the
+Second entry `Boot_MainAlternate` (`AF28`), reached by `Boot_ResetToAlternate` <-
+`Boot_ResetToAlternateFar` <- `Jump_Boot_ReloadProgram` <- `Stub_Boot_ReloadProgram` <- `JML`
+in the event-script interpreter (`Event_OpSystem`, `C1:EBEE`): the same, but it first runs the
 task described at `7E:5EC3` (main routine `934F`) to completion, and only then falls into
 `Boot_Main`. What that sequence shows was not determined.
 
@@ -76,7 +79,7 @@ in `$4210`.
    count the queued PPU writes, tick timers until line `$DE` (`Timer_TickBeforeVblank`);
 2. wait for vertical blank;
 3. `Dma_RunQueue` (stops when the beam would leave blank), `Ppu_FlushQueue`, the deferred
-   memory writes (`C9E5`), `Dma_ReleaseDone`, `Ppu_CommitShadow`, the remaining timers,
+   memory writes (`Defer_RunAll`), `Dma_ReleaseDone`, `Ppu_CommitShadow`, the remaining timers,
    `Joy_Update`, `Task_ReapDead`;
 4. `Task_Preempt`: the interrupted task yields. Scheduling is therefore preemptive, once
    per frame, among tasks of equal priority.
@@ -88,19 +91,22 @@ A task is described by a 10-byte record in the data section (`TaskRecord`):
 ```
 +0  24-bit address of the main routine (ends with RTL)
 +3  priority; the ready queue is sorted ascending, the lowest value runs first
-+4  16-bit address of an exit routine in the same bank, 0 = none
++4  16-bit address of an exit routine in the same bank (stored minus 1 without a test for 0;
+    two records hold 0)
 +6  $0100 in every record except the idle task's; not read by the code
 +8  size of a private memory block to allocate for the task, 0 = none
 ```
 
 `Task_Create` copies the record, takes a control block (20 exist, 16 bytes each) and a
-slot. Slot `k` (2..21) is the task id and gives the stack page `k-1` (`$0200`..`$1500`);
+slot. Slot `k` (2..21) is the task id and gives the stack page `k` (`$0200`..`$1500`);
 the initial stack pointer is page+`$F6`. `Task_InitStack` plants three far return
 addresses at the top of the page: main-1, `Task_ReturnTrampoline`-1, exit-1. The first
 switch to the task `RTL`s into main; when main returns it lands in the trampoline, which
-marks the task as ending; the scheduler then starts the exit routine the same way, and
-after that `Task_ReapDead` (in the IRQ) frees the task's heap blocks, messages, timer and
-control block. Tasks point the direct page at their stack page (`Task_SetDirectPage`) or
+marks the task as ending and puts it on the dead list. The exit routine runs only for a task
+ended by `Task_Kill`: `Task_Resume` then copies the exit address over the entry address and
+`RTL`s into it, and the exit routine returns into the trampoline in turn. `Task_ReapDead`
+(in the IRQ) frees a dead task's heap blocks, messages, timer, private block, control block
+and stack slot. Tasks point the direct page at their stack page (`Task_SetDirectPage`) or
 at a frame on the stack.
 
 Control block (`TaskBlock`): `link`, `state` (1 running, 2 ready, 4 waiting for a message,
@@ -113,27 +119,28 @@ Tasks in the program (records in the data section):
 |---|---|---|---|---|---|
 | `6488` | `CD50` `Title_TaskMain` | `D3EA` | `$70` | `Boot_Main` | the title sequence, see below |
 | `649C` | `D54C` `Title_SoundTaskMain` | `D5B5` | `$72` | `Title_RunSequence` | `JSL C3:0000` with `$1E00=$F0` (sound driver upload), reports to its creator, then every 6 frames sends 8 bytes of a palette buffer to CGRAM |
-| `6492` | `D0CC` `Title_ExitTaskMain` | none | `$74` | `Title_OnButtonPress` | unless the title is already up (`titleShown`): fades out, draws text page 0, fades in, waits 30 frames; then fades out and reports to its creator |
-| `5F12` | `968D` `Pic_TaskMain` | `9675` | `$90` | `D23E` | decodes the picture at `D2:E536` (Huffman + DCT, 232 colours) block row by block row |
+| `6492` | `D0CC` `Title_ExitTaskMain` | 0 | `$74` | `Title_OnButtonPress` | unless the title is already up (`titleShown`): fades out, draws text page 0, fades in, waits 30 frames; then fades out and reports to its creator |
+| `5F12` | `968D` `Pic_TaskMain` | `9675` | `$90` | `Title_ShowPicture` | decodes the picture at `D2:E536` (Huffman + DCT, 232 colours) block row by block row |
 | `5EA0` | `8D1A` `Crawl_TaskMain` | `8DA0` | `$78` | `Title_OpenBand` | text crawl: lines from `titleCrawlStrings` scrolled up through BG2VOFS HDMA with a colour gradient (`7E:5C53-5CFB`) |
 | `5EAA` | `8DCD` `Caption_TaskMain` | `8E94` | `$78` | `Title_ShowPicture` | caption lines with a colour HDMA (`7E:5D63-5D86`) |
 | `5F1C` | `98AF` `Flyer_TaskMain` | `990D` | `$80` | `Title_StartFlyers`, 10 at a time | a 9-piece sprite group rising from below the screen with a random velocity, 10 animation frames (`flyerFrames`) |
 | `5EC3` | `934F` `AltSeq_TaskMain` | `9364` | `$80` | `Boot_MainAlternate` | second sequence: a night sky (per-band background colour by HDMA, 16 twinkling stars, 4 scene sprites); starts `601E` and `60BE`, then at random a shooting star `6014` |
-| `601E` | `B949` `AltScene_TaskMain` | `B96B` | `$70` | `9558` | sends the tiles at `7E:2000-3FFF` to VRAM and builds their tilemap (`BA7F`); 9 sprite objects placed from `altSceneSpritePos`, changed at random intervals |
-| `60BE` | `CA41` `AltLayer_TaskMain` | `CA56` | `$80` | `9558` | a BG1 layer (`7E:57C0`, tilemap bytes `altLayerTileNumbers`) faded in from black by colour subtraction after 360 frames |
+| `601E` | `B949` `AltScene_TaskMain` | `B96B` | `$70` | `AltSeq_Init` | sends the tiles at `7E:2000-3FFF` to VRAM and builds their tilemap (`BA7F`); 9 sprite objects placed from `altSceneSpritePos`, changed at random intervals |
+| `60BE` | `CA41` `AltLayer_TaskMain` | `CA56` | `$80` | `AltSeq_Init` | a BG1 layer (`7E:57C0`, tilemap bytes `altLayerTileNumbers`) faded in from black by colour subtraction after 360 frames |
 | `6014` | `B312` `ShootStar_TaskMain` | `B333` | `$80` | `AltSeq_TwinkleStars` | one sprite moving down-left with a tile animation (shooting star) |
-| `600A` | `A8BE` `Task_IdleMain` | none | `$FF` | `Task_RunScheduler`, `Task_Yield` | waits until no task is left |
+| `600A` | `A8BE` `Task_IdleMain` | 0 | `$FF` | `Task_RunScheduler`, `Task_Yield` | waits until no task is left |
 
 ## The title sequence (`CD50-D5C3`)
 
-`Title_TaskMain`: `Spr_Init`, `87DF` with `X=$100`, `Y=$E0`, `Title_LoadGraphics`
+`Title_TaskMain`: `Spr_Init`, `View_Init` with `X=$100`, `Y=$E0`, `Title_LoadGraphics`
 (allocates tile memory, sends `7E:4000-4FFF` to VRAM, loads a palette from `7E:5120`,
-allocates a tilemap), claims the controllers, `Title_RunSequence`, releases them, returns.
+allocates a tilemap), makes itself the receiver of tap-status messages
+(`Joy_SetNotifyTask`), `Title_RunSequence`, clears the receiver again, returns.
 
 `Title_RunSequence` (`D473`): start the sound task; `Title_CheckRegion`; then a loop of
 stages, each of which ends early when `Title_WaitFrames` reports a button press:
 
-1. `D23E`: start the picture task, draw text page `$3A0`, fade in; when the sound task has
+1. `Title_ShowPicture` (`D23E`): start the picture task, draw text page `$3A0`, fade in; when the sound task has
    reported, send sound command `01 2D 0B 0F` through `$1E00` / `JSL C3:0004`; wait; fade
    out; draw text page 0; sound command `01 2C 0F 0F`; fade in; start task `5EAA`.
 2. After 1,380 frames: `Title_OpenBand` (`D2FC`), `Title_SlideBg1Down` (`D348`),
@@ -141,17 +148,17 @@ stages, each of which ends early when `Title_WaitFrames` reports a button press:
    BG1VOFS through the register queue and call `Title_SetLayerBand` (`CE6B`) with a changing
    parameter every 3 frames; `Title_OpenBand` starts task `5EA0`.
 3. Two rounds of three bursts of ten `98AF` sprite tasks, 300 frames apart.
-4. `D40D`: fade out, stop the tasks, wait 180 frames; repeat from 1.
+4. `Title_EndRound` (`D40D`): fade out, stop the tasks, wait 180 frames; repeat from 1.
 
-On a button press (`D14C`): sound command `80 20`, start task `6492`, release the
+On a button press (`Title_OnButtonPress`): sound command `80 20`, start task `6492`, release the
 controllers. At the end the sequence fades out, kills its child tasks and returns, which
 ends `Title_TaskMain`; with no task left the scheduler returns to `Boot_Main`.
 
 `Title_WaitFrames` (`D17F`, `X` = frames) is the sequence's message pump: it waits for a
-message or the timeout and dispatches by sender (sound task, picture task, text task,
-button task, controller). `AE37` inside it handles pause: on the pause condition it sends
-sound command `$F6`, shows a marker by toggling `D52F` every `$30` frames, and sends `$F7`
-when released.
+message or the timeout and dispatches by sender (caption task, exit task, sound task,
+picture task, the flyer tasks) and handles a button press. `Title_HandlePause`, called by
+its wait, handles pause: on the pause condition it sends sound command `$F6`, toggles the
+marker (`Title_UpdatePauseMarker`) every `$30` frames, and sends `$F7` when released.
 
 ## Modules
 
@@ -364,7 +371,7 @@ non-code ranges and the tracer's diagnostics, `--dis ADDR [N]` a listing with fl
 - The data section (`7E:5000-6BE5`) is rebuilt from its binary. Only the objects listed
   in `dataseg.txt` are identified; the rest (palettes, sprite and tile tables for the
   tasks) is not mapped.
-- All 295 routines but 7 have names (190 of them are in
+- All 288 routines have names (105 in `db/boot/labels.txt`, 183 in
   `db/modules/boot/labels.txt`, with headers in `db/modules/boot/comments.txt`). The 7
   former automatic labels are not routines: `C412`, `C4A6`, `C537` are where `Util_Copy`,
   `Util_CopyFar` and `Util_CopyBackward` continue after the `MVN`/`MVP` built on the stack

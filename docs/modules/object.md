@@ -30,8 +30,8 @@ constant pool are in module `bosses` (`src/bosses/`, [bosses.md](bosses.md)).
 | `src/object/tile_blocks.s` | `DB:F900-DB:F9A8` | tile block upload of the set-up code |
 
 Every far entry sets **DB = `$7E` and D = `$0200`**, so direct-page variables are `7E:02xx`;
-M = X = 16 bits (`context.txt`). The tail of the bank (from `C2:D057`, the boss records in `src/bosses/`) runs in mirror bank
-`$02` with D = `$0000`.
+M = X = 16 bits (`context.txt`). The code of other modules in `C2:A000-D057` (field, actor, party, world map) runs in mirror bank
+`$02` with D = `$0000`; the boss records follow from `C2:D077` (`src/bosses/`).
 
 ## Entry points (`JSL C2:00xx`)
 
@@ -40,10 +40,10 @@ M = X = 16 bits (`context.txt`). The tail of the bank (from `C2:D057`, the boss 
 | `C2:0000` | `Setup_RunMapObjects` | map entry (`Entity_TrySpawn`): script `$61BA`, then `Setup_StartScripts[type-$54]` per entity |
 | `C2:0003` | `Setup_UpdateObjects` | per frame while `objectSetupMode` bit 7: `SetupObj_UpdateAll`, pending spell cast |
 | `C2:0006` | `Setup_DrawObject` | `Object_Draw` (`actor`) for one record (X = offset from `E000`) |
-| `C2:0009` | `Setup_UploadVram` | the NMI, DB = `$00`: cell DMA, BG frame map, Mode 7, graphics block |
+| `C2:0009` | `Setup_UploadVram` | the NMI (`Sprite_StreamAltObject5`), DB = `$00`: cell DMA, BG frame map, Mode 7, graphics block |
 | `C2:000C` | `Setup_DrawAll` | `Object_DrawAll`: self-drawn records (`selfDraw $8C`) |
 | `C2:000F` | `Setup_InitGame` | game start: constants `setupZero` / `setupAllOnes`, `SetupRng_Seed`, `Stub_Combat_InitWorkArea` |
-| `C2:0012` | `Setup_RunPhase2` | `menu`: `Setup_Phase2Scripts[type-$54]`, reload palettes, free actor slots 7 and 8 when their handler is `DialogueAnchor_Update` |
+| `C2:0012` | `Setup_RunPhase2` | after a full-screen menu (`Screen_ReloadState`): `Setup_Phase2Scripts[type-$54]`, reload palettes, free actor slots 7 and 8 when their handler is `DialogueAnchor_Update` |
 | `C2:0015` | `Setup_UpdateContacts` | records 3-5: characters blocked by solid objects |
 | `C2:0018` | `Setup_FlagNumberObjects` | when a field ring closes (`ringmenu`): byte `+$61` = 1 for set-up records 3-5 whose `+$60` = `$40` |
 
@@ -119,9 +119,11 @@ bytes of `cellSlotTiles` (`7E:0F55`) without bit 7 it calls `Vram_UploadTileBloc
 
 `SetupObj_SpawnProjectile` installs the handler `Projectile_HandlersByKind[kind]` (`DC:E683`, 31
 kinds). The eight handlers check the parent's `Actor::status` bit 15 first (dead parent -> free).
-Kinds by handler: `C2:994D` 0-2 4-9 16-20 25 26 (effect on the target), `C2:995D` 10-15 (flying
-shot, 16 directions), `C2:996D` 27, `C2:997D` 21-24 (one or all characters), `C2:998D` 3,
-`C2:999D` 28 (Doom's Wall pull), `C2:99AD` 29, `C2:99BD` 30 (Doom's Wall drop). Parameters:
+Kinds by handler: `ProjectileEffect_Update` 0-2 4-9 16-20 25 26 (effect on the target),
+`ProjectileShot_Update` 10-15 (flying shot, 16 directions), `ProjectileColorCycle_Update` 27,
+`ProjectileAllEffect_Update` 21-24 (one or all characters), `ProjectileFlash_Update` 3,
+`ProjectilePull_Update` 28 (Doom's Wall pull), `ProjectileNoCellTiles_Update` 29,
+`ProjectileDrop_Update` 30 (Doom's Wall drop). Parameters:
 `struct Projectile` (parent, target record, kind, palette id `Projectile_PaletteIds[kind]`, target
 slot; bit 2 of the slot = all characters in turn). Per-kind tables in bank DC:
 `Projectile_StartAnims` / `Projectile_HitAnims`, `Projectile_StartSounds` /
@@ -143,9 +145,11 @@ The set-up type that installs a handler is the monster id (`assets/tables/monste
 | `ColorPulseTask_Update` (`C2:D3F9`) | `spawn $2000, code:C2D3F9` of type `$70` | Kettle Kin: colour pulse task |
 
 Code operands inside the action scripts that point at the boss code (evidence for script use):
-record 10 op `$10` -> `C2:7A29`; record 11 ops `$02` -> `C2:8CFB` (6x), `C2:8D29`, `C2:8D82` (3x);
-op `$10` -> `C2:8D42`, `C2:8D62`; op `$04` -> `C2:8D89`, `C2:8DA5`, `C2:8DC1`. Record 11's
-`idle` / `decide` / `init` / `death` words -> `C2:8B31`, `C2:8C20`, `C2:8AFC`, `C2:8CFA`. Record 10's
+record 10 op `$10` -> `GreatViper_ReleaseTarget`; record 11 ops `$02` -> `Dragon_Hover` (6x),
+`Dragon_MoveAccelerating`, `Dragon_HoverAndMove` (3x); op `$10` -> `Dragon_SetXSpeedToTarget`,
+`Dragon_SetYSpeedToTarget`; op `$04` -> `Dragon_TestNearX`, `Dragon_TestNearY`, `Dragon_TestNear`.
+Record 11's `idle` / `decide` / `init` / `death` words -> `Dragon_ChooseIdleList`,
+`Dragon_ChooseAttack`, `Dragon_Init`, `Dragon_OnDeath`. Record 10's
 `extraStates` table -> `7A56 7A6B 7A82 7AAA 7ABD 7AD0`.
 
 ## RAM, structures, constants
@@ -203,11 +207,8 @@ op `$10` -> `C2:8D42`, `C2:8D62`; op `$04` -> `C2:8D89`, `C2:8DA5`, `C2:8DC1`. R
 
 ## Not understood
 
-- `SetupObj_TakeEntityOffsetHigh` (`C2:051C`) clears Actor `+$35`, which is set only outside bank
-  C2 (used by 5 state routines); what writes the byte is unknown.
+- `SetupObj_TakeEntityOffsetHigh` (`C2:051C`) tests and clears byte `+$35` (`Actor::entityOffset`
+  high byte; for a set-up object the byte after `hitReaction`), used by 5 routines; no code sets it
+  non-zero for a set-up object, so what it would signal is unknown.
 - `Unused_SetupObj_ReturnMinusOne` / `Unused_SetupObj_ReturnMinusOneB` (`C2:0A3F`, `C2:0A43`): two
   `$FFFF` stubs.
-- Raw operands left: `C2:0BB8 $A7`, `C2:0DA0 $62`, `C2:18F8/192B $0A`, `C2:22DC $92`,
-  `22E4/22E7 $46/$47` (actor bytes without a field name), `1336/1339` Actor `+$29` (block bits).
-- Where `Field_FlashTileGraphics` (`C2:D057-D411`) is read after its first bytes (no static
-  reference found for the rest).

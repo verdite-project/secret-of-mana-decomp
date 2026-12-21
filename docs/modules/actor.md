@@ -39,18 +39,19 @@ field tasks that call them).
 
 ## Entry points
 
-- Field frame (`Field_RunFrame`, `field`): `Actor_MoveAll` (`C0:D5C0`), `Object_DrawAll`
-  (`C0:E38E`); `Party_UpdateFrame` (`party`) animates characters, followers and objects.
+- Field frame (`Field_RunFrame`, `field`): `Actor_MoveAll` (`C0:D5C0`), `Object_DrawAll`;
+  `Party_UpdateFrame` (`party`) animates characters, followers and objects.
 - Field phase tasks (`Field_RunPhaseTask`): `Actor_AnimateParty` (`C0:F4AB`),
   `Object_AnimateGroup1-3` (`C0:FC8C` / `FCB5` / `FCDE`, slots 3-5, 6-8, 9-11),
   `Actor_BuildWeaponPiecesSlots12` (`C0:F1AE`).
 - Animation: `WeaponTrail_Start` (animation command `$FB`), `AnimScript_ExecCmdFar` (`C1:CB12`,
   through the `magic` stub `Stub_AnimScript_ExecCmdFar` `C1:8003`).
-- Objects: `Object_FindFreeOrOffscreenSlot` / `Object_CloneActor` (from the AI action code),
-  `Actor_ClearMotionState`.
+- Objects: `Object_FindFreeOrOffscreenSlot` / `Object_CloneActor` (from the AI action code,
+  `Ai_RunAndApplyAction`); `Actor_ClearMotionState` (from `Party_InitCharacter`).
 - Far wrappers in `draw.s` for other banks: `Oam_AddPiecesFar`, `Oam_RedrawObjectsForMenuFar`,
   `Oam_ClearFar`, `Actor_LoadWeaponGraphicsFar`, `Actor_LoadAttackRecordFar`.
-- `WeaponTrail_UpdateAll` (`C2:C221`) and `WeaponTrail_DrawAll` (`C2:C3C1`) run in the field frame.
+- `WeaponTrail_UpdateAll` (`C2:C221`, per actor from `Party_UpdateCharacter` and `Object_UpdateOne`)
+  and `WeaponTrail_DrawAll` (`C2:C3C1`, from `Object_UpdateScreenPos`).
 
 ## Animation and sprite frames
 
@@ -65,7 +66,7 @@ are separate piece lists (`weaponPieceTable`, bank `$D4`) decoded by `Actor_Buil
 ## Sprite streaming (D = `$4300`)
 
 `Sprite_StreamTiles` picks one of three handler tables by map mode (`mapEntityMode` bit 7 =
-3-object maps, `$5C` bit 7 = alternate mode) and DMAs the characters' and objects' frame and
+3-object maps, `objectSetupMode` bit 7 = alternate table) and DMAs the characters' and objects' frame and
 effect tiles listed in `tileStreamList`. The DMA registers are bound with operand overrides
 (`z:<A1TL4` etc.). The tile pools are in the fixed banks D4-DA: the type records give the first
 tile as a 64-byte unit number and a bank, so those banks cannot move
@@ -117,7 +118,9 @@ caller.
 
 ## Not understood
 
-- `Character_LoadPalette8DIfCycling` (`C1:C9F1`) sets palette `$8D` when `$100` bit 3 is set; the
-  caller's purpose is unknown.
-- Piece morph details (`Sprite_StepPieceMorph` and the code to `C2:A69C`) and the swing arc fields
-  `+$114-$117`, `+$126`.
+- `Character_LoadPalette8DIfCycling` (`C1:C9F1`, from `Party_UpdateAttackGauge` when the gauge
+  step reaches `$40`) loads palette `$8D` when `colorCycle` bit 3 is set; what that palette looks
+  like was not checked.
+- Piece morph details (`Sprite_StepPieceMorph` and the code up to `AnimScript_SkipCommand`); the
+  swing arc fields are named (`pieceAnimFlags`, `arcSourceOffset`, `pieceAnimCount`,
+  `arcPiecesToAdd`, `arcRingIndex`).

@@ -20,46 +20,47 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **Probably meant.** Defence * 5/4, scaled by the evade percentage.
 - **In normal play.** Yes: on every defence roll that takes this path.
 
-### Stats_ReloadMonsterRecord never writes constitution (C0:474F)
-
-- **What the code does.** It reloads a monster's attributes from its record. Record words +4 and
-  +6 go to strength/agility and intelligence/wisdom; constitution (actor byte `$18A`) is never
-  written.
-- **Probably meant.** All five attributes reloaded.
-- **In normal play.** Yes, whenever the routine runs; constitution keeps its earlier value.
-
 ### Stats_AddArmorBonusBits tests a RAM cell instead of a mask (C0:4B90)
 
 - **What the code does.** It runs with DB = $7E (set by `Stats_SelectActor`). The test is
   `BIT $0040` (absolute), so it reads RAM `7E:0040` (`bg3ScrollY`). The bonus bits therefore
   depend on the BG3 scroll value, not on the armour.
 - **Probably meant.** `BIT #$40`, a test of armour bit 6.
-- **In normal play.** Yes, whenever the routine runs and bit 6 of bg3ScrollY differs from the armour bit.
+- **In normal play.** Yes, whenever the routine runs: the -2 case is taken when the armour byte
+  shares any set bit with `bg3ScrollY`, so the result differs from the intended test whenever that
+  does not agree with armour bit 6.
 
 ### Combat_OnRevive compares the characters with constants (C8:E441)
 
 - **What the code does.** The test should compare the revived character's bit (1, 2 or 4) with
   each controller's character mask (`controllerCharMask`, 7E:00D9-00DB) & 7. The code loads the
   immediates `#$D9`, `#$DA` and `#$DB`, the low bytes of those addresses, instead of the bytes
-  stored there. & 7 gives 1, 2 and 3. Slots 0 and 1 therefore never match, and slot 2 always does.
+  stored there. & 7 gives 1, 2 and 3. Slots 0 and 1 (bits 1 and 2) therefore always match, so their AI is never
+  restarted, and slot 2 (bit 4) never matches, so its AI is always restarted, even when a controller
+  drives it.
 - **Probably meant.** `LDA $D9` / `$DA` / `$DB`, the masks themselves.
 - **In normal play.** Yes, on every revive.
 
 ### Status_DrawAttributes prints 15 values but copies 10 (C7:66E1)
 
 - **What the code does.** It copies ten words of attributes but prints fifteen in three rows of
-  five, so words 10-14 show whatever the buffer already holds. Bars are drawn only for words 0-9
+  five, so words 10-14 show whatever the bytes after the 20-byte `statusValues` hold: the same RAM
+  is `menuFrameList`, where `Menu_WidgetFrame` records the position and size of menu frames, so
+  those words are frame-list bytes $14-$1D. Bars are drawn only for words 0-9
   (`Status_DrawAttributeBar` tests `cmp #$0A`).
-- **Probably meant.** Fifteen words copied.
-- **In normal play.** The status screen runs this every time it opens. Whether words 10-14 already
-  hold the right values from earlier code is not determined.
+- **Probably meant.** Not determined: either fifteen words copied or two rows printed.
+- **In normal play.** The status screen runs this every time it opens. Whether the third row is
+  visible on that screen is not determined.
 
-### RingMenu_FindController never reads controller 2's mask (C0:6A73)
+### Save_CheckChecksums overwrites the result of Save_CompareCopies (C7:5C1F)
 
-- **What the code does.** It compares `controllerCharMask` bytes 0 and 1 with the character. When
-  neither matches it returns controller 2 without reading byte 2.
-- **Probably meant.** All three bytes compared.
-- **In normal play.** Yes: a character with no controller gets controller 2.
+- **What the code does.** `Save_CheckAllSlots` runs `Save_CompareCopies`, which shifts two bits per
+  slot into `saveSlotStatus` (8 bits), then `Save_CheckChecksums`, whose `Save_CheckSlotChecksums`
+  shifts one bit per copy into it with `ROR` (8 more). The second set pushes the whole first one
+  out, so the comparison of the two copies never reaches `saveSlotStatus`.
+- **Probably meant.** Both results combined in the status.
+- **In normal play.** Yes, whenever the file screen checks the slots (`FileMenu_Init`,
+  `FileMenu_DrawSlotList`): the copy comparison has no effect.
 
 ## Field, actors and text
 
@@ -68,23 +69,40 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **What the code does.** `LDA #$30` loads the count, and the next instruction, `LDA #$00`,
   overwrites it. The `DEC A / BNE` loop then clears 256 bytes from `dialogueFlags`+X.
 - **Probably meant.** $30 bytes cleared.
-- **In normal play.** Yes, every time the dialogue state is initialised.
+- **In normal play.** Yes, at every start of the game code from the boot program (`Boot_Main` ->
+  `Stub_Ui_Init`, the only caller). X is whatever the boot program left, so where the 256 cleared
+  bytes start is not fixed by `Ui_Init`.
 
 ### Oam_Clear clears oamHighBit instead of setting it (C0:E355)
 
 - **What the code does.** It loads `LDA #$01` at C0:E37B, then clears `oamHighBit` with `STZ`. The
   loaded value is never used.
 - **Probably meant.** `STA`, which stores 1.
-- **In normal play.** Yes, on every call.
+- **In normal play.** The wrong value is stored on every call, but no effect was found: the drawing
+  paths read reset `oamHighBit` to 1 before adding sprites (`Oam_BeginFrame` in the field frame and
+  in `Camera_StepAndRedraw`; `Oam_RedrawObjectsForMenu` sets it itself). What follows the far calls
+  (`Oam_ClearFar` from `Spell_HitAllTargets` and `Event_EndShopMenu`) was not followed.
 
-### Field_DrawBg3SceneColumn builds 18 rows but uploads 12 (C0:A4EE)
+### Field_DrawBg3SceneColumn builds 18 rows of a 12-row picture (C0:A4EE)
 
-- **What the code does.** It builds 18 tilemap words for the picture column. The DMA writes only
-  `DASL7` = $18 bytes, so 12 words are uploaded. `DASH7` is 0 at that point: the OAM DMA earlier in
-  `Field_Nmi` leaves the count at 0, and `Map_UploadTilemapStrips` only clears `DASH7`. Rows 12-17
-  never reach VRAM.
-- **Probably meant.** $24 bytes, the full column.
-- **In normal play.** Yes, whenever the BG3 scene picture is drawn.
+- **What the code does.** The picture is 12 rows high: 12 rows of 24 tile bytes, then the
+  attribute bytes, which the attribute loop reads for 12 rows. The tile loop builds 18 tilemap
+  words, so rows 12-17 take attribute bytes as tile numbers. `Field_NmiUploadHudAndTiles` writes
+  only `DASL7` = $18 bytes, so 12 words are uploaded and rows 12-17 never reach VRAM; that count is
+  right only because `DASH7` is 0 at that point (the OAM DMA earlier in `Field_Nmi` leaves the count
+  at 0, and `Map_UploadTilemapStrips` only clears `DASH7`).
+- **Probably meant.** A 12-row column, with the DMA count's high byte set.
+- **In normal play.** The extra rows are built whenever the BG3 scene picture is drawn, with no
+  visible effect.
+
+### TileAnim2_Update runs 256 times with 16 records (C1:BFE0)
+
+- **What the code does.** `TileAnim2_Setup` caps the record count at 16 and stores it in
+  `tileAnim2Count`. `TileAnim2_Update` loops `tileAnim2Count & $0F` times, so a count of 16 gives 0,
+  and the `DEC / BNE` loop runs 256 times; the 8-bit record offset wraps every 16, so each record
+  would be stepped 16 times a frame.
+- **Probably meant.** The count masked with `$1F`, or capped at 15.
+- **In normal play.** No: no set in `TileAnim2_FramePtrs` has more than 6 records.
 
 ## World map
 
@@ -124,8 +142,8 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 
 ### Ai_OpMoveAlongVelocity tests a stack byte (C1:1C24)
 
-- **What the code does.** Opcode E3 tests the speed signs with `BIT z:$80`, which reads a byte of
-  the stack frame, not the sign of the speed.
+- **What the code does.** Opcode E3 tests the speed signs with `BIT z:$80`, which reads a stack byte
+  above the routine's frame, not the sign of the speed.
 - **Probably meant.** `BIT #$80`.
 - **In normal play.** Whenever a script uses opcode E3.
 
@@ -139,19 +157,13 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **Probably meant.** All three tests applied, and each group member tested.
 - **In normal play.** Whenever a script uses opcode EA.
 
-### Ai_OpJchargeLevel reads the wrong entry for slots 4 and 5 (C1:2226)
-
-- **What the code does.** The index into `aiChargeLevel` is (Y & $0600) >> 9, so slots 4 and 5
-  read entries 0 and 1.
-- **Probably meant.** The acting actor's own slot.
-- **In normal play.** Whenever a monster in slot 4 or 5 runs this opcode.
-
 ### Ai_RunAndApplyAction contains an RTS on a JSL path (C1:DADC)
 
 - **What the code does.** The routine is entered with `JSL` (action `$C0` path), but the code at
   C1:DADC returns with `RTS`. If taken, it pulls a 2-byte return address from a 3-byte one.
 - **Probably meant.** `RTL`.
-- **In normal play.** Not determined.
+- **In normal play.** No: action `$C0` is set only by AI opcode EB (`Ai_OpPlaySound`), which no AI
+  script in the ROM uses.
 
 ### AnimScript_GetSoundPan reads X where Y was loaded (C1:D503)
 
@@ -174,22 +186,24 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
   kept alive and boss maps entered out of story order (Mech Rider on map `0ED`, set-up type `$66`
   on map `077`).
 
-### SetupObj_FindNearestCharacter / SetupObj_FindFarthestCharacter leave X at a character (C2:3224, C2:325A)
+### SetupObj_FindNearestCharacter leaves X at a character (C2:3224)
 
 - **What the code does.** When slot 2 is skipped, the last `TAX` leaves X = 7E:E400 (the third
-  character's record) instead of `setupCurObject`. Several callers then store
+  character's record) instead of `setupCurObject`. Five callers then store
   `BossObject::targetSlot,x` at once, which writes into that actor record:
-  - Kilroy, Kettle Kin and Gigas ChooseIdleList;
+  - `Kilroy_ChooseIdleList` and `KettleKin_ChooseIdleList` (C2:3F96, C2:4216), which go on using X;
   - `Dragon_ChooseIdleSnow`, `Dragon_ChooseIdleRed` and `Dragon_ChooseIdleBlue` (C2:8B42, 8B88,
-    8BD0);
-  - `Brambler_FindTarget` (C2:4BEC).
+    8BD0).
+  The other callers reload X from `setupCurObject` first. `SetupObj_FindFarthestCharacter` (C2:325A)
+  ends the same way, but its three callers all reload X.
 - **Probably meant.** X = `setupCurObject` on exit.
 - **In normal play.** Whenever slot 2 is skipped during those bosses' target choice.
 
 ### SetupObj_MeasureCharacterOffsets leaves character 2's flags (C2:0E9B)
 
-- **What the code does.** Only the flag bytes at +2 and +5 are cleared with `STZ`. Character 2's
-  byte at +8 keeps stale bits.
+- **What the code does.** Only the flag bytes at +2 and +5 are cleared with `STZ`. A character to
+  the right stores $80 into its byte, which clears it; while character 2 is not to the right, its
+  byte at +8 keeps the previous call's bits 7 and 6.
 - **Probably meant.** All three bytes cleared.
 - **In normal play.** Yes, on every call; whether stale bits change a later test is not
   determined.
@@ -203,15 +217,21 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 
 ### Tropicallo_SpawnBramblers looks up the second spot with a stale X (C2:4596)
 
-- **What the code does.** After the first spawn X = 1, so the second Brambler's spot is looked up
-  with the byte at 7E:0043 (`joypadHeld`+1) as its `spawnParam`.
-- **Probably meant.** Spot 4 of `Tropicallo_BramblerSpots`.
-- **In normal play.** Yes, whenever the second Brambler is spawned.
+- **What the code does.** After the first spawn a `TAX` leaves X = 1, so `Tropicallo_GetBramblerSpot`
+  reads the second Brambler's `spawnParam` from the word at 7E:0043 (`joypadHeld`+1: the high byte of
+  pad 1 and the low byte of pad 2), and the spot comes from `Tropicallo_BramblerSpots` + that word * 8
+  + 4.
+- **Probably meant.** X = `setupCurObject`, the entry at the Tropicallo's own `spawnParam` * 8 + 4.
+- **In normal play.** Yes, whenever the second Brambler is spawned. With no button held in those
+  bytes the word is 0, which gives the right spot for a Tropicallo with `spawnParam` 0; with one held
+  the spot is read from elsewhere in bank C2.
 
 ### Brambler_Rest runs the parent's hit test (C2:4D20)
 
 - **What the code does.** X still holds the parent when `Brambler_TestHit` is called, so the hit
-  test, and the hit reaction it takes, are the parent's.
+  test, and the hit reaction it takes, are the parent's. Its parent test then reads the parent's
+  `params`+0 (the Tropicallo's spawn count, 1 or 2) as a record address and compares the byte at
+  7E:0094 + count (`state` of that "record") with the parent's death state.
 - **Probably meant.** The Brambler's own hit test.
 - **In normal play.** Yes, in every state 8.
 
@@ -224,17 +244,21 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 
 ### JabberHead_Wither clears the wrong word (C2:5A66)
 
-- **What the code does.** After `JabberHead_TakeCommand`, X = 2 * command, and the routine does
-  `stz command,x` with that X.
-- **Probably meant.** The head's own `command` field cleared.
-- **In normal play.** Yes, whenever a head withers.
+- **What the code does.** When a `JABBERHEAD_DIE` command is pending, it calls
+  `JabberHead_TakeCommand`, which leaves X = 2 * command (8), and then does `stz command,x` with that
+  X: the store clears 7E:0089 (`setupCurPieces`) instead.
+- **Probably meant.** The head's own `command` field cleared (`JabberHead_TakeCommand` has already
+  cleared it).
+- **In normal play.** Whenever the body dies while a head is withering.
 
 ### GreatViper_ReleaseTarget tests confusion instead of death (C2:7A29)
 
 - **What the code does.** The test is an 8-bit `LDA Actor::status,x / BMI`, which reads bit 7 of
   the low byte: `STATUS_CONFUSED`.
 - **Probably meant.** `STATUS_DEAD` (bit 15).
-- **In normal play.** Yes, whenever the routine runs.
+- **In normal play.** The test gives a different result only when the Great Viper is confused (the
+  release is skipped) or dead (it goes ahead). Whether either happens while it holds a character is
+  not determined.
 
 ## Boot program and Fx engine
 
@@ -252,13 +276,9 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
   fade-down reaches 0, the `Ppu_BeginWrite` node is neither queued nor returned. One write node
   leaks each time, and the exit task's fade-down stops at brightness 1.
 - **Probably meant.** The node always queued or freed.
-- **In normal play.** Yes, on the title screen.
-
-### Mem_FreeBlocks accepts an address inside a run (7E:B00F)
-
-- **What the code does.** An address inside a run is not rejected. It frees that run's tail.
-- **Probably meant.** Only run start addresses accepted.
-- **In normal play.** Not determined: it depends on the callers' addresses.
+- **In normal play.** The exit task's case happens whenever a button is pressed before the title is
+  up (`titleShown` clear). Whether `Title_FadeOut` or `Title_FadeIn` is ever called at its end value
+  is not determined.
 
 ### Spr_Alloc's group path pulls too many bytes (7E:B6D0)
 
@@ -304,5 +324,6 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **What the code does.** Its 16-bit palette store also clears the low byte of the field after
   it, `posY`.
 - **Probably meant.** An 8-bit store.
-- **In normal play.** Yes, on every streaks record. Whether a later write sets `posY` again is
-  not determined.
+- **In normal play.** Yes, on every streaks record, with no visible effect: `Fx_MoveStreaks` places
+  each visible streak's sprite through `Fx_SetSpriteFromFrameFar`, which writes `posY` before the
+  sprite is drawn.

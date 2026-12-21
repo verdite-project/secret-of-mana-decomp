@@ -51,7 +51,7 @@ JML trampolines and JSL wrappers of the target modules.
 | `C0:0048-004E` | `Shop_OpenBuy`, `Shop_OpenSell`, `Shop_OpenForge` | shops, from event scripts |
 | `C0:0051` | `Inventory_AddItem` | |
 | `C0:0075` | `Stub_Boot_ReloadProgram` | JML `C1:0018`: reload the boot program |
-| `C0:0092` | `Dialogue_UpdateSingleLine` | one-line window (battle messages) |
+| `C0:0092` | `Dialogue_UpdateSingleLine` | one-line window (battle messages, shop and ring-menu text) |
 | `C0:0095` / `C0:0098` | `Dialogue_ResetState` / `Dialogue_Reset` | |
 | `C0:009F` | `Dialogue_BindWindowObjectFar` | object engine `C2:3D3C` |
 | `C0:00A2` | `Jump_Ui_NoOp` -> `Ui_NoOp` (`C0:00B9`, RTL) | called every frame by `DialogueAnchor_Update` |
@@ -65,13 +65,13 @@ The `combat` entries are listed in [combat.md](combat.md#entry-points). `Stub_Co
 
 | Stub | Target | Callers |
 |---|---|---|
-| `Boot_ResetFar` (`C1:0010`) | `jml Boot_Reset` | reset vector code, soft reset, title return |
-| `Lz_DecompressFar` (`C1:0014`) | `Lz_Decompress` | set-up opcodes `C2:2614` / `2660`, `CC:0928`, the boot program |
-| `Boot_ResetToAlternateFar` (`C1:0018`) | `jml Boot_ResetToAlternate` | `C0:009B` |
-| `Ai_StartFar` (`C1:0020`) | `Ai_Start` (A = type, X = actor) | object set-up, `Combat_OnRevive`, ... (8) |
-| `Ai_CallReactionFar` (`C1:0024`) | `Ai_CallReaction` (A = 0-2) | combat (`C0:3F1E`, `C0:5D9D`, `C0:73E8`) |
+| `Boot_ResetFar` (`C1:0010`) | `jml Boot_Reset` | `Reset_Entry`, `Joypad_SoftReset` (L + R + Select + Start), `Title_RunFileSelect` (file-screen idle timeout) |
+| `Lz_DecompressFar` (`C1:0014`) | `Lz_Decompress` | `Setup_UnpackLzEntryToVram` / `Setup_UnpackLzEntryToVramHigh`, `Credits_LoadFont` and its copy `CreditsDup_LoadFont`, the boot program |
+| `Boot_ResetToAlternateFar` (`C1:0018`) | `jml Boot_ResetToAlternate` | `Jump_Boot_ReloadProgram` (`C0:009B`) |
+| `Ai_StartFar` (`C1:0020`) | `Ai_Start` (A = type, X = actor) | object set-up, `Combat_OnRevive`, ... (9 call sites) |
+| `Ai_CallReactionFar` (`C1:0024`) | `Ai_CallReaction` (A = 0-2) | `Combat_SendStatusReaction`, `Combat_ClearTransientState`, `RingMenu_SelectSetting` |
 | `Ai_RunFar` (`C1:0028`) | `Ai_Run` (X = actor) | `Ai_RunAndApplyAction` |
-| `Fx_InitFieldEffectFar`, `Fx_UpdateFieldEffectFar`, `Fx_RunSpellEffectFar` (`C1:0030-0038`) | the Fx engine | field and spell code |
+| `Fx_InitFieldEffectFar`, `Fx_UpdateFieldEffectFar`, `Fx_RunSpellEffectFar` (`C1:0030-0038`) | the Fx engine | `Credits_LoadTiles` and its copy; `Oam_BeginFrame`; `Spell_HitAllTargets` and an unused caller |
 
 `C1:0080-00FF` is an older copy of `C1:0100-017F` (the first AI opcode handlers); nothing
 references it, and its routines are named `Unused_OldCopy_Ai_*`. Everything from `C1:0100` on is
@@ -79,10 +79,11 @@ reached only through `Ai_OpcodeHandlers` (`C1:2257`, module `ai`) or from the ha
 
 ## Joypad and multitap
 
-- `Joypad_ReadHardware` reads up to three pads (multitap aware, through `CF:FE00`),
+- `Joypad_ReadHardware` reads up to three pads (multitap aware, through `Joypad_ReadMultitap`),
   `Joypad_RemapButtons` applies `controllerConfig`, and `Joypad_Poll` builds `joypadHeld` and
-  `controllerNewButtons` (one byte per controller: A X L R B Y Select Start). A multitap change
-  calls `Controller_ToggleCharacterFar` (`party`).
+  `controllerNewButtons` (one byte per controller: A X L R B Y Select Start). Without a multitap,
+  a third controller that drove characters is dropped, and if controllers 1 and 2 then drive
+  nobody it calls `Controller_ToggleCharacterFar` (`party`).
 - `Joypad_ReadMultitap` is called with JSL from `Joypad_ReadHardware`. `Joypad_DetectMultitap` reads data
   line 2 of both ports with the latch held and released (a multitap answers `$FF`, then not
   `$FF`). With a multitap on port 2, `Joypad_ReadMultitapPort2` reads pads 1-3 from

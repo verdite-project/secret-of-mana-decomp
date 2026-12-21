@@ -28,11 +28,11 @@ The stub table at `C1:8000`:
 | Stub | Target | Callers |
 |---|---|---|
 | `C1:8000` | `Event_TriggerFarResetDP` (`C1:E753`, `event`) | orb and Mana magic (`Spell_HandleOrbOrManaMagic`), `SetupObj_TriggerEvent`, treasure (`Treasure_GiveWeaponOrb`) |
-| `C1:8003` | `AnimScript_ExecCmdFar` (`C1:CB12`, `actor`) | animation code in other banks |
+| `C1:8003` | `AnimScript_ExecCmdFar` (`C1:CB12`, `actor`) | `Setup_RunAnimCommand` (`object`) |
 | `C1:8006` | `Gfx_ExpandTilesForActor` (`C1:C599`) | none found |
-| `C1:8009` | `Gfx_ExpandTilesWithColorSet` (`C1:C583`) | AI and weapon tile code |
+| `C1:8009` | `Gfx_ExpandTilesWithColorSet` (`C1:C583`) | `Fx_ExpandEffectTiles` (`fx`) |
 | `C1:800C` | `Actor_StartActionAnim` (`C1:8052`) | none found |
-| `C1:800F` | `Spell_CastFar` (`C1:806F`) | spell code |
+| `C1:800F` | `Spell_CastFar` (`C1:806F`) | `Setup_UpdateObjects` and boss code (Tropicallo, Wall Face, Lime Slime, Mana Beast) |
 | `C1:8012` | `Map_DrawScreenFarResetDP` (`C1:803D`) | none found |
 
 The stubs are named `Stub_<target>`, as in the bank C0 table of `system`.
@@ -46,7 +46,7 @@ table, for example `Spell_FlameSaber`).
 ## Combat link
 
 In `actor/combat_gate.s` (module `actor`), between the stubs and the effect code:
-`Actor_UpdateCombatIfActive` (from `Actor_UpdateAnimation`, `C0:F4CB`) gates and falls into
+`Actor_UpdateCombatIfActive` (from `Actor_UpdateAnimation`) gates and falls into
 `Actor_RunCombatUpdate`, which calls `Combat_UpdateActor` (`C0:002D`) and handles its codes: 1
 number pop-up, 2 hit reaction, 3 HUD numbers, 4 refresh flags (`Actor_ApplyRefreshFlags`: bit 0
 type change, bit 1 status change including the party-down event `$7FF`, bit 2 weapon tile
@@ -57,15 +57,15 @@ reload).
 - `Actor::effectState` bits 5-7 (`consts.txt`, `EFFECT_*`): `$20` casting, `$40` number pop-up,
   `$80` character cast animation, `$C0` effect on target, `$E0` missiles.
   `Effect_UpdateAnimation` (jsl from `Actor_BuildWeaponPieces`) and `Effect_UpdateMotion`
-  dispatch on it.
+  (from `Party_UpdateCharacter` and `Object_UpdateOne`) dispatch on it.
 - Effect scripts live in bank D1: `effectScriptPtr` (`$FC`), loop start `effectScriptStart`
   (`$FE`), delay `animDelay` (`$12`), sub-script return `animCallActive` / `animReturnPos`
   (`$5D/$5E`). Bytes `< $F0` are frames, `$F0-$FF` commands (`Effect_ExecScriptCommand`). Format:
   [animation-scripts.md](../formats/animation-scripts.md).
 - Spells read their 64-byte record from `Stats_Spells` (`D0:2AA0`). Missiles use three 16-byte
-  records at actor `$110/$120/$130` (a union; target in `+6`, unnamed). Hits on a target are
+  records at actor `$110/$120/$130` (a union; `struct MissileSlot`, view `missiles`, target in `+6`). Hits on a target are
   recorded in `pendingSpellHit/Kind/Id/Flags/Caster` (`$108-$10D`).
-- The effect on target saves the target's state at `$121-$135`; `Effect_RestoreTargetState`
+- The effect on target saves the target's state at `$122-$135` (`effectItemId` at `$121`); `Effect_RestoreTargetState`
   restores those fields and the colour set, and `Effect_AnimateOnTarget` clears `effectState`
   and reloads the graphics.
 - Colour sets: 10-byte records (5 colours) at `Anim_ColorSets` (`D1:F600`), copied by
@@ -108,4 +108,4 @@ and the DMA registers (`operands.txt`); `operands.hand.txt` holds the `EFFECT_*`
   with `Random_Below(8)` (0-7), so it never runs.
 - The ids `Event_TriggerFarResetDP` (`C1:8000`) is given by its callers (orb entity id, `8`,
   `$05xx`), and `Ai_StartFar` (`C1:0020`) called with `$80 + slot` (AI restart).
-- `C1:8380`: a lone `rtl` inside `Effect_UpdateMotion` that nothing reaches.
+- `C1:8380` (`unreachedRtl`): a lone `rtl` inside `Effect_UpdateMotion` that nothing reaches.

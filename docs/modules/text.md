@@ -29,10 +29,10 @@ Reached through the bank C0 stubs of `system` ([system.md](system.md#the-far-cal
   `textStreamPtr`, runs control codes `$50-$5F` through `Dialogue_CodeHandlers` and prints text
   through the 11-step `Print_Steps` sequence. The line builder `Text_BuildLine` handles codes
   `$53-$5C` through `Text_CodeHandlers`.
-- `Dialogue_UploadVram` (`Stub_Dialogue_UploadVram`, from the vblank code at `C0:C1F0`): the DMA
+- `Dialogue_UploadVram` (`Stub_Dialogue_UploadVram`, from the vblank code `Field_NmiDialogueWindow`): the DMA
   of glyph rows and tilemap.
 - `Dialogue_UpdateSingleLine` (`C0:0092`): the one-line window used by the battle messages
-  (`combat`).
+  (`combat`), the shop messages and the ring-menu text.
 - `Dialogue_ResetState`, `Dialogue_Reset`, `Dialogue_BindWindowObjectFar` (`C0:0095-009F`).
 
 ## Windows
@@ -67,10 +67,12 @@ is made of sprites (`SpriteWindow_*`, object record `windowObjectPtr`). The font
 
 ## Not understood
 
-- `$1D10` bit 0, `$1D12`, `7E:A16D/A16E/A186` (sprite-window flags), `7E:A1C5/A1C6`.
+- The cells once listed here are now described in `ram.txt` (`dialogueSingleLine`,
+  `dialogueRequestLog`, `swTileFlags`, `windowOpenUnused`, `swRowFlags`, `textLineUnused`,
+  `textLineFullEnds`); `windowOpenUnused` and `textLineUnused` are written but never read.
 - Event flag `$F8` (`7E:CFF8`) makes the window open and close without animation and with a blank
   background (pattern 4); which scenes set it was not checked.
-- `Window_LoadGeometry` (`C0:0D8B`) has a row 3 (`windowKind` 3 is tested at `C0:0435`) that is
-  not in the C7 tables.
+- `windowKind` 3 is tested by `SpriteWindow_ClearTileBuffer`, but the C7 window tables read by
+  `Window_LoadGeometry` have rows for kinds 0-2 only, and no code found stores 3.
 - `Ui_Init` clears 256 bytes from `$1D00+X` at `C0:0E40` (X = the caller's) because `LDA #$30` is
   overwritten by `LDA #$00` (a bug of the original).

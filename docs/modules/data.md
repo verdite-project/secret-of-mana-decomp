@@ -9,7 +9,7 @@ files under the gitignored `assets/` tree; in the generated source each codec ra
 
 ## Files
 
-`src/data/` has 43 files, cut at bank boundaries and at changes of content. Ranges and contents
+`src/data/` has 44 files, cut at bank boundaries and at changes of content. Ranges and contents
 of every file: [docs/layout.md](../layout.md).
 
 | Files | Banks | Contents | Codecs |

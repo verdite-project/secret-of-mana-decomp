@@ -27,35 +27,35 @@ the bodies:
 
 | `system` stub | Table entry | Routine | Callers |
 |---|---|---|---|
-| `C0:0018` | `C0:3800` | `Random_NextFar` | `ai` |
-| `C0:001B` | `C0:3803` | `Spell_BeginCast` (D0, `magic`) | `ringmenu`, `ai`, `object` |
+| `C0:0018` | `C0:3800` | `Random_NextFar` | `ai/interpreter.s`, `fx/util.s` |
+| `C0:001B` | `C0:3803` | `Spell_BeginCast` (D0, `magic`) | `ringmenu`, `ai`, `object`, `bosses` |
 | `C0:001E` | `C0:3806` | `Spell_HandleOrbOrManaMagic` (`magic/mp_and_mana_magic.s`) | `magic/effects.s` |
-| `C0:0021` | `C0:3809` | `Combat_ResetPartyState` | `menu/file_slots.s` |
+| `C0:0021` | `C0:3809` | `Combat_ResetPartyState` | `menu/sram.s` |
 | `C0:0024` | `C0:380C` | `Treasure_TriggerTrap` (C8) | `ai/op_actions.s` |
-| `C0:0027` | `C0:380F` | `BattleMsg_QueueAttackName` | `bosses/mana_beast.s` |
+| `C0:0027` | `C0:380F` | `BattleMsg_QueueAttackName` | `object/projectiles.s` |
 | `C0:002A` | `C0:3812` | `Item_ApplyEffect` | `ringmenu/ring.s` |
 | `C0:002D` | `C0:3815` | `Combat_UpdateActor` | `actor/combat_gate.s`, `object/records.s` |
 | `C0:0030` | `C0:3818` | `Party_InitNewGame` | `menu/file_slots.s` |
-| `C0:0036` | `C0:381E` | `Stats_Recalculate` | `ringmenu`, `ai/interpreter.s` |
-| `C0:0039` | `C0:3821` | `Stats_InitCharacter` | `menu/file_slots.s` |
-| `C0:003C` | `C0:3824` | `Stats_RecalculateMonster` | `ai/op_actions.s` |
-| `C0:003F` | `C0:3827` | `Stats_InitActor` | `field/spawn.s`, `object` |
+| `C0:0036` | `C0:381E` | `Stats_Recalculate` | `ringmenu`, `ai/interpreter.s`, `shop` |
+| `C0:0039` | `C0:3821` | `Stats_InitCharacter` | `menu/naming.s` |
+| `C0:003C` | `C0:3824` | `Stats_RecalculateMonster` | `ai/op_counters.s` |
+| `C0:003F` | `C0:3827` | `Stats_InitActor` | `field/spawn.s`, `object`, `bosses` |
 | `C0:0045` | `C0:382D` | `Combat_InitWorkArea` | `object/records.s` |
 | `C0:0054` | `C0:383C` | `Spell_HitTarget` (D0, `magic`) | `magic/missiles.s` |
 | `C0:0057` | `C0:383F` | `Gold_AddOrSubtract` | `event/actor_ops.s` |
-| `C0:005A` | `C0:3842` | `Stats_ReequipPartyWeapons` | event scripts |
+| `C0:005A` | `C0:3842` | `Stats_ReequipPartyWeapons` | event scripts (`Event_OpSystem`) |
 | `C0:005D` | `C0:3845` | `BattleMsg_Update` | `field/screen_effects.s` |
-| `C0:0060` | `C0:3848` | `Combat_ClearTransientState` | `field/input.s` |
+| `C0:0060` | `C0:3848` | `Combat_ClearTransientState` | `field/doors.s` |
 | `C0:0063` | `C0:384B` | `Stats_SkillExpPercent` | `menu/status.s` |
-| `C0:0066` | `C0:384E` | `Treasure_Open` (C8) | event scripts |
-| `C0:006C` | `C0:3854` | `Stats_LoadAttackRecord` | `object` (18 calls) |
-| `C0:006F` | `C0:3857` | `Combat_KillMonster` | `object` |
-| `C0:0072` | `C0:385A` | `Party_SaveTriggerPosition` | event scripts |
+| `C0:0066` | `C0:384E` | `Treasure_Open` (C8) | event scripts (`Event_OpSystem`) |
+| `C0:006C` | `C0:3854` | `Stats_LoadAttackRecord` | `bosses`, `object` (18 calls) |
+| `C0:006F` | `C0:3857` | `Combat_KillMonster` | `bosses`, `object` |
+| `C0:0072` | `C0:385A` | `Party_SaveTriggerPosition` | event scripts (`Event_OpSystem`) |
 
 `C0:381B`, `C0:382A`, `C0:3830-3839` and `C0:3851` jump to `Combat_NoOp` (a bare RTL); the
 `system` stubs that lead there are `Stub_Combat_NoOp`, `Stub_Combat_NoOpB` and `Stub_Combat_NoOpC`.
 
-Two more far entries are called directly:
+Two groups of services in bank C8:
 
 - `Treasure_Open` and `Treasure_TriggerTrap`: chest opening, the drop, the agility trap check and
   the nine trap and orb handlers (`Treasure_TrapHandlers`, index = `Actor::reward` byte 0, set at
@@ -122,7 +122,8 @@ Every far entry saves D, DB and P, then sets **D = $0300, DB = $7E** (`Combat_Se
   `effectState` bits `$E0`, `kindFlags` bits 1-3, `combatFlags` bits 0-3.
 - `controllerConfigCopy` / `controllerConfig` (per-controller bytes whose bits 0-1 confusion flips),
   `aiGridCell` (per-character index into `Stats_AllyAttributeBonus`), `7E:CFFB` / `CFFC`
-  (source of the damage bonus; `CFFC` also caps magic levels), RAM `$0040` bit 6, `$00ED` bit 7.
-- What `C1:8000` (`magic`) does with the ids it is given (orb entity id, `8`, `$05xx`).
+  (source of the damage bonus; `CFFC` also caps magic levels), RAM `$0040` bit 6.
+  (`$00ED` bit 7 is `mapEntityMode`: maps with only three object slots.)
+- Which scripts the event ids passed to `C1:8000` (`Stub_Event_TriggerFarResetDP`) start (orb
+  entity id, `8`, `$05xx`).
 - Return codes of `Combat_UpdateActor` beyond what the code shows.
-- `Item_BeginUseEffect`: the saved action state at `+$128-$135` and what restores it.

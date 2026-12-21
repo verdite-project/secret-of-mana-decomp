@@ -99,12 +99,13 @@ shared by several types is named after one.
   switches its handler through `JabberHead_CommandHandlers` (lunge, return, recoil, wither, die,
   idle). Each head keeps a 16-entry history of 4 neck joints at `jabberNeckHistory` (`7E:F500`)
   `+ $200 * headIndex` and draws neck and head as a 6-piece sprite list (`struct PieceList` /
-  `SpritePiece`). Every time HP falls below `hpThreshold` (hpMax / 2 for the Jabberwocky, / 6 for
-  the Hydra) a head withers; Hydra heads regrow after `$40` frames, Jabberwocky heads never.
+  `SpritePiece`). Every time HP falls to `hpThreshold` (set to HP - hpMax / 2 for the Jabberwocky,
+  HP - hpMax / 6 for the Hydra) a head withers; Hydra heads regrow after `$40` frames, Jabberwocky
+  heads only after 65535.
 - **Great Viper.** The segments trail their leader five moves behind through a path queue and pass
   a signal word down a 3-stage delay line; `$FFFF` makes each segment play its hurt script in
   turn. The segment state tables `GreatViperSegment_States` / `GreatViperTail_States`
-  (`C2:77AF` / `77C7`) point at the state routines from `C2:7802` on.
+  (`C2:77AF` / `77C7`) point at the state routines from `GreatViperTail_Start` (`C2:7802`) on.
 - **Wall Face.** The wall gives turns to wall / left eye / right eye in order, skipping dead parts.
   An eye's turn is an order word (`WallFace::eyeOrder`) carried out by its caster (projectile kinds
   `$0A $10 $17`, spells 6 Freeze, 8 Energy Absorb, `$13` Thunderbolt, `$0B` Cure Water on the wall;
@@ -162,8 +163,9 @@ record words and state tables that exist in the data; the triggering conditions 
 - The Mantis companion object (`MantisProp_*`, waits for event flag `$FF` bit 0) and Tropicallo's
   frame pieces 3-4 (`Tropicallo_*Pieces*`) are named by what the code does; what they show in the
   game was not checked.
-- Actor bytes `+$0A` (Dread Slime counter spell; `WallFace_PushCharacters` writes 5 there), `+$92`
-  (`$3000` in the eye start), `$46`, `$47`, `$74` (cleared by the eye start and by
-  `Brambler_Start`): left raw.
+- Actor bytes written through `Actor` field names that do not describe their use here: `+$0A`
+  (`moveTimer`; Dread Slime counter spell; `WallFace_PushCharacters` writes 5 there), `+$92`
+  (`framePieces+2`, `$3000` in the eye start), `+$46` / `+$47` / `+$74` (`height+1`,
+  `colorCycle2Delay`, `typeRecord+4`, cleared by the eye start and by `Brambler_Start`).
 - The head's params+4 word that feeds the Great Viper signal line.
 - Spell ids are numbers in the code (no spell table names applied).

@@ -41,9 +41,9 @@ addresses and D = 0. The world map ranges have no `DB=` context, so their data i
   the RAM unpacker), installs the NMI and IRQ trampolines (`WorldMap_InstallInterruptVectors`),
   the shadow window, and fades in.
 - Landing (`WorldMap_TryLand`, `WorldMap_LandAndEnterField`) sets the door variables (`mapId`,
-  `doorTargetX/Y`, `doorMode`) and jumps back into the field loop (`Field_RestartMainLoop`).
-  `WorldMap_TryLand` uses `screenEffects` bits 7 / 6 as landing permission for the tile ranges
-  `$A0-$AE` / `$AF` (`WorldMap_LandingBits`, `C6:7600`).
+  `doorTargetX/Y`, `doorMode`) and enters the field main loop (`Field_RunMainLoop`;
+  `WorldMap_UpdateSpinAndSound` jumps to `Field_RestartMainLoop`). `WorldMap_TryLand` uses
+  `flightMode` bits 7 / 6 as landing permission for the tile ranges `$A0-$AE` / `$AF` (`WorldMap_LandingBits`, `C6:7600`).
 - Other entry points: `WorldMap_OrbitRoamingSprite` (from `WorldMap_Run`),
   `WorldMap_PushRoamingSprite` (`WorldMap_HandleButtons`), `WorldMap_DrawRoamingSprite`
   (`World_BuildOam`), `World_LoadMarkerGraphics`, `WorldMap_PlayMusic`.
@@ -91,11 +91,11 @@ cannot move ([relocation.md](../relocation.md#areas-that-stay-fixed)).
   `roamerPhase/X/Y` (`$0126-$012B`), `roamerDriftTimer/Seed` (`$C6/$C7`), `roamerContact` (`$CF`).
 - `arrivalTiles` (`7E:E800`) / `arrivalTilesShown` (`7E:EC00`), with a `DB = $7E` context for
   `WorldMap_RevealArrivalByte`.
-- The field names at `$2A` (`paletteAltSource`) and `$9D` (`layer1Height`) are written raw where
-  the world map writes those bytes (`$21` and `$E7`; no reader found in the world map). `$C2`
+- The field name at `$2A` (`paletteAltSource`) is written raw where the world map writes that
+  byte (`$21`; no reader found in the world map); `$9D` is `partyFramePtr+1` there. `$C2`
   keeps `layer1PixelHeight`: the world map sets the wrap height `$2000` for shared code.
-- Constants: `SCREEN_FX_*`, `NMI_REQUEST_*`; the `$81` of the world map is left raw (no reader of
-  bit 7 found).
+- Constants: `SCREEN_FX_*`, `NMI_REQUEST_*`; the world map's `$81` is
+  `NMI_REQUEST_MODE7_LINES|NMI_REQUEST_FRAME`.
 
 ## Data and formats
 

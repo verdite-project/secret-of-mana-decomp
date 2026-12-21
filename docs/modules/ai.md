@@ -42,13 +42,13 @@ In address order inside the handler files:
 ## Entry points
 
 - `Ai_Start` (far `Ai_StartFar`, `C1:0020`; A = type, X = actor), `Ai_CallReaction` (far
-  `C1:0024`; A = 0-2), `Ai_Run` (far `C1:0028`, from `Ai_RunAndApplyAction`). Every routine works
+  `Ai_CallReactionFar`; A = 0-2), `Ai_Run` (far `C1:0028`, from `Ai_RunAndApplyAction`). Every routine works
   on `struct Actor` (Y = record, DB = `$7E`).
 - `Ai_Run` normalises X to `$E000 + (X & $1FFF)`, holds characters with `Ai_CheckPartyControl`,
-  then calls `Ai_Step` until a handler returns 0 (256 steps at most, then the script restarts
-  through `C1:0100`).
+  then calls `Ai_Step` until a handler returns 0 (256 steps at most, then `Ai_OpEnd` restarts
+  the script).
 - `Ai_CommitCallDepth` (`C1:26E0`) is an `entry`: the call-depth tail of `Ai_CallReaction`.
-- `Field_ApplyMenuResult` (`C1:DB6B`) acts on the result of a ring-menu session ([ringmenu.md](ringmenu.md)).
+- `Field_ApplyMenuResult` (`C1:DB6B`, module `field`, after `ai/actions.s`) acts on the result of a ring-menu session ([ringmenu.md](ringmenu.md)).
 
 ## Calling convention of the handlers
 
@@ -77,15 +77,15 @@ Actor fields are bound by `X=` / `Y=` struct contexts in `context.txt`; the `v*`
 | `$02` | `AI_ACTION_ATTACK` | `jml Actor_StartAttackFar`; the scripts set `attackLevel` first |
 | `$03`, `$06` | - | characters only, `jml Actor_StartSwingFar` |
 | `$04` | `AI_ACTION_DEACTIVATE` | byte 0 of the record = 0 |
-| `$05` | - | `Object_FindFreeOrOffscreenSlot` / palette reload (no AI opcode sets it) |
+| `$05` | - | clones the actor into a free or off-screen slot (`Object_FindFreeOrOffscreenSlot`, `Object_CloneActor`), palette reload (no AI opcode sets it) |
 | `$07` | - | `jml Actor_ResetAttackCharge` |
-| `$40` | - | `aiActionArgs` -> `$0011`, `$001C` = `$40` |
-| `$43` | - | `aiActionArgs` becomes `typeId`, record reactivated |
+| `$40` | - | `aiActionArgs` -> `animId`, `actionKind` = `$40` (play an animation) |
+| `$43` | - | a clone of the actor in a free or off-screen slot, with type `aiActionArgs` (`Object_LoadTypeRecord`) |
 | `$44` | `AI_ACTION_CAST` | as `$40`, then `Spell_StartCasting` (`C1:88C7`) |
 | `$81` | `AI_ACTION_CHANGE_TYPE` | `aiActionArgs+1` becomes `typeId` |
-| `$82` | - | ignored |
+| `$41`, `$42`, `$82` | - | ignored |
 | `$C0` | `AI_ACTION_SOUND` | args -> `soundCommand` / `soundOperands`, `Sound_Command` |
-| `$C1` | `AI_ACTION_MOVE` | direction -> facing, args 1 / 2 -> `$0011` / `$0062` |
+| `$C1` | `AI_ACTION_MOVE` | direction -> facing, args 1 / 2 -> `animId` / `aiMoveFrames` |
 
 ## RAM and fields
 
