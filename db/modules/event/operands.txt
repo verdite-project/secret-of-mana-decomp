@@ -51,6 +51,9 @@ C1:F37D SCREEN_FX_RECENTRE
 # constants: SlotState
 C1:ECAB SLOT_ACTIVE
 C1:ED0A SLOT_OFF
+# 16-bit loads whose mask keeps only the next byte's bits
+C1:ECA4 eventOperand-1
+C1:ED03 eventOperand-1
 # constants: FACING_LEFT_BIT
 C1:ECE9 FACING_LEFT_BIT
 # constants: FACING_UP

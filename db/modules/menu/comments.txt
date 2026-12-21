@@ -626,7 +626,7 @@ C7:684D head   and 9 (defense, magic defense) - 1 / 8. DB = 0.
 C7:6890 head Status vitals: name, level, HP, MP, exp, exp to the next level, and when no ailment the
 C7:6890 head   flag count and gold, otherwise the ailment names; renders 9 or 10 rows to VRAM $6C20.
 C7:68E7 head Appends the name (Menu_StatusTextPointers) of every ailment bit set in A, from bit 15 down,
-C7:68E7 head   then four empty rows (windowTextRows is never counted up, so the list is not capped).
+C7:68E7 head   then four empty rows (ailmentRowCount is never counted up, so the list is not capped).
 C7:68E7 head   In: A (16-bit) = ailment bits (Status_GetAilments).
 C7:6933 head Appends caption Text_StatusScreen+$2ED and the experience (7 digits).
 C7:695B head Below level 99: caption Text_StatusScreen+$2F5 and the experience still needed for the

@@ -4,7 +4,7 @@
 # build knows where the pointers into the program are.
 #
 # task descriptors, 10 bytes: +0 ptr24 main routine, +3 priority (lower runs first),
-# +4 ptr16 exit routine in the same bank (0 = none), +6 word $0100 (not read by the code),
+# +4 ptr16 exit routine in the same bank (stored - 1 without a test for 0), +6 word $0100 (not read by the code),
 # +8 word size of a private block allocated for the task (0 = none)
 # addr  main   exit   prio  referenced by
 desc 5EA0 8D1A 8DA0 78   # 7E:D313

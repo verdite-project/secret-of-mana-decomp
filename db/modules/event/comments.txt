@@ -86,9 +86,11 @@ C1:ECA0 head Opcode $2B: adds character (operand & $0F) to the party: slotState 
 C1:ECA0 head position of eventOtherActor, speeds 0, layerFlags / groundAttr / groundTile of eventTriggerActor, facing opposite
 C1:ECA0 head to eventTriggerActor's, animKey = $FF; starts its AI (Ai_StartFar) and tail-jumps to Hud_RebuildSynced.
 C1:ECA0 head Steps 2 bytes.
+C1:ECA4 eol 16-bit lda: and #$0F00 keeps eventOperand bits 0-3
 C1:ED01 head Opcode $2C: removes character (operand & $0F) from the party: slotState = $80 (word store: +1 cleared);
 C1:ED01 head if a controller drove it, clears its controllerMask and that controller's controllerCharMask byte and calls
 C1:ED01 head Controller_ToggleCharacterFar. Steps 2 bytes and tail-jumps to Hud_RebuildSynced.
+C1:ED03 eol 16-bit lda: and #$0F00 keeps eventOperand bits 0-3
 C1:ED35 head Opcode $2D: screen and palette functions by the operand: 0 start a flash (effectCounter = 0, brightness saved
 C1:ED35 head in flashSavedBrightness, screenEffects bit 2), 1 effectCounter = 1, 2 / 3 / 4 screenShake = $E0 / $60 / 0,
 C1:ED35 head 5 / 6 / $80-$8F start a tint fade toward the colour word that follows (paletteAltSource = $20 / $60 / low
