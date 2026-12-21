@@ -417,3 +417,12 @@ unit C0:AC22-C0:AC26
 # `jmp (RingMenu_DisableRules,x)` and the mask reads (D9:FD54, `RingMenu_DisableRuleMasks,x`) index
 # the whole block with X = ring * 4, so its rows move only together.
 unit D9:FD10-D9:FD2C
+
+# Alignment. A sprite script of the set-up object engine tells a frame entry from a command
+# by bit 0 of its first byte (SetupObj_StepAnimScript C2:13FF-1406: `lda [spriteScriptPtr],y / bit #$01
+# / beq @frameEntry`; odd = command byte, even = low byte of the frame address, stored to framePtr and
+# read by SetupObj_BuildFrame C2:1C37 in the bank the script selects). Every frame address a script
+# names is therefore even, and the frame banks may move only by an even number of bytes.
+align C7:C4F5-C7:FA22 2
+align CA:BE58-CA:FF70 2
+align DB:FCA0-DB:FF8A 2

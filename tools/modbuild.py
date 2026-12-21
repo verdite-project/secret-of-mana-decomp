@@ -653,6 +653,13 @@ def report(plan, g, build_dir, built):
     errors = []
     labels = read_labels(os.path.join(build_dir, "som.labels"))
     segs = read_segments(os.path.join(build_dir, "som.map"))
+    errors += ["align: %s" % e for e in g.align_check(labels)]
+    pads = getattr(g, "align_pads", {})
+    if p.db.aligns:
+        fixes = ["%d byte(s) of padding before %s" % (k, snes(o)) for o, k in sorted(pads.items())] + [
+            "%d fill byte(s) left out at %s" % (k, snes(o)) for o, k in sorted(getattr(g, "align_shrinks", {}).items())]
+        lines.append("alignment (align lines in db/seeds.txt): %d rule(s), %d fix(es)%s" % (
+            len(p.db.aligns), len(fixes), (": " + ", ".join(fixes)) if fixes else ""))
     ch = sorted(plan.changed.values(), key=lambda a: a.o)
     lines.append("changed ranges: %d" % len(ch))
     for a in ch:

@@ -218,6 +218,8 @@ def build(args):
     g = gen.Generator(prog, asset_files, shift=shift, mod=mod)
     files = g.generate()
     g.unused()
+    if mod is not None and getattr(g, "align_errors", None):
+        mod.errors += ["align: %s" % e for e in g.align_errors]
     if mod is not None and mod.errors:
         return mod_failed(mod)
     t2 = time.time()
@@ -591,6 +593,7 @@ def shift_report(prog, g, built, build_dir, quiet):
     """Static check of a shifted build: layout-map diff and the scan for raw address-like values."""
     res, bad = shiftcheck.diff(prog, g, built)
     scan = shiftcheck.raw_scan(prog, g)
+    align_bad = g.align_check(modbuild.read_labels(os.path.join(build_dir, "som.labels")))
     lines = []
     lines.append("shifted build %s" % os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"))
     for (area, what, n, need, room) in g.shift_report:
@@ -605,6 +608,13 @@ def shift_report(prog, g, built, build_dir, quiet):
     if g.auto_rejected:
         lines.append("  generated operand expressions that did not evaluate to the ROM operand: %d (%s)" % (
             len(g.auto_rejected), " ".join(fa(a) for a in g.auto_rejected[:10])))
+    pads = getattr(g, "align_pads", {})
+    fixes = ["%d byte(s) of padding before %s" % (k, fa(canon(o))) for o, k in sorted(pads.items())] + [
+        "%d fill byte(s) left out at %s" % (k, fa(canon(o))) for o, k in sorted(getattr(g, "align_shrinks", {}).items())]
+    lines.append("alignment (align lines in db/seeds.txt): %d rule(s), %d fix(es)%s, %d broken" % (
+        len(prog.db.aligns), len(fixes), (": " + ", ".join(fixes)) if fixes else "", len(align_bad)))
+    for e in align_bad:
+        lines.append("    alignment broken: %s" % e)
     lines.append("bytes moved: %d; compared through the layout map: %d unchanged, %d relocated operands/pointers, "
                  "%d in codec ranges, %d unexpected, %d unmapped" % (
                      res["moved"], res["same"], res["relocated"], res["codec"], res["unexpected"], res["unmapped"]))
@@ -626,7 +636,7 @@ def shift_report(prog, g, built, build_dir, quiet):
             f.write("%s\t%s\t%06X\n" % (fa(canon(a)), fa(canon(b - 1) + 1), cur))
     for l in lines if not quiet else lines[-11:]:
         print(l)
-    ok = res["unexpected"] == 0
+    ok = res["unexpected"] == 0 and not align_bad
     print("SHIFTED BUILD %s: %s (%d bytes moved; details in %s)" % (
         "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"),
         res["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))

@@ -175,6 +175,7 @@ class DB:
         self.immslots = []          # (start, end, operand, m, x): stores of code addresses
         self.ptrfield_seeds = []    # (addr, size, bank, file, line) from `ptrfield`
         self.units = []             # (start, end, file, line): ranges that move only as one piece
+        self.aligns = []            # (start, end, n, file, line): ranges that move only by multiples of n
         self.ptrargs = []           # (routine, register, bank spec, file, line): data pointers passed in a register
         self.ptrimms = []           # (site, bank, file, line): immediates that are addresses, by hand
         self.wramptr_seeds = []     # (RAM address, size, bank, stride, count, file, line): pointer cells in
@@ -459,6 +460,19 @@ class DB:
                 rg = self._range(t[1], path, n)
                 if rg is not None:
                     self.units.append((rg[0], rg[1], path, n))
+            elif cmd == "align":
+                # align <range> <n>: the range keeps its address modulo n (a reader takes meaning from
+                # the low bits of addresses inside it): a shifted or modified build moves it only by a
+                # multiple of n, padding in front of it where needed
+                rg = self._range(t[1], path, n) if len(t) == 3 else None
+                try:
+                    k = parse_num(t[2]) if len(t) == 3 else 0
+                except ValueError:
+                    k = 0
+                if rg is None or k < 2:
+                    self.problem("error", path, n, "want: align <range> <n>, n >= 2")
+                    continue
+                self.aligns.append((rg[0], rg[1], k, path, n))
             elif cmd == "tablelen" and len(t) == 3:
                 a = self._addr(t[1], path, n)
                 try:

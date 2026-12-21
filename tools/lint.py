@@ -157,6 +157,25 @@ def codec_labels_fresh(database, out):
         out.append(Problem("warning", None, 0, "codec label skipped by codeclabels.py: %s" % msg))
 
 
+def align_checks(database, prog, g, out):
+    """`align <range> <n>` lines: the start must be where the generator starts an item (an
+    instruction, a label, a typed, table or codec range), so that padding can go in front of it, and
+    the range must lie in one source file."""
+    for (s, e, n, f, l) in database.aligns:
+        o = to_off(s)
+        if o is None or o >= prog.n:
+            out.append(Problem("error", f, l, "align %s-%s: not a ROM address" % (fa(s), fa(e))))
+            continue
+        reg = prog.region_of(o)
+        if reg is None or o + (e - s) > reg.offend:
+            out.append(Problem("error", f, l, "align %s-%s: the range must lie inside one source file" % (fa(s), fa(e))))
+        elif o not in g.item_starts:
+            out.append(Problem("error", f, l, "align %s-%s: no item starts at %s (want an instruction, a label, "
+                               "or the start of a typed, table or codec range)" % (fa(s), fa(e), fa(s))))
+        elif getattr(reg, "fixed", False):
+            out.append(Problem("warning", f, l, "align %s-%s: the file is `fixed` and never moves" % (fa(s), fa(e))))
+
+
 def code_overlaps(database, out):
     prev = None
     for c in database.code:
@@ -186,6 +205,7 @@ def main():
         ram_overlaps(prog, style)
         context_checks(database, prog, g, style)
     code_overlaps(database, extra)
+    align_checks(database, prog, g, extra)
     codec_labels_fresh(database, extra)
     problems = database.problems + prog.problems + extra + style
     if args.module:
