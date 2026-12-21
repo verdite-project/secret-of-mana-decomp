@@ -42,7 +42,7 @@ leaves through `RingMenu_ReturnFar` (`PLD / PLB / PLP / RTL`).
 
 `RingMenu_Run` sets up a session (`RingMenu_BeginSession`, `RingMenu_SetupCharacters`), opens the
 screen (`RingMenu_OpenScreen`: dimmed background, frame tiles, text window) and runs
-`RingMenu_MainLoop` until `ringRunning` is 0. It returns its result in `7E:19F0-19F3`
+`RingMenu_MainLoop` until `ringRunning` is 0. It returns its result in `menuResultKind` and the three bytes after it (`7E:19F0-19F3`)
 (`menuResultKind`, `menuResultId`, `menuResultCharacters`, `menuResultTarget`), which
 `Field_ApplyMenuResult` (`C1:DB6B`, `ai`) acts on: 0 item used, 1 spell cast, 2 equipment changed,
 `$80` nothing, `$C0` a full-screen menu was opened.
@@ -54,7 +54,7 @@ screen (`RingMenu_OpenScreen`: dimmed background, frame tiles, text window) and 
   (open), flies out to `$FE` and back in to `$24` (ring switch), shrinks (switch back). Each frame
   `RingMenu_DrawEntry` turns every entry's angle and converts it to a screen position through
   `RingMenu_PolarToScreen` (D9, sine table `Math_SineQuarterBytes` at `D9:7DE0`). Entries are
-  `RingEntrySprite` records at `7E:18C0`.
+  `RingEntrySprite` records at `ringEntrySprites`.
 - **Entries.** `ringEntryWords` (icon, palette) and `ringEntryFlags` (owner, disabled) are built
   by `RingMenu_LoadEntries` (D0, through `RingMenu_EntryLoaders`) from the inventory: items (ids
   below `$0D`), the spirits known by character 1 / 2 (`7E:E3C8 + n` bits 3-5 / `7E:E5C8 + n` bits
@@ -97,7 +97,7 @@ screen (`RingMenu_OpenScreen`: dimmed background, frame tiles, text window) and 
   event flag `$F5` is set (digit tiles `Gfx_DebugHexFont`, `D9:FF08`); it is called when the ring
   menu opens.
 
-## Inventory (`7E:CC24-CC5B`)
+## Inventory (`inventoryHead`, `7E:CC24-CC5B`)
 
 `inventoryHead/Body/Accessory` (12 bytes each: armour index, owner + 1 in bits 6-7),
 `inventoryItems` (12 bytes: item id, count 1-4 in bits 5-7), `weaponGrades` (8 bytes, one per
@@ -111,7 +111,7 @@ written `inventoryHead-$24` so that they do not read as names.
 - Bank-0 page `$18-$19` (`db/modules/ringmenu/ram.txt`): `ringRunning`, `ringIndex`,
   `ringAnimState`, `ringFlags`, `ringEntryWords`, `ringEntryFlags`, `ringCursors`, `spellCursors`,
   `pickedCursor`, `pickedOwner`, `ringHelpText`, the result bytes, `shopMode`, `shopListPtr`.
-- Structures (`db/modules/ringmenu/structs.txt`): `RingEntrySprite` (one per entry, `7E:18C0`),
+- Structures (`db/modules/ringmenu/structs.txt`): `RingEntrySprite` (one per entry, `ringEntrySprites`),
   `SwapFlight` (the two flying icons).
 - In `Icons_ConvertTile` the X-indexed direct-page operands are byte offsets in a tile and are
   written raw.
@@ -134,7 +134,7 @@ written `inventoryHead-$24` so that they do not read as names.
 
 ## Not understood
 
-- `Setup_FlagNumberObjectsFar` (`C2:0018`, called when a field ring closes), `7E:011F` bits 6/7
+- `Setup_FlagNumberObjectsFar` (`C2:0018`, called when a field ring closes), `mapHeaderByte4` bits 6/7
   (allow items 6 and 7), actor byte `$1C` (blocks weapon swaps and, in `Field_OpenRingMenu`,
   opening the menu), actor byte `$60` (0 or `$40` needed to cast), `controllerCharMask` bit 7
   (used by `Shop_Setup`).

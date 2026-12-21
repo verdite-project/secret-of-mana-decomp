@@ -75,8 +75,10 @@ id, HP and MP, and the fields added by this module (`slotState`, `layerFlags`, `
 `animKey`, `entityOffset`, `shakeTimer`, `animStepActive`, `entityFlags`, `triggerTile`,
 `weaponTrailActive`, `attackAnimTable`, `weaponPieceTable`, `frameFlip`, `shadowSize`, `oamAttr`,
 `colorCycle`, `colorCycle2`, `attackRecoveryTimer`). Operand overrides turn `a:$E0xx,x` into
-`.loword(actors+Actor::field)`. Many other offsets are used (`$0B`, `$11`, `$1C`, `$30`, `$43`,
-`$63`, `$83`, `$8A`, `$8E`, `$100-$10C`, ...) but their meaning is not settled.
+`.loword(actors+Actor::field)`. Other offsets used here are fields too (`$0B`, `$11`, `$1C`,
+`$30`, `$43`, `$63`, `$83`, `$8A`, `$8E`, `$100-$10C`: `layerFlags`, `animId`,
+`actionKind`, `animKey`, `offscreen`, `dashGaugeFlags`, `framePieceCount`, `frameTile`,
+`groundAttr`, `colorCycle`, `colorCycle2`, the `pendingSpell*` fields).
 
 ## RAM and structures
 

@@ -64,8 +64,7 @@ geometry helper (`Ai_GetDistanceClass`, `Ai_GetDirection`, `Ai_Is*`).
 
 Actor fields are bound by `X=` / `Y=` struct contexts in `context.txt`; the `v*` opcodes use the
 `Actor:stats` view. The overrides left in `operands.txt` are constants (`AI_*`,
-`.sizeof(Actor)`, `.loword(actors)`) and a few deliberately numeric fields (`$0000` compared with
-1, `$01ED`, `$0060`).
+`.sizeof(Actor)`, `.loword(actors)`) and a few deliberately numeric operands (`$0000`).
 
 ## Action states
 
@@ -131,6 +130,7 @@ data (the emulator coverage of the module stayed near 53 %).
 
 - Act 6 / 7 look like start / release of a charged attack (`aiChargeLevel`, `aiFlags` bit 0), but
   that is not proven.
-- Record field `$0060` (`$E0` blocks casting), `$01ED` (blocks the attack actions; `combat` sees it
-  halve the hit rate), byte `$0000` (1 = active for the AI; other values written elsewhere).
+- `effectState` value `$E0` blocks casting; `attackRecoveryTimer` blocks the attack actions
+  (`combat` sees it halve the hit rate); `slotState` 1 = active for the AI (other values are
+  written elsewhere).
 - The per-character block `7E:CA80 + $100 * c` reached by object selectors `$83-$FF`.

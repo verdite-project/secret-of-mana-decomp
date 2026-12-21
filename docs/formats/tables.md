@@ -132,7 +132,7 @@ pointer `$DC`, `LDY #$2ADn`). 42 records (`EARTH SLIDE` - `LUCID BARRIER`), then
 | `04` | `tiles_l8` (word) | the same for level 8 on one target |
 | `06` | `tiles_l8_multi` (word) | the same for level 8 on several targets |
 | `08-37` | `bN_colors` `bN_kind` `bN_pieces` `bN_missile` `bN_target` | six 8-byte blocks, N = 1-6, picked by `Spell_GetEffectBlockOffset` (`C1:86DA`): offset `(level & $0E) * 4 + 8`, level 8 on several targets `$30`, so levels 0-1 -> block 1, 2-3 -> 2, 4-5 -> 3, 6-7 -> 4, 8 -> 5, 8 multi -> 6. In a block: `+0` colour set (`effectColorSet`, `C1:879A`, `C1:8802`), `+1` missile kind (object `$110/$120/$130`, `C1:8BB6`), `+2` piece table (object `$06A`, `C1:87A8`, `C1:885A`), `+4` missile effect script (object `$0FC/$0FE`, `C1:87AF`), `+6` effect script on the target (`Effect_StartOnTarget`, `C1:8853`); scripts are anim labels |
-| `38` | `targeting` | `7E:1842` (`D0:CED4`), menu target selection; values `$81` `$01` `$80` `$A0` `$40` `$00` |
+| `38` | `targeting` | `menuTargeting` (`D0:CED4`), menu target selection; values `$81` `$01` `$80` `$A0` `$40` `$00` |
 | `39` | `unk_39` | |
 | `3A` | `char_power` | `effectPower` `$96` (`C8:E7CF`-`E7D4`) when the caster is a character (`$1FB` bit 7; earlier read as "monster") |
 | `3B` | `hit_pct` | `$8D` = byte `$3B` + `$91` / 4, at most 99 (`C8:E8C0`), the same shape as the weapon hit rate |

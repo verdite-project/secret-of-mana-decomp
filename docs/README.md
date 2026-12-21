@@ -47,5 +47,6 @@ the data formats it reads.
 | Page | Read it for |
 |---|---|
 | [emulator-harness.md](emulator-harness.md) | the headless Mesen harness: traces, coverage, frame-by-frame comparison |
+| [original-bugs.md](original-bugs.md) | defects in the original game code, kept byte for byte: what each does, what was meant, whether play reaches it |
 | [sources.md](sources.md) | public documentation consulted |
 | [survey.md](survey.md) | the first survey of the ROM; historical, superseded by the pages above |

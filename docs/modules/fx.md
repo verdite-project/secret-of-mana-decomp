@@ -161,7 +161,7 @@ addresses.
 
 ## Not understood
 
-- `7E:8218` and `7E:8422` (written, purpose unclear).
+- `fxDmaSpareBlock` and `fxSpriteClearedByte` (written, no reader found).
 - The record layout of the burst (`Fx_AllocTargetBurst`, fields `$14-$18`) and of the field-effect
   record. `Fx_DrawBurstFrame`, `Fx_RandomizeBurst`, `Fx_StepTargetBurst` and the burst handlers
   are tier-2 code reached only from the burst slot handlers; their decoding is consistent.

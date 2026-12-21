@@ -118,10 +118,10 @@ Every far entry saves D, DB and P, then sets **D = $0300, DB = $7E** (`Combat_Se
 
 ## Not understood
 
-- The meaning of Actor field `$1ED` (halves the hit rate, selects a "charged" damage formula),
-  `$1FC`, field `$60` bits `$E0`, `kindFlags` bits 1-3, `combatFlags` bits 0-3.
-- `7E:CC6D-CC6F` / `$00EE-$00F0` (per-controller bytes whose bits 0-1 confusion flips),
-  `7E:CC7A-CC7C` (per-character index into `Stats_AllyAttributeBonus`), `7E:CFFB` / `CFFC`
+- Why `attackRecoveryTimer` halves the hit rate and selects a "charged" damage formula;
+  `effectState` bits `$E0`, `kindFlags` bits 1-3, `combatFlags` bits 0-3.
+- `controllerConfigCopy` / `controllerConfig` (per-controller bytes whose bits 0-1 confusion flips),
+  `aiGridCell` (per-character index into `Stats_AllyAttributeBonus`), `7E:CFFB` / `CFFC`
   (source of the damage bonus; `CFFC` also caps magic levels), RAM `$0040` bit 6, `$00ED` bit 7.
 - What `C1:8000` (`magic`) does with the ids it is given (orb entity id, `8`, `$05xx`).
 - Return codes of `Combat_UpdateActor` beyond what the code shows.

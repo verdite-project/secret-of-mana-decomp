@@ -39,9 +39,9 @@ Callers:
 
 - `C2:0000` -> `C2:0040` (called from `C0:DE33`): runs `setup_common`, clears the engine
   variables (`$0FAE`, `$0350-$0364`, `$02CD-$02D7`, `$0FA4`) and the palette list
-  `$033F-$034E`, then for each 16-byte map object record at `7E:C800 + $C5` (until a
+  `$033F-$034E`, then for each 16-byte map object record at `entityTable + $C5` (until a
   record with type byte `+$0D` = 0): if the type is `$57-$7F` and event flag `+$08`
-  (low nibble of `7E:CF00 + flag`) lies in the range of byte `+$09` (high nibble ..
+  (low nibble of `eventFlags + flag`) lies in the range of byte `+$09` (high nibble ..
   low nibble), sets `$0FA2` = type, `$0FA6` = record offset, runs `start[type - $54]` and
   increments `$0FA4` (the palette row base for the next object).
 - `C2:0012` -> `C2:019E` (called from `C1:FFF0`): runs `phase2[$0FA2 - $54]`, reloads the
@@ -90,7 +90,7 @@ entries) and do not occur.
 
 | Op | Handler | Source form | Effect |
 |---|---|---|---|
-| `00`, `01` | `2218` | `load_palette.0 id, row`, `load_palette id, row` | `C2:26AC`: DMA 32 bytes from bank `$C2` at `D0:BB24[id]` to the colour buffer `7E:0600 + 32 * (row & 15)`; remembers id in `$033F + row` |
+| `00`, `01` | `2218` | `load_palette.0 id, row`, `load_palette id, row` | `C2:26AC`: DMA 32 bytes from bank `$C2` at `D0:BB24[id]` to the colour buffer `bgPaletteShadow + 32 * (row & 15)`; remembers id in `$033F + row` |
 | `02`, `03` | `222A` | `nop_02`, `nop_03` | nothing |
 | `04` | `222B` | `spawn flags, code:C2xxxx` | `C2:0D53`: allocates one of nine records (`$0E60` busy bytes; records `7E:E600 + $200 * n`; flags bit 13 selects the upper six), `$0098` = flags, `$008E` = handler routine, clears the record's state words |
 | `05`, `06` | `223C` | `nop_05`, `nop_06` | nothing |
@@ -107,7 +107,7 @@ entries) and do not occur.
 | `1A` | `23E7` | `unpack_vram_hi g` | `C2:25AD`: unpacks entry g to VRAM high bytes (`C2:25D7`) |
 | `1B` | `23F0` | `clear_vram` | zero-fills `7F:BC00` (`$400` bytes) and VRAM words `$0000-$3FFF` (32 KB) |
 | `1C` | `2459` | `run code:C2xxxx` | calls the routine (`$33` = address, `JMP ($0233)`); it returns to the interpreter |
-| `1D` | `2464` | `unpack_lz_vram g` | `C2:2614`: LZ-decompresses entry g to `7F:6000` (`JSL C1:0014`), then unpacks that to VRAM |
+| `1D` | `2464` | `unpack_lz_vram g` | `C2:2614`: LZ-decompresses entry g to `setupGfxBuffer` (`JSL C1:0014`), then unpacks that to VRAM |
 | `1E` | `246D` | `unpack_lz_vram_hi g` | `C2:2660`: the same to the VRAM high bytes |
 | `FF` | - | `end` | ends the script |
 
