@@ -1120,7 +1120,7 @@ class Generator:
                 self._emit_raw(reg, o, ms, out, state)
             self._item_start(ms, out)
             if what == "table":
-                self._emit_table(ms, me, obj.entries, 2, out, state)
+                self._emit_table(ms, me, obj.entries, 2, out, state, jump=True)
             elif what == "asset":
                 self._emit_asset(ms, me, obj, out, state)
             else:
@@ -1134,7 +1134,7 @@ class Generator:
         for c in self._comment(canon(o), "pre"):
             out.append((o, "    ; " + c if c else ""))
 
-    def _emit_table(self, s, e, ents, size, out, state):
+    def _emit_table(self, s, e, ents, size, out, state, jump=False):
         p = self.p
         img = p.img
         for n, o in enumerate(range(s, e, size)):
@@ -1157,6 +1157,8 @@ class Generator:
                         f = long_form(E, V, v)
                         if f is not None:
                             text = "    .faraddr %s" % f
+            if text is None and jump and size == 2 and v == 0:
+                text = "    .word 0"                # empty entry of a jump table, not a pointer
             if text is None:
                 text = "    .word $%04X" % v if size == 2 else "    .faraddr $%06X" % v
             else:

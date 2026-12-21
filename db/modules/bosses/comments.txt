@@ -1179,6 +1179,6 @@ C2:D431 head State 2: at frame 6 fades the colour back to palette $16, state 1.
 # --- data
 C2:F00C head Scripted-object record 11 (13 words, docs/formats/action-scripts.md): the dragons. Its lists and action
 C2:F00C head   scripts follow (Dragon_ActionTable); left to the action-script codec.
-C2:EFEA eol  the word is 0, not a pointer (C2:0000 is Setup_RunMapObjectsFar)
-C2:EFF2 eol  0 again
+C2:EFEA eol  empty entry (attack 3 is never chosen)
+C2:EFF2 eol  empty entry
 C2:608E eol  X = self: the cell is BossObject::actionList (the list that runs)
