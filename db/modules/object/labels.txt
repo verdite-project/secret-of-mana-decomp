@@ -1,4 +1,4 @@
-# object: C2:0000-C2:27F2, the set-up object engine of bank $C2 (name-m).
+# object: C2:0000-C2:27F2, the set-up object engine of bank $C2.
 # See docs/modules/object.md. Prefixes: Setup_ = map object set-up and the far entries,
 # SetupObj_ = the object records 7E:E600-F7FF, ObjAnim_ = sprite script commands,
 # MaskHist_ = the mask-and-history unpackers.
@@ -246,7 +246,7 @@ C2:274C routine SetupObj_PaletteTaskHandler
 C2:27CE table   SetupObj_PaletteTaskStates
 C2:27DC entry   SetupObj_PaletteTaskRunAltState
 C2:27E4 table   SetupObj_PaletteTaskStatesAlt
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C2:01D0 local   checkSlot8
 C2:01DB local   upload
 C2:01E5 local   nextRow
@@ -545,12 +545,12 @@ C2:2754 local   oneShot
 C2:2790 local   wholeRow
 C2:27B0 local   copyColor
 C2:27C1 local   runState
-# --- end of local labels (loc-b)
+# --- end of local labels
 C2:051C routine SetupObj_TakeEntityOffsetHigh
 C2:2389 local   unreachedRts
 C2:0A3F routine Unused_SetupObj_ReturnMinusOne
 C2:0A43 routine Unused_SetupObj_ReturnMinusOneB
-# object: C2:27F2-C2:4FEB (name-n). See docs/modules/object.md.
+# object: C2:27F2-C2:4FEB. See docs/modules/object.md.
 # Prefixes: PaletteFade_ = states of the palette task (object's SetupObj_PaletteTaskHandler),
 # Math_ = maths on the set-up engine's scratch (mathOperandA/B, mathResult, mathRemainder),
 # SetupRng_ = its random numbers, ScriptedObj_ / ActionOp_ = action lists and the action-script
@@ -737,7 +737,7 @@ C2:3C89 routine SetupCanvas_Clear
 C2:3CAB routine SetupObj_MarkHitOnTarget
 C2:3CE8 routine SetupObj_RegisterHitForParent
 C2:3D34 routine DialogueAnchor_Update
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C2:2832 local   copyTargetColors
 C2:28CA local   nextColor
 C2:29A2 local   nextComponent
@@ -863,7 +863,7 @@ C2:3C9F local   clearLoop
 C2:3CA9 local   finished
 C2:3D30 local   noHit
 C2:3D42 local   bound
-# --- end of local labels (loc-b)
+# --- end of local labels
 C2:36B8 routine SetupObj_TestEntityOffsetHigh
 
 # --- Aegagropilon (scripted-object record 14, type $6E)
@@ -903,7 +903,7 @@ C2:5344 local   setFlinch
 C2:539D local   free
 C2:53DA local   part1
 C2:53F0 local   done
-# --- end of local labels (loc-b)
+# --- end of local labels
 C2:52EF local   unreachedRts
 # --- projectiles (SetupObj_SpawnProjectile, handler DC:E683[kind])
 C2:98DA routine Projectile_InitRecord
@@ -1015,7 +1015,7 @@ C2:9F95 local   holdTarget
 C2:9FB2 local   hold
 C2:D42F local   done
 C2:D44F local   done
-# --- end of local labels (loc-b)
+# --- end of local labels
 C2:9FF8 local   unreachedTail
 DB:F900 routine Vram_UploadTileBlocks
 DB:F936 routine Vram_UploadTileBlock

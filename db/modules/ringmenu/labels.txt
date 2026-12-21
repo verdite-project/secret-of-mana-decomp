@@ -201,7 +201,7 @@ C0:7A02 routine Armor_GetEquipFlags
 C0:7A28 routine Equip_RecalculateStats
 C0:7A54 routine Equip_GetSlotItem
 C0:7A7D routine Equip_SetSlotItem
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 C0:6448 local   clearLastRings
 C0:6567 local   storeGrade
 C0:65C9 local   checkScreen
@@ -356,7 +356,7 @@ C0:7732 entry RingMenu_SwapCancel
 C0:7735 entry RingMenu_SwapPickOwnEntry
 C0:777D entry RingMenu_SwapBlocked
 C0:777F entry RingMenu_SwapExchange
-# --- end of local labels (loc-c)
+# --- end of local labels
 C0:640C data    RingMenu_EntrySpritesAddr
 # ringmenu (D0:C68F-DEEC, D9:FC00-FE12): ring menu helpers (icons, palettes, entry lists,
 # help line, target selection, equipment swap animation). Names by name-g.
@@ -586,7 +586,7 @@ D9:FDE9 local   nextSetting
 D9:FDFC entry   RingMenu_DisableNothing
 D9:FDFD routine RingMenu_DisableEntryY
 D9:FE08 routine RingMenu_DisableEntry
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 D0:C887 local   lookUpWord
 D0:C8CA local   countDown
 D0:C945 local   restoreAddr
@@ -737,4 +737,4 @@ D0:D7B1 entry Text_AppendEnd
 D0:DC12 entry Target_WaitReleaseDone
 D9:FC74 entry RingMenu_SineTermAt
 D9:FD69 entry RingMenu_DisableStatusBlocked
-# --- end of local labels (loc-c)
+# --- end of local labels

@@ -1,4 +1,4 @@
-# object comments (name-m). Every far entry sets DB = $7E and D = $0200 (direct page = 7E:0200-02FF),
+# object comments. Every far entry sets DB = $7E and D = $0200 (direct page = 7E:0200-02FF),
 # so z:$xx below is 7E:02xx. X/Y = a record address: set-up objects are actor records 3-11
 # (7E:E600 + $200 * n), characters are records 0-2 (7E:E000, E200, E400). See docs/modules/object.md.
 # --- far entry stubs
@@ -385,7 +385,7 @@ C2:051C head 16-bit read-modify-writes that keep it; no action script pokes $34/
 C2:2389 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C2:0A3F head Unreferenced: returns A = $FFFF.
 C2:0A43 head Unreferenced: returns A = $FFFF (copy of Unused_SetupObj_ReturnMinusOne).
-# object comments (name-n). Format: docs/database.md.
+# object comments. Format: docs/database.md.
 # All routines run with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise;
 # "self" = the record in setupCurObject (X = setupCurObject on entry of handlers and state routines).
 C2:27F2 head Palette task state 0 (SetupObj_PaletteTaskStates): prepares the fade of a whole palette row.

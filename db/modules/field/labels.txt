@@ -1,7 +1,7 @@
 # field (C0:A462-D1FE, runs in bank $00): the two world overview screens (globe and flat
 # map), the field main loop and its NMI/IRQ handlers, pad-to-party control, controller
 # character assignment, map loading, layer assembly and tilemap streaming.
-# Evidence: docs/modules/field.md, docs/handoff/maps.md, docs/formats/maps.md.
+# Evidence: docs/modules/field.md, docs/formats/maps.md.
 # --- field BG3 scene overlay ($52)
 # --- world overview: globe (Mode 7)
 # --- world overview: flat map (BGMODE 3)
@@ -197,7 +197,7 @@ C0:D037 routine Map_NumberTriggerTiles
 C0:D0C2 routine Map_BuildRowLayer2
 C0:D158 routine Map_BuildColumnLayer2
 C0:D1F9 routine Camera_Move
-# --- local labels: branch targets inside routines (loc-a1)
+# --- local labels: branch targets inside routines
 C0:A4F9 local   absScroll
 C0:B0A0 local   noEvent
 C0:B0EA local   weaponPieces
@@ -453,7 +453,7 @@ C0:D1A4 local   storeVramHigh
 C0:D1B5 local   cellLoop
 C0:D1D0 local   copyMetatile
 C0:D1F4 local   nextCell
-# --- end of local labels (loc-a1)
+# --- end of local labels
 C0:DA6E routine Camera_ScrollWithParty
 C0:DA81 entry   Camera_ApplyStep
 C0:DAB6 entry   Camera_ApplyStepLayer2First
@@ -952,7 +952,7 @@ C1:CC78 local   wrapY2High
 C1:CC7E local   storeY2
 C1:CC9C local   copyEntityState
 C1:CD01 local   copyLoop
-# --- end of local labels (loc-a2)
+# --- end of local labels
 C1:BC2C routine Unused_Map_TestStepBothAxes
 # --- HUD
 C1:E0D7 routine Hud_RebuildFar
@@ -1183,7 +1183,7 @@ C2:CEC1 routine SplitScreen_Setup
 C2:CFB8 routine Field_FlashMarkerTiles
 C2:CFD5 routine Field_WaitFrame
 C2:CFE0 routine Field_UploadMarkerTiles
-# --- local labels: branch targets inside routines (loc-a2)
+# --- local labels: branch targets inside routines
 C2:A029 local   expandFirst
 C2:A039 local   expandSecond
 C2:A046 local   nextTile

@@ -1,7 +1,7 @@
 # actor structs. Format: docs/database.md.
 
 # Draw list, $40 bytes: drawList (7E:0500) and drawListUpper (7E:0540). Object_SortDrawLists points
-# D at one (lda #$0500 / #$0540, tcd) and inserts each present actor sorted by screenY. ctx-a.
+# D at one (lda #$0500 / #$0540, tcd) and inserts each present actor sorted by screenY.
 struct DrawList size=$40
   $00 32 actors              # actor offsets in drawing order (2 bytes each); the last slot doubles as scratch for the insert position
   $20 30 sortKeys            # screenY of each entry, same index as actors
@@ -11,7 +11,7 @@ end
 
 # A packed 3-bit-plane 8x8 tile, 24 bytes: per row the three plane bytes (planes 0, 1, 2).
 # Gfx_ExpandTilesColorSet0/1/2 read it through Y (source pointer, DB = its bank) and write a 4bpp
-# tile into effectTileBuffer through X; plane 3 comes from the colour set. ctx-a.
+# tile into effectTileBuffer through X; plane 3 comes from the colour set.
 struct Tile3bpp size=$18
   $00 3 row0
   $03 3 row1
@@ -24,7 +24,7 @@ struct Tile3bpp size=$18
 end
 # One weapon-trail record, 16 bytes (three per actor slot in WeaponTrailSlot). WeaponTrail_InitRecord /
 # SetPosition / SetSpeed fill it, WeaponTrail_Update moves it, WeaponTrail_Draw draws its piece;
-# the WeaponTrail_* routines address it with Y = slot block + $10 * n. struct2.
+# the WeaponTrail_* routines address it with Y = slot block + $10 * n.
 struct WeaponTrail size=$10
   $00 1 kindAndDelay          # bits 0-2 trail kind (the slot's kind; 0 = record unused), bits 3-7 start delay counted down by 8 a frame (WeaponTrail_Start: record 1 kind | $50, record 2 kind | $A0; WeaponTrail_Update)
   $01 1 direction             # bits 0-1 facing (0 up, 1 down, 2 right, 3 left; negative facing gives 3), bit 7 = layer 2 (from layerFlags bit 7; WeaponTrail_InitRecord); picks the camera and the property map (WeaponTrail_ToScreen, WeaponTrail_ReadTileProperty)
@@ -38,7 +38,7 @@ struct WeaponTrail size=$10
   $0B 1 startHeightUnread     # low byte of height at WeaponTrail_SetPosition; nothing reads it
   $0C 4 piece  of=SpritePiece # the sprite piece drawn (WeaponTrail_Draw hands X = record + $0C to Oam_AddPiecesFar): offsets from WeaponTrail_SetPosition, tile word effectTileWord | priority + $20, animated by WeaponTrail_AnimateTile
 end
-# Weapon trails of one actor slot, $40 bytes at weaponTrails + actor offset / 8. struct2.
+# Weapon trails of one actor slot, $40 bytes at weaponTrails + actor offset / 8.
 struct WeaponTrailSlot size=$40
   $00 $30 records  of=WeaponTrail  # three trail records; 1 and 2 start later for attackLevel 3+ / 6+ (WeaponTrail_Start)
   $30 1 kind                  # trail kind from attack record byte 3 (Actor_LoadAttackRecord); 0 = the attack has no trail (WeaponTrail_Start); 1-2 rise and fall, 3+ return to the owner

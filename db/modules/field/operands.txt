@@ -1,7 +1,7 @@
-# worldmap operand overrides (name-k). Format: docs/database.md.
+# worldmap operand overrides. Format: docs/database.md.
 # - ROM tables read with absolute operands: .loword(Label).
 # - Constants (consts.txt).
-# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 # - C0:AF56/AF5A/AF5E: FlatMap_RenderBlockRow runs with DB = $7F (C0:AEA9); these are bytes of
@@ -68,7 +68,7 @@ C0:C118 NMI_REQUEST_FRAME|NMI_REQUEST_OAM
 C0:C13E NMI_REQUEST_FRAME
 C0:CB69 NMI_REQUEST_WAIT
 # TileAnim_AddEntry writes an entry byte by byte through Y (iny between the stores): the operand is
-# the list base, not one field (ctx-a).
+# the list base, not one field.
 C1:B147 .loword(tileAnimEntries)
 C1:B14E .loword(tileAnimEntries)
 C1:B15D .loword(tileAnimEntries)
@@ -87,7 +87,7 @@ C1:E6D2 actors+2*.sizeof(Actor)+Actor::typeId
 # AttackAnim_GetTargetRange: the opposing slots 3, 4 and 5 are tested in turn ($E600, $E800, $EA00
 # slotState), then their distance bytes are read with Y = the distance field offset ($53 / $56), so
 # the indexed operands are the slot base, not an Actor field; $E800 is slot 4 here, not the
-# entity list count (ctx-a).
+# entity list count.
 C1:E541 .loword(actors+$600)
 C1:E544 .loword(actors+$601)
 C1:E549 .loword(actors+$601)
@@ -99,18 +99,18 @@ C1:E579 .loword(actors+$A00)
 C1:E57C .loword(actors+$A01)
 C1:E581 .loword(actors+$A01)
 
-# --- Actor effect work area $110-$13F (ctx3-a): the of=Actor array cannot select a view, so the
+# --- Actor effect work area $110-$13F: the of=Actor array cannot select a view, so the
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
 # are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
 # Menu_StartItemEffect
 
-# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
+# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame)
 # Ai_RunAndApplyAction
 # Hud_DrawIconSprites
 C1:E640 actors+Actor::framePieces+3
 C1:E650 actors+$200+Actor::framePieces+3
 C1:E660 actors+$400+Actor::framePieces+3
-# ctx4: TileGfx_LoadRun rotates the run offset into the 16-bit word below tileGfxSource+1 (its low byte drops out)
+# TileGfx_LoadRun rotates the run offset into the 16-bit word below tileGfxSource+1 (its low byte drops out)
 C1:F4AA tileGfxSource-1
 C1:F4AD tileGfxSource-1
 C1:F4B0 tileGfxSource-1
@@ -118,7 +118,7 @@ C1:F515 tileGfxSource-1
 C1:F518 tileGfxSource-1
 C1:F51B tileGfxSource-1
 C1:F51E tileGfxSource-1
-# Iris effect tables in the RAM of actor slots 8-11 (scope=iris; ctx-a): reads just below a table and
+# Iris effect tables in the RAM of actor slots 8-11 (scope=iris): reads just below a table and
 # the table addresses loaded as immediates.
 C2:CA47 .loword(irisRowHalfWidths-2)
 C2:CA4B .loword(irisRowHalfWidths-1)
@@ -126,34 +126,34 @@ C2:CE1A .loword(irisSparkles)
 C2:CB23 .loword(irisHdmaTable)
 C2:CB38 .loword(irisWindowTable)
 C2:CB3E .loword(irisWindowTable+$FE)
-# Split-screen tables (scope=splitScreen; ctx-a).
+# Split-screen tables (scope=splitScreen).
 C2:C7BA .loword(splitWindowHdma)
 C2:C7D0 .loword(splitBgModeHdma)
 C2:CF53 .loword(splitWindowValues)
 C2:CF62 .loword(splitWindowValues+2)
-# PaletteAnim_StepEntry rotates a colour range down: each colour comes from the one before it (ctx2-a).
+# PaletteAnim_StepEntry rotates a colour range down: each colour comes from the one before it.
 C2:BC53 bgPaletteShadow-2
-# Long reads of bank-$C8 tables with X = a full address inside them (struct2):
+# Long reads of bank-$C8 tables with X = a full address inside them:
 # Field_UpdateMapChange: X = the map's trigger list (Map_TriggerPointers word) + offset
 C0:B66F ^Map_TriggerPointers << 16
 # TileAnim2_BuildFrames: X = a record of the set picked in TileAnim2_FramePtrs (C8:0400-0800 is a fixed area, docs/relocation.md)
 C1:B1D0 ^TileAnim2_FramePtrs << 16
 # PaletteAnim_StepEntry kind 5: X = PaletteAnimEntry::dataPtr (a PaletteAnim_Data row) + step * 2
 C2:BB66 ^PaletteAnim_Data << 16
-# (reloc5) Map_LoadBgPalettes: base of the 210-byte map palette sets, index (mapHeaderByte1 & $7F) >= 24 (db/seeds.txt)
+# Map_LoadBgPalettes: base of the 210-byte map palette sets, index (mapHeaderByte1 & $7F) >= 24 (db/seeds.txt)
 C1:F657 Pal_Maps-24*210
-# constants pass (consts): Status
+# constants pass: Status
 C0:B2D0 .hibyte(STATUS_PYGMY)
 C0:B387 .hibyte(STATUS_PYGMY)
 C2:AA0C STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD
-# constants pass (consts): Bg3Scene
+# constants pass: Bg3Scene
 C0:A502 BG3_SCENE_SCROLL_OUT
-# constants pass (consts): MapChangeFlags
+# constants pass: MapChangeFlags
 C0:B6B2 MAP_CHANGE_MODE7_SCENE
 C0:DFDE MAP_CHANGE_MODE7_SCENE
 C1:E633 MAP_CHANGE_BG3_SCENE
 C2:AB0C MAP_CHANGE_BG3_SCENE|MAP_CHANGE_KEEP_CAMERA
-# constants pass (consts): NmiRequest
+# constants pass: NmiRequest
 C1:CB44 NMI_REQUEST_FRAME
 C1:CB79 NMI_REQUEST_WAIT|NMI_REQUEST_PALETTE
 C1:E0FB NMI_REQUEST_WAIT
@@ -161,20 +161,20 @@ C1:E6AE NMI_REQUEST_WAIT
 C2:CAE2 NMI_REQUEST_PALETTE|NMI_REQUEST_OAM
 C2:CDB8 NMI_REQUEST_WAIT
 C2:CFD7 NMI_REQUEST_WAIT
-# constants pass (consts): ScreenEffects
+# constants pass: ScreenEffects
 C0:B6AC SCREEN_FX_FADE
-# constants pass (consts): SoundCommand
+# constants pass: SoundCommand
 C0:B578 SOUND_CMD_PLAY_SFX
-# constants pass (consts): EffectState
+# constants pass: EffectState
 C0:B121 EFFECT_ON_TARGET
 C0:B228 EFFECT_NUMBER
-# constants pass (consts): Cgwsel
+# constants pass: Cgwsel
 C2:AAD7 CGWSEL_SUBSCREEN
 C2:C9C4 CGWSEL_SUBSCREEN
 C2:CAF5 CGWSEL_MATH_OUTSIDE_WINDOW
-# constants pass (consts): Coldata
+# constants pass: Coldata
 C2:C9D0 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass (consts): DmaChannel
+# constants pass: DmaChannel
 C0:C113 DMA_CH7
 C0:C139 DMA_CH7
 C0:C200 DMA_CH0|DMA_CH1
@@ -214,18 +214,18 @@ C2:D00C DMA_CH7
 C2:D023 DMA_CH7
 C2:D040 DMA_CH7
 C2:D051 DMA_CH7
-# constants pass (consts): Inidisp
+# constants pass: Inidisp
 C0:C0BA INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
-# constants pass (consts): Joypad
+# constants pass: Joypad
 C0:B50C JOY_R
 C0:B715 .hibyte(JOY_RIGHT|JOY_LEFT)
 C0:B723 .hibyte(JOY_DOWN|JOY_UP)
-# constants pass (consts): Layer
+# constants pass: Layer
 C0:C1DF LAYER_BG3|LAYER_OBJ
 C2:CAFB LAYER_BG1|LAYER_BG2|LAYER_OBJ
 C2:CB01 LAYER_BG1|LAYER_BG2|LAYER_OBJ|CGADSUB_BACKDROP
 C2:CFB2 LAYER_BG1
-# constants pass (consts): Vmain
+# constants pass: Vmain
 C0:C2DF VMAIN_STEP_32|VMAIN_INCREMENT_HIGH
 C0:C310 VMAIN_INCREMENT_HIGH
 C0:C352 VMAIN_INCREMENT_HIGH
@@ -244,7 +244,7 @@ C1:F78D VMAIN_INCREMENT_HIGH
 C2:CDC6 VMAIN_INCREMENT_HIGH
 C2:CEE7 VMAIN_INCREMENT_HIGH
 C2:CFE4 VMAIN_INCREMENT_HIGH
-# constants pass (consts): DMA parameters, B-bus and PPU register numbers
+# constants pass: DMA parameters, B-bus and PPU register numbers
 C0:C102 DMAP_1REG | (<CGDATA << 8)
 C0:C12A DMAP_1REG | (<OAMDATA << 8)
 C0:C21A DMAP_1REG_TWICE|DMAP_INDIRECT | (<CGDATA << 8)
@@ -267,27 +267,27 @@ C2:CB1C DMAP_2REGS|DMAP_INDIRECT | (<WH0 << 8)
 C2:CDA7 DMAP_2REGS | (<VMDATAL << 8)
 C2:CEDB DMAP_2REGS | (<VMDATAL << 8)
 C2:CFEB DMAP_2REGS | (<VMDATAL << 8)
-# constants pass (consts): SlotState
+# constants pass: SlotState
 C0:DE3B SLOT_ACTIVE
-# constants pass (consts): FACING_LEFT_BIT
+# constants pass: FACING_LEFT_BIT
 C0:B929 FACING_LEFT_BIT
 C0:B98C FACING_LEFT_BIT
-# constants pass (consts): FACING_UP
+# constants pass: FACING_UP
 C0:B8BC FACING_RIGHT
 C0:B925 FACING_RIGHT
 C0:B93B FACING_DOWN
 C0:B988 FACING_RIGHT
 C0:DEEF FACING_LEFT
 C0:DEFB FACING_UP
-# constants pass (consts): AnimKey
+# constants pass: AnimKey
 C0:B259 ANIM_KEY_RESTART
 C0:B2B2 ANIM_KEY_RESTART
 C0:DF05 ANIM_KEY_RESTART
-# constants pass (consts): DialogueReq
+# constants pass: DialogueReq
 C0:B4DD DIALOGUE_REQ_WINDOW
 C0:C0D3 DIALOGUE_REQ_WINDOW
 C0:C1F9 DIALOGUE_REQ_WINDOW
-# constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C0:B129 .sizeof(Actor)
 C0:B67C .sizeof(Actor)
 C0:B95D .sizeof(Actor)

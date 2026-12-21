@@ -213,7 +213,7 @@
 7E:D5F3 routine Vram_AllocUnits
 7E:D678 routine Vram_FreeUnits
 7E:D6B3 routine Vram_GetOwner
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 7E:8031 local   areaLoop
 7E:803B local   freeVram
 7E:8045 local   nextArea
@@ -789,4 +789,4 @@
 7E:C521 entry Util_CopyBackwardMoveChunk
 7E:C545 entry Util_CopyBackwardSmall
 7E:C57A entry Util_CopyBackwardDone
-# --- end of local labels (loc-c)
+# --- end of local labels

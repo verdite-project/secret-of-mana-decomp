@@ -4,10 +4,10 @@
 # --- actors and display buffers
 7E:E000 $1800 actors             of=Actor note=12 Actor records of $200 bytes; 0-2 are the characters
 
-# --- saved game-state block 7E:CC00-CC7F (review-b)
+# --- saved game-state block 7E:CC00-CC7F
 7E:CC00 $24 characterNames     note=three 12-byte name records (text codes), n = character; read by Text_CodeName (code $57 nn, adds the end byte), written by NameEntry; first part of the saved block CC00-CC7F (inventory lists follow at CC24)
 
-# --- field display (ctx-a)
+# --- field display
 7E:0098 1 spritePaletteShift   note=0 or nonzero: moves the sprite palettes of object slots 3-5 by 4 (paletteOffset / colorSetOffset rows eor $80 in Object_SetPaletteOffsets3To5, Party_InitPaletteOffsets, Object_ClearAll, Party_InitForMap) and is ORed into the OAM attribute (Oam_AddShadowPiece, Oam_RemapSpritePalettes << 4, Map_CopySpritePalette)
 # RAM used by menu (dialogue window engine, full-screen menus). Format: docs/database.md.
 # Evidence: docs/modules/menu.md, docs/formats/text.md. textStreamPtr (7E:1D01) is defined
@@ -30,7 +30,7 @@
 7E:9400 $700 uiTileStaging        note=tiles staged for a VRAM upload
 7E:A156 1 tileRow                 note=row used by Window_PutTile (1-based)
 7E:A157 1 tileColumn              note=column used by Window_PutTile
-7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and Window_PutTile add tileColumn as a word and rely on this byte being 0 (tail)
+7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and Window_PutTile add tileColumn as a word and rely on this byte being 0
 7E:A162 1 windowKind              note=WINDOW_KIND_*: geometry row of the C7:7135 tables
 7E:A163 1 loopRows                note=rows left in a drawing loop
 7E:A164 1 loopColumns             note=columns left in a drawing loop
@@ -40,7 +40,7 @@
 7E:A16B 1 windowHeight
 7E:A16C 1 windowWidth
 7E:A170 1 dialogueCode            note=control code in progress (0 = fetch the next byte)
-7E:A173 2 uiScratch               note=generic name of the word; every use in the source now has a routine-local name (in=) that says what it holds there (tail)
+7E:A173 2 uiScratch               note=generic name of the word; every use in the source now has a routine-local name (in=) that says what it holds there
 7E:A175 1 uiLoopCount
 7E:A17E 2 textNextTile            note=tile number of the next character cell
 7E:A180 1 textLine                note=text row of the window being printed
@@ -123,10 +123,10 @@
 7E:00F4 2 frameCounter           note=incremented by the NMI handlers
 7E:1057 1 effectCounter          note=mosaic sweep / flash counter of Screen_UpdateEffects
 7E:105A 1 colourMathTimer        note=counts down every 4 frames; at 0 Screen_UpdateEffects restores TS / CGADSUB
-7E:0110 1 flightTargetCellX      note=target cell of a flight (x16 = pixels; WorldMap_CalcTargetDistance); Event_Trigger stores the word from Map_SpotsD00 byte 2 before Field_RequestWorldMapLanding (ctx3-a)
+7E:0110 1 flightTargetCellX      note=target cell of a flight (x16 = pixels; WorldMap_CalcTargetDistance); Event_Trigger stores the word from Map_SpotsD00 byte 2 before Field_RequestWorldMapLanding
 7E:1058 1 flashSavedBrightness   note=brightness saved when a flash starts (Screen_StartFlash, AnimScript command $B5, Event_OpScreenEffect); no reader found: the flash path of Screen_UpdateEffects does not restore it
 # RAM used by field (field engine, D = $0000). Format: docs/database.md.
-# Evidence: docs/modules/field.md, docs/handoff/maps.md (RAM table), docs/formats/maps.md.
+# Evidence: docs/modules/field.md, docs/formats/maps.md.
 # The world map reuses many of these direct-page bytes with other meanings; those are
 # declared with scope=worldMap in db/modules/worldmap/ram.txt and win inside that scope.
 # --- map identity and doors
@@ -150,8 +150,8 @@
 7E:008C 2 drawnX2
 7E:00B0 2 bg1ScrollX             note=BG1HOFS (Field_NmiSetScroll)
 7E:00B2 2 bg1ScrollY             note=BG1VOFS
-7E:0084 1 cameraStepX            note=signed step for Camera_Move
-7E:0086 1 cameraStepY            note=signed step for Camera_Move
+7E:0084 1 cameraStepX            note=signed step for Camera_ScrollLayer1X / Camera_ScrollLayer2X
+7E:0086 1 cameraStepY            note=signed step for Camera_ScrollLayer1Y / Camera_ScrollLayer2Y
 7E:0082 1 pendingRowFlags        note=a row queued outside the scroll check: bit 7 layer 2, bit 6 one more row (Map_BuildPendingRow)
 7E:0083 1 pendingRowOffset       note=pixel offset of that row, stepped by -$10
 # --- frame loop, NMI
@@ -167,12 +167,12 @@
 7E:0049 1 screenShake            note=screen shake request: bit 7 vertical (else horizontal), bit 6 shake BG1, bit 5 shake BG2, bits 0-4 frames left (0 = until cleared); Field_UpdateMapChange turns it into shakeOffsetX/Y; set by Event_OpScreenEffect and animation commands $8A-$8C/$BC
 7E:0118 1 soundPanNibble         note=high nibble of the actor's screenX (Field_QueueActorSound, Actor_ScreenXToPan)
 7E:0119 1 soundPan               note=pan byte: that nibble in both halves; third operand of the sound command Field_UpdateMapChange sends
-# --- piece drawing (ctx4): Map_LoadFrame / Event_OpDrawMapPiece pass the piece number in $00-$01
+# --- piece drawing: Map_LoadFrame / Event_OpDrawMapPiece pass the piece number in $00-$01
 7E:0000 2 drawPieceId            in=C0:CC56-C0:CC72,C0:CC72-C0:CCA4,Event_OpDrawMapPiece note=piece number (10 bits: the frame byte plus two bits rotated in from the next bytes); Map_DrawPiece picks the bank and the MapPieces pointer from it
-# --- Globe_InitPpu (ctx4): its own tables in the RAM the world map uses for the perspective HDMA tables
+# --- Globe_InitPpu: its own tables in the RAM the world map uses for the perspective HDMA tables
 7E:0000 $CF lowDirectPage        in=Globe_InitPpu,C0:AD1F-C0:AD26,C0:82D1-C0:82D3,C0:BCA4-C0:BCA6 note=the direct page $01-$CE, cleared byte by byte (sta $00,x with X = $CE down to 1) before the globe or the flat map starts; WorldMap_Init and Field_ClearDirectPage clear it by words (X = $CE down to 2, so $02-$CF)
 7E:0099 1 mapHeaderBit8 note=8 when map header byte 5 bits 6-7 are %01 (Map_LoadHeader), else 0 (Field_ClearDirectPage runs before each Map_Load); passed in A to Stub_RingMenu_Run and the shop stubs, and bit 3 is copied to FxSpellEffect::flags by Fx_BeginSpellEffect; meaning not proved (the readers are stubs)
-# actor RAM symbols (name-j). Format: docs/database.md.
+# actor RAM symbols. Format: docs/database.md.
 7E:0059 1 oamHighBit          note=bit of the current sprite in its oamHighBuffer byte (Oam_AddPieces rotates it)
 7E:005A 1 oamHighIndex        note=byte index into oamHighBuffer for the current sprite (Oam_RedrawObjectsForMenu sets $10 = sprite 64)
 7E:005C 1 objectSetupMode     note=bit 7: map objects are run by the object set-up interpreter (C2:0000/0003/0006/000C) instead of the normal move/draw/animate path
@@ -180,12 +180,12 @@
 7E:00BC 1 entityCount         note=entries in entityTable (Entity_LoadList; hangs above 48)
 7E:C800 $300 entityTable      of=EntityRecord note=16 bytes x 48 map entities: +0 state (1 listed, $81 spawned), +2 object offset, +7 flags, +8..+F the map record
 7E:E802 3 entityListPointer   note=long address of the map's entity list
-# --- entity list copy (ctx4)
+# --- entity list copy
 7E:000D 3 entityRecordPtr        in=Entity_LoadList,Object_ClearAll,Entity_CopyList,Entity_CopyRecord note=long pointer to the next 8-byte record of the map's entity list (entityListPointer; bank stored by Entity_LoadList), +8 per record
-# --- Entity_SavePosition / Entity_StorePosition (ctx4)
+# --- Entity_SavePosition / Entity_StorePosition
 7E:0000 2 entityCellX            in=C0:E2ED-C0:E2FC,C1:CCCA-C1:CCD9 note=xPos / 16 (0-$7F), or-ed with the cell y in the high byte into entityTable +10
 7E:0000 1 entityLayerBit         in=C0:E30E-C0:E317,C1:CCE7-C1:CCF0 note=layerFlags bit 7 moved to bit 3: the layer-2 bit of entityTable +12
-# RAM symbols of ai (name-f). Format: docs/database.md.
+# RAM symbols of ai. Format: docs/database.md.
 7E:CC7D 3 aiChargeLevel   note=per character (slot 0-2); capped at the character's weaponLevel (C0:7A3x), set by the menu (C7:6C1x); AI act_06 (Ai_OpAct06) needs it non-zero, op_F2 (Ai_OpJchargeLevel) compares it with attackLevel
 # RAM used by fx. Format: docs/database.md. Evidence: comments.txt and
 # docs/modules/fx.md.
@@ -200,7 +200,7 @@
 7E:0104 4 irqVector              note=JML trampoline the native IRQ vector ($FFEE = $0104) jumps through; Irq_Install writes JML 7E:A266, Boot_LoadProgram an RTI ($40)
 # RAM used by magic. Format: docs/database.md.
 7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr
-7E:C000 $600 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60. Only slots 0-5 seen at run time (writes 7E:C000-C5xx); slots 6-11 would land on Palette_SaveSprites (7E:C600), animSpeedTable (7E:C700) and entityTable (7E:C800), so the symbol stops at C600 (review-a)
+7E:C000 $600 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60. Only slots 0-5 seen at run time (writes 7E:C000-C5xx); slots 6-11 would land on Palette_SaveSprites (7E:C600), animSpeedTable (7E:C700) and entityTable (7E:C800), so the symbol stops at C600
 # field RAM (see docs/modules/field.md)
 7E:CD00 $100 cameraSaveState of=CameraSaveState note=camera/map state saved by Camera_BuildSavedState: +0 cameraX1, +2 cameraY1, +4 cameraX2, +6 cameraY2, +8 mapId; restored by Camera_RestoreSaved
 7E:0006 1 contactObjectSideX     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies to the right of the character (x distance negative, after wrapping at half the layer); Combat_TestWeaponBoxes flips bit 7 when it swaps the two actors' roles
@@ -233,7 +233,7 @@
 7E:0A50 $30 hudCharacters        note=3 records of 16 bytes: what the HUD last drew for each character
 7E:00EC 1 nmiRequest             note=set to 2 by Nmi_RequestAndWait; the NMI handler clears it
 7E:001C 2 framePieceOffset       in=Actor_CopyFramePieces,World_LoadPartySpriteTilesBody note=byte offset in worldPartyFramePieces of the next frame's pieces; starts at 0, +$10 per frame copied
-# --- palette row copies (ctx4): one row of 15 colours (colour 0 skipped)
+# --- palette row copies: one row of 15 colours (colour 0 skipped)
 7E:0000 2 rowColoursLeft         in=Map_CopySpritePalette,Map_LoadBgPalettes,World_LoadPalette,Palette_LoadSpriteRow,Actor_LoadPalette note=colours still to copy into the current palette row (15)
 7E:0000 2 vramFillValue          in=World_LoadTiles,Map_InitBg3 note=Map_InitBg3: 0, clearing the $1000 bytes of the BG3 tilemap at VRAM $5800. World_LoadTiles: value the fixed-source DMA reads (A1T7 = 00:0000): 0 for the $1000 bytes at VRAM $5000, then each World_VramFills entry's byte
 # --- direct page of the set-up engine (D = $0200)
@@ -253,16 +253,16 @@
 7E:0FAE 2 setupBgUploadMode     note=nonzero requests the BG map upload in Setup_UploadVram: bit 1 = Mode 7 (Setup_UploadMode7), else Setup_UploadBgMapRows; used as scratch there
 7E:0FC0 4 setupGravity          note=added to SetupObject::zSpeedSub / zSpeed every frame by SetupObj_ApplyGravity (fraction word, then pixel word)
 
-# --- ctx-b: direct-page work words of the set-up engine (D = $0200). Per-routine temporaries:
+# --- Direct-page work words of the set-up engine (D = $0200). Per-routine temporaries:
 #     each routine (handler, helper) uses them for its own values; the routine headers say what
 #     they hold there. Unscoped: only the set-up engine addresses them, and the routines with an
 #     own scope (setupMath, setupHitBox, setupBodyBox) must still see them.
-7E:021A $0E setupTemp          note=scratch words of the set-up object code; every use has a routine-local (in=) name saying what it holds (scratch2)
-7E:023C $3A setupWorkArea      note=work words of the map collision, cell allocation, unpackers, piece builder, palette fades; the maths routines keep their operands here (scope setupMath names); every other use has a routine-local name (scratch2)
-7E:0295 $1C setupScratch       note=scratch words of the object handlers and helpers; every use has a routine-local (in=) or unitVector-scoped name (scratch2)
+7E:021A $0E setupTemp          note=scratch words of the set-up object code; every use has a routine-local (in=) name saying what it holds
+7E:023C $3A setupWorkArea      note=work words of the map collision, cell allocation, unpackers, piece builder, palette fades; the maths routines keep their operands here (scope setupMath names); every other use has a routine-local name
+7E:0295 $1C setupScratch       note=scratch words of the object handlers and helpers; every use has a routine-local (in=) or unitVector-scoped name
 # --- actor animation commands run on behalf of set-up objects
 7E:0362 2 setupAnimCommandActor note=actor (offset from 7E:E000) that Setup_RunAnimCommand acts on; negative = off. 0 at map start (Setup_RunMapObjects); set to setupAllOnes by bosses/4 code (C2:66D5, C2:84AB)
-# field RAM symbols (name-j). Format: docs/database.md.
+# field RAM symbols. Format: docs/database.md.
 7E:010A 2 tintColour          note=BGR555 offsets added to (or taken from) bgPaletteShadow by Palette_StepTint, stepped one unit a frame toward fadeTargetColour
 7E:D000 $200 weaponTrails     of=WeaponTrailSlot note=$40 per actor slot (actor offset / 8): three 16-byte trail records, +$30 = trail kind from attack record byte 3 (WeaponTrail_*)
 7E:011F 1 mapHeaderByte4         note=header byte 4 of the current map (Map_SetHeaderByte4; not while mapChangeFlags = $83); RingMenu_UseFieldItem allows item 7 only with bit 7 set and item 6 only with bit 6 set; $FF after Title_RunFileSelect, $FE after Save_LoadSlot
@@ -282,7 +282,7 @@
 # --- shared with other banks
 7E:00EE 3 controllerConfig       note=per controller: bits 0-1 option flipped by ControllerEdit_FlipOption, bits 2-7 button-swap mask (ControllerEdit_ApplySwaps); saved in the save slot
 7E:CC6D 3 controllerConfigCopy   note=copy of controllerConfig inside the CC00 game-state block, written by Menu_StoreControllerConfig
-7E:CC70 1 newGameClearedByte     note=inside the saved block CC00-CC7F; cleared by NewGame_InitState, no other static reference (it is saved and loaded with the block) (tail)
+7E:CC70 1 newGameClearedByte     note=inside the saved block CC00-CC7F; cleared by NewGame_InitState, no other static reference (it is saved and loaded with the block)
 7E:CC73 3 aiBehaviour            note=per character: bits 0-1 = ActionGrid_CellBehaviour of the chosen grid cell, bit 7 kept (ActionGrid_Apply)
 7E:CC7A 3 aiGridCell             note=per character (index = character slot 0-2): action-grid cell 0-15 chosen for it (ActionGrid_Apply, through the identity table ActionGrid_CellIndex); Stats_LoadCharacterLevel indexes Stats_AllyAttributeBonus with it for a character no controller drives
 7E:A199 2 textRowVramStep        note=VRAM words between two rendered text rows (MenuText_Render)

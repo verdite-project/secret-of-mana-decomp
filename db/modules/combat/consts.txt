@@ -16,6 +16,6 @@ HP_CHANGE_MP_GAINED    $E8 HpChange
 # other
 WEAPON_MANA_SWORD      $11 Weapon       # weapon record equipped by Spell_HandleOrbOrManaMagic
 GOLD_SUBTRACT          $37 Gold         # X value that makes Gold_AddOrSubtract subtract
-# combatEvents bits (consts)
+# combatEvents bits
 COMBAT_EVENT_REFRESH_PARTY $40 CombatEvent  # the party display must be refreshed (Combat_UpdateActor code 3)
 COMBAT_EVENT_BOSS_DIED     $80 CombatEvent  # BattleMsg_Update waits

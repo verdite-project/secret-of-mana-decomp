@@ -32,11 +32,11 @@
 7E:009B 1 paletteAnimCount
 7E:0074 2 bg3SceneVram           note=VRAM word address of the BG3 picture column at 7F:FF00 (Field_NmiUploadHudAndTiles)
 # --- scratch of the frame walker (Map_LoadFrames .. Map_DrawPiece); Map_RefreshLayersFar saves
-#     $20-$2F around it because the field keeps the display settings there (review-a)
+#     $20-$2F around it because the field keeps the display settings there
 7E:0020 3 frameListPtr           scope=mapFrames note=long pointer to the current 5-byte map frame (Map_LoadFrames, Map_LoadFrame)
 7E:0024 2 frameListEnd           scope=mapFrames note=end of the map's frame list (the next map's pointer)
 7E:0026 1 stampIndex             scope=mapFrames note=index into the stamp table 7F:FF00 (Map_DrawPiece)
-# --- frame / piece decoder working variables (scope=mapFrames, C0:CB90-D037; ctx-a)
+# --- frame / piece decoder working variables (scope=mapFrames, C0:CB90-D037)
 7E:0004 1 pieceColumn            scope=mapFrames note=column of the next cell in the current row (Map_DecodePieceTokens; Y while storing)
 7E:0012 2 pieceRowAddr           scope=mapFrames note=address in bank $7F of the current row's first cell: from the frame x / y and the layer bit ($40 in the high byte = layer 2, Map_LoadFrame) or a stamp placement; += $80 per row
 7E:0014 1 pieceWidth             scope=mapFrames note=cells per row of the piece or stamp being decoded
@@ -49,7 +49,7 @@
 7E:00A3 1 layer2OriginRow        scope=mapFrames
 7F:FF00 $20 stampTable           note=8 stamp definitions of the piece being drawn, 4 bytes each: size byte, 24-bit address of the stamp's token stream (Map_DrawPiece); zeroed per frame with stampPlacements
 7F:FF20 $E0 stampPlacements      note=4-byte entries: +0 = $80 | stamp number, +2 = cell address in bank $7F; 0 ends the list (Map_DecodePieceTokens writes, Map_DrawPiece draws)
-# --- bank $7F map buffers (ctx-a)
+# --- bank $7F map buffers
 7F:B800 $400 layer1TileProps     note=4-byte property record of each layer 1 metatile, 256 (192 from Tileset_ExpandProperties, $C0-$FF the per-map trigger copies of Map_AddTriggerTileLayer1); read by the collision (moveTileProps) and Map_NumberTriggerTiles
 7F:BC00 $400 layer2TileProps     note=same for layer 2
 7F:C000 $800 layer1Metatiles     note=256 metatiles of 8 bytes, four tilemap words (192 from Tileset_UnpackMetatiles, $C0-$FF copied by Map_AddTriggerTileLayer1); read by Map_BuildRowLayer1 / Map_BuildColumnLayer1
@@ -58,36 +58,36 @@
 7F:D100 $88 layer2RowTiles       note=same for layer 2 (Map_BuildRowLayer2)
 7F:D200 $80 layer1ColumnTiles    note=tilemap words of one layer 1 metatile column: left tile column at +0, right at +$40 (Map_BuildColumnLayer1)
 7F:D280 $80 layer2ColumnTiles    note=same for layer 2 (Map_BuildColumnLayer2)
-# --- tilemap row / column builders (scope=mapBuild; ctx-a)
+# --- tilemap row / column builders (scope=mapBuild)
 7E:0010 2 buildCellPtr           scope=mapBuild note=address in bank $7F of the layer cells being converted: the row start (row builders, indexed by column) or the current cell (column builders, += $80 per row)
 7E:001A 2 buildColumn            scope=mapBuild note=column of the column being built; the cell pointer restarts at layerNOrigin | buildColumn when the layer wraps vertically
-# --- trigger tile numbering (scope=triggerTiles: Map_NumberTriggerTiles, Map_AddTriggerTileLayer1/2; ctx-a)
+# --- trigger tile numbering (scope=triggerTiles: Map_NumberTriggerTiles, Map_AddTriggerTileLayer1/2)
 7E:0010 2 triggerRowPtr          scope=triggerTiles note=address in bank $7F of the row being scanned (layerNOrigin, += $80); Map_AddTriggerTileLayerN rewrites the cell at (triggerRowPtr),y
 7E:0012 2 triggerRowWidth        scope=triggerTiles note=layer width in cells
 7E:0014 2 triggerRowsLeft        scope=triggerTiles note=rows still to scan
 7E:0018 2 triggerCopyOffset      scope=triggerTiles note=4 * k for the k-th trigger tile of the layer: offset of its property copy past the first 192 records (metatile copy at twice that); the cell becomes $C0 + k
-# --- map header loading (scope=mapHeader: Map_LoadHeader, TileAnim_Setup, Tileset_Load; ctx-a)
+# --- map header loading (scope=mapHeader: Map_LoadHeader, TileAnim_Setup, Tileset_Load)
 7E:001B 1 mapHeaderByte1         scope=mapHeader note=copy of header byte 1; bits 0-6 = BG palette set (Map_LoadBgPalettes). Tileset_Load / Tileset_UnpackMetatiles read it with a 16-bit bit, so their N/V are bits 7/6 of the next byte, mapHeaderArg (header byte 2)
 7E:001C 1 mapHeaderArg           scope=mapHeader note=the header byte handed to the set-up routine being called: byte 0 (Map_LoadTileGraphics; TileAnim_Setup bit 7, TileAnim2_Setup bit 6), byte 1 (PaletteAnim_Setup), byte 2 (Tileset_Load: tileset number)
 7E:001D 3 mapHeaderPtr           scope=mapHeader note=long pointer to the map's 8-byte header in bank $C8 (Map_ObjectPointers); the entity list follows it
-# --- Map_DecodePieceTokens: routine-local temporaries (ctx2-a). C0:CDF3-CE02 briefly uses $00 for the
+# --- Map_DecodePieceTokens: routine-local temporaries. C0:CDF3-CE02 briefly uses $00 for the
 # "one more row up" flag of token $E0 and is left unnamed.
 7E:0000 2 pieceSourceRow       in=C0:CD93-C0:CDF3,C0:CE02-C0:D037 note=address of the bank-$7F row copied from (row above / earlier row; mvn source)
 7E:0002 1 pieceCopyDistance    in=C0:CDCC-C0:CDE0,C0:CE22-C0:CE4C,C0:CF94-C0:CF99,C0:CFF1-C0:D00D note=how many cells back the copy / repeat source lies
 7E:0002 1 pieceSourceColumn    in=C0:CF99-C0:CFF1 note=column of the next cell copied from the source row
 7E:0002 1 pieceCopyCount       in=C0:CF05-C0:CF63 note=cells copied from the row above (token $E0-$E7)
 7E:0002 1 pieceRepeatTile      in=C0:D00D-C0:D037 note=tile repeated by token $C0-$DF
-# --- Field_TryTalk (ctx2-a)
+# --- Field_TryTalk
 7E:0012 1 talkCharacterBits    in=Field_TryTalk note=A on entry: bit 0 / 1 / 2 picks the character that pressed; handed on to Character_StartSwing when nothing is in reach
 7E:0001 1 talkObjectType       in=Field_TryTalk note=byte +63 of the object looked at: bits 4-6 = interaction type ($40 near, $50 / $60 wider reach, $60+ must face each other)
 7E:0002 1 talkReachX           in=Field_TryTalk note=largest x distance that still counts as in front (1 when facing up / down)
 7E:0003 1 talkReachY           in=Field_TryTalk note=largest y distance that still counts (3 when facing left / right)
 7E:0000 1 talkSideFlags        in=Field_TryTalk note=sign byte of the character-to-object distance: bit 7 / bit 6 = which side the object is on
-# --- Door_ReplaceTilesAbove (ctx2-a)
+# --- Door_ReplaceTilesAbove
 7E:0000 2 doorLayerBase        in=C0:BB50-C0:BB6F note=offset of the actor's layer cells in bank $7F ($0000 layer 1, $4000 layer 2)
 7E:0000 3 doorCellPtr          in=C0:BB38-C0:BB3C,C0:BB6F-C0:BBD1 note=long pointer to the cell above the actor (bank $7F)
 7E:0004 2 doorColumn           in=C0:BB5B-C0:BB68 note=the actor's cell column (xPos / 16)
-# --- Character_ChargeAttack (ctx2-a)
+# --- Character_ChargeAttack
 7E:0000 1 chargeFull           in=Character_ChargeAttack note=set when the gauge reached the highest level this frame
 7E:0001 1 chargeMaxLevel       in=Character_ChargeAttack note=highest level the character may charge to (weaponLevel or aiChargeLevel)
 7E:0002 1 chargeLevel          in=C0:B3BF-C0:B48B note=level part of the gauge (chargeGauge high byte), raised when the steps wrap
@@ -97,45 +97,45 @@
 7E:0120 2 oamUsedEnd             note=OAM buffer offset where the previous frame's sprites ended: Oam_HideUnused hides the entries from oamIndex up to it, then stores this frame's oamIndex; Map_Load sets $0200 (the whole table)
 7E:0000 2 triggerListOffset      in=C0:B64D-C0:B66E note=(tile - firstTriggerTile) * 2, + 1 with mapHeaderFlags bit 2: offset in the map's trigger list (Map_TriggerPointers)
 7E:0000 2 triggerEventWord       in=C0:B673-C0:B693 note=trigger list word; low 12 bits = event number (Event_Trigger)
-# --- Field_ApplyPads / Field_PadToActor (ctx3-a): one pad at a time
+# --- Field_ApplyPads / Field_PadToActor: one pad at a time
 7E:0010 1 padHigh                in=Field_ApplyPads,Field_PadToActor note=joypadHeld high byte of the pad: B Y Select Start Up Down Left Right
 7E:0011 1 padCharacters          in=Field_ApplyPads,Field_PadToActor note=controllerCharMask byte of the pad: bit n = it drives character n (shifted out to pick the actor)
 7E:0012 1 padLow                 in=Field_ApplyPads,Field_PadToActor note=joypadHeld low byte: A X L R; L/R (bits 5-4) are dropped unless B is held
-# --- Map_LoadFrame (ctx3-a): a frame is placed only while its event flag lies in a range
+# --- Map_LoadFrame: a frame is placed only while its event flag lies in a range
 7E:0000 1 frameFlagValue         in=C0:CC31-C0:CC4E note=value of the frame's event flag (eventFlags + list byte)
 7E:0001 1 frameFlagMax           in=C0:CC39-C0:CC4E note=low nibble of the next list byte: highest flag value that shows the frame
 7E:0002 1 frameFlagMin           in=C0:CC40-C0:CC4E note=high nibble: lowest flag value that shows the frame
-# --- Map_Build* (ctx4): Map_BuildRows / Map_BuildColumns / Map_BuildPendingRow pass the edge offset in $00
+# --- Map_Build*: Map_BuildRows / Map_BuildColumns / Map_BuildPendingRow pass the edge offset in $00
 7E:0000 2 buildEdgeOffset        in=Map_BuildRows,Map_BuildColumns,Map_BuildPendingRow,C0:C859-C0:C8EF,C0:D0C2-C0:D158,C0:C945-C0:C993,C0:D158-C0:D1A6 note=pixel offset from the camera of the row / column to build: 0 = top or left edge, $F0 = bottom row, $100 = right column, pendingRowOffset for a queued row
 7E:0004 1 buildCellX             in=C0:C859-C0:C8EF,C0:D0C2-C0:D158 note=row builders: cell column of the next metatile (camera x / 16, wraps at the layer width)
 7E:0004 2 columnTopY             in=C0:C94E-C0:C960,C0:D161-C0:D173 note=column builders: camera y rounded down to a cell row (& $7F0), in pixels
 7E:0004 2 columnRowsBeforeWrap   in=C0:C960-C0:C9E6,C0:D173-C0:D1F9 note=cells left before the layer's bottom edge: (layer height - columnTopY) / 16; at 0 the cell pointer restarts at the layer's top row
 7E:0000 2 columnCellsLeft        in=C0:C993-C0:C9E6,C0:D1A6-C0:D1F9 note=cells still to build in the column (16)
-# --- Field_DrawBg3SceneColumn (ctx4)
+# --- Field_DrawBg3SceneColumn
 7E:0004 1 sceneAttrFlip          in=Field_DrawBg3SceneColumn note=0 while scrolling in, 4 while scrolling out: eor-ed into each attribute nibble
 7E:0002 1 scenePictureColumn     in=C0:A55E-C0:A5A5 note=picture column being drawn (0-23): index into the tile rows, / 2 into the attribute rows
 7E:0000 1 sceneOddColumn         in=Field_DrawBg3SceneColumn note=bit 7 = odd picture column: its attribute is the high nibble of the byte
 7E:0002 1 sceneAttrNibble        in=C0:A5A5-C0:A5CC note=the row's attribute nibble eor sceneAttrFlip; bits 2-3 and bits 0-1 are placed separately in the tilemap high byte
 7E:0003 1 sceneAttrLowBits       in=Field_DrawBg3SceneColumn note=sceneAttrNibble & 3
-# --- Map_RefreshLayersFar (ctx4): Map_RefreshLayers reuses $20-$26 as map-frame scratch (scope mapFrames)
+# --- Map_RefreshLayersFar: Map_RefreshLayers reuses $20-$26 as map-frame scratch (scope mapFrames)
 7E:0020 $10 displayStateBlock    in=Map_RefreshLayersFar note=$20-$2F: the display-setting shadows (mosaicShadow, tmShadow, tsShadow, cgadsubShadow, backdropColour, bgModeShadow), hdmaenShadow and the strip requests; saved in savedDisplayState around Map_RefreshLayers
 7E:05F0 $10 savedDisplayState    note=copy of $20-$2F kept by Map_RefreshLayersFar while Map_RefreshLayers runs
 7E:0000 1 pieceStampFlags        in=C0:CCA4-C0:CD92 note=bit 0 of the piece's width and height bytes rotated into bits 0-1: nonzero = stamp definitions follow the size bytes
-# --- Character_ChargeAttack (ctx4)
+# --- Character_ChargeAttack
 7E:0003 1 chargeLevelBefore      in=Character_ChargeAttack note=level at the start of the step (stored as one word with chargeSteps); HUD gauge tile = it * 9 + steps / 9 + $38
-# --- small ones (ctx4)
+# --- small ones
 7E:0000 2 copyRowBack            in=C0:CDF3-C0:CE05 note=bit 7 of the copy token's argument: $80 = take the source one more row ($80 bytes) further back
 7E:0000 1 doorWalkDirection      in=Door_StartTransition note=doorMode - 1 (0-3): which way the party walks out (picks the speed words)
 7E:001F 1 panFramesLeft          in=Field_ShiftPartyAndPanCamera note=frames of the camera pan still to run (128, 8 pixels each)
 7E:0000 1 useAiTarget            in=Actor_StartAttackFar,Actor_StartAttack,C0:B248-C0:B24A note=$FF from the AI (Actor_StartAttackFar), 0 from the pad (Character_ReleaseCharge); asl moves bit 7 into the carry, which makes AttackAnim_GetTargetRange take the target in aiTargetA instead of the nearest opponent
-7E:0057 1 fieldLoopClearedByte in=Field_RunMainLoop note=cleared once before the field frame loop; no other use found
+7E:0057 1 fieldLoopClearedByte in=Field_RunMainLoop note=cleared once before the field frame loop; read only as the high byte of Sprite_StreamTiles's 16-bit read of fieldFramePhase (asl, tax), which needs it 0
 7E:0010 2 talkActorCopy in=Field_TryTalk note=offset of the talking character, stored by Field_TryTalk after Party_ClearBarrelStatus; no reader found
 7E:0094 1 mapHeaderByte6 in=Map_LoadHeader note=map header byte 6; no reader found in the field code (the world map uses $94 as revealTileVram)
 7E:0017 1 stampPlaceCountHi in=Map_LoadFrame note=cleared next to stampPlaceCount at the start of each frame record (and as its high byte by the 16-bit clear in Map_RefreshLayers); no reader found
 7E:00BD 1 entityScanIndex     note=entity Entity_SpawnScrolledIn looks at next
 7E:0A80 $40 layerScrollState  note=four 16-byte blocks: auto-scroll / camera-follow mode and speed per layer axis (Map_ApplyScrollPreset, Layer_AutoScroll)
 7E:E800 2 entityListCount     note=entities in the map's list (Map_LoadHeader)
-# --- entity spawn window (ctx2-a): Entity_SetScrollWindow / Entity_SetSpawnWindow pick a window of cells
+# --- entity spawn window: Entity_SetScrollWindow / Entity_SetSpawnWindow pick a window of cells
 # around the camera (per layer, wrapped to the layer size); Entity_IsInWindow tests an entity against it.
 7E:0000 1 spawnOffsetX         in=Entity_SetScrollWindow,Entity_SetSpawnWindow note=signed column offset of the window from the camera
 7E:0001 1 spawnWidthArg        in=C0:E058-C0:E11B note=window width as handed to Entity_PositionSpawnWindow (moved to spawnWidth)
@@ -148,18 +148,18 @@
 7E:0009 1 spawnHeight          in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=window height in cells
 7E:0004 1 entityRecordsLeft      in=Entity_CopyList note=records still to copy (entityCount)
 7E:0000 1 entityXFlagBit         in=Entity_CopyRecord note=record byte 2 >> 1: its bit 6 (byte 2 bit 7) becomes entityTable+7 bit 6, bit 7 comes from byte 3
-# --- camera scrolling (ctx4)
+# --- camera scrolling
 7E:0000 1 layerStepIn            in=Camera_ScaleStepForLayer note=A on entry: the camera step, bit 7 = direction, bits 0-6 = pixels; scaled by the layer's follow mode (sign put back from bit 7)
 7E:0000 2 scrollBackDistance     in=Camera_ScrollLayer1X,Camera_ScrollLayer1Y,Camera_ScrollLayer2X,Camera_ScrollLayer2Y note=pixels to scroll left / up (step & $7F), subtracted from the BG scroll and the camera (wrapped by the layer size)
-# --- Entity_TrySpawn (ctx4, audit name oamAttrBits checked)
+# --- Entity_TrySpawn (audit name oamAttrBits checked)
 7E:0000 1 oamAttrBits            in=Entity_TrySpawn,Object_SetSpritePriority note=bits merged into Actor::oamAttr: palette bits (entity +$3C bits 4-5 >> 3) in Entity_TrySpawn, priority bits in Object_SetSpritePriority
 7E:0300 2 setupSpawnX            in=Entity_TrySpawn note=pixel x of a set-up object's entity ((entity +10 & $7F) * 16), stored before Setup_RunMapObjectsFar; its reader in the set-up code is not traced
 7E:0302 2 setupSpawnY            in=Entity_TrySpawn note=pixel y ((entity +11 & $7F) * 16)
-# --- entity scan (ctx4): Object_Remove sets the window to the whole map ($FF wide) before rescanning
+# --- entity scan: Object_Remove sets the window to the whole map ($FF wide) before rescanning
 7E:000C 1 entityScanLeft         in=Entity_FindSpawnable,Entity_SpawnInitial,Entity_SpawnScrolledIn,Object_Remove note=entities still to look at in this scan (entityCount, or fewer for the scrolled-in scan)
 7E:0000 2 wavePhase              in=Layer_AutoScrollWave note=the layer's wave phase (layerScrollState +10, 0-$3FF): bit 8 mirrors the quarter-wave index, bit 9 gives the sign of the step
 7E:CE00 $100 cameraSaveBackup note=copy of cameraSaveState (Camera_SaveStateAndBackup), copied back by Camera_RestoreBackup
-# --- movement working set (scope=actorMove: C1:B729-BFE0 here, C0:D229-DA6E in actor; ctx-a).
+# --- movement working set (scope=actorMove: C1:B729-BFE0 here, C0:D229-DA6E in actor).
 # Loaded by Object_Move / Party_MoveCharacter from the actor record, used by Actor_CheckTargetTile,
 # Map_TestActorStep and the tile-shape tests, written back by Actor_ApplyMove.
 7E:000A 3 moveLayerCells         scope=actorMove note=long pointer to the actor's layer cells: 7F:0000 (layer 1) or 7F:4000 (layer 2) (Actor_CheckTargetTile, Actor_SteerAroundObstacle)
@@ -193,7 +193,7 @@
 7E:0000 1 stepSpeedXSigned       in=Map_TestVerticalStep note=moveSpeedX turned from sign + magnitude into two's complement (C1:BB13-BB1A), added to half the footprint
 7E:0000 1 stepTargetTile         in=Map_TestActorStep note=tile number in the destination cell; below firstTriggerTile it is a plain tile (C1:B9A5)
 7E:0008 2 stepTargetColumn       in=Map_TestActorStep note=column of the destination pixel ((x + speed) / 16), or-ed with the row offset to index [moveLayerCells]
-# Sidestep around an obstacle (Actor_SteerAroundObstacle .. Actor_ReverseVerticalSpeed, C1:B729-B93E; ctx2-a):
+# Sidestep around an obstacle (Actor_SteerAroundObstacle .. Actor_ReverseVerticalSpeed, C1:B729-B93E):
 # the actor's cell and its neighbours are tested in pairs, up to four tiles to one side.
 7E:0002 2 sidestepSideCell       in=C1:B729-C1:B93E note=cell beside sidestepCell across the blocked direction (next row for a horizontal sidestep, next column for a vertical one); tested with it by Map_TestSidestepTiles
 7E:0004 1 sidestepLayerBits      in=C1:B729-C1:B93E note=the actor's layerFlags & 3; Map_IsTileSolid compares it with the shape of half-height tiles (eor, cmp #3)
@@ -201,7 +201,7 @@
 7E:0006 1 sidestepSpeedX         in=C1:B729-C1:B93E note=the actor's xSpeed (bit 7 = left); 0 = the move was vertical
 7E:0007 1 sidestepSpeedY         in=C1:B729-C1:B93E note=the actor's ySpeed
 7E:0008 2 sidestepCell           in=C1:B729-C1:B93E note=cell offset tested (row * $80 + column): the actor's cell, moved one tile per probe by Map_TestSidestepLeft/Right/Up/Down
-# Generated tile animations, per-routine temporaries inside scope tileAnim2 (ctx2-a).
+# Generated tile animations, per-routine temporaries inside scope tileAnim2.
 7E:000A 2 shiftWrapBits          in=C1:B411-C1:B5AD note=TileAnim2_Shift*Columns*: the shifted columns (mask $5555 / $AAAA) of the row that wraps around: the first row going up, the last going down
 7E:000C 2 shiftNeighbourBits     in=C1:B411-C1:B5AD note=the shifted columns of the neighbouring row, merged into the current row
 7E:0008 8 transposeRows          in=C1:B5D4-C1:B687 note=TileAnim2_TransposeTile: the 8 output bytes of one plane; TileAnim2_TransposeByte shifts one bit of the source byte into each, TileAnim2_TransposePlane stores them back
@@ -214,7 +214,7 @@
 7E:000C 2 wideDstRight           in=C1:C1EF-C1:C44F,C1:C491-C1:C583 note=address of the right tile of the frame being built (tileAnimDstFrame + $20)
 7E:0002 2 wideWrapRow            in=C1:C491-C1:C583 note=TileAnim2_WideShiftColumnsUp/Down: the row that wraps from one end of the column to the other
 7E:0000 2 reversedBits           in=TileAnim2_ReverseBits16 note=the input word's bits shifted in from the other end (bit-reversed result)
-# --- generated tile animations (ctx-a)
+# --- generated tile animations
 7F:8200 $100 tileAnim2Records    of=TileAnim2Record note=16 records (TileAnim2_Setup / Update; uploaded by Field_NmiUploadHudAndTiles)
 7F:8300 $100 tileAnim2WordUploads of=TileAnim2WordUpload note=per record the single-word VRAM writes of a row-shift step (TileAnim2_StepRecord)
 7E:0006 2 tileAnimSrcFrame       scope=tileAnim2 note=address in bank $7F of the frame a generator reads; set to tileAnimDstFrame after each frame (TileAnim2_NextFrame)
@@ -223,52 +223,52 @@
 7E:0012 1 tileAnimRecordIndex    scope=tileAnim2 note=counts the records built; its low bits give the record's starting frame
 7E:0014 2 tileAnimRecordOffset   scope=tileAnim2 note=offset of the record being built in tileAnim2Records
 7F:8000 $40 tileAnimEntries      of=TileAnimEntry note=8 list-mode tile animation entries (TileAnim_Setup / TileAnim_StepEntry); field program only (the boot program's picColourLookup reuses 7F:8000)
-# --- Camera_BuildSavedState (ctx3-a)
+# --- Camera_BuildSavedState
 7E:0000 2 centreShiftX1          in=Camera_BuildSavedState note=actor screenX - 128: how far layer 1 moves to centre the actor; 0 when layerScrollState (x) has no scroll mode
 7E:0002 2 centreShiftY1          in=Camera_BuildSavedState note=actor screenY - 112, for layer 1 y (layerScrollState+16)
 7E:0004 2 centreShiftX2          in=Camera_BuildSavedState note=the x shift for layer 2 (layerScrollState+32)
 7E:0006 2 centreShiftY2          in=Camera_BuildSavedState note=the y shift for layer 2 (layerScrollState+48)
-# --- Menu_CallAndApply (ctx4)
+# --- Menu_CallAndApply
 7E:0010 2 menuArgX               in=Menu_CallAndApply note=X on entry, passed on in X to the ring menu
 7E:0012 2 menuArgY               in=Menu_CallAndApply note=Y on entry, passed on in Y to the ring menu
-# --- TileAnim_Setup / TileAnim_AddEntry (ctx4, audit names; "bytes left" read as entries left: one list byte per entry)
+# --- TileAnim_Setup / TileAnim_AddEntry (audit names; "bytes left" read as entries left: one list byte per entry)
 7E:0000 1 tileAnimEntryIndex     in=TileAnim_Setup,TileAnim_AddEntry note=index of the entry being added: VRAM $3600 + (index & 7) * $40
 7E:0001 1 tileAnimEntriesLeft    in=TileAnim_Setup note=entries still to add: 2 * (next set start - this set start), at least 2
 7E:0000 2 paletteShiftMask       in=Oam_RemapSpritePalettes note=the word at spritePaletteShift * 16, tested with bit: bit 15 set = sprites on palettes 0-3 move to palette 4, clear = sprites on palettes 4-7 move to palette 0
 7E:0004 1 tileAnimBankUnread     in=TileAnim2_Update note=set to $7F (the bank of the frames) before the record loop; TileAnim2_StepRecord reads frames with (tileAnimFramePtr),y and DB = $7F, so no reader found
-# --- AttackAnim_GetTargetRange (scope=attackRange; ctx-a)
+# --- AttackAnim_GetTargetRange (scope=attackRange)
 7E:0000 3 targetDistances        scope=attackRange note=distance byte to each opposing slot (larger of the two distance fields), $FD / $FE / $FF when the slot is absent
-# --- TileGfx_LoadRun (ctx2-a). $03 is only the low half of the 16-bit rotates that build tileGfxSource: written tileGfxSource-1 (ctx4 overrides).
+# --- TileGfx_LoadRun. $03 is only the low half of the 16-bit rotates that build tileGfxSource: written tileGfxSource-1 (ctx4 overrides).
 7E:0000 2 tileGfxPlaneFill     in=TileGfx_LoadRun note=2bpp / 3bpp runs: bytes written for the missing upper bitplanes ($FF or 0 from run bits 6 / 5)
 7E:0004 3 tileGfxSource        in=TileGfx_LoadRun note=offset of the run's first tile in its graphics set (tile * bytes per tile; added to the Map_TileGraphicsLists address), then the long pointer read through
 7E:0008 2 tileGfxTilesLeft     in=TileGfx_LoadRun note=tiles in the run (list byte + 1); counts down in the 2bpp / 3bpp loops
 7E:0010 3 tileGfxListPtr       in=TileGfx_LoadList,TileGfx_LoadRun note=long pointer to the map's tile graphics list (bank $CC; 3 bytes per run)
 7E:0014 2 tileGfxListEnd       in=TileGfx_LoadList note=size of the list: the next map's list start minus this one
-# --- Hud_DrawHpPair / Hud_DrawNumber (ctx2-a): "current/max" numbers, the first padded on the left, the second on the right
+# --- Hud_DrawHpPair / Hud_DrawNumber: "current/max" numbers, the first padded on the left, the second on the right
 7E:0000 1 hudDigitShown        in=Hud_DrawNumber note=goes negative once a nonzero digit was written (later zeros are digits, not blanks)
 7E:0001 1 hudDigitOnes         in=Hud_DrawNumber note=ones digit
 7E:0002 1 hudDigitTens         in=Hud_DrawNumber note=tens digit
 7E:0008 1 hudLeftAlign         in=Hud_DrawHpPair,Hud_DrawNumber note=bit 7: skip leading blanks and write them after the number instead (second number of the pair)
 7E:0009 1 hudBlanksSkipped     in=Hud_DrawHpPair,Hud_DrawNumber note=leading blanks skipped in left-align mode, written after the digits
-# --- AttackAnim_Choose (ctx3-a)
+# --- AttackAnim_Choose
 7E:0000 2 attackAnimKey          in=C1:E429-C1:E471 note=offset added to the attack-animation record: target bits << 4, status kind << 2, the target's combatFlags bit 1, frameCounter bit 0
-# --- Hud_DrawFrame (ctx4)
+# --- Hud_DrawFrame
 7E:0000 2 hudFrameVram           in=Hud_DrawFrame note=X on entry: VRAM address of the frame's top-left tile; rows at +$20 / +$40, pad tile at +1, attributes at +$24
-# --- Hud_AddIconSprite (ctx4)
+# --- Hud_AddIconSprite
 7E:0002 1 iconScreenX            in=Hud_AddIconSprite note=(B & $1F - 2) * 8: screen x of the icon; stored with iconScreenY as the OAM position word
 7E:0003 1 iconScreenY            in=Hud_AddIconSprite note=$C7
 7E:0000 2 iconAttrBits           in=Hud_AddIconSprite note=palette bits (A & $0E00) | priority $3000, or-ed with the tile in Y
-# --- TileGfx_LoadAnimatedTiles / Obj_LoadMirroredTiles (ctx4)
+# --- TileGfx_LoadAnimatedTiles / Obj_LoadMirroredTiles
 7E:0000 1 animTilePage           in=TileGfx_LoadAnimatedTiles note=animated tile page being loaded (0-7): VRAM $3600 + page * $40
 7E:0002 2 mirroredTileVram       in=Obj_LoadMirroredTiles note=VRAM address of the next tile ($6000, +$10 per tile); its mirrored copy goes to +$100
-# --- HUD icons (ctx4)
+# --- HUD icons
 7E:0000 2 hudIconVram            in=Hud_LoadIconTiles,Hud_LoadIconForType note=VRAM address of the next character's icon ($7E80, +$20 per icon; second tile row at +$100)
 7E:0002 1 bg3BlocksLeft          in=Bg3_LoadTiles note=16-byte blocks still to copy and expand into shifted copies (8)
 7E:0000 1 shiftBit0Copy          in=Gfx_ShiftBytesLeftKeepBit0 note=copy of the source byte: lsr moves its bit 0 into carry, rol shifts the original left with that bit at bit 0 (bit 7 is lost)
 7E:BE00 $200 tintedPalette    note=palette built by Palette_StepTint / saved by Palette_SaveForFade; Field_Nmi uploads it instead of bgPaletteShadow while paletteAltSource is set
 7E:D200 $100 paletteAnimEntries of=PaletteAnimEntry note=16-byte palette animation entries (PaletteAnim_Setup / PaletteAnim_Update)
-7E:C600 $100 spritePaletteSave  note=copy of spritePaletteShadow kept across the ring menu / shop (Palette_SaveSprites, Palette_RestoreSprites) (review-a)
-# --- iris effect (scope=iris, C2:C976-CEC1; ctx-a)
+7E:C600 $100 spritePaletteSave  note=copy of spritePaletteShadow kept across the ring menu / shop (Palette_SaveSprites, Palette_RestoreSprites)
+# --- iris effect (scope=iris, C2:C976-CEC1)
 7E:0018 1 irisRadius            scope=iris note=circle radius: counted 0-255 up, then down to 0 (IrisEffect_Animate); scales irisCircleTable
 7E:0019 1 irisShrinking         scope=iris note=bit 7 set once the radius reached 255 (dec at C2:C99F); while shrinking below $80 the sparkles stop pulsing
 7E:001E 1 irisCenterX           scope=iris note=circle centre: character 0's screenX (IrisEffect_InitHdma)
@@ -279,27 +279,27 @@
 7E:F500 $E0 irisRowHalfWidths   scope=iris note=half width of the circle per line from the centre: irisCircleTable scaled by irisRadius, odd lines interpolated
 7E:F640 $A0 irisSparkles        scope=iris of=IrisSparkle note=20 sparkle records (IrisEffect_InitSparkles copies IrisEffect_SparkleRecords)
 7E:F700 $100 irisCircleTable    scope=iris note=half width of the unit circle (radius 255) per line, from SineQuarterTable (IrisEffect_BuildCircleTable)
-# --- split-screen set-up (scope=splitScreen, C2:CEC1-CFB8; ctx-a)
+# --- split-screen set-up (scope=splitScreen, C2:CEC1-CFB8)
 7E:EF00 $D splitWindowHdma      scope=splitScreen note=indirect HDMA table of channel 3 (WH0 / WH1, SplitScreen_SetupDma): line counts with pointers into splitWindowValues
 7E:EF20 6 splitBgModeHdma       scope=splitScreen note=HDMA table of channel 2 (BGMODE): two entries, then 0
 7E:EF80 $80 splitWindowValues   scope=splitScreen note=WH0 / WH1 pairs copied from SplitScreen_Tables; the first word is replaced by 1
-# --- metatile unpacker (scope=tilesetUnpack, C2:A069-A2E8; ctx-a)
+# --- metatile unpacker (scope=tilesetUnpack, C2:A069-A2E8)
 7E:0000 1 tilesetCodeBits        scope=tilesetUnpack note=shift register of the current stream byte: 2-bit codes are shifted out of it (X counts 4 per byte)
 7E:0004 2 tilesetPrevWord        scope=tilesetUnpack note=previous metatile word: code 1 / 2 add / subtract 1, the delta codes add to it, its high byte holds the attribute bits
 7E:0010 3 tilesetStreamPtr       scope=tilesetUnpack note=long pointer to the next byte of the compressed metatiles (CB:4000 pointer, bank | $C0)
 7E:0014 2 tilesetDestFirst       scope=tilesetUnpack note=next word of the first metatile set (7F:C000-C5FF)
 7E:0016 2 tilesetDestSecond      scope=tilesetUnpack note=next word of the second metatile set (7F:C800-CDFF)
 7E:0018 2 tilesetWordsBeforeSplit scope=tilesetUnpack note=$300 words go to one set before the other (bits 6 / 7 of the header byte pick the order)
-# --- Field_SelectNextCharacter (ctx-a)
+# --- Field_SelectNextCharacter
 7E:0000 1 otherCharactersFree    scope=selectCharacter note=bit 0: the first of the two other characters is available, bit 1: the second (Party_IsCharacterAvailable)
 7E:00BE 1 characterSwitchToggle  note=bit 0 flips each time both other characters are available, choosing which one the controller switches to (Field_SelectNextCharacter); the world map uses $BE as flightNoViewSwitch
-# Map palette animations (PaletteAnim_Update .. PaletteAnim_FindColourRange, C2:BAD6-BEFD; ctx2-a).
+# Map palette animations (PaletteAnim_Update .. PaletteAnim_FindColourRange, C2:BAD6-BEFD).
 7E:0000 1 paletteAnimLeft        in=PaletteAnim_Update note=entries still to step (paletteAnimCount)
 7E:0001 1 paletteAnimOffset      in=PaletteAnim_Update note=offset of the entry being stepped in paletteAnimEntries (+$10 per entry)
 7E:0002 1 rotateFirstColour      in=PaletteAnim_StepEntry note=byte offset of the first colour of the rotated range (entry +10)
 7E:0003 1 rotateLastColour       in=PaletteAnim_StepEntry note=byte offset of the last colour of the rotated range (entry +11)
 7E:0002 1 colourRangeFirst       in=PaletteAnim_FindColourRange note=index of the first colour of the palette row with bit 15 clear (1-15; 1 if none)
-7E:0003 1 colourRangeEnd         in=PaletteAnim_FindColourRange note=index of the last colour of the range: the one before the next colour with bit 15 set, else 15 (also 15 when no colour qualified: the $03 loaded there is replaced by tya; hdr-i)
+7E:0003 1 colourRangeEnd         in=PaletteAnim_FindColourRange note=index of the last colour of the range: the one before the next colour with bit 15 set, else 15 (also 15 when no colour qualified: the $03 loaded there is replaced by tya)
 7E:0010 2 paletteAnimEnd         in=PaletteAnim_Setup note=end of the map's entry list in PaletteAnim_Data (X bound)
 7E:0012 2 blendBufferNext        in=PaletteAnim_Setup,PaletteAnim_SetupEntry note=address of the next free blend step buffer (7E:D300 on, $1E0 bytes per blend entry)
 7E:0014 3 blendTargetPtr         in=PaletteAnim_SetupEntry note=long pointer to the 15 target colours of a blend: the entry's colours in bank $C8 (mode 4) or 01:BEFD (mode 3)
@@ -313,13 +313,13 @@
 7E:0008 1 blendStartGreen        in=Palette_BuildBlendSteps note=green of the current colour
 7E:0009 1 blendStartBlue         in=Palette_BuildBlendSteps note=blue of the current colour
 7E:0000 1 blendFraction          in=C2:BDC3-C2:BEB1 note=share of the target in this step: 0, $11, $22 ... $FF (16 steps); component = (target * f + start * (256 - f)) / 256
-# Palette_StepTint: tintColour split into its components, added to (or taken from) each colour (ctx2-a).
+# Palette_StepTint: tintColour split into its components, added to (or taken from) each colour.
 7E:0000 2 tintRed                in=C2:C820-C2:C8C8 note=red of tintColour (bits 0-4)
 7E:0002 2 tintGreen              in=Palette_StepTint note=green of tintColour (bits 5-9, in place)
 7E:0004 2 tintBlue               in=Palette_StepTint note=blue of tintColour (bits 10-14, in place); the high byte is added to the colour's high byte
 7E:0006 2 tintRedBlue            in=Palette_StepTint note=red and blue of the tinted colour, or-ed with its green
 7E:0000 2 tintTargetPart         in=C2:C8C8-C2:C976 note=the component of fadeTargetColour that tintColour is being stepped toward
-# Iris effect temporaries (scope iris; ctx2-a).
+# Iris effect temporaries (scope iris).
 7E:0006 1 irisRowFraction        in=C2:C9E0-C2:CA6E note=IrisEffect_BuildWindowTable: fraction of the circle-table position, +irisStepFraction per row
 7E:0007 1 irisStepFraction       in=C2:C9E0-C2:CA6E note=fraction part of the circle-table step per screen row ($FF00 / irisRadius)
 7E:0008 1 irisStepWhole          in=C2:C9E0-C2:CA6E note=whole part of that step
@@ -333,20 +333,20 @@
 7E:0004 2 sparkleY               in=IrisEffect_DrawSparkle note=sine of the angle, then * sparkleRadius (signed), then the screen y
 # sweep (ctx3-a item 7E:011E/011F): Map_SetHeaderByte4 keeps the last two header bytes 4 as one word
 7E:011E 1 prevMapHeaderByte4     note=header byte 4 of the previous map: Map_SetHeaderByte4 stores the old mapHeaderByte4 here (16-bit store of old/new); bit 5 of the two decides returnDoor
-# --- Tileset_Load (ctx4): each tileset has two blocks of $C0 property indexes; the header byte 1 bits pick the order
+# --- Tileset_Load: each tileset has two blocks of $C0 property indexes; the header byte 1 bits pick the order
 7E:0010 2 tilesetPropsFirst      in=Tileset_Load note=offset of the tileset's first block of $C0 property indexes (tileset * $180)
 7E:0012 2 tilesetPropsSecond     in=Tileset_Load note=offset of the second block (tilesetPropsFirst + $C0)
 7E:0014 2 propertyTableDest      in=Tileset_Load,Tileset_ExpandProperties note=address in bank $7F of the 4-byte property records being written: $B800 (layer 1 table), then $BC00
-# --- map display settings (ctx4): Map_ApplyDisplaySettings copies the Map_DisplaySettings entry (9 bytes) to $20-$28
+# --- map display settings: Map_ApplyDisplaySettings copies the Map_DisplaySettings entry (9 bytes) to $20-$28
 7E:0000 2 displaySettingIndex    in=Map_ApplyDisplaySettings note=displaySettingByte & $3F, added to * 8: * 9 = the Map_DisplaySettings entry
-# --- Object_CheckFlagCondition (ctx4)
+# --- Object_CheckFlagCondition
 7E:0000 1 condFlagValue          in=Object_CheckFlagCondition note=value of the event flag named by entity record +8
 7E:0001 1 condFlagMax            in=Object_CheckFlagCondition note=record +9 low nibble: highest value that passes
 7E:0002 1 condFlagMin            in=Object_CheckFlagCondition note=record +9 high nibble: lowest value that passes
-# --- Tileset_ReadAttributeBits (ctx4)
+# --- Tileset_ReadAttributeBits
 7E:0001 1 attrBitsPlaced         in=C2:A2AD-C2:A2C6 note=the 4 new attribute bits moved to bits 2-4 (palette) or, for values >= 8, to bits 5-7 (priority, flips) of the metatile word's high byte
 7E:0001 1 attrPairFromOldByte    in=C2:A2CD-C2:A2E6 note=the code pair left in the old stream byte, moved to bits 2-3; the next byte's top pair is or-ed below it
-# --- metatile deltas (ctx4)
+# --- metatile deltas
 7E:0001 1 deltaSign              in=C2:A13C-C2:A141,C2:A15B-C2:A16E note=extended code 0 / 1: bit 0 set = subtract the 6-bit delta (Tileset_AddDelta)
 7E:0001 1 deltaMagnitude         in=C2:A16E-C2:A17C,C2:A18F-C2:A19D note=a negative delta made positive ($40 - value), subtracted from tilesetPrevWord
 7E:0001 2 rawWord                in=Tileset_ReadRawWord note=the next stream byte (low; the word write to tilesetCodeBits put it here) and the old code byte (high, stored first): shifted by the code bits already used into tilesetPrevWord

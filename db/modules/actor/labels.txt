@@ -82,7 +82,7 @@ C0:F9B0 local   notWaitState
 C0:F9C6 local   delegate
 C0:F932 local   endAttack
 C0:F949 local   checkActionKind
-# --- local labels: branch targets inside routines (loc-a1)
+# --- local labels: branch targets inside routines
 C0:D207 local   start
 C0:D20A local   nextObject
 C0:D223 local   shortList
@@ -515,7 +515,7 @@ C0:FCCA local   allSlots
 C0:FCF3 local   allSlots
 C0:FD17 local   normal
 C0:FD1C local   buildPieces
-# --- end of local labels (loc-a1)
+# --- end of local labels
 C1:924C routine Sprite_BuildMirroredPieces
 # --- refresh after a combat update
 C1:939C routine Actor_ApplyRefreshFlags
@@ -689,7 +689,7 @@ C1:CA6C routine Actor_StopMotion
 C1:CAAC routine Actor_RestorePalettes
 C1:CACD routine Actor_ResetAttackState
 C1:CB12 routine AnimScript_ExecCmdFar
-# --- local labels: branch targets inside routines (loc-a2)
+# --- local labels: branch targets inside routines
 C1:A99B local   streamObject3
 C1:AA4D local   testObject4
 C1:AA57 local   streamObject4
@@ -752,7 +752,7 @@ C1:FB79 routine Actor_LoadAnimFrameTiles
 C1:FBDC routine Actor_DmaFrameTiles
 C1:FC49 routine Dma_TileRowsTo8Channels
 C1:FCA3 routine Actor_CopyFramePieces
-# --- local labels: branch targets inside routines (loc-a2)
+# --- local labels: branch targets inside routines
 C1:D449 local   otherSideX
 C1:D450 local   testOffsetX
 C1:D459 local   apart

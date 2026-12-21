@@ -1,14 +1,14 @@
-# actor operand overrides (name-j). Format: docs/database.md.
-# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actor operand overrides. Format: docs/database.md.
+# actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C0:D79F .loword(actors+1*.sizeof(Actor)+Actor::displayFlags)
 C0:D7A2 .loword(actors+2*.sizeof(Actor)+Actor::displayFlags)
-# Object_SortDrawLists: the draw list D is pointed at (ctx-a).
+# Object_SortDrawLists: the draw list D is pointed at.
 C0:E909 .loword(drawList)
 C0:E90E .loword(drawListUpper)
 
-# --- Actor effect work area $110-$13F (ctx3-a): the of=Actor array cannot select a view, so the
+# --- Actor effect work area $110-$13F: the of=Actor array cannot select a view, so the
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
 # are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
 # Object_DrawSprite
@@ -16,7 +16,7 @@ C0:E90E .loword(drawListUpper)
 # Actor_BuildWeaponPieces
 # Actor_DecodeWeaponPieces
 
-# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
+# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame)
 # Actor_BuildWeaponPieces
 # Sprite_ParseFrame
 # Object_DespawnIfOffscreen
@@ -36,7 +36,7 @@ C1:A58B actors+5*.sizeof(Actor)+Actor::framePieceCount
 C1:A5AF actors+5*.sizeof(Actor)+Actor::tileBank
 C1:A7B6 actors+5*.sizeof(Actor)+Actor::effectPieceCount
 # actor operand overrides. Format: docs/database.md.
-# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C1:A991 actors+3*.sizeof(Actor)+Actor::framePieceCount
@@ -60,16 +60,16 @@ C1:AF99 actors+11*.sizeof(Actor)+Actor::tileBank
 # Sound commands
 C1:D4E2 SOUND_CMD_PLAY_SFX
 # Actor_CopyFramePieces
-# ctx4: the piece buffer of the world-map party frames, not actor 3's colorCycle
+# The piece buffer of the world-map party frames, not actor 3's colorCycle
 C1:FCE3 .loword(worldPartyFramePieces)
 # Actor_StepSwingArc: X = actor + $D0 + 4 * n (the swing-arc piece ring), not an actor base, so
-# the operand is the plain base address, not an Actor field (ctx-a).
+# the operand is the plain base address, not an Actor field.
 C2:ACDA .loword(actors)
 C2:ACE0 .loword(actors+2)
-# WeaponTrail_LoadTiles: X = .loword(WeaponTrail_TileRows + 8n); bank $D4 is the fixed area D4:0000-D5:0000 (struct2)
+# WeaponTrail_LoadTiles: X = .loword(WeaponTrail_TileRows + 8n); bank $D4 is the fixed area D4:0000-D5:0000
 C2:BFDB ^WeaponTrail_TileRows << 16
 
-# --- WeaponTrail_Draw (struct2): X = weaponTrails + slot + WeaponTrailSlot::doublePieces, two
+# --- WeaponTrail_Draw: X = weaponTrails + slot + WeaponTrailSlot::doublePieces, two
 # SpritePiece records built from the trail's piece; the second (+4) is moved 16 pixels and flipped.
 C2:C40F WeaponTrail::piece
 C2:C412 .loword(weaponTrails)
@@ -89,7 +89,7 @@ C2:C475 .sizeof(SpritePiece)+SpritePiece::offsetY
 C2:C478 .sizeof(SpritePiece)+SpritePiece::tile+1
 C2:C47D .sizeof(SpritePiece)+SpritePiece::tile+1
 
-# --- Trail tile tests (struct2): X is a full bank-$7F address. In WeaponTrail_ReadTileProperty the
+# --- Trail tile tests: X is a full bank-$7F address. In WeaponTrail_ReadTileProperty the
 # first read is a cell of the layer's cell map (7F:0000 layer 1, 7F:4000 layer 2; no RAM name yet),
 # the second a 4-byte property record in layer1TileProps / layer2TileProps (trailPropTable); the
 # trigger test reads bytes 2-3 of that record. Only the bank is a symbol: both tables share it.
@@ -98,7 +98,7 @@ C2:C1AB 3 + (^layer1TileProps << 16)
 C2:C1B0 2 + (^layer1TileProps << 16)
 C2:C20B ^layer1TileProps << 16
 C2:C21A ^layer1TileProps << 16
-# constants pass (consts): Status
+# constants pass: Status
 C0:D4A4 STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED
 C0:D4A9 STATUS_TANGLED|STATUS_BARREL|STATUS_DEAD
 C0:E4E4 .hibyte(STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD)
@@ -107,21 +107,21 @@ C0:F97D $FF ^ (STATUS_TANGLED|STATUS_CONFUSED)
 C0:F9A1 STATUS_FLINCH
 C1:9483 .hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED)
 C1:948A STATUS_FROZEN|STATUS_PETRIFIED
-# constants pass (consts): MapChangeFlags
+# constants pass: MapChangeFlags
 C0:F8BF MAP_CHANGE_MODE7_SCENE
-# constants pass (consts): MapChangeState
+# constants pass: MapChangeState
 C0:D788 MAP_STATE_DOOR_WALK
-# constants pass (consts): NmiRequest
+# constants pass: NmiRequest
 C1:CAF0 NMI_REQUEST_FRAME
 C1:CB09 NMI_REQUEST_WAIT
-# constants pass (consts): EFFECT_STATE_MASK
+# constants pass: EFFECT_STATE_MASK
 C0:F1F9 EFFECT_STATE_MASK
-# constants pass (consts): EffectState
+# constants pass: EffectState
 C0:E4F0 EFFECT_MISSILES
 C0:F412 EFFECT_ON_TARGET
 C0:F9B5 EFFECT_CASTING
 C1:D8C2 EFFECT_NUMBER
-# constants pass (consts): DmaChannel
+# constants pass: DmaChannel
 C1:95F2 DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:961B DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:964A DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
@@ -266,33 +266,33 @@ C1:AFAB DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:AFD4 DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:B003 DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:B02C DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
-# constants pass (consts): Layer
+# constants pass: Layer
 C1:D59D $FF ^ (LAYER_BG1|LAYER_BG2|LAYER_BG3)
-# constants pass (consts): Vmain
+# constants pass: Vmain
 C1:952B VMAIN_INCREMENT_HIGH
 C1:FC17 VMAIN_INCREMENT_HIGH
-# constants pass (consts): DMA parameters, B-bus and PPU register numbers
+# constants pass: DMA parameters, B-bus and PPU register numbers
 C1:9520 DMAP_2REGS | (<VMDATAL << 8)
 C1:FC1E DMAP_2REGS | (<VMDATAL << 8)
-# constants pass (consts): FACING_LEFT_BIT
+# constants pass: FACING_LEFT_BIT
 C1:D4B3 FACING_LEFT_BIT
 C1:D553 FACING_LEFT_BIT
 C1:D696 FACING_LEFT_BIT
 C1:D843 FACING_LEFT_BIT
 C1:D8A4 FACING_LEFT_BIT
-# constants pass (consts): FACING_UP
+# constants pass: FACING_UP
 C0:D4DB FACING_UP
 C0:D596 FACING_UP
 C2:BF97 FACING_RIGHT
 C2:BFAA FACING_RIGHT
-# constants pass (consts): AnimKey
+# constants pass: AnimKey
 C0:F504 ANIM_KEY_RESTART
 C0:F8F0 ANIM_KEY_RESTART
 C1:CAA6 ANIM_KEY_RESTART
 C1:D8EB ANIM_KEY_RESTART
 C2:A359 ANIM_KEY_RESTART
 C2:A3E8 ANIM_KEY_RESTART
-# constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C0:D213 .sizeof(Actor)
 C0:D21D 12*.sizeof(Actor)
 C0:D223 6*.sizeof(Actor)

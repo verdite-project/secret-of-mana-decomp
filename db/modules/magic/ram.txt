@@ -2,7 +2,7 @@
 7E:039E 1 skillExp              note=magic experience of the current spirit (Spell_GetMagicLevel)
 7E:03DC 3 spellRecordPtr        note=long pointer, bank D0, spell * 64; read with Y = $2AA0 + byte
 # --- missile steering: Spell_UpdateMissile loads one missile record (actor $110-$13F area) into
-# $02-$0D, Spell_SteerTowardTarget turns it and returns the step (ctx2-a)
+# $02-$0D, Spell_SteerTowardTarget turns it and returns the step
 7E:0000 1 missileSlotOffset    in=C1:8DDE-C1:8E1B note=offset of the missile record inside the actor (Y on entry), or-ed with the actor offset
 7E:0002 1 missileHeading       in=Spell_UpdateMissile,Spell_SteerTowardTarget note=heading: bits 0-5 angle inside the quadrant, bits 6-7 quadrant
 7E:0003 1 missileSpeed         in=Spell_UpdateMissile,Spell_SteerTowardTarget note=speed; below $20 the missile flies straight
@@ -19,21 +19,21 @@
 7E:000A 2 steerMajorDist       in=C1:8F04-C1:8F18 note=the longer leg; below $18 the missile has arrived
 7E:000A 1 steerTurnStep        in=C1:8F29-C1:8F6B note=largest heading change this frame (more when near, at least 3)
 7E:000A 2 steerSineY           in=C1:8F90-C1:9006 note=sine factor of the y step (quarter-wave table / 2)
-# --- Spell_SteerMissilesStep: missiles that follow each other through three records ($110/$120/$130) (ctx2-a)
+# --- Spell_SteerMissilesStep: missiles that follow each other through three records ($110/$120/$130)
 7E:000E 2 chainSlotNew         in=C1:8952-C1:89B0 note=offset of the record written this frame (actor+286: 0, $10, $20 in turn)
 7E:000C 2 chainSlotPrev        in=C1:8952-C1:896A note=offset of the record written the frame before (new - $10, wrapping to $20)
 7E:0004 2 chainDistX           in=C1:89A9-C1:8A24 note=x distance from the missile to its target (clamped to +-$1E for the step)
 7E:0006 2 chainDistY           in=C1:89A1-C1:8A24 note=y distance from the missile to its target
-# --- damage / heal number pop-ups (ctx2-a). The digit slots hold digit numbers, or $CB00 (negative) for a blank place;
+# --- damage / heal number pop-ups. The digit slots hold digit numbers, or $CB00 (negative) for a blank place;
 # Effect_CenterOneDigit moves a lone digit from the right place to the middle one.
 7E:001E 2 popupNumber          in=C1:80CE-C1:80D0,Actor_ShowNumberFar,Effect_BuildNumberTiles,Effect_SplitNumberDigits note=the value shown (Y on entry to Actor_ShowNumberFar); 50 and 200 pick bigger digit styles
 7E:0000 2 popupDigitRight      in=Effect_SplitNumberDigits,C1:8516-C1:8522,Effect_BuildNumberTiles note=digit in the right place (ones)
 7E:0002 2 popupDigitMiddle     in=Effect_SplitNumberDigits,C1:8516-C1:8522,Effect_BuildNumberTiles note=digit in the middle place (tens; blank = $CB00)
 7E:0004 2 popupDigitLeft       in=Effect_SplitNumberDigits,Effect_BuildNumberTiles note=digit in the left place (hundreds; blank = $CB00)
 7E:0008 2 popupTileBase        in=Effect_BuildNumberTiles note=VRAM tile word of digit 0 in the chosen style: $2800 + actor * 8, +$280 / +$500 for the styles
-# --- Spell_GetEffectBlockOffset (ctx3-a)
+# --- Spell_GetEffectBlockOffset
 7E:0018 2 effectBlockBase        in=Spell_GetEffectBlockOffset note=block index (A low byte, 0-127) * 64; the kind's offset (A high byte) is or-ed in for the result in A
-# --- scope effectTiles (ctx4): the effect-tile loaders keep the actor in $14 and call Gfx_ExpandTilesForActor
+# --- scope effectTiles: the effect-tile loaders keep the actor in $14 and call Gfx_ExpandTilesForActor
 # with Y = source, A = bank, $00 = offset in the actor's effectTileBuffer slot, $08 = tile count (expandTileCount)
 7E:0000 2 expandDestOffset       scope=effectTiles note=offset in the actor's effectTileBuffer slot for the expanded tiles (0, or $0800 for the digit / common tiles); Gfx_ExpandTilesForActor ors in slot * $1000
 7E:0014 2 effectActor            scope=effectTiles note=offset of the actor the effect runs for (caster, item user, number pop-up target, monster being set up): stx by the starters, read back by Actor_LoadEffectColorSet, Actor_LoadBaseColorSetFar and after Actor_LoadWeaponGraphics
@@ -42,15 +42,15 @@
 7E:0000 2 tileIndexTimes8        in=C1:868F-C1:8694 note=(tile word & $7FF) * 8, added to its double: * 24 = offset of the 3bpp tiles (Y)
 7E:0000 2 spiritCasterEntry      in=C1:875C-C1:8775,C1:860A-C1:861C note=first word of the Spell_SpiritCasterTable entry: low byte the colour set nibbles, high byte the caster tile block that Spell_LoadCasterTiles loads (* 48 bytes into Gfx_CasterTiles)
 7E:0000 2 casterBlockTimes16     in=C1:861C-C1:8621 note=caster tile block * 16, added to its double: * 48
-# --- Spell_SteerTowardTarget between the distance and the division (ctx4): legs relative to the quadrant's base angle
+# --- Spell_SteerTowardTarget between the distance and the division: legs relative to the quadrant's base angle
 7E:0008 2 steerOppositeLeg       in=C1:8EE4-C1:8F04 note=leg across the quadrant's base angle (distance y, or x after the swap in two quadrants); swapped with steerAdjacentLeg when larger (angle = $3F - atan, steerTargetAngle bit 15)
 7E:000A 2 steerAdjacentLeg       in=C1:8EE4-C1:8F04 note=leg along the quadrant's base angle
 7E:0000 2 streamWordsLeft        in=C1:8AB8-C1:8AC9 note=piece stream words still to fill with $CB00 (16)
 7E:0000 2 frameOffsetBits        in=C1:91DA-C1:91E1 note=the sector's frame offset, or-ed into X
-# ctx-c: scoped scratch / local variables (scope set in context.txt)
+# Scoped scratch / local variables (scope set in context.txt)
 7E:03CC 2 mxIndex scope=magicExp note=Y index: the source actor offset with the spirit (or spirit/2) as low byte
 7E:03D0 1 mxLevelPair scope=magicExp note=magicLevels byte holding two 4-bit levels (Spell_GetMagicLevel; low nibble for an odd spirit)
-7E:03A6 1 mxLevelCap scope=magicExp note=Spell_GainMagicExp: a magic level below this value gains experience, from it on not; copied from the byte eventFlags+252 with 8 raised to 9 (Stats_ClassifyActor gives the same byte to the characters as damageBonus, so it is one progress value used two ways, not a magic-only cap) (tail)
+7E:03A6 1 mxLevelCap scope=magicExp note=Spell_GainMagicExp: a magic level below this value gains experience, from it on not; copied from the byte eventFlags+252 with 8 raised to 9 (Stats_ClassifyActor gives the same byte to the characters as damageBonus, so it is one progress value used two ways, not a magic-only cap)
 7E:03A8 1 mxNewExp scope=magicExp note=the experience value written back
 7E:03AC 1 mxGain scope=magicExp note=experience gained: 9 - level, halved outside mode bit 7
 7E:03B2 1 rtCandidatesLeft scope=reflectTarget note=reflect candidates still to test (3)

@@ -4,106 +4,106 @@
 
 # Actor record, $200 bytes, 7E:E000 + n * $200 (n = 0-2: the three characters).
 struct Actor size=$200
-  $00 2 slotState            # 0 = slot free; bit 7 = present but switched off (Object_FindFreeOrOffscreenSlot, Controller_CanTakeCharacter); read as a byte, often written as a word (lda #$0001 / sta); +$01: Entity_TrySpawn clears it, for set-up objects Effect_CloseNumberDigits / Effect_RestoreActorGraphics store 1 / 2 there; no reader of +$01 found (tail)
+  $00 2 slotState            # 0 = slot free; bit 7 = present but switched off (Object_FindFreeOrOffscreenSlot, Controller_CanTakeCharacter); read as a byte, often written as a word (lda #$0001 / sta); +$01: Entity_TrySpawn clears it, for set-up objects Effect_CloseNumberDigits / Effect_RestoreActorGraphics store 1 / 2 there; no reader of +$01 found
   $02 2 xPos
   $04 2 yPos
   $06 1 xSpeed               # signed, flipped with facing bit 7 (AnimScript $F8)
   $07 1 ySpeed
   $08 1 zSpeed
-  $0A 1 moveTimer            # frames left of a timed move; at 0 animId, scriptedActionPending, the speeds and +$62/+$64 are cleared (C0:EB82, C0:FBEF; set by ObjAnim_SetLinkedAnimStep/SetLinkedSpeed, WallFace_PushCharacters, door walks; review-c)
+  $0A 1 moveTimer            # frames left of a timed move; at 0 animId, scriptedActionPending, the speeds and +$62/+$64 are cleared (C0:EB82, C0:FBEF; set by ObjAnim_SetLinkedAnimStep/SetLinkedSpeed, WallFace_PushCharacters, door walks)
   $0B 1 layerFlags           # bit 0 = drawn in the layer 2 draw list (Object_SortDrawLists); bit 7 = stands on layer 2 (Entity_SavePosition)
   $0C 1 frameChanged         # counted up when the animation script shows a new frame; Actor_BuildWeaponPieces rebuilds and clears it
-  $0D 1 drawJitter           # Object_DrawPiecesAt: bit 0 / bit 1 move the draw origin 2 px in x / y on odd frames, the high nibble counts down by one per draw (cleared when it borrows); no writer found besides that countdown (struct2)
+  $0D 1 drawJitter           # Object_DrawPiecesAt: bit 0 / bit 1 move the draw origin 2 px in x / y on odd frames, the high nibble counts down by one per draw (cleared when it borrows); no writer found besides that countdown
   $0E 1 displayFlags         # bits 0-1 shake (AnimScript $84/$85), bit 5/6 set by $87/$86, high nibble cleared by $88 (Object_UpdateScreenPos)
   $0F 1 hideTimer            # counts down by 2 a frame; the sprite is hidden while it runs (Object_TickHideTimer)
   $10 1 facing               # bit 7 = facing left
   $11 1 animId               # animation number; with facing it selects the script (Actor_UpdateAnimation). Bit 7 with an action: use the type table
   $12 1 animDelay            # frames left before the animation script reads its next byte (C0:F590, Effect_StepScript)
-  $13 1 diagonalMove         # 0 = none; set with the x speed of an animation-script speed command: 1 = ySpeed gets the same value, $80 = the opposite sign (AnimScript_ExecCmd1Byte $8F-$AA); set by Ai_DirectionToFacing for a diagonal AI move, cleared by Event_OpWalk, Controller_TakeCharacter, Actor_StopMotion and the AI stop action (struct2)
+  $13 1 diagonalMove         # 0 = none; set with the x speed of an animation-script speed command: 1 = ySpeed gets the same value, $80 = the opposite sign (AnimScript_ExecCmd1Byte $8F-$AA); set by Ai_DirectionToFacing for a diagonal AI move, cleared by Event_OpWalk, Controller_TakeCharacter, Actor_StopMotion and the AI stop action
   $16 2 animScriptPos        # position (bank $D1) of the next animation-script byte
   $18 2 animScriptStart      # start of the current animation script; command $FF restarts from here in some actions
   $1A 2 chargeGauge            # low byte: gauge step 0-$2C, high byte: charge level (Character_ChargeAttack); 1 after a swing
   $1C 1 actionKind           # 0 = free movement; $20/$30/$40/negative = an action (attack, scripted) whose script end resets the actor (AnimScript_Run $FF)
-  $1D 1 padButtons           # low byte of the pad that drives the character (Field_PadToActor; bit 7 = dash button held); Actor_SelectMoveAnimation keeps the facing while bits 4-5 are set; Actor_StartAttack and Event_ResetActorState clear it (struct2)
+  $1D 1 padButtons           # low byte of the pad that drives the character (Field_PadToActor; bit 7 = dash button held); Actor_SelectMoveAnimation keeps the facing while bits 4-5 are set; Actor_StartAttack and Event_ResetActorState clear it
   $20 2 screenX              # high nibble gives the sound pan
   $22 2 screenY              # screen y; screenY - height is the y the AI measures with (fx Fx_GetActorPosition)
-  $24 1 weaponPieceHeader    # header byte of the current weapon piece list: low nibble piece count (effectPieceCount), bit 4 full scale, bit 7 drawn by Object_DrawPiecesAt (Actor_BuildWeaponPieces, review-a)
-  $25 1 weaponOffset         # signed nibbles added to the weapon piece positions: low x, high y; from Anim_WeaponOffsets for the frame (slots 1-2 only; Actor_UpdateAnimation, review-a)
-  $26 2 weaponPieceIndex     # frame number * 2: offset of the frame's entry in weaponPieceTable (Actor_UpdateAnimation, Effect_StepScript, review-a)
+  $24 1 weaponPieceHeader    # header byte of the current weapon piece list: low nibble piece count (effectPieceCount), bit 4 full scale, bit 7 drawn by Object_DrawPiecesAt (Actor_BuildWeaponPieces)
+  $25 1 weaponOffset         # signed nibbles added to the weapon piece positions: low x, high y; from Anim_WeaponOffsets for the frame (slots 1-2 only; Actor_UpdateAnimation)
+  $26 2 weaponPieceIndex     # frame number * 2: offset of the frame's entry in weaponPieceTable (Actor_UpdateAnimation, Effect_StepScript)
   $28 1 frameFlags           # frame entry byte 0 << 1: bit 6 h-flip, bit 7 v-flip, bits 4-5 placement (Object_DrawSprite)
-  $29 1 moveOverride         # bits 0/1: x/y motion blocked this frame (SetupObj_SetCharacterBlockBits, C1:D017 collision); bits 2/3: x/y motion taken from +$3A/+$3B (a push); cleared each frame except bit 7 (Actor_ApplyGroundEffects; review-c)
+  $29 1 moveOverride         # bits 0/1: x/y motion blocked this frame (SetupObj_SetCharacterBlockBits, C1:D017 collision); bits 2/3: x/y motion taken from +$3A/+$3B (a push); cleared each frame except bit 7 (Actor_ApplyGroundEffects)
   $2A 2 animListPtr          # list of frame ids, indexed by animStep
   $2C 2 controllerMask       # controllers that drive this actor
   $2E 1 trailHitMask         # targets this attack's weapon trail already hit: bits 0-2 = characters 0-2 (object's trail) or slots 3-5 (character's trail); WeaponTrail_HitTargets sets, WeaponTrail_Start clears
-  $2F 1 forcedAnimId         # nonzero: used as animId instead of the one picked from the movement (Actor_SelectMoveAnimation), and the weapon pieces are rebuilt (Actor_BuildWeaponPieces) and drawn (Object_DrawSprite); item 7 sets 5 (Menu_ApplyItemResult), Party_InitCharacter clears it (struct2)
+  $2F 1 forcedAnimId         # nonzero: used as animId instead of the one picked from the movement (Actor_SelectMoveAnimation), and the weapon pieces are rebuilt (Actor_BuildWeaponPieces) and drawn (Object_DrawSprite); item 7 sets 5 (Menu_ApplyItemResult), Party_InitCharacter clears it
   $30 2 animKey              # facing/animId word the script was looked up for; $FF forces a new lookup (AnimScript_Restart)
-  $32 1 removeWhenOffscreen view=aiSpawn  # set-up objects use $32 as SetupObject::mapY, hence a view (operand overrides). 1 for actors the AI spawned (Ai_RunAndApplyAction clone / transform): Object_DespawnIfOffscreen frees them off screen instead of setting offscreen (ctx3-a)
+  $32 1 removeWhenOffscreen view=aiSpawn  # set-up objects use $32 as SetupObject::mapY, hence a view (operand overrides). 1 for actors the AI spawned (Ai_RunAndApplyAction clone / transform): Object_DespawnIfOffscreen frees them off screen instead of setting offscreen
   $33 1 frameBank            # bank of the frame pointer tables
   $34 2 entityOffset         # offset of the actor's record in entityTable (Entity_SavePosition)
-  $36 1 moveSkipDelay        # nonzero: the actor moves only every (n + 1)th frame (Object_Move, Party_MoveCharacter reload moveSkipTimer from it); animation commands $AB-$AF set both to command - $AB; Effect_StepScript moves it with moveSkipTimer (word) into effectMoveDelay (struct2)
-  $37 1 moveSkipTimer        # counts down from moveSkipDelay; the move runs when it goes negative (Object_Move, Party_MoveCharacter) (struct2)
+  $36 1 moveSkipDelay        # nonzero: the actor moves only every (n + 1)th frame (Object_Move, Party_MoveCharacter reload moveSkipTimer from it); animation commands $AB-$AF set both to command - $AB; Effect_StepScript moves it with moveSkipTimer (word) into effectMoveDelay
+  $37 1 moveSkipTimer        # counts down from moveSkipDelay; the move runs when it goes negative (Object_Move, Party_MoveCharacter)
   $39 1 shakeTimer           # frames left of the displayFlags shake (AnimScript $84/$85 set 16)
-  $3A 1 pushSpeedX           # x motion of a pushed object (or of the character pushing it): sign of the pusher's xSpeed | 1 (Party_TestObjectContact); used when moveOverride bit 2 is set (Actor_ApplyGroundEffects) (struct2)
-  $3B 1 pushSpeedY           # y motion of a push, the same with ySpeed and moveOverride bit 3 (struct2)
-  $3C 1 spawnPlacement       # entity record byte 12 (Entity_TrySpawn): bits 0-2 OAM priority select (Object_SetSpritePriority), bit 3 -> layerFlags bit 7, bits 6-7 initial facing (tail)
-  $3D 1 spawnTypeId          # entity record byte 13: type given to Stub_Stats_InitActor and Ai_StartFar (Object_InitMonster, Entity_TrySpawn); AI clone / transform store the new typeId here too; bit 7 set = the talk scan of Field_* considers the object (tail)
-  $3E 2 objectEvent          # entity record bytes 14-15: bits 0-11 event run on contact or talk (Event_TriggerFar, Combat item path), bits 12-14 contact kind ($10 near, $20 touch, $30 facing; Party_TestObjectContactInRange), bit 15 pushable (tail)
+  $3A 1 pushSpeedX           # x motion of a pushed object (or of the character pushing it): sign of the pusher's xSpeed | 1 (Party_TestObjectContact); used when moveOverride bit 2 is set (Actor_ApplyGroundEffects)
+  $3B 1 pushSpeedY           # y motion of a push, the same with ySpeed and moveOverride bit 3
+  $3C 1 spawnPlacement       # entity record byte 12 (Entity_TrySpawn): bits 0-2 OAM priority select (Object_SetSpritePriority), bit 3 -> layerFlags bit 7, bits 6-7 initial facing
+  $3D 1 spawnTypeId          # entity record byte 13: type given to Stub_Stats_InitActor and Ai_StartFar (Object_InitMonster, Entity_TrySpawn); AI clone / transform store the new typeId here too; bit 7 set = the talk scan of Field_* considers the object
+  $3E 2 objectEvent          # entity record bytes 14-15: bits 0-11 event run on contact or talk (Event_TriggerFar, Combat item path), bits 12-14 contact kind ($10 near, $20 touch, $30 facing; Party_TestObjectContactInRange), bit 15 pushable
   $40 1 animStep
   $41 1 animStepActive       # nonzero: animStep replaces the frame index of every frame entry (Event_OpSetAnimStep)
   $42 1 scriptedActionPending # nonzero until an action started by a script finishes
-  $43 1 offscreen            # 1 = more than 64 px off screen and kept (Object_DespawnIfOffscreen, cleared when on screen); Actor_UpdateAnimation then runs Entity_SpawnScrolledIn, Entity_TrySpawn saves the position of such an actor before reusing its slot (ctx3-a)
+  $43 1 offscreen            # 1 = more than 64 px off screen and kept (Object_DespawnIfOffscreen, cleared when on screen); Actor_UpdateAnimation then runs Entity_SpawnScrolledIn, Entity_TrySpawn saves the position of such an actor before reusing its slot
   $44 1 entityFlags          # entity record flags (bit 7 from record byte 3)
   $45 1 height               # subtracted from screenY for the AI and effect position (Fx_GetActorPosition)
-  $46 1 initClearedByte      # only written 0: by Setup_InitMainObject, Brambler_Start and WallFaceEye_StartLeft/Right (8-bit) and by Actor_ClearMotionState (word with height); nothing reads it (tail)
-  $47 1 colorCycle2Delay     # high nibble: frames between colorCycle2 steps (AnimScript $B9), low nibble: countdown reloaded from it (Actor_StepPaletteCycle2) (ctx3-a)
-  $48 1 groundEffect         # ground effect byte of the cell stepped on: Actor_ApplyMove latches 7E:0004 here (and 7E:0005 in +$49) when it differs from lastGroundEffect; Actor_ApplyGroundEffects reads the high nibble (effect kind) / low nibble (parameter) and clears it after an event trigger; Actor_ClearMotionState clears it (sweep)
-  $49 1 groundEventHigh      # props byte +1 of the cell latched into groundEffect (Actor_ApplyMove); the event path of Actor_ApplyGroundEffects reads groundEffect as a word: event = (word >> 4 & $0FF0) | low nibble (struct2)
+  $46 1 initClearedByte      # only written 0: by Setup_InitMainObject, Brambler_Start and WallFaceEye_StartLeft/Right (8-bit) and by Actor_ClearMotionState (word with height); nothing reads it
+  $47 1 colorCycle2Delay     # high nibble: frames between colorCycle2 steps (AnimScript $B9), low nibble: countdown reloaded from it (Actor_StepPaletteCycle2)
+  $48 1 groundEffect         # ground effect byte of the cell stepped on: Actor_ApplyMove latches 7E:0004 here (and 7E:0005 in +$49) when it differs from lastGroundEffect; Actor_ApplyGroundEffects reads the high nibble (effect kind) / low nibble (parameter) and clears it after an event trigger; Actor_ClearMotionState clears it
+  $49 1 groundEventHigh      # props byte +1 of the cell latched into groundEffect (Actor_ApplyMove); the event path of Actor_ApplyGroundEffects reads groundEffect as a word: event = (word >> 4 & $0FF0) | low nibble
   $4A 1 returnTileFlag         # bit 7: stepped on a tile with attribute bit 4 (Party_MoveWithCollision); Field_ReturnToSavedMap reloads the saved map
   $4B 1 triggerTile          # tile number under the actor, compared with firstTriggerTile for door/event triggers
   $4C 1 groundTile           # attribute of the tile under the actor
-  $4D 1 lastGroundEffect     # last value latched into groundEffect; Actor_ApplyMove latches again only when the new value differs (sweep)
-  $4E 1 contactLatches       # map objects: per character n (bit n) its near contact event was recorded, bit n + 3 its touch event (Party_LatchContactBit); a character that moves away clears both (Party_TestObjectContactInRange) (struct2)
+  $4D 1 lastGroundEffect     # last value latched into groundEffect; Actor_ApplyMove latches again only when the new value differs
+  $4E 1 contactLatches       # map objects: per character n (bit n) its near contact event was recorded, bit n + 3 its touch event (Party_LatchContactBit); a character that moves away clears both (Party_TestObjectContactInRange)
   $4F 1 effectColorSet       # colour set (D1:F600 record) shown while an effect runs (Actor_LoadEffectColorSet)
-  $50 9 charOffsets          # map objects: per character 0-2, 3 bytes: x gap and y gap beyond the contact range (capped at $80), then the side bits (bit 7 x, bit 6 y) (Party_TestObjectContactInRange); the same layout as SetupObject::charOffsets (struct2)
+  $50 9 charOffsets          # map objects: per character 0-2, 3 bytes: x gap and y gap beyond the contact range (capped at $80), then the side bits (bit 7 x, bit 6 y) (Party_TestObjectContactInRange); the same layout as SetupObject::charOffsets
   $59 1 pendingHits           # bit n: opposing slot n (0-2 of the other side) landed a weapon hit this frame (Combat_ResolvePendingHits)
   $5A 1 struckMask            # bit n: this actor's weapon box already touched opposing slot n; the hit is counted once (C1:D14A, C2:052E/058F)
-  $5B 2 pushedBy             # actor that last pushed this object (Party_TestObjectContact); it becomes eventTriggerActor when the object steps on an event tile (Actor_ApplyGroundEffects) (struct2)
+  $5B 2 pushedBy             # actor that last pushed this object (Party_TestObjectContact); it becomes eventTriggerActor when the object steps on an event tile (Actor_ApplyGroundEffects)
   $5D 1 animCallActive       # nonzero while an animation script runs a sub-script; command $FF then resumes at animReturnPos
   $5E 2 animReturnPos        # script position to resume at when the sub-script ends
   $60 1 effectState          # EFFECT_* (spell cast, spell effect, damage number); 0 = none (Effect_UpdateAnimation)
   $61 1 weaponTrailActive    # nonzero while a weapon trail of this actor is drawn (Object_UpdateScreenPos -> WeaponTrail_DrawAll)
-  $62 1 aiMoveFrames         # frames left of the move the AI started (Ai_RunAndApplyAction action $C1, operand byte 3); counted down each frame while moveTimer is 0 and aiWaitAnimEnd bit 7 is clear (Party_UpdateCharacter, Object_UpdateOne); the AI is not run while it is nonzero (Actor_UpdateAnimation) (struct2)
-  $63 1 dashGaugeFlags       # bit 0: a dash was started (Party_TryStartDash; Field_PadToActor then sets attackRecoveryTimer on the dash button); high nibble: steps +$10 a frame while the full attack gauge shows (Party_UpdateAttackGauge); cleared by Actor_ResetAttackState and Event_ResetActorState (struct2)
-  $64 1 aiWaitAnimEnd        # bit 7: the action the AI (or an animation command) started runs until its animation script ends; then AnimScript_Restart runs the AI again; it stops the aiMoveFrames countdown; Ai_RunAndApplyAction clears it before each AI step (struct2)
+  $62 1 aiMoveFrames         # frames left of the move the AI started (Ai_RunAndApplyAction action $C1, operand byte 3); counted down each frame while moveTimer is 0 and aiWaitAnimEnd bit 7 is clear (Party_UpdateCharacter, Object_UpdateOne); the AI is not run while it is nonzero (Actor_UpdateAnimation)
+  $63 1 dashGaugeFlags       # bit 0: a dash was started (Party_TryStartDash; Field_PadToActor then sets attackRecoveryTimer on the dash button); high nibble: steps +$10 a frame while the full attack gauge shows (Party_UpdateAttackGauge); cleared by Actor_ResetAttackState and Event_ResetActorState
+  $64 1 aiWaitAnimEnd        # bit 7: the action the AI (or an animation command) started runs until its animation script ends; then AnimScript_Restart runs the AI again; it stops the aiMoveFrames countdown; Ai_RunAndApplyAction clears it before each AI step
   $65 2 attackAnimTable      # animation table used during actions (set from the attack record by Actor_LoadAttackRecord)
-  $67 1 aiMoveActive         # $80 while the AI's move in a direction runs (Ai_RunAndApplyAction action $C1): the actor counts as busy for Actor_SelectMoveAnimation and Party_FollowLeader, and AI action 1 stops it; cleared by Field_PadToActor, Event_OpWalk, Actor_StopMotion and others (struct2)
-  $68 1 attackWeaponKind     # attack record byte 0 (Stats_Weapons, Actor_LoadAttackRecord): attackAnimTable = typeRecord+7 + n * 240 for characters; Party_StrikeMapTile and AttackAnim_Choose test it (struct2)
+  $67 1 aiMoveActive         # $80 while the AI's move in a direction runs (Ai_RunAndApplyAction action $C1): the actor counts as busy for Actor_SelectMoveAnimation and Party_FollowLeader, and AI action 1 stops it; cleared by Field_PadToActor, Event_OpWalk, Actor_StopMotion and others
+  $68 1 attackWeaponKind     # attack record byte 0 (Stats_Weapons, Actor_LoadAttackRecord): attackAnimTable = typeRecord+7 + n * 240 for characters; Party_StrikeMapTile and AttackAnim_Choose test it
   $69 1 baseColorSet         # colour set of the actor's own type (type record byte 4); restored after an effect
   $6A 2 weaponPieceTable     # piece lists of the weapon sprite, bank $D4 (Actor_LoadAttackRecord; read by Actor_BuildWeaponPieces)
   $6C 2 effectStreamPtr      # address of the actor's 16 effect-tile entries in tileStreamList (Effect_ClearStreamEntries)
-  $6E 2 frameStreamPtr       # address of the actor's frame tile-stream entries in tileStreamList: Party_InitForMap gives characters $0C00/$0C20/$0C40, Object_ClearAll the objects; Sprite_ParseFrame writes the frame's tile words there, Actor_DmaFrameTiles reads it; Actor_LoadAnimFrameTiles stores $0E in its high byte (struct2)
+  $6E 2 frameStreamPtr       # address of the actor's frame tile-stream entries in tileStreamList: Party_InitForMap gives characters $0C00/$0C20/$0C40, Object_ClearAll the objects; Sprite_ParseFrame writes the frame's tile words there, Actor_DmaFrameTiles reads it; Actor_LoadAnimFrameTiles stores $0E in its high byte
   $70 16 typeRecord          # copy of the 16-byte type record (Ai_TypeTable + typeId * 16)
   $80 2 tileBase             # VRAM source offset from typeRecord
   $82 1 tileBank             # graphics bank from typeRecord ($D5 + n)
   $83 1 framePieceCount      # 16x16 pieces of the current frame whose tiles the NMI streams (Sprite_Stream*)
   $84 1 effectPieceCount     # effect pieces (spell graphics, damage digits) streamed from the effect tile buffer
   $85 1 aiHoldCharge         # non-zero: the AI keeps charging this character's attack (Field_HandleActionButtons, mapEntityMode bit 7); Ai_RunAndApplyAction writes 0 / $80, cleared by Actor_ResetAttackCharge
-  $86 2 effectTileWord       # OAM tile/attribute word of the actor's first effect tile (Party_InitForMap per character): weapon pieces are numbered from it (Actor_BuildWeaponPieces); number digits and weapon trails use it with the priority bits of framePieces+2 (ctx3-a)
+  $86 2 effectTileWord       # OAM tile/attribute word of the actor's first effect tile (Party_InitForMap per character): weapon pieces are numbered from it (Actor_BuildWeaponPieces); number digits and weapon trails use it with the priority bits of framePieces+2
   $88 1 frameFlip            # flip bits (6-7) from the frame list entry (Actor_UpdateAnimation)
   $89 1 shadowSize           # shadow sprite size 0-3 from a frame entry with delay >= 4 (Object_DrawShadow)
-  $8A 1 frameTile            # low byte of the OAM tile/attribute word whose high byte is oamAttr: first tile of the frame pieces (Party_InitForMap per character); Sprite_ParseFrame numbers the pieces from it, Actor_DmaFrameTiles takes the VRAM address from it, Actor_LoadAnimFrameTiles steps it (ctx3-a)
+  $8A 1 frameTile            # low byte of the OAM tile/attribute word whose high byte is oamAttr: first tile of the frame pieces (Party_InitForMap per character); Sprite_ParseFrame numbers the pieces from it, Actor_DmaFrameTiles takes the VRAM address from it, Actor_LoadAnimFrameTiles steps it
   $8B 1 oamAttr              # OAM attribute byte: bits 1-3 palette, bits 4-5 priority (Object_SetSpritePriority)
   $8C 1 heldControllerMask     # controllerMask set aside while the actor is frozen or petrified (Actor_ApplyRefreshFlags); blocks Controller_TakeCharacter
   $8D 1 trailRestream        # raised by WeaponTrail_Start; Sprite_StreamCharacterTiles clears it and streams the last tile pair once more
   $8E 1 groundAttr           # attribute byte 1 & 7 of the tile under the actor (Actor_ReadGroundTile); copied by Event_OpPartyAdd, cleared by Actor_LoadAnimFrameTiles
-  $90 16 framePieces  view=frame  # set-up objects keep their state at $90-$9F (SetupObject), hence a view (operand overrides). The frame's sprite pieces, 4 bytes each (x/y offset word, OAM tile/attribute word), built by Sprite_ParseFrame; Actor_CopyFramePieces handles up to 4 and parks the unused ones at $7F7F (ctx3-a)
+  $90 16 framePieces  view=frame  # set-up objects keep their state at $90-$9F (SetupObject), hence a view (operand overrides). The frame's sprite pieces, 4 bytes each (x/y offset word, OAM tile/attribute word), built by Sprite_ParseFrame; Actor_CopyFramePieces handles up to 4 and parks the unused ones at $7F7F
   $C0 2 weaponBoxOffset      # signed x, y offset of the weapon box from the actor (x, y - height) (C2:0855, C1:D14A)
   $C2 2 weaponBoxSize        # half width, half height (signed bytes); 0 = no weapon box
   $C8 2 hurtBoxOffset        # body box a weapon box must touch to land a hit (C2:07C7)
   $CA 2 hurtBoxSize
   $CC 2 guardBoxOffset       # second body box: a weapon touching it does not hit (C2:0690, C2:062D)
   $CE 2 guardBoxSize
-  $D0 $28 effectPieces       # up to 10 sprite pieces of 4 bytes: x offset, y offset, OAM tile/attribute word; weapon pieces (Actor_BuildWeaponPieces, at most 10), damage digits (Effect_StartNumberPopup, 3), moved by Sprite_StepPieceMorph and Actor_StepSwingArc; drawn with X = actor | $E0D0 (Oam_AddPieces). Count in effectPieceCount (ctx2-a)
+  $D0 $28 effectPieces       # up to 10 sprite pieces of 4 bytes: x offset, y offset, OAM tile/attribute word; weapon pieces (Actor_BuildWeaponPieces, at most 10), damage digits (Effect_StartNumberPopup, 3), moved by Sprite_StepPieceMorph and Actor_StepSwingArc; drawn with X = actor | $E0D0 (Oam_AddPieces). Count in effectPieceCount
   $F8 2 paletteOffset        # palette row offset into spritePaletteShadow
   $FA 2 colorSetOffset       # offset in spritePaletteShadow of the 5 colours Actor_LoadColorSet writes
   $FC 2 effectScriptPtr      # position (bank $D1) of the effect animation script (Effect_StepScript)
@@ -116,8 +116,8 @@ struct Actor size=$200
   $10B 1 pendingSpellFlags   # caster's spell flags (bit 7 several targets, low nibble level)
   $10C 2 pendingSpellCaster  # actor offset of the caster
   # $110-$13F: work area of the effect in effectState; its layout depends on the effect, so the
-  # meanings are views (selected per instruction by operand overrides in actor/4/7, ctx3-a).
-  $110 1 effectKind          # spell kind byte (spell record byte 1) of the cast or of the effect on this actor: 4 = missiles in a chain (Spell_SetupSpreadMissiles), 5 = swing arc (Actor_BuildWeaponPieces -> Actor_BuildSwingArc), >= 5 with pieceAnimFlags bit 6 = piece morph (Object_DrawSprite); 0 = no missiles left (Spell_UpdateMissiles) (ctx3-a)
+  # meanings are views (selected per instruction by operand overrides in actor/4/7).
+  $110 1 effectKind          # spell kind byte (spell record byte 1) of the cast or of the effect on this actor: 4 = missiles in a chain (Spell_SetupSpreadMissiles), 5 = swing arc (Actor_BuildWeaponPieces -> Actor_BuildSwingArc), >= 5 with pieceAnimFlags bit 6 = piece morph (Object_DrawSprite); 0 = no missiles left (Spell_UpdateMissiles)
   $110 $30 effectWork        # the whole work area (fields not yet understood print as effectWork+n)
   $110 $30 missileSlots      view=missiles of=MissileSlot  # EFFECT_MISSILES: three MissileSlot records (Spell_UpdateMissileSlots Y = 0/$10/$20; Spell_SetupMissiles fills all three)
   $111 1 castFlags           # bit 7 = several targets, low nibble = spell level (Spell_StartCasting); copied to the target's pendingSpellFlags (Spell_RecordPendingHit), high byte of the effect block (Spell_GetCasterEffectBlock)
@@ -154,7 +154,7 @@ struct Actor size=$200
   $14A 2 aiMarkY             # screenY - height remembered by Ai_OpMark
   $14C 1 aiFlags             # bit 1: set while Ai_CheckPartyControl holds the script; cleared by Ai_Start
   $14D 1 aiLastAction        # copy of aiAction after the frame's AI steps (Ai_Run)
-  $14E 1 aiClearedByte       # written 0 by Ai_Start and Ai_Restart (with aiCallDepth); nothing reads it (tail)
+  $14E 1 aiClearedByte       # written 0 by Ai_Start and Ai_Restart (with aiCallDepth); nothing reads it
   $14F 1 aiCallDepth         # AI call stack depth 0-15
   $150 32 aiCallStack        # 16 AI return positions (Ai_CallReaction pushes aiScriptPos here)
   $170 1 spellId              # spell being cast (index of the 64-byte spell records at D0:2AA0)
@@ -246,7 +246,7 @@ struct Actor size=$200
   $1F8 1 hitCooldown          # frames during which Combat_UpdateActor does nothing; clears pendingHits at 0
   $1FA 1 refreshFlags         # REFRESH_* bits
   $1FB 1 kindFlags            # ACTOR_KIND_* bits (Stats_ClassifyActor)
-  $1FC 1 castPoseFrames       # frames effectState has been EFFECT_CASTING; at $40 Combat_UpdateActor clears effectState; reset to 0 in any other state, $FF by Stats_ClearCombatFields (struct2)
+  $1FC 1 castPoseFrames       # frames effectState has been EFFECT_CASTING; at $40 Combat_UpdateActor clears effectState; reset to 0 in any other state, $FF by Stats_ClearCombatFields
   $1FD 2 spellPower           # byte 0 for spells of the first three spirits, byte 1 for the rest
 end
 
@@ -258,7 +258,7 @@ struct OamEntry size=4
   $03 1 attr                 # vhoopppN: flips, priority, palette, name-table bit
 end
 # A whole OAM image, 544 bytes: 128 low-table entries, then the 32-byte high table (2 bits per
-# sprite: x bit 8, size). menuOam (menu), sceneOam (Mode7Scene_UploadOam). struct2.
+# sprite: x bit 8, size). menuOam (menu), sceneOam (Mode7Scene_UploadOam).
 struct OamBuffer size=$220
   $000 $200 entries  of=OamEntry
   $200 $20 highTable          # 2 bits per sprite, sprite 0 in bits 0-1 of byte 0: x bit 8, large size
@@ -268,7 +268,7 @@ end
 # fills all three, Spell_UpdateMissileSlots runs Spell_UpdateMissile with Y = actor | 0/$10/$20.
 # Bytes +1 and +E of slot 0 hold per-actor values (castFlags, chainSlot); the trail view is the
 # layout of effectKind 4 (missiles in a chain, Spell_SetupSpreadMissiles / Spell_RotateMissiles /
-# Actor_DecodeWeaponPieces). (ctx3-a)
+# Actor_DecodeWeaponPieces).
 struct MissileSlot size=$10
   $00 1 kind          # spell kind byte (copied from effectKind); 0 = the missile is finished (Spell_UpdateMissile)
   $02 1 heading       # bits 0-5 angle in the quadrant, bits 6-7 quadrant; start from facing, turned by Spell_SteerTowardTarget
@@ -284,7 +284,7 @@ struct MissileSlot size=$10
   $0C 2 trailOffset   view=trail  # effectKind 4: offset of this missile's pieces in the 64-byte ring at spritePieceBuffers+$60
   $0D 1 fracY
 end
-# object structs (name-m). Format: docs/database.md.
+# object structs. Format: docs/database.md.
 #
 # Set-up object record: the object engine of bank $C2 (SetupObj_*) keeps its objects in
 # the actor records 3-11 (7E:E600 + $200 * n, n = 0-8, busy bytes setupObjectBusy). The
@@ -292,7 +292,7 @@ end
 # updates them), so the Actor fields keep their meaning there: slotState, xPos/yPos (copies of
 # x/y made by SetupObj_UpdateScreenPos), layerFlags, facing, screenX/Y, height, pendingHits,
 # struckMask, effectState, colorCycle, hp, hpMax, status. Contexts bind X=/Y=SetupObject|Actor
-# where a record is used both ways (ctx2-b); this struct lists only the fields the set-up engine uses its own way.
+# where a record is used both ways; this struct lists only the fields the set-up engine uses its own way.
 struct SetupObject size=$200
   $18 4 paletteRows           # colour rows (0-15) of the object, 0 ends the list (Setup_LoadPaletteList)
   $1E 2 sizeIndex             # index of the half-width / half-height pairs at D9:7EE5 (map) and D9:7F09 (characters)
@@ -309,12 +309,12 @@ struct SetupObject size=$200
   $4E 1 blockedDirs           # last map-blocked direction: 1 right, 2 down, 4 left, 8 up (SetupObj_SetBlockedDir)
   $50 9 charOffsets           # per character 0-2, 3 bytes: |dx| and |dy| to the object clamped to $80, then bit 7 = character left of it, bit 6 = above it
   $5B 1 contactBits           # bits 0-3: map directions that blocked a move; bits 4-6: characters 0-2 touched (SetupObj_TestCharacterCollision)
-  $62 2 centerYOffset         # (name-n) signed y offset of the body centre from the ground point; set from the scripted-object record (C2:3438), Actor::height = -centerYOffset; the death burst (C2:3A9A) starts there
+  $62 2 centerYOffset         # signed y offset of the body centre from the ground point; set from the scripted-object record (C2:3438), Actor::height = -centerYOffset; the death burst (C2:3A9A) starts there
   $64 2 zSub
   $66 2 z                     # height above the ground in pixels; screen y and the boxes are raised by z / 2, Actor::height = z / 2
   $70 2 drawFlags             # SETUPOBJ_DRAW_* bits
   $72 2 defeatEvent           # event id from the map object record (+$0E & $0FFF), triggered at the end of the death sequence (SetupObj_DeathFade)
-  $76 2 actionTable           # table of action scripts of the third interpreter (C2:377A, object); see docs/handoff/vm.md
+  $76 2 actionTable           # table of action scripts of the third interpreter (C2:377A, object); see docs/formats/action-scripts.md
   $78 2 deathRoutine          # routine (bank $C2) SetupObj_DeathFadeWithCall calls on frame 8 of the fade; 0 = none
   $88 1 pieceXOffset          # added to every sprite piece x of the frame (ObjAnim_SetPieceOffset)
   $89 1 pieceYOffset
@@ -330,7 +330,7 @@ struct SetupObject size=$200
   $A0 3 framePtr              # long pointer to the current frame data; bank byte set by SetupObj_SetAnimation ($CA) or SetupObj_SelectFrameBankC7
   $A3 2 paletteBase           # first colour row of the object (setupPaletteBase at spawn); bits 9-11 of the OAM attribute
   $A5 2 groundOffset          # added to y for the map and character collision tests
-  $A7 2 shadowSize            # (name-n) nonzero: a shadow child follows the object (SetupObj_SpawnShadow, C2:3385); value = shadow sprite / size index; the shadow frees itself when it becomes 0
+  $A7 2 shadowSize            # nonzero: a shadow child follows the object (SetupObj_SpawnShadow, C2:3385); value = shadow sprite / size index; the shadow frees itself when it becomes 0
   $A9 1 targetSlot           # actor slot the object acts on: the ObjAnim_*Linked commands (reaction, ...) and the bosses aiming at the nearest character (same byte as BossObject::targetSlot; was linkedSlot)
   $AD 2 frameCounter          # counted up every update frame from the allocation on
   $B0 16 params               # handler parameters; children made by ObjAnim_SpawnChild get +0 parent record, +2 dx, +4 dy; ObjAnim_SetParam writes words here
@@ -343,7 +343,7 @@ struct SetupObject size=$200
   $CC 2 guardBoxOffset        # a weapon touching this box is deflected: no hit, sound 0 (SetupObj_TestGuardBox)
   $CE 2 guardBoxSize
 end
-# object structs (name-n). Format: docs/database.md.
+# object structs. Format: docs/database.md.
 #
 # BossObject: a second view of the set-up object record (7E:E600 + $200 * n, see SetupObject
 # in db/modules/object/structs.txt) for the AI-driven objects that run action lists and
@@ -359,10 +359,10 @@ struct BossObject size=$200
   $4A 2 actionEndTest         # action script op $04: routine called every update frame; carry set ends the action; 0 = none
   $4C 2 extraStates           # address (bank $C2) of a table of state routines for states 4 and up; 0 = the death states of ScriptedObj_States
   $7A 2 currentAction         # action number last started by ScriptedObj_RunAction ($FF = none); starting the same action again does nothing
-  $7A 1 savedPiece4X view=tropicallo  # Tropicallo (own state machine, no action lists): offsetX of piece 4 of its piece list, saved by Tropicallo_Idle when the limb swing starts and put back by Tropicallo_SwingPiecesThenCast (ctx2-b)
+  $7A 1 savedPiece4X view=tropicallo  # Tropicallo (own state machine, no action lists): offsetX of piece 4 of its piece list, saved by Tropicallo_Idle when the limb swing starts and put back by Tropicallo_SwingPiecesThenCast
   $7B 1 savedPiece3X view=tropicallo  # the same for piece 3
   $7C 2 actionFlags           # bit 0: an idle list is not cut short when thinkDelay has passed; cleared at every action start
-  $7E 2 mode                  # per-boss behaviour word set by init/decide routines and poked by action scripts (op $11): Kilroy / Minotaur: 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp), added to the list-table index; bosses bosses: list-set number, flag bits, or an angle (GreatViper_MoveWeaving); was phaseOffset (review-c)
+  $7E 2 mode                  # per-boss behaviour word set by init/decide routines and poked by action scripts (op $11): Kilroy / Minotaur: 0, or 8 once HP fell to half (Kilroy_CheckHalfHp, Minotaur_CheckHalfHp), added to the list-table index; bosses bosses: list-set number, flag bits, or an angle (GreatViper_MoveWeaving); was phaseOffset
   $80 2 castPending           # set by action script op $0E: when the action ends, setupPendingCaster = this object (the spell is cast)
   $82 2 listKind              # ACTION_LIST_* : which kind of action list runs (attack, idle, hit reaction)
   $A9 1 targetSlot            # actor slot (0-2) of the character the object aims at (SetupObj_TargetNearestDir4/8); same byte and use as SetupObject::targetSlot

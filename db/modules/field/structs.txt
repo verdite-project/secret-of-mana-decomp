@@ -1,7 +1,7 @@
 
 # Generated tile animation record, 16 bytes, tileAnim2Records (7F:8200) + 16 * n, n < tileAnim2Count.
 # Built by TileAnim2_BuildFrames from the C8:0600 list, stepped by TileAnim2_Update / StepRecord,
-# uploaded by Field_NmiUploadHudAndTiles. ctx-a.
+# uploaded by Field_NmiUploadHudAndTiles.
 struct TileAnim2Record size=$10
   $00 1 uploadPending        # set when the record stepped this frame; the NMI uploads it (cleared each update)
   $01 1 mode                 # generator / step kind 0-15 (record word bits 12-15): 0-7 one 8x8 tile, 8-15 a 16x16 frame
@@ -15,7 +15,7 @@ struct TileAnim2Record size=$10
 end
 
 # Single-word VRAM writes of a tile animation step (modes 2-3, 10-11: one row pair of the tile),
-# tileAnim2WordUploads (7F:8300) + 16 * n, parallel to tileAnim2Records. ctx-a.
+# tileAnim2WordUploads (7F:8300) + 16 * n, parallel to tileAnim2Records.
 struct TileAnim2WordUpload size=$10
   $00 2 vram0
   $02 2 data0
@@ -29,7 +29,7 @@ end
 
 # List-mode tile animation entry, 8 bytes, tileAnimEntries (7F:8000) + 8 * n, n = 0-7; entry
 # frameCounter & 7 is stepped each frame (TileAnim_Update / StepEntry), built by TileAnim_AddEntry
-# from TileAnim_Sets. ctx-a.
+# from TileAnim_Sets.
 struct TileAnimEntry size=8
   $00 1 kind                 # set byte: bits 7 / 6 select the frame order (cycle, ping-pong, random pause); low 6 bits pick the frames
   $01 1 phase                # step counter of the ping-pong / pause orders
@@ -40,7 +40,7 @@ end
 # field structs. Format: docs/database.md.
 
 # One sparkle of the iris effect, 8 bytes, irisSparkles (7E:F640) + 8 * n (IrisEffect_DrawSparkle,
-# Y = record offset; initial values in IrisEffect_SparkleRecords). ctx-a.
+# Y = record offset; initial values in IrisEffect_SparkleRecords).
 struct IrisSparkle size=8
   $00 1 radius               # distance from the circle centre (scaled by the pulse); bit 4 flipped when pulsePhase wraps
   $01 1 pulsePhase           # += pulseSpeed every frame; 256 - sine(phase) scales radius
@@ -51,7 +51,7 @@ struct IrisSparkle size=8
 end
 # Map entity entry, 16 bytes: entityTable (7E:C800) + 16 * n, n < entityCount (at most 48).
 # Entity_CopyRecord fills +8..+15 from the map's 8-byte record and derives +0 / +7; Entity_TrySpawn
-# turns an entry into an actor (or runs a set-up object script for types $57-$7F). struct2.
+# turns an entry into an actor (or runs a set-up object script for types $57-$7F).
 struct EntityRecord size=$10
   $00 1 state                 # 0 = end of the list (Entity_FindSpawnable stops), 1 = listed, $81 = spawned (bit 7 skips it; Entity_TrySpawn)
   $02 2 actorOffset           # actor the entity was spawned into (Entity_TrySpawn); read back when its position is stored (Entity_StorePosition callers, C1:CCBB)
@@ -66,7 +66,7 @@ struct EntityRecord size=$10
 end
 # Map palette animation entry, 16 bytes: paletteAnimEntries (7E:D200) + 16 * n, n < paletteAnimCount.
 # Filled by PaletteAnim_SetupEntry from a PaletteAnim_Entries byte, stepped by PaletteAnim_Update /
-# PaletteAnim_StepEntry (kinds: see PaletteAnim_StepEntry). struct2.
+# PaletteAnim_StepEntry (kinds: see PaletteAnim_StepEntry).
 struct PaletteAnimEntry size=$10
   $00 1 kind                  # entry byte >> 5 (PaletteAnim_SetupEntry); 0/1 rotate, 2 rotate back and forth, 3/4 blend, 5 colour 15 from the table, 6-8 rows from the table (PaletteAnim_StepEntry)
   $01 1 direction             # 0/1: the way of a back-and-forth entry (kinds 2-4), flipped at each end
@@ -81,7 +81,7 @@ struct PaletteAnimEntry size=$10
 end
 # Camera and map state kept across an event's map change: cameraSaveState (7E:CD00), built by
 # Camera_BuildSavedState, restored by Camera_RestoreSaved and (when mapChangeFlags bit 7) by
-# Party_InitCharacter / Entity_CopyList; cameraSaveBackup (7E:CE00) is a copy. struct2.
+# Party_InitCharacter / Entity_CopyList; cameraSaveBackup (7E:CE00) is a copy.
 struct CameraSaveState size=$100
   $00 2 cameraX1              # cameraX1 moved to centre eventTriggerActor (screenX - $80), wrapped at layer1PixelWidth; not moved when layerScrollState's low nibble is 0
   $02 2 cameraY1              # the same with screenY - $70

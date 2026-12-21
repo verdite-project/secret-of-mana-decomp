@@ -28,7 +28,7 @@
 7E:A1E0 16 goldText               scope=dialogue note=encoded gold amount and suffix
 7E:A200 1 choiceHighlight         scope=dialogue
 7E:A178 2 swPatternBase           scope=dialogue note=sprite window: windowPatterns entry of the style * $80, base of the interior pattern tiles
-7E:A1A0 2 uiTemp5                 note=word temporary: help-text line count (Menu_DrawHelpText), top tile of the picked character (NameEntry_*)
+7E:A1A0 2 uiTemp5                 note=generic name; every use now has a routine-local name (in=): help-text line count (Menu_DrawHelpText), top tile of the picked character (NameEntry_*)
 7E:A1A0 2 swPatternIndex          scope=dialogue note=sprite window: index into the C7:7169 border pattern table, stepped by 2
 7E:A1A2 2 swPatternRow            scope=dialogue note=sprite window: pattern table offset of the window style (style * 30), then of the next edge row
 7E:A16D 1 swTileFlags             scope=dialogue note=sprite window: flip bits of the tile being expanded; also 1 once Window_CloseCollapseRows started collapsing
@@ -43,7 +43,7 @@
 7E:1D10 1 dialogueSingleLine      note=bit 0 set by Dialogue_UpdateSingleLine (stores WINDOW_KIND_SINGLE_LINE), cleared by Dialogue_Update and Dialogue_ResetState; bits 0-1 cleared by Window_OpenFinish
 7E:A21B 1 savedWindowPattern      scope=dialogue note=windowPatterns entry of the style, kept while Window_OpenStart uses pattern 4; Window_CloseDrawBar puts it back
 7E:A193 1 printWidthUnused        scope=dialogue note=only written (windowWidth, by Print_ResetLine); nothing reads it
-# --- hdr-b: routine-local names for the generic uiScratch/uiTemp* cells (in=, docs/database.md)
+# --- Routine-local names for the generic uiScratch/uiTemp* cells (in=, docs/database.md)
 7E:A171 1 swPlane1Mask            in=C0:02BD-C0:0515 note=sprite window: mask ANDed with plane 1 before it is ORed into plane 2 by SpriteWindow_ExpandTilePlain ($FF border tiles, 0 interior)
 7E:A171 2 windowSideTileOffset    in=Window_OpenDrawEdges,Window_OpenGrowHeight note=offset into the style's Window_SideTiles row, 0 after the edges are drawn, +2 per grow step
 7E:A171 1 copyBlockCount          in=Ui_CopyBlocks16,Print_CopyCharTiles,Print_QueueLineUpload note=16-byte blocks left to copy

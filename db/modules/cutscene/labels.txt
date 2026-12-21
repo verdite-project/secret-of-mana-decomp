@@ -17,7 +17,7 @@ C6:45D3 routine Mode7Scene_Multiply
 C6:4604 routine Mode7Scene_AddSprite
 C6:462B routine Mode7Scene_BuildOam
 C6:46C5 routine Mode7Scene_UploadOam
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 C6:4122 local   uploadOam
 C6:41BA local   scaleZoom
 C6:41EE local   checkZoomDone
@@ -56,7 +56,7 @@ C6:46A8 local   firstOfFour
 C6:46AB local   storeHighBits
 C6:46AF local   nextSprite
 C6:46C2 local   return
-# --- end of local labels (loc-c)
+# --- end of local labels
 C9:FFE1 table   CreditsDup_StepHandlers
 C9:FFEF table   CreditsDup_CharHandlers
 # Labels of misc. Format: docs/database.md.
@@ -94,7 +94,7 @@ C9:FF80 routine CreditsDup_CopyBlock
 C9:FFB7 routine CreditsDup_NextRow
 C9:FFCE routine CreditsDup_ClearRow
 C9:FECC entry   CreditsDup_Return
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 C9:FDDF local   clearLoop
 C9:FE04 local   colourLoop
 C9:FE23 local   charLoop
@@ -125,6 +125,6 @@ CC:0AC9 local   zeroLoop
 CC:0B19 local   copyLoop
 CC:0B48 local   storeRow
 CC:0B53 local   clearLoop
-# --- end of local labels (loc-c)
+# --- end of local labels
 CC:0AA1 routine Credits_LoadTiles
 C9:FF21 routine CreditsDup_LoadTiles

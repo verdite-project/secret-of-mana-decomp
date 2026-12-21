@@ -261,7 +261,7 @@ C0:5E49 table   BattleMsg_BuffTexts
 C0:5E59 table   BattleMsg_EffectTexts
 C0:637D data    BattleMsg_OpenWindowCode
 C0:637F data    BattleMsg_CloseWindowCode
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 C0:3908 local   storeSeed
 C0:392B local   shiftNoFeedback
 C0:3930 local   testLowBit
@@ -514,7 +514,7 @@ C0:5D9B local   callReaction
 C0:5DA1 local   next
 C0:3AC8 entry Combat_UpdateActorCheckKind
 C0:5591 entry Item_CureStatusDone
-# --- end of local labels (loc-c)
+# --- end of local labels
 C0:381B routine Combat_NoOpEntry
 C0:382A routine Combat_NoOpEntryB
 C0:3830 routine Combat_NoOpEntryC
@@ -567,7 +567,7 @@ C8:E5F3 data    Combat_TransformTypes
 C8:E5FB routine Combat_SelectAttackRecordFar
 C8:E5FF routine Combat_SelectAttackRecord
 C8:E6C3 local  setRecord
-# --- local labels: branch targets inside routines (loc-c)
+# --- local labels: branch targets inside routines
 C8:E14B local   checkGoldFlags
 C8:E15C local   dropBGold
 C8:E162 local   itemOrItem
@@ -640,4 +640,4 @@ C8:E6B6 local   weaponRecord
 C8:E6C0 local   mainWeapon
 C8:E6D3 local   done
 C8:E5F2 entry Combat_UpdateStatusFormDone
-# --- end of local labels (loc-c)
+# --- end of local labels

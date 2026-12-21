@@ -52,7 +52,7 @@ C0:0098 routine Jump_Dialogue_Reset
 C0:009B routine Jump_Boot_ReloadProgram
 C0:009F routine Jump_Dialogue_BindWindowObjectFar
 C0:00A2 routine Jump_Ui_NoOp
-# --- end of local labels (loc-c)
+# --- end of local labels
 C0:0033 routine Stub_Combat_NoOp
 C0:0042 routine Stub_Combat_NoOpB
 C0:0069 routine Stub_Combat_NoOpC
@@ -137,7 +137,7 @@ C1:0028 routine Ai_RunFar
 C1:0030 routine Fx_InitFieldEffectFar
 C1:0034 routine Fx_UpdateFieldEffectFar
 C1:0038 routine Fx_RunSpellEffectFar
-# --- end of local labels (loc-b)
+# --- end of local labels
 C1:0085 routine Unused_OldCopy_Ai_OpEnd
 C1:0091 routine Unused_OldCopy_Ai_AdvanceAndYield
 C1:00A1 routine Unused_OldCopy_Ai_Advance1

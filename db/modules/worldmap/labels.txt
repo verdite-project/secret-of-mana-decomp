@@ -140,7 +140,7 @@ C0:A082 table   WorldMap_FlammieFramePtrs
 C0:A0B2 data    WorldMap_FlammieFrames
 C0:A2BE table   WorldMap_OverheadFramePtrs
 C0:A2EE data    WorldMap_OverheadFrames
-# --- local labels: branch targets inside routines (loc-a1)
+# --- local labels: branch targets inside routines
 C0:8056 local   waitVblankEnd
 C0:80CA local   spin
 C0:80E4 local   return
@@ -419,7 +419,7 @@ C0:A018 local   addOffset
 C0:A04E local   turnShift
 C0:A058 local   shiftLeft
 C0:A05A local   storeOffset
-# --- end of local labels (loc-a1)
+# --- end of local labels
 C0:A5CC routine Globe_Show
 C0:A615 routine Globe_ClearMap
 C0:A638 routine Globe_InstallNmi
@@ -604,7 +604,7 @@ C1:FEBA local   firstInByte
 C1:FEBC local   setXHighBit
 C1:FEC7 local   storeSprite
 C1:FED8 local   skipSprite
-# --- end of local labels (loc-a2)
+# --- end of local labels
 C1:FEF2 data    World_ObjectSpriteListData
 C1:FDB8 routine WorldMap_UploadCompassTiles
 C1:FAAF routine World_SyncArrivalBottomRows
@@ -716,5 +716,5 @@ C2:B47F local   positive
 C2:B76A local   load
 C2:B798 local   copyPalette
 C2:B7A3 local   done
-# --- end of local labels (loc-a2)
+# --- end of local labels
 C2:B7DA data    WorldMap_RoamerPieceData

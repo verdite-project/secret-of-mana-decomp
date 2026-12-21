@@ -1,4 +1,4 @@
-# object trace overrides (name-m). Run addresses = canonical here (C2:0000-7FFF runs in bank C2).
+# object trace overrides. Run addresses = canonical here (C2:0000-7FFF runs in bank C2).
 
 # SetupObj_UpdateAll calls SetupObj_CallHandler (C2:0F83), which ends in JMP ($0276) to the
 # object's updateHandler; the handlers return to C2:0E21 with RTS (M = X = 16 bits; the
@@ -10,7 +10,7 @@ seed C2:0E21 m16 x16 t2 entry
 # C2:1EE9-1EEA is a 2-byte table ($10, $20: piece size by the size bit), read by
 # lda f:$C21EE9,x at C2:1E94 (coverage: the only reader of these bytes), not code.
 notcode C2:1EE9-C2:1EEB
-# object trace overrides (name-n). Run addresses = canonical here (C2:0000-7FFF runs in bank C2).
+# object trace overrides. Run addresses = canonical here (C2:0000-7FFF runs in bank C2).
 
 # Math_MultiplySigned8: unreferenced, but clean code between Math_Multiply32 and Math_MultiplySigned16
 # (sep #$20, sign handling, jsr Math_Multiply8 at 2B85, bpl over the 8-byte negation to the rts).

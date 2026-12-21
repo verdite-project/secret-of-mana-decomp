@@ -2,14 +2,14 @@
 # (PHD / PHP / REP / TSC / SEC / SBC #n / TCD / TCS): direct-page operands are stack locals.
 # DB = $7F throughout (context.txt) unless a header says otherwise.
 7E:8000 head Allocates the table of the 8 tile-memory areas (TileArea, 8 bytes each, zero-filled) and
-7E:8000 head keeps it in tileAreas. Area: +0 first VRAM allocator unit, +1 units, +2 depth
-7E:8000 head (1 = 2bpp, 2 = 4bpp, 3 = 8bpp), +4 next tile to try, +6 tile owner map.
+7E:8000 head keeps it in tileAreas. Area: vramUnit first VRAM allocator unit, unitCount units, depth
+7E:8000 head (1 = 2bpp, 2 = 4bpp, 3 = 8bpp), nextTile next tile to try, ownerMap tile owner map.
 7E:801A head Frees every area's owner map and VRAM units, then the area table. Unreferenced.
 7E:805F head Returns the area record for a layer code. In: A = layer code ($80 objects, $40/$44/
 7E:805F head $48/$4C BG1-BG4; bits 0-1 ignored). Out: A = record address. No locals (D = S+1).
 7E:809B head Allocates a tile area: an owner map of one byte per tile, enough VRAM units of
 7E:809B head 1K words (Vram_AllocUnits) for the tiles at that depth, and queues the matching
-7E:809B head base-address register (OBSEL size bits, BG12NBA or BG34NBA nibble).
+7E:809B head base-address register (OBSEL name-base bits 0-2, BG12NBA or BG34NBA nibble).
 7E:809B head   In: A = layer code | depth (1-3), X = number of tiles. Out: X = VRAM word address.
 7E:81AA head Frees a tile area: its owner map and its VRAM units. In: A = layer code.
 7E:81D6 head Hands out one tile of an area: searches the owner map from the last position for
@@ -26,7 +26,7 @@
 7E:8363 head Frees the two picture colour buffers.
 7E:837E head Reads one colour component of the picture palette: A values from the Huffman
 7E:837E head stream (Huff_ReadValue), each added to the previous, stored every 4 bytes.
-7E:837E head In: A = count, X = bit reader, Y = destination. Stack frame without locals.
+7E:837E head In: A = count, X = bit reader, Y = destination. Locals live in the pushed A.
 7E:83AD head Reads the 232-colour palette at the start of the picture stream: three passes, one
 7E:83AD head per component, into picPalette. In: X = bit reader (HuffReader).
 7E:83E2 head Turns a colour (3 bytes, components 0-31) into its index in the colour lookup
@@ -44,9 +44,10 @@
 7E:8577 head each with all signs; the rotations are skipped when the first is already listed.
 7E:8577 head In: X = offset. Out: A = entries filled.
 7E:8607 head Clears the colour lookup table (picColourLookup, $8000 bytes).
-7E:8621 head Builds the colour lookup table: clears it, then spreads the 8 offsets listed at
-7E:8621 head 7E:59E0 from every palette colour, nearest first, until all $8000 entries are set.
-7E:8621 head   Out: A = 0 when the offsets ran out first, else the count.
+7E:8621 head Builds the colour lookup table: clears it, then spreads the 8 offsets of picSeedOffsets
+7E:8621 head from every palette colour, nearest first, stopping early only if $8000 entries were filled;
+7E:8621 head that cannot happen (Pic_GetLookupIndex yields at most $1000 distinct entries, each filled
+7E:8621 head once), so all 8 offsets always run. Out: A = 0 (the count branch is never taken).
 7E:8686 head Packs the 232 palette colours into a $200-byte buffer (picPackedPalette) and queues a
 7E:8686 head CGRAM DMA (type $0A) of it to colours $0F-$F6.
 7E:86F1 head Finds the palette colour nearest to a colour (sum of squared component distances)
@@ -59,11 +60,11 @@
 7E:87DF head (low -> 7F:0020/21, high -> 7F:001E/1F, sign-extended), X -> 7F:0024, Y -> 7F:0022; clears
 7E:87DF head 7F:0026 and 7F:0034 and keeps the block (Mem_Alloc) in viewBufferPtr. Called with A = 0,
 7E:87DF head X = $100, Y = $E0 (screen size) by both sequences; nothing in the program reads these.
-7E:8820 head Writes one line of text from the string list at 7E:59F8 into a tilemap row: the
+7E:8820 head Writes one line of text from the string list titleCrawlStrings into a tilemap row: the
 7E:8820 head first byte is the indent, then characters (space -> tile $60) up to a 0, then
 7E:8820 head blanks to 32 tiles; low bytes only (Y += 2 per tile).
 7E:8820 head   In: X = offset in the list, Y = row address. Out: X = offset of the next line,
-7E:8820 head   0 when the list has ended (first byte 0). Stack frame without locals.
+7E:8820 head   0 when the list has ended (first byte 0). Locals live in the pushed X.
 7E:886E head Copies a 52-byte HDMA table from the data section to a new heap block and starts an
 7E:886E head HDMA channel writing it to CGDATA (mode 2). In: X = 7F variable pair to receive
 7E:886E head the block and the request, Y = source in bank 7E.
@@ -118,7 +119,7 @@
 7E:8FC7 head Takes a free request from dmaRequestPool (first with type 0). In: A low = type (1-5), A high
 7E:8FC7 head = group: 1-$20 also counts the request in dmaGroups, $FF means do not wait. When the pool is
 7E:8FC7 head full it kicks the queue (Dma_Kick) and waits a frame until one frees, unless group is $FF.
-7E:8FC7 head Sets type, group and dmap / vmainOrChannel / bbad from the per-type tables at 7E:5EB4/5EB9/5EBE;
+7E:8FC7 head Sets type, group and dmap / vmainOrChannel / bbad from dmaTypeDmap / dmaTypeVmainOrChannel / dmaTypeBbad;
 7E:8FC7 head type 5 (HDMA) also claims a channel (Dma_AllocHdmaChannel). Out: X = request, 0 if none.
 7E:9066 head Frees DMA request X (0 = nothing): uncounts it from its dmaGroups counter (groups 1-$20;
 7E:9066 head note a counter that drops to 1 is stored as 0), for type 5 (HDMA) clears its channel bit in
@@ -138,7 +139,9 @@
 7E:91B8 head Runs the latched requests (dmaActiveCount of them, from dmaQueue) on DMA channel 0 with
 7E:91B8 head HDMA off: per type sets VMADD (1), CGADD (2), WMADD (3) or OAMADD (others) and VMAIN.
 7E:91B8 head Stops early when a transfer would end at or past the scanline limit or vblank is over.
-7E:91B8 head In: A = $106 - scanline limit ($0107 = no limit). Out: dmaActiveCount = transfers done.
+7E:91B8 head In: A = $106 - scanline limit ($0107 = no limit). Out: dmaActiveCount = transfers done (one
+7E:91B8 head after which vblank is over is not counted and runs again; for the last one only when
+7E:91B8 head dmaRunImmediately is 0).
 7E:91B8 head Re-submits hdmaChannel0Request (channel 0 was borrowed) and restores HDMAEN from
 7E:91B8 head hdmaEnableShadow.
 7E:92E9 head Releases the transfers Dma_RunQueue completed: for each of the first dmaActiveCount
@@ -149,7 +152,7 @@
 7E:934F head AltSeq_Init, then AltSeq_TwinkleStars, which never returns.
 7E:9364 head Exit routine of the second sequence's task: does nothing. RTL.
 7E:9373 head Places 4 sprite objects (type $0B, list altSceneSprites) from one of three 12-byte sets of
-7E:9373 head the table at 7E:5EEE chosen by Rng_Below(3), 3 bytes per sprite: y (+ $38), x,
+7E:9373 head altSpriteSets chosen by Rng_Below(3), 3 bytes per sprite: y (+ $38), x,
 7E:9373 head tile (bits 0-5) | flags (bits 6-7); shows each (Spr_Update).
 7E:93F4 head Allocates $2E 4bpp object tiles and queues the DMA of 7E:5200 ($5C0 bytes) to them, loads
 7E:93F4 head and uploads a palette from 7E:5160 and allocates the zeroed object lists altStarList (16
@@ -161,7 +164,7 @@
 7E:94BF head CGDATA from that block (mode 2) and CGADD from 7E:5ECD, i.e. a per-band background colour.
 7E:9558 head Set-up of the second sequence: Spr_Init, View_Init (X=$100, Y=$E0), the gradient,
 7E:9558 head sprite graphics, 16 random sprites, the scene sprites; starts tasks 7E:601E and,
-7E:9558 head one frame later, 7E:60BE; queues PPU writes to registers $05 (=$09) and $2C (=$15).
+7E:9558 head one frame later, 7E:60BE; queues PPU writes BGMODE = $09 and TM = $15.
 7E:95C0 head Raises the brightness (INIDISP shadow) by one every 4 frames up to $0F.
 7E:95E8 head Endless loop, once a frame: puts back the star hidden last frame and hides one of the
 7E:95E8 head 16 at random (Rng_Below(0) < $10) by setting the high byte of its y (+3); on value

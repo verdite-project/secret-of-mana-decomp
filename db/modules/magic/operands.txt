@@ -1,5 +1,5 @@
 # magic operand overrides. Format: docs/database.md.
-# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C1:8056 .loword(actors+Actor::animId)
@@ -27,9 +27,9 @@ C1:893D EFFECT_CASTING
 C1:8D60 EFFECT_NUMBER
 C1:8D64 EFFECT_ON_TARGET
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list), so
-# the operand is a plain offset, not a low-RAM variable (ctx-a).
+# the operand is a plain offset, not a low-RAM variable.
 
-# --- Actor effect work area $110-$13F (ctx3-a): the of=Actor array cannot select a view, so the
+# --- Actor effect work area $110-$13F: the of=Actor array cannot select a view, so the
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
 # are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
 # Effect_StartNumberPopup
@@ -53,10 +53,10 @@ C1:8D64 EFFECT_ON_TARGET
 # Spell_GetMissileSprite
 # Effect_MoveOnTarget
 
-# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
+# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame)
 # Effect_StartNumberPopup
 
-# (reloc4) The expanders read 50 tiles of 24 bytes from D1:F100: tile 0 starts on the last byte of
+# The expanders read 50 tiles of 24 bytes from D1:F100: tile 0 starts on the last byte of
 # Anim_Scripts ($FF), tiles 1-49 are Gfx_EffectDigitTiles. Written against the tiles, not as
 # Anim_Scripts+38144; D1:F101-F5B0 is a `unit` (db/seeds.txt).
 C1:85FF .loword(Gfx_EffectDigitTiles-24)
@@ -82,7 +82,7 @@ C8:EF6E BUFF_DEFENSE_DOWN | BUFF_EVADE_DOWN | BUFF_HIT_DOWN | BUFF_ATTACK_DOWN
 C8:EFC0 .hibyte(STATUS_TRANSFORMED)
 D0:4C9E COMBAT_FLAG_WALL
 D0:4CE3 $FF ^ COMBAT_FLAG_WALL
-# constants pass (consts): Status
+# constants pass: Status
 C8:E9FF .hibyte($FFFF ^ STATUS_PYGMY)
 C8:EA20 STATUS_BARREL|STATUS_DEAD
 C8:ED1D .hibyte($FFFF ^ STATUS_DEAD)
@@ -90,7 +90,7 @@ C8:EF7E STATUS_CONFUSED
 C8:EF94 .hibyte(STATUS_MOOGLE)
 C8:EFAA .hibyte(STATUS_PYGMY)
 C8:EFDA STATUS_UNCONSCIOUS
-# constants pass (consts): ActorKind
+# constants pass: ActorKind
 C8:E766 ACTOR_KIND_ORB_OR_CHEST
 C8:E78E ACTOR_KIND_ORB_OR_CHEST
 C8:E7AA ACTOR_KIND_BOSS
@@ -98,24 +98,24 @@ C8:ED09 ACTOR_KIND_BOSS|ACTOR_KIND_CHARACTER
 C8:EDB5 ACTOR_KIND_BOSS
 D0:4D33 ACTOR_KIND_ORB_OR_CHEST|ACTOR_KIND_NONCOMBAT
 D0:4EAF ACTOR_KIND_BOSS|ACTOR_KIND_CHARACTER
-# constants pass (consts): Buff
+# constants pass: Buff
 C8:EB2C $FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
 C8:EB47 $FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
 C8:EBD8 $FF ^ (BUFF_ATTACK_UP|BUFF_ATTACK_DOWN)
 C8:ECC1 BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN|BUFF_HIT_UP|BUFF_HIT_DOWN
-# constants pass (consts): MapChangeFlags
+# constants pass: MapChangeFlags
 C1:8097 MAP_CHANGE_MODE7_SCENE
-# constants pass (consts): Refresh
+# constants pass: Refresh
 C8:EDD9 REFRESH_STATS
 C8:EEA2 REFRESH_STATS
-# constants pass (consts): SlotState
+# constants pass: SlotState
 D0:4D27 SLOT_ACTIVE
-# constants pass (consts): FACING_UP
+# constants pass: FACING_UP
 C1:8C61 FACING_DOWN
-# constants pass (consts): AnimKey
+# constants pass: AnimKey
 C1:80ED ANIM_KEY_RESTART
 C1:892A ANIM_KEY_RESTART
-# constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C1:809F 3*.sizeof(Actor)
 C1:80B2 3*.sizeof(Actor)
 C1:8182 3*.sizeof(Actor)
@@ -127,5 +127,5 @@ C1:8CF8 3*.sizeof(Actor)
 C1:8D18 3*.sizeof(Actor)
 C1:8DA2 3*.sizeof(Actor)
 C1:8DAD 3*.sizeof(Actor)
-# constants pass (consts): Spell
+# constants pass: Spell
 C8:E76D SPELL_REVIVIFIER

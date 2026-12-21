@@ -1,4 +1,4 @@
-# ringmenu routine headers (name-g). Unless a header says otherwise a routine expects
+# ringmenu routine headers. Unless a header says otherwise a routine expects
 # D = 0 and DB = 0 (set by RingMenu_ZeroDpAndBank in every far entry), so $18xx / $19xx are
 # 7E:18xx / 7E:19xx. Text messages are in bank D9 (D9:FE20-FF07), sounds through
 # RingMenu_Sound* (sound command 2).
@@ -344,7 +344,7 @@ C0:7A7D head Writes item A into equipment slot X (as Equip_GetSlotItem; attackRe
 C0:7A7D head   written together with weapon). Preserves X, P.
 C0:640C head Word $18C0, the address of ringEntrySprites; LevelsPage_InitSprites loads it as its sprite list
 C0:640C head pointer (levelsIconListPtr).
-# ringmenu routine headers (name-g). Unless a header says otherwise a routine expects
+# ringmenu routine headers. Unless a header says otherwise a routine expects
 # D = 0, DB = 0 (set by the far entries of ringmenu), so $18xx / $19xx are 7E:18xx / 7E:19xx.
 # Entry words (RingMenu_Entries...): low byte = icon (Gfx_MenuIcons, 96 bytes each),
 # high byte = icon palette (5 colours at RingMenu_IconColours + 10 * n).

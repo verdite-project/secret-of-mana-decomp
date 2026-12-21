@@ -1,4 +1,4 @@
-# worldmap trace overrides (name-k). Format: docs/database.md, "Tracing".
+# worldmap trace overrides. Format: docs/database.md, "Tracing".
 # jml instructions used as data: WorldMap_InstallInterruptVectors (C0:8350) copies these
 # 8 bytes to nmiVector ($0100-$0107) with lda $835E,x; they are never executed in ROM.
 notcode C0:835E-C0:8366
@@ -13,7 +13,7 @@ notcode C0:8E91-C0:8E92
 notcode C0:96B2-C0:983A
 # Flammie pose table read by WorldMap_SelectFlammiePose (lda $9DC5,x, x = 0-$23).
 notcode C0:9DC5-C0:9DE9
-# worldmap trace overrides (name-k). Format: docs/database.md, "Tracing".
+# worldmap trace overrides. Format: docs/database.md, "Tracing".
 # jml instructions used as data, copied to nmiVector ($0100) by Globe_InstallNmi (lda $A646,x),
 # FlatMap_InstallNmi (lda $AC22,x) and Map_InstallInterruptVectors (lda $BC93,x, 8 bytes).
 notcode C0:A646-C0:A64A

@@ -1,4 +1,4 @@
-# combat routine headers (name-c). Unless a header says otherwise a routine expects
+# combat routine headers. Unless a header says otherwise a routine expects
 # D = $0300 and DB = $7E (set by its far entry), X = record offset from actors (actor - $E000),
 # A 8-bit and index 16-bit.
 C0:3800 head Public jump table of the combat module: one 3-byte JMP per slot, reached from menu's
@@ -389,7 +389,7 @@ C2:B49C head word 10; effectState = EFFECT_ON_TARGET; actionKind = $40 after sav
 C2:B49C head animReturnPos, xSpeed and zSpeed in the saved* fields; clears pieceAnimFlags, animCallActive, animDelay,
 C2:B49C head frameChanged, weaponOffset, effectPieceCount, colorCycle2, speeds, effectY, effectSpeedX,
 C2:B49C head effectMoveDelay; effectX = 1. Needs DB = $7E. Leaves 16-bit A. RTL.
-# combat routine headers (name-c). D = $0300, DB = $7E, A 8-bit, index 16-bit unless stated.
+# combat routine headers. D = $0300, DB = $7E, A 8-bit, index 16-bit unless stated.
 C8:E0B0 head Opens a treasure chest. In: A (16-bit) = record of the opener, X = the chest. RTL (jump-table
 C8:E0B0 head   slot; caller Event_OpSystem). The opener flinches (status bit 0, flinchTimer 2), gets kindFlags
 C8:E0B0 head   bits 1-2 (marks it for Treasure_TriggerTrap) and weaponHitBy = the chest's slot. For a closed

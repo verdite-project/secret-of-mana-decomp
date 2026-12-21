@@ -1,4 +1,4 @@
-# Constants of ai (name-f). Format: docs/database.md.
+# Constants of ai. Format: docs/database.md.
 
 # Distance classes returned by Ai_GetDistanceClass (squared distance thresholds 16*16 ...
 # 96*96). The AI scripts test one class (d==N), a class or nearer (d<=N), bit 4 (d>=10:

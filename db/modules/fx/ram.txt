@@ -23,7 +23,7 @@
 7E:841E 2 fxOamBuffer            note=address of the OAM buffer the sprites are written to (set to oamBuffer)
 7E:8420 1 fxSingleSprites        note=nonzero: Fx_AllocSprite hands out single sprites, else groups of 4
 7E:8421 1 fxNoOamHighWrites      note=nonzero: Fx_WriteSpriteToOam leaves the OAM high table alone
-7E:8422 1 fxSpriteClearedByte    note=cleared by Fx_InitSprites; nothing reads it (the boot program's copy of this sprite code keeps sprOrderDirty at the same place, but the Fx copy has no routine that sets or tests it) (tail)
+7E:8422 1 fxSpriteClearedByte    note=cleared by Fx_InitSprites; nothing reads it (the boot program's copy of this sprite code keeps sprOrderDirty at the same place, but the Fx copy has no routine that sets or tests it)
 7E:8424 2 fxPalettes             note=heap block of 16 palette slots of 32 bytes, then their 16 saved copies
 7E:8426 2 fxRegNodes             note=heap block of 64 register-write nodes of 4 bytes
 7E:8428 2 fxRegFreeList          note=first free register-write node

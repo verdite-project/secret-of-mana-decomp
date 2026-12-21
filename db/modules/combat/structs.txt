@@ -2,7 +2,7 @@
 
 # Starting equipment of one character, 4 bytes: Character_StartingEquipment + 4 * slot (bank C0),
 # reached through Character_StartingEquipmentTable; Character_Init reads it with X = the entry's
-# address and a bank-C0 long operand. struct2.
+# address and a bank-C0 long operand.
 struct StartingEquipment size=4
   $00 3 armor                 # three armour indices copied to Actor::armor (0 = none: not added to the inventory)
   $03 1 weapon                # attack record / weapon copied to Actor::attackRecord and Actor::weapon; added to the inventory as item weapon + $80

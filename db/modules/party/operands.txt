@@ -53,17 +53,17 @@ C1:DEF6 .loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
 C1:DEF9 .loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
 C1:DFA9 .loword(actors+1*.sizeof(Actor)+Actor::paletteOffset)
 C1:DFB0 .loword(actors+2*.sizeof(Actor)+Actor::paletteOffset)
-# party operand overrides (name-j). Format: docs/database.md.
-# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# party operand overrides. Format: docs/database.md.
+# actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C2:B073 .loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
 C2:B076 .loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
 C2:B07C .loword(actors+1*.sizeof(Actor)+Actor::zSpeed)
 C2:B07F .loword(actors+2*.sizeof(Actor)+Actor::zSpeed)
-# Trigger_SetupForMap: X = the map's trigger list (Map_TriggerPointers word, bank $C8) (struct2)
+# Trigger_SetupForMap: X = the map's trigger list (Map_TriggerPointers word, bank $C8)
 C0:BEF0 ^Map_TriggerPointers << 16
-# constants pass (consts): Status
+# constants pass: Status
 C0:BD49 STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD
 C0:BE8B .hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED)
 C0:BE92 STATUS_FROZEN|STATUS_PETRIFIED
@@ -73,38 +73,38 @@ C2:AFF8 .hibyte(STATUS_BARREL)
 C2:B5AE .hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD)
 C2:B5B5 STATUS_FROZEN|STATUS_PETRIFIED
 C2:B6D2 STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD
-# constants pass (consts): ActionKind
+# constants pass: ActionKind
 C0:EB59 ACTION_SWING|ACTION_CHARGED_ATTACK
 C2:B007 ACTION_SWING
-# constants pass (consts): MapChangeFlags
+# constants pass: MapChangeFlags
 C0:BEDE MAP_CHANGE_BG3_SCENE
 C0:BEE0 MAP_CHANGE_BG3_SCENE
 C1:DD6E MAP_CHANGE_BG3_SCENE
-# constants pass (consts): MapChangeState
+# constants pass: MapChangeState
 C1:DD78 MAP_STATE_DOOR_WALK
-# constants pass (consts): NmiRequest
+# constants pass: NmiRequest
 C0:BF43 NMI_REQUEST_WAIT
-# constants pass (consts): Cgwsel
+# constants pass: Cgwsel
 C2:B655 CGWSEL_MATH_NEVER
-# constants pass (consts): Coldata
+# constants pass: Coldata
 C2:B65A COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass (consts): Inidisp
+# constants pass: Inidisp
 C2:B5E9 INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
-# constants pass (consts): Vmain
+# constants pass: Vmain
 C2:B612 VMAIN_INCREMENT_HIGH
-# constants pass (consts): FACING_LEFT_BIT
+# constants pass: FACING_LEFT_BIT
 C1:CDAD FACING_LEFT_BIT
 C1:CFB0 FACING_LEFT_BIT
-# constants pass (consts): FACING_UP
+# constants pass: FACING_UP
 C1:CDA9 FACING_RIGHT
 C1:CF87 FACING_RIGHT
 C1:CFAC FACING_RIGHT
 C1:E08F FACING_LEFT
-# constants pass (consts): AnimKey
+# constants pass: AnimKey
 C2:B011 ANIM_KEY_RESTART
-# constants pass (consts): DialogueReq
+# constants pass: DialogueReq
 C0:EC70 DIALOGUE_REQ_WINDOW
-# constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C0:EC95 3*.sizeof(Actor)
 C1:CE0A .sizeof(Actor)
 C1:CE4B .sizeof(Actor)
