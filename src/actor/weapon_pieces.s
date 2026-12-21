@@ -308,10 +308,10 @@ Actor_BuildWeaponPieces:
     .a8
     xba
     asl a
-    ror z:weaponOffsetSigns
+    ror z:weaponPieceFlips
     xba
     asl a
-    ror z:weaponOffsetSigns
+    ror z:weaponPieceFlips
     cmp #$80
     bcc @yPositive
     bit z:weaponHeaderFlags
@@ -368,7 +368,7 @@ Actor_BuildWeaponPieces:
     sta a:.loword(actors+Actor::effectPieces),x
     sep #$20
     .a8
-    lda z:weaponOffsetSigns
+    lda z:weaponPieceFlips
     eor z:frameFlipBits
     and #$C0
     ora z:framePieceTile+1
