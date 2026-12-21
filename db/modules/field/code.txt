@@ -144,7 +144,7 @@ code C0:E0C7-C0:E0D3 m8 x16 t1
 code C0:E0D3-C0:E0DF m8 x16 t1
 code C0:E0DF-C0:E0EB m8 x16 t1
 code C0:E0EB-C0:E103 m8 x16 t1
-code C0:E103-C0:E1A8 m8 x16 t1
+code C0:E103-C0:E1A2 m8 x16 t1
 code C1:B033-C1:B0A8 m8 x16 t1
 code C1:B0A8-C1:B0C8 m8 x8 t1
 code C1:B0C8-C1:B0EC m8 x8 t1
