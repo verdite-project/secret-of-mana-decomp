@@ -452,7 +452,8 @@ def parse_symbols(path, kind):
 
 
 def kv_of(tokens):
-    return dict(t.split("=", 1) for t in tokens if "=" in t and not t.startswith("="))
+    """key=value fields of a ram.txt / consts.txt line; `note=` runs to the end of the line."""
+    return dbmod._kv_note(list(tokens))[1]
 
 
 # ---------------------------------------------------------------------------------- the move

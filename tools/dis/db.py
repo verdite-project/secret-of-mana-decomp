@@ -146,6 +146,17 @@ def _kv(tokens):
     return pos, kv
 
 
+def _kv_note(tokens):
+    """_kv for a line whose `note=` field runs to the end of the line: tokens from the one that
+    starts with `note=` on are the note's words (kv["note"]), never fields (`note=named in= by`)."""
+    for i, t in enumerate(tokens):
+        if t.startswith("note="):
+            pos, kv = _kv(tokens[:i])
+            kv["note"] = " ".join([t[5:]] + list(tokens[i + 1:])).strip()
+            return pos, kv
+    return _kv(tokens)
+
+
 def parse_mx(tok):
     """m8 / m16 / x8 / x16 -> ('m', 1) ..."""
     t = tok.lower()
@@ -822,7 +833,7 @@ class DB:
             if not IDENT_RE.match(t[2]) or t[2].lower() in CA65_RESERVED:
                 self.problem("error", path, n, "RAM name %r is not usable (not an identifier or reserved by ca65)" % t[2])
                 continue
-            pos, kv = _kv(t[3:])
+            pos, kv = _kv_note(t[3:])
             r = RamSym()
             r.addr, r.size, r.name = a, size, t[2]
             r.args = kv

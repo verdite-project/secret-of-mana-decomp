@@ -209,10 +209,11 @@ def main():
     codec_labels_fresh(database, extra)
     problems = database.problems + prog.problems + extra + style
     if args.module:
-        want = os.path.join(database.dir, "modules", args.module) + os.sep
-        also = set(os.path.abspath(x[0]) for x in database.extra.get(args.module, ()))
-        problems = [p for p in problems if p.file and (os.path.abspath(p.file).startswith(want)
-                                                       or os.path.abspath(p.file) in also)]
+        # SOM_DB may give the database with forward slashes: compare normalised absolute paths
+        norm = lambda f: os.path.normcase(os.path.abspath(f))
+        want = os.path.join(norm(database.dir), "modules", os.path.normcase(args.module)) + os.sep
+        also = set(norm(x[0]) for x in database.extra.get(args.module, ()))
+        problems = [p for p in problems if p.file and (norm(p.file).startswith(want) or norm(p.file) in also)]
     if args.errors:
         problems = [p for p in problems if p.sev == "error"]
     seen = set()
