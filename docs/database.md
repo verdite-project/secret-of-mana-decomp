@@ -733,8 +733,11 @@ Words / longs inside **untyped data or codec (asset) ranges** that are pointers.
 `data.txt` types they do not change how the range is generated: the generator splices
 `.addr .loword(Label)` / `.faraddr Label` into the middle of the `.incbin`, so a codec range
 can hold pointers into code that follow the link (the object set-up scripts' handler
-words at `C1:61F7...` are done this way). Zero / out-of-ROM values stay raw, and a `ptr16`
-value `$FFFF` is taken as an end marker.
+words at `C1:61F7...` are done this way). Out-of-ROM values stay raw, and a `ptr16`
+value `$FFFF` is taken as an end marker. A zero word is not exempt: with a ROM bank (`bank=C8`)
+offset 0 is a ROM address, so the word is written against the label at the bank start and moves
+with it. Where 0 means "none" to the reader, leave that entry out of the run (the colours word
+DC:FB29 of the target-burst definitions was such a case, [relocation.md](relocation.md)).
 
 **Codec link feed.** `reloc.py` also asks the codecs for the pointer words inside their own
 binaries and writes them as pointer fields (the `why` comment says which feed): the animation

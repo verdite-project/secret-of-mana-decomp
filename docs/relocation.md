@@ -115,10 +115,12 @@ On the current tree:
 
 **Rotate build** (`--shift rotate`): 848,591 bytes moved, static check OK, 0 unexpected bytes,
 `alignment ... 4 rule(s), 0 fix(es), 0 broken`. Compared with the original (the video, apu and
-spc columns of attract, play_blind, play_sword, status_screens and status_party were run on the
-current rotate build; the newgame and sword inputs are the first 7,649 and 13,592 frames of
-play_sword; the WRAM column comes from an earlier rotate build; status_party starts from a
-battery file, `compare.py --sram build/emu/states/party3w.srm`):
+spc columns of play_sword, status_screens and status_party were run on the current rotate
+build; those of attract and play_blind on the build before the two fixes that the job runs
+below led to, which differs from the current one in 20 bytes, the fixed words; the newgame and
+sword inputs are the first 7,649 and 13,592 frames of play_sword; the WRAM column comes from an
+earlier rotate build; status_party starts from a battery file, `compare.py --sram
+build/emu/states/party3w.srm`):
 
 | Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
 |---|---|---|---|---|---|
@@ -137,8 +139,9 @@ The 9 frames are the same on every input: 1,872, 1,875, 1,889-1,890, 2,919, 2,92
 all of its insertions takes the ones that fit (address order), so every area with any room is
 shifted: C1, 02, C8, CA, D2, D3, D9, DB and DC (57 insertions of 16 bytes), 291,223 bytes moved,
 static check OK, `alignment ... 4 rule(s), 1 fix(es)` (one fill byte left out at DB:F82E). The
-other areas have no free byte at all. (The video, apu and spc columns are from the current pad
-build, the WRAM column from an earlier one.)
+other areas have no free byte at all. (The video, apu and spc columns of play_sword are from
+the current pad build; attract is from the build before the zero-word fix below, the WRAM
+column from an earlier one.)
 
 | Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
 |---|---|---|---|---|---|
@@ -206,6 +209,93 @@ bank C8, by keeping the area `fixed`.
   range held as numbers; `Text_StatusScreen` moves by -$E0 in the rotate. Fix: `ptrfield C7:7BB7
   ptr16 bank=C7 count=8` (db/seeds.txt); the rotated ROM changed in exactly those 16 bytes, and
   both inputs are now identical in video and apu.
+- **A null word typed as a pointer (bank DC, the target-burst definitions).** Found by a forced
+  boss job (type `$68` on map `$04F`, 7,000 frames; "Jobs run on both ROMs" below): video differed
+  in frames 1,840-2,053 (214 frames), spc from 1,835, apu identical. The instruction traces of
+  both ROMs first differ in `Fx_StartPaletteLayer` at C1:33CB (`lda f:Fx_EffectData+12,x`): the
+  colours word of the third target-burst definition (DC:FB29) is `$0000` in the original, which
+  the routine tests (`ldy @targetColours / beq`), and was `$02E0` in the rotated ROM, so that
+  build loaded colours for a burst that has none. Cause: `ptrfield DC:FB09 ptr16 bank=C8
+  stride=16 count=4` typed all four words, and a `ptrfield` with an explicit ROM bank types a
+  zero too (C8:0000 is a ROM address: the word became `Map_ScrollPresets`, which moves by +$2E0
+  in the rotate and by +16 in the pad build). Fix: the run is `count=2` and the fourth word has a
+  line of its own; DC:FB29 stays a number. The rotated ROM changed in exactly those 2 bytes; the
+  job is then identical in video, apu and spc for 7,000 frames. The other typed words whose value
+  is 0 were listed (168): the six `Ai_TypeTable` frame words and one `SetupGfx_Entries` word
+  that point at a bank start are pointers; the 160 zero words of the missile-script column of
+  `Stats_Spells` are still typed (see "Open").
+- **Biased pointers in the type records `$F6`-`$F8` (D0:0F60).** Found by a forced boss job
+  (type `$7B` on map `$0CC`, 7,000 frames): apu differed from frame 5,736 to the end, video in
+  670 frames from 5,753. The traces first differ in `Actor_RunAnimScript` at C0:F587
+  (`lda [animTableEntryPtr]`): both ROMs read D1:37CA, the sixth entry of `AttackTable_TypeE0`,
+  which the rotate moves to D1:358A. `Actor_LoadAttackRecord` (C0:EA41) gives a character
+  `attackAnimTable = typeRecord+7 + attackWeaponKind * 240`; the three records hold
+  `AttackTable_TypeE0 - 13 * 240` (D1:2B90, an address inside the character frame lists) in +7
+  and `Anim_CharFrameLists - 13 * $200` (D1:0640, inside `AttackAnim_ByMonsterType`) in +$B and
+  +$D. The codec feed types a column only where the value is an animation label, so these nine
+  words stayed numbers. Fix: `ptrfield D0:0F67 / D0:0F6B / D0:0F6D ptr16 bank=D1 stride=16
+  count=3`, and the `unit` that held `AttackAnim_ByMonsterType` and `Anim_WeaponOffsets`
+  (D1:05C0-2040) now runs to the end of `AttackTable_TypeE0` (D1:05C0-37CC), so the biased
+  addresses and their tables keep their distance. The rotated ROM changed in exactly those 18
+  bytes; the job is then identical in video and apu for 7,000 frames (spc differs in 5 frames,
+  78-117, not traced). The +$B / +$D words were typed from the code that reads the column
+  (`Actor_LoadAttackRecord`, actors past the three characters), not from a run: the traced
+  actor was a character, which takes its frame list from `Anim_FrameListPointers`. After the
+  fix no word of the columns +2, +5, +7, +$B, +$D of the 256 records is a number other than
+  `$FFFF`.
+
+### Jobs run on both ROMs
+
+The recorded inputs execute under a third of the code. To compare code they do not reach, jobs
+of `tools/emu/jobs.py` (a door, an event, a spell cast, a weapon, a landing from the flight, or
+a boss fight with poked state, each started from a save state) were run on the original and on
+the rotated ROM, with the per-frame hashes of the video, the writes to the sound CPU, the sound
+chip state and the map number compared. A save state cannot be carried from one ROM to the
+other (it holds return addresses and stored pointers), so each ROM got its own states, made by
+the same steps from the same inputs. The field NMI trampoline that a job writes is taken from
+the layout map of the shifted build (`jml $00:C0A8` in the original, `$00:C070` in the rotate).
+The jobs were picked from the existing job lists in the order in which their coverage logs add
+code that the recorded inputs do not execute.
+
+103 jobs ran, 242,100 frames on each ROM: 40 events, 32 doors, 13 forced boss fights, 9 spell
+jobs, 5 landings and flights, 2 weapon jobs, a save over an existing file and one mixed test
+job. Together with the recorded inputs their original-ROM runs execute 152,909 of the 190,897
+code bytes (80.1 %; the recorded inputs alone 58,355, 30.6 %).
+
+| Result | Jobs |
+|---|---|
+| video, apu and spc identical in every frame | 80 |
+| a relocation gap (the two entries above); identical in video and apu after the fix | 2 |
+| only spc differs, in 1 to 129 single frames | 11 |
+| apu differs in 11 consecutive frames, then equal again | 1 |
+| video differs in single frames, apu identical | 9 |
+
+- The first 47 jobs ran on the rotated build before the two fixes and the other 56 on the build
+  between them; the current build differs from those in 20 and 18 bytes (the fixed words). Only
+  the two jobs that showed the gaps were run again on the fixed builds.
+- **apu, 11 frames** (event `$420`, frames 160-170): the running hash of the writes and the
+  write count are equal again from frame 171 on, so both ROMs send the same bytes in the same
+  order; during a transfer to the sound CPU, which waits for its replies, the same writes fall
+  into different frames. spc differs in 21 frames of the same job.
+- **video, single frames** (not traced to an instruction): four landings (67, 5, 92 and 7
+  frames out of 5,000 each, longest run 4 frames), event `$423` (5 frames: 472, 479, 528, 535,
+  549), and four forced boss fights of 10,500 frames (type `$71` map `$115`: 3 frames; `$6A` map
+  `$1E9`: 1; `$5E` map `$16C`: 34, six frames apart; `$78` map `$0F4`: 3). In every one the
+  writes to the sound CPU are identical in all frames and the picture is equal again in the next
+  frame or a few frames later, which a wrong pointer that is kept in RAM does not do (both gaps
+  above differed for hundreds of consecutive frames). One landing was run again on the current
+  build with memory dumps: it then differed in 1 frame instead of 5, and at the end of that
+  frame and of the frames before and after it VRAM, CGRAM and OAM were byte-identical in both
+  ROMs, so the difference is in what was drawn during the frame, not in the data. That fits the
+  mid-frame register timing of "Timing differences" below, but it is not proven for these
+  frames: no instruction was named, and the frame set changing between two runs of the same
+  job is itself unexplained.
+- **spc only** (not traced): the frames are isolated, video and apu are identical; the same
+  remark applies.
+- Three runs differed from the original from the first frames on, in a pattern that repeats
+  every 24 frames, with equal instruction traces and equal VRAM, CGRAM and OAM where those were
+  taken; the same jobs were identical in those frames when run again. The cause is in the
+  comparison set-up, not in the ROM, and was not found. Such runs are not counted.
 
 ### Timing differences (proven)
 
@@ -313,12 +403,16 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
 
 - **Coverage.** Only code and data that the inputs exercise are proven at run time.
   - The database knows 190,897 bytes of code in the ROM.
-  - attract, newgame, sword and play_blind together execute 47,159 of them (24.7 %).
+  - attract, newgame, sword and play_blind together execute 47,159 of them (24.7 %); with the
+    two status-screen inputs 58,355 (30.6 %); with the 103 jobs run on both ROMs ("Jobs run on
+    both ROMs") 152,909 (80.1 %). The three forced jobs of "Unreferenced labels and
+    forced-state runs" are not in that figure.
   - The same inputs read 303,963 of the 1,906,255 non-code bytes as data (15.9 %).
   - The figures come from the emulator CDL logs. play_sword extends sword and has no separate
     log.
-  - Code never executed is checked statically only. That includes most spells, most bosses,
-    later maps, the world map flight, and most of the shop and ring menus.
+  - Code that no compared run executes is checked statically only. That is 19.9 % of the code,
+    among it most of the shop and ring menus, the full-screen menus other than the status and
+    weapon-skill screens, and the 11.3 % that no emulator run has reached at all.
 - **What the static check sees.** It sees every operand and every pointer field the database
   knows about. It cannot see a pointer that nobody marked:
   - a raw 16-bit immediate used as an address;
@@ -616,9 +710,17 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
 
 - **C7:6117** reads D3:0780, 8D80, 9B80, A180 and D180 with an index whose high byte is left in
   B: not pinned by a unit.
-- **Run-on reads past units**: `Map_SpotsD00` ids $D40 and up would read the fixed C6:7D80;
-  `AttackAnim_ByMonsterType` type ids above about $B3 would read `Anim_CharFrameLists`. None
-  seen.
+- **Run-on reads past units**: `Map_SpotsD00` ids $D40 and up would read the fixed C6:7D80.
+  None seen. (`AttackAnim_ByMonsterType` with type ids above about $B3 reads
+  `Anim_CharFrameLists`, which is in the same `unit` since it runs to D1:37CC.)
+- **Zero words typed as pointers**: a `ptrfield` with a ROM bank types a zero word as a pointer
+  to the bank start. The 160 zero words in the missile-script column of `Stats_Spells`
+  (`ptrfield D0:2AAC ...`, bank D1) are written as `AttackAnim_CharChoice` and move with it.
+  `Spell_LaunchMissiles` (C1:87AF) takes the word only after `Spell_SetupMissiles` accepted the
+  spell's kind; that no spell with a zero word gets there was read from the code, not run, and
+  the records were not checked one by one.
+- **Single-frame differences in the job runs**: nine jobs differ in single video frames and
+  eleven in single spc frames ("Jobs run on both ROMs"); none of them was traced.
 - **Tileset runs past DF:FFFF**: five type 6 runs of the tile graphics lists 3, 7, 15 and 16 read
   their tail from E0:0000, which on this 2 MB HiROM cartridge is C0:0000 (up to `$AC0` bytes of the
   code at the start of bank C0, [formats/maps.md](formats/maps.md)). The rotate build moves that

@@ -328,8 +328,20 @@ ptrfield C1:64F8 ptr16 bank=C1
 ptrimm C0:EAEF bank=D1
 # AttackAnim_Choose (C1:E4A1 `lda f:AttackAnim_ByMonsterType,x`, X = typeId * 32 + choice) runs past
 # the 84-type table for higher type ids: the legit coverage has a read of D1:1720-1721 (inside
-# Anim_WeaponOffsets). The two tables keep their distance: one piece.
-unit D1:05C0-D1:2040
+# Anim_WeaponOffsets). The two tables keep their distance: one piece (the `unit` line below).
+# Type records $F6-$F8 (D0:0F60, the three characters with attack weapon kind 13): the word +7 is
+# AttackTable_TypeE0 - 13 * 240 (D1:2B90, inside the character frame lists), because
+# Actor_LoadAttackRecord gives a character attackAnimTable = typeRecord+7 + attackWeaponKind * 240
+# (C0:EA41; watched: Actor_RunAnimScript C0:F587 `lda [animTableEntryPtr]` read D1:37CA, the sixth
+# entry of AttackTable_TypeE0, for a character with the $F7 record; a rotated build read the old
+# address). The words +$B / +$D are Anim_CharFrameLists - 13 * $200 (D1:0640, inside
+# AttackAnim_ByMonsterType): the frame list column that Actor_LoadAttackRecord reads for actors past
+# the three characters. Neither value is a label of the animation codec, so its feed leaves them;
+# the tables from AttackAnim_ByMonsterType to the end of AttackTable_TypeE0 keep their distance: one piece.
+ptrfield D0:0F67 ptr16 bank=D1 stride=16 count=3
+ptrfield D0:0F6B ptr16 bank=D1 stride=16 count=3
+ptrfield D0:0F6D ptr16 bank=D1 stride=16 count=3
+unit D1:05C0-D1:37CC
 # Map_LoadBgPalettes (C1:F657 `lda f:$CC8000,x`, X = (mapHeaderByte1 & $7F) * 210): the 210-byte map
 # palette sets; the lowest index read is 24 (Pal_Maps CC:93B0 = CC:8000 + 24 * 210, written as
 # Pal_Maps-24*210 in db/modules/field/operands.txt), index $7F runs into Map_TileGraphicsLists
@@ -369,7 +381,7 @@ ptrfield D0:415C ptr16 bank=D1 stride=16 count=12
 ptrfield D0:2A82 ptr16 bank=D0 stride=4 count=8
 # Fx effect definitions (16 bytes, docs/formats/effects.md; misc codec, `.fxeffect`): +8 frameColours
 # is an address in bank D1 (Anim_ColorSets, Fx_LoadColours with A = #$D104, C1:3332-3342) and +C
-# colours an address in bank C8 (Pal_Sprites, A = #$C81E; 0 = none, left raw); the codec writes both
+# colours an address in bank C8 (Pal_Sprites, A = #$C81E; 0 = none: not typed); the codec writes both
 # as numbers. Definitions DC:F81E, F8A3, F8D7 (fixed file, but the words point into movable files),
 # DC:FAFD, FB0D, FB1D, FB2D (Fx_StartTargetBursts), DC:FC32, FD4A, FE72.
 ptrfield DC:F826 ptr16 bank=D1
@@ -382,7 +394,7 @@ ptrfield DC:FE7A ptr16 bank=D1
 ptrfield DC:F82A ptr16 bank=C8
 ptrfield DC:F8AF ptr16 bank=C8
 ptrfield DC:F8E3 ptr16 bank=C8
-ptrfield DC:FB09 ptr16 bank=C8 stride=16 count=4
+ptrfield DC:FB09 ptr16 bank=C8 stride=16 count=2
 ptrfield DC:FC3E ptr16 bank=C8
 ptrfield DC:FD56 ptr16 bank=C8
 ptrfield DC:FE7E ptr16 bank=C8
@@ -435,3 +447,9 @@ unit C2:F000-C2:F006
 # type names inside Text_StatusScreen; WeaponLevels_ShowDetail (C7:643E `lda f:WeaponLevels_TypeNamePtrs,x`,
 # X = menuCursor * 2) passes the word in Y to MenuText_PutMenuString, which reads bank C7.
 ptrfield C7:7BB7 ptr16 bank=C7 count=8
+# The +C colours word of the four target-burst definitions: DC:FB09 and DC:FB19 above, DC:FB39 here.
+# The third definition (DC:FB1D) has no colours: its word DC:FB29 is $0000, which Fx_StartPaletteLayer
+# tests (C1:33CB `lda f:Fx_EffectData+12,x / sta @targetColours`, then `ldy @targetColours / beq`). A
+# `ptrfield` types every entry of a run, also a zero: bank C8 offset 0 is a ROM address, so the null
+# became `Map_ScrollPresets` and moved with it (a rotated build loaded colours for that burst).
+ptrfield DC:FB39 ptr16 bank=C8
