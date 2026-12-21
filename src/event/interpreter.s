@@ -33,7 +33,7 @@ Event_TriggerFarResetDP:
     plp
     rtl
 
-; Far entry of Event_Trigger: sets DB = $7E. In: A (16-bit) = event id. X preserved. RTL.
+; Far entry of Event_Trigger: sets DB = $7E. In: A (16-bit) = event id. X preserved. RTL, with 8-bit A and 16-bit X/Y.
 Event_TriggerFar:
     sep #$20
     .a8
@@ -67,11 +67,11 @@ Event_Trigger:
     sta z:triggerEventId
     lda z:eventState
     and #$00FF
-    beq @idle
+    beq @accepted
     cmp #EVENT_STATE_IN_CALL
-    beq @idle
+    beq @accepted
     brl @finish
-@idle:
+@accepted:
     lda z:triggerEventId
     cmp #EVENT_ID_SECOND_BANK
     php

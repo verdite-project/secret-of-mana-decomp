@@ -1,7 +1,7 @@
 # combat routine headers. Unless a header says otherwise a routine expects
 # D = $0300 and DB = $7E (set by its far entry), X = record offset from actors (actor - $E000),
 # A 8-bit and index 16-bit.
-C0:3800 head Public jump table of the combat module: one 3-byte JMP per slot, reached from menu's
+C0:3800 head Public jump table of the combat module: one 3-byte JMP per slot, reached from system's
 C0:3800 head   Stub_* JMPs at C0:0018-C0:0072 (Stub_Random_Next -> here, ...); callers JSL the stub, so
 C0:3800 head   every target returns with RTL. Slots with no body go to Combat_NoOp (Combat_NoOpEntry...G).
 C0:3803 head Jump-table slot (Stub_Spell_BeginCast): JMP Spell_BeginCastFar.
@@ -41,10 +41,10 @@ C0:3888 head   In: A = limit (8-bit). Out: A = 0 .. limit-1.
 C0:389C head JSL form of Random_Next for callers that already run with D = $0300.
 C0:38A0 head Next byte of a lagged-Fibonacci generator: adds randomState[i] to randomState[i-1]
 C0:38A0 head   (15 bytes, wrapping) and advances randomIndex. Uses z:$CC (D = $0300); DB must map low RAM.
-C0:38A0 head   In: A 8-bit. Out: A = the new randomState[i-1]. Preserves X, Y and P.
+C0:38A0 head   In: A 8-bit. Out: A = the new randomState[i-1], A high byte = $0F. Preserves X, Y and P.
 C0:38CE head Clears the combat work area $0380-$03FF and the first $C6 bytes of battleMessages
 C0:38CE head   (records 0-5 and part of 6; DB is not set, so it relies on DB = $7E), then seeds randomState
-C0:38CE head   with a 16-bit LFSR, retrying until every bit appears in some state byte; randomIndex = 0.
+C0:38CE head   with a 15-bit LFSR (bit 14 xor bit 0 fed back into bit 14), retrying until every bit appears in some state byte; randomIndex = 0.
 C0:38CE head   In: A (16-bit) = seed, 0 = use $7524. RTL (jump-table slot Combat_InitWorkAreaEntry).
 C0:395E head JSL form of Combat_SetActorPair.
 C0:3962 head Records two actors for the combat routines and sets D = $0300, DB = $7E.
@@ -60,19 +60,22 @@ C0:39CF head   In: A (16-bit) = amount, X = GOLD_SUBTRACT ($37) to subtract, any
 C0:39CF head   Adding clamps at 9,999,999. Subtracting more than the party has leaves gold alone,
 C0:39CF head   sets event flag $0F to 1 and returns A = $FF.
 C0:3A3A head Entered from Combat_UpdateActor when A = $FF: if no controller drives a character,
-C0:3A3A head gives character 0 to controller 0; then applies pending status (Combat_ApplyStatus)
+C0:3A3A head gives character 0 to controller 0 (controllerCharMask byte 0 = $81); then applies pending status (Combat_ApplyStatus)
 C0:3A3A head and Combat_DetectStatusChanges, and returns code 4 if refreshFlags were set.
 C0:3A79 head Per-frame combat update of one actor; returns one event for the caller to act on.
 C0:3A79 head   In: X = actor (masked to $1FFF), A low byte = $FF for the status-only path
-C0:3A79 head   (Combat_UpdateActorStatusOnly). RTL (jump-table slot Combat_UpdateActorEntry); D = $0300 inside.
+C0:3A79 head   (Combat_UpdateActorStatusOnly). RTL (jump-table slot Combat_UpdateActorEntry); D = $0300 inside;
+C0:3A79 head   DB is saved but not set: the caller's must be $7E.
 C0:3A79 head   While effectState = EFFECT_CASTING it counts castPoseFrames to $40 and then clears effectState. Does nothing
-C0:3A79 head   while hitCooldown runs (clears pendingHits when it ends). kindFlags & $36 set: only the
+C0:3A79 head   while hitCooldown runs (clears pendingHits when it ends). kindFlags & $36 set (request bit 1
+C0:3A79 head   or 2, an orb or chest, a non-combat actor): only the
 C0:3A79 head   bit 1 / bit 2 checks of Combat_UpdateActorCheckKind (code 2 or 0). Otherwise
 C0:3A79 head   (Combat_UpdateActorFull) checks the trigger area, confusion, applies status, resolves
 C0:3A79 head   weapon hits, ticks status timers, applies pending HP/MP changes and reactions.
 C0:3A79 head   Out: A = 0 nothing; 1 show an HP/MP change (X = hpChangeKind, Y = hpChangeValue);
 C0:3A79 head   2 start a reaction (A high byte = reaction, or a fixed $xx02 code); 3 the party
-C0:3A79 head   display changed (characters only); 4 refresh (X = old refreshFlags).
+C0:3A79 head   display changed (characters only); 4 refresh (X low byte = old refreshFlags, now cleared;
+C0:3A79 head   X high byte = A's high byte at that point, not flags). On codes 0, 2 and 3 X = the masked actor.
 C0:3AC8 head kindFlags bit 1: once effectState is $40 or has no bit of $E0 set, clears it and returns code 2.
 C0:3AC8 head   Otherwise (bit 1 clear or the effect still running) returns code 2 while weaponHitBy is a
 C0:3AC8 head   live type-$EA actor, else clears bit 2 and returns 0.
@@ -108,6 +111,7 @@ C0:3E35 head For the controller whose controllerCharMask has bit 7 (the one that
 C0:3E35 head   turns the character bit in the mask's low nibble into a character index, sets
 C0:3E35 head   COMBAT_FLAG_WATCH_POSITION on that character and stores its position in triggerPositions.
 C0:3E35 head   Does nothing when no controller has bit 7. RTL (jump-table slot; caller Event_OpSystem).
+C0:3E35 head   D = $0300 inside; DB is saved but not set: the caller's must be $7E.
 C0:3E80 head Handles refreshFlags and compares status with statusSeen. REFRESH_TYPE or REFRESH_STATS:
 C0:3E80 head   clears saberHits and recalculates stats. REFRESH_STATUS (skipped for kindFlags bit 6):
 C0:3E80 head   a character whose dead bit changed gets combatFlags bit 3; newly set $4160 statuses set
@@ -133,7 +137,9 @@ C0:4177 head   characters. In: X = monster (copied to Y, so the monster is both 
 C0:4177 head   Combat_SetActorPair; the caller's Y is ignored). RTL (jump-table slot).
 C0:419C head Converts skill experience to a percentage of the experience of the current level.
 C0:419C head   In: A = experience, X = actor, Y = weapon type / spirit (0-7; the nibble of
-C0:419C head   weaponLevels selected by Y). Out: A = A * 99 / Stats_SkillExpPerLevel[level]. Far.
+C0:419C head   weaponLevels selected by Y; 8-15 would reach the magicLevels nibble of spirit Y-8).
+C0:419C head   Out: A = A * 99 / Stats_SkillExpPerLevel[level]; X (= the level) and Y are not restored. Far.
+C0:419C head   X must be the record offset from actors: only its high byte is used and it is not masked.
 C0:4203 head Called when HP has reached 0 (In: X = subjectActor, D = $0300): clears the buffs and combat
 C0:4203 head   flags, removes the slot from every target list (Combat_ForgetSlot). Non-bosses branch into
 C0:4203 head   Monster_HandleDefeat; a boss sets combatEvents bit 7, clears the characters' statuses except
@@ -142,12 +148,14 @@ C0:4247 head Rewards and remains of a defeated monster (X = monster, lastHitBy =
 C0:4247 head killer is a character, weapon experience, party experience and gold. Then (not a
 C0:4247 head boss, character or Shadow X) the monster becomes death object $F9 + deathInfo bits 1-4
 C0:4247 head and, when chestChance passes, a chest with a trap chosen by level band
-C0:4247 head (Treasure_TrapByLevelBand) or fixedTrap; reward = trap kind, deathInfo = monster type.
+C0:4247 head (Treasure_TrapByLevelBand) or fixedTrap; reward = trap kind, deathInfo = monster type,
+C0:4247 head combatFlags = COMBAT_FLAG_CHEST, level and the low byte of hpMax = 0. Out: X = the monster.
 C0:4315 head Removes subjectSlot from the records of slots 0-5: a matching aiTargetA / aiTargetB becomes $FF,
 C0:4315 head   a matching lastHitBy $0F; a matching weaponHitBy writes $FF into lastHitBy (not weaponHitBy).
 C0:4358 head Weapon experience for a kill: (9 - killer's weaponLevel), halved when the monster's level is
 C0:4358 head   below the killer's, goes to the killer, half of that to the two characters other than the
 C0:4358 head   monster's weaponHitBy. Nothing when weaponHitBy is negative. In: X = monster, Y = killer.
+C0:4358 head   X and Y are not preserved.
 C0:43B7 head Adds awGain weapon experience to character Y for the type of its current weapon, if its
 C0:43B7 head   slotState is 1 and it is alive. At the level cap (weaponLevel = eventFlags+176[type] + 1) the
 C0:43B7 head   experience is set to 0. Reaching Stats_SkillExpPerLevel (99) raises the type's nibble of
@@ -156,7 +164,8 @@ C0:43B7 head   and plays sound $CE.
 C0:444A head Stores weNewExp as the weapon experience of the current weapon type of character weActor.
 C0:445B head Adds the monster's (subjectActor) exp to every character with slotState 1 and HP > 0
 C0:445B head   (clamped to 9,999,999) and raises the level while exp >= expNext, up to level byte $62:
-C0:445B head   stats, full HP, message "reaches Lv", sound $AF, combatEvents bit 6.
+C0:445B head   stats, full HP, message "reaches Lv", sound $AF, combatEvents bit 6. The walk uses the
+C0:445B head   high byte of sourceActor (4, 2, 0) and leaves it $FE: sourceActor is lost.
 C0:44F0 head Adds the monster's reward (gold) to the party's gold, clamped to 9,999,999.
 C0:4518 head Sets D = $0300, DB = $7E and selects the record for the Stats_ routines.
 C0:4518 head   In: X = actor (masked to $1FFF). Out: statsActor, statsSlot; X = statsActor.
@@ -164,6 +173,7 @@ C0:4530 head Recalculates all derived stats of an actor. Far (JSL); X = actor.
 C0:4530 head Characters: level row, equipment pointers, weapon level, armour and weapon bonuses,
 C0:4530 head clamp, weapon, critical, elements, armour, clamp, status chance. Non-combat objects:
 C0:4530 head nothing. Others continue at Stats_RecalculateMonsterBody.
+C0:4530 head Out: X = the actor masked to $1FFF (not the caller's X); Y not preserved; D, DB, P restored.
 C0:4576 head Common exit of the Stats_Recalculate family: PLP / PLB / PLD / RTL.
 C0:457C head Recalculates a monster (X = actor; skipped for orbs, chests and non-combat objects);
 C0:457C head sets REFRESH_STATS. Bosses go to Stats_ApplyAttackRecord. Others: weapon level,
@@ -172,7 +182,7 @@ C0:457C head elements, status protection | $1200, clamp.
 C0:4597 head Monster part of Stats_Recalculate / Stats_RecalculateMonster (see Stats_RecalculateMonster).
 C0:45D6 head Loads an attack record (Stats_SpecialAttacks, 7 bytes each) as the actor's attack: A is
 C0:45D6 head   stored as attackRecord and weapon, then (Stats_ApplyAttackRecord) the monster record is
-C0:45D6 head   reloaded, attributes clamped, elements applied, statusProtect |= $1200, and from the record:
+C0:45D6 head   reloaded (its bytes 23-24 replace weapon / weaponAlt), attributes clamped, elements applied, statusProtect |= $1200, and from the record:
 C0:45D6 head   species, hit, attack + strength, status, status chance; attackLevel and weaponLevel from
 C0:45D6 head   weaponLevels. In: A = record, X = actor. RTL (jump-table slot).
 C0:45E6 head Second half of Stats_LoadAttackRecord; also the boss path of Stats_RecalculateMonster.
@@ -228,7 +238,7 @@ C0:4CB8 head   weaponType, and equips it (weapon, REFRESH_STATS; also attackReco
 C0:4CB8 head   set); then recalculates the three. RTL (jump-table slot; caller Event_OpSystem).
 C0:4D72 head Creates character slot X / $200: clears the stat fields, type $80 + slot, level row, full HP
 C0:4D72 head   and MP, kindFlags = $80, refreshFlags = 7, starting equipment from the bank-C0 entry of
-C0:4D72 head   Character_StartingEquipmentTable (the three armours and the weapon, each also added to the
+C0:4D72 head   Character_StartingEquipmentTable (the three armours and the weapon; each armour that is not 0 and the weapon are also added to the
 C0:4D72 head   inventory through Inventory_AddEquippedItemEntry, weapon as item + $80), then recalculates.
 C0:4D72 head   In: X = record. RTL (jump-table slot; caller NameEntry_StoreName).
 C0:4E31 head Zeroes record bytes $170-$1FF; lastHitBy = $0F, weaponHitBy / reaction / castPoseFrames = $FF.
@@ -257,15 +267,18 @@ C0:505B head Hit roll. hitChance = attacker's hitRate (- 1/16 under STATUS_TANGL
 C0:505B head   BUFF_HIT_DOWN: hitChance / 4 under STATUS_TANGLED, otherwise the status low byte / 4, because A still
 C0:505B head   holds that byte at C0:5076; 99 at most, halved while attackRecoveryTimer runs). Y = attacker, hitEvade from
 C0:505B head   Combat_GetDefense. Out: carry set (hit) when hitChance >= evade / 2 + random(evade / 2).
-C0:50CA head damageMultiplier from attackSpecies/attackElement against the target's resistMask (1)
+C0:50CA head damageMultiplier from the attackSpecies/attackElement word of the target itself (read with X,
+C0:50CA head the target, like the masks; the attacker's word in Y is never read) against the target's resistMask (1)
 C0:50CA head and weakMask (4), else 2. Counts down the attacker's saberHits; at 0 removes the saber.
+C0:50CA head In: X = target, Y = attacker (both kept).
 C0:5119 head Wakes the target (STATUS_UNCONSCIOUS); if the attack's status is not in statusProtect,
 C0:5119 head random(100) < statusChance and damage is pending, sets inflictStatus.
 C0:514B head Damage of a weapon hit (X = target, Y = attacker): sets lastHitBy and barrierCut, then attack,
 C0:514B head   defence roll, critical, barrier; damage minus defenseRoll <= 0 gives a dodge reaction (and a
 C0:514B head   "0" for non-characters with nothing pending). Otherwise the damage is added to the target's
 C0:514B head   pendingDamage; with attackElement bit 6 (moon saber) also to the attacker's pendingHeal, and
-C0:514B head   with the target's absorbFlags bit 5 the other way round (attacker damaged, target healed).
+C0:514B head   with the target's absorbFlags bit 5 the other way round (attacker damaged, target healed,
+C0:514B head   and the attacker's lastHitBy = its own slot).
 C0:51E7 head Raw damage: for actor slot 0 manaSwordPower is first added to attackLevel (stored back);
 C0:51E7 head   attackPower * (2 * attackLevel + 4) / 4, +/- 1/4 by BUFF_ATTACK_*, + raw / (10 - saber
 C0:51E7 head   level) with a saber, * damageMultiplier / 2, 999 at most (1 when the attacker is
@@ -303,8 +316,9 @@ C0:55E1 head Sets STATUS_BARREL.
 C0:55EC head Creates the combat state of actor X as object type A. Monsters (A < $80): clears the
 C0:55EC head stat fields, copies the monster record and chestChance, recalculates; Shadow X get
 C0:55EC head frameBank $D2. A >= $80: type only, status cleared, refresh. Far, Stats_InitActorEntry.
-C0:5745 head New game: fills characterNames and the inventory lists after it ($5C bytes) with $FF ($FE ends
-C0:5745 head   the three lists) and loads gold, eventFlags+252 (word), aiBehaviour (3 bytes) and
+C0:55EC head The masked actor is kept in sourceActor, whose old value is lost.
+C0:5745 head New game: fills characterNames and the $38 bytes after it (the inventory lists through weaponGrades; $5C bytes) with $FF ($FE ends
+C0:5745 head   the three lists) and loads gold (low word only), eventFlags+252 (word), aiBehaviour (3 bytes) and
 C0:5745 head   aiGridCell (3 bytes) from Party_NewGameDefaults. RTL (jump-table slot).
 C0:57C9 head Per-frame update of the battle message queue: first runs Jump_Dialogue_UpdateSingleLine
 C0:57C9 head   (dialogueUpdating = 1) and ticks Random_Next; nothing more while combatEvents bit 7 or a
@@ -338,10 +352,12 @@ C0:5B34 head Appends the number A and the full stop to the record being written 
 C0:5B40 head Queues "<name>'s Weapon Skill up!" and "<weapon type> Lv<weaponLevel>" for character X; ends by
 C0:5B40 head   jumping to BattleMsg_PutLevelNumber.
 C0:5B75 head Queues "<name>'s Magic Skill up!" and "<spirit> Lv<skillLevel>" for character X.
-C0:5BA4 head Queues Lunar Magic outcome message A (BattleMsg_EffectTexts).
+C0:5BA4 head Queues Lunar Magic outcome message A (BattleMsg_EffectTexts) at the head of the queue. A's high
+C0:5BA4 head byte must be 0 (the index is taken with a 16-bit TAX). Far.
 C0:5BB6 head Queues "Can't undo Wall".
 C0:5BC0 head Queues "Still alive".
-C0:5BCA head Queues monster attack name A (BattleMsg_AttackNameTexts) at the head of the queue.
+C0:5BCA head Queues monster attack name A (BattleMsg_AttackNameTexts) at the head of the queue. A is taken
+C0:5BCA head as 16 bits (REP #$30 before the ASL): the caller's high byte of A must be 0.
 C0:5BCA head Far, entry BattleMsg_QueueAttackNameEntry.
 C0:5BEA head Starts the window: textStreamPtr = BattleMsg_OpenWindowCode (bank C0); battleMsgShown = 0.
 C0:5BF8 head Closes the window: textStreamPtr = BattleMsg_CloseWindowCode (bank C0); battleMsgCount = 0.
@@ -356,7 +372,7 @@ C0:5CCF head   text); battleMsgCount + 1, tail advanced (mod 12). A full queue i
 C0:5CCF head   load for count 12 is overwritten at once.
 C0:5D08 head Starts a new record in front of battleMsgHead (head - 1 mod 12, shown next): clears it,
 C0:5D08 head   duration $60, Out: Y = record offset + 1; battleMsgCount + 1. No full-queue check.
-C0:5D33 head Zeroes the 30-byte record at battleMessages + Y.
+C0:5D33 head Zeroes the 30-byte record at battleMessages + Y. A 16-bit on entry; A = 0 on return, X and Y kept.
 C0:381B head -> Combat_NoOp (a bare RTL); reached from Stub_Combat_NoOp.
 C0:382A head -> Combat_NoOp; reached from Stub_Combat_NoOpB (no caller).
 C0:3830 head -> Combat_NoOp; no stub of the public table leads here.
@@ -365,6 +381,8 @@ C0:3836 head -> Combat_NoOp; no stub of the public table leads here.
 C0:3839 head -> Combat_NoOp; no stub of the public table leads here.
 C0:3851 head -> Combat_NoOp; reached from Stub_Combat_NoOpC (no caller).
 C0:3F27 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
+C0:4068 eol 16-bit read: the high byte is combatFlags
+C0:409D eol 16-bit: clears COMBAT_FLAG_BARRIER in combatFlags, the high byte
 C0:4459 head REP #$10 falling into the next routine; nothing branches, jumps or points here.
 C0:457A head REP #$10 falling into the next routine; nothing branches, jumps or points here.
 C0:4BF7 head REP #$10 falling into the next routine; nothing branches, jumps or points here.
@@ -377,7 +395,7 @@ C2:B49C head Starts the effect of an item used on a character (Field_StartItemEf
 C2:B49C head Stats_Items, Y = actor. effectColorSet = record byte 7, effectScriptPtr = word 12, weaponPieceTable =
 C2:B49C head word 10; effectState = EFFECT_ON_TARGET; actionKind = $40 after saving it, animCallActive, colorCycle2 (4 bytes),
 C2:B49C head animReturnPos, xSpeed and zSpeed in the saved* fields; clears pieceAnimFlags, animCallActive, animDelay,
-C2:B49C head frameChanged, weaponOffset, effectPieceCount, colorCycle2, speeds, effectY, effectSpeedX,
+C2:B49C head frameChanged, weaponOffset, effectPieceCount, colorCycle2 (its low word only), speeds, effectY, effectSpeedX,
 C2:B49C head effectMoveDelay; effectX = 1. Needs DB = $7E. Leaves 16-bit A. RTL.
 # combat routine headers. D = $0300, DB = $7E, A 8-bit, index 16-bit unless stated.
 C8:E0B0 head Opens a treasure chest. In: A (16-bit) = record of the opener, X = the chest. RTL (jump-table
@@ -386,11 +404,12 @@ C8:E0B0 head   bits 1-2 (marks it for Treasure_TriggerTrap) and weaponHitBy = th
 C8:E0B0 head   chest (hpMax 0) with Stats_MonsterDrops byte 1 (of the type in deathInfo) bits 4-7 * 8 >= the
 C8:E0B0 head   opener's agility, an even random byte leaves the trap armed (BattleMsg_QueueTrapName);
 C8:E0B0 head   otherwise the trap is disarmed (reward byte 0 = 0, HP high byte = $FF) and Treasure_GiveDrop
-C8:E0B0 head   runs.
+C8:E0B0 head   runs. Sets D = $0300; DB is saved but not set (the caller's must be $7E). A and X are used
+C8:E0B0 head   as record offsets without masking.
 C8:E128 head Shared exit (PLP / PLB / PLD / RTL) of Treasure_Open, also reached from Treasure_TriggerTrap.
 C8:E12C head Gives the drop of the chest: random(64) < drop byte 2 bits 3-5 picks drop_b (byte 4), else
-C8:E12C head   drop_a (byte 3); bits 6-7 say which kind they are (0 or 2: gold, 1: items, 3: a = item,
-C8:E12C head   b = gold). Items < $80 go to the inventory (Inventory_AddItemEntry; "<item>!", or "won't fit"
+C8:E12C head   drop_a (byte 3); bits 6-7 say which kind they are (0: gold, 1: items, 2: a = gold, b = item,
+C8:E12C head   3: a = item, b = gold). Items < $80 go to the inventory (Inventory_AddItemEntry; "<item>!", or "won't fit"
 C8:E12C head   when it sets eventFlags+15), $80+ are weapon orbs (reward byte 1 = orb; reward byte 0 = 8 for
 C8:E12C head   Treasure_GiveWeaponOrb, or item $40 instead once eventFlags+184[orb] + 1 >= eventFlags+192[orb]),
 C8:E12C head   gold goes to Gold_AddOrSubtract ("GP inside"). In: X = monster type * 5, subjectActor = chest.
@@ -414,7 +433,8 @@ C8:E301 head   conflicting statuses, timers (statusDuration = effectPower / 4 - 
 C8:E301 head   20), a cleared confusion (Combat_ApplyConfusionControlsFar), stats, statusTickCounter = 5, form
 C8:E301 head   and attack record; queues the status messages while any character is present and alive.
 C8:E301 head   Returns at once when nothing changed. In: X = actor, D = $0300. Out: newStatus = bits that
-C8:E301 head   took effect. RTL.
+C8:E301 head   took effect; inflictStatus = 0; a new frozen, petrified, spaced-out, barrel or engulfed status
+C8:E301 head   sets kindFlags bit 1. A 8-bit on return. RTL.
 C8:E441 head STATUS_DEAD was removed: clears status, newStatus and pendingDamage / pendingMpLoss; a character
 C8:E441 head   no controller drives restarts its AI (Ai_StartFar, A = $80 + slot). The test compares the
 C8:E441 head   character's bit (1, 2, 4 for slots 0-2) with each controller's mask & 7, but loads the

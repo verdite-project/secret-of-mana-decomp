@@ -12,7 +12,7 @@
 ; Stats_Items, Y = actor. effectColorSet = record byte 7, effectScriptPtr = word 12, weaponPieceTable =
 ; word 10; effectState = EFFECT_ON_TARGET; actionKind = $40 after saving it, animCallActive, colorCycle2 (4 bytes),
 ; animReturnPos, xSpeed and zSpeed in the saved* fields; clears pieceAnimFlags, animCallActive, animDelay,
-; frameChanged, weaponOffset, effectPieceCount, colorCycle2, speeds, effectY, effectSpeedX,
+; frameChanged, weaponOffset, effectPieceCount, colorCycle2 (its low word only), speeds, effectY, effectSpeedX,
 ; effectMoveDelay; effectX = 1. Needs DB = $7E. Leaves 16-bit A. RTL.
 Item_BeginUseEffect:
     sep #$20

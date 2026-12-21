@@ -15,7 +15,7 @@ TileAnim_Entries:
     .incbin "assets/misc/tile_anim_sets.bin", $41, $76
     .res 329, $FF
 
-; 65 words: start of each generated tile animation's frames in TileAnim2_Frames. TileAnim2_Setup
+; 65 words: start of each set's record words (one per generated tile animation) in TileAnim2_Frames. TileAnim2_Setup
 ; reads entry n and entry n + 1 (C1:B199 / C1:B19E; n = mapHeaderArg & $3F, so 65 words).
 TileAnim2_FramePtrs:
     .addr .loword(TileAnim2_Frames)

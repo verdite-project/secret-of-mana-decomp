@@ -65,7 +65,7 @@ C3:0333 local   findFreeSlot
 C3:0338 local   freeSlotLoop
 C3:0340 local   checkFits
 C3:034E local   noRoom
-C3:0351 local   lastUsedLoop
+C3:0351 local   lastKeptLoop
 C3:0359 local   storeLastSlot
 C3:035E local   firstGapLoop
 C3:0369 local   checkGap

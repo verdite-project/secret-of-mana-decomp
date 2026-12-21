@@ -90,7 +90,7 @@ CC:095C head   bgPaletteShadow + 2 (DB = 0 for those writes). Next step.
 CC:0997 head Step 2: clears the current row, then prints characters of the block from creditsTextPos in
 CC:0997 head   creditsText through Credits_CharHandlers ($7C-$7F by code, bytes below $7C as glyphs) until a
 CC:0997 head   handler returns carry set ($7E or $7F); saves the position, requests the tilemap upload
-CC:0997 head   and sets menuNmiCount = 3 (frame toggle of the scroll steps). Next step (4 after $7E).
+CC:0997 head   and sets creditsScrollPhase = 3 (frame toggle of the scroll steps). Next step (4 after $7E).
 CC:09CD head Character $7C nn: moves the glyph position to column nn of the current row. In: Y = offset
 CC:09CD head   of the $7C in creditsText. Out: Y past the operand, carry clear.
 CC:09E2 head Character $7D: skipped; clears creditsScrollCount. Carry clear.
@@ -100,7 +100,7 @@ CC:09F4 head Character $7F (end of row): moves to the next row. Carry set.
 CC:09FA head Any other character: puts its glyph at creditsPutOffset: space = tile 0, "." = $1B, others
 CC:09FA head   code - $40 (letters from 1); tilemap word $2100 + 2 * glyph; advances creditsPutOffset.
 CC:09FA head   In: Y = offset in creditsText (advanced by 1). Out: carry clear.
-CC:0A2B head Step 3: on every second frame (menuNmiCount toggle) scrolls one pixel (bg3ScrollY += 1);
+CC:0A2B head Step 3: on every second frame (creditsScrollPhase toggle) scrolls one pixel (bg3ScrollY += 1);
 CC:0A2B head   after 16 pixels goes back to step 2 (PrintLine) for the next row.
 CC:0A4C head Shared return (also used by Credits_ScrollOut).
 CC:0A4D head Step 4: after the end of a block, keeps scrolling one pixel every second frame, clearing

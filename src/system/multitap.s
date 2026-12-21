@@ -92,7 +92,7 @@ Joypad_DetectMultitap:
     lda a:HVBJOY
     and #HVBJOY_JOYPAD_BUSY
     bne @waitAutoRead
-    stz a:JOYSER0                       ; latch high
+    stz a:JOYSER0                       ; latch low, then high (the store of 1 below)
     lda #$01
     sta a:JOYSER0
     ldx #$08

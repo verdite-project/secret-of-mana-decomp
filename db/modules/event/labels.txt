@@ -86,7 +86,7 @@ C1:F3F3 routine Event_BeginShopMenu
 C1:E8DF local   done
 C1:E8EF local   runOpcode
 C1:E8FD local   dispatchOpcode
-C1:E794 local   idle
+C1:E794 local   accepted
 C1:E7AE local   secondBank
 C1:E7B8 local   storeBank
 C1:E7C6 local   jumpStartScript
@@ -157,7 +157,7 @@ C1:EE5A local   statusBit
 C1:EE68 local   restoreStatus
 C1:EE6E local   restoreAllStatus
 C1:EED2 local   haveActor
-C1:EF06 local   partyMember
+C1:EF06 local   slotGiven
 C1:EF0C local   haveActor
 C1:EF20 local   storeMoveTimer
 C1:EF51 local   walkRight
@@ -172,9 +172,9 @@ C1:F00B local   storePtr
 C1:F035 local   haveActor
 C1:F069 local   haveActor
 C1:F079 local   storeTestMask
-C1:F08F local   characterGiven
-C1:F096 local   notChar1
-C1:F09D local   char2Mask
+C1:F08F local   controllerGiven
+C1:F096 local   notController1
+C1:F09D local   controller3Mask
 C1:F09F local   storeCharMask
 C1:F0AB local   testNone
 C1:F0AF local   notMatched

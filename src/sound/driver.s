@@ -47,7 +47,7 @@ Sound_TablePointers:
 
 ; Body of Sound_Init. Sets DB = $00 and D = $1E00 and waits up to $800 polls for the IPL
 ; signature $BBAA. Without it, when soundSampleBase is set and equals soundSlotStart and
-; the last command was SOUND_CMD_STOP_ALL (driver still running), it clears the variables
+; soundCommand holds SOUND_CMD_STOP_ALL (stored by the caller; driver still running), it clears $1E00-$1EEF
 ; and dispatches SOUND_CMD_STOP_ALL. Otherwise it sends the six blocks of
 ; Sound_UploadSources with the IPL protocol, starts the driver at SOUND_ARAM_DRIVER,
 ; clears soundCommand..$1EFF, sets the sample base and the default echo, and returns
@@ -80,7 +80,7 @@ Sound_InitBody:
     bne @waitIplReady
 @warmStart:
     ; no IPL signature: driver already running if the sample base is intact and
-    ; the last command was SOUND_CMD_STOP_ALL; then close the transfer and stop everything
+    ; soundCommand holds SOUND_CMD_STOP_ALL; then close the transfer and stop everything
     ldy z:<soundSampleBase
     beq @uploadDriver
     cpy z:<soundSlotStart
@@ -555,12 +555,12 @@ Sound_PlaySong:
     jmp @uploadMissingSamples
 @noRoom:
     ldx #$001E
-@lastUsedLoop:
-    lda z:<(soundSlotLength+30),x
+@lastKeptLoop:
+    lda z:<(soundSlotKeep-2),x
     bne @storeLastSlot
     dex
     dex
-    bne @lastUsedLoop
+    bne @lastKeptLoop
 @storeLastSlot:
     stx z:<soundSlotIndex
     ldx #$0000

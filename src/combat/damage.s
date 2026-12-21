@@ -66,8 +66,8 @@ Combat_ApplyPendingChanges:
     bcs @checkBarrier
     sta a:.loword(actors+Actor::pendingDamage),x
 @checkBarrier:
-    lda a:.loword(actors+Actor::buffs),x
-    bit #$1000
+    lda a:.loword(actors+Actor::buffs),x ; 16-bit read: the high byte is combatFlags
+    bit #COMBAT_FLAG_BARRIER<<8
     beq @damageHp
     sep #$20
     .a8
@@ -90,8 +90,8 @@ Combat_ApplyPendingChanges:
 @storeBarrier:
     sta a:.loword(actors+Actor::barrierHp),x
     bne @barrierDone
-    lda #$EFFF
-    and a:.loword(actors+Actor::buffs),x
+    lda #$FFFF ^ (COMBAT_FLAG_BARRIER<<8)
+    and a:.loword(actors+Actor::buffs),x ; 16-bit: clears COMBAT_FLAG_BARRIER in combatFlags, the high byte
     sta a:.loword(actors+Actor::buffs),x
 @barrierDone:
     rep #$20
@@ -232,7 +232,9 @@ Combat_KillMonster:
 
 ; Converts skill experience to a percentage of the experience of the current level.
 ; In: A = experience, X = actor, Y = weapon type / spirit (0-7; the nibble of
-; weaponLevels selected by Y). Out: A = A * 99 / Stats_SkillExpPerLevel[level]. Far.
+; weaponLevels selected by Y; 8-15 would reach the magicLevels nibble of spirit Y-8).
+; Out: A = A * 99 / Stats_SkillExpPerLevel[level]; X (= the level) and Y are not restored. Far.
+; X must be the record offset from actors: only its high byte is used and it is not masked.
 Stats_SkillExpPercent:
     phd
     phb
@@ -338,7 +340,8 @@ Combat_OnHpZero:
 ; killer is a character, weapon experience, party experience and gold. Then (not a
 ; boss, character or Shadow X) the monster becomes death object $F9 + deathInfo bits 1-4
 ; and, when chestChance passes, a chest with a trap chosen by level band
-; (Treasure_TrapByLevelBand) or fixedTrap; reward = trap kind, deathInfo = monster type.
+; (Treasure_TrapByLevelBand) or fixedTrap; reward = trap kind, deathInfo = monster type,
+; combatFlags = COMBAT_FLAG_CHEST, level and the low byte of hpMax = 0. Out: X = the monster.
 Monster_HandleDefeat:
     lda a:.loword(actors+Actor::lastHitBy),x
     .a8

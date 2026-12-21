@@ -26,7 +26,7 @@
 # --- Event_OpSetActorByte
 7E:0000 1 actorByteOffset        in=Event_OpSetActorByte note=script byte 2: offset in the second half of the actor record (+$100)
 7E:0001 1 actorByteValue         in=Event_OpSetActorByte note=script byte 3: the value written
-7E:0002 2 actorByteTarget        in=Event_OpSetActorByte note=offset of the actor written (trigger actor, other actor or character n by the operand)
+7E:0002 2 actorByteTarget        in=Event_OpSetActorByte note=offset of the actor written (trigger actor, other actor or actor slot n-1 by the operand)
 # --- Event_OpIfController
 7E:0002 1 testCharacterBits      in=Event_OpIfController note=operand low nibble (3 -> 4): character bits to test; 0 = test that the controller drives nobody
 7E:0003 1 controllerCharBits     in=Event_OpIfController note=controllerCharMask byte of the controller in the operand's high nibble (n-1; 0 = byte 2, reached only when neither byte 0 nor 1 has bit 7)

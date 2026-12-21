@@ -42,7 +42,8 @@ WorldMap_DrawPartyFlying:
 
 ; Draws the party members whose slotState is 1-$7F (actor slots 0-2): one at the screen centre
 ; (128, 112), two at (128, 112) and (128, 144), all three by WorldMap_DrawThreePartyMembers; sets
-; the large-size bits in oamHighBuffer for the sprites drawn. Expects oamIndex = 0, DB = $7E.
+; the large-size bits in oamHighBuffer for the sprites drawn. With slots 0 and 1 both absent,
+; slot 2 is drawn without being tested. Expects oamIndex = 0, DB = $7E.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 WorldMap_DrawPartyMembers:
     lda a:.loword(actors+Actor::slotState)

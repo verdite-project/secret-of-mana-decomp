@@ -296,6 +296,7 @@ Item_SetBarrel:
 ; Creates the combat state of actor X as object type A. Monsters (A < $80): clears the
 ; stat fields, copies the monster record and chestChance, recalculates; Shadow X get
 ; frameBank $D2. A >= $80: type only, status cleared, refresh. Far, Stats_InitActorEntry.
+; The masked actor is kept in sourceActor, whose old value is lost.
 Stats_InitActor:
     phd
     phb
@@ -453,8 +454,8 @@ Stats_InitActor:
     pld
     rtl
 
-; New game: fills characterNames and the inventory lists after it ($5C bytes) with $FF ($FE ends
-; the three lists) and loads gold, eventFlags+252 (word), aiBehaviour (3 bytes) and
+; New game: fills characterNames and the $38 bytes after it (the inventory lists through weaponGrades; $5C bytes) with $FF ($FE ends
+; the three lists) and loads gold (low word only), eventFlags+252 (word), aiBehaviour (3 bytes) and
 ; aiGridCell (3 bytes) from Party_NewGameDefaults. RTL (jump-table slot).
 Party_InitNewGame:
     phd
