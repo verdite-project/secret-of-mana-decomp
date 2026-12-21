@@ -192,13 +192,13 @@ C2:473A local   checkRelease
 C2:478D local   done
 C2:47BB local   done
 C2:47D0 local   done
-C2:480D local   circle
+C2:480D local   swing
 C2:4810 local   done
 C2:4832 local   targetHasStatus
 C2:483A local   badlyHurt
 C2:4840 local   pickSpell
 C2:485E local   done
-C2:4877 local   calcCircle
+C2:4877 local   calcOffsets
 C2:48DF local   flashEvery8
 C2:48F0 local   done
 C2:4925 local   done

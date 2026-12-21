@@ -14,7 +14,7 @@
 ; follow gap ($40 on each axis, 0 on the axis the leader is not moving along, none while gathering
 ; or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
 ; effectState or +$67, unless partyScriptControl and eventGatherPending both have bit 7), active and
-; with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (controllerMask+1)
+; with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (blockedStepCount)
 ; it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
 ; follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
 Party_FollowLeader:
@@ -156,15 +156,15 @@ Party_FollowLeader:
     sta a:.loword(actors+Actor::xSpeed),y
     sep #$20
     .a8
-    sta a:.loword(actors+Actor::controllerMask+1),y
+    sta a:.loword(actors+Actor::blockedStepCount),y
     bra @widenGap
 @firstMoving:
     sep #$20
-    lda a:.loword(actors+Actor::controllerMask+1),y
+    lda a:.loword(actors+Actor::blockedStepCount),y
     cmp #$06
     bcc @firstSetSpeed
     lda #$00
-    sta a:.loword(actors+Actor::controllerMask+1),y
+    sta a:.loword(actors+Actor::blockedStepCount),y
     jsl Actor_SteerAroundObstacle
     bra @widenGap
 @firstSetSpeed:
@@ -217,15 +217,15 @@ Party_FollowLeader:
     sta a:.loword(actors+Actor::xSpeed),y
     sep #$20
     .a8
-    sta a:.loword(actors+Actor::controllerMask+1),y
+    sta a:.loword(actors+Actor::blockedStepCount),y
     bra @done
 @secondMoving:
     sep #$20
-    lda a:.loword(actors+Actor::controllerMask+1),y
+    lda a:.loword(actors+Actor::blockedStepCount),y
     cmp #$06
     bcc @secondSetSpeed
     lda #$00
-    sta a:.loword(actors+Actor::controllerMask+1),y
+    sta a:.loword(actors+Actor::blockedStepCount),y
     jsl Actor_SteerAroundObstacle
     rts
 @secondSetSpeed:

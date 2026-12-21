@@ -553,7 +553,7 @@ C1:B90A head Moves sidestepCell and sidestepSideCell one row down (wrapping) and
 C1:B90A head blocked.
 C1:B91A head Stores row A into sidestepCell and sidestepSideCell (each keeps its column), then
 C1:B91A head Map_TestSidestepTiles (brl).
-C1:B929 head Follower moving diagonally: clears controllerMask+1, flips the sign of ySpeed (bit 7) and sets
+C1:B929 head Follower moving diagonally: clears blockedStepCount, flips the sign of ySpeed (bit 7) and sets
 C1:B929 head moveTimer = $20. In: X = actor.
 C1:B93E head Tests the move in moveX/moveY by moveSpeedX/Y (sign-magnitude, low nibble) against
 C1:B93E head [moveLayerCells]/[moveTileProps] for actor moveActor. Destination tile at or above

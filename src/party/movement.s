@@ -78,7 +78,7 @@ Party_MoveCharacter:
 ; Moves character moveActor with the screen limits (Party_LimitToScreen) and tile collision
 ; (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character,
 ; outside map changes and events, records a new tile in groundTile and triggerTile and, on a tile
-; with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears controllerMask+1 when it
+; with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears blockedStepCount when it
 ; moves; a blocked step increments it for an uncontrolled character with moveTimer 0.
 ; Out: carry clear = moved, set = blocked.
 Party_MoveWithCollision:
@@ -111,7 +111,7 @@ Party_MoveWithCollision:
     sta a:.loword(actors+Actor::returnTileFlag),x
 @clearBlockedCount:
     lda #$00
-    sta a:.loword(actors+Actor::controllerMask+1),x
+    sta a:.loword(actors+Actor::blockedStepCount),x
     lda z:targetTileProps
     and #$04
     bne @applyMove
@@ -131,9 +131,9 @@ Party_MoveWithCollision:
     lda a:.loword(actors+Actor::controllerMask),x
     ora a:.loword(actors+Actor::moveTimer),x
     bne @returnBlocked
-    lda a:.loword(actors+Actor::controllerMask+1),x
+    lda a:.loword(actors+Actor::blockedStepCount),x
     inc a
-    sta a:.loword(actors+Actor::controllerMask+1),x
+    sta a:.loword(actors+Actor::blockedStepCount),x
 @returnBlocked:
     sec
     rts

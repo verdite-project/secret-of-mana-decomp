@@ -571,7 +571,7 @@ WallFaceEye_StartLeft:
     inc a:SetupObject::state,x
     sep #$20
     .a8
-    stz a:Actor::initClearedByte,x
+    stz a:Actor::height+1,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #FACING_DOWN
@@ -753,7 +753,7 @@ WallFaceEye_StartRight:
     inc a:SetupObject::state,x
     sep #$20
     .a8
-    stz a:Actor::initClearedByte,x
+    stz a:Actor::height+1,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #FACING_DOWN

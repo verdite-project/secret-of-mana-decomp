@@ -21,7 +21,7 @@ KettleKin_Init:
     ldx #.loword(KilroyTop_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
-    sta a:BossObject::actionList,x
+    sta a:SetupObject::params,x
     rts
 
 ; Kettle Kin idleRoutine: as Kilroy's with the word table KettleKin_IdleListsByDirection. Out: A = list.

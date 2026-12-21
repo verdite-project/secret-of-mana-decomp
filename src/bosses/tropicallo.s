@@ -143,7 +143,7 @@ Tropicallo_Ready:
 ; actor slot 4 is not active, allocates a Brambler (Brambler_Update, flags $1811, spot 0 of
 ; Tropicallo_BramblerSpots, targetSlot 0, hp 1, params+0 = self) and the same for slot 5 (flags $1911,
 ; spot 4, targetSlot 1); params+0 counts them. Then state 2, params+2 = 1. Original slip: after the
-; first spawn X = 1, so the second spot is looked up with the byte at 7E:0043 (joypadHeld+1) as spawnParam.
+; first spawn X = 1, so the second spot is looked up with the word at 7E:0043 (joypadHeld+1) as spawnParam.
 Tropicallo_SpawnBramblers:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x
@@ -417,7 +417,7 @@ Tropicallo_LowerPieces:
     sta a:.loword(setupPieceLists+PieceList::pieces+$C+SpritePiece::offsetY),y
     rep #$20
     .a16
-    lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetX),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY-1),y ; word read for its high byte: piece 4's y offset
     cmp #$D800
     bcc @done
     lda #TROPICALLO_END_THROW
@@ -452,7 +452,7 @@ Tropicallo_SwingPiecesThenCast:
     lda a:SetupObject::stateTimer,x
     .a16
     cmp #$0018
-    bcc @circle
+    bcc @swing
     jsr Tropicallo_CastSpell
     ldx z:<setupCurObject
     lda #TROPICALLO_IDLE
@@ -474,7 +474,7 @@ Tropicallo_SwingPiecesThenCast:
     .a16
     clc
     rts
-@circle:
+@swing:
     jsr Tropicallo_SwingPieces
 @done:
     clc
@@ -483,7 +483,8 @@ Tropicallo_SwingPiecesThenCast:
 ; Picks a spell word from Tropicallo_SpellWords: entry 0-2 at random when the damage level
 ; (SetupObj_GetDamageLevel) is 2 or more, else 0-1 when the target has any status bit, else 1-2;
 ; prepares it (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; result 0: Stub_Spell_CastFar
-; with X = self & $1FFF). In: X = self.
+; with X = self & $1FFF). In: X = self. On a live Tropicallo the status test does not see targetSlot:
+; SetupObj_GetDamageLevel returns X = 0 (Math_Divide16's 8-bit index loop), so the slot is the word at 7E:00A9.
 Tropicallo_CastSpell:
     jsr SetupObj_GetDamageLevel
     .a16
@@ -537,10 +538,10 @@ Tropicallo_SwingPieces:
     sta z:<piece4Shift
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_HFLIP
-    beq @calcCircle
+    beq @calcOffsets
     lda #$000C
     sta z:<piece4Shift
-@calcCircle:
+@calcOffsets:
     lda a:SetupObject::params+4,x
     jsr Math_Sin
     sta z:<piece3OffsetX
@@ -604,11 +605,11 @@ Tropicallo_SwingPieces:
     rts
 
 ; State $0A (knock-back): moves pieces 3 and 4 (Tropicallo_MovePiecesFast) until piece 4's y offset is $C2
-; or more; then resets them (y $C1 / $DE, tile byte $40), state 7 and actionTable = 7 (flag read by
+; or more; then resets them (y $DE / $C1, piece 4 tile byte $40), state 7 and actionTable = 7 (flag read by
 ; Tropicallo_ReleaseShot), or state $0E (SetupObj_CheckDefeated) when dead. In: Y = piece-list offset.
 Tropicallo_PullPiecesBack:
     ldx z:<setupCurObject
-    lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetX),y
+    lda a:.loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY-1),y ; word read for its high byte: piece 4's y offset
     .a16
     cmp #$C200
     bcc @movePieces
@@ -676,13 +677,13 @@ Tropicallo_TestDead:
     rts
 
 ; Carry set (knock-back started) on a hit (SetupObj_TakeHitReaction; SetupObj_TakeEntityOffsetHigh is
-; called first and its carry ignored). In: Y = piece-list offset.
+; called first and its carry ignored). In: X = self, Y = piece-list offset.
 Tropicallo_TestHit:
     jsr SetupObj_TakeEntityOffsetHigh
     jsr SetupObj_TakeHitReaction
     bcc Tropicallo_TestHitDone
 
-; Starts the knock-back: state $0A, limb speeds and position reset, attribute $80. Carry set.
+; Starts the knock-back: state $0A, limb speeds and position reset, piece 4 tile byte $80. Carry set.
 Tropicallo_StartKnockback:
     ldx z:<setupCurObject
     .a16

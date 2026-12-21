@@ -340,7 +340,7 @@ SetupObj_MoveAndTestMap:
     rts
 
 ; Carry set when the shot should end: its parent (params+0) is dead (X = parent then) or it hit a character
-; (SetupObj_RegisterHitForParent; X = self). Carry clear: X = self.
+; (SetupObj_RegisterHitForParent; X = self). Carry clear: X = self. In: X = self.
 SetupObj_TestShotDone:
     lda a:SetupObject::params,x
     tax

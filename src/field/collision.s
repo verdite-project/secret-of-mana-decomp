@@ -360,13 +360,13 @@ Map_TestSidestepRow:
     ror z:sidestepSideCell
     brl Map_TestSidestepTiles
 
-; Follower moving diagonally: clears controllerMask+1, flips the sign of ySpeed (bit 7) and sets
+; Follower moving diagonally: clears blockedStepCount, flips the sign of ySpeed (bit 7) and sets
 ; moveTimer = $20. In: X = actor.
 Actor_ReverseVerticalSpeed:
     sep #$20
     .a8
     lda #$00
-    sta a:.loword(actors+Actor::controllerMask+1),x
+    sta a:.loword(actors+Actor::blockedStepCount),x
     lda a:.loword(actors+Actor::ySpeed),x
     eor #$80
     sta a:.loword(actors+Actor::ySpeed),x
