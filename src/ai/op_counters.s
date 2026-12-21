@@ -158,6 +158,7 @@ Ai_OpJneC3:
     rts
 
 ; Opcode 0E jeq c0, $v, L: branches when c0 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $0E.
 Ai_OpJeqC0:
     jsr Ai_GetCounter0
     ldx a:Actor::aiScriptPos,y
@@ -171,6 +172,7 @@ Ai_OpJeqC0:
     rts
 
 ; Opcode 0F jeq c1, $v, L: branches when c1 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $0F.
 Ai_OpJeqC1:
     jsr Ai_GetCounter1
     ldx a:Actor::aiScriptPos,y
@@ -184,6 +186,7 @@ Ai_OpJeqC1:
     rts
 
 ; Opcode 10 jeq c2, $v, L: branches when c2 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $10.
 Ai_OpJeqC2:
     jsr Ai_GetCounter2
     ldx a:Actor::aiScriptPos,y
@@ -197,6 +200,7 @@ Ai_OpJeqC2:
     rts
 
 ; Opcode 11 jeq c3, $v, L: branches when c3 == v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $11.
 Ai_OpJeqC3:
     jsr Ai_GetCounter3
     ldx a:Actor::aiScriptPos,y
@@ -210,6 +214,7 @@ Ai_OpJeqC3:
     rts
 
 ; Opcode 12 jgt c0, $v, L: branches when c0 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $12.
 Ai_OpJgtC0:
     jsr Ai_GetCounter0
     ldx a:Actor::aiScriptPos,y
@@ -225,6 +230,7 @@ Ai_OpJgtC0:
     rts
 
 ; Opcode 13 jgt c1, $v, L: branches when c1 > v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $13.
 Ai_OpJgtC1:
     jsr Ai_GetCounter1
     ldx a:Actor::aiScriptPos,y
@@ -270,6 +276,7 @@ Ai_OpJgtC3:
     rts
 
 ; Opcode 16 jlt c0, $v, L: branches when c0 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $16.
 Ai_OpJltC0:
     jsr Ai_GetCounter0
     ldx a:Actor::aiScriptPos,y
@@ -309,6 +316,7 @@ Ai_OpJltC2:
     rts
 
 ; Opcode 19 jlt c3, $v, L: branches when c3 < v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $19.
 Ai_OpJltC3:
     jsr Ai_GetCounter3
     ldx a:Actor::aiScriptPos,y

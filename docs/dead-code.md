@@ -1,0 +1,608 @@
+# Code the game never runs
+
+A port of this source needs to know which routines it can leave out. This page lists the code
+that cannot run on this cartridge in an unmodified game, with the evidence for each group, so
+that a reader can check it again. It also lists the code that runs only with hardware or RAM
+state outside normal play, and the two routines that run only from RAM and so never show in a
+coverage file of the ROM.
+
+Every routine named here is still assembled and kept byte for byte; nothing is removed. Each
+one's header comment in `db/modules/<module>/comments.txt` says that it never runs and why.
+
+Contents: [how a routine was judged dead](#how-a-routine-was-judged-dead),
+[summary](#summary), [cannot run on this cartridge](#cannot-run-on-this-cartridge),
+[dead branches inside live routines](#dead-branches-inside-live-routines),
+[runs only with hardware or state outside normal play](#runs-only-with-hardware-or-state-outside-normal-play),
+[runs from RAM](#runs-from-ram), [not decided](#not-decided).
+
+## How a routine was judged dead
+
+A routine counts as dead when no path from the reset and interrupt vectors, or from any data the
+game reads, can reach it. One of these holds for each routine on this page:
+
+- **No reference.** Nothing in the database refers to the routine or to any byte inside it: no
+  instruction operand, no pointer field, no codec pointer, no operand expression
+  (`python tools/show.py --refs <name>` prints the references; `tools/unrefcheck.py` lists the
+  unreferenced labels). The instruction before it is an `rts`, `rtl`, `rti`, `jmp`, `jml`, `bra`
+  or `brl`, so nothing falls into it either.
+- **Only dead code refers to it**, directly or through a table that only dead code reads.
+- **An opcode no script uses.** The AI and event interpreters reach their opcode handlers only
+  through their dispatch tables, indexed by the opcode byte of a script. A handler whose opcodes
+  occur in no script cannot run.
+- **A value the data never holds.** The routine is selected only by a value that no record of
+  the table the value comes from contains, or that the code that computes it cannot produce.
+
+Two checks support the static reading. The address of every routine with no reference was
+searched for as a 16-bit word (and as the word minus one, the form an `rts` table uses) in all
+data bytes of the ROM: none of the matches is an entry of a pointer table; they lie in graphics,
+tile, set-up script, sine and sound data, or across the bytes of two other words. And no emulator run executed any of these routines, apart from the event opcode handlers
+that forced jobs ran through injected scripts (below).
+
+The [coverage figures](relocation.md#what-it-covers-and-what-it-does-not) count 17,105 code
+bytes that no compared run executed. Of these, 7,058 lie in the dead routines of this page and
+392 in the dead branches of two live routines; the other 9,655 can run but no input or job
+reached them.
+
+## Summary
+
+| Group | Routines | Bytes | Why it cannot run |
+|---|---:|---:|---|
+| [AI opcodes no script uses](#ai-opcodes-no-script-uses) | 108 | 2,254 | no AI script contains the opcode |
+| [Helpers only those opcodes call](#helpers-only-those-opcodes-call) | 21 | 1,131 | called only by the handlers above |
+| [Other AI interpreter code](#other-ai-interpreter-code) | 22 | 475 | no reference |
+| [Event opcodes no script uses](#event-opcodes-no-script-uses) | 20 | 402 | no event script contains the opcode |
+| [Missile kinds 3 and 4](#missile-kinds-3-and-4) | 4 | 644 | no spell record has kind 3 or 4 |
+| [Lunar Magic's ninth effect](#lunar-magics-ninth-effect) | 1 | 10 | the random index is 0-7 |
+| [Mana Beast's buff spells](#mana-beasts-buff-spells) | 5 | 37 | no reference to the routine that picks them |
+| [Tropicallo's blinker](#tropicallos-blinker) | 5 | 169 | nothing spawns it |
+| [The second staff roll engine](#the-second-staff-roll-engine) | 16 | 603 | no reference |
+| [Far-call entries and stubs with no caller](#far-call-entries-and-stubs-with-no-caller) | 28 | 274 | no reference |
+| [Fx engine helpers](#fx-engine-helpers) | 11 | 468 | no reference |
+| [Set-up object helpers and maths](#set-up-object-helpers-and-maths) | 14 | 610 | no reference |
+| [Other leftovers](#other-leftovers) | 12 | 272 | no reference |
+| **Total** | **267** | **7,349** | |
+
+Bytes are the routine's code bytes, from its label to the next routine (for
+`ManaBeast_ChooseSpellByBuffs` to the live label inside it). 291 of the 7,349 bytes, all in event
+opcode handlers, are marked executed in the coverage only because forced jobs injected those
+opcodes; the other 7,058 were never executed. By module, the dead bytes that were never executed
+are: `ai` 3,744, `magic` 713, `object` 610, `cutscene` 603, `fx` 499, `bosses` 307, `system` 171,
+`ringmenu` 155, `event` 111, `field` 64, `actor` 43, `sound` 20, `combat` 18.
+
+## Cannot run on this cartridge
+
+### AI opcodes no script uses
+
+- **The routines.** 108 opcode handlers of the AI interpreter (`Ai_Step`, dispatch table
+  `Ai_OpcodeHandlers` at C1:2257). The script form is the one `tools/formats/vm/ai_ops.py` gives.
+
+| Opcode | Script form | Routine | Address | Bytes |
+|---|---|---|---|---:|
+| `$06` | `jz c0, rel` | `Ai_OpJzC0` | C1:0685 | 16 |
+| `$07` | `jz c1, rel` | `Ai_OpJzC1` | C1:0695 | 16 |
+| `$0E` | `jeq c0, b, rel` | `Ai_OpJeqC0` | C1:1795 | 21 |
+| `$0F` | `jeq c1, b, rel` | `Ai_OpJeqC1` | C1:17AA | 21 |
+| `$10` | `jeq c2, b, rel` | `Ai_OpJeqC2` | C1:17BF | 21 |
+| `$11` | `jeq c3, b, rel` | `Ai_OpJeqC3` | C1:17D4 | 21 |
+| `$12` | `jgt c0, b, rel` | `Ai_OpJgtC0` | C1:17E9 | 23 |
+| `$13` | `jgt c1, b, rel` | `Ai_OpJgtC1` | C1:1800 | 23 |
+| `$16` | `jlt c0, b, rel` | `Ai_OpJltC0` | C1:1845 | 21 |
+| `$19` | `jlt c3, b, rel` | `Ai_OpJltC3` | C1:1884 | 21 |
+| `$1B` | `inc c1` | `Ai_OpIncC1` | C1:05E4 | 10 |
+| `$1C` | `inc c2` | `Ai_OpIncC2` | C1:05EE | 10 |
+| `$1D` | `inc c3` | `Ai_OpIncC3` | C1:05F8 | 10 |
+| `$22` | `mov c1, c0` | `Ai_OpMovC1C0` | C1:062A | 9 |
+| `$23` | `mov c2, c0` | `Ai_OpMovC2C0` | C1:0633 | 9 |
+| `$24` | `mov c3, c0` | `Ai_OpMovC3C0` | C1:063C | 9 |
+| `$33` | `jnfind special, d==1, rel` | `Ai_OpJnfindSpecialDist1` | C1:0DB1 | 16 |
+| `$35` | `jnot tb, d==1, rel` | `Ai_OpJnotTargetBDist1` | C1:1286 | 21 |
+| `$36` | `jnotslot b, d==1, rel` | `Ai_OpJnotSlotDist1` | C1:1899 | 43 |
+| `$37` | `jnfind party, d==2, rel` | `Ai_OpJnfindPartyDist2` | C1:08F3 | 16 |
+| `$38` | `jnfind monster, d==2, rel` | `Ai_OpJnfindMonsterDist2` | C1:0B6A | 16 |
+| `$39` | `jnfind special, d==2, rel` | `Ai_OpJnfindSpecialDist2` | C1:0DF8 | 16 |
+| `$3A` | `jnot ta, d==2, rel` | `Ai_OpJnotTargetADist2` | C1:11AA | 21 |
+| `$3B` | `jnot tb, d==2, rel` | `Ai_OpJnotTargetBDist2` | C1:129B | 21 |
+| `$3C` | `jnotslot b, d==2, rel` | `Ai_OpJnotSlotDist2` | C1:18C4 | 43 |
+| `$3D` | `jnfind party, d==4, rel` | `Ai_OpJnfindPartyDist4` | C1:093A | 16 |
+| `$3E` | `jnfind monster, d==4, rel` | `Ai_OpJnfindMonsterDist4` | C1:0BB1 | 16 |
+| `$3F` | `jnfind special, d==4, rel` | `Ai_OpJnfindSpecialDist4` | C1:0E3F | 16 |
+| `$40` | `jnot ta, d==4, rel` | `Ai_OpJnotTargetADist4` | C1:11BF | 21 |
+| `$41` | `jnot tb, d==4, rel` | `Ai_OpJnotTargetBDist4` | C1:12B0 | 21 |
+| `$42` | `jnotslot b, d==4, rel` | `Ai_OpJnotSlotDist4` | C1:18EF | 43 |
+| `$43` | `jnfind party, d==8, rel` | `Ai_OpJnfindPartyDist8` | C1:0981 | 16 |
+| `$44` | `jnfind monster, d==8, rel` | `Ai_OpJnfindMonsterDist8` | C1:0BF8 | 16 |
+| `$45` | `jnfind special, d==8, rel` | `Ai_OpJnfindSpecialDist8` | C1:0E86 | 16 |
+| `$47` | `jnot tb, d==8, rel` | `Ai_OpJnotTargetBDist8` | C1:12C5 | 21 |
+| `$48` | `jnotslot b, d==8, rel` | `Ai_OpJnotSlotDist8` | C1:191A | 43 |
+| `$4B` | `jnfind special, d<=2, rel` | `Ai_OpJnfindSpecialDistLe2` | C1:0ECF | 16 |
+| `$4D` | `jnot tb, d<=2, rel` | `Ai_OpJnotTargetBDistLe2` | C1:12DA | 23 |
+| `$50` | `jnfind special, d<=4, rel` | `Ai_OpJnfindSpecialDistLe4` | C1:0F18 | 16 |
+| `$52` | `jnot tb, d<=4, rel` | `Ai_OpJnotTargetBDistLe4` | C1:12F1 | 23 |
+| `$55` | `jnfind special, d<=8, rel` | `Ai_OpJnfindSpecialDistLe8` | C1:0F61 | 16 |
+| `$57` | `jnot tb, d<=8, rel` | `Ai_OpJnotTargetBDistLe8` | C1:1308 | 23 |
+| `$59` | `jnot ta, d<=30, rel` | `Ai_OpJnotTargetADistLe30` | C1:122E | 23 |
+| `$5B` | `jnot tb, d<=30, rel` | `Ai_OpJnotTargetBDistLe30` | C1:125A | 23 |
+| `$5C` | `jnot tb, d>=10, rel` | `Ai_OpJnotTargetBDistGe10` | C1:1271 | 21 |
+| `$5E` | `setb party, d>=10` | `Ai_OpSetTargetBPartyDistGe10` | C1:1515 | 18 |
+| `$63` | `jnfind party, vline, rel` | `Ai_OpJnfindPartyInColumn` | C1:06FD | 16 |
+| `$64` | `op_64 rel` | `Ai_OpJnfindMonsterInColumn` | C1:078D | 16 |
+| `$65` | `jnfind special, vline, rel` | `Ai_OpJnfindSpecialInColumn` | C1:081D | 16 |
+| `$67` | `jnot tb, vline, d<=8, rel` | `Ai_OpJnotTargetBInColumnDistLe8` | C1:102B | 31 |
+| `$69` | `jnot tb, vline, d<=4, rel` | `Ai_OpJnotTargetBInColumnDistLe4` | C1:104A | 31 |
+| `$6B` | `jnot tb, vline, d<=30, rel` | `Ai_OpJnotTargetBInColumnDistLe30` | C1:1069 | 31 |
+| `$6C` | `jnfind party, hline, rel` | `Ai_OpJnfindPartyInRow` | C1:0745 | 16 |
+| `$6D` | `op_6D rel` | `Ai_OpJnfindMonsterInRow` | C1:07D5 | 16 |
+| `$6E` | `jnfind special, hline, rel` | `Ai_OpJnfindSpecialInRow` | C1:0865 | 16 |
+| `$70` | `jnot tb, hline, d<=8, rel` | `Ai_OpJnotTargetBInRowDistLe8` | C1:1088 | 31 |
+| `$72` | `jnot tb, hline, d<=4, rel` | `Ai_OpJnotTargetBInRowDistLe4` | C1:10A7 | 31 |
+| `$74` | `jnot tb, hline, d<=30, rel` | `Ai_OpJnotTargetBInRowDistLe30` | C1:10C6 | 31 |
+| `$76` | `jnot tb, horiz, rel` | `Ai_OpJnotTargetBHorizontal` | C1:113D | 22 |
+| `$78` | `jnot tb, horiz.b, rel` | `Ai_OpJnotTargetBHorizontalB` | C1:1153 | 22 |
+| `$7A` | `jnot tb, horiz.c, rel` | `Ai_OpJnotTargetBHorizontalC` | C1:1169 | 22 |
+| `$7C` | `jnot tb, horiz.d, rel` | `Ai_OpJnotTargetBHorizontalD` | C1:117F | 22 |
+| `$A1` | `seta tb` | `Ai_OpSetTargetAFromB` | C1:14BC | 9 |
+| `$A4` | `seta self` | `Ai_OpSetTargetASelf` | C1:14AB | 17 |
+| `$A7` | `seta special, d==1` | `Ai_OpSetTargetASpecialDist1` | C1:142D | 18 |
+| `$A8` | `seta party, d==2` | `Ai_OpSetTargetAPartyDist2` | C1:1331 | 18 |
+| `$A9` | `seta monster, d==2` | `Ai_OpSetTargetAMonsterDist2` | C1:13C1 | 18 |
+| `$AA` | `seta special, d==2` | `Ai_OpSetTargetASpecialDist2` | C1:143F | 18 |
+| `$AB` | `seta party, d==4` | `Ai_OpSetTargetAPartyDist4` | C1:1343 | 18 |
+| `$AC` | `seta monster, d==4` | `Ai_OpSetTargetAMonsterDist4` | C1:13D3 | 18 |
+| `$AD` | `seta special, d==4` | `Ai_OpSetTargetASpecialDist4` | C1:1451 | 18 |
+| `$AE` | `seta party, d==8` | `Ai_OpSetTargetAPartyDist8` | C1:1355 | 18 |
+| `$AF` | `seta monster, d==8` | `Ai_OpSetTargetAMonsterDist8` | C1:13E5 | 18 |
+| `$B0` | `seta special, d==8` | `Ai_OpSetTargetASpecialDist8` | C1:1463 | 18 |
+| `$B3` | `seta special, d<=2` | `Ai_OpSetTargetASpecialDistLe2` | C1:1475 | 18 |
+| `$B6` | `seta special, d<=4` | `Ai_OpSetTargetASpecialDistLe4` | C1:1487 | 18 |
+| `$B9` | `seta special, d<=8` | `Ai_OpSetTargetASpecialDistLe8` | C1:1499 | 18 |
+| `$C5` | `setb party, d==1` | `Ai_OpSetTargetBPartyDist1` | C1:14CD | 18 |
+| `$C6` | `setb monster, d==1` | `Ai_OpSetTargetBMonsterDist1` | C1:155D | 18 |
+| `$C7` | `setb special, d==1` | `Ai_OpSetTargetBSpecialDist1` | C1:15DB | 18 |
+| `$C8` | `setb party, d==2` | `Ai_OpSetTargetBPartyDist2` | C1:14DF | 18 |
+| `$C9` | `setb monster, d==2` | `Ai_OpSetTargetBMonsterDist2` | C1:156F | 18 |
+| `$CA` | `setb special, d==2` | `Ai_OpSetTargetBSpecialDist2` | C1:15ED | 18 |
+| `$CB` | `setb party, d==4` | `Ai_OpSetTargetBPartyDist4` | C1:14F1 | 18 |
+| `$CC` | `setb monster, d==4` | `Ai_OpSetTargetBMonsterDist4` | C1:1581 | 18 |
+| `$CD` | `setb special, d==4` | `Ai_OpSetTargetBSpecialDist4` | C1:15FF | 18 |
+| `$CE` | `setb party, d==8` | `Ai_OpSetTargetBPartyDist8` | C1:1503 | 18 |
+| `$CF` | `setb monster, d==8` | `Ai_OpSetTargetBMonsterDist8` | C1:1593 | 18 |
+| `$D0` | `setb special, d==8` | `Ai_OpSetTargetBSpecialDist8` | C1:1611 | 18 |
+| `$D1` | `setb party, d<=2` | `Ai_OpSetTargetBPartyDistLe2` | C1:1527 | 18 |
+| `$D2` | `setb monster, d<=2` | `Ai_OpSetTargetBMonsterDistLe2` | C1:15A5 | 18 |
+| `$D3` | `setb special, d<=2` | `Ai_OpSetTargetBSpecialDistLe2` | C1:1623 | 18 |
+| `$D4` | `setb party, d<=4` | `Ai_OpSetTargetBPartyDistLe4` | C1:1539 | 18 |
+| `$D5` | `setb monster, d<=4` | `Ai_OpSetTargetBMonsterDistLe4` | C1:15B7 | 18 |
+| `$D6` | `jnfind_seta monster, d<20, rel` | `Ai_OpJnfindSetTargetAMonsterDistLt20` | C1:0D20 | 19 |
+| `$D7` | `setb party, d<=8` | `Ai_OpSetTargetBPartyDistLe8` | C1:154B | 18 |
+| `$DA` | `vor obj, b, b` | `Ai_OpVor` | C1:210E | 22 |
+| `$DB` | `vand obj, b, b` | `Ai_OpVand` | C1:2124 | 22 |
+| `$E7` | `act_c1 from_tb, b, b` | `Ai_OpMoveFromTargetB` | C1:1AC8 | 70 |
+| `$EB` | `act_c0 b, b` | `Ai_OpPlaySound` | C1:1F66 | 50 |
+| `$EC` | `act_03` | `Ai_OpAct03` | C1:1DAA | 10 |
+| `$F0` | `seta b` | `Ai_OpSetTargetASlot` | C1:1FD1 | 13 |
+| `$F1` | `setb b` | `Ai_OpSetTargetBSlot` | C1:1FDE | 13 |
+| `$F6` | `op_F6 rel` | `Ai_OpJnoMonsterOrPartyFar` | C1:1CFF | 83 |
+| `$F7` | `act_82 b, b` | `Ai_OpAct82` | C1:1F98 | 27 |
+| `$F9` | `set_19b b` | `Ai_OpSetAttackLevel` | C1:19F1 | 13 |
+| `$FA` | `act_02 b` | `Ai_OpAttackAtLevel` | C1:1D8E | 28 |
+| `$FB` | `set_19b c0` | `Ai_OpSetAttackLevelC0` | C1:1657 | 9 |
+
+- **Why they cannot run.** `Ai_Step` executes `jsr (Ai_OpcodeHandlers,x)` with the opcode byte at
+  the script position; nothing else calls these handlers. AI scripts start at the type entries of
+  the type table, at the type entry + 3 (`Ai_Restart`) and at the three entries of the reaction
+  table (`Ai_CallReaction`); `docs/formats/ai-scripts.md` describes the entry points. Following
+  every instruction from those starts through every branch and call reaches 26,985 of the 27,563
+  script bytes (no start leads to the rest), and none of the instructions reached has one of
+  these opcodes. A further 37 unused opcodes (`$7D-$9C` except `$80` and `$85`, `$A2`, `$A3`,
+  `$C2`, `$C3`, `$D9`, `$DD`, `$DE`) share the handler of `end` with used ones, which is live.
+- **To check it again.** The codec's own decoder lists the opcodes no script uses:
+
+  ```
+  python -c "import sys; sys.path[:0] = ['tools/formats', 'tools/formats/vm']; from vm import ai; a = ai.analyse(open('baserom.sfc', 'rb').read()); used = {i['op'] for g in ('primary', 'secondary') for i in a[g].values()}; print(' '.join('%02X' % o for o in range(256) if o not in used))"
+  ```
+
+  The decoded scripts are in `assets/vm/ai/scripts.ais` after the first build.
+- **What they appear to be.** The opcode set is built in regular families: the same test or
+  target choice for party members, monsters and "special" records (slots 0-11), each at the
+  distance classes 1, 2, 4, 8 and "up to" 2, 4, 8, for both targets A and B, and the counter tests
+  for each of c0-c3. The scripts use part of each family. Nothing in the code marks the unused
+  members as removed features; they are the rest of a complete set.
+
+### Helpers only those opcodes call
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Ai_IsValidSpecial` | C1:0598 | 13 |
+| `Ai_FindPartyInColumn` | C1:06C5 | 56 |
+| `Ai_FindPartyInRow` | C1:070D | 56 |
+| `Ai_FindMonsterInColumn` | C1:0755 | 56 |
+| `Ai_FindMonsterInRow` | C1:079D | 56 |
+| `Ai_FindSpecialInColumn` | C1:07E5 | 56 |
+| `Ai_FindSpecialInRow` | C1:082D | 56 |
+| `Ai_FindPartyDist2` | C1:08BC | 55 |
+| `Ai_FindPartyDist4` | C1:0903 | 55 |
+| `Ai_FindPartyDist8` | C1:094A | 55 |
+| `Ai_FindMonsterDist2` | C1:0B33 | 55 |
+| `Ai_FindMonsterDist4` | C1:0B7A | 55 |
+| `Ai_FindMonsterDist8` | C1:0BC1 | 55 |
+| `Ai_FindMonsterDistLt20` | C1:0CE3 | 61 |
+| `Ai_FindSpecialDist1` | C1:0D7A | 55 |
+| `Ai_FindSpecialDist2` | C1:0DC1 | 55 |
+| `Ai_FindSpecialDist4` | C1:0E08 | 55 |
+| `Ai_FindSpecialDist8` | C1:0E4F | 55 |
+| `Ai_FindSpecialDistLe2` | C1:0E96 | 57 |
+| `Ai_FindSpecialDistLe4` | C1:0EDF | 57 |
+| `Ai_FindSpecialDistLe8` | C1:0F28 | 57 |
+
+- **Why they cannot run.** Every caller of each routine is one of the unused opcode handlers above
+  (`python tools/show.py --refs <name>`). `Ai_IsValidSpecial` is called only by the `Special`
+  finders.
+- **Note.** `Ai_FindMonsterInColumn` and `Ai_FindMonsterInRow` contain an original slip (they
+  start at the wrong record and step by `$200`); their headers describe it. It has no effect in
+  play because the routines never run.
+
+### Other AI interpreter code
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Unused_OldCopy_Ai_OpEnd` | C1:0085 | 12 |
+| `Unused_OldCopy_Ai_AdvanceAndYield` | C1:0091 | 16 |
+| `Unused_OldCopy_Ai_Advance1` | C1:00A1 | 10 |
+| `Unused_OldCopy_Ai_Advance2` | C1:00AB | 16 |
+| `Unused_OldCopy_Ai_Advance3` | C1:00BB | 16 |
+| `Unused_OldCopy_Ai_Advance4` | C1:00CB | 16 |
+| `Unused_OldCopy_Ai_GetCounter0` | C1:00DB | 14 |
+| `Unused_OldCopy_Ai_GetCounter1` | C1:00E9 | 16 |
+| `Ai_Advance3` | C1:013B | 16 |
+| `Ai_SkipBranchAt3` | C1:0224 | 10 |
+| `Ai_TakeBranchAt3` | C1:0296 | 10 |
+| `Ai_IsActiveMonster` | C1:057E | 13 |
+| `Unused_Ai_OpJnotSlotOrDist1` | C1:1945 | 43 |
+| `Unused_Ai_OpJnotSlotOrDist2` | C1:1970 | 43 |
+| `Unused_Ai_OpJnotSlotOrDist4` | C1:199B | 43 |
+| `Unused_Ai_OpJnotSlotOrDist8` | C1:19C6 | 43 |
+| `Unused_OldCopy_Ai_HighestSetBit` | C1:2729 | 24 |
+| `Unused_OldCopy_Ai_Random` | C1:275A | 21 |
+| `Unused_OldCopy2_Ai_HighestSetBit` | C1:276F | 24 |
+| `Unused_OldCopy_Ai_CommitCallDepth` | C1:2787 | 24 |
+| `Unused_OldCopy2_Ai_Random` | C1:279F | 21 |
+| `Unused_OldCopy3_Ai_HighestSetBit` | C1:27B4 | 24 |
+
+- **Why they cannot run.** No reference (above). The `Unused_Ai_OpJnotSlotOr*` handlers are in no
+  entry of `Ai_OpcodeHandlers`.
+- **What they appear to be.**
+  - C1:0080-00FF is an older copy of C1:0100-017F, byte for byte except one `jsr` operand, and
+    C1:2729-27CB holds copies of `Ai_HighestSetBit`, `Ai_Random` and part of
+    `Ai_CommitCallDepth`: earlier versions of live routines left in place.
+  - `Unused_Ai_OpJnotSlotOrDist1-8` have the shape of `Ai_OpJnotSlotDist1-8` with the distance
+    test inverted, and no entry of the dispatch table points at them.
+  - `Ai_Advance3`, `Ai_SkipBranchAt3`, `Ai_TakeBranchAt3` and `Ai_IsActiveMonster` are members
+    of helper families (`Ai_Advance1-4`, `Ai_SkipBranchAt1-5` and `Ai_TakeBranchAt*`, the validity
+    tests) that no handler calls.
+
+### Event opcodes no script uses
+
+| Opcode | Routine | Address | Bytes |
+|---|---|---|---:|
+| `$0B` | `Event_OpSaveMap` | C1:EAA3 | 10 |
+| `$0C` | `Event_OpClearSavedMap` | C1:EAAD | 7 |
+| `$0D` | `Event_OpWarpSavedMap` | C1:EAB4 | 13 |
+| `$0B`, `$0C` | `Event_AdvanceYield` (their common tail) | C1:EAEB | 5 |
+| `$33` | `Event_OpSetBackdrop` | C1:EFB8 | 25 |
+| `$3A` | `Event_OpSetAnimStep` | C1:F04B | 36 |
+| `$3B` | `Event_OpIfController` | C1:F06F | 87 |
+| `$3C` | `Event_OpIfPlayerCount` | C1:F0C6 | 35 |
+| `$3D` | `Event_OpStall3D` | C1:F0E9 | 1 |
+| `$3E` | `Event_OpStall3E` | C1:F0EA | 1 |
+| `$3F` | `Event_OpStall3F` | C1:F0EB | 1 |
+| `$41` | `Event_OpDrawMapPiece` | C1:F10E | 50 |
+| `$43` | `Event_OpCombineFlag` | C1:F16F | 79 |
+| none | `Unused_Event_SkipFiveBytes` | C1:F1BE | 13 |
+| `$44` | `Event_OpStall44` | C1:F1CB | 1 |
+| `$45` | `Event_OpStall45` | C1:F1CC | 1 |
+| `$46` | `Event_OpStall46` | C1:F1CD | 1 |
+| `$47` | `Event_OpStall47` | C1:F1CE | 1 |
+| `$48` | `Event_OpCombineFlags` | C1:F1CF | 34 |
+| `$4F` | `Event_OpStall4F` | C1:F279 | 1 |
+
+- **Why they cannot run.** The event interpreter reaches these handlers only through
+  `Event_OpcodeHandlers` (C1:E922), indexed by the opcode byte. The event codec decodes every
+  byte of both script blocks from the first script to the end of the last one, text and
+  conditions included; none of these opcodes occurs. `Event_AdvanceYield` is reached only from
+  `$0B` and `$0C`. `Unused_Event_SkipFiveBytes` has no reference; its last two instructions
+  (`Event_StorePtrContinue`) are also the tail of `$43`, which is itself unused.
+- **To check it again.** After the first build, `assets/event/c9/*.evs` and `assets/event/ca/*.evs`
+  hold the decoded scripts. The source forms of these opcodes (`save_map`, `clear_saved_map`,
+  `warp_saved_map`, `op_33`, `op_3A`, `if op_3B(...)`, `if player_count() == n`, `op_3D`-`op_3F`,
+  `op_41`, `op_43`-`op_48`, `op_4F`; table in `tools/formats/event/opcodes.py`) occur in none of
+  them. `docs/formats/event-script.md` gives the same list of unused opcodes, with `$4C` and `$4D`
+  as well; those two share the handler of the byte tests `$49-$4E`, which scripts use, so it is
+  live.
+- **In the coverage.** Forced jobs ran the handlers of `$33`, `$3A`, `$3B`, `$3C`, `$41`, `$43`
+  and `$48` through injected scripts, so 291 of their bytes show as executed. That proves the
+  handlers work as described, not that the game reaches them.
+- **What they appear to be.** `$0B`-`$0D` store, clear and use a saved door (`returnDoor`), a
+  return-to-saved-map feature the scripts never use. `$3B` and `$3C` test the controller
+  assignment and the number of players. The stall opcodes are a bare `rts` that does not step
+  the script, so a script that used one would stop on it.
+
+### Missile kinds 3 and 4
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Spell_SteerMissiles` | C1:894D | 276 |
+| `Spell_SetupSpreadMissiles` | C1:8A61 | 197 |
+| `Spell_RotateMissiles` | C1:8B26 | 92 |
+| `Spell_OffsetTriplePiece` | C1:90B7 | 79 |
+
+- **Why they cannot run.** A caster's missile kind is byte +1 of the spell's effect block in
+  `Stats_Spells` (`Spell_SetupMissiles` stores it in all three missile slots; the slot's kind is
+  `effectKind` of the caster). Other code stores only 0, or a copy of slot 0's kind, into a
+  slot. Kind 4 selects `Spell_SetupSpreadMissiles` (`Spell_SetupMissiles`) and `Spell_RotateMissiles` and
+  `Spell_SteerMissiles` (`Effect_AnimateMissiles`); `Spell_SteerMissilesStep` lies inside
+  `Spell_SteerMissiles` and is reached only from it and `Spell_RotateMissiles`.
+  `Spell_OffsetTriplePiece` is called only by `Spell_GetTripleSprite` after the three slots'
+  kinds OR to exactly 3. In the 42 records, the kind bytes of all six effect blocks hold only
+  `$00`, `$01`, `$02`, `$05`, `$06`, `$07`, `$0C`, `$0D` and `$0E`; with all three slots given
+  the same kind, the OR is never 3.
+- **To check it again.** The columns `b1_kind` to `b6_kind` of `assets/tables/spells.tsv`.
+- **What they appear to be.** A missile style that no spell uses: a chain of three missiles that
+  follow each other (kind 4) and a three-part sprite in front of the caster (kind 3).
+
+### Lunar Magic's ninth effect
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Spell_LunarMagicHalveMaxMp` | C8:EFE6 | 10 |
+
+- **Why it cannot run.** Its only reference is entry 8 of `Spell_LunarMagicEffects`.
+  `Spell_LunarMagic` picks the entry with `Random_Below(8)`, which returns the high byte of
+  8 x (a random byte) from the hardware multiplier: at most 8 x 255 / 256, so 0-7.
+- **What it appears to be.** A ninth effect (halving the caster's maximum MP) left out of the draw.
+
+### Mana Beast's buff spells
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `ManaBeast_ChooseSpellByBuffs` (to `ManaBeast_ChooseAttackSpell`) | C2:93DD | 17 |
+| `ManaBeast_CastDefenderOnSelf` | C2:9429 | 5 |
+| `ManaBeast_CastLunarBoostOnSelf` | C2:942E | 5 |
+| `ManaBeast_CastSpeedUpOnSelf` | C2:9433 | 5 |
+| `ManaBeast_CastLucidBarrierOnSelf` | C2:9438 | 5 |
+
+- **Why they cannot run.** `ManaBeast_ChooseSpellByBuffs` has no reference; the labels after it
+  (`ManaBeast_ChooseAttackSpell`, `ManaBeast_CastSpellByIndex`) are entered from the live
+  `ManaBeast_ChooseSpell`. The four cast routines are entries 1-4 of `ManaBeast_SpellRoutines`,
+  read only by `ManaBeast_CastSpellByIndex`; the live paths give it index 0 (Wall on itself),
+  5 or 6, and only the dead routine produces 1-4.
+- **What they appear to be.** Another way of choosing the boss's spell (buff spells on itself
+  while it has none), not connected.
+
+### Tropicallo's blinker
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Tropicallo_SpawnBlink` | C2:4535 | 25 |
+| `TropicalloBlink_Update` | C2:50BA | 8 |
+| `TropicalloBlink_Start` | C2:50C8 | 38 |
+| `TropicalloBlink_ShowFirst` | C2:50EE | 49 |
+| `TropicalloBlink_ShowSecond` | C2:511F | 49 |
+
+- **Why they cannot run.** `Tropicallo_SpawnBlink` has no reference. It alone spawns an object
+  with the handler `TropicalloBlink_Update`, and the state table `TropicalloBlink_States` is read
+  only by that handler.
+- **What it appears to be.** A palette blinker for the Tropicallo fight (it fades palette row 15
+  between two palettes chosen by the spawn parameter) that the boss's code never spawns.
+
+### The second staff roll engine
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `CreditsDup_Update` | C9:FD80 | 29 |
+| `CreditsDup_LoadFont` | C9:FD9D | 63 |
+| `CreditsDup_ClearScreen` | C9:FDDC | 59 |
+| `CreditsDup_PrintLine` | C9:FE17 | 54 |
+| `CreditsDup_CharColumn` | C9:FE4D | 21 |
+| `CreditsDup_CharSkip` | C9:FE62 | 6 |
+| `CreditsDup_CharEndBlock` | C9:FE68 | 12 |
+| `CreditsDup_CharEndRow` | C9:FE74 | 6 |
+| `CreditsDup_CharGlyph` | C9:FE7A | 49 |
+| `CreditsDup_ScrollLine` | C9:FEAB | 34 |
+| `CreditsDup_ScrollOut` | C9:FECD | 56 |
+| `CreditsDup_Finish` | C9:FF05 | 28 |
+| `CreditsDup_LoadTiles` | C9:FF21 | 95 |
+| `CreditsDup_CopyBlock` | C9:FF80 | 55 |
+| `CreditsDup_NextRow` | C9:FFB7 | 23 |
+| `CreditsDup_ClearRow` | C9:FFCE | 13 |
+
+- **Why they cannot run.** `CreditsDup_Update` has no reference; its step and character tables
+  (`CreditsDup_StepHandlers`, `CreditsDup_CharHandlers`) are read only by `CreditsDup_Update`
+  and `CreditsDup_PrintLine`, and the other routines are called only from these.
+- **What it appears to be.** A copy of the staff roll engine of bank CC (`Credits_*`) that
+  differs from it only in relocated addresses, left in bank C9.
+
+### Far-call entries and stubs with no caller
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Stub_Combat_NoOpB` | C0:0042 | 3 |
+| `Stub_Combat_NoOpC` | C0:0069 | 3 |
+| `Combat_NoOpEntryB` | C0:382A | 3 |
+| `Combat_NoOpEntryC` | C0:3830 | 3 |
+| `Combat_NoOpEntryD` | C0:3833 | 3 |
+| `Combat_NoOpEntryE` | C0:3836 | 3 |
+| `Combat_NoOpEntryF` | C0:3839 | 3 |
+| `Combat_NoOpEntryG` | C0:3851 | 3 |
+| `Inventory_AdjustItemCountEntry` | C0:6406 | 3 |
+| `Icons_ExpandTileEntry` | C0:640E | 3 |
+| `Icons_ExpandTileFar` | C0:642E | 5 |
+| `Icons_ExpandTile` | D0:CA10 | 94 |
+| `RingMenu_DimPaletteEntry` | C0:641A | 3 |
+| `RingMenu_RestorePaletteEntry` | C0:641D | 3 |
+| `RingMenu_DimPaletteFar` | C0:6460 | 20 |
+| `RingMenu_RestorePaletteFar` | C0:6474 | 13 |
+| `Unused_Fx_DimRingMenuPalette` | C1:3312 | 13 |
+| `Unused_Fx_RestoreRingMenuPalette` | C1:331F | 13 |
+| `Fade_OutFastFar` | C0:8B05 | 4 |
+| `Stub_Gfx_ExpandTilesForActor` | C1:8006 | 3 |
+| `Stub_Actor_StartActionAnim` | C1:800C | 3 |
+| `Actor_StartActionAnim` | C1:8052 | 29 |
+| `Stub_Map_DrawScreenFarResetDP` | C1:8012 | 3 |
+| `Map_DrawScreenFarResetDP` | C1:803D | 21 |
+| `Map_DrawScreenFar` | C0:CB8C | 4 |
+| `Hud_DrawNumbersFar` | C1:E335 | 4 |
+| `Hud_LoadIconTilesFar` | C1:E6A4 | 4 |
+| `Fx_StartStreaksThunk` | C1:4810 | 5 |
+
+- **Why they cannot run.** The `*Entry` and `Stub_*` labels are entries of the jump tables that
+  other banks call with `jsl`; no `jsl`, pointer or operand refers to these entries, except
+  `RingMenu_DimPaletteEntry` and `RingMenu_RestorePaletteEntry`, called only by
+  `Unused_Fx_DimRingMenuPalette` and `Unused_Fx_RestoreRingMenuPalette`, which nothing calls,
+  and `Combat_NoOpEntryB` and `Combat_NoOpEntryG`, reached only from the two unused
+  `Stub_Combat_NoOp*` entries. The routines
+  they lead to (`Icons_ExpandTileFar` and `Icons_ExpandTile`, `RingMenu_DimPaletteFar` and
+  `RingMenu_RestorePaletteFar`, `Actor_StartActionAnim`, `Map_DrawScreenFarResetDP` and
+  `Map_DrawScreenFar`) have no other caller. `Fade_OutFastFar`, `Hud_DrawNumbersFar`,
+  `Hud_LoadIconTilesFar` and `Fx_StartStreaksThunk` are far or near wrappers of live routines
+  that every caller bypasses.
+- **What they appear to be.** Parts of the cross-bank call interface that the finished game did
+  not use.
+
+### Fx engine helpers
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Fx_FreeDmaQueue` | C1:284B | 33 |
+| `Unused_Fx_FindFreeDmaGroup` | C1:286C | 42 |
+| `Fx_FreeSprites` | C1:3E7B | 33 |
+| `Fx_FreePalettePool` | C1:4190 | 21 |
+| `Fx_FreeRegisterWrite` | C1:44F7 | 29 |
+| `Fx_RotateColoursBackward` | C1:42E6 | 88 |
+| `Fx_GetPaletteSlotIndex` | C1:4398 | 30 |
+| `Fx_WriteRegisterTable` | C1:445D | 68 |
+| `Fx_BitMask` | C1:4708 | 24 |
+| `Fx_SignExtendByte` | C1:47EC | 21 |
+| `Unused_Fx_CopyBytesLong` | C1:479D | 79 |
+
+- **Why they cannot run.** No reference.
+- **What they appear to be.** The release half of the Fx engine's allocators (free lists of DMA
+  descriptors, sprites, palettes and register writes) and small utilities that nothing calls.
+  `Unused_Fx_FindFreeDmaGroup` has a loop that never advances; its header describes it.
+
+### Set-up object helpers and maths
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `SetupObj_GetSlotDamageLevelHalved` | C2:0989 | 43 |
+| `SetupObj_ClassifySlotStatus` | C2:09D6 | 79 |
+| `SetupObj_TestSlotAttackLevel` | C2:0A25 | 26 |
+| `Unused_SetupObj_ReturnMinusOne` | C2:0A3F | 4 |
+| `Unused_SetupObj_ReturnMinusOneB` | C2:0A43 | 4 |
+| `SetupObj_StepSubpixel` | C2:0A9A | 99 |
+| `SetupObj_FindStunnedCharacter` | C2:328D | 47 |
+| `ScriptedObj_CallHitRoutine` | C2:3622 | 11 |
+| `Setup_SendSoundCommand` | C2:30FD | 13 |
+| `Math_MultiplySigned8` | C2:2B68 | 44 |
+| `Math_MultiplySigned8Ppu` | C2:2C0A | 37 |
+| `Math_MultiplySigned16Ppu` | C2:2C2F | 98 |
+| `Math_Divide8` | C2:2C91 | 46 |
+| `Math_DivideSigned8` | C2:2D2E | 59 |
+
+- **Why they cannot run.** No reference, except `Math_Divide8`, whose only caller is
+  `Math_DivideSigned8`.
+- **What they appear to be.** Utilities of the set-up object engine of bank C2 (slot tests,
+  movement, signed multiply and divide on the CPU and on the PPU multiplier) that no set-up
+  script or boss routine calls. `Math_MultiplySigned8` and `Math_MultiplySigned16Ppu` give wrong
+  results for some inputs; their headers say which.
+
+### Other leftovers
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Fade_In` | C0:8B23 | 13 |
+| `Screen_StartMosaic` | C0:8B3D | 15 |
+| `Screen_StartFlash` | C0:8B4C | 17 |
+| `RingMenu_WaitYReleased` | C0:6922 | 11 |
+| `Unused_Map_TestStepBothAxes` | C1:BC2C | 11 |
+| `Unused_Hud_ClearForAiAllies` | C1:E2BC | 41 |
+| `Unused_Spell_RunEffectOverMenu` | C1:CAE7 | 43 |
+| `Unused_Sound_RebaseSrcPtr` | C3:05DF | 20 |
+| `Unused_BitingLizard_IdleListByDir` | C2:60AD | 10 |
+| `LimeSlime_DeathBurstUnused` | C2:8829 | 54 |
+| `LimeSlime_TriggerDefeatEventUnused` | C2:885F | 36 |
+| `Dragon_ReturnUnused` | C2:8CF9 | 1 |
+
+- **Why they cannot run.** No reference (`RingMenu_WaitYReleased` refers only to itself, its
+  loop branch).
+- **What they appear to be.** Screen effects with no caller (`Fade_In`, `Screen_StartMosaic`,
+  `Screen_StartFlash`), versions of live routines (`LimeSlime_DeathBurstUnused` is like
+  `ManaBeast_DeathBurst`, `LimeSlime_TriggerDefeatEventUnused` a copy of
+  `ManaBeast_TriggerDefeatEvent`), a lone `rts` (`Dragon_ReturnUnused`) and helpers whose callers
+  are gone. `Unused_Hud_ClearForAiAllies` never stores its loop index; its header describes it.
+
+## Dead branches inside live routines
+
+Two live routines hold code that only the missile kinds of
+[Missile kinds 3 and 4](#missile-kinds-3-and-4) reach. These bytes are not in the table above.
+
+| Routine | Dead part | Bytes | Reached only when |
+|---|---|---:|---|
+| `Actor_DecodeWeaponPieces` | C0:FA87-FB81 (`@mergeMissiles` to before `@return`) | 251 | `effectKind` = 4 |
+| `Spell_GetTripleSprite` | C1:902A-90B6 (`@threeMissiles` to the end) | 141 | the three slot kinds OR to 3 |
+
+Other branches of live routines that depend on a value the data never holds may exist; these two
+were found because they belong to the dead missile kinds. No full search was made.
+
+## Runs only with hardware or state outside normal play
+
+These routines are live: a player can reach them with the right hardware, or they test RAM that
+the game itself never sets. They count among the bytes that can run.
+
+| Routine | Address | Bytes | Needs |
+|---|---|---:|---|
+| `Joypad_ReadMultitapPort2` | CF:FF2A | 118 | a multitap in controller port 2 |
+| `Debug_ShowLeaderPosition` | D0:DE29 | 89 | event flag `$F5` (7E:CFF5) non-zero |
+| `Field_FlashMarkerTiles` | C2:CFB8 | 29 | the button combination below |
+
+- **`Joypad_ReadMultitapPort2`.** `Joypad_ReadMultitap` calls it when `Joypad_DetectMultitap`
+  has found a multitap on port 2. It reads five pads. No emulator run had a multitap, so it never
+  ran; it is ordinary code for that hardware.
+- **Event flag `$F5`.** `RingMenu_Run` calls `Debug_ShowLeaderPosition` (`jsl` at C0:65B0). It
+  returns at once unless the byte 7E:CFF5 (event flag `$F5`) is non-zero. With it set, it
+  shows the leader's map coordinates (bits 4-11 of `xPos` and `yPos`) as four hexadecimal digits
+  in one sprite. No event script sets, increments or decrements flag `$F5`, and no code writes
+  7E:CFF5; only a RAM change (or a save made with it set) turns it on. A forced job with the
+  byte poked ran it.
+- **The marker-tile combination (`debugComboCount`, 7E:002B).** `Field_HandleMenuButtons`
+  counts up `debugComboCount` each time R is pressed while A, L and R are held, as long as event
+  flag `$00` is non-zero and no event runs. When the count reaches `$27` (39) on a map whose
+  header byte 7 is `$FF` (`mapEntityMode` bit 7, set by `Map_LoadNpcPalettes`; many map headers
+  have it), `Field_UpdateMapChange` waits for R held alone and then calls
+  `Field_FlashMarkerTiles`, which shows `Field_FlashTileGraphics` in two VRAM tiles for 64
+  frames; on other maps the count is cleared. So it is a hidden button combination that normal
+  play can reach, not RAM-only state. A forced job with the count poked to `$27` ran it.
+
+## Runs from RAM
+
+These routines are copied to RAM and run there. The coverage log of the ROM records only
+execution from ROM, so their ROM bytes show as never executed although the code runs.
+
+| Routine | Address | Bytes | Where it runs |
+|---|---|---:|---|
+| `WorldMap_RowUnpacker` | C0:9A60 | 49 | copied to RAM `$0B00` by `WorldMap_InstallUnpacker`; `WorldMap_UnpackRowAt` patches its two `lda` operands |
+| `Lz_CopyLoopTemplate` | C1:4C06 | 42 | copied into its stack frame by `Lz_Decompress` (`mvn`), which patches the bank operands and the `bne` displacement |
+
+A port should treat both as live code (or as the routine they are copied into). They count among
+the bytes that can run.
+
+## Not decided
+
+- **Data-dependent dead code is not searched for in full.** The groups "a value the data never
+  holds" rest on the tables named in each entry. Other routines may be unreachable for the same
+  kind of reason and are counted among the bytes that can run.
+- **`Ai_OpCastSpellOnGroup` (opcode `$EA`).** Only the script of type `$2D` reaches it. Whether
+  that type can appear in play was not checked, so it is not on this page.
+- **The static reading.** "No reference" relies on the database knowing every address the code
+  forms. An address built by arithmetic, or kept in a table the database has not typed, would
+  not show. The word search and the coverage above make that unlikely for these routines, but
+  they do not prove it.

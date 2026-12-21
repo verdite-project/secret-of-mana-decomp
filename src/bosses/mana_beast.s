@@ -659,24 +659,28 @@ ManaBeast_CastWallOnSelf:
     bra ManaBeast_CastSpell
 
 ; Spell word $0205: spell $05 (DEFENDER) on itself.
+; Never runs: index 1 of ManaBeast_SpellRoutines is chosen only by ManaBeast_ChooseSpellByBuffs, which nothing references.
 ManaBeast_CastDefenderOnSelf:
     .a16
     lda #$0205
     bra ManaBeast_CastSpell
 
 ; Spell word $021C: spell $1C (LUNAR BOOST) on itself.
+; Never runs: index 2 of ManaBeast_SpellRoutines is chosen only by ManaBeast_ChooseSpellByBuffs, which nothing references.
 ManaBeast_CastLunarBoostOnSelf:
     .a16
     lda #$021C
     bra ManaBeast_CastSpell
 
 ; Spell word $0204: spell $04 (SPEED UP) on itself.
+; Never runs: index 3 of ManaBeast_SpellRoutines is chosen only by ManaBeast_ChooseSpellByBuffs, which nothing references.
 ManaBeast_CastSpeedUpOnSelf:
     .a16
     lda #$0204
     bra ManaBeast_CastSpell
 
 ; Spell word $0229: spell $29 (LUCID BARRIER) on itself.
+; Never runs: index 4 of ManaBeast_SpellRoutines is chosen only by ManaBeast_ChooseSpellByBuffs, which nothing references.
 ManaBeast_CastLucidBarrierOnSelf:
     .a16
     lda #$0229

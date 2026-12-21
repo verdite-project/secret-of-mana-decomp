@@ -78,6 +78,7 @@ Ai_OpJnfindMonsterDist1:
 
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_32
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindMonsterDist2:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -124,6 +125,7 @@ Ai_FindMonsterDist2:
 
 ; jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_32 (Ai_FindMonsterDist2).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $38.
 Ai_OpJnfindMonsterDist2:
     jsr Ai_FindMonsterDist2
     .a8
@@ -138,6 +140,7 @@ Ai_OpJnfindMonsterDist2:
 
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_48
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindMonsterDist4:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -184,6 +187,7 @@ Ai_FindMonsterDist4:
 
 ; jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_48 (Ai_FindMonsterDist4).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $3E.
 Ai_OpJnfindMonsterDist4:
     jsr Ai_FindMonsterDist4
     .a8
@@ -198,6 +202,7 @@ Ai_OpJnfindMonsterDist4:
 
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class AI_DIST_WITHIN_64
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindMonsterDist8:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -244,6 +249,7 @@ Ai_FindMonsterDist8:
 
 ; jnfind monster, L: branches when no monster has distance class AI_DIST_WITHIN_64 (Ai_FindMonsterDist8).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $44.
 Ai_OpJnfindMonsterDist8:
     jsr Ai_FindMonsterDist8
     .a8
@@ -443,6 +449,7 @@ Ai_OpJnfindMonsterDistLe8:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 ; The test is cmp #$20 with bmi and bvs / bvc, and CMP leaves V alone: for slot 3 V is still the
 ; opcode's entry value (V set inverts that test); for slots 4 and 5 the loop's 16-bit ADC has cleared it.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindMonsterDistLt20:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -493,6 +500,7 @@ Ai_FindMonsterDistLt20:
 
 ; Opcode D6 jnfind_seta monster, d<20, L: branches when no monster has distance class nearer than AI_DIST_FAR;
 ; otherwise aiTargetA = the slot found (Ai_FindMonsterDistLt20). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $D6.
 Ai_OpJnfindSetTargetAMonsterDistLt20:
     jsr Ai_FindMonsterDistLt20
     .a8
@@ -567,6 +575,7 @@ Ai_OpJmonstersGt:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_16
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialDist1:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -613,6 +622,7 @@ Ai_FindSpecialDist1:
 
 ; jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_16 (Ai_FindSpecialDist1).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $33.
 Ai_OpJnfindSpecialDist1:
     jsr Ai_FindSpecialDist1
     .a8
@@ -627,6 +637,7 @@ Ai_OpJnfindSpecialDist1:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_32
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialDist2:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -673,6 +684,7 @@ Ai_FindSpecialDist2:
 
 ; jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_32 (Ai_FindSpecialDist2).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $39.
 Ai_OpJnfindSpecialDist2:
     jsr Ai_FindSpecialDist2
     .a8
@@ -687,6 +699,7 @@ Ai_OpJnfindSpecialDist2:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_48
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialDist4:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -733,6 +746,7 @@ Ai_FindSpecialDist4:
 
 ; jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_48 (Ai_FindSpecialDist4).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $3F.
 Ai_OpJnfindSpecialDist4:
     jsr Ai_FindSpecialDist4
     .a8
@@ -747,6 +761,7 @@ Ai_OpJnfindSpecialDist4:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_64
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialDist8:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -793,6 +808,7 @@ Ai_FindSpecialDist8:
 
 ; jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_64 (Ai_FindSpecialDist8).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $45.
 Ai_OpJnfindSpecialDist8:
     jsr Ai_FindSpecialDist8
     .a8
@@ -807,6 +823,7 @@ Ai_OpJnfindSpecialDist8:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_32 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialDistLe2:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -854,6 +871,7 @@ Ai_FindSpecialDistLe2:
 
 ; jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_32 or nearer (Ai_FindSpecialDistLe2).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $4B.
 Ai_OpJnfindSpecialDistLe2:
     jsr Ai_FindSpecialDistLe2
     .a8
@@ -868,6 +886,7 @@ Ai_OpJnfindSpecialDistLe2:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_48 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialDistLe4:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -915,6 +934,7 @@ Ai_FindSpecialDistLe4:
 
 ; jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_48 or nearer (Ai_FindSpecialDistLe4).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $50.
 Ai_OpJnfindSpecialDistLe4:
     jsr Ai_FindSpecialDistLe4
     .a8
@@ -929,6 +949,7 @@ Ai_OpJnfindSpecialDistLe4:
 
 ; Returns A = slot of the first of the slots 0-11 that pass Ai_IsValidSpecial whose distance class AI_DIST_WITHIN_64 or nearer
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_FindSpecialDistLe8:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
@@ -976,6 +997,7 @@ Ai_FindSpecialDistLe8:
 
 ; jnfind special, L: branches when no special has distance class AI_DIST_WITHIN_64 or nearer (Ai_FindSpecialDistLe8).
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $55.
 Ai_OpJnfindSpecialDistLe8:
     jsr Ai_FindSpecialDistLe8
     .a8

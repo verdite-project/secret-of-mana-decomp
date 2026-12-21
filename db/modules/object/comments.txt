@@ -469,6 +469,7 @@ C2:2C2F head   (M7A/M7B), mathResult = 32-bit sum. M7B takes a signed byte, so t
 C2:2C2F head   mathOperandB's low byte is $80 or more. Unreferenced. Enter with any M; returns with M = 16.
 C2:2C91 head Unsigned 8 / 8 divide with the CPU divider: mathResult = mathOperandA / mathOperandB, mathRemainder =
 C2:2C91 head   remainder (bytes). Enter with M = 8. Out: A = 0, or A = $FF (Z clear) when the divisor is 0.
+C2:2C91 head Never runs: its only caller is Math_DivideSigned8, which nothing references.
 C2:2CBF head Unsigned 16 / 16 divide by shift and subtract: mathResult = mathOperandA / mathOperandB, mathRemainder =
 C2:2CBF head   remainder (mathOperandA is shifted out). Out: A = 0 (Z set), X = 0 and Y's high byte cleared (8-bit index
 C2:2CBF head   inside), or A = $FFFF with X and Y untouched when the divisor is 0.

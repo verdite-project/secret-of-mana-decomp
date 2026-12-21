@@ -76,6 +76,7 @@ Fx_InitRegisterWrites:
     rts
 
 ; Queues the 38 register / value byte pairs of Fx_RegisterInitTable as register writes.
+; Never runs: nothing references it.
 Fx_WriteRegisterTable:
 @pairsLeft = $01
 @tableEntry = $02                       ; long pointer into Fx_RegisterInitTable
@@ -193,6 +194,7 @@ Fx_NewRegisterWrite:
     rts
 
 ; Returns register-write node X to fxRegFreeList (0 = nothing).
+; Never runs: nothing references it.
 Fx_FreeRegisterWrite:
     phd
     php

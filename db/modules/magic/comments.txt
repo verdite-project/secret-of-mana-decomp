@@ -19,8 +19,10 @@ C1:8003 head Stub: jmp AnimScript_ExecCmdFar.
 C1:8006 head Stub: jmp Gfx_ExpandTilesForActor. No caller found in the ROM.
 C1:8009 head Stub: jmp Gfx_ExpandTilesWithColorSet (used by Fx_ExpandEffectTiles).
 C1:800C head Stub: jmp Actor_StartActionAnim. No direct jsl found; kept with the table.
+C1:800C head Never runs: nothing calls this stub.
 C1:800F head Stub: jmp Spell_CastFar (used by set-up objects and boss casters).
 C1:8012 head Stub: jmp Map_DrawScreenFarResetDP. No direct jsl found; kept with the table.
+C1:8012 head Never runs: nothing calls this stub.
 # --- far entries and combat results
 C1:8015 head Starts a damage/heal number pop-up over actor X (Effect_StartNumberPopup), unless
 C1:8015 head partyScriptControl bit 7. In: A low byte = colour set (-> effectColorSet), X = actor, Y = number
@@ -28,9 +30,11 @@ C1:8015 head (-> popupNumber). Also sets weaponTrailActive = 1. Sets D = $0000 a
 C1:8015 head restores P, D and DB. RTL.
 C1:803D head Far wrapper (via Stub_Map_DrawScreenFarResetDP): D = $0000 and DB = $00, then Map_DrawScreenFar;
 C1:803D head restores P, D and DB. RTL.
+C1:803D head Never runs: reached only through Stub_Map_DrawScreenFarResetDP, which nothing calls.
 C1:8052 head Far wrapper (via Stub_Actor_StartActionAnim): starts action animation A for actor X: animId = A,
 C1:8052 head xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, aiWaitAnimEnd = $80. Expects DB = $7E (it does not
 C1:8052 head set D or DB). In: A low byte = animId, X = actor. Y and P preserved. RTL.
+C1:8052 head Never runs: reached only through Stub_Actor_StartActionAnim, which nothing calls.
 C1:806F head Far wrapper (via Stub_Spell_CastFar): D = $0000, DB = $7E, then Spell_StartCasting and
 C1:806F head Spell_StartEffect; restores P, D and DB. RTL.
 # --- effect state machine (effectState)
@@ -162,21 +166,25 @@ C1:88C7 head castFlags = spellLevel & $0F, + $80 if spellTargets+1/+2 name anoth
 C1:88C7 head = 0. Objects: Spell_SetMissileStartOffset. Characters: effectColorSet $CE (slot 2: $CF), actionKind
 C1:88C7 head $40, animKey $FF, animId $94, speeds 0, common tiles and colours. Out: X = effectActor, A 8-bit.
 C1:894D head chainStepTimer = 5, then falls into Spell_SteerMissilesStep.
+C1:894D head Never runs: used only for missile kind 4, and no Stats_Spells record has kind 3 or 4.
 C1:8952 head Moves the missile chain one link toward its target: the link at chainSlot is placed at the
 C1:8952 head previous link's effectX/effectY plus the screen distance to the target (missileSlots target of
 C1:8952 head slot 0), clamped to +-30 per axis; chainSlot then steps $00/$10/$20. When the distance is under
 C1:8952 head 8 on both axes or the target's slotState is 0 or negative, Spell_RecordPendingHit: carry set ->
 C1:8952 head A becomes the target and the queued targets are cleared ($80); carry clear -> the next queued
 C1:8952 head target moves up, or with none left the three slot kinds are cleared. In: X = caster.
+C1:8952 head Never runs: reached only from Spell_SteerMissiles and Spell_RotateMissiles (missile kind 4).
 C1:8A61 head Lines up the three missiles in front of caster X: copies slot 0's kind word into slots 1-2,
 C1:8A61 head clears chainSlot and chainStepTimer, sets trailOffset $10/$08/$00 and trailBytesDelay 0/$0404/
 C1:8A61 head $0404, blanks 16 words of spritePieceBuffers+96 + X/2, and places slots 1-2 at 12 and 30 pixels
 C1:8A61 head beyond slot 0 along facing. The two tests at the start, which zero the kind of slot 1 / 2 when its target
 C1:8A61 head is slot 0's, are undone by that copy. Out: carry set. Reached by brl from Spell_SetupMissiles.
+C1:8A61 head Never runs: used only for missile kind 4, and no Stats_Spells record has kind 3 or 4.
 C1:8B26 head Missile slot rotation: returns at once if slot 0's trailBytes & $7F is 0; else each slot's
 C1:8B26 head trailOffset += its trailBytes (mod $40), and slot 0's trailBytes passes to slots 1 and 2 through
 C1:8B26 head trailBytesDelay. When chainStepTimer counts down to 2 or 0, continues in
 C1:8B26 head Spell_SteerMissilesStep (brl). In: X = caster.
+C1:8B26 head Never runs: used only for missile kind 4, and no Stats_Spells record has kind 3 or 4.
 C1:8B82 head Sets up caster X's three missile slots: slot 1/2 posX = effectX +8/-8, posY = effectY +5/+8, slot 0
 C1:8B82 head effectY -= 8; every slot's kind = byte +1 of the caster's effect sub-record; castFlags level 8
 C1:8B82 head sets partyScriptControl bit 6; empty spellTargets+1/+2 take spellTargets+0; each slot's target =
@@ -228,9 +236,11 @@ C1:9017 head three slots' kinds OR to exactly 3 returns carry clear. Copies the 
 C1:9017 head (spritePieceBuffers+108) into pieces 24-26 (their other two bytes are kept), sets drawOriginX/Y 24 pixels in front of the actor by facing (Y at its top),
 C1:9017 head then Spell_OffsetTriplePiece for slots 0/$10/$20. Out: X = spritePieceBuffers address of piece
 C1:9017 head 24 ($C060 | drawActor / 2), A = drawPieceCount, carry set if at least one piece. RTL.
+C1:9017 head Everything after the first test never runs: no Stats_Spells record has kind 3, and all three slots get one kind.
 C1:90B7 head Places one kind-3 missile piece at X (x, y bytes) for slot Y (drawActor + 0/$10/$20) when the
 C1:90B7 head slot's delay is 0, kind 3 and speed below $50: slot 0 y -8, slot $10 x +8 / y +5, slot $20 x -8 /
 C1:90B7 head y +8; then drawPieceCount++ and X += 4. Otherwise nothing.
+C1:90B7 head Never runs: used only for kind-3 missiles, and no Stats_Spells record has kind 3 or 4.
 C1:9106 head Far (Spell_DrawMissileSprites): piece list for missile slot Y (drawActor + 0/$10/$20). Carry clear
 C1:9106 head for kind 0, kinds 1-3 still in their delay, and kinds above 4. Sets drawOriginX/Y from the slot's
 C1:9106 head effectX/effectY; X = $C000 | drawActor / 2. Kind 1: drawPieceCount = effectPieceCount & $0F, carry

@@ -10,6 +10,7 @@
 
 ; Opcode FB set_19b c0: attackLevel = counter c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $FB.
 Ai_OpSetAttackLevelC0:
     jsr Ai_GetCounter0
     sta a:Actor::attackLevel,y

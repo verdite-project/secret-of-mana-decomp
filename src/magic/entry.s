@@ -27,6 +27,7 @@ Stub_Gfx_ExpandTilesWithColorSet:
     jmp Gfx_ExpandTilesWithColorSet
 
 ; Stub: jmp Actor_StartActionAnim. No direct jsl found; kept with the table.
+; Never runs: nothing calls this stub.
 Stub_Actor_StartActionAnim:
     jmp Actor_StartActionAnim
 
@@ -35,6 +36,7 @@ Stub_Spell_CastFar:
     jmp Spell_CastFar
 
 ; Stub: jmp Map_DrawScreenFarResetDP. No direct jsl found; kept with the table.
+; Never runs: nothing calls this stub.
 Stub_Map_DrawScreenFarResetDP:
     jmp Map_DrawScreenFarResetDP
 
@@ -74,6 +76,7 @@ Actor_ShowNumberFar:
 
 ; Far wrapper (via Stub_Map_DrawScreenFarResetDP): D = $0000 and DB = $00, then Map_DrawScreenFar;
 ; restores P, D and DB. RTL.
+; Never runs: reached only through Stub_Map_DrawScreenFarResetDP, which nothing calls.
 Map_DrawScreenFarResetDP:
     php
     phb
@@ -95,6 +98,7 @@ Map_DrawScreenFarResetDP:
 ; Far wrapper (via Stub_Actor_StartActionAnim): starts action animation A for actor X: animId = A,
 ; xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, aiWaitAnimEnd = $80. Expects DB = $7E (it does not
 ; set D or DB). In: A low byte = animId, X = actor. Y and P preserved. RTL.
+; Never runs: reached only through Stub_Actor_StartActionAnim, which nothing calls.
 Actor_StartActionAnim:
     php
     phy

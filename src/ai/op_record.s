@@ -220,6 +220,7 @@ Ai_OpJvgt16:
 
 ; Opcode DA vor obj, $off, $v: byte |= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $DA.
 Ai_OpVor:
     jsr Ai_GetObjectOperand
     phx
@@ -235,6 +236,7 @@ Ai_OpVor:
 
 ; Opcode DB vand obj, $off, $v: byte &= v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $DB.
 Ai_OpVand:
     jsr Ai_GetObjectOperand
     phx

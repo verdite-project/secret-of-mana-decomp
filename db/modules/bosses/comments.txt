@@ -240,10 +240,13 @@ C2:50BA head   (TropicalloBlink_States). params+4 = the Tropicallo record.
 C2:50C2 head States of TropicalloBlink_Update: Start, ShowFirst, ShowSecond (the last two alternate).
 C2:50C8 head TropicalloBlink state 0: palette ids params = 5 * spawnParam + $22, params+2 = 5 * spawnParam
 C2:50C8 head   + $20; state + 1.
+C2:50C8 head Never runs: the blinker is spawned only by Tropicallo_SpawnBlink, which nothing calls.
 C2:50EE head TropicalloBlink state 1: at stateTimer 12 fades palette row 15 to palette params (SetupObj_SpawnPaletteTask,
 C2:50EE head   8 steps) and goes to state 2; frees itself (carry set) once the Tropicallo (params+4) is in state 4 or
 C2:50EE head   later (Tropicallo_StartThrow on).
+C2:50EE head Never runs: the blinker is spawned only by Tropicallo_SpawnBlink, which nothing calls.
 C2:511F head TropicalloBlink state 2: the same with params+2, back to state 1.
+C2:511F head Never runs: the blinker is spawned only by Tropicallo_SpawnBlink, which nothing calls.
 
 # --- Aegagropilon (record 14)
 C2:5150 head Aegagropilon initRoutine: frame bank $C7, groundOffset $2A, sizeIndex $11, attack entry $5F
@@ -949,9 +952,13 @@ C2:93EE head else one time in three Lucent Beam (index 6), otherwise nothing. In
 C2:9411 head Jumps to ManaBeast_SpellRoutines[A]: the spell word for index A, then ManaBeast_CastSpell.
 C2:9424 head Spell word $0222: spell $22 (WALL in assets/tables/spells.tsv) on itself (high byte 2 = set-up objects, bit 0 clear = self).
 C2:9429 head Spell word $0205: spell $05 (DEFENDER) on itself.
+C2:9429 head Never runs: index 1 of ManaBeast_SpellRoutines is chosen only by ManaBeast_ChooseSpellByBuffs, which nothing references.
 C2:942E head Spell word $021C: spell $1C (LUNAR BOOST) on itself.
+C2:942E head Never runs: index 2 of ManaBeast_SpellRoutines is chosen only by ManaBeast_ChooseSpellByBuffs, which nothing references.
 C2:9433 head Spell word $0204: spell $04 (SPEED UP) on itself.
+C2:9433 head Never runs: index 3 of ManaBeast_SpellRoutines is chosen only by ManaBeast_ChooseSpellByBuffs, which nothing references.
 C2:9438 head Spell word $0229: spell $29 (LUCID BARRIER) on itself.
+C2:9438 head Never runs: index 4 of ManaBeast_SpellRoutines is chosen only by ManaBeast_ChooseSpellByBuffs, which nothing references.
 C2:943D head Spell word $0026: spell $26 (DISPEL MAGIC) on the target character.
 C2:9442 head Spell word $0028: spell $28 (LUCENT BEAM) on the target character; runs on into ManaBeast_CastSpell.
 C2:9445 head Prepares spell word A for self (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; when the

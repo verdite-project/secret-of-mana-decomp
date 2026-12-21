@@ -207,6 +207,7 @@ Event_OpWalk:
 
 ; Opcode $33: sets the backdrop colour (bgPaletteShadow colour 0) to the word operand + next byte * $100.
 ; Steps 3 bytes and continues.
+; Never runs: no event script uses opcode $33.
 Event_OpSetBackdrop:
     rep #$10
     .i16
@@ -316,6 +317,7 @@ Event_OpSetActorByte:
 
 ; Opcode $3A: sets animStep (word after the operand) of the trigger actor (operand 0) or actor slot n-1.
 ; Steps 4 bytes and ends the frame.
+; Never runs: no event script uses opcode $3A.
 Event_OpSetAnimStep:
     rep #$30
     .a16
@@ -344,6 +346,7 @@ Event_OpSetAnimStep:
 ; Operand high nibble n: test controllerCharMask byte n-1 (n = 0: byte 2; see the trap below); low nibble =
 ; character bits to test (3 means 4); 0 matches when the byte is 0, else when any tested bit is set.
 ; Trap: with n = 0, controllerCharMask byte 0 or 1 having bit 7 branches back to @storeTestMask and loops forever.
+; Never runs: no event script uses opcode $3B.
 Event_OpIfController:
     lda z:eventOperand
     .a8
@@ -405,6 +408,7 @@ Event_OpIfController:
 
 ; Opcode $3C: runs the 2-byte opcode that follows only when the player count equals the operand, else skips
 ; it (steps 2 or 4). The count is the number of leading non-zero controllerCharMask bytes (0-3). Continues.
+; Never runs: no event script uses opcode $3C.
 Event_OpIfPlayerCount:
     .i8
     ldx #$00
@@ -468,6 +472,7 @@ Event_OpSound:
 ; Opcode $41 v1 v2 ww: drawPieceId = v1, v2; pieceRowAddr = ww repacked ((hi & $7F) | (lo & $7F) << 7 |
 ; hi bit 7 << 14, hi/lo = the word's high/low byte), then Map_RefreshLayersFar with carry clear (draws that one
 ; piece and redraws the screen). Steps 5 bytes and ends the frame.
+; Never runs: no event script uses opcode $41.
 Event_OpDrawMapPiece:
     lda z:eventOperand
     sta z:drawPieceId
@@ -541,6 +546,7 @@ Event_OpIfFlagInRange:
 ; none = the flag value itself (the low nibble of v is the value); bit 7 stores the result back. A non-zero
 ; result steps 3 bytes and continues; a zero result returns without stepping, so the opcode is retried
 ; next frame (a wait until the result is non-zero). Falls into Event_CombineFlag.
+; Never runs: no event script uses opcode $43.
 Event_OpCombineFlag:
     .i8
     ldy #$02
@@ -630,6 +636,7 @@ Event_OpStall47:
 ; Opcode $48 v f g: as Event_OpCombineFlag on flag f, with the low nibble of v replaced by the low nibble of
 ; eventFlags[g]. Steps 1 byte and branches to Event_CombineFlag (3 more on success). Trap: on a zero result
 ; the 1-byte step is kept, so the retry next frame starts one byte into the instruction.
+; Never runs: no event script uses opcode $48.
 Event_OpCombineFlags:
     .i8
     ldy #$02

@@ -87,6 +87,7 @@ Fx_RandomBelow:
     rts
 
 ; Out: A = X = 1 << (A & 15).
+; Never runs: nothing references it.
 Fx_BitMask:
     phd
     php
@@ -292,6 +293,7 @@ Unused_Fx_CopyBytesLong:
     rts
 
 ; Out: A = X = the low byte of A sign-extended to 16 bits.
+; Never runs: nothing references it.
 Fx_SignExtendByte:
     phd
     php

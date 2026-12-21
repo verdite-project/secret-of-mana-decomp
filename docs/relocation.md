@@ -518,7 +518,8 @@ the other (it holds return addresses and stored pointers), so each ROM got its o
 by the same steps from the same inputs. The field NMI trampoline that a job writes is taken from
 the layout map of the shifted build (`jml $00:C0A8` in the original, `$00:C070` in the rotate).
 The 892 jobs of the selection were picked from the existing job lists in the order in which
-their coverage logs add code that the recorded inputs do not execute.
+their coverage logs add code that the recorded inputs do not execute; 45 more were made later
+for code that none of them executes ("Jobs aimed at code no comparison had executed", below).
 
 **Earlier runs.** The first 103 jobs (242,100 frames on each ROM: 40 events, 32 doors, 13 forced
 boss fights, 9 spell jobs, 5 landings and flights, 2 weapon jobs, a save over an existing file
@@ -631,6 +632,99 @@ lateness is the original's own.
 
 A job that forces the chest chance of the monsters on map `$023` was made to spawn type `$EA`; no
 monster died in 4,000 frames, so the chest record's bank is proven from the code only.
+
+**Jobs aimed at code no comparison had executed.** 45 further jobs (185,600 frames per ROM) force
+states that neither the recorded inputs nor the 892 jobs reach. They were picked from about 160
+candidates, each run on the original ROM first, in the order in which they add code bytes that
+no compared run had executed. What they force:
+
+- Flammie's automatic flight (event opcode `$1F`, sub-operations 3 and 4), and free flight alone
+  and with two characters;
+- play with a second controller;
+- the ring menu's settings screens, with inputs that cancel and revert;
+- boss fights poked into particular states: Doom's Wall and Wall Face with their eyes killed,
+  the Mana Beast's death and the staff roll after it, Mech Rider with buffs, Great Viper killed,
+  Aegagropilon, and boss types `$72` and `$6E`;
+- the forge (event opcode `$0F`) with gold and at the highest level, buying with gold, selling
+  with a full inventory and selling;
+- monsters on seven maps, three of them with a monster status set late in the run;
+- level-ups and weapon and magic skill levels, at and below their caps, Lunar Magic and the Mana
+  Sword;
+- items used on characters with status ailments and on a dead party member, and a chest;
+- the two RAM states of [dead-code.md](dead-code.md#runs-only-with-hardware-or-state-outside-normal-play)
+  (event flag `$F5`, the marker-tile count at `$27`);
+- event opcodes that no script uses (`$33`, `$3A`, `$3B`, `$3C`, `$41`, `$43`, `$48`), injected
+  into a script.
+
+They ran on the original, the rotated ROM (`291838f1...`) and the current padded ROM
+(`cd9d5e32...`). The padded ROM's save states were made again on it by the same steps; its
+opening run (`sword.inp`) is identical to the original's in video, apu, sound chip and work RAM.
+Each job that differed on either ROM (24 jobs, 117,900 frames) was run a second time on all
+three ROMs and gave the same frames in every channel.
+
+| Result (a job counts in every row whose kind it shows) | Rotated ROM | Padded ROM |
+|---|---|---|
+| identical in every channel, `ppu` and `spcio` included | 21 | 38 |
+| differ | 24 | 7 |
+| a write on the other side of the frame end (kind 5) | 10 | 0 |
+| sound snapshot (kind 1; `spcio` identical) | 5, and the spc frames of the jobs in other rows | 1 |
+| late HDMA enable (kind 3: single CGRAM-only frames) | 3 | 3 |
+| tilesets read past bank DF (VRAM = each ROM's own C0:0000 bytes) | 2 | 2 |
+| Mode 7 split on the flight screens (kind 2) | 2 | 0 |
+| a sound handshake one poll apart (kind 7) | 2 | 0 |
+| a pointer used as a count (kind 4) | 1 | 0 |
+| the window editor's colour triple (CGRAM colours `$1D`/`$1F` only) | 0 | 1 |
+| slot 6 streamed from `00:CB00` (code), in the credits | 1 | 0 |
+| the guard box read | 1 | 0 |
+| event opcode `$41` with piece 0 (below) | 1 | 0 |
+
+No new relocation gap was found. The checks behind the rows: the tileset jobs (Great Viper on
+map `$145`, the monster job on map `$045`) hold each ROM's own C0:0000 bytes in the differing VRAM
+over the whole run; in the staff roll after the Mana Beast every differing 32-byte block of VRAM
+equals each ROM's own C0:CB00 bytes at the same offset; five of the kind 5 jobs were dumped
+around the differing frames, and in each the moved ROM's frame holds the bytes the original
+reaches one frame later; in the flight jobs exactly one pixel (x 254 or 255) of the row below
+the split differs, `ppu` is identical, and the IRQ handler's `sta BGMODE` lands at another dot.
+The settings job on the padded ROM differs only in the window editor's two colours, which equal
+each ROM's own bytes past `Pal_WindowColourSets`. Three results were traced to an instruction:
+
+- **The settings job: a pointer used as a count again.** In a trace of frames 895-928 of both
+  ROMs the first and only difference in control flow is the loop of `MagicLevels_ShowDetail`
+  (C7:64CC-650C, rotated C7:63EC-642C): Y holds `$0001` in the original and `$49F5` in the
+  rotated ROM, the count left there by the text routine being an address. The rotated ROM's
+  dump at frame 927 equals the original's at frame 926 (448 of 448 bytes); everything after that
+  is the menu inputs landing in other frames. This is kind 4 of "Differences that are not gaps".
+- **Boss type `$72` on map `$0ED`: the guard box read again.** In a trace of frames 8,398-8,414
+  the first difference is `SetupObj_TestGuardBox`'s `and $005A,y` (C2:063C, rotated C2:013B)
+  reading 7E:185A: `$01` in the original, `$00` in the rotated ROM. The fight goes another way
+  from there (spc from frame 8,411, video from 8,414, apu from 8,545). The padded ROM does not
+  part. This is the known way described under "Differences that are not gaps".
+- **Event opcode `$41` with piece 0.** The job injects `41 00 00 00 00`: `Event_OpDrawMapPiece`
+  draws piece 0, then `Map_RefreshLayersFar` runs. Map pieces are numbered from 1; the address the
+  code forms for piece 0 is the third bank-limit word, CD:0004 = `$0300`
+  ([formats/maps.md](formats/maps.md)), so the decoder reads the piece pointer table itself, from
+  CD:0300 on, as tile data. The first difference (about frame 20) is `Map_DecodePieceTokens`'s
+  `lda [$1D],y` (C0:CD2D, rotated C0:CCF5) reading CD:063E: `$F9` in the original, `$9E` in the
+  rotated ROM. CD:063E is entry 29 of the pointer table of the bank CC pieces
+  (`ptrfield CD:0604 ptr16 bank=CC count=256`): `$1DF9` in the original, `$1B9E` in the rotated
+  ROM, which is where the shift map moves CC:1DF9; CD:0300-0603 is identical in the two ROMs. The
+  moved ROM reads the moved pointers, which rightly follow their targets, as tiles. It is a state
+  no script produces (opcode `$41` occurs in no event script, and 0 is outside the piece range),
+  and the moved ROM shows the original's own behaviour with other bytes. The padded ROM is
+  identical on this job.
+
+Not checked in this set:
+- Five kind 5 results (the status job on flag `$0008`, Lunar Magic, the two skill-cap jobs at
+  frames 72-74, boss type `$6E`) rest on the frame pattern (the same 1-2 `ppu`-only frames after
+  the same warps as the dumped jobs), not on a dump.
+- The kind 7 frames of the two flight jobs were classified by the channel signature (the running
+  hash and the write count are equal again within 13 frames); the poll loop was not traced. The
+  spc frames of the flight screens were not traced to an origin.
+- The late HDMA frames were classified by the signature: one CGRAM-only frame, equal before and
+  after, in which both ROMs overwrite about 80 colours and differ in where one word lands.
+- No job in this set fights boss type `$62` (the forced fight that showed the gap "The byte
+  after a packed stream"), and none walks onto map triggers.
+- No map frame record was scanned for a piece number 0.
 
 ### Timing differences (proven)
 
@@ -898,18 +992,35 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
   - attract, newgame, sword and play_blind together execute 47,159 of them (24.7 %); with the
     two status-screen inputs 58,355 (30.6 %).
   - Every run compared on the final ROMs (the rotated ROM `291838f1...` and the padded ROMs of
-    "Jobs run on both ROMs": the recorded inputs, the forced runs, the 892 jobs, their second
-    runs and dumps) executes 168,233 (88.1 %). That is also every code byte that any comparison
+    "Jobs run on both ROMs": the recorded inputs, the forced runs, the 892 jobs, the 45 jobs aimed
+    at code no comparison had executed, their second runs and dumps) executes 173,792 (91.04 %);
+    without the 45 jobs it was 168,233 (88.1 %). That is also every code byte that any comparison
     has executed, on older builds included, so nothing rests on runs of older builds.
   - The recorded inputs and the 892 jobs read 303,963 of the 1,906,255 non-code bytes as data
     (15.9 %).
-  - All emulator runs together, compared or not, executed 88.7 % of the code bytes (story-order
-    play and actions started through the game's own event script engine 74.7 %, the forced runs
-    the rest).
+  - Before the 45 jobs, all emulator runs together, compared or not, had executed 88.7 % of the
+    code bytes (story-order play and actions started through the game's own event script engine
+    74.7 %, the forced runs the rest).
   - The figures come from the emulator CDL logs of the original ROM's side. play_sword extends
     sword and has no separate log.
-  - Code that no compared run executes is checked statically only. That is 11.9 % of the code,
-    among it the 11.3 % that no emulator run has reached at all.
+  - Code that no compared run executes is checked statically only: 17,105 bytes (8.96 %).
+    - 7,450 of them cannot run on this cartridge: 7,058 in 267 routines that nothing can reach
+      (opcode handlers no script uses, routines with no reference, routines selected only by
+      values the data never holds) and 392 in two branches of live routines. They are listed,
+      with the evidence, in [dead-code.md](dead-code.md).
+    - 9,655 can run but no input or job reached them. The largest groups by module: `field`
+      1,458 (a tile animation kind, wave-scrolled layers, button paths of the ring menu and
+      action keys), `actor` 1,100 (tile streaming for object slots 3-5 with a flag not met, the
+      weapon trail, ground effects), `bosses` 1,076 (Aegagropilon's swallow attack, Metal
+      Mantis's homing shot, Mech Rider's other attack choices), `fx` 926 (allocator branches
+      for exhausted sprite groups and DMA queues, effects no job cast), `worldmap` 810
+      (`WorldMap_ProjectPoint` and the roaming sprites of the flight map), `combat` 728 (chest
+      traps and drops with a full inventory), `object` 692 (`SetupObj_ClearAll`, object
+      animation commands of maps not loaded), `magic` 508 (Dispel Magic, Analyzer, orb and mana
+      magic branches), `ai` 472 (`Ai_OpCastSpellOnGroup`, script branches), `menu` 455
+      (status sprites on the status screen, the Select-revert entries of the settings editors)
+      and `party` 427. These bytes include `Joypad_ReadMultitapPort2` (a multitap in port 2) and
+      the two routines that run only from RAM (dead-code.md).
 - **What the static check sees.** It sees every operand and every pointer field the database
   knows about. It cannot see a pointer that nobody marked:
   - a raw 16-bit immediate used as an address;
@@ -1037,7 +1148,8 @@ ramp, frames `SetupFrames_CA_Unused`, `Sound_TablePointers` (a symbolic list not
 `Window_Tables` (its first 12 bytes; the readers start at C7:7135), `Pieces_Effects`, the
 multitap signatures, and six one-to-five-byte `rts`/filler typed entries. The two
 `Stub_Combat_NoOp*` stubs carry 3 CDL data bytes each but no instruction reads them and they
-never execute.
+never execute. [dead-code.md](dead-code.md) lists all code that cannot run, including the
+routines that only dead code or unused script opcodes reach.
 
 **Gaps closed (all in `db/seeds.txt`, block "Relocation gaps found by tools/unrefcheck.py", unless named):**
 

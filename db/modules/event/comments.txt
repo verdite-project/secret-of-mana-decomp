@@ -43,14 +43,18 @@ C1:EA84 head (Entity_RemoveObject) when the condition fails or the slot is alrea
 C1:EA99 head Opcode $0A: steps 1 byte, then Map_RefreshLayersFar with carry set (reloads the map frames, renumbers the
 C1:EA99 head trigger tiles and redraws the screen); ends the frame.
 C1:EAA3 head Opcode $0B: stores lastDoor in returnDoor; steps 1 byte and ends the frame.
+C1:EAA3 head Never runs: no event script uses opcode $0B.
 C1:EAAD head Opcode $0C: clears returnDoor; steps 1 byte and ends the frame.
+C1:EAAD head Never runs: no event script uses opcode $0C.
 C1:EAB4 head Opcode $0D: steps 1 byte and changes map through door returnDoor (tail-jumps to Event_Trigger with
 C1:EAB4 head returnDoor | $0800).
+C1:EAB4 head Never runs: no event script uses opcode $0D.
 C1:EAC1 head Opcode $0E: opens the sell menu: Event_BeginShopMenu (X = eventOtherActor), Stub_Shop_OpenSell with
 C1:EAC1 head A = mapHeaderBit8, then Event_EndShopMenu. Steps 1 byte.
 C1:EAD6 head Opcode $0F: opens the forge menu: Event_BeginShopMenu (X = eventOtherActor), Stub_Shop_OpenForge with
 C1:EAD6 head A = mapHeaderBit8, then Event_EndShopMenu. Steps 1 byte.
 C1:EAEB head Steps over the opcode and ends the frame.
+C1:EAEB head Never runs: reached only from the handlers of opcodes $0B and $0C, which no event script uses.
 C1:EAF0 head Opcodes $10-$17: jump to script (opcode & 7) * $100 + operand: clears eventState so that Event_Trigger
 C1:EAF0 head starts it, and continues with it in the same frame when it started (eventState non-zero), which is
 C1:EAF0 head always the case (every id up to $7FF is a script); otherwise the frame would end.
@@ -118,6 +122,7 @@ C1:EEEA head scriptedActionPending. Objects (slots 3+) also get animKey $FF and 
 C1:EEEA head typeRecord+1 bits 5-6 say so; bit 6 also facing 0). Steps 3 bytes and continues.
 C1:EFB8 head Opcode $33: sets the backdrop colour (bgPaletteShadow colour 0) to the word operand + next byte * $100.
 C1:EFB8 head Steps 3 bytes and continues.
+C1:EFB8 head Never runs: no event script uses opcode $33.
 C1:EFD1 head Opcode $34: starts an action on an actor (Event_StartActorAction), then sets actionKind = $30 and clears
 C1:EFD1 head scriptedActionPending so nothing waits for it; continues.
 C1:EFDF head Opcode $35: steps 1 byte, redraws the HUD numbers (Hud_RedrawNumbers) and ends the frame.
@@ -129,12 +134,15 @@ C1:F010 head Opcode $39: writes the 4th byte into Actor field $100 + the 3rd byt
 C1:F010 head (0 eventTriggerActor, bit 7 eventOtherActor, else actor slot n-1). Steps 4 bytes and ends the frame.
 C1:F04B head Opcode $3A: sets animStep (word after the operand) of the trigger actor (operand 0) or actor slot n-1.
 C1:F04B head Steps 4 bytes and ends the frame.
+C1:F04B head Never runs: no event script uses opcode $3A.
 C1:F06F head Opcode $3B: runs the 2-byte opcode that follows only when a controller test matches, else skips it.
 C1:F06F head Operand high nibble n: test controllerCharMask byte n-1 (n = 0: byte 2; see the trap below); low nibble =
 C1:F06F head character bits to test (3 means 4); 0 matches when the byte is 0, else when any tested bit is set.
 C1:F06F head Trap: with n = 0, controllerCharMask byte 0 or 1 having bit 7 branches back to @storeTestMask and loops forever.
+C1:F06F head Never runs: no event script uses opcode $3B.
 C1:F0C6 head Opcode $3C: runs the 2-byte opcode that follows only when the player count equals the operand, else skips
 C1:F0C6 head it (steps 2 or 4). The count is the number of leading non-zero controllerCharMask bytes (0-3). Continues.
+C1:F0C6 head Never runs: no event script uses opcode $3C.
 C1:F0E9 head Opcode $3D: unused, rts without stepping (the VM stops on it).
 C1:F0EA head Opcode $3E: unused, rts without stepping.
 C1:F0EB head Opcode $3F: unused, rts without stepping.
@@ -143,12 +151,14 @@ C1:F0EC head Steps 5 bytes, Sound_Command, ends the frame.
 C1:F10E head Opcode $41 v1 v2 ww: drawPieceId = v1, v2; pieceRowAddr = ww repacked ((hi & $7F) | (lo & $7F) << 7 |
 C1:F10E head hi bit 7 << 14, hi/lo = the word's high/low byte), then Map_RefreshLayersFar with carry clear (draws that one
 C1:F10E head piece and redraws the screen). Steps 5 bytes and ends the frame.
+C1:F10E head Never runs: no event script uses opcode $41.
 C1:F140 head Opcode $42: runs the 2-byte opcode that follows only when the whole byte eventFlags[operand] lies in
 C1:F140 head min..max (next byte: high nibble min, low nibble max), else skips it (steps 3 or 5). Continues.
 C1:F16F head Opcode $43 v f: combines the low nibble of eventFlags[f] with v: bit 4 or bit 5 of v = OR, bit 6 = EOR,
 C1:F16F head none = the flag value itself (the low nibble of v is the value); bit 7 stores the result back. A non-zero
 C1:F16F head result steps 3 bytes and continues; a zero result returns without stepping, so the opcode is retried
 C1:F16F head next frame (a wait until the result is non-zero). Falls into Event_CombineFlag.
+C1:F16F head Never runs: no event script uses opcode $43.
 C1:F175 head In: eventOpcode = flag index, eventOperand = operation and value.
 C1:F1C6 head Stores A in eventScriptPtr and continues with the next opcode.
 C1:F1CB head Opcode $44: unused, rts without stepping (the VM stalls on it).
@@ -158,6 +168,7 @@ C1:F1CE head Opcode $47: unused, rts without stepping.
 C1:F1CF head Opcode $48 v f g: as Event_OpCombineFlag on flag f, with the low nibble of v replaced by the low nibble of
 C1:F1CF head eventFlags[g]. Steps 1 byte and branches to Event_CombineFlag (3 more on success). Trap: on a zero result
 C1:F1CF head the 1-byte step is kept, so the retry next frame starts one byte into the instruction.
+C1:F1CF head Never runs: no event script uses opcode $48.
 C1:F1F1 head Opcodes $49-$4E: run the 2-byte opcode that follows only when Actor field $100 + byte 2 of the actor named by
 C1:F1F1 head the operand (0 eventTriggerActor, $80+ eventOtherActor, else actor slot n-1) passes the test against byte 3:
 C1:F1F1 head $49 >=, $4A <=, $4B AND non-zero, $4C OR non-zero, $4D not equal, $4E equal (unsigned). Steps 4 when true,

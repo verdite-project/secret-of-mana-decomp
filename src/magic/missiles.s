@@ -116,6 +116,7 @@ Spell_StartCasting:
     rts
 
 ; chainStepTimer = 5, then falls into Spell_SteerMissilesStep.
+; Never runs: used only for missile kind 4, and no Stats_Spells record has kind 3 or 4.
 Spell_SteerMissiles:
     .a8
     lda #$05
@@ -127,6 +128,7 @@ Spell_SteerMissiles:
 ; 8 on both axes or the target's slotState is 0 or negative, Spell_RecordPendingHit: carry set ->
 ; A becomes the target and the queued targets are cleared ($80); carry clear -> the next queued
 ; target moves up, or with none left the three slot kinds are cleared. In: X = caster.
+; Never runs: reached only from Spell_SteerMissiles and Spell_RotateMissiles (missile kind 4).
 Spell_SteerMissilesStep:
     lda a:.loword(actors+Actor::chainSlot),x
     sta z:chainSlotNew
@@ -276,6 +278,7 @@ Spell_SteerMissilesStep:
 ; $0404, blanks 16 words of spritePieceBuffers+96 + X/2, and places slots 1-2 at 12 and 30 pixels
 ; beyond slot 0 along facing. The two tests at the start, which zero the kind of slot 1 / 2 when its target
 ; is slot 0's, are undone by that copy. Out: carry set. Reached by brl from Spell_SetupMissiles.
+; Never runs: used only for missile kind 4, and no Stats_Spells record has kind 3 or 4.
 Spell_SetupSpreadMissiles:
     lda a:.loword(actors+Actor::missileSlots+$20+MissileSlot::target+1),x
     cmp a:.loword(actors+Actor::missileSlots+MissileSlot::target+1),x
@@ -374,6 +377,7 @@ Spell_SetupSpreadMissiles:
 ; trailOffset += its trailBytes (mod $40), and slot 0's trailBytes passes to slots 1 and 2 through
 ; trailBytesDelay. When chainStepTimer counts down to 2 or 0, continues in
 ; Spell_SteerMissilesStep (brl). In: X = caster.
+; Never runs: used only for missile kind 4, and no Stats_Spells record has kind 3 or 4.
 Spell_RotateMissiles:
     rep #$20
     .a16
@@ -1138,6 +1142,7 @@ Math_AtanTable:
 ; (spritePieceBuffers+108) into pieces 24-26 (their other two bytes are kept), sets drawOriginX/Y 24 pixels in front of the actor by facing (Y at its top),
 ; then Spell_OffsetTriplePiece for slots 0/$10/$20. Out: X = spritePieceBuffers address of piece
 ; 24 ($C060 | drawActor / 2), A = drawPieceCount, carry set if at least one piece. RTL.
+; Everything after the first test never runs: no Stats_Spells record has kind 3, and all three slots get one kind.
 Spell_GetTripleSprite:
     sep #$20
     .a8
@@ -1229,6 +1234,7 @@ Spell_GetTripleSprite:
 ; Places one kind-3 missile piece at X (x, y bytes) for slot Y (drawActor + 0/$10/$20) when the
 ; slot's delay is 0, kind 3 and speed below $50: slot 0 y -8, slot $10 x +8 / y +5, slot $20 x -8 /
 ; y +8; then drawPieceCount++ and X += 4. Otherwise nothing.
+; Never runs: used only for kind-3 missiles, and no Stats_Spells record has kind 3 or 4.
 Spell_OffsetTriplePiece:
     sep #$20
     .a8

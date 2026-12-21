@@ -187,6 +187,7 @@ Event_OpRebuildMap:
     rts
 
 ; Opcode $0B: stores lastDoor in returnDoor; steps 1 byte and ends the frame.
+; Never runs: no event script uses opcode $0B.
 Event_OpSaveMap:
     rep #$20
     .a16
@@ -195,6 +196,7 @@ Event_OpSaveMap:
     bra Event_AdvanceYield
 
 ; Opcode $0C: clears returnDoor; steps 1 byte and ends the frame.
+; Never runs: no event script uses opcode $0C.
 Event_OpClearSavedMap:
     rep #$20
     .a16
@@ -203,6 +205,7 @@ Event_OpClearSavedMap:
 
 ; Opcode $0D: steps 1 byte and changes map through door returnDoor (tail-jumps to Event_Trigger with
 ; returnDoor | $0800).
+; Never runs: no event script uses opcode $0D.
 Event_OpWarpSavedMap:
     rep #$20
     .a16
@@ -240,6 +243,7 @@ Event_OpShopForge:
     brl Event_EndShopMenu
 
 ; Steps over the opcode and ends the frame.
+; Never runs: reached only from the handlers of opcodes $0B and $0C, which no event script uses.
 Event_AdvanceYield:
     rep #$20
     .a16

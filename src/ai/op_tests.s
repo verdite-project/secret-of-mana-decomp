@@ -461,6 +461,7 @@ Ai_IsValidMonster:
 
 ; Ai_IsValidOther and typeId >= $83 (types above the three characters) for
 ; the record in X. Returns carry set when valid, clear otherwise.
+; Never runs: its only callers are handlers of AI opcodes that no script uses.
 Ai_IsValidSpecial:
     jsr Ai_IsValidOther
     bne @invalid
@@ -529,6 +530,7 @@ Ai_OpIncC0:
     jmp Ai_Advance1
 
 ; Opcode 1B inc c1: counter c1 + 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $1B.
 Ai_OpIncC1:
     jsr Ai_GetCounter1
     inc a
@@ -536,6 +538,7 @@ Ai_OpIncC1:
     jmp Ai_Advance1
 
 ; Opcode 1C inc c2: counter c2 + 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $1C.
 Ai_OpIncC2:
     jsr Ai_GetCounter2
     inc a
@@ -543,6 +546,7 @@ Ai_OpIncC2:
     jmp Ai_Advance1
 
 ; Opcode 1D inc c3: counter c3 + 1 (wraps in 4 bits). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $1D.
 Ai_OpIncC3:
     jsr Ai_GetCounter3
     inc a
@@ -578,18 +582,21 @@ Ai_OpDecC3:
     jmp Ai_Advance1
 
 ; Opcode 22 mov c1, c0: counter c1 = c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $22.
 Ai_OpMovC1C0:
     jsr Ai_GetCounter0
     jsr Ai_SetCounter1
     jmp Ai_Advance1
 
 ; Opcode 23 mov c2, c0: counter c2 = c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $23.
 Ai_OpMovC2C0:
     jsr Ai_GetCounter0
     jsr Ai_SetCounter2
     jmp Ai_Advance1
 
 ; Opcode 24 mov c3, c0: counter c3 = c0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $24.
 Ai_OpMovC3C0:
     jsr Ai_GetCounter0
     jsr Ai_SetCounter3
@@ -648,6 +655,7 @@ Ai_OpJnzC3:
     rts
 
 ; Opcode 06 jz c0, L: branches when counter c0 is 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $06.
 Ai_OpJzC0:
     jsr Ai_GetCounter0
     .a8
@@ -661,6 +669,7 @@ Ai_OpJzC0:
     rts
 
 ; Opcode 07 jz c1, L: branches when counter c1 is 0. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
+; Never runs: no AI script uses opcode $07.
 Ai_OpJzC1:
     jsr Ai_GetCounter1
     .a8

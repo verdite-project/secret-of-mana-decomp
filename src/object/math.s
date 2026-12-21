@@ -367,6 +367,7 @@ Math_MultiplySigned16Ppu:
 
 ; Unsigned 8 / 8 divide with the CPU divider: mathResult = mathOperandA / mathOperandB, mathRemainder =
 ; remainder (bytes). Enter with M = 8. Out: A = 0, or A = $FF (Z clear) when the divisor is 0.
+; Never runs: its only caller is Math_DivideSigned8, which nothing references.
 Math_Divide8:
     lda z:<mathOperandA
     sta f:WRDIVL
