@@ -14,7 +14,7 @@ the core runs inside the Python process:
 Why not Mesen.exe --testrunner + Lua alone: the Lua API cannot see CPU registers per
 instruction at a usable cost (emu.getState() serialises the whole console), and it cannot
 turn on the core's trace logger. The trace logger (register state per instruction, written
-by native code) is what the coverage pass needs, and only the C interface exposes it.
+by native code) is what coverage tracing needs, and only the C interface exposes it.
 
 Struct layouts below mirror Core/Shared/SettingTypes.h and friends of the 2.1.1 tag; they
 are only valid for the pinned version. `python tools/emu/selftest.py` verifies the ones that matter.

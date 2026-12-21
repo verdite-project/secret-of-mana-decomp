@@ -4,7 +4,7 @@
 PYTHON ?= python
 BUILD  ?= build/default
 
-.PHONY: all setup build strict lint check trace-check clean
+.PHONY: all setup build strict lint check trace-check fill-check moved clean
 
 all: build
 
@@ -25,7 +25,18 @@ lint:
 trace-check:
 	$(PYTHON) tools/dis/trace.py --check
 
-check: trace-check lint build
+# db/unread_fill.txt lists exactly the fill runs the padded builds may need evidence for
+fill-check:
+	$(PYTHON) tools/dis/unreadfill.py --check
+
+check: trace-check lint fill-check build
+
+# the three moved test ROMs of docs/relocation.md (SHA-1 291838f1..., cd9d5e32..., a6cf85e3...);
+# the padded builds take their fill-run decisions from db/unread_fill.txt
+moved:
+	$(PYTHON) tools/build.py --build-dir $(BUILD)-rot --shift rotate -q
+	$(PYTHON) tools/build.py --build-dir $(BUILD)-pad --shift pad=16,data=16 -q
+	$(PYTHON) tools/build.py --build-dir $(BUILD)-datapad --shift data=16 -q
 
 clean:
 	$(PYTHON) tools/build.py --build-dir $(BUILD) --clean -q

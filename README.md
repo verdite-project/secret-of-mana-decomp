@@ -51,6 +51,15 @@ MATCH: build/default/som.sfc is byte-identical to baserom.sfc, SHA-1 8133041a363
 file you have edited. `python tools/lint.py` checks the database and should end with
 `0 error(s), 0 warning(s)`.
 
+The moved test ROMs of the relocation proof ([docs/relocation.md](docs/relocation.md)) build
+from the same tree with nothing else needed (`make moved` runs all three):
+
+```
+python tools/build.py --build-dir build/rot --shift rotate             # SHA-1 291838f1df9fc882114a128f3a72ff64c601623b
+python tools/build.py --build-dir build/pad --shift pad=16,data=16     # SHA-1 cd9d5e329090868f26a8b98389a61569de97d579
+python tools/build.py --build-dir build/datapad --shift data=16        # SHA-1 a6cf85e39ec822cef3998abf2eea8c0de7c159d6
+```
+
 ## Edit data and rebuild
 
 Edit the files under `assets/` (text, TSV, indexed PNG, WAV) and build with `--mod`:
@@ -95,7 +104,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
 | Data | 377 codec ranges in ten codecs (1,888,113 bytes; the build's "from codecs" figure, 1,840,154, leaves out the 47,959 bytes of pointer fields inside them, which are written as lines of their own); 2,464 bytes in 26 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | shifted builds pass the static check; run-time behaviour compared in an emulator, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
-| Original defects | 90 entries in [docs/original-bugs.md](docs/original-bugs.md), kept byte for byte |
+| Original defects | 91 entries in [docs/original-bugs.md](docs/original-bugs.md), kept byte for byte |
 
 ### What has been proven, and how
 
@@ -103,7 +112,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
   with all 377 codec ranges rebuilt from the extracted assets, and each codec's `verify`
   command round-trips its ranges (ROM -> text or picture -> bytes).
 - **Shifted builds.** `--shift rotate` moves the first file of every movable area to its end
-  (845,847 bytes moved); `--shift pad=16,data=16,...` inserts 16-byte gaps in the 7 areas that
+  (845,847 bytes moved); `--shift pad=16,data=16` inserts 16-byte gaps in the 7 areas that
   have room (46 insertions, 258,412 bytes moved). For both, every byte that differs from the
   original, mapped through the layout map, is the operand of a symbolic reference (0 unexpected
   bytes), and the 6 address-alignment rules hold. Tables that the code indexes as one block,
@@ -155,9 +164,11 @@ Start at [docs/README.md](docs/README.md). The main pages:
   a crash of the original. All 892 also ran on the padded ROM: 778 identical, 114 differing in
   the same kinds, except one job that showed one more gap: an unpacker stores the byte after its
   packed stream, which the padded build had changed; the stream and that byte are now one
-  `unit`. On the rebuilt padded ROM that job is identical, the other 113 differing jobs give the
-  same result as before, and 60 of 60 sampled identical jobs stay identical; the other 718 jobs
-  were not run on the rebuilt padded ROM. No result is left untraced. 45 later jobs aimed at code
+  `unit`. The whole list then ran on the rebuilt padded ROM: 779 identical and 113 differ; the
+  job that showed the gap is identical, and every other job gives the same result as on the
+  earlier padded ROM. From a fresh clone of the repository, with tracked tools and files only,
+  all 892 ran again on the original, the rotated ROM (all 892 as recorded) and the padded ROM
+  (as above). No result is left untraced. 45 later jobs aimed at code
   that none of the 892 reached ran on the original and both current moved ROMs: 21 identical on
   the rotated ROM and 38 on the padded ROM, the others differing only in the kinds above, the
   guard box read and the magic level screen's delay below, and in one forced state no script
@@ -174,9 +185,10 @@ Start at [docs/README.md](docs/README.md). The main pages:
   colour-math kind on another register), in the window editor's colour triple and tilesets read
   past bank DF (now also on map `$154`), and in one forced state no door or script reaches,
   where an original build loop runs over a whole ROM bank and crashes; no new gap. The 892 jobs
-  are in `tools/emu/joblists/selection.jsonl` (with their rotated-ROM results in
-  `selection_rot.tsv`) and the 140 later jobs in `tools/emu/joblists/unexecuted.jsonl`; both can
-  be run again from the ROM
+  are in `tools/emu/joblists/selection.jsonl` (with their results on the rotated and the padded
+  ROM in `selection_rot.tsv` and `selection_pad.tsv`) and the 140 later jobs in
+  `tools/emu/joblists/unexecuted.jsonl` (results in `unexecuted_rot.tsv`, `unexecuted_pad.tsv`);
+  all can be run again from the ROM
   alone ([docs/emulator-harness.md](docs/emulator-harness.md#the-selection-892-jobs)).
   Timing differs at all
   because moved data changes cycle counts: no instruction costs a different number of cycles
@@ -271,12 +283,14 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | `make strict` | the build with `--strict-assets` |
 | `make lint` | `python tools/lint.py`: database problems |
 | `make trace-check` | `python tools/dis/trace.py --check`: retraces from the seeds and prints `code map unchanged` when `db/` agrees |
-| `make check` | `trace-check`, `lint`, `build` |
+| `make fill-check` | `python tools/dis/unreadfill.py --check`: `db/unread_fill.txt` lists exactly the fill runs the padded builds need the emulator's evidence for |
+| `make check` | `trace-check`, `lint`, `fill-check`, `build` |
+| `make moved` | the three moved test ROMs (rotate, pad, data-pad) into `$(BUILD)-rot`, `-pad`, `-datapad` |
 | `make clean` | delete the build directory |
 
 `trace.py --check` exits with status 1 when the code map would change or the trace runs into
 a bad opcode, an overlapping instruction or a width conflict, so `make check` passes only when
-the code map, the lint and the byte-identical build all agree.
+the code map, the lint, the fill-run list and the byte-identical build all agree.
 
 ## Working with the code
 

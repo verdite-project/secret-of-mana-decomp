@@ -740,13 +740,17 @@ rows to [its swallow attack](#aegagropilons-swallow-attack) and the three layer-
 
 - **Tile animation modes no record uses (296 bytes).** The generated tile animations of a map
   come from `TileAnim2_FramePtrs` (C8:0600): 65 ascending words, so set n (`mapHeaderArg` & `$3F`)
-  has the record words from entry n to entry n + 1. They are the 31 words at C8:0682-06BF; the
-  last 28 sets are empty. A record's mode is bits 12-15 of its word, and the only store of the
+  has the record words from entry n to entry n + 1. They are the 31 words at C8:0682-06BF; only
+  sets 0, 1, 2, 5, 14, 15, 22, 23, 26 and 27 have records, the other 54 are empty. A record's mode is bits 12-15 of its word, and the only store of the
   mode into the records in RAM is `TileAnim2_BuildFrames`' word store (C1:B1E5-B1ED). The 31
   words hold modes 1, 4, 6, 7, 9 and 12 (1, 22, 1, 2, 2 and 3 records); no word has mode 0, 2, 3,
   5, 8, 10, 11, 13, 14 or 15. `TileAnim2_StepRecord` and the NMI upload handle only the first
   `tileAnim2Count` records, so their cases for those modes never run.
-  - A map whose header has bit 6 and selects an empty set (maps `$1F0-$1FF`, set 63) makes
+  - Only maps `$1F0-$1FF` select an empty set. They have no header record in the map data:
+    their words in `Map_ObjectPointers` (C8:73E0-73FF) all hold `$E068`, where the map object
+    data ends, so `Map_LoadHeader` reads their header from the `$FF` filler bytes at C8:E068-E0AF.
+    Byte 0 = `$FF` has bit 6 set and selects set `$3F` = 63, which is empty (every other map
+    with bit 6 selects a set that has records). That makes
     `TileAnim2_Setup` store a count of 0 and then run its build loop 65,536 times (the
     `dec / bne` wraps), over words past the table. `tileAnim2Count` stays 0, so the per-frame and
     NMI code still sees no record, but the build code does see arbitrary modes there: a door job

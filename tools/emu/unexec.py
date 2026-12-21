@@ -1,4 +1,4 @@
-"""unexec.py -- database routines by executed / never-executed code bytes (second coverage round).
+"""unexec.py -- database routines by executed / never-executed code bytes (from the merged coverage).
 
     python tools/emu/unexec.py [--module M,...] [--tier 2,3] [--min 1] [--top 60] [--legit]
                                [--ranges]      (tier-2/3 code ranges never executed, one per line)

@@ -196,24 +196,14 @@ class Generator:
                 if budget < need:
                     # take the rest from fill runs inside the area (largest first), keeping one byte
                     fills = []
-                    for r in regs:
-                        if getattr(r, "fixed", False):
+                    cdl = shift.get("cdl_bytes")
+                    unread = shift.get("unread")
+                    for (fo, fe, evidence) in self.pad_fill_runs(regs):
+                        if evidence and not (
+                                (cdl is not None and fe <= len(cdl) and not any(cdl[fo:fe])) or
+                                (cdl is None and unread is not None and (fo, fe) in unread)):
                             continue
-                        stop = self.stop.get(r.off, r.offend)
-                        for (fo, fe) in self._fill_runs(r):
-                            # only padding: a run that ends its file or is followed by code. A run
-                            # inside a data blob may be part of a table read by computed offsets
-                            # (C6:65B7, inside the grid at C6:46EA+).
-                            # With cdl=FILE (an emulator CDL of the base ROM) a run that ends an object
-                            # (a label or a typed/codec range starts after it) and was never read counts too.
-                            # Unread alone is not enough: C8:1CC7 is inside the table at C8:1000.
-                            cdl = shift.get("cdl_bytes")
-                            ends_object = fe in self.p.labels or any(a == fe for (a, _e) in self.p._ranges)
-                            if self._in_unit(fo, fe):
-                                continue
-                            if fe == stop or self.p.kind[fe] != 0 or (
-                                    cdl is not None and ends_object and fe <= len(cdl) and not any(cdl[fo:fe])):
-                                fills.append((fe - fo, fo))
+                        fills.append((fe - fo, fo))
                     for (ln, fo) in sorted(fills, reverse=True):
                         if budget >= need:
                             break
@@ -274,6 +264,39 @@ class Generator:
             if r.off in self.rot_cut:
                 self._cut_at[self.rot_cut[r.off]] = r.segment
         self._pieces()
+
+    def pad_fill_runs(self, regs):
+        """Fill runs of these regions the padding may shrink: [(start off, end off, evidence)].
+
+        Only padding qualifies: a run that ends its file or is followed by code (evidence False).
+        A run inside a data blob may be part of a table read by computed offsets (C6:65B7, inside
+        the grid at C6:46EA+). A run that ends an object (a label or a typed/codec range starts
+        after it) qualifies too when the comparison runs never read or executed a byte of it
+        (evidence True: the caller decides from db/unread_fill.txt or a CDL given as cdl=FILE).
+        Unread alone is not enough: C8:1CC7 is inside the table at C8:1000."""
+        out = []
+        for r in regs:
+            if getattr(r, "fixed", False):
+                continue
+            stop = self.stop.get(r.off, r.offend)
+            for (fo, fe) in self._fill_runs(r):
+                if self._in_unit(fo, fe):
+                    continue
+                if fe == stop or self.p.kind[fe] != 0:
+                    out.append((fo, fe, False))
+                elif fe in self.p.labels or any(a == fe for (a, _e) in self.p._ranges):
+                    out.append((fo, fe, True))
+        return out
+
+    def evidence_fill_runs(self):
+        """Every fill run of a movable ROM area whose use as padding room needs the emulator's
+        evidence (pad_fill_runs, evidence True): [(start off, end off)]. Needs plan_layout()."""
+        out = []
+        for area in self.areas:
+            if area[3] != "rom":
+                continue
+            out += [(fo, fe) for (fo, fe, ev) in self.pad_fill_runs(area[5]) if ev]
+        return sorted(out)
 
     def _branch_spans(self, regs):
         """(low, high) offsets spanned by the 8-bit relative branches of these regions."""

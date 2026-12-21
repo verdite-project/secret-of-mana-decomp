@@ -3,6 +3,7 @@
     python tools/emu/jobcmp.py run LIST OUT --states DIR --b NAME=ROM [--b NAME=ROM ...]
                               [--a ROM] [--workers 3] [--ids ID,ID...|@FILE] [--keep-frames] [--no-warm]
     python tools/emu/jobcmp.py summary OUT [--list LIST] [--b NAME] [--expect FILE]
+    python tools/emu/jobcmp.py cdl OUT FILE
 
 `run` plays every job of LIST (one JSON job per line, the form jobs.py reads) on ROM A
 (default baserom.sfc, named `base`) and then on each ROM B, in one emulator per worker, and
@@ -32,8 +33,13 @@ Everything goes to OUT:
                                 cycles, SPC cycles, K:PC, SPC RAM, DSP registers) and ID.spcio.txt
     cdl_base_<port2>_<i>.bin    the emulator's code/data log of ROM A over the jobs, OR-ed
 
-Runs are resumable (jobs already in a results file are skipped); OUT/STOP ends them after
-the current job. Each worker runs one 300-frame warm-up of its first job on every ROM before
+Runs are resumable (jobs with a result in a results file are skipped; a job that raised a
+Python error is recorded as {"id", "error"} and run again by the next run); OUT/STOP ends them
+after the current job. A worker process that ends with a non-zero exit status (the emulator core
+can die with an access violation, docs/emulator-harness.md) is started again for the same part,
+which resumes from its results file, up to --respawns times per part (default 10); `run` exits 1
+and names the jobs left without a result when a part gives up. Workers enable faulthandler, so a
+crash leaves its Python stack in OUT/log_<port2>_<i>.txt. Each worker runs one 300-frame warm-up of its first job on every ROM before
 the first job it records. At most --workers emulator processes run at once (each is one
 process with one emulator; no window, no sound).
 
@@ -41,10 +47,17 @@ process with one emulator; no window, no sound).
 totals. With --expect FILE it also compares every result with an expected-results file
 (joblists/*.tsv: `id frames video apu spc map ppu spcio`, tab-separated; each channel `=` or
 COUNT@FIRST frame, spcio `=` or BLOCK@FRAME; frames `A/B` when the two runs ended at different
-frames) and exits 1 if any job that ran does not give its expected row.
+frames) and exits 1 if any job that ran does not give its expected row. With more than one
+ROM B in OUT, --expect needs --b NAME. `summary` also exits 1 when a job's last record is an
+error (a rerun of `run` retries it).
+
+`cdl` ORs OUT/cdl_base_*.bin (ROM A's code/data log over the jobs, one file per worker) into FILE:
+for the 892-job selection that is the coverage tools/dis/unreadfill.py writes
+db/unread_fill.txt from.
 """
 import argparse
 import ctypes as C
+import faulthandler
 import hashlib
 import json
 import os
@@ -228,9 +241,34 @@ def parse_b(specs):
     return out
 
 
+def results(out):
+    """{job id: its last record} over every results file of OUT (a later line replaces an earlier
+    one: a retried job's result replaces its error)."""
+    recs = {}
+    for fn in sorted(os.listdir(out)):
+        if fn.startswith("results_") and fn.endswith(".jsonl"):
+            with open(os.path.join(out, fn), encoding="utf-8") as f:
+                for l in f:
+                    if l.strip():
+                        x = json.loads(l)
+                        recs[x["id"]] = x
+    return recs
+
+
+def _test_hook(var):
+    """Test hooks for selftest.py: when the file named by environment variable `var` exists,
+    delete it and return True (so each hook fires once)."""
+    p = os.environ.get(var)
+    if p and os.path.exists(p):
+        os.remove(p)
+        return True
+    return False
+
+
 def worker(a):
     import numpy as np
     import mesen
+    faulthandler.enable()               # a crash in the emulator core leaves the Python stack in the log
     roms = {"base": a.a, **parse_b(a.b)}
     js = [j for j in load_list(a.list) if j.get("port2", "none") == a.port2]
     if a.ids:
@@ -246,7 +284,13 @@ def worker(a):
     done = set()
     if os.path.exists(resf):
         with open(resf, encoding="utf-8") as f:
-            done = {json.loads(l)["id"] for l in f if l.strip()}
+            for l in f:
+                if l.strip():
+                    x = json.loads(l)
+                    if "error" in x:
+                        done.discard(x["id"])     # retried
+                    else:
+                        done.add(x["id"])
     js = [j for j in js if j["id"] not in done]
     if not js:
         return 0
@@ -255,6 +299,7 @@ def worker(a):
     r = Runner(m, roms, a.states)
     names_b = [n for n in roms if n != "base"]
     cdl_acc = None
+    rc = 0
     try:
         for j in js:
             if os.path.exists(os.path.join(out, "STOP")):
@@ -269,6 +314,8 @@ def worker(a):
                 n = m.dll.GetMemorySize(mesen.MEM_PRGROM)
                 cdl_acc = np.fromfile(cdlp, dtype=np.uint8) if os.path.exists(cdlp) else np.zeros(n, dtype=np.uint8)
             try:
+                if _test_hook("JOBCMP_TEST_RAISE"):
+                    raise RuntimeError("test hook JOBCMP_TEST_RAISE")
                 ra, aa = r.run_one("base", j, cdl_acc)
                 outs = {name: r.run_one(name, j) for name in names_b}
             except Exception as e:      # noqa: BLE001  one failed job must not end the list
@@ -297,9 +344,15 @@ def worker(a):
             cdl_acc.tofile(cdlp)
             with open(resf, "a", encoding="utf-8") as f:
                 f.write(json.dumps(rec) + "\n")
+            if _test_hook("JOBCMP_TEST_EXIT"):
+                # end the process with a non-zero status after this job, as a crash would. The
+                # emulator is closed first: a process that exits with the core still open
+                # (os._exit, TerminateProcess) can be left hanging in its termination on Windows.
+                rc = 3
+                break
     finally:
         m.close()
-    return 0
+    return rc
 
 
 def line(c):
@@ -346,6 +399,7 @@ def run(a):
     if a.no_warm:
         base.append("--no-warm")
     running, rc = [], 0
+    respawned, gave_up = {}, []
     while tasks or running:
         while tasks and len(running) < a.workers:
             k, i, n = tasks.pop(0)
@@ -361,43 +415,52 @@ def run(a):
                 running.remove(t)
                 log.close()
                 if p.returncode:
-                    print("worker %s %d/%d (pid %d) ended with exit status %d; see %s"
-                          % (t[2], t[3], t[4], p.pid, p.returncode, log.name), flush=True)
-                rc = rc or p.returncode
-    summary(a)
-    done = set()
-    for fn in os.listdir(a.out):
-        if fn.startswith("results_") and fn.endswith(".jsonl"):
-            with open(os.path.join(a.out, fn), encoding="utf-8") as f:
-                done |= {json.loads(l)["id"] for l in f if l.strip()}
-    left = [j["id"] for j in js if j["id"] not in done]
+                    key = t[2:]
+                    n_ = respawned.get(key, 0)
+                    print("worker %s %d/%d (pid %d) ended with exit status %d (0x%X); see %s"
+                          % (t[2], t[3], t[4], p.pid, p.returncode, p.returncode & 0xFFFFFFFF, log.name),
+                          flush=True)
+                    if n_ < a.respawns:
+                        # the part resumes from its results file: no job is lost or run twice
+                        respawned[key] = n_ + 1
+                        tasks.insert(0, key)
+                        print("worker %s %d/%d: started again (%d of at most %d)"
+                              % (t[2], t[3], t[4], n_ + 1, a.respawns), flush=True)
+                    else:
+                        gave_up.append(key)
+                        print("worker %s %d/%d: gave up after %d restart(s)" % (t[2], t[3], t[4], n_), flush=True)
+                        rc = rc or p.returncode
+    if respawned:
+        print("restarted: %s" % ", ".join("%s %d/%d %dx" % (k[0], k[1], k[2], v) for k, v in respawned.items()),
+              flush=True)
+    srec = summary(a)
+    recs = results(a.out)
+    left = [j["id"] for j in js if j["id"] not in recs or "error" in recs[j["id"]]]
     if left:
-        # a worker that dies (the process ends without a Python error) leaves its other jobs
-        # unrun; the same command runs them, as finished jobs are skipped
+        # a job that raised a Python error, or the rest of a part that gave up: the same command
+        # runs them, as jobs with a result are skipped
         print("%d job(s) without a result: run the same command again to run them (%s%s)"
               % (len(left), ", ".join(left[:5]), ", ..." if len(left) > 5 else ""), flush=True)
         rc = rc or 1
-    return rc
+    return rc or srec
 
 
 def summary(a):
-    recs = {}
-    for fn in sorted(os.listdir(a.out)):
-        if fn.startswith("results_") and fn.endswith(".jsonl"):
-            with open(os.path.join(a.out, fn), encoding="utf-8") as f:
-                for l in f:
-                    if l.strip():
-                        x = json.loads(l)
-                        recs[x["id"]] = x
+    recs = results(a.out)
     order = [j["id"] for j in load_list(a.list)] if getattr(a, "list", None) else sorted(recs)
     expect = load_expect(a.expect) if getattr(a, "expect", None) else None
-    tot, chk = {}, [0, 0]
+    if expect is not None and not a.b:
+        names = {k for x in recs.values() for k, c in x.items() if isinstance(c, dict) and "frames" in c}
+        if len(names) > 1:
+            raise SystemExit("summary --expect: %s holds results for %s; give --b NAME" % (a.out, ", ".join(sorted(names))))
+    tot, chk, errors = {}, [0, 0], 0
     for jid in order:
         x = recs.get(jid)
         if x is None:
             continue
         if "error" in x:
             print("%-28s ERROR %s" % (jid, x["error"]))
+            errors += 1
             continue
         for name, c in x.items():
             if isinstance(c, dict) and "frames" in c and (not a.b or name in [s.partition("=")[0] for s in a.b]):
@@ -412,9 +475,27 @@ def summary(a):
                 print("%-28s %-6s %s%s" % (jid, name, line(c), note))
     for name, (same, diff) in tot.items():
         print("%s: %d identical, %d differ" % (name, same, diff))
+    rc = 0
     if expect is not None:
         print("expected results (%s): %d as expected, %d not" % (a.expect, chk[0], chk[1]))
-        return 1 if chk[1] else 0
+        rc = 1 if chk[1] else 0
+    if errors:
+        print("%d job(s) ended with a Python error (a rerun of `run` retries them)" % errors)
+        rc = 1
+    return rc
+
+
+def cdl(a):
+    import numpy as np
+    parts = sorted(fn for fn in os.listdir(a.out) if fn.startswith("cdl_base_") and fn.endswith(".bin"))
+    if not parts:
+        raise SystemExit("no cdl_base_*.bin in %s" % a.out)
+    acc = None
+    for fn in parts:
+        x = np.fromfile(os.path.join(a.out, fn), dtype=np.uint8)
+        acc = x if acc is None else acc | x
+    acc.tofile(a.file)
+    print("%s: OR of %s; %d of %d bytes executed or read" % (a.file, ", ".join(parts), int((acc != 0).sum()), len(acc)))
     return 0
 
 
@@ -433,6 +514,8 @@ def main(argv=None):
         p.add_argument("--no-warm", action="store_true", help="no warm-up run")
         if cmd == "run":
             p.add_argument("--workers", type=int, default=3)
+            p.add_argument("--respawns", type=int, default=10,
+                           help="restarts per part after its process ends with a non-zero status")
         else:
             p.add_argument("--port2", default="none")
             p.add_argument("--part", default="0/1")
@@ -441,6 +524,9 @@ def main(argv=None):
     p.add_argument("--list", help="job list, for the order of the lines")
     p.add_argument("--b", action="append", default=[], help="only this ROM name")
     p.add_argument("--expect", help="expected-results file (one ROM B: give --b NAME when there are several)")
+    p = sub.add_parser("cdl")
+    p.add_argument("out")
+    p.add_argument("file")
     a = ap.parse_args(argv)
     if a.cmd == "run":
         if not 1 <= a.workers <= 3:
@@ -448,6 +534,8 @@ def main(argv=None):
         return run(a)
     if a.cmd == "worker":
         return worker(a)
+    if a.cmd == "cdl":
+        return cdl(a)
     return summary(a)
 
 

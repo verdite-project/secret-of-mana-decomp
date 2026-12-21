@@ -162,7 +162,8 @@ this kind: stats, colours, tiles, a word replaced by one of the same encoded len
      [relocation.md](relocation.md#areas-that-stay-fixed).
    - Not inside a `unit` (`db/seeds.txt`): a range that moves only as one piece.
    - The area must have room: free space at its end, then `$00`/`$FF` padding runs inside it that
-     end a file or are followed by code (the same runs the shifted build uses). Almost every bank
+     end a file or are followed by code (the runs the shifted build always may take; it also takes
+     the unread runs of `db/unread_fill.txt`, `--mod` does not). Almost every bank
      is full. Free space today (bytes at the end of the area + usable padding): `BANK_CA` 144,
      `BANK_DB` 17 + 209, `BANK_C1` 0 + 110, `BANK_02` 0 + 31, `BANK_D3` 32, `BANK_C8` 32 (the
      area `BANK_C8` holds no range whose codec accepts a size change). The `fixed` areas `BANK_D8`

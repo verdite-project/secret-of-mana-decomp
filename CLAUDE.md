@@ -74,7 +74,36 @@ python tools/build.py --build-dir build/<agent>    # generate, assemble, link, c
 python tools/show.py <address|name> [-n N]         # a routine as it will appear, callers, refs
 python tools/lint.py [--module M]                  # database problems; a bad entry is skipped
                                                    # by the build, so always run this too
+make check BUILD=build/<agent>                     # trace.py --check, lint, unreadfill.py --check, build
 ```
+
+Other tools (each has a docstring):
+
+```
+python tools/build.py --build-dir build/<agent>-rot --shift rotate          # moved ROM, SHA-1 291838f1...
+python tools/build.py --build-dir build/<agent>-pad --shift pad=16,data=16  # SHA-1 cd9d5e32...
+python tools/build.py --build-dir build/<agent>-dpad --shift data=16        # SHA-1 a6cf85e3...
+python tools/build.py --build-dir build/<agent>-mod --mod                   # build from edited assets/
+python tools/modbuild.py --room                    # room for growth of every memory area
+python tools/dis/unreadfill.py --check [--cdl F]   # db/unread_fill.txt: the fill runs the padded
+                                                   # builds may take (the only emulator evidence a
+                                                   # build uses); --write --cdl F regenerates it
+python tools/dis/reloc.py --check                  # relocation contexts
+python tools/emu/selftest.py                       # emulator harness checks (headless, 9 checks)
+python tools/emu/mkstate.py --rom ROM --states DIR # the five start states for any ROM
+python tools/emu/jobcmp.py run LIST OUT --states DIR --b NAME=ROM ...   # job list on original + moved ROMs
+python tools/emu/jobcmp.py summary OUT --b NAME --expect FILE           # compare with recorded results
+```
+
+Job lists with recorded results (`tools/emu/joblists/`): `selection.jsonl` (892 jobs;
+`selection_rot.tsv`, `selection_pad.tsv`) and `unexecuted.jsonl` (140 jobs;
+`unexecuted_rot.tsv`, `unexecuted_pad.tsv`). `docs/emulator-harness.md` has the commands.
+
+**Every proof must be rerunnable from tracked files.** A figure written in a doc (a SHA-1, a job
+count, a coverage figure) must come from a command a reader can run on a fresh clone plus the ROM.
+If it depends on a local file (coverage logs, states, scratch results), track the decision it
+feeds in a readable text file (as `db/unread_fill.txt`) or the input it is made from (as the job
+lists), and document the command; never track ROM bytes or anything derived from them.
 
 A database entry that is wrong is skipped by the generator and reported only by
 `tools/lint.py`: a change is not done until the build prints MATCH **and** lint is clean
@@ -84,7 +113,9 @@ for your module.
 
 Read before naming anything in an area: `docs/layout.md` and `docs/modules/<module>.md` (what
 each file and module holds, and what the agents that named it found), `docs/survey.md`
-(structure), `docs/formats/*.md`
+(structure), `docs/dead-code.md` (code the game never runs, with the evidence),
+`docs/original-bugs.md` (defects kept byte for byte), `docs/relocation.md` (the moved-ROM proof),
+`docs/formats/*.md`
 (event scripts, text, AI scripts, object set-up scripts, sound, LZ, and others as they
 land), `docs/boot-program.md`, and the working reports `docs/handoff/*.md` (local files, gitignored, not in the repository; names, RAM variables and record
 fields proposed by the data agents, with evidence; they name the placeholder modules of
