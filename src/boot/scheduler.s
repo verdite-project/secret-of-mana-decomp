@@ -1184,7 +1184,8 @@ Title_HandlePause:
 
 ; In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
 ; A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other
-; controller messages are dropped and the wait repeats. Out: X = message, or 0 with
+; controller messages are dropped and the wait goes on with X = 0 (the task's timer, so
+; the rest of the time). Out: X = message, or 0 with
 ; A = 1 on timeout.
 Title_WaitForMessage:
     phd

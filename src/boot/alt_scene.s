@@ -59,8 +59,8 @@ AltScene_TaskExit:
 
 ; Loads the background (AltScene_LoadBackground), allocates the 24-byte scene record
 ; (+0 nine sprite objects, +$12 frame, +$14 frames to wait, +$16 palette) and creates
-; its 9 sprite objects with the palette from 7E:5180 at the positions of the table at
-; 7E:6028 (y + $86, x + $60). Out: X = record.
+; its 9 sprite objects with the palette from 7E:5180 at the positions in
+; altSceneSpritePos (y + $86, x + $60). Out: X = record.
 AltScene_Create:
 @spritesLeft = $01
 @scene = $03                            ; AltScene record (Mem_AllocFilled)
@@ -173,7 +173,7 @@ AltScene_Run:
     rts
 
 ; Steps the scene's frame 0-3; after the last it goes back to 0 and picks a wait of 8
-; (one time in 4) or 16 frames. Object n gets tile (table at 7E:603A)[frame] + n.
+; (one time in 4) or 16 frames. Object n gets tile altSceneFrameTiles[frame] + n.
 AltScene_Animate:
 @spritesLeft = $01
 @scene = $03                            ; X at entry

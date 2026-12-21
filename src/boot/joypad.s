@@ -576,7 +576,8 @@ Joy_ClearNotifyTask:
 ; the latch ($4016) high, then low; D = $4000 inside. Port 1 gives bit 6, port 2 bit 7 of the
 ; status. When it changed, stores it in joyTapStatus and, if joyNotifyTask is set, sends
 ; that task message kind $FE with payload+1 = 3; payload+2 is read from the stack after the
-; status was pulled, so it gets the saved P byte, not the status. Out: A = new status.
+; status was pulled, so it gets the saved P byte, not the status. Out: A = new status,
+; but 0 when it changed while joyNotifyTask is 0.
 Joy_PollTapStatus:
     phd
     php
@@ -663,7 +664,8 @@ Joy_PollTapStatus:
     rts
 
 ; Port-1 reader for a plain pad: Out: A = JOY1 (auto-read). Also stores 0 to 00:0094 (DB = 0),
-; not to joyForcedBits (7F:0094). Entry 0 of Joy_Port1ReadHandlers.
+; not to joyForcedBits (7F:0094). Entry 0 of Joy_Port1ReadHandlers. Returns with P = 0:
+; the 16-bit clear of the 4-byte frame's line2Word also zeroes the saved P byte.
 Joy_ReadPort1Auto:
 @padWord = $02
 @line2Word = $04                        ; always 0 here (stored to 00:0094)
@@ -801,7 +803,8 @@ Joy_Port1ReadHandlers:
     .addr .loword(Joy_ReadPort1None)
 
 ; Port-2 reader for a plain pad: Out: A = JOY2 (auto-read). Also stores 0 to 00:0094 (DB = 0),
-; not to joyForcedBits. Entry 0 of Joy_Port2ReadHandlers.
+; not to joyForcedBits. Entry 0 of Joy_Port2ReadHandlers. Returns with P = 0, as
+; Joy_ReadPort1Auto.
 Joy_ReadPort2Auto:
 @padWord = $02
 @line2Word = $04                        ; always 0 here (stored to 00:0094)

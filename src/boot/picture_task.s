@@ -242,9 +242,9 @@ Pic_CopyTilemapRows:
     pld
     rts
 
-; Positions the group's 9 sprite objects: frame (z:$01) selects a 9-entry list of 2-byte
-; pieces at 7E:5F26 (6-bit y/x offsets plus flip bits, XORed with z:$00) added to the
-; group's y (z:$07) and x (z:$0A). Runs on the Flyer task's direct page (Task_SetDirectPage).
+; Positions the group's 9 sprite objects: FlyerVars::frame selects a 9-entry list of 2-byte
+; pieces in flyerFrames (6-bit y/x offsets plus flip bits, XORed with pieceFlipBits) added to the
+; group's posY and posX. Runs on the Flyer task's direct page (Task_SetDirectPage).
 Flyer_PlaceObjects:
     php
     rep #$20
@@ -320,7 +320,7 @@ Flyer_FreeObjects:
 
 ; Creates the 9 sprite objects of a group (type 1, palette 7, tiles $F2-$F0 then $BF-$BA)
 ; and starts it right of the screen (x $100, y $20-$5F) with a random velocity: y -0.5..0,
-; x -4..-2 pixels per frame (8.8 fixed point in z:$02-$03 and z:$04-$05). D = task page.
+; x -4..-2 pixels per frame (8.8 fixed point in velocityY and velocityX). D = task page.
 Flyer_Init:
     php
     sep #$20
@@ -382,8 +382,8 @@ Flyer_Init:
     plp
     rts
 
-; Places the group, then moves it by its velocity: y (24-bit at z:$06-$08) += z:$02-$03,
-; x (z:$09-$0B) += z:$04-$05, both sign-extended. D = the Flyer task's page.
+; Places the group, then moves it by its velocity: y (24-bit posYFrac/posY) += velocityY,
+; x (posXFrac/posX) += velocityX, both sign-extended. D = the Flyer task's page.
 Flyer_Move:
     php
     sep #$20
