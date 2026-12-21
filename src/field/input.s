@@ -43,12 +43,12 @@ Field_UpdateMapChange:
     beq @playQueuedSound
     bpl @shakeX
     bit #$40
-    beq @shakeYLarge
+    beq @shakeYBg2
     lda z:frameCounter
     and #$01
     asl a
     sta z:shakeOffsetY
-@shakeYLarge:
+@shakeYBg2:
     lda #$20
     bit z:screenShake
     beq @shakeTimer
@@ -60,12 +60,12 @@ Field_UpdateMapChange:
     bra @shakeTimer
 @shakeX:
     bit #$40
-    beq @shakeXLarge
+    beq @shakeXBg2
     lda z:frameCounter
     and #$01
     asl a
     sta z:shakeOffsetX
-@shakeXLarge:
+@shakeXBg2:
     lda #$20
     bit z:screenShake
     beq @shakeTimer

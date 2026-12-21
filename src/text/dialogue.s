@@ -158,10 +158,10 @@ Dialogue_UpdateBody:
     and #$07
     sta a:dialogueBgMode
     cmp #$07
-    bne @checkStreamOwner
+    bne @checkTilesRequest
     lda #WINDOW_KIND_SINGLE_LINE
     sta f:windowKind
-@checkStreamOwner:
+@checkTilesRequest:
     lda #$00
     xba
     lda a:dialogueRequests

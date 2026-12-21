@@ -462,10 +462,10 @@ Sprite_SetupPieceMorph:
     lda a:.loword(actors+Actor::effectPieceCount),x
     and #$0F
     cmp z:morphTargetCount
-    beq @storeTargetCount
-    bcs @storeTargetCount
+    beq @storePieceCount
+    bcs @storePieceCount
     sta z:morphTargetCount
-@storeTargetCount:
+@storePieceCount:
     sta a:.loword(spritePieceBuffers+96),y
     lda a:.loword(actors+Actor::animDelay),x
     sta z:morphDelay

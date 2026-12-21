@@ -245,7 +245,8 @@ Oam_ClearFar:
     jsr Oam_Clear
     rtl
 
-; Hides all 128 OAM entries (x $FF, y $E0), clears $40 bytes of oamHighBuffer, resets oamIndex,
+; Hides all 128 OAM entries (x $FF, y $E0), clears $40 bytes from oamHighBuffer (the 32-byte high
+; table and the 32 bytes after it, 7E:0A20-0A3F, which no code addresses directly), resets oamIndex,
 ; oamHighIndex and oamHighBit (to 0, see the inline note) and tail-jumps to Object_SortDrawLists.
 Oam_Clear:
     rep #$30

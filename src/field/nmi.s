@@ -107,10 +107,10 @@ Field_Nmi:
 @uploadPalette:
     lda #$00
     sta a:CGADD
-    ldx #$0600
+    ldx #bgPaletteShadow
     lda z:paletteAltSource
     beq @setPaletteSource
-    ldx #$BE00
+    ldx #.loword(tintedPalette)
 @setPaletteSource:
     stx a:A1TL7
     ldx #DMAP_1REG | (<CGDATA << 8)
