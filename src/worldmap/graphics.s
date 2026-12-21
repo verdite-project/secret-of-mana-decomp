@@ -195,7 +195,7 @@ Palette_Upload:
     .a16
     ldx #$00
     stx a:CGADD
-    lda #$0600
+    lda #bgPaletteShadow
     sta a:A1TL7
     lda #DMAP_1REG | (<CGDATA << 8)
     sta a:DMAP7

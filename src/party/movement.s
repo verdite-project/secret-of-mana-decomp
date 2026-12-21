@@ -92,11 +92,11 @@ Party_MoveWithCollision:
     ldx z:moveActor
     lda z:mapChangeState
     ora z:eventState
-    bne @clearContact
+    bne @clearBlockedCount
     lda a:.loword(actors+Actor::controllerMask),x
-    beq @clearContact
+    beq @clearBlockedCount
     lda a:.loword(actors+Actor::displayFlags),x
-    bmi @clearContact
+    bmi @clearBlockedCount
     lda z:targetTileNumber
     cmp a:.loword(actors+Actor::groundTile),x
     beq @sameTile
@@ -105,11 +105,11 @@ Party_MoveWithCollision:
 @sameTile:
     lda z:targetTileProps+1
     and #$10
-    beq @clearContact
+    beq @clearBlockedCount
     stx z:eventTriggerActor
     lda #$80
     sta a:.loword(actors+Actor::returnTileFlag),x
-@clearContact:
+@clearBlockedCount:
     lda #$00
     sta a:.loword(actors+Actor::controllerMask+1),x
     lda z:targetTileProps

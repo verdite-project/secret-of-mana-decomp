@@ -387,7 +387,7 @@ Fx_StepTargetBurst:
     lda a:FxTargetBurst::phase,x
     eor #$FF
     sta a:FxTargetBurst::phase,x
-    beq @secondHalf
+    beq @storeHalf
     clc
     rep #$20
     .a16
@@ -396,7 +396,7 @@ Fx_StepTargetBurst:
     tax
     sep #$20
     .a8
-@secondHalf:
+@storeHalf:
     stx z:@burstHalf
 @loop:
     lda a:FxBurstHalf::frame,x

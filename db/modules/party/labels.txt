@@ -55,7 +55,7 @@ C0:D61D local   loadSpeeds
 C0:D642 local   loadPosition
 C0:D65C local   done
 C0:D688 local   sameTile
-C0:D695 local   clearContact
+C0:D695 local   clearBlockedCount
 C0:D6A9 local   applyMove
 C0:D6B1 local   blocked
 C0:D6C6 local   returnBlocked

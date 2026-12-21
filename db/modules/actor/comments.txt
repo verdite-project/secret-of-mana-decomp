@@ -94,7 +94,8 @@ C0:E32C head Redraws all objects into OAM from sprite 64 on, for the ring menu: 
 C0:E32C head oamHighIndex = $10, oamHighBit = 1 and Object_DrawAll, with mapEntityMode = $40 for the
 C0:E32C head duration (restored after).
 C0:E351 head Far entry of Oam_Clear. RTL.
-C0:E355 head Hides all 128 OAM entries (x $FF, y $E0), clears $40 bytes of oamHighBuffer, resets oamIndex,
+C0:E355 head Hides all 128 OAM entries (x $FF, y $E0), clears $40 bytes from oamHighBuffer (the 32-byte high
+C0:E355 head table and the 32 bytes after it, 7E:0A20-0A3F, which no code addresses directly), resets oamIndex,
 C0:E355 head oamHighIndex and oamHighBit (to 0, see the inline note) and tail-jumps to Object_SortDrawLists.
 C0:E37B eol original: lda #$01 is unused; stz clears oamHighBit (an sta was probably meant)
 C0:E382 head Counts actor X's hideTimer down by 2. In: A (8-bit) = hideTimer. Out: carry set = still hidden

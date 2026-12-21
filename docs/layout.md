@@ -394,7 +394,7 @@ The mode 7 scene and the staff roll.
 
 | File | Range | What it holds |
 |---|---|---|
-| `mode7_scene.s` | `C6:4000-C6:46EA` | the mode 7 scene (rotating, growing picture) |
+| `mode7_scene.s` | `C6:4000-C6:46EA` | the mode 7 scene (rotating, shrinking picture) |
 | `staff_roll_unused.s` | `C9:FD80-CA:0000` | an unused copy of the staff roll, with its colours and handler tables |
 | `staff_roll.s` | `CC:0900-CC:0B5B` | staff roll |
 

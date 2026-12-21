@@ -252,8 +252,8 @@ C0:B215 local   nextCharacterMenu
 C0:B369 local   aiSecond
 C0:B376 local   aiThird
 C0:B448 local   addRowOffset
-C0:B52D local   shakeYLarge
-C0:B548 local   shakeXLarge
+C0:B52D local   shakeYBg2
+C0:B548 local   shakeXBg2
 C0:B59D local   scrollCamera
 C0:B5D9 local   stateBit0Clear
 C0:B5DB local   storeSpin
@@ -512,7 +512,7 @@ C0:DB07 local   applySign
 C0:DB0D local   notHalf
 C0:DB15 local   double
 C0:DB22 local   nextLayer
-C0:DB30 local   notWave
+C0:DB30 local   checkConstant
 C0:DB39 local   otherMode
 C0:DB3C local   advance
 C0:DB62 local   quarterIndex

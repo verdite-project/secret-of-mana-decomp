@@ -148,10 +148,10 @@ Layer_AutoScroll:
     lda a:layerScrollState+2,x
     beq @advance
     cmp #$01
-    bne @notWave
+    bne @checkConstant
     jsr Layer_AutoScrollWave
     bra @advance
-@notWave:
+@checkConstant:
     cmp #$02
     bne @otherMode
     jsr Layer_AutoScrollConstant
