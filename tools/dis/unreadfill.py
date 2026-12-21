@@ -31,10 +31,12 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
+import gameprofile                               # noqa: E402
 from c816 import fa, canon, to_off, parse_addr   # noqa: E402
+
+ROOT = gameprofile.current().root
 
 PATH = os.path.join(ROOT, "db", "unread_fill.txt")
 

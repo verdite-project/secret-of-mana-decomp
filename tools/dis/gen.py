@@ -12,13 +12,15 @@ import os
 import re
 
 import c816
-from c816 import OPS, to_off, canon, fa, ROMSIZE
+import gameprofile
+from c816 import OPS, to_off, canon, fa
+from mapping import M
 import analysis
 from analysis import DP_MODES, ABS_MODES, LONG_MODES, AUTO_TOKEN_RE
 import expr as exprmod
 import hardware
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT_DIR = gameprofile.current().root
 
 COMMENT_COL = 40
 RAW_INLINE_MAX = 16          # an untyped run this short inside a code file is written as .byte
@@ -40,13 +42,36 @@ def long_form(E, V, P):
         E = "(%s)" % E
     if (V | 0xC00000) == P:
         return "$C00000 | %s" % E
+    if (V | 0x800000) == P:
+        return "$800000 | %s" % E                     # the FastROM view of a bank $00-$7D
     if (V & 0x3FFFFF) == P:
         return "$3FFFFF & %s" % E
     if (V & 0x7FFFFF) == P:
         return "$7FFFFF & %s" % E                     # banks $40-$7D: ROM without the $80 bit
     if ((V & 0x3FFFFF) | 0x400000) == P:
         return "$400000 | ($3FFFFF & %s)" % E
+    if ((V & 0x3FFFFF) | 0x800000) == P:
+        return "$800000 | ($3FFFFF & %s)" % E         # the FastROM view of a bank $C0-$FF
     return None
+
+
+# comment of macros.inc: how an operand names another view of a label (long_form)
+MIRROR_NOTE = {
+    "hirom": [
+        "; A label has the address its code runs at. The upper half of ROM banks $C0-$FF is also",
+        "; visible in banks $00-$3F, and a few long operands name the other view of a label:",
+        ";     Label | $C00000     the $C0-$FF view of a label that runs in $00-$3F",
+        ";     Label & $3FFFFF     the $00-$3F view of a label that runs in $C0-$FF"],
+    "lorom": [
+        "; A label has the address its code runs at. Every ROM bank $80-$FF is also visible 128 banks",
+        "; lower, and a long operand may name the other view of a label:",
+        ";     Label | $800000     the $80-$FF view of a label that runs in $00-$7D",
+        ";     Label & $7FFFFF     the $00-$7D view of a label that runs in $80-$FF"],
+}
+MIRROR_NOTE["exhirom"] = MIRROR_NOTE["hirom"][:1] + [
+    "; visible in banks $80-$BF, and a long operand may name the other view of a label:",
+    ";     $800000 | ($3FFFFF & Label)     the $80-$BF view of a label that runs in $C0-$FF",
+    ";     Label & $3FFFFF                 the $00-$3F view of a label that runs in $40-$7D"]
 
 
 def _hex(v, digits):
@@ -651,13 +676,30 @@ class Generator:
                 return cur + (off - a)
         return None
 
+    def _mirror_note(self):
+        """Comment lines on the areas that run in another bank than the canonical one."""
+        runs = sorted(set((r.run, r.start >> 16) for r in self.p.regions if r.image == "rom" and r.run != r.start >> 16))
+        if not runs:
+            return ["# Every area is assembled at its canonical address."]
+
+        def span(banks):
+            return "$%02X" % banks[0] if len(banks) == 1 else "%s $%02X-$%02X" % ("", banks[0], banks[-1])
+        rb, cb = [r for (r, _c) in runs], [c for (_r, c) in runs]
+        if rb != list(range(rb[0], rb[0] + len(rb))) or cb != list(range(cb[0], cb[0] + len(cb))):
+            return ["# Code that runs in another bank than the canonical one of its bytes is assembled",
+                    "# with the address it executes at."]
+        if len(runs) == 1:
+            return ["# Bank %s is the mirror of the upper half of %s: code placed there" % (span(rb), span(cb)),
+                    "# is assembled with the address it executes at."]
+        return ["# Banks%s are the mirrors of the upper halves of%s: code placed there" % (span(rb), span(cb)),
+                "# is assembled with the address it executes at."]
+
     def linker_config(self):
         out = ["# Linker configuration -- generated from db/modules.txt by tools/build.py.",
                "# One memory area per run of source files that share a ROM bank and a run bank; an area",
                "# starts at a fixed address, everything inside it follows in order. Free space at the",
                "# end of an area is the linker's fill (fillval), so code and data may grow into it.",
-               "# Banks $00-$02 are the mirrors of the upper halves of $C0-$C2: code placed there",
-               "# is assembled with the address it executes at.", "", "MEMORY {"]
+               *self._mirror_note(), "", "MEMORY {"]
         for (name, start, size, image, fill, _regs) in self.areas:
             f = "%O" if image == "rom" else '"%s.bin"' % image
             out.append("    %-12s start = $%06X, size = $%05X, type = ro, file = %s, fill = yes, fillval = $%02X;" % (
@@ -1501,10 +1543,7 @@ class Generator:
         files["include/macros.inc"] = "\n".join([
             "; Shared macros.",
             ";",
-            "; A label has the address its code runs at. The upper half of ROM banks $C0-$FF is also",
-            "; visible in banks $00-$3F, and a few long operands name the other view of a label:",
-            ";     Label | $C00000     the $C0-$FF view of a label that runs in $00-$3F",
-            ";     Label & $3FFFFF     the $00-$3F view of a label that runs in $C0-$FF",
+            *MIRROR_NOTE[M.mode],
             ""])
         hw = ["; SNES hardware registers."]
         for a in sorted(hardware.REGS):

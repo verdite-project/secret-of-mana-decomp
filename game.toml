@@ -1,0 +1,26 @@
+# What the tools must know about this game (docs/game-profile.md).
+
+[rom]
+name = "som"                    # names the outputs: som.sfc, som.cfg, som.map, som.labels
+title = "Secret of Mana (USA)"
+file = "baserom.sfc"
+sha1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
+size = 0x200000
+map = "hirom"
+canonical = 0xC0                # the database writes ROM addresses in banks $C0-$DF
+
+[names]
+env = "SOM"                     # SOM_DB, SOM_ASSETS, SOM_MOD, SOM_ROMREAD, ...
+
+[run]
+mirrors = [0x00]                # code also runs in $00-$02 (upper halves of $C0-$C2)
+
+[sram]
+size = 0x2000
+
+[trace]
+trap = []                       # no BRK / COP / STP is a deliberate stop in this game
+
+[pointers]
+ffff_is_end = true              # a $FFFF word in a pointer table is an end marker
+bank_without_base = true        # some tables store the bank byte without the $C0 bits (the code ORs them in)

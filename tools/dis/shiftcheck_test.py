@@ -15,12 +15,13 @@ from types import SimpleNamespace as NS
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c816                      # noqa: E402
 import shiftcheck                # noqa: E402
-from c816 import ROMSIZE, canon, oplen, to_off   # noqa: E402
+from c816 import canon, oplen, to_off   # noqa: E402
+from mapping import M   # noqa: E402
 
 A, B, C = 0x10000, 0x10100, 0x10200          # original offsets (C1:0000, C1:0100, C1:0200)
 NEW = {A: 0xC10200, B: 0xC10000, C: 0xC10100}
 CODEC, BLOB, BLOBEND = 0x20000, 0x30000, 0x30040
-OV = ROMSIZE                                 # the RAM program, 7E:8000
+OV = M.size                                 # the RAM program, 7E:8000
 
 
 def pack(data):
@@ -50,7 +51,7 @@ WORDS = [(B + 0x00, 2, "typed", 0x0200, 0x0100), (B + 0x02, 2, "typed", 0x0000, 
 
 
 def program():
-    img = bytearray(ROMSIZE + 5 + 16)
+    img = bytearray(M.size + 5 + 16)
     img[B + 4:B + 0x100] = bytes((i * 7 + 1) & 0xFF for i in range(0xFC))
     img[A + 0x30:A + 0x100] = b"\x5A" * 0xD0
     img[CODEC:CODEC + 0x100] = bytes((i * 5 + 3) & 0xFF for i in range(0x100))
@@ -67,7 +68,7 @@ def program():
         img[o:o + n] = v.to_bytes(n, "little")
     img[BLOB:BLOBEND] = pack(bytes(img[OV:OV + 5])).ljust(BLOBEND - BLOB, b"\xFF")
     labels = {o: NS(off=o, text=t, name=t) for (o, t) in ((A, "CodeA"), (B, "TableB"), (C, "CodeC"))}
-    p = NS(img=img, n=ROMSIZE + 5, insn=insn, insn_offs=sorted(insn), labels=labels, immptr={}, table_at={},
+    p = NS(img=img, n=M.size + 5, insn=insn, insn_offs=sorted(insn), labels=labels, immptr={}, table_at={},
            label_by_name={lab.name: lab for lab in labels.values()}, cheap_names={},
            value=lambda o: canon(o), run_bank=lambda o: canon(o) >> 16, scope_of=lambda o: None, region_of=lambda o: 0,
            mem_address=lambda i: ((0xC10000 | i.val, False) if i.op == 0xBD else (i.val, True)),
@@ -79,7 +80,7 @@ def program():
         c = shiftcheck.cpu_target(p, i)
         i.tgt = to_off(c[0]) if c else None
     pieces = [(0, A, 0xC00000), (A, B, NEW[A]), (B, C, NEW[B]), (C, C + 0x100, NEW[C]),
-              (C + 0x100, ROMSIZE, canon(C + 0x100)), (OV, OV + 5, 0x7E8000)]
+              (C + 0x100, M.size, canon(C + 0x100)), (OV, OV + 5, 0x7E8000)]
     g = NS(pieces=pieces, sym_sites=set(o for o in insn if insn[o].ln > 1), sym_data=set(w[0] for w in WORDS),
            areas=[["BANK_%02X" % (0xC0 + b), 0xC00000 + (b << 16), 0x10000, "rom", 0xFF, []] for b in range(32)])
     return p, g
@@ -94,8 +95,8 @@ def new_off(o):
 
 def good(p):
     """The correctly moved ROM and the linked RAM program, from the numbers above."""
-    rom = bytearray(ROMSIZE)
-    for o in range(0, ROMSIZE, 0x100):
+    rom = bytearray(M.size)
+    for o in range(0, M.size, 0x100):
         rom[new_off(o):new_off(o) + 0x100] = p.img[o:o + 0x100]
     ov = bytearray(p.img[OV:OV + 5])
     for (o, _code, _over, new) in CODE:

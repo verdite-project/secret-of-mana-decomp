@@ -64,13 +64,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "dis"))
 sys.path.insert(0, HERE)
 
 import setup as toolchain          # noqa: E402
+import gameprofile                 # noqa: E402
 import c816                        # noqa: E402
-from c816 import fa, canon, ROMSIZE  # noqa: E402
+from c816 import fa, canon  # noqa: E402
+from mapping import M   # noqa: E402
 import db as dbmod                 # noqa: E402
 import trace as tracemod           # noqa: E402
 import analysis                    # noqa: E402
@@ -80,7 +81,7 @@ import unreadfill                  # noqa: E402
 import modbuild                    # noqa: E402
 import assettree                   # noqa: E402
 
-ROM_SHA1 = "8133041a363e3cc68cedef40b49b6d20d03c505d"
+ROOT = gameprofile.current().root
 INCBIN_RE = re.compile(r'^\s*\.incbin\s+"([^"]+)"', re.M)
 
 
@@ -259,6 +260,7 @@ def describe_offset(prog, off):
 
 def build(args):
     quiet = args.q
+    profile = gameprofile.current()
     t0 = time.time()
     build_dir = os.path.abspath(args.build_dir)
     if os.path.normcase(build_dir) == os.path.normcase(os.path.join(ROOT, "build")):
@@ -271,8 +273,8 @@ def build(args):
 
     database = dbmod.DB()
     img = tracemod.load_image(database)
-    if hashlib.sha1(img[:ROMSIZE]).hexdigest() != ROM_SHA1:
-        raise SystemExit("baserom.sfc is not the expected ROM (SHA-1 %s)" % ROM_SHA1)
+    if hashlib.sha1(img[:M.size]).hexdigest() != profile.sha1:
+        raise SystemExit("%s is not the expected ROM (SHA-1 %s)" % (profile.rom_file, profile.sha1))
     prog = analysis.Program(img, database)
     t1 = time.time()
 
@@ -433,10 +435,10 @@ def build(args):
         return mod_finish(prog, g, mod, built, build_dir, boot_note, quiet)
     ok = True
     lines = []
-    if built != img[:ROMSIZE]:
+    if built != img[:M.size]:
         ok = False
         lines.append("ROM MISMATCH: built %d bytes, SHA-1 %s" % (len(built), hashlib.sha1(built).hexdigest()))
-        n = min(len(built), ROMSIZE)
+        n = min(len(built), M.size)
         diffs = []
         i = 0
         while i < n and len(diffs) < 10:
@@ -451,8 +453,8 @@ def build(args):
         for (a, b) in diffs:
             lines.append("    first differences: %s, %d byte(s): built %s, ROM %s" % (
                 describe_offset(prog, a), b - a, built[a:min(b, a + 8)].hex(" "), img[a:min(b, a + 8)].hex(" ")))
-        if len(built) != ROMSIZE:
-            lines.append("    size differs: built %d, ROM %d" % (len(built), ROMSIZE))
+        if len(built) != M.size:
+            lines.append("    size differs: built %d, ROM %d" % (len(built), M.size))
     for (s, e, vo) in c816.OVERLAYS:
         names = [a[0] for a in g.areas if a[3] != "rom" and a[1] == s]
         if not names:
@@ -499,8 +501,8 @@ def build(args):
         print("MISMATCH: --strict-assets and %d codec range(s) could not be used" % max(rejected, 1))
         return 1
     if ok:
-        print("MATCH: %s is byte-identical to baserom.sfc, SHA-1 %s%s" % (
-            os.path.relpath(out_rom, ROOT).replace("\\", "/"), ROM_SHA1, note))
+        print("MATCH: %s is byte-identical to %s, SHA-1 %s%s" % (
+            os.path.relpath(out_rom, ROOT).replace("\\", "/"), profile.rom_file, profile.sha1, note))
     else:
         print("MISMATCH")
 
@@ -659,10 +661,10 @@ def mod_finish(prog, g, plan, built, build_dir, boot_note, quiet):
         if boot_note:
             print(boot_note)
         print("header checksum: $%04X -> $%04X (complement $%04X)" % (old_sum, new_sum, new_sum ^ 0xFFFF))
-    same = bytes(rom) == bytes(prog.img[:ROMSIZE])
+    same = bytes(rom) == bytes(prog.img[:M.size])
     print("MOD BUILD OK: %s, %d changed codec range(s), SHA-1 %s%s" % (
         os.path.relpath(out_rom, ROOT).replace("\\", "/"), len(plan.changed), hashlib.sha1(rom).hexdigest(),
-        " (identical to baserom.sfc)" if same else ""))
+        " (identical to %s)" % gameprofile.current().rom_file if same else ""))
     return 0
 
 

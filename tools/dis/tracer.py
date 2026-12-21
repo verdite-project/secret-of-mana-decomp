@@ -11,7 +11,8 @@ Calls are followed with per-(target, m, x) exit-state summaries, so the state af
 is the state the callee really returns with. Taken from tools/survey/tracer.py.
 """
 import sys, json, collections
-from c816 import OPS, oplen, to_off
+from c816 import OPS, TRAPS, oplen, to_off
+from mapping import M
 
 BAD = {0x00: "BRK", 0x02: "COP", 0xDB: "STP", 0x42: "WDM"}
 COND = {0x10, 0x30, 0x50, 0x70, 0x90, 0xB0, 0xD0, 0xF0}
@@ -185,7 +186,7 @@ class Tracer:
                         pass
                     elif rom[to] in BAD or self.kind[to] == 2:
                         self.pl_fail = (pc, 65); return False
-                    elif self.strict and self.kind[to] == 0 and (to in self.tabledata or (op == 0x22 and (to >> 16) not in self.code_banks)):
+                    elif self.strict and self.kind[to] == 0 and (to in self.tabledata or (op == 0x22 and M.bank_of(to) not in self.code_banks)):
                         self.pl_fail = (pc, 903); return False
                     elif self.kind[to] == 1:
                         self.pl_known_calls += 1
@@ -436,8 +437,9 @@ class Tracer:
                     break
                 elif op == 0x6C:
                     self.diag["jmp_ind"].append((pc, operand))
-                    if operand >= 0x8000:
-                        t = rom[operand] | (rom[operand + 1] << 8)
+                    to = to_off(operand)          # the pointer is read from bank 0
+                    if operand >= 0x8000 and to is not None:
+                        t = rom[to] | (rom[to + 1] << 8)
                         pc = (pc & 0xFF0000) | t
                         prev_op = op
                         continue

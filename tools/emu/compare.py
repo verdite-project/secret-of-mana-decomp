@@ -50,8 +50,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+from gameenv import ROOT   # noqa: E402
 
 COLS = {"video": (2,), "apu": (3, 4), "spc": (5,), "wram": (6,), "wram_safe": (7,), "ppu": (8,)}
 OPTIONAL = ("ppu", "spcio")          # recorded only when asked for (run.py --ppu / --spcio)

@@ -30,8 +30,10 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gameprofile               # noqa: E402
+from mapping import M            # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = gameprofile.current().root
 DROP = re.compile(r"^\s*\.(include|segment|export|import|exportzp|importzp|global|globalzp)\b")
 LABEL = re.compile(r"^(@?[A-Za-z_][A-Za-z0-9_]*):")
 OLD_NAMES = re.compile(r"(?<![A-Za-z0-9_])(ui_[12]|module_[bce]_[123]|module_h|engine_[1-7]|object_[1-4])(?![A-Za-z0-9_])")
@@ -41,13 +43,13 @@ def labels_text():
     import db as dbmod
     import trace as tracemod
     import analysis
-    from c816 import canon, fa, ROMSIZE
+    from c816 import canon, fa
     d = dbmod.DB(dbmod.DBDIR)
     p = analysis.Program(tracemod.load_image(d), d)
     out = []
     for o, lab in p.labels.items():
         reg = p.region_of(o)
-        a = canon(o) if o < ROMSIZE else o + reg.delta
+        a = canon(o) if o < M.size else o + reg.delta
         out.append("%s %s" % (fa(a), lab.text))
     out.sort()
     return "\n".join(out) + "\n"
@@ -69,7 +71,7 @@ def source_text(src):
             if not m:
                 sys.exit("relayout_verify: %s has no range in its header" % p)
             a = int(m.group(1) + m.group(2), 16)
-            files.append(((a < 0xC00000, a), lines))
+            files.append((M.order(a), lines))
     files.sort(key=lambda x: x[0])
     out = []
     for _k, lines in files:

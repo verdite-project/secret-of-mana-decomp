@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from c816 import fa                                 # noqa: E402
+from mapping import M                               # noqa: E402
 import relayout_text as rt                          # noqa: E402
 
 ROOT = rt.ROOT
@@ -32,21 +33,34 @@ The source tree under `src/`, one line per directory and file. This file is gene
 range, and what it holds, is written in `db/layout.txt` (the comment after each file) and applied
 by `tools/dis/relayout.py` (`docs/database.md`, "The layout"); edit that file, not this one. Each
 directory is one module (`db/modules/<module>/`, notes in `docs/modules/<module>.md`).
-Ranges are canonical addresses, end exclusive; files of
-banks C0-C2 above $8000 run in the mirror banks 00-02. `fixed`: the file starts a memory area that
+Ranges are canonical addresses, end exclusive; a file
+may run in another bank that shows it (`run=` in `db/modules.txt`). `fixed`: the file starts a memory area that
 stays at its address (`db/modules.txt` says why).
 
 | | |
 |---|---|
 | `src/include/` | generated includes (`ram.inc`, `structs.inc`, `constants.inc`) and the fixed `common.inc`, `macros.inc`, `hardware.inc` |
-| `src/sound/spc/` | the SPC700 sound driver, hand-maintained (not generated) |
-| `src/som.cfg` | linker configuration (generated) |
+%(extra)s| `src/som.cfg` | linker configuration (generated) |
 """
 
 
 def load(path):
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
+
+
+def hand_rows():
+    """Table rows of the directories of src/ that hold files the generator does not write."""
+    src = os.path.join(ROOT, "src")
+    with open(os.path.join(src, "GENERATED.txt"), encoding="utf-8") as f:
+        gen = {ln.strip() for ln in f if ln.strip() and not ln.startswith("#")}
+    dirs = set()
+    for dp, _dn, fn in os.walk(src):
+        for name in fn:
+            r = os.path.relpath(os.path.join(dp, name), src).replace("\\", "/")
+            if r not in gen and r != "GENERATED.txt" and not r.startswith("include/"):
+                dirs.add(os.path.dirname(r))
+    return "".join("| `src/%s/` | hand-maintained (not generated) |\n" % d for d in sorted(dirs))
 
 
 def module_map():
@@ -69,7 +83,7 @@ def old_table(rev):
         return None
     maps = rt.Maps(old, new, rt.load_labels(ROOT))
     order = []
-    for o in sorted(old, key=lambda x: (x.start < 0xC00000, x.start)):
+    for o in sorted(old, key=lambda x: M.order(x.start)):
         if o.module not in order:
             order.append(o.module)
     rows = ["", OLD_HEAD, "",
@@ -94,7 +108,7 @@ def render(old_section):
     for a, e, m, p, fx in mm:
         by.setdefault(m, []).append((a, e, p, fx))
     ncode = sum(1 for x in mm if x[2] != "data")
-    out = [INTRO]
+    out = [INTRO.replace("%(extra)s", hand_rows())]
     out.append("%d directories, %d files (%d in `src/data/`, %d in the other directories).\n" % (
         len(by), len(mm), len(mm) - ncode, ncode))
     for m, lst in by.items():

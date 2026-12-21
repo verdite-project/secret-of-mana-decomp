@@ -17,7 +17,9 @@ WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 import re
 
 import c816
-from c816 import OPS, OPLEN, TERMINATORS, COND_BRANCH, to_off, canon, fa, ROMSIZE
+import gameprofile
+from c816 import OPS, OPLEN, TERMINATORS, COND_BRANCH, to_off, canon, fa
+from mapping import M
 from db import Problem, IDENT_RE
 import expr as exprmod
 import hardware
@@ -82,7 +84,7 @@ class Program:
                 continue
             r.off = o
             r.offend = o + (r.end - r.start)
-            if o < ROMSIZE:
+            if o < M.size:
                 r.delta = ((r.run << 16) | (r.start & 0xFFFF)) - o
             else:
                 r.delta = r.start - o
@@ -93,12 +95,12 @@ class Program:
         # every ROM byte must belong to exactly one region
         pos = 0
         for r in regs:
-            if r.off >= ROMSIZE:
+            if r.off >= M.size:
                 break
             if r.off != pos:
                 self.problem("error", "modules.txt: ROM %s-%s is not covered by any range" % (fa(canon(pos)), fa(r.start)))
             pos = r.offend
-        if pos != ROMSIZE:
+        if pos != M.size:
             self.problem("error", "modules.txt: ROM is not covered from %s" % fa(canon(pos)))
 
     def region_of(self, off):
@@ -469,13 +471,13 @@ class Program:
                 if addr is not None:
                     t = to_off(addr)
                     kind = "data"
-                    if mode in ("ax", "ay", "alx") and not ins.x and (addr & 0xFFFF) < 0x10 and t is not None and t < ROMSIZE:
+                    if mode in ("ax", "ay", "alx") and not ins.x and (addr & 0xFFFF) < 0x10 and t is not None and t < M.size:
                         # `lda $0000,x` / `lda f:$C20000,x`: X holds the whole address inside the
                         # bank; the operand is the bank start, not a reference to what is there
                         t = None
             if t is None or t >= n or self.region_of(t) is None:
                 continue
-            if t >= ROMSIZE and off < ROMSIZE and (kind == "data" or self.kind[t] != 1):
+            if t >= M.size and off < M.size and (kind == "data" or self.kind[t] != 1):
                 continue      # ROM code touching RAM that a RAM-resident program also occupies: plain RAM
             ins.tgt = t
             self._add_ref(t, off, kind)
@@ -621,7 +623,7 @@ class Program:
         self.assets = []
         for a in self.db.assets:
             o = to_off(a.start)
-            if o is None or o >= ROMSIZE:
+            if o is None or o >= M.size:
                 self.problem("error", "asset %s: not a ROM address" % fa(a.start), a.file, a.line)
                 continue
             e = o + (a.end - a.start)
@@ -641,10 +643,11 @@ class Program:
             self.assets.append((o, e, a))
         self.assets.sort(key=lambda t: t[0])
         # pointer fields (data.auto.txt): inside untyped data or codec ranges, not in code/typed data
+        profile = gameprofile.current()
         self.ptr_fields = {}          # off -> (size, target off, run bank of the value)
         for (s0, e0, size, bank, file, line) in self.db.ptrfields:
             o0 = to_off(s0)
-            if o0 is None or o0 >= ROMSIZE or (e0 - s0) % size:
+            if o0 is None or o0 >= M.size or (e0 - s0) % size:
                 self.problem("error", "pointer field %s: bad range" % fa(s0), file, line)
                 continue
             reg = self.region_of(o0)
@@ -654,12 +657,12 @@ class Program:
                     continue
                 im = self.img
                 v = im[o] | (im[o + 1] << 8) | ((im[o + 2] << 16) if size == 3 else 0)
-                if size == 2 and v == 0xFFFF:
-                    continue                        # end marker / "none" in every table seen so far
+                if size == 2 and v == 0xFFFF and profile.ffff_is_end:
+                    continue                        # end marker / "none" ([pointers] ffff_is_end)
                 a24 = v if size == 3 else (((bank if bank is not None else self.run_bank(o)) << 16) | v)
                 t = to_off(a24)
-                if t is None and size == 3:
-                    t = to_off(a24 | 0xC00000)      # a bank byte without the $C0 bit (the code ORs it in)
+                if t is None and size == 3 and profile.bank_without_base:
+                    t = to_off(M.with_base(a24))    # a bank byte without the $C0 bits (the code ORs them in)
                 if t is None or t >= self.n or self.region_of(t) is None:
                     continue
                 self.ptr_fields[o] = (size, t, a24)

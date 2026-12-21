@@ -20,13 +20,13 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "dis"))
+import gameprofile                     # noqa: E402
 
 import c816                            # noqa: E402
 from c816 import fa, canon, to_off     # noqa: E402
 import db as dbmod                     # noqa: E402
-from db import Problem                 # noqa: E402
+from db import Problem, ROOT                 # noqa: E402
 import trace as tracemod               # noqa: E402
 import analysis                        # noqa: E402
 import gen                             # noqa: E402
@@ -37,7 +37,6 @@ LOCAL_RE = re.compile(r"^[a-z][A-Za-z0-9_]*$")
 CAMEL_RE = re.compile(r"^[a-z][A-Za-z0-9]*$")
 PASCAL_RE = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 CONST_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$")
-ADDR_IN_NAME_RE = re.compile(r"(?:^|_)(?:[CD][0-9A-F]|7[EF])[0-9A-F]{4}(?:_|$)|_[0-9A-Fa-f]{4,6}$")
 
 
 def style_checks(database, prog, out):
@@ -49,7 +48,7 @@ def style_checks(database, prog, out):
             continue
         if analysis.AUTO_RE.match(lb.name):
             continue                    # reported by the generator
-        if ADDR_IN_NAME_RE.search(lb.name):
+        if gameprofile.addr_in_name(lb.name):
             warn(lb, "label %s: no address in a name once the thing is understood" % lb.name)
         if lb.kind in ("routine", "entry") and not ROUTINE_RE.match(lb.name):
             warn(lb, "routine name %s: want Subsystem_VerbNoun" % lb.name)
@@ -60,7 +59,7 @@ def style_checks(database, prog, out):
     for r in database.ram:
         if not CAMEL_RE.match(r.name) and not analysis.AUTO_RE.match(r.name):
             warn(r, "RAM name %s: want lowerCamelCase" % r.name)
-        elif ADDR_IN_NAME_RE.search(r.name) and not analysis.AUTO_RE.match(r.name):
+        elif gameprofile.addr_in_name(r.name) and not analysis.AUTO_RE.match(r.name):
             warn(r, "RAM name %s: no address in a name once the thing is understood" % r.name)
     for st in database.structs.values():
         if not PASCAL_RE.match(st.name):

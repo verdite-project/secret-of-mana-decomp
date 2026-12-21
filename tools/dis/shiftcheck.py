@@ -31,7 +31,7 @@
                 the code runs in (LDA/LDX/LDY/PEA/CPX..)
      imm-data   16-bit immediate equal to a data label (start of a typed range, codec range or
                 referenced data) in the bank the code runs in or in the bank of a nearby bank immediate
-     imm-bank   8-bit immediate $C0-$DF (or a mirror bank) pushed/stored next to a pointer
+     imm-bank   8-bit immediate that is a ROM bank ($C0-$DF for 2 MB HiROM, or $40-$5F) pushed/stored next to a pointer
      mvn-rom    MVN/MVP whose source bank is a ROM bank (the source address is in X)
      data-ptr   a word in untyped (incbin) data outside codec ranges that equals a routine start in
                 the same bank (address-like; may be coincidence)
@@ -52,14 +52,15 @@ if __name__ == "__main__":
 
 import expr as exprmod
 import lz
-from c816 import OPS, canon, fa, to_off, ROMSIZE
+import gameprofile
+from c816 import OPS, canon, fa, to_off
+from mapping import M
 from analysis import DP_MODES, ABS_MODES, LONG_MODES, AUTO_TOKEN_RE
 
 
 def file_off(addr):
-    """Run address in ROM -> file offset (HiROM)."""
-    o = to_off(addr)
-    return o if o is not None and o < ROMSIZE else None
+    """Run address in ROM -> file offset."""
+    return M.rom_off(addr)
 
 
 # ---------------------------------------------------------------------------------- fields
@@ -187,7 +188,7 @@ def _operand_fields(prog, ins, out, problems, pinned):
             if consts and t is not None and t < prog.n and c[1] in ("jump16", "jump24"):
                 pinned.append((off, "%s = %s: pinned to its address by a constant of the database" % (
                     text, fa(c[0]))))
-            elif t is not None and t < ROMSIZE and mode not in ("ax", "ay"):
+            elif t is not None and t < M.size and mode not in ("ax", "ay"):
                 add(c[1], t, c[0], "rel" if mode in ("r", "rl") else "addr")
                 return
             const()
@@ -266,7 +267,7 @@ def symbolic_fields(prog, g):
             continue
         c = cpu_target(prog, ins)
         t = to_off(c[0]) if c is not None else None
-        if t is None or t >= prog.n or (t >= ROMSIZE and off < ROMSIZE):
+        if t is None or t >= prog.n or (t >= M.size and off < M.size):
             continue
         mode = OPS[ins.op][1]
         if mode in ("ax", "ay", "alx") and (ins.val & 0xFFFF) < 0x10:
@@ -294,8 +295,8 @@ def symbolic_fields(prog, g):
         v = int.from_bytes(prog.img[off:off + n], "little")
         a = v if n == 3 else (bank << 16) | v
         t = to_off(a)
-        if t is None and n == 3:
-            t = to_off(a | 0xC00000)                    # stored without the $C0 bits
+        if t is None and n == 3 and gameprofile.current().bank_without_base:
+            t = to_off(M.with_base(a))                  # stored without the $C0 bits
         fields.append(Field(off, off, n, kind, t, a, "addr"))
     return fields, problems, pinned, starts
 
@@ -441,7 +442,7 @@ def check_accounting(img, lay, areas, built, res):
     covers in the new ROM is filler. areas: [(file offset, size, filler byte)]."""
     pos = 0
     new = []
-    for (a, b, cur) in [t for t in lay.pieces if t[0] < ROMSIZE] + [(ROMSIZE, ROMSIZE, None)]:
+    for (a, b, cur) in [t for t in lay.pieces if t[0] < M.size] + [(M.size, M.size, None)]:
         if a < pos:
             res.bad("overlap", a, "original bytes placed twice")
         if a > pos:
@@ -456,7 +457,7 @@ def check_accounting(img, lay, areas, built, res):
     new.sort()
     pos = 0
     holes = []
-    for (a, b, o) in new + [(ROMSIZE, ROMSIZE, None)]:
+    for (a, b, o) in new + [(M.size, M.size, None)]:
         if a < pos:
             res.bad("overlap", o, "two pieces share bytes of the new ROM at %s" % fa(canon(a)))
         if a > pos:
@@ -501,13 +502,13 @@ def verify(prog, g, built, overlays=(), labels=None):
         res.bad("cannot be checked", o, t)
     res.lone_banks = lone_banks(prog, fields)
     lay = Layout(g.pieces, prog.value)
-    if len(built) != ROMSIZE:
+    if len(built) != M.size:
         res.bad("unmapped", None, "the build has %d bytes" % len(built))
         return res
 
     def rom(addr, n):
         fo = file_off(addr)
-        return built[fo:fo + n] if fo is not None and fo + n <= ROMSIZE else None
+        return built[fo:fo + n] if fo is not None and fo + n <= M.size else None
 
     img = bytes(prog.img)
     check_accounting(img, lay, [(file_off(a[1]), a[2], a[4]) for a in g.areas if a[3] == "rom"], built, res)
@@ -523,7 +524,7 @@ def verify(prog, g, built, overlays=(), labels=None):
         res.count["blob bytes changed"] += sum(1 for i in range(be - bs) if slot[i] != img[bs + i])
         masked[bs:be] = slot
         check_stream(slot, linked, res, bs)
-    check_image(bytes(masked), lay, fields, rom, 0, ROMSIZE, res)
+    check_image(bytes(masked), lay, fields, rom, 0, M.size, res)
     for (bs, be, vo, linked) in overlays:
         base = prog.value(vo)
         check_image(img, lay, fields, lambda addr, n: linked[addr - base:addr - base + n] if addr >= base else None,
@@ -531,7 +532,7 @@ def verify(prog, g, built, overlays=(), labels=None):
         if vo + len(linked) != prog.n:
             res.bad("compressed program", bs, "the linked image has %d bytes, the original %d" % (
                 len(linked), prog.n - vo))
-    if not overlays and prog.n > ROMSIZE:
+    if not overlays and prog.n > M.size:
         res.bad("compressed program", None, "the image of the boot program was not checked")
     if labels is not None:
         for name, lab in prog.label_by_name.items():
@@ -640,12 +641,6 @@ def coverage_main(argv):
 
 
 ADDR_IMM_OPS = frozenset((0xA9, 0xA2, 0xA0, 0xC9, 0xE0, 0xC0, 0x69, 0xE9))  # LDA LDX LDY CMP CPX CPY ADC SBC
-ROM_BANKS = frozenset(list(range(0xC0, 0xE0)))
-
-
-def _rom_bank(b):
-    return b in ROM_BANKS or (0x40 <= b < 0x60)
-
 
 def _near_banks(prog, off, span=48):
     """ROM bank immediates (LDA/LDX/LDY #$BB, 8- or 16-bit) within `span` bytes of off, same region."""
@@ -656,7 +651,7 @@ def _near_banks(prog, off, span=48):
         if ins is None or prog.region_of(o) is not reg or ins.op not in (0xA9, 0xA2, 0xA0):
             continue
         v = ins.val if ins.ln == 2 else (ins.val if ins.val < 0x100 else None)
-        if v is not None and v in ROM_BANKS and v not in banks:
+        if v is not None and v in M.canon_banks and v not in banks:
             banks.append(v)
     return banks
 
@@ -668,7 +663,8 @@ def lone_banks(prog, fields):
     for f in fields:
         if f.kind in ("imm16", "imm16-1"):
             b = f.addr >> 16
-            if b != prog.run_bank(f.site) and b | 0xC0 not in [x | 0xC0 for x in _near_banks(prog, f.site)]:
+            if b != prog.run_bank(f.site) and (M.canon_bank(b) is None or
+                                                 M.canon_bank(b) not in _near_banks(prog, f.site)):
                 out.append(f.site)
     return out
 
@@ -740,23 +736,23 @@ def raw_scan(prog, g):
                         mn, P, labels[o].name, bk)))
                     break
             continue
-        if mode in ("im", "i8") and ins.ln == 2 and ins.op == 0xA9 and _rom_bank(P):
+        if mode in ("im", "i8") and ins.ln == 2 and ins.op == 0xA9 and M.is_rom_bank(P):
             nxt = prog.insn.get(off + 2)
             if nxt is not None and OPS[nxt.op][0] in ("PHA", "STA"):
                 out["imm-bank"].append((off, "LDA #$%02X then %s" % (P, OPS[nxt.op][0])))
             continue
         if mode == "bm":
             src = P >> 8
-            if _rom_bank(src) or (src < 0x40 and src not in (0x7E, 0x7F)):
+            if M.is_rom_bank(src) or (src < 0x40 and src not in (0x7E, 0x7F)):
                 out["mvn-rom"].append((off, "%s src bank $%02X" % (mn, src)))
     # data words in untyped ROM slices outside codec ranges: equal to a routine start in the bank
     for name, (o0, ln) in g.slices.items():
-        if o0 >= ROMSIZE:
+        if o0 >= M.size:
             continue
-        bank = prog.run_bank(o0) if prog.region_of(o0) else (o0 >> 16) | 0xC0
+        bank = prog.run_bank(o0) if prog.region_of(o0) else M.bank_of(o0)
         for o in range(o0, o0 + ln - 1):
             v = prog.img[o] | (prog.img[o + 1] << 8)
-            if v < 0x8000 and bank < 0x40:
+            if v < 0x8000 and not M.whole_bank(bank):
                 continue
             t = to_off((bank << 16) | v)
             if t is not None and t in routines and labels.get(t) is not None:

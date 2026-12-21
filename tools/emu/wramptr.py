@@ -56,7 +56,9 @@ import sys
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+from gameenv import M, P, ROM, ROOT   # noqa: E402
+
 WRAM = 0x20000
 BOOT_AT = 0x8000                         # WRAM offset of the boot program's RAM copy (7E:8000)
 
@@ -64,15 +66,16 @@ BOOT_AT = 0x8000                         # WRAM offset of the boot program's RAM
 # ---- shift map --------------------------------------------------------------------------------
 
 def to_off(addr):
-    """HiROM address -> file offset, or None for non-ROM."""
-    b, a = addr >> 16, addr & 0xFFFF
-    if b >= 0xC0:
-        return ((b & 0x3F) << 16) | a
-    if 0x40 <= b < 0x7E:
-        return ((b & 0x3F) << 16) | a
-    if (b & 0x7F) < 0x40 and a >= 0x8000:
-        return ((b & 0x3F) << 16) | a
-    return None
+    """CPU address -> file offset, or None for non-ROM."""
+    return M.rom_off(addr)
+
+
+def in_bank(n, bank):
+    """The 16-bit address of file offset n when `bank` shows it, else None."""
+    if n is None or not 0 <= n < M.size:
+        return None
+    a = M.canon(n)
+    return a & 0xFFFF if a >> 16 == M.canon_bank(bank) else None
 
 
 class ShiftMap:
@@ -101,8 +104,7 @@ class ShiftMap:
         return None
 
     def image(self, addr):
-        """Address (bank:offset) -> the address of the same byte in the shifted ROM (low 16 bits
-        and bank as the HiROM offset gives them), or None."""
+        """Address (bank:offset) -> the file offset of the same byte in the shifted ROM, or None."""
         o = to_off(addr)
         if o is None:
             return None
@@ -283,7 +285,7 @@ def classify(args):
     sm = ShiftMap(args.map)
     cover, dlines, stacks, rets, copies = load_decl(args.decl)
     rom_a = open(args.rom_a, "rb").read()
-    rom_b = open(args.rom_b or os.path.join(os.path.dirname(os.path.abspath(args.map)), "som.sfc"), "rb").read()
+    rom_b = open(args.rom_b or os.path.join(os.path.dirname(os.path.abspath(args.map)), P.output("sfc")), "rb").read()
     in_stack = np.zeros(WRAM, dtype=np.int32) - 1
     copy_src = {}                                # WRAM byte -> (ROM offset in A, in B, decl index)
     for dst, ln, src, k in copies:
@@ -323,14 +325,14 @@ def classify(args):
         if va == vb:
             return True
         if size == 1:                                   # low byte of a pointer, high byte gone
-            return any((lambda n: n is not None and (n & 0xFF) == vb and (n >> 16) == (bk & 0x3F))(
-                sm.image((bk << 16) | (h << 8) | va)) for bk in banks for h in range(256))
+            return any((lambda a: a is not None and (a & 0xFF) == vb)(
+                in_bank(sm.image((bk << 16) | (h << 8) | va), bk)) for bk in banks for h in range(256))
         if size == 3:
             ob = to_off(vb)
             return ob is not None and ob in (sm.image(va), sm.image_end(va))
         for bk in banks:
             for n in (sm.image((bk << 16) | va), sm.image_end((bk << 16) | va)):
-                if n is not None and (n & 0xFFFF) == vb and (n >> 16) == (to_off(bk << 16) >> 16):
+                if in_bank(n, bk) == vb:
                     return True
         return False
 
@@ -349,15 +351,15 @@ def classify(args):
                 continue
             n = sm.image(va)
             ob = to_off(vb)
-            if n is not None and ob is not None and n == ob and (va >> 16) >= 0xC0:
+            if n is not None and ob is not None and n == ob and (va >> 16) >= M.base:
                 return "long"
         for c in (o - 1, o):
             va, vb = word(wa, c, 2), word(wb, c, 2)
             if va == vb:
                 continue
-            for bk in range(0xC0, 0x100):
+            for bk in M.canon_banks:
                 n = sm.image((bk << 16) | va)
-                if n is None or (n & 0xFFFF) != vb or (n >> 16) != (bk & 0x3F):
+                if in_bank(n, bk) != vb:
                     continue
                 if ((bk << 16) | va) in rets or bk in stack_banks[k]:
                     return "ret"
@@ -367,16 +369,16 @@ def classify(args):
         va, vb = int(wa[o]), int(wb[o])
         for bk in stack_banks[k]:
             for lo in range(256):
-                n = sm.image((bk << 16) | (va << 8) | lo)
-                if n is not None and (n >> 16) == (bk & 0x3F) and ((n >> 8) & 0xFF) == vb:
+                n = in_bank(sm.image((bk << 16) | (va << 8) | lo), bk)
+                if n is not None and n >> 8 == vb:
                     return "hi"
         # the low byte alone of such an address, pushed by an 8-bit PHA (7E:05C5, frame 656 of
         # status_party.inp: the boot program's interrupt handler at 7E:A266 saves A with `phb / pha`
         # while A holds the low byte of the Huffman reader's D2 stream address, $1E of D2:EE1E)
         for bk in stack_banks[k]:
             for hi in range(256):
-                n = sm.image((bk << 16) | (hi << 8) | va)
-                if n is not None and (n >> 16) == (bk & 0x3F) and (n & 0xFF) == vb:
+                n = in_bank(sm.image((bk << 16) | (hi << 8) | va), bk)
+                if n is not None and (n & 0xFF) == vb:
                     return "lo"
         return None
 
@@ -488,8 +490,7 @@ def classify(args):
               " frame, word at the offset a -> b, banks in which b is the layout image of a):")
         for o, n in sorted(bad_cells.items(), key=lambda t: (first[t[0]][0], t[0]))[:args.list]:
             f, w0, w1 = first[o]
-            banks = [b for b in range(0xC0, 0xE0)
-                     if (lambda n_: n_ is not None and (n_ & 0xFFFF) == w1)(sm.image((b << 16) | w0))]
+            banks = [b for b in M.canon_banks if in_bank(sm.image((b << 16) | w0), b) == w1]
             print("  %05X  %6d  run %-5d first %d  %04X -> %04X  %s" % (o, n, longest[o], f, w0, w1,
                                                           " ".join("%02X" % b for b in banks) or "-"))
     if args.used:
@@ -503,7 +504,8 @@ def classify(args):
 # ---- deriving the declarations from the database ----------------------------------------------
 
 def derive(args):
-    sys.path.insert(0, os.path.join(ROOT, "tools", "dis"))
+    # in front: tools/dis has the trace.py and tracer.py meant here
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "dis"))
     import db as dbmod
     import trace as tracemod
     import analysis
@@ -536,9 +538,9 @@ def derive(args):
 
     def _addr(off):
         a = (prog.run_bank(off) << 16) | (off & 0xFFFF)
-        if a in database.operands or off >= prog.n:
+        if a in database.operands or off >= M.size:
             return a
-        return ((0xC0 | (off >> 16)) << 16) | (off & 0xFFFF)   # code run through a mirror bank (00:84E1)
+        return M.canon(off)   # code run through a mirror bank (00:84E1)
 
     # ROM bytes inside pointer fields / pointer tables -> (field start, size, bank of the target)
     field_at = {}
@@ -629,7 +631,7 @@ def derive(args):
     def _rom_field(ins):
         """Bank of the 2-byte pointer field a non-indexed ROM operand reads, or None."""
         a, _assumed = prog.mem_address(ins)
-        if a is None or (a >> 16) in (0x7E, 0x7F) or ((a >> 16) & 0x7F < 0x40 and (a & 0xFFFF) < 0x8000):
+        if a is None or M.rom_off(a) is None:
             return None
         ro = to_off(a)
         f = field_at.get(ro) if ro is not None else None
@@ -671,7 +673,7 @@ def derive(args):
                 a, _assumed = prog.mem_address(ins)
                 if a is None:
                     return None
-                ro = to_off(a) if (a >> 16) not in (0x7E, 0x7F) and not ((a >> 16) & 0x7F < 0x40 and (a & 0xFFFF) < 0x8000) else None
+                ro = to_off(a)
                 if ro is not None:
                     if mode in ("ax", "ay", "alx"):
                         # a table read: the banks of every field of the table (the tileset pointers
@@ -821,7 +823,7 @@ def derive(args):
         stored.add(key)
         pv = prog.prev_insn(off)
         if pv is not None and OPS[pv.op][0] == "LD" + reg and OPS[pv.op][1] in ("im", "ix", "i8") and \
-                0xC0 <= pv.val < 0xE0 and off not in breaks:
+                pv.val in M.canon_banks and off not in breaks:
             bankstores.setdefault(key, []).append(("%02X:%04X" % (prog.run_bank(off), off & 0xFFFF), pv.val, off))
         s = source(off, reg)
         dp_src = None
@@ -872,7 +874,7 @@ def derive(args):
         dst = ((dbank - 0x7E) << 16) | regs["Y"]
         here = "%02X:%04X" % (prog.run_bank(off), off & 0xFFFF)
         decls[(dst, "copy", 0, regs["A"] + 1)] = {
-            (0xC0 | (src >> 16)) << 16 | (src & 0xFFFF):
+            M.canon(src):
             "block copy at %s of $%X bytes from the ROM" % (here, regs["A"] + 1)}
 
     # long pointers: a cell whose byte +2 receives a ROM bank immediate (`lda #$BB / sta cell+2`) and
@@ -931,8 +933,8 @@ def derive(args):
     rets = []
     for off in prog.insn_offs:
         ins = prog.insn[off]
-        if ins.op in (0x20, 0xFC, 0x22) and off < prog.n:
-            rets.append(((0xC0 | (off >> 16)) << 16) | ((off + ins.ln - 1) & 0xFFFF))
+        if ins.op in (0x20, 0xFC, 0x22) and off < M.size:
+            rets.append(M.canon(off + ins.ln - 1))
     decls[(0, "ret", 0, len(rets))] = {0: ",".join("%06X" % r for r in sorted(rets))}
     rows = sorted(decls.items(), key=lambda t: (t[0][0], str(t[0][1])))
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
@@ -966,8 +968,8 @@ def main(argv=None):
     p.add_argument("--map", required=True)
     p.add_argument("--decl", required=True)
     p.add_argument("--exclude")
-    p.add_argument("--rom-a", default=os.path.join(ROOT, "baserom.sfc"), help="ROM of run A (default baserom.sfc)")
-    p.add_argument("--rom-b", help="ROM of run B (default: som.sfc next to the map)")
+    p.add_argument("--rom-a", default=ROM, help="ROM of run A (default: the game's ROM)")
+    p.add_argument("--rom-b", help="ROM of run B (default: the built ROM next to the map)")
     p.add_argument("--boot-a", help="boot.bin of run A's build (a build that gives MATCH); with it, a byte of "
                                     "the boot program's RAM copy that is still its assembled byte in both runs is explained")
     p.add_argument("--boot-b", help="boot.bin of run B's build (default: boot.bin next to the map)")

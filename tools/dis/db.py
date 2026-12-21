@@ -9,10 +9,11 @@ import glob
 import os
 import re
 
+import gameprofile
 from c816 import parse_addr, parse_num, parse_range, fa
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DBDIR = os.environ.get("SOM_DB") or os.path.join(ROOT, "db")     # SOM_DB: try changes on a copy
+ROOT = gameprofile.current().root
+DBDIR = gameprofile.current().db_dir            # <NAME>_DB in the environment: try changes on a copy
 
 LABEL_KINDS = ("routine", "entry", "local", "data", "table")
 DATA_TYPES = ("bytes", "words", "longs", "ptr16", "ptr24", "struct", "text", "asset", "fill")

@@ -17,14 +17,14 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+from gameenv import M, P, ROM, ROOT   # noqa: E402
 
 
 def load_labels():
     """name -> (canonical address, module) of every `routine` / `entry` label."""
     out = {}
-    for p in glob.glob(os.path.join(ROOT, "db", "modules", "*", "labels.txt")):
+    for p in glob.glob(os.path.join(P.db_dir, "modules", "*", "labels.txt")):
         mod = os.path.basename(os.path.dirname(p))
         for line in open(p, encoding="utf-8"):
             m = re.match(r"([0-9A-F]{2}):([0-9A-F]{4})\s+(routine|entry|label)\s+(\S+)", line)
@@ -50,7 +50,7 @@ def main(argv=None):
     ap.add_argument("--routines", default="")
     ap.add_argument("--module", default="")
     ap.add_argument("--out")
-    ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
+    ap.add_argument("--rom", default=ROM)
     ap.add_argument("--watch", default="", help="WRAM addresses (hex, 2 bytes) printed every 600 frames")
     args = ap.parse_args(argv)
     job = json.load(open(args.job)) if os.path.exists(args.job) else json.loads(args.job)
@@ -88,7 +88,7 @@ def main(argv=None):
             print("  ?? %s" % n)
             continue
         a = labels[n][0]
-        ok = bool(cdl[a & 0x3FFFFF & 0x1FFFFF] & 1)
+        ok = bool(cdl[M.rom_off(a)] & 1 if M.rom_off(a) is not None else 0)
         hit += ok
         print("  %s %06X %s" % ("RAN" if ok else "-- ", a, n))
     if want:

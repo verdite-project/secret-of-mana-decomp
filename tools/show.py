@@ -27,11 +27,11 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "dis"))
 
 import c816                            # noqa: E402
-from c816 import OPS, fa, canon, to_off, ROMSIZE, parse_addr  # noqa: E402
+from c816 import OPS, fa, canon, to_off, parse_addr  # noqa: E402
+from mapping import M   # noqa: E402
 import db as dbmod                     # noqa: E402
 import trace as tracemod               # noqa: E402
 import analysis                        # noqa: E402
@@ -277,7 +277,7 @@ def resolve(prog, text, ram_first=None):
     off = to_off(a)
     if off is not None and off < prog.n and prog.region_of(off) is not None and (a >> 16) not in (0x7E, 0x7F):
         return ("rom", off)
-    if off is not None and off >= ROMSIZE and prog.kind[off]:
+    if off is not None and off >= M.size and prog.kind[off]:
         key = prog.ram_key(a)
         if key is not None and ram_first is not False:
             # 7E:8000-D6D3: the boot program runs there before the game uses the same RAM

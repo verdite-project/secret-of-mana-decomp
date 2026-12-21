@@ -47,7 +47,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-ROOT = os.path.dirname(os.path.dirname(HERE))
+from gameenv import ROOT   # noqa: E402
 
 import inputs as inp          # noqa: E402
 import traceagg               # noqa: E402

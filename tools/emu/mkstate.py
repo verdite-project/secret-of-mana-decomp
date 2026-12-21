@@ -39,8 +39,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+from gameenv import ROM, ROOT   # noqa: E402
 
 import inputs as inp     # noqa: E402
 import jobs              # noqa: E402
@@ -106,7 +106,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--from", dest="src")
     ap.add_argument("--out")
-    ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
+    ap.add_argument("--rom", default=ROM)
     ap.add_argument("--states", help="build every state of RECIPES in this directory (no steps)")
     ap.add_argument("--shift-map", help="shift map of a shifted ROM (default: shift-map.tsv beside it)")
     ap.add_argument("--timeout-frames", type=int, default=6000)

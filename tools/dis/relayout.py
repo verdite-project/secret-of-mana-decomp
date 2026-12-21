@@ -47,7 +47,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c816                      # noqa: E402
-from c816 import to_off, canon, fa, parse_addr, parse_range, ROMSIZE   # noqa: E402
+from c816 import to_off, canon, fa, parse_addr, parse_range   # noqa: E402
+from mapping import M   # noqa: E402
 import db as dbmod               # noqa: E402
 
 ROOT = dbmod.ROOT
@@ -247,7 +248,7 @@ def new_map(old, spec):
             k = o.split("=")[0]
             res = [x for x in res if x.split("=")[0] != k] + [o]
         out.append(Line(a, e, mod, path, res, comments))
-    out.sort(key=lambda x: (x.start < 0xC00000, x.start))     # the ROM first, then the RAM programs
+    out.sort(key=lambda x: M.order(x.start))     # the ROM first, then the RAM programs
     if errors:
         print("relayout: db/layout.txt does not fit db/modules.txt:")
         for x in errors:
@@ -595,7 +596,7 @@ class Relayout:
         out = {}
         for o, lab in p.labels.items():
             reg = p.region_of(o)
-            a = canon(o) if o < ROMSIZE else o + reg.delta
+            a = canon(o) if o < M.size else o + reg.delta
             out[a] = lab.text
         return out
 

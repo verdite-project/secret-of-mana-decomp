@@ -27,23 +27,21 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c816
-from c816 import OPS, oplen, to_off, canon, fa, ROMSIZE
+import gameprofile
+from c816 import OPS, oplen, to_off, canon, fa
+from mapping import M
 from tracer import Tracer
 import lz
 import db as dbmod
 
-ROM_PATH = os.path.join(dbmod.ROOT, "baserom.sfc")
 ROUNDS = 4
 HEAD_LINES = 6          # comment lines at the top of every code.txt
 DAMAGE_KEYS = ("overlap", "flag_conflict", "forbidden", "io_call", "bank_conflict")
 
 
-def load_image(database, rom_path=ROM_PATH):
+def load_image(database, rom_path=None):
     """ROM bytes followed by the decompressed overlays; registers the overlays in c816."""
-    with open(rom_path, "rb") as f:
-        rom = f.read()
-    if len(rom) != ROMSIZE:
-        raise SystemExit("%s: expected %d bytes" % (rom_path, ROMSIZE))
+    rom = gameprofile.current().read_rom(rom_path)
     c816.OVERLAYS.clear()
     img = bytearray(rom)
     for (ram, codec, src) in database.overlays:
@@ -57,7 +55,7 @@ def load_image(database, rom_path=ROM_PATH):
 
 
 def image_size():
-    n = ROMSIZE
+    n = M.size
     for (s, e, vo) in c816.OVERLAYS:
         n = max(n, vo + e - s)
     return n
@@ -101,7 +99,7 @@ def run_trace(img, database, verbose=False, immslots=True):
         prev_summary = {k: set(v) for k, v in t.summary.items() if v}
         bases = set(to_off(v[0]) for v in t.tables.values() if to_off(v[0]) is not None)
         if verbose:
-            print("round %d: code bytes %d, tables %d" % (r, sum(1 for k in t.kind[:ROMSIZE] if k), len(t.tables)))
+            print("round %d: code bytes %d, tables %d" % (r, sum(1 for k in t.kind[:M.size] if k), len(t.tables)))
     bad_seeds = []          # (address, file, line, reason); reason "damage" is an error
     for (a, m, x, tier, func, mod, path, line, _seq) in later:
         off = to_off(a)
@@ -160,7 +158,7 @@ def immslot_scan(t, img, database):
                     hit = True
                 j += ln
             if hit:
-                bank = t.ibank.get(o, 0xC0 | (o >> 16))
+                bank = t.ibank.get(o, M.bank_of(o))
                 out.append((o, (bank << 16) | val, m, x))
             o += 3
     return out
@@ -184,12 +182,12 @@ def immarg_scan(t, img, database):
         o = to_off(rt)
         if o is not None:
             want[o] = (reg, slot, m, x)
-    for o in sorted(k for k in t.iflags if k < ROMSIZE):
+    for o in sorted(k for k in t.iflags if k < M.size):
         op = img[o]
         if op not in (0x20, 0x22) or t.kind[o] != 1:
             continue
         if op == 0x20:
-            bank = t.ibank.get(o, 0xC0 | (o >> 16))
+            bank = t.ibank.get(o, M.bank_of(o))
             tg = to_off((bank << 16) | img[o + 1] | (img[o + 2] << 8))
         else:
             tg = to_off(img[o + 1] | (img[o + 2] << 8) | (img[o + 3] << 16))
@@ -216,7 +214,7 @@ def immarg_scan(t, img, database):
             if img[k] == REG_LOAD[reg]:
                 wide = all(not f[0 if reg == "A" else 1] for f in fl)
                 if wide:
-                    bank = t.ibank.get(k, 0xC0 | (k >> 16))
+                    bank = t.ibank.get(k, M.bank_of(k))
                     out.append((k, (bank << 16) | img[k + 1] | (img[k + 2] << 8), m, x, slot))
                 break
             if mn in REG_WRITERS[reg] or img[k] in c816.TERMINATORS or mn in ("JSR", "JSL", "MVN", "MVP") or \
@@ -235,7 +233,7 @@ def apply_immslots(t, img, database, log=None):
         new = False
         for (site, target, m, x, _slot) in found:
             to = to_off(target)
-            if to is None or to >= ROMSIZE or t.kind[to] == 2 or to in t.forbid:
+            if to is None or to >= M.size or t.kind[to] == 2 or to in t.forbid:
                 continue
             if t.kind[to] == 1 and (m, x) in t.iflags[to]:
                 continue
@@ -324,7 +322,7 @@ def render(t, img, database):
         lines.setdefault(reg.module, []).append((cs, "code %s-%s m%d x%d t%d" % (
             fa(cs), fa(ce), 8 if m else 16, 8 if x else 16, tier)))
         banks = set(t.ibank.get(o) for o in range(s, e) if t.kind[o] == 1)
-        if s < ROMSIZE and banks != {reg.run}:
+        if s < M.size and banks != {reg.run}:
             warns.append("code %s-%s traced in bank(s) %s but %s has run=%02X" % (
                 fa(cs), fa(ce), ",".join("%02X" % b for b in sorted(banks)), reg.path, reg.run))
     for site, (tab, ents, is_call) in sorted(t.tables.items()):
@@ -355,10 +353,10 @@ def render(t, img, database):
 
 
 def summary(t, img):
-    n1 = sum(1 for o in range(ROMSIZE) if t.kind[o] and t.tier[o] == 1)
-    n2 = sum(1 for o in range(ROMSIZE) if t.kind[o] and t.tier[o] == 2)
-    n3 = sum(1 for o in range(ROMSIZE) if t.kind[o] and t.tier[o] >= 3)
-    ov = sum(1 for o in range(ROMSIZE, len(t.kind)) if t.kind[o])
+    n1 = sum(1 for o in range(M.size) if t.kind[o] and t.tier[o] == 1)
+    n2 = sum(1 for o in range(M.size) if t.kind[o] and t.tier[o] == 2)
+    n3 = sum(1 for o in range(M.size) if t.kind[o] and t.tier[o] >= 3)
+    ov = sum(1 for o in range(M.size, len(t.kind)) if t.kind[o])
     multi = sum(1 for o, fl in t.iflags.items() if len(fl) > 1)
     return ("code bytes in ROM: %d (tier 1 %d, tier 2 %d, tier 3 %d); overlay %d; instructions %d; "
             "reached in more than one M/X state %d; operand-width conflicts %d; jump tables %d (%d entries)" % (

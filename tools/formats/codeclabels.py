@@ -52,8 +52,11 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(os.path.dirname(HERE), "dis"))
+import gameprofile                              # noqa: E402
+
+ROOT = gameprofile.current().root
 
 OUT_DIR = os.path.join(ROOT, "db", "assets", "labels")
 CODECS = ("misc", "setup", "anim", "tables", "gfx")
@@ -63,7 +66,6 @@ STYLE = re.compile(r"^[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+)*$")
 # run that misc/itemnames.py or setup/listnames.py does not name, e.g. one an edit added) is
 # published without a name: the label exists (automatic name data_XXXXXX), the codec label is
 # kept in the comment.
-ADDR_IN_NAME_RE = re.compile(r"(?:^|_)(?:[CD][0-9A-F]|7[EF])[0-9A-F]{4}(?:_|$)|_[0-9A-Fa-f]{4,6}$")
 
 # names that the code proves better than the generated rule (address -> name), with evidence
 OVERRIDES = {
@@ -347,7 +349,7 @@ def validate(res, database=None):
     for c, items in res.items():
         keep = []
         for a, kind, name, src in items:
-            if ADDR_IN_NAME_RE.search(name):
+            if gameprofile.addr_in_name(name):
                 name = None
             if name is None:
                 if a in labelled or a in asset_starts or a in seen_a:

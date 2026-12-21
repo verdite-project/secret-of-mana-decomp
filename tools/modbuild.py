@@ -29,16 +29,17 @@ import shlex
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "dis"))
 
-from c816 import fa, canon, to_off, ROMSIZE   # noqa: E402
+import gameprofile                             # noqa: E402
+from c816 import fa, canon, to_off   # noqa: E402
+from mapping import M   # noqa: E402
 from gen import long_form                      # noqa: E402
 
 LZ_FILL = 0xFF              # bytes after a recompressed LZ stream that came out shorter than its slot
-HEADER = 0xFFB0             # HiROM header at C0:FFB0 (file offset $FFB0)
-CHECKSUM_COMPLEMENT = 0xFFDC
-CHECKSUM = 0xFFDE
+COMPLEMENT = 0x1C           # checksum complement and checksum in the header ($00:FFDC, $00:FFDE)
+
+ROOT = gameprofile.current().root
 
 
 class ModError(Exception):
@@ -256,8 +257,8 @@ class ModAsset:
             # the address the codec meant, read the way the original value is read
             a24n = v if size == 3 else ((a24 & 0xFF0000) | v)
             tn = to_off(a24n)
-            if tn is None and size == 3:
-                tn = to_off(a24n | 0xC00000)
+            if tn is None and size == 3 and gameprofile.current().bank_without_base:
+                tn = to_off(M.with_base(a24n))
             if newv == oldv and own is None:
                 self.fields.append((np_, x, "ext", None))
                 continue
@@ -648,15 +649,19 @@ def main():
 # ---------------------------------------------------------------------------------------------
 # after the link
 
-def fix_checksum(rom):
-    """Recompute the internal checksum of the HiROM header (C0:FFDC complement, C0:FFDE sum) in
-    place: the 16-bit sum of every byte of the image, computed with the two words set to
-    $FFFF / $0000 (which add $1FE, as any complement/checksum pair does). -> (old, new) sums."""
-    old = rom[CHECKSUM] | rom[CHECKSUM + 1] << 8
-    rom[CHECKSUM_COMPLEMENT:CHECKSUM_COMPLEMENT + 4] = b"\xFF\xFF\x00\x00"
-    total = sum(rom) & 0xFFFF
-    rom[CHECKSUM_COMPLEMENT:CHECKSUM_COMPLEMENT + 2] = (total ^ 0xFFFF).to_bytes(2, "little")
-    rom[CHECKSUM:CHECKSUM + 2] = total.to_bytes(2, "little")
+def fix_checksum(rom, mapping=None):
+    """Recompute the internal checksum in the header ($00:FFDC complement, $00:FFDE sum) in place:
+    the 16-bit sum of the image as the cartridge shows it (mapping.Mapping.checksum: the last part of
+    a size that is not a power of two counts as often as it repeats), computed with the two words set
+    to $FFFF / $0000 (which add $1FE, as any complement/checksum pair does). `mapping`: that of the
+    output when it is not the game's own (an expanded ROM). -> (old, new) sums."""
+    m = mapping or M
+    at = m.header + COMPLEMENT
+    old = rom[at + 2] | rom[at + 3] << 8
+    rom[at:at + 4] = b"\xFF\xFF\x00\x00"
+    total = m.checksum(rom)
+    rom[at:at + 2] = (total ^ 0xFFFF).to_bytes(2, "little")
+    rom[at + 2:at + 4] = total.to_bytes(2, "little")
     return old, total
 
 

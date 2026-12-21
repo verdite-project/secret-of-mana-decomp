@@ -34,8 +34,8 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+from gameenv import ROM, ROOT   # noqa: E402
 BATCH_DIR = os.path.join(ROOT, "build", "emu", "batch")
 
 
@@ -292,7 +292,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("run")
     a.add_argument("name")
-    a.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
+    a.add_argument("--rom", default=ROM)
     a.add_argument("--workers", type=int, default=3)
     a.add_argument("--flush-every", type=int, default=12)
     a.add_argument("--job-timeout", type=int, default=900)

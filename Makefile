@@ -4,7 +4,7 @@
 PYTHON ?= python
 BUILD  ?= build/default
 
-.PHONY: all setup build strict lint check trace-check fill-check shift-selftest moved clean
+.PHONY: all setup build strict lint check trace-check fill-check shift-selftest unit-tests moved clean
 
 all: build
 
@@ -33,7 +33,11 @@ fill-check:
 shift-selftest:
 	$(PYTHON) tools/dis/shiftcheck.py selftest
 
-check: trace-check lint fill-check shift-selftest build
+# address conversion of every cartridge mapping, and the other tests that need no ROM
+unit-tests:
+	$(PYTHON) -m unittest discover -s tools/tests
+
+check: trace-check lint fill-check shift-selftest unit-tests build
 
 # the three moved test ROMs of docs/relocation.md (SHA-1 291838f1..., cd9d5e32..., a6cf85e3...);
 # the padded builds take their fill-run decisions from db/unread_fill.txt. Each build fails on any

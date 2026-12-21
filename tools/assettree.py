@@ -42,7 +42,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(HERE, "dis"))
+import gameprofile                  # noqa: E402
+
+ROOT = gameprofile.current().root
 FORMATS = os.path.join(HERE, "formats")
 
 CODECS = ["anim", "event", "gfx", "lz", "maps", "misc", "setup", "sound", "tables", "vm"]
@@ -112,7 +115,7 @@ def rel(path):
 # fresh extraction (cached per build directory and tools stamp)
 
 def fresh_tree(build_dir, stamp, codecs=CODECS, quiet=True):
-    """Extract `codecs` from baserom.sfc into <build>/fresh-assets/. -> path of that tree."""
+    """Extract `codecs` from the ROM into <build>/fresh-assets/. -> path of that tree."""
     top = os.path.join(build_dir, "fresh-assets")
     key = "%s %s\n" % (stamp, os.environ.get("SOM_DB", ""))
     keyfile = os.path.join(top, ".stamp")

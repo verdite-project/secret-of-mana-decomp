@@ -22,14 +22,16 @@ import collections
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c816                      # noqa: E402
+import gameprofile               # noqa: E402
 from c816 import OPS, to_off, canon, fa, parse_addr   # noqa: E402
+from mapping import M            # noqa: E402
 import db as dbmod               # noqa: E402
 import trace as tracemod         # noqa: E402
 import analysis                  # noqa: E402
 import regs                      # noqa: E402
 import ptrs                      # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = dbmod.ROOT
 
 AUTO_CTX = "context.auto.txt"
 AUTO_OPS = "operands.auto.txt"
@@ -235,11 +237,10 @@ def render_tables(database, prog, tables, tables24, extra=()):
         to = to_off(a)
         if isinstance(bank, tuple):                 # bankat=+N: the entry's own bank byte
             if rom is None:
-                with open(os.path.join(ROOT, "baserom.sfc"), "rb") as f:
-                    rom = f.read()
+                rom = gameprofile.current().read_rom()
             bo = to_off(a + bank[1])
             bank = rom[bo] if bo is not None else None
-            if bank is None or bank < 0xC0 and not 0x40 <= bank < 0x7E:
+            if bank is None or not M.whole_bank(bank):
                 continue
         if to is None or prog.region_of(to) is None:
             continue
@@ -284,7 +285,7 @@ def main(argv):
                 print("  %s %s" % (fa(canon(o)), why))
         return 0
     per = render(database, prog, rc)
-    rr_path = argv[argv.index("--romread") + 1] if "--romread" in argv else os.environ.get("SOM_ROMREAD")
+    rr_path = argv[argv.index("--romread") + 1] if "--romread" in argv else gameprofile.current().env("ROMREAD")
     fnd = ptrs.Finder(prog, rc, ptrs.load_coverage(ROOT) if "--cov" in argv else None,
                       ptrs.load_romread(rr_path) if rr_path else None)
     found = fnd.run()

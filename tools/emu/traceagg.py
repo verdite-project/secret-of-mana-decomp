@@ -33,6 +33,8 @@ stream (new E = carry before XCE) starting from the value the host read at the c
 """
 import numpy as np
 
+from gameenv import M
+
 ROW = 46
 TRACE_FORMAT = "[ByteCode,11] [P,2h] [SP,4h] [D,4h] [DB,2h][EffectiveAddress,10][Align,45]"
 
@@ -66,12 +68,9 @@ def _isin_ops(op, ops):
     return lut[op]
 
 
-def rom_offset_array(addr, rom_mask=0x1FFFFF):
-    """HiROM: returns (is_rom, offset) for an array of 24-bit CPU addresses."""
-    bank = (addr >> 16) & 0xFF
-    lo = addr & 0xFFFF
-    is_rom = ((bank & 0x40) != 0) & (bank != 0x7E) & (bank != 0x7F) | (((bank & 0x40) == 0) & (lo >= 0x8000))
-    return is_rom, (addr & rom_mask)
+def rom_offset_array(addr):
+    """Returns (is_rom, offset) for an array of 24-bit CPU addresses."""
+    return M.rom_off_array(addr)
 
 
 def parse_chunk(path, e_init=0, vectors=()):

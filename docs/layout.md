@@ -5,14 +5,14 @@ The source tree under `src/`, one line per directory and file. This file is gene
 range, and what it holds, is written in `db/layout.txt` (the comment after each file) and applied
 by `tools/dis/relayout.py` (`docs/database.md`, "The layout"); edit that file, not this one. Each
 directory is one module (`db/modules/<module>/`, notes in `docs/modules/<module>.md`).
-Ranges are canonical addresses, end exclusive; files of
-banks C0-C2 above $8000 run in the mirror banks 00-02. `fixed`: the file starts a memory area that
+Ranges are canonical addresses, end exclusive; a file
+may run in another bank that shows it (`run=` in `db/modules.txt`). `fixed`: the file starts a memory area that
 stays at its address (`db/modules.txt` says why).
 
 | | |
 |---|---|
 | `src/include/` | generated includes (`ram.inc`, `structs.inc`, `constants.inc`) and the fixed `common.inc`, `macros.inc`, `hardware.inc` |
-| `src/sound/spc/` | the SPC700 sound driver, hand-maintained (not generated) |
+| `src/sound/spc/` | hand-maintained (not generated) |
 | `src/som.cfg` | linker configuration (generated) |
 
 20 directories, 280 files (44 in `src/data/`, 236 in the other directories).
