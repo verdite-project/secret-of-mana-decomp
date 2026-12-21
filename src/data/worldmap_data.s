@@ -42,7 +42,7 @@ Mode7Scene_Tiles:
     .incbin "assets/gfx/world/scene_mode7_C66A00.bin"
 
 Gfx_Bg3ExtraTiles:
-    .incbin "assets/gfx/world/C66C00.bin"
+    .incbin "assets/gfx/world/bg3_extra_tiles_C66C00.bin"
 
 Bg3Scene_PictureTiles:
     .incbin "assets/misc/bg3_picture.bin", $0, $120

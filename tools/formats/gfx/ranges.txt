@@ -251,7 +251,10 @@ C6:3000 C6:4000 tiles world/C63000 label=Gfx_WorldSpriteTiles fmt=4 note=to-VRAM
 # 16 mode 7 tiles at C6:6A00 (two pixels per byte, low nibble first), 16 + 8 colours at C6:75D0 / C6:75F0.
 C6:6700 C6:6A00 tiles world/scene_sprites_C66700 fmt=4 label=Mode7Scene_SpriteTiles note=24-tiles,-DMA-from-C6:6700-to-VRAM-$4000-(Mode7Scene_LoadGraphics)
 C6:6A00 C6:6C00 tiles world/scene_mode7_C66A00 fmt=n4 cols=4 label=Mode7Scene_Tiles note=16-mode-7-tiles-(Mode7Scene_LoadGraphics)
-C6:6C00 C6:7400 tiles world/C66C00 label=Gfx_Bg3ExtraTiles fmt=4 note=to-VRAM-$4900-(C1:F69B)
+# C6:6C00: 128 BG3 tiles.  Map_InitBg3 sends the $800 bytes to VRAM $4900 when mapChangeFlags bit 0 is
+# set; Map_SetBgRegisters puts BG3 tiles at $4000 (BG34NBA 4) in BG mode 1, where BG3 is 2bpp, so they are
+# BG3 tiles $120-$19F (BG1/BG2 tiles at $0000 do not reach $4900).  Colours: Pal_Bg3ExtraColours, row 0.
+C6:6C00 C6:7400 tiles world/bg3_extra_tiles_C66C00 label=Gfx_Bg3ExtraTiles fmt=2 note=128-BG3-tiles-(2bpp)-to-VRAM-$4900-(Map_InitBg3)
 C6:75B0 C6:75D0 pal world/C675B0 label=Pal_Bg3ExtraColours cols=16
 C6:75D0 C6:75F0 pal world/scene_C675D0 cols=16 label=Mode7Scene_Colours note=16-colours,-the-first-is-the-backdrop-(Mode7Scene_LoadGraphics)
 C6:75F0 C6:7600 pal world/scene_sprites_C675F0 cols=8 label=Mode7Scene_SpriteColours note=8-sprite-colours-to-CGRAM-$80
