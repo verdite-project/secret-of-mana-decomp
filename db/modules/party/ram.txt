@@ -60,9 +60,9 @@
 7E:001A 2 contactHalfHeight      scope=partyContact note=layer1PixelHeight / 2
 7E:001C 2 contactActor           scope=partyContact note=character of the contact (becomes eventTriggerActor)
 7E:001E 2 contactObject          scope=partyContact note=object touched (becomes eventOtherActor); 0 for a struck map tile
-7E:0050 1 contactObjectBit       scope=partyContact note=bit of the opposing slot being tested: $11 for slot 3, shifted left per slot (Party_CheckCharacterContacts); Combat_TestWeaponBoxes sets it in struckMask / pendingHits
+7E:0050 1 contactObjectBit       scope=partyContact note=bit of the opposing slot being tested: $11 for slot 3, shifted left per slot (Party_CheckCharacterContacts); Party_TestWeaponBoxes sets it in struckMask / pendingHits
 7E:0051 1 contactCharacterBit    scope=partyContact note=bit of the character being tested: $11 for character 0, shifted left per character (Party_UpdateObjectContacts / Party_CheckCharacterContacts)
-7E:0010 2 boxAOffset             scope=partyContact note=signed x, y offset of the first box (Combat_TestWeaponBoxes -> Collision_TestBoxOverlap)
+7E:0010 2 boxAOffset             scope=partyContact note=signed x, y offset of the first box (Party_TestWeaponBoxes -> Collision_TestBoxOverlap)
 7E:0012 2 boxASize               scope=partyContact note=half width, half height of the first box; Collision_TestBoxOverlap replaces it with (boxASize + boxBSize) / 2
 7E:0014 2 boxBOffset             scope=partyContact note=signed x, y offset of the second box
 7E:0016 2 boxBSize               scope=partyContact note=half width, half height of the second box

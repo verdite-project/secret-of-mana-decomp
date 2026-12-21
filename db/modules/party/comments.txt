@@ -21,7 +21,7 @@ C0:BDA4 head Entry: clears controllerMask and heldControllerMask of actor X, the
 C0:BDA4 head Actor_RestartAi. In: X = actor offset (16-bit index).
 C0:BDB0 head Restarts the AI of actor X for its typeId (Ai_StartFar).
 C0:BDB0 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:BDBB head Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware (multitap
+C0:BDBB head Far entry of Controller_ToggleCharacter (DB = 0). Called from Joypad_ReadHardware (multitap
 C0:BDBB head change), Actor_ApplyRefreshFlags and Event_OpPartyRemove. In: X = controller.
 C0:BDBB head Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
 C0:BDC5 head Controller X takes or drops a character (skipped while controllerCharMask,x is
@@ -46,7 +46,7 @@ C0:BEAA head & $FFF through Event_TriggerFar.
 C0:BEAA head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:BEFC head Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
 C0:BEFC head eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
-C0:BEFC head Oam_RedrawObjectsForMenu, Menu_CallAndApply (X / Y as on entry), Oam_Clear, then scrolls back
+C0:BEFC head Oam_RedrawObjectsForMenu, Field_RunRingMenu (X / Y as on entry), Oam_Clear, then scrolls back
 C0:BEFC head (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
 C0:BEFC head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:BF38 head Draws the controller mark of each HUD record (record byte 5 = low byte of its BG3 address $5Bxx; 0 =
@@ -151,7 +151,7 @@ C1:CD4E head Party_CheckCharacterContacts for X = 0, $200, $400 (contactCharacte
 C1:CD4E head eventState is 0 and a contact was recorded: eventTriggerActor = contactActor, eventOtherActor =
 C1:CD4E head contactObject; for an object event (contactEvent < $8000) the object turns to face the character
 C1:CD4E head and its x/y and z speeds are cleared; then Event_TriggerFar(contactEvent & $0FFF).
-C1:CD4E head In: nothing (sets its own widths). Called with jsl (Field_MoveActors); RTL.
+C1:CD4E head In: nothing (sets its own widths). Called with jsl (Actor_MoveAll); RTL.
 C1:CDCD head Contact tests for character X. Skips a slot with slotState 0 or negative, displayFlags bit 7 or
 C1:CDCD head status+1 bit 7. Normal map (mapEntityMode bit 7 clear): only a controlled character, tested with
 C1:CDCD head Party_TestObjectContactNear against every active object in slots 3-11 on the same layer. Battle
@@ -168,7 +168,7 @@ C1:CE72 head beyond the range (contactGapX = dx - contactRange, contactGapY = dy
 C1:CE72 head stores gapX (word) and the side bits in the object's charOffsets +0/+2 (character 0), +3/+5 (1),
 C1:CE72 head +6/+8 (2). A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's
 C1:CE72 head contactLatches.
-C1:CE72 head Battle map: Combat_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
+C1:CE72 head Battle map: Party_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
 C1:CE72 head $10 records the object event once when a controlled character comes near (Party_LatchContactBit,
 C1:CE72 head low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
 C1:CE72 head $30 when the two face each other and Party_TestFacingContact latches (not facing: movement blocked).
@@ -259,7 +259,7 @@ C1:E06F head Sets up one character for the new map: palette (Actor_LoadPalette),
 C1:E06F head clears forcedAnimId and attackLevel, facing from doorMode bits 5-6 (when doorMode bit 7; 3 = $82),
 C1:E06F head framePieceCount = 1, frameBank = $D2, layerFlags bit 7 from doorOnLayer2 (cameraSaveState layerFlags when
 C1:E06F head mapChangeFlags bit 7), and places it at the view's left + $80, top + $72 (wrapped). In: X = actor. RTS.
-C2:AFD0 head Actor_ClearBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
+C2:AFD0 head Party_ClearCharacterBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
 C2:AFE3 head Ends the Barrel status of an active character: when status+1 bit 2 (STATUS_BARREL) is set and none of
 C2:AFE3 head $C1, clears it; then, with effectState = 0, cancels actionKind and animId (unless actionKind is 0 or
 C2:AFE3 head $20), sets animKey = $FF and reloads the weapon graphics (Actor_LoadWeaponGraphicsFar).

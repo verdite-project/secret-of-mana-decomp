@@ -14,7 +14,7 @@ C0:6417 head Jump-table entry: Shop_OpenForge (from Stub_Shop_OpenForge).
 C0:641A head Jump-table entry: RingMenu_DimPaletteFar (from Unused_Fx_DimRingMenuPalette).
 C0:641D head Jump-table entry: RingMenu_RestorePaletteFar (from Unused_Fx_RestoreRingMenuPalette).
 C0:6420 head Jump-table entry: Inventory_AddItem (from Stub_Inventory_AddItem and Treasure_GiveDrop).
-C0:6423 head Jump-table entry: Inventory_AddEquippedItem (from Character_Init).
+C0:6423 head Jump-table entry: Inventory_AddEquippedItem (from Stats_InitCharacter).
 C0:6426 head Jump-table entry: Inventory_GetWeaponId (from the WeaponLevels screens).
 C0:6429 head JSL form of Icons_UploadList. In: X = VRAM word address, 12 icon ids at ringEntrySprites,
 C0:6429 head   $FF = blank.
@@ -48,7 +48,7 @@ C0:64D1 head   (id mod 9), keeping its owner bits. Out: event flag $0F as Invent
 C0:6594 head Field ring menu. Far (through Stub_RingMenu_Run), runs until it is closed.
 C0:6594 head   In: A = ringPaletteArg (0 selects the second icon palette set), X = actor whose
 C0:6594 head   rings are shown first, Y = actor whose controller opened the menu.
-C0:6594 head   Out: menuResultKind / Id / Characters / Target for Menu_ApplyResult. If
+C0:6594 head   Out: menuResultKind / Id / Characters / Target for Field_ApplyMenuResult. If
 C0:6594 head   RingMenu_SetupCharacters fails (non-zero) returns at once; else falls into RingMenu_Close.
 C0:6594 head   Saves S in ringSavedStack: a full-screen menu chosen from the settings ring returns
 C0:6594 head   through RingMenu_SelectSetting, which reloads S and leaves by RingMenu_ReturnFar.
@@ -104,7 +104,7 @@ C0:6943 head Waits for the start of the next vertical blank (HVBJOY bit 7), requ
 C0:6943 head   (nmiRequest bit 3) and refreshes the help line (RingMenu_UpdateHelpText). Returns A 16-bit.
 C0:695A head JSL form of RingMenu_NextFrame.
 C0:695E head One frame: RingMenu_WaitFrame, then falls into RingMenu_ReadPad.
-C0:6961 head Reads the pads (Joy_PollFar) and copies joypadHeld of ringController to ringPad.
+C0:6961 head Reads the pads (Joypad_PollFar) and copies joypadHeld of ringController to ringPad.
 C0:6961 head   Out: A = ringPad, X = ringController * 2, A and index 16-bit.
 C0:6977 head Uploads the icons of the ring (RingMenu_UploadIconsFar) and builds their palettes
 C0:6977 head   (RingMenu_BuildPalettes), each after a vertical blank.
@@ -429,7 +429,7 @@ D0:CE53 head Tile slot of each block uploaded by RingMenu_UploadFrameTiles.
 D0:CE5D head Spell under the cursor of a spell list: spell = spirit * 6 + spell index. ringCharacter odd:
 D0:CE5D head   spirit from Magic_FindSpiritOfSlot1, index = spellCursors bits 4-5 + 3, and spirit 7 counts 6
 D0:CE5D head   less; even: Magic_FindSpiritOfSlot2, index = bits 0-1. ringSelectedId = menuResultId = spell,
-D0:CE5D head   ringSubIndex = spirit. Then falls into Spell_GetMenuInfo.
+D0:CE5D head   ringSubIndex = spirit. Then falls into RingMenu_GetSpellMenuInfo.
 D0:CEBF head Spell record of A (64 bytes in Stats_Spells): menuSpellCost = byte $3F, menuTargeting =
 D0:CEBF head   byte $38. In: A (low byte) = spell. Out: A = ringSelectedId (8-bit), X = spell * 64. Far (RTL).
 D0:CEDF head Plays sound effect A (sound command 2, operands A, $0F, 0), then PLP / PLA / RTL: the
@@ -537,11 +537,11 @@ D0:D6C0 head Weapon ring: attackPower now, arrow, attackPower with the weapon un
 D0:D6C0 head   byte is swapped in for RingMenu_RecalculateCharacter and put back; tail-jumps to a final recalculation).
 D0:D720 head Armour rings: defence of the worn piece, arrow, defence of the piece under the cursor, or three
 D0:D720 head   $BF characters when Equip_CanCharacterUse says ringCharacter cannot wear it; ends through
-D0:D720 head   Text_AppendNumberAndEnd / Text_AppendEnd (bra).
-D0:D787 head Appends number A (low byte, Text_AppendSmallNumber), then '/' ($C1) on the magic ring or the
+D0:D720 head   RingMenu_AppendNumberAndEnd / RingMenu_AppendEnd (bra).
+D0:D787 head Appends number A (low byte, RingMenu_AppendSmallNumber), then '/' ($C1) on the magic ring or the
 D0:D787 head   arrow ($D0, followed by a 0 byte) elsewhere. In/Out: X = text pointer.
-D0:D787 head   Text_PutCharAndEnd (inside): stores word A at X, X += 1.
-D0:D7A9 head Appends number A (low byte) and the end of text (0). Text_AppendEnd (inside): the end only.
+D0:D787 head   RingMenu_PutCharAndEnd (inside): stores word A at X, X += 1.
+D0:D7A9 head Appends number A (low byte) and the end of text (0). RingMenu_AppendEnd (inside): the end only.
 D0:D7B8 head Appends A in decimal at X: on the magic ring (ringIndex 1) two digits with the leading zero
 D0:D7B8 head   kept (0-99), elsewhere three places with leading zeros as blanks ($80) (0-999). Sets ringFlags bit 4.
 D0:D7E2 head Hardware division: Out: A (8-bit) = Y / A, Y = remainder. In: A (8-bit) = divisor, Y 16-bit

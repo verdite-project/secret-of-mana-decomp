@@ -422,7 +422,7 @@ D0:CE05 local   nextBlock
 D0:CE53 data    RingMenu_FrameTileSlots
 # --- spells
 D0:CE5D routine RingMenu_GetSelectedSpell
-D0:CEBF routine Spell_GetMenuInfo
+D0:CEBF routine RingMenu_GetSpellMenuInfo
 # --- sounds
 D0:CEDF routine RingMenu_PlaySound
 D0:CEF8 routine RingMenu_SoundCursor
@@ -501,12 +501,12 @@ D0:D66F routine RingMenu_AppendSpellCost
 D0:D6BF routine RingMenu_AppendNothing
 D0:D6C0 routine RingMenu_AppendWeaponAttack
 D0:D720 routine RingMenu_AppendArmorDefense
-D0:D787 routine Text_AppendNumberAndSeparator
-D0:D7A9 routine Text_AppendNumberAndEnd
-D0:D7B8 routine Text_AppendSmallNumber
+D0:D787 routine RingMenu_AppendNumberAndSeparator
+D0:D7A9 routine RingMenu_AppendNumberAndEnd
+D0:D7B8 routine RingMenu_AppendSmallNumber
 D0:D7E2 routine Math_Divide
-D0:D7F9 routine Text_AppendQuotientDigit
-D0:D7FD routine Text_AppendDigit
+D0:D7F9 routine RingMenu_AppendQuotientDigit
+D0:D7FD routine RingMenu_AppendDigit
 # --- targets
 D0:DA60 routine Target_FindCandidates
 D0:DAA1 routine Target_CheckCandidate
@@ -699,8 +699,8 @@ D0:CB2F entry RingMenu_BuildPalettesFrom
 D0:CC78 entry RingMenu_PulseSpiritColoursDone
 D0:CDB2 entry RingMenu_LoadShopkeeperPalette
 D0:D127 entry RingMenu_LoadItemEntriesDone
-D0:D7A5 entry Text_PutCharAndEnd
-D0:D7B1 entry Text_AppendEnd
+D0:D7A5 entry RingMenu_PutCharAndEnd
+D0:D7B1 entry RingMenu_AppendEnd
 D0:DC12 entry Target_WaitReleaseDone
 D9:FC74 entry RingMenu_SineTermAt
 D9:FD69 entry RingMenu_DisableStatusBlocked

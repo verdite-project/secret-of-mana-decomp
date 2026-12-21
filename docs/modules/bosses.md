@@ -134,7 +134,7 @@ struct order the context cannot give. RAM: `db/modules/bosses/ram.txt` (`jabberN
 - Typed tables: the state tables of every helper handler, the mode / `spawnParam` dispatch tables,
   the head command table (overlapping the body's death-state table), and the data in `data.txt`.
 - Seeds: t2 for code reached only through tables (`C2:6B1B`, `70B3`, `76E3`, `77A7` / `77BF` with
-  the right 16-bit widths); t1 for `SetupObj_LandBelowHeight32` (`C2:56C3`) and for 56 entries
+  the right 16-bit widths); t1 for `SpikeyTiger_LandBelowHeight32` (`C2:56C3`) and for 56 entries
   executed in the coverage runs (`trace.txt`, all M = X = 16-bit, D = `$0200`, DB = `$7E`).
 
 ## Run-time coverage

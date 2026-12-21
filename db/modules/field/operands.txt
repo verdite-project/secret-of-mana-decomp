@@ -109,7 +109,7 @@ C1:E581 .loword(actors+$A01)
 # --- Actor effect work area $110-$13F: the of=Actor array cannot select a view, so the
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
 # are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
-# Menu_StartItemEffect
+# Field_StartItemEffect
 
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame)
 # Ai_RunAndApplyAction

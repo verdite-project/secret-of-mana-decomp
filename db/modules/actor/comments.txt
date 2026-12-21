@@ -192,7 +192,7 @@ C0:F1CF head header bit 5. Without an effectState, header bit 6 gives the weapon
 C0:F1CF head weaponBoxSize; offset as explicit y/x bytes when header bit 4, else one byte of signed nibbles * 4;
 C0:F1CF head the size is always one byte of nibbles * 4); otherwise it is cleared.
 C0:F4AB head Field phase task (Field_RunPhaseTask, jmp): Actor_UpdateAnimation for the three characters, then
-C0:F4AB head the weapon pieces of character 0 (Party_BuildWeaponPiecesSlot0). DB = $7E.
+C0:F4AB head the weapon pieces of character 0 (Actor_BuildWeaponPiecesSlot0). DB = $7E.
 C0:F4CB head One animation frame of actor X (stored in spriteActor); nothing while partyScriptControl bit 6.
 C0:F4CB head A free object slot instead runs scroll spawning into it (jmp Entity_SpawnScrolledIn); an active
 C0:F4CB head offscreen object runs it too (a new entity may take the slot; then it returns). Counts
@@ -374,7 +374,7 @@ C1:CAE7 head Not referenced: redraws the objects for the menu (Oam_RedrawObjects
 C1:CAE7 head a spell effect (Fx_RunSpellEffectFar with the caller's X and Y), clears OAM and waits for NMI again.
 # --- collision and animation-script commands
 # --- palettes, AI actions
-C1:D42A head Tests whether two boxes overlap (weapon / hurt / guard boxes, Combat_TestWeaponBoxes).
+C1:D42A head Tests whether two boxes overlap (weapon / hurt / guard boxes, Party_TestWeaponBoxes).
 C1:D42A head In: contactDistX/Y = x/y distance between the actors with the direction signs in
 C1:D42A head contactObjectSideX/Y bit 7, boxAOffset and boxBOffset = the two boxes' x/y offsets, boxASize and
 C1:D42A head boxBSize = their sizes (summed and halved into boxASize here). Out: carry clear = overlap,

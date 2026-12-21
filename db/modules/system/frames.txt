@@ -14,8 +14,8 @@ C1:4C30 $2A 1 lengthShiftBranch  # displacement of the copied BNE; + type skips 
 C1:4C30 $2C 1 literalDestBank  # second MVN of the copy (literal run): destination bank operand
 C1:4C30 $2D 1 literalSourceBank  # second MVN: source bank operand
 
-# Joy_ReadMultitap and the two helpers it calls with D unchanged (they run on its frame).
-CF:FE00,CF:FE70,CF:FF2A $01 1 multitapFlags  # bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
+# Joypad_ReadMultitap and the two helpers it calls with D unchanged (they run on its frame).
+CF:FE00,CF:FE70,CF:FF2A $01 1 multitapFlags  # bit 7 = multitap on port 1, bit 6 = on port 2 (Joypad_DetectMultitap); Joypad_ReadMultitapPort2 clears it after use
 CF:FE00,CF:FF2A $0A 2 pad1Buttons  # JOY1
 CF:FE00,CF:FF2A $08 2 pad2Buttons  # JOY2, multitap data line 1
 CF:FE00,CF:FF2A $06 2 pad3Buttons  # JOY4, multitap data line 2

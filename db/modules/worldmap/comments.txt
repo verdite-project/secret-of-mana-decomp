@@ -128,7 +128,7 @@ C0:87C4 head Forced blank: INIDISP = $8F, NMITIMEN = 1 (only auto-joypad), HDMA 
 C0:87C4 head off. 8-bit A and X on exit.
 C0:87C4 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:87E0 head Reads the pads for the actor eventTriggerActor drives. If its controllerMask has bit 1 (bit 2),
-C0:87E0 head first moves pending controllerNewButtons into controller 2's (3's) byte, runs Joy_Poll, then
+C0:87E0 head first moves pending controllerNewButtons into controller 2's (3's) byte, runs Joypad_Poll, then
 C0:87E0 head copies that controller's new presses and held word over controller 1's (controllerNewButtons,
 C0:87E0 head joypadHeld).
 C0:87E0 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
@@ -411,7 +411,7 @@ C0:A733 head (Globe_DrawMap) or waits one frame. R (carry set, A = 1): restores 
 C0:A733 head from the stack and jumps to FlatMap_Show; B (A = 0): restores them and returns with rts to
 C0:A733 head Globe_Show's caller.
 C0:A733 head Entered with A 8-bit, X/Y 8-bit (traced).
-C0:A7D8 head Globe input (Joy_PollForLeader). R pressed: carry set, A = 1; B pressed: carry set, A = 0.
+C0:A7D8 head Globe input (WorldMap_PollLeaderPads). R pressed: carry set, A = 1; B pressed: carry set, A = 0.
 C0:A7D8 head Left/Right: WorldMap_Turn and Globe_CalcMatrix, at most once per NMI (globeTurnPending).
 C0:A7D8 head Up/Down: velocity with speedDivisor $0B (WorldMap_CalcVelocity), globeViewX/Y += it (Down) or
 C0:A7D8 head -= it (Up); carry clear, A (16-bit) = 1. Otherwise carry clear, A = 0.
@@ -454,7 +454,7 @@ C0:AC5E head Flat map main loop: per frame waits for the NMI (flatNmiWait = 1), 
 C0:AC5E head FlatMap_HandleInput. L (A = 1): restores the saved NMI vector bytes and jumps to Globe_Show;
 C0:AC5E head B (A = 0): restores them and returns with rts to the caller of Globe_Show.
 C0:AC5E head Entered with A 8-bit, X/Y 8-bit (traced).
-C0:AC95 head Flat map input (Joy_PollForLeader). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
+C0:AC95 head Flat map input (WorldMap_PollLeaderPads). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
 C0:AC95 head clear, after Left/Right moving globeViewX by 4 and Up/Down globeViewY by 4 (& $1FC), switching
 C0:AC95 head to the lower half (FlatMap_ShowLowerHalf) going up past 0 or down to $180, and to the upper half
 C0:AC95 head going down past $1FC or up to $80 (at $180 and $80 only when the other half is shown; the
@@ -576,12 +576,12 @@ C2:A914 head Leaves 8-bit A, 16-bit X/Y. RTL.
 C2:ADAA head World-map HDMA set-up (DB = $02 while it runs): copies WorldMap_HdmaSetup ($28 bytes) to
 C2:ADAA head perspM7AdHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
 C2:ADAA head In: 16-bit A, 8-bit X. DB preserved. RTL.
-C2:ADEE head Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from Map_MarkerTileRows
+C2:ADEE head Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from WorldMap_MarkerTileRows
 C2:ADEE head written straight to VRAM (word $7E00: plane-0 tile, plane-0 tile, plane-1 tile; word $7F00: two
 C2:ADEE head plane-0 tiles), then Oam_InitBuffers and Oam_DmaBuffer. Leaves 8-bit A/X. RTL.
 C2:AE1D head Writes one 4bpp tile to VRAM (VMAIN = $80 set by the caller) with only bit plane 0 used: 8 bytes of
-C2:AE1D head Map_MarkerTileRows at X as the low bytes of words 0-7, then 8 zero words. Out: X + 8. RTS.
-C2:AE39 head Same as Map_UploadMarkerTilePlane0 with the 8 bytes in bit plane 1 (high bytes of words 0-7).
+C2:AE1D head WorldMap_MarkerTileRows at X as the low bytes of words 0-7, then 8 zero words. Out: X + 8. RTS.
+C2:AE39 head Same as WorldMap_UploadMarkerTilePlane0 with the 8 bytes in bit plane 1 (high bytes of words 0-7).
 C2:AE39 head Out: X + 8. RTS.
 C2:AE55 head Sets up oamBuffer for the globe / flat-map marker: all 128 sprites hidden (x/y = $FF/$E0), oamHighBuffer
 C2:AE55 head cleared and its first byte $AA (sprites 0-3 large), sprites 0-3 = tile $E0 of the second name table,

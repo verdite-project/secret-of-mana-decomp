@@ -27,8 +27,8 @@ C0:7C7B routine Shop_CheckItemPrice
 C0:7C86 routine Shop_CheckGold
 C0:7CA5 routine Shop_GetPrice
 C0:7CD4 routine Shop_AdjustPrice
-C0:7D0D routine Gold_SubtractPrice
-C0:7D34 routine Gold_AddPrice
+C0:7D0D routine Shop_SubtractPriceFromGold
+C0:7D34 routine Shop_AddPriceToGold
 C0:7D83 routine Shop_GiveItem
 C0:7DB1 routine Shop_RemoveSoldItem
 C0:7E12 routine Inventory_RemoveEntry
@@ -36,7 +36,7 @@ C0:7E2A entry   Inventory_ReturnZero
 C0:7E30 routine Shop_AskConfirm
 C0:7E80 routine Shop_NextFrame
 C0:7E95 routine Shop_ShowMessage
-C0:7ED5 routine RingMenu_RequestTextRedraw
+C0:7ED5 routine Shop_RequestTextRedraw
 C0:7B2A local   storeList
 C0:7B5B local   priceItem
 C0:7B76 local   closeShop
@@ -65,11 +65,11 @@ C0:7EA6 local   showMessage
 C0:7EB6 local   waitRelease
 C0:7EC4 local   waitPress
 C0:7B0C entry Shop_PlayPaidSoundDone
-C0:7EDE entry RingMenu_RequestTextRedrawDone
+C0:7EDE entry Shop_RequestTextRedrawDone
 D0:D822 routine Shop_AppendPrice
 D0:D89D local   done
-D0:D89E routine Text_AppendNumber5
-D0:D8C6 routine Text_AppendPlaceDigit
+D0:D89E routine Shop_AppendNumber5
+D0:D8C6 routine Shop_AppendPlaceDigit
 D0:D8CB local   subtractLoop
 D0:D8DE routine Shop_GetSelectedPriceSafe
 D0:D8E8 routine Shop_GetSelectedPrice

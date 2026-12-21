@@ -59,7 +59,7 @@
 7E:1822 2 targetCursor scope=target note=address of the targetCandidates entry under the cursor
 7E:1859 2 ncSourcePtr             scope=nameCode note=address of the RingMenu_NameSources entry of the ring (RingMenu_SetNameCode)
 # Scoped scratch / local variables (scope set in context.txt)
-7E:184F 1 slSpellId scope=spellList note=spell id of the next entry (passed to Spell_GetMenuInfo, +1 per entry)
+7E:184F 1 slSpellId scope=spellList note=spell id of the next entry (passed to RingMenu_GetSpellMenuInfo, +1 per entry)
 7E:1810 2 spColour scope=spiritPulse note=pulse colour written to colour 1 of each icon of the first three palette rows
 7E:184B 2 adArmorIndex scope=armorDefense note=ringCharOffset + armour slot: X for the actor's armour byte
 7E:184D 2 adSavedX scope=armorDefense note=X on entry, kept over Armor_GetDefense

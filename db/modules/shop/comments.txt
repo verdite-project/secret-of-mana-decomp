@@ -64,7 +64,7 @@ C0:7EDE head Shared RTS.
 C0:7EDF pre  C0:7EDF-8000: unreachable leftovers (fragments of Shop_RemoveSoldItem / Shop_ShowMessage).
 D0:D822 head Shop details at ringHelpText+4: in the forge an arrow and the weapon's next level (menuTargeting
 D0:D822 head   of Shop_GetForgeWeapon + 1; three $BF characters when the entry is disabled); then the price
-D0:D822 head   (Text_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
+D0:D822 head   (Shop_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
 D0:D89E head Appends A (0-65535) at X in five decimal places, leading zeros as blanks ($80, a value 0
 D0:D89E head   gives five blanks).
 D0:D8C6 head Appends the digit of Y / A (A = place) and leaves the remainder in Y.

@@ -180,7 +180,7 @@ C0:2BA5 head When no button is held: calls Menu_IdleHandlers[menuState].
 C0:2BBA head Window edit: with Left held calls WindowEdit_DecreaseComponent, with Right held
 C0:2BBA head   WindowEdit_IncreaseComponent and sets menuModeFlags bit 7 (change pending); In: Y = component.
 C0:2BD9 head Waits until the automatic joypad read is finished (HVBJOY bit 0), then reads the pads into
-C0:2BD9 head   joypadHeld (Joy_PollFar, called with X 8-bit). Out: A 8-bit, X/Y 16-bit.
+C0:2BD9 head   joypadHeld (Joypad_PollFar, called with X 8-bit). Out: A 8-bit, X/Y 16-bit.
 C0:2BEA head Window edit, A held: adjust component 0.
 C0:2BEF head Window edit, X held: adjust component 2.
 C0:2BF4 head Window edit, Y held: adjust component 1.
@@ -315,7 +315,7 @@ C7:503D head   the OAM upload (menuFlags bit 2). JSL (also from the action grid)
 C7:507F head Stores the entered name: clears the 12-byte record of character menuArgument in
 C7:507F head   characterNames, converts each of the nameLength tiles of the name row (menuTilemap +
 C7:507F head   $D2) back to a text code through the table at Text_MenuLabels+415, and calls
-C7:507F head   Stub_Character_Init with X = menuArgument * $200. JSL.
+C7:507F head   Stub_Stats_InitCharacter with X = menuArgument * $200. JSL.
 C7:50E0 head Reads the character tile under the naming cursor from the letter grid at menuTilemap+582:
 C7:50E0 head   pickedCharTopTile = tile, pickedCharBottomTile = tile + 2. Out: carry set when the cell
 C7:50E0 head   is blank (nothing stored). JSL; returns with A 8-bit.
@@ -387,7 +387,7 @@ C7:553F head   consecutive 16x16 text tiles from $2218, and uploads the tilemap.
 C7:557A head Loads save slot menuCursor (from its backup copy if the primary is bad): writes the slot
 C7:557A head   number to SRAM_LAST_SLOT; if the slot is unusable (menuModeFlags bit 2 from
 C7:557A head   Save_LocateCursorSlot) returns; otherwise copies every SaveSlot block back to RAM, calls
-C7:557A head   Stub_Party_ResetCombatState with X = slot offset + 1, sets mapHeaderByte4 = $FE and
+C7:557A head   Stub_Combat_ResetPartyState with X = slot offset + 1, sets mapHeaderByte4 = $FE and
 C7:557A head   loadedSaveChecksum. JSL (FileSubmenu_Confirm).
 C7:55D6 head Writes the game to save slot menuCursor, both copies: every SaveSlot block, the save
 C7:55D6 head   counters, returnDoor, then the markers and the checksum (Save_SealSlot). JSL

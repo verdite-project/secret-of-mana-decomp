@@ -116,7 +116,7 @@ not occur in the data (checked over every table entry of the 15 records, below).
 | `01` | `ActionOp_SetSpeeds` | w1-w6 | `xSpeedSub`, `xSpeed`, `ySpeedSub`, `ySpeed`, `zSpeedSub`, `zSpeed` (8.8 split as fraction word and pixel word) |
 | `02` | `ActionOp_SetMoveRoutine` | code | `actionHandler` = routine run each frame by `SetupObj_RunActionHandler` (movement: e.g. `SetupObj_MoveWithCollision` `C2:36BC`, `SetupObj_MoveSubpixelWithCollision` `C2:36FF`, `SetupObj_MoveAndTestMap` `C2:3F4C`) |
 | `03` | `ActionOp_SetStepRoutine` | code | `actionStepRoutine` = routine called each update frame of the action (e.g. `SetupObj_MarkHitOnTarget` `C2:3CAB`) |
-| `04` | `ActionOp_SetEndTest` | code | `actionEndTest` = routine whose carry ends the action (e.g. `SetupObj_TestLanded` `C2:3766`, `SetupObj_EndWhenNearOrTimeout` `C2:4413`) |
+| `04` | `ActionOp_SetEndTest` | code | `actionEndTest` = routine whose carry ends the action (e.g. `SetupObj_TestLanded` `C2:3766`, `Minotaur_EndWhenNearOrTimeout` `C2:4413`) |
 | `05` | `ActionOp_SetDuration` | w | `actionDuration` = w update frames |
 | `06` | `ActionOp_SetHFlip` | - | set `SETUPOBJ_HFLIP` |
 | `07` | `ActionOp_SetVFlip` | - | set `SETUPOBJ_VFLIP` |

@@ -13,7 +13,7 @@ of battle messages shown in the one-line window. The movement and drawing of act
 | `src/combat/update.s` | `C0:3800-C0:3F69` | the far-entry table, random numbers, `Combat_UpdateActor`, status timers, confusion controls |
 | `src/combat/damage.s` | `C0:3F69-C0:4358` | MP cost, orb and Mana magic, applying HP/MP changes, killing monsters, defeat |
 | `src/combat/stats.s` | `C0:4358-C0:4C28` | experience, `Stats_Recalculate`, attack records, equipment pointers |
-| `src/combat/character.s` | `C0:4C28-C0:4E6B` | combat reset and re-equip of the characters, `Character_Init` |
+| `src/combat/character.s` | `C0:4C28-C0:4E6B` | combat reset and re-equip of the characters, `Stats_InitCharacter` |
 | `src/combat/reactions.s` | `C0:4E6B-C0:5437` | hit, miss, damage and MP-loss reactions |
 | `src/combat/items.s` | `C0:5437-C0:57C9` | percent multiplication, `Item_ApplyEffect`, actor init, new game defaults |
 | `src/combat/battle_messages.s` | `C0:57C9-C0:6400` | the battle message queue and its texts, `Combat_ClearTransientState` |
@@ -31,20 +31,20 @@ the bodies:
 | `C0:0018` | `C0:3800` | `Random_NextFar` | `ai` |
 | `C0:001B` | `C0:3803` | `Spell_BeginCast` (D0, `magic`) | `ringmenu`, `ai`, `object` |
 | `C0:001E` | `C0:3806` | `Spell_HandleOrbOrManaMagic` | `magic/effects.s` |
-| `C0:0021` | `C0:3809` | `Party_ResetCombatState` | `menu/file_slots.s` |
+| `C0:0021` | `C0:3809` | `Combat_ResetPartyState` | `menu/file_slots.s` |
 | `C0:0024` | `C0:380C` | `Treasure_TriggerTrap` (C8) | `ai/op_actions.s` |
 | `C0:0027` | `C0:380F` | `BattleMsg_QueueAttackName` | `object/bosses/mana_beast.s` |
 | `C0:002A` | `C0:3812` | `Item_ApplyEffect` | `ringmenu/ring.s` |
 | `C0:002D` | `C0:3815` | `Combat_UpdateActor` | `magic/effects.s`, `object/records.s` |
 | `C0:0030` | `C0:3818` | `Party_InitNewGame` | `menu/file_slots.s` |
 | `C0:0036` | `C0:381E` | `Stats_Recalculate` | `ringmenu`, `ai/interpreter.s` |
-| `C0:0039` | `C0:3821` | `Character_Init` | `menu/file_slots.s` |
+| `C0:0039` | `C0:3821` | `Stats_InitCharacter` | `menu/file_slots.s` |
 | `C0:003C` | `C0:3824` | `Stats_RecalculateMonster` | `ai/op_actions.s` |
 | `C0:003F` | `C0:3827` | `Stats_InitActor` | `actor/movement.s`, `object` |
 | `C0:0045` | `C0:382D` | `Combat_InitWorkArea` | `object/records.s` |
 | `C0:0054` | `C0:383C` | `Spell_HitTarget` (D0, `magic`) | `magic/effects.s` |
 | `C0:0057` | `C0:383F` | `Gold_AddOrSubtract` | `event/actor_ops.s` |
-| `C0:005A` | `C0:3842` | `Party_ReequipWeapons` | event scripts |
+| `C0:005A` | `C0:3842` | `Stats_ReequipPartyWeapons` | event scripts |
 | `C0:005D` | `C0:3845` | `BattleMsg_Update` | `field/screen_effects.s` |
 | `C0:0060` | `C0:3848` | `Combat_ClearTransientState` | `field/input.s` |
 | `C0:0063` | `C0:384B` | `Stats_SkillExpPercent` | `menu/status.s` |

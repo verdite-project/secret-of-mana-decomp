@@ -104,7 +104,7 @@
 7E:1846 1 ringSubIndex            note=spirit of the spell list (magic) / saved cursor (forge)
 7E:1847 1 shopMode                note=SHOP_MODE_*: 0 = field ring menu
 7E:185B 1 shopkeeperType          note=typeId of the shopkeeper actor; $99 doubles buying prices
-7E:19F0 1 menuResultKind          note=0 item, 1 spell, 2 equipment changed, $80 nothing, $C0 full-screen menu opened (Menu_ApplyResult)
+7E:19F0 1 menuResultKind          note=0 item, 1 spell, 2 equipment changed, $80 nothing, $C0 full-screen menu opened (Field_ApplyMenuResult)
 7E:19F1 1 menuResultId            note=item or spell id
 7E:19F2 1 menuResultCharacters    note=character bits whose equipment changed / caster
 7E:19F3 1 menuResultTarget        note=target slot, or $20 + bits of the three candidates ($40 + for enemies)
@@ -118,7 +118,7 @@
 7E:00E5 1 fadeDelayReload
 7E:00E6 1 brightness             note=INIDISP value written by the NMI handlers ($8F = forced blank)
 7E:00E7 1 fadeTarget             note=brightness the fade moves toward
-7E:00E9 3 joypadPrevious         note=last packed pad byte per controller (A X L R B Y Select Start), Joy_Poll
+7E:00E9 3 joypadPrevious         note=last packed pad byte per controller (A X L R B Y Select Start), Joypad_Poll
 7E:00F4 2 frameCounter           note=incremented by the NMI handlers
 7E:1057 1 effectCounter          note=mosaic sweep / flash counter of Screen_UpdateEffects
 7E:105A 1 colourMathTimer        note=counts down every 4 frames; at 0 Screen_UpdateEffects restores TS / CGADSUB
@@ -201,10 +201,10 @@
 7E:C000 $600 spritePieceBuffers note=$100 bytes per actor slot (offset = actor offset / 2): sprite pieces (4 bytes) built for OAM; missiles use +$60. Only slots 0-5 seen at run time (writes 7E:C000-C5xx); slots 6-11 would land on Palette_SaveSprites (7E:C600), animSpeedTable (7E:C700) and entityTable (7E:C800), so the symbol stops at C600
 # field RAM (see docs/modules/field.md)
 7E:CD00 $100 cameraSaveState of=CameraSaveState note=camera/map state saved by Camera_BuildSavedState: +0 cameraX1, +2 cameraY1, +4 cameraX2, +6 cameraY2, +8 mapId; restored by Camera_RestoreSaved
-7E:0006 1 contactObjectSideX     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies to the right of the character (x distance negative, after wrapping at half the layer); Combat_TestWeaponBoxes flips bit 7 when it swaps the two actors' roles
-7E:0007 1 contactObjectSideY     in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies below the character
-7E:000A 1 contactDistX           in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=x distance between the two actors (absolute, wrapped); Collision_TestBoxOverlap adds the box offsets to it
-7E:000B 1 contactDistY           in=C1:CE59-C1:D14A,Combat_TestWeaponBoxes,Collision_TestBoxOverlap note=y distance between the two actors
+7E:0006 1 contactObjectSideX     in=C1:CE59-C1:D14A,Party_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies to the right of the character (x distance negative, after wrapping at half the layer); Party_TestWeaponBoxes flips bit 7 when it swaps the two actors' roles
+7E:0007 1 contactObjectSideY     in=C1:CE59-C1:D14A,Party_TestWeaponBoxes,Collision_TestBoxOverlap note=bit 7 set = the object lies below the character
+7E:000A 1 contactDistX           in=C1:CE59-C1:D14A,Party_TestWeaponBoxes,Collision_TestBoxOverlap note=x distance between the two actors (absolute, wrapped); Collision_TestBoxOverlap adds the box offsets to it
+7E:000B 1 contactDistY           in=C1:CE59-C1:D14A,Party_TestWeaponBoxes,Collision_TestBoxOverlap note=y distance between the two actors
 7E:00D0 1 eventState             note=0 idle, 1 running, $FF call pending, $80+n wait state n
 7E:00D1 3 eventScriptPtr         note=long pointer to the current script byte
 7E:00D4 2 eventTriggerActor      note=actor offset that started the script

@@ -11,7 +11,7 @@ STATUS_IMMOBILE        $0008 Status   # message "can't move"; lowers agility by 
 STATUS_UNCONSCIOUS     $0010 Status   # a hit wakes the target and doubles the critical rate
 STATUS_FROZEN          $0020 Status
 STATUS_PETRIFIED       $0040 Status
-STATUS_CONFUSED        $0080 Status   # swaps controller directions (Party_ApplyConfusionControls)
+STATUS_CONFUSED        $0080 Status   # swaps controller directions (Combat_ApplyConfusionControls)
 STATUS_SPACED_OUT      $0100 Status
 STATUS_PYGMY           $0200 Status   # Midge Mallet toggles it; damage dealt is 1, defence / 4
 STATUS_BARREL          $0400 Status   # set by the Barrel item

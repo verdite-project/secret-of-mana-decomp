@@ -6,20 +6,20 @@ C0:3800 head   Stub_* JMPs at C0:0018-C0:0072 (Stub_Random_Next -> here, ...); c
 C0:3800 head   every target returns with RTL. Slots with no body go to Combat_NoOp (Combat_NoOpEntry...G).
 C0:3803 head Jump-table slot (Stub_Spell_BeginCast): JMP Spell_BeginCastFar.
 C0:3806 head Jump-table slot (Stub_Spell_HandleOrbOrManaMagic): JMP Spell_HandleOrbOrManaMagicFar.
-C0:3809 head Jump-table slot (Stub_Party_ResetCombatState): JMP Party_ResetCombatState.
+C0:3809 head Jump-table slot (Stub_Combat_ResetPartyState): JMP Combat_ResetPartyState.
 C0:380C head Jump-table slot (Stub_Treasure_TriggerTrap): JMP Treasure_TriggerTrapFar.
 C0:380F head Jump-table slot (Stub_BattleMsg_QueueAttackName): JMP BattleMsg_QueueAttackName.
 C0:3812 head Jump-table slot (Stub_Item_ApplyEffect): JMP Item_ApplyEffect.
 C0:3815 head Jump-table slot (Stub_Combat_UpdateActor): JMP Combat_UpdateActor.
 C0:3818 head Jump-table slot (Stub_Party_InitNewGame): JMP Party_InitNewGame.
 C0:381E head Jump-table slot (Stub_Stats_Recalculate): JMP Stats_Recalculate.
-C0:3821 head Jump-table slot (Stub_Character_Init): JMP Character_Init.
+C0:3821 head Jump-table slot (Stub_Stats_InitCharacter): JMP Stats_InitCharacter.
 C0:3824 head Jump-table slot (Stub_Stats_RecalculateMonster): JMP Stats_RecalculateMonster.
 C0:3827 head Jump-table slot (Stub_Stats_InitActor): JMP Stats_InitActor.
 C0:382D head Jump-table slot (Stub_Combat_InitWorkArea): JMP Combat_InitWorkArea.
 C0:383C head Jump-table slot (Stub_Spell_HitTarget): JMP Spell_HitTargetFar.
 C0:383F head Jump-table slot (Stub_Gold_AddOrSubtract): JMP Gold_AddOrSubtract.
-C0:3842 head Jump-table slot (Stub_Party_ReequipWeapons): JMP Party_ReequipWeapons.
+C0:3842 head Jump-table slot (Stub_Stats_ReequipPartyWeapons): JMP Stats_ReequipPartyWeapons.
 C0:3845 head Jump-table slot (Stub_BattleMsg_Update): JMP BattleMsg_Update.
 C0:3848 head Jump-table slot (Stub_Combat_ClearTransientState): JMP Combat_ClearTransientState.
 C0:384B head Jump-table slot (Stub_Stats_SkillExpPercent): JMP Stats_SkillExpPercent.
@@ -117,7 +117,7 @@ C0:3E80 head   then statusSeen = status. refreshFlags are not cleared. In: X = a
 C0:3E80 head   Out: Y = status ^ statusSeen before the update (0 when REFRESH_STATUS was not handled); A 8-bit.
 C0:3F08 head If kindFlags bit 3 is set, clears it and calls the AI reaction (Ai_CallReactionFar) with A = 1
 C0:3F08 head   for characters (kindFlags bit 7), 2 for others; X reloaded from subjectActor. A 8-bit on return.
-C0:3F28 head JSL form of Party_ApplyConfusionControls.
+C0:3F28 head JSL form of Combat_ApplyConfusionControls.
 C0:3F2C head Copies the three per-controller bytes of controllerConfigCopy to controllerConfig and flips
 C0:3F2C head   bits 0-1 of the byte of each controller whose character (slots 2, 1, 0) is STATUS_CONFUSED.
 C0:3F69 head Second half of Spell_BeginCast (entered by JML with the hardware product spell * 64
@@ -323,7 +323,7 @@ C0:57C9 head   closes the window (if open); otherwise the window is opened first
 C0:57C9 head   shown (30 bytes copied to battleMessageText, textStreamPtr set to it) and
 C0:57C9 head   battleMsgDelay = duration * ~(battleMsgCount * 8) / 256. A record with duration bit 7 gets
 C0:57C9 head   duration $60 and, unless it is the first of the window, its text is blanked when its status
-C0:57C9 head   (+$12) is no longer on its actor (+$10). RTL (jump-table slot; caller Dialogue_RunFrame).
+C0:57C9 head   (+$12) is no longer on its actor (+$10). RTL (jump-table slot; caller Field_RunDialogueFrame).
 C0:58AF head Queues "Recovery failed".
 C0:58B9 head Queues "<name>'s magic faded" for actor X.
 C0:58C8 head Queues "<A> GP inside" at the head of the queue; A is 8-bit (0-255), shown through
@@ -383,7 +383,7 @@ C0:5D46 head   battle message counters itself, then calls Jump_Dialogue_Reset; f
 C0:5D46 head   pending changes and hits and the flinch, unconscious and transformed statuses ($F7EC mask);
 C0:5D46 head   characters no controller drives, or under a $4160 status, get AI reaction 1. RTL; also the
 C0:5D46 head   jump-table slot reached from Map_Load.
-C2:B49C head Starts the effect of an item used on a character (Menu_StartItemEffect). In: X = item record offset in
+C2:B49C head Starts the effect of an item used on a character (Field_StartItemEffect). In: X = item record offset in
 C2:B49C head Stats_Items, Y = actor. effectColorSet = record byte 7, effectScriptPtr = word 12, weaponPieceTable =
 C2:B49C head word 10; effectState = EFFECT_ON_TARGET; actionKind = $40 after saving it, animCallActive, colorCycle2 (4 bytes),
 C2:B49C head animReturnPos, xSpeed and zSpeed in the saved* fields; clears pieceAnimFlags, animCallActive, animDelay,
@@ -421,7 +421,7 @@ C8:E2F6 head   Stub_Event_TriggerFarResetDP. In: Y = chest.
 C8:E301 head Applies inflictStatus (minus statusProtect, which is also stripped from the current status) to
 C8:E301 head   actor X and settles the result: revival (Combat_OnRevive), death (only STATUS_DEAD kept),
 C8:E301 head   conflicting statuses, timers (statusDuration = effectPower / 4 - magicDefense / 2, at least
-C8:E301 head   20), a cleared confusion (Party_ApplyConfusionControlsFar), stats, statusTickCounter = 5, form
+C8:E301 head   20), a cleared confusion (Combat_ApplyConfusionControlsFar), stats, statusTickCounter = 5, form
 C8:E301 head   and attack record; queues the status messages while any character is present and alive.
 C8:E301 head   Returns at once when nothing changed. In: X = actor, D = $0300. Out: newStatus = bits that
 C8:E301 head   took effect. RTL.

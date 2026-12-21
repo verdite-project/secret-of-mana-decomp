@@ -73,7 +73,7 @@ C0:2930 routine Menu_FadeIn
 C0:2955 routine Menu_FindCharacterController
 C0:29A5 routine Menu_DrawCharacterName
 C0:29D2 routine Ui_PlaySoundEffect
-C0:29FC routine Event_CountFlagsEqualOne
+C0:29FC routine Menu_CountEventFlagsEqualOne
 C0:2A14 routine Save_CountSlotFlags
 C0:2A34 data    Ui_SoundCommands
 C0:2A58 data    Menu_CursorSprites

@@ -26,14 +26,14 @@ from `menu`), with the same D = 0 / DB = 0 convention. Static analysis only for 
 | Entry | Target | Callers |
 |---|---|---|
 | `C0:6400` | `RingMenu_Init` | `C0:0012`, from the boot program (`7E:AF20`) |
-| `C0:6403` | `RingMenu_Run` | `C0:0015`, from `Menu_CallAndApply` (`C1:CB38`, `field`; X/Y = actors, A = `$99`) |
+| `C0:6403` | `RingMenu_Run` | `C0:0015`, from `Field_RunRingMenu` (`C1:CB38`, `field`; X/Y = actors, A = `$99`) |
 | `C0:6406` | `Inventory_AdjustItemCount` | none found |
 | `C0:6409` | `Icons_UploadList` (D0) | `C7:703B` (`menu`, X = VRAM `$4300`) |
 | `C0:640E` | `Icons_ExpandTile` (D0) | none |
 | `C0:6411` / `C0:6414` / `C0:6417` | `Shop_OpenBuy` / `Shop_OpenSell` / `Shop_OpenForge` | `C0:0048` / `004B` / `004E` (event ops) |
 | `C0:641A` / `C0:641D` | `RingMenu_DimPaletteFar` / `RingMenu_RestorePaletteFar` | `C1:3318`, `C1:3325` (unreferenced) |
 | `C0:6420` | `Inventory_AddItem` | `C0:0051`, `Treasure_GiveDrop` |
-| `C0:6423` | `Inventory_AddEquippedItem` | `Character_Init` (starting equipment) |
+| `C0:6423` | `Inventory_AddEquippedItem` | `Stats_InitCharacter` (starting equipment) |
 | `C0:6426` | `Inventory_GetWeaponId` | `menu` (`C7:6489`, `C7:65DC`, `C7:7073`) |
 
 Every far entry starts `PHP / PHB / PHD`, calls `RingMenu_ZeroDpAndBank` (D = 0, DB = 0) and
@@ -45,7 +45,7 @@ leaves through `RingMenu_ReturnFar` (`PLD / PLB / PLP / RTL`).
 screen (`RingMenu_OpenScreen`: dimmed background, frame tiles, text window) and runs
 `RingMenu_MainLoop` until `ringRunning` is 0. It returns its result in `7E:19F0-19F3`
 (`menuResultKind`, `menuResultId`, `menuResultCharacters`, `menuResultTarget`), which
-`Menu_ApplyResult` (`C1:DB6B`, `ai`) acts on: 0 item used, 1 spell cast, 2 equipment changed,
+`Field_ApplyMenuResult` (`C1:DB6B`, `ai`) acts on: 0 item used, 1 spell cast, 2 equipment changed,
 `$80` nothing, `$C0` a full-screen menu was opened.
 
 - **Rings** (`ringIndex`, `RING_*`): 0 items, 1 magic (characters 1 and 2), 2 settings, 3 weapons,

@@ -12,11 +12,11 @@ belong to the set-up object engine instead (module `object`).
 
 | File | Range | What it holds |
 |---|---|---|
-| `src/actor/movement.s` | `C0:D1FE-C0:DA6E` | `Field_MoveActors`, object movement, Z speed, ground effects, collision moves |
+| `src/actor/movement.s` | `C0:D1FE-C0:DA6E` | `Actor_MoveAll`, object movement, Z speed, ground effects, collision moves |
 | `src/actor/draw.s` | `C0:E1A8-C0:EB02` | clearing and drawing objects (`Object_DrawAll`), OAM pieces, shadows, draw-list sort, far wrappers |
 | `src/actor/weapon_pieces.s` | `C0:F1AE-C0:F4AB` | building weapon sprite pieces |
 | `src/actor/animation.s` | `C0:F4AB-C0:FB8F` | `Actor_UpdateAnimation`, `Sprite_ParseFrame`, `AnimScript_Run`, weapon piece decoding |
-| `src/actor/objects.s` | `C0:FB8F-C0:FFB0` | object update and animation per group (`Field_AnimateObjectsGroup1-3`) |
+| `src/actor/objects.s` | `C0:FB8F-C0:FFB0` | object update and animation per group (`Object_AnimateGroup1-3`) |
 | `src/actor/sprite_pieces.s` | `C1:924C-C1:950D` | mirrored pieces, refresh flags |
 | `src/actor/sprite_stream.s` | `C1:950D-C1:A185` | `Sprite_StreamTiles`: tile streaming for the characters and object 3 |
 | `src/actor/sprite_stream_objects.s` | `C1:A185-C1:B033` | sprite tile streaming for objects 4 to 11 |
@@ -33,11 +33,11 @@ field tasks that call them).
 
 ## Entry points
 
-- Field frame (`Field_RunFrame`, `field`): `Field_MoveActors` (`C0:D5C0`), `Object_DrawAll`
+- Field frame (`Field_RunFrame`, `field`): `Actor_MoveAll` (`C0:D5C0`), `Object_DrawAll`
   (`C0:E38E`); `Party_UpdateFrame` (`party`) animates characters, followers and objects.
-- Field phase tasks (`Field_RunPhaseTask`): `Field_AnimateParty` (`C0:F4AB`),
-  `Field_AnimateObjectsGroup1-3` (`C0:FC8C` / `FCB5` / `FCDE`, slots 3-5, 6-8, 9-11),
-  `Party_BuildWeaponPiecesSlots12` (`C0:F1AE`).
+- Field phase tasks (`Field_RunPhaseTask`): `Actor_AnimateParty` (`C0:F4AB`),
+  `Object_AnimateGroup1-3` (`C0:FC8C` / `FCB5` / `FCDE`, slots 3-5, 6-8, 9-11),
+  `Actor_BuildWeaponPiecesSlots12` (`C0:F1AE`).
 - Animation: `WeaponTrail_Start` (animation command `$FB`), `AnimScript_ExecCmdFar` (`C1:CB12`,
   through the `magic` stub `Stub_AnimScript_ExecCmdFar` `C1:8003`).
 - Objects: `Object_FindFreeOrOffscreenSlot` / `Object_CloneActor` (from the AI action code),

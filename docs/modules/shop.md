@@ -18,8 +18,8 @@ confirms an entry, the price and gold arithmetic, and the shop messages.
   `Shop_MainLoop` reuses the ring for the item list.
 - B goes to `Shop_Confirm`, which dispatches on the mode:
   - `Shop_Buy`: price (`Shop_GetPrice`, `Shop_AdjustPrice`), gold check (`Shop_CheckGold`),
-    `Gold_SubtractPrice`, `Shop_GiveItem`.
-  - `Shop_Sell`: 2/3 of the price (`Gold_AddPrice`), `Shop_RemoveSoldItem`, `Inventory_RemoveEntry`.
+    `Shop_SubtractPriceFromGold`, `Shop_GiveItem`.
+  - `Shop_Sell`: 2/3 of the price (`Shop_AddPriceToGold`), `Shop_RemoveSoldItem`, `Inventory_RemoveEntry`.
   - `Shop_Forge`: the weapon (`Shop_GetForgeWeapon`) must be below level 8 and below the limit kept
     in event flags `$B8+`; the cost comes from the upgrade table.
 - `Shop_AdjustPrice` doubles buying prices when the shopkeeper's type id (`shopkeeperType`) is

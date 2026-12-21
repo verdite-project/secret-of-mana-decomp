@@ -473,14 +473,14 @@ C0:DD55 routine Entity_CopyRecord
 C0:DD8B routine Entity_SpawnInitial
 C0:DDBE routine Entity_FindSpawnable
 C0:DDE3 routine Entity_TrySpawn
-C0:DF48 routine Object_InitPaletteAndMonster
-C0:DF51 routine Object_InitPaletteAndMonsterFar
-C0:DF55 routine Object_SetSpritePriority
+C0:DF48 routine Entity_InitPaletteAndMonster
+C0:DF51 routine Entity_InitPaletteAndMonsterFar
+C0:DF55 routine Entity_SetSpritePriority
 C0:DF85 routine Entity_IsInWindow
 C0:DFD4 routine Entity_SpawnScrolledIn
-C0:E00C routine Object_Remove
-C0:E034 routine Object_InitMonsterFar
-C0:E038 routine Object_InitMonster
+C0:E00C routine Entity_RemoveObject
+C0:E034 routine Entity_InitMonsterFar
+C0:E038 routine Entity_InitMonster
 C0:E058 routine Entity_SetScrollWindow
 C0:E0EB routine Entity_SetSpawnWindow
 C0:E111 entry   Entity_PositionSpawnWindow
@@ -657,8 +657,8 @@ C1:C486 routine TileAnim2_NextWideFrame
 C1:C491 routine TileAnim2_WideShiftColumnsUp
 C1:C50A routine TileAnim2_WideShiftColumnsDown
 # --- menu call, saved camera
-C1:CB38 routine Menu_CallAndApply
-C1:CB82 routine Menu_RemapSpritePalettes
+C1:CB38 routine Field_RunRingMenu
+C1:CB82 routine Field_RemapSpritePalettes
 C1:CB88 routine Oam_RemapSpritePalettes
 C1:CBCB routine Camera_SaveState
 C1:CBCF routine Camera_SaveStateAndBackup
@@ -953,12 +953,12 @@ C1:CC9C local   copyEntityState
 C1:CD01 local   copyLoop
 # --- end of local labels
 C1:BC2C routine Unused_Map_TestStepBothAxes
-C1:DB6B routine Menu_ApplyResult
+C1:DB6B routine Field_ApplyMenuResult
 # --- party set-up when a map is entered
-C1:DBAE routine Menu_ReloadCharacterWeapon
-C1:DBC6 routine Menu_ApplyItemResult
-C1:DC38 routine Menu_ApplySpellResult
-C1:DC48 routine Menu_StartItemEffect
+C1:DBAE routine Field_ReloadCharacterWeapon
+C1:DBC6 routine Field_ApplyItemResult
+C1:DC38 routine Field_ApplySpellResult
+C1:DC48 routine Field_StartItemEffect
 C1:DB7C local   done
 C1:DB7D local   kindPositive
 C1:DB81 local   notItem
@@ -1175,8 +1175,8 @@ C2:BCD9 routine PaletteAnim_SetupEntry
 C2:BD8D routine Palette_BuildBlendSteps
 C2:BEB1 routine PaletteAnim_FindColourRange
 # --- object conditions, per-frame dialogue, palette fades
-C2:C757 routine Object_CheckFlagCondition
-C2:C786 routine Dialogue_RunFrame
+C2:C757 routine Entity_CheckFlagCondition
+C2:C786 routine Field_RunDialogueFrame
 C2:C7B2 routine SplitScreen_SetupDma
 C2:C7DD routine Palette_SwapFadeCopy
 C2:C806 routine Palette_SaveForFade

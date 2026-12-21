@@ -53,11 +53,11 @@ C2:4330 routine Minotaur_CheckHalfHp
 C2:4341 routine Minotaur_ChooseAttack
 C2:4412 routine Minotaur_OnDeath
 # --- action-script routines (ops $02-$04 / $10) used by Mantis and Minotaur scripts
-C2:4413 routine SetupObj_EndWhenNearOrTimeout
-C2:4437 routine SetupObj_FadeToGlowPalettes
-C2:4467 routine SetupObj_EndAfterGlow
-C2:4477 routine SetupObj_FadeToNormalPalettes
-C2:44A2 routine SetupObj_StepWithSlideZero
+C2:4413 routine Minotaur_EndWhenNearOrTimeout
+C2:4437 routine Minotaur_FadeToGlowPalettes
+C2:4467 routine Minotaur_EndAfterGlow
+C2:4477 routine Minotaur_FadeToNormalPalettes
+C2:44A2 routine Minotaur_StepWithSlideZero
 # --- Tropicallo / Boreal Face (set-up types $54, $59, $67, $68)
 C2:44A8 routine Tropicallo_Update
 C2:44B7 table   Tropicallo_States
@@ -316,7 +316,7 @@ C2:5612 routine SetupObj_MoveRebounding
 C2:5663 routine SetupObj_SteerTowardTarget
 C2:56A3 data    SetupObj_SteerSpeeds
 C2:56A5 data    SetupObj_SteerSpeedsY
-C2:56C3 routine SetupObj_LandBelowHeight32
+C2:56C3 routine SpikeyTiger_LandBelowHeight32
 
 # --- Jabberwocky / Hydra (handler from the set-up scripts of types $5C / $6D) and its two heads
 C2:56DB routine Jabberwocky_Start
@@ -388,7 +388,7 @@ C2:6175 routine BitingLizard_ChooseHitList
 C2:617F routine BitingLizard_OnDeath
 C2:6183 routine BitingLizard_LoadAttack
 C2:619A routine BitingLizard_TestNearTarget
-C2:61B1 routine SetupObj_SetRandomSpeed
+C2:61B1 routine BitingLizard_SetRandomSpeed
 C2:61BA local   randomYSpeed
 C2:61D0 routine BitingLizard_GrabTarget
 C2:620D routine SetupObj_SwallowTarget
