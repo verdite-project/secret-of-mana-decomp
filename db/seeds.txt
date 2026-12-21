@@ -492,3 +492,19 @@ unit DC:FC05-DD:0000              # no insertion inside it either (the data pad 
 # The same tile $3FF in bank D9: types $0C and $11 have tileBase $8000, so D9:FFE0-FFFF is streamed
 # (the area's trailing $FF fill, which a padded build would fill with the moved ring menu data).
 align D9:FFE0-DA:0000 $10000
+
+# More WRAM pointer cells for tools/emu/wramptr.py (see the wramptr lines above for the form).
+# textSavedStream (7E:A1D1, address + bank): the text reader saves its stream position there before it
+# enters a sub-string (Text_CodeName C0:1831/1836 and Text_EnterTableString: `lda f:textStreamPtr+1 /
+# sta`, `tya / sta`, Y = the stream address, DB = the text bank) and before the gold window
+# (Dialogue_SaveStream: textStreamPtr + 1); the stream is event text in bank C9 or CA (play_sword frame
+# 5376: C9:28B6 at C0:1836, traced).
+wramptr 7E:A1D1 ptr24 bank=00
+# choiceSlotPtr (7E:A1D5): Text_CodeChoose stores Y, the stream address after [choose], read again in
+# the text bank (shop_buy_sell frame 2718: C9:CCAC); the name codes store plain RAM offsets, equal in
+# every build.
+wramptr 7E:A1D5 ptr16 bank=C9
+wramptr 7E:A1D5 ptr16 bank=CA
+# menuSavedNmiVector+1 (7E:A21C, address + bank of the `jml`): Menu_InitScreen copies nmiVector, the
+# field NMI trampoline's target (00:C0A8 in the original), there and restores it on leaving the menu.
+wramptr 7E:A21C ptr24 bank=00

@@ -17,10 +17,9 @@ python tools/build.py --build-dir build/reloc-rot --shift rotate       # first f
 python tools/build.py --build-dir build/reloc-pad \
     --shift pad=16,data=16,cdl=build/emu/coverage/merged.cdl           # 16-byte insertions where a bank has room
 
-# 3. run both ROMs with the same input and compare frame by frame (video, apu, spc channels)
+# 3. run both ROMs with the same input and compare frame by frame (video, apu, spc, wram_safe)
 python tools/emu/compare.py --a baserom.sfc --b build/reloc-rot/som.sfc \
-    --inputs tools/emu/inputs/play_sword.inp --frames 25592 \
-    --wram-exclude build/reloc/wram_exclude.txt --keep
+    --inputs tools/emu/inputs/play_sword.inp --frames 25592 --keep
 
 # 4. the WRAM channel: classify every differing WRAM byte of every frame
 python tools/emu/wramptr.py decl --out build/<name>/wram_ptrs.tsv
@@ -28,32 +27,38 @@ python tools/emu/wramptr.py record --rom baserom.sfc --inputs tools/emu/inputs/p
 python tools/emu/wramptr.py record --rom build/reloc-rot/som.sfc --inputs tools/emu/inputs/play_sword.inp --out build/<name>/b.wd
 python tools/emu/wramptr.py classify --a build/<name>/a.wd --b build/<name>/b.wd \
     --map build/reloc-rot/shift-map.tsv --decl build/<name>/wram_ptrs.tsv \
-    --exclude build/reloc/wram_exclude.txt [--used]
+    --boot-a build/reloc/boot.bin --exclude 00100-001FF [--used] [--explained-out FILE]
 ```
 
 Step 2 is the static check. Every byte of the shifted ROM that differs from the original,
 after mapping through the layout map, must be the operand of a symbolic reference.
 
-Step 3 is the runtime check of what the player sees and hears. It compares three channels:
+Step 3 is the runtime check of what the player sees and hears. It compares four channels:
 - `video`: the PPU output.
 - `apu`: the stream of writes to the sound CPU ports.
 - `spc`: a snapshot of the SPC700 RAM, every frame.
+- `wram_safe`: work RAM without the bytes listed in `tools/emu/wram_exclude.txt`: the stack page
+  and every byte that step 4 explained on the rotate and pad builds (return addresses, cells that
+  hold ROM addresses, relocated operands of the boot program's RAM copy). It is a quick check;
+  step 4 is the exact one (it checks that each such cell holds the moved address). On the
+  b7e0364 builds `wram_safe` of play_sword differs on the rotate build in 92 frames (the 7
+  timing frames 1,872, 1,875, 1,890, 2,919, 2,927, 2,930-2,931 and the 85 frames of the colour
+  triple read, 25,044-25,101 and 25,112-25,138) and on the pad build in those 85 only; attract
+  is identical on both.
 
 Step 4 is the runtime check of the game state.
 
 For bisecting, use smaller builds such as `--shift rotate,areas=BANK_C8` (one area).
 
-`build/reloc/wram_exclude.txt` is not in git; recreate it with these ranges:
-
-| WRAM range | Reason |
-|---|---|
-| `00100-001FF` | the stack page (the harness default) |
-| `08000-0D6D2` | the boot program copied to RAM: its code is relocated, so its bytes differ by design |
+`record` takes `--sram FILE.srm` for the inputs that start from a battery file. `--boot-a` is the
+`boot.bin` of a build that gives MATCH (step 1); run B's is taken from beside the shift map.
+`--exclude 00100-001FF` leaves out the field engine's stack page, whose return addresses the
+classifier does not follow.
 
 ## The WRAM channel: `tools/emu/wramptr.py`
 
 A relocated build legitimately differs in WRAM wherever the game keeps a ROM address: the
-cell holds the relocated value. `wramptr.py classify` explains a differing byte in three cases:
+cell holds the relocated value. `wramptr.py classify` explains a differing byte in these cases:
 
 - **Declared pointer cell.** The byte lies in a declared pointer cell, and the cell's value in
   run B is the layout image of its value in run A:
@@ -63,12 +68,25 @@ cell holds the relocated value. `wramptr.py classify` explains a differing byte 
   - `ptrlo`: only the low byte of a pointer is left, and it matches the low byte of an image.
 - **Block copy.** The byte lies in a block copy of the ROM (MVN). In both runs it is the byte
   at the copied ROM address and at its image.
+- **Boot program.** The byte lies in the boot program's RAM copy (7E:8000, `--boot-a` /
+  `--boot-b`), and in both runs it is still the assembled byte of its own build: a relocated
+  operand of the boot code (7E:96AA, the title picture's stream address, frames 4-1,060 of
+  play_sword; 7E:AD98-AF26 and D169-D562, persistent). A byte of that range that has been
+  overwritten since (the field and the menus reuse 7E:9000-D6FF) is checked like any other.
+- **Half-written cell.** The byte lies in a declared cell whose value does not map in this frame,
+  keeps its value into the next frame in both runs, and the cell maps there: a cell caught at the
+  frame end between the writes of its two bytes (`inn_save.inp` frame 1,727: the record copy at
+  C1:DFEC has written Actor+$7A-7B, the low byte of the +$7B pointer, and not yet +$7C).
 - **Stack memory** (`wramstack` seed). The byte is one of:
   - part of a return address of a JSR/JSL of the database;
   - part of a long pointer that maps;
   - part of a pushed 16-bit address in one of the region's declared banks;
   - the high byte alone of such an address whose low byte has been overwritten since (an 8-bit
     push over it: 7E:05C6, frame 999 of play_sword);
+  - the low byte alone of such an address, pushed by an 8-bit PHA (7E:05C5, frame 656 of the
+    inputs that start with `load_slot1.inp`: the boot program's interrupt handler at 7E:A266
+    saves A while it holds the low byte of the Huffman reader's D2 stream address, `$1E` of
+    D2:EE1E, `$12` of its image D2:7112 in the rotate build);
   - a saved status byte that differs only in N/Z.
 
 An address equal to the start of a layout piece is also accepted as one past the end of the
@@ -85,7 +103,7 @@ plain numbers. The rules:
 | Rule | A WRAM cell is a pointer of bank B when the code stores into it a value that was |
 |---|---|
 | imm | an immediate the database writes as a label of bank B, or `ADC/SBC #label` (table base + index) |
-| field | loaded from a pointer field or table of bank B; with the emulator's ROM-read log, also a load whose runtime reads all land on pointer fields (banks: all of theirs). An indexed table read (`lda f:T,x`, `lda T,y`) takes the banks of all pointer fields of the same size that follow each other from the field it starts at (up to 8 banks within $1000 bytes): `tilesetStreamPtr` 7E:0010, loaded at C2:A078 from a list of 3-byte entries whose words point into C8 |
+| field | loaded from a pointer field or table of bank B, or an offset plus a base read from a pointer field (`adc f:PaletteAnim_Data` at C2:BD16: `PaletteAnimEntry::dataPtr` 7E:D208, 16 entries); with the emulator's ROM-read log, also a load whose runtime reads all land on pointer fields (banks: all of theirs). An indexed table read (`lda f:T,x`, `lda T,y`) takes the banks of all pointer fields of the same size that follow each other from the field it starts at (up to 8 banks within $1000 bytes): `tilesetStreamPtr` 7E:0010, loaded at C2:A078 from a list of 3-byte entries whose words point into C8 |
 | copy | loaded from another declared cell (fixpoint; ADC/SBC/INC in between allowed); a direct-page scratch cell is followed to its last store before the load. The walk back crosses a routine or entry label that is entered by falling through from the instruction before it (not after RTS/RTL/RTI/JMP/JML/BRA/BRL): `lda [$00]` at C0:F643 falls into `Sprite_ParseFrame` (C0:F645), which stores $10 |
 | long copy | the low word of a direct-page long pointer whose bank byte the same routine sets to `#$BB` |
 | record copy | copied by an `lda f:T,x / sta a:D,y / inx inx iny iny / dec / bne` loop: pointer fields of T at offset k declare D + k |
@@ -105,6 +123,9 @@ All seeds were traced in the emulator. Their store sites are in the comments in
 | `wramptr 7E:000D ptrlo bank=C8` | `Entity_LoadList` (C0:DCEC/DCEF) and `Object_ClearAll` (C0:E1AA/E1AD) copy `entityListPtr` (7E:E802) to $0D-$0F; $0E/$0F are reused at once (C1:CD5A `stz $0E`, C0:E78F, C0:E7A1), the low byte stays (traced frames 1,387-1,392) |
 | `wramptr 7E:000D ptrlo bank=D1` | `Actor_StepPaletteCycle2` (C0:EE65-EE73) puts the colour-set source `Anim_ColorSets+n` in $0C-$0D (from frame 12,096) |
 | `wramptr 7E:0013 ptrlo bank=C8` | `Tileset_UnpackMetatiles` (C2:A07E) reads the bank byte of a 3-byte C8 list entry with 16-bit A: the next entry's low byte lands in $13 (frames 2,918-2,923) |
+| `wramptr 7E:A1D1 ptr24` | `textSavedStream`: the text reader saves its stream address and bank before a sub-string (`Text_CodeName` C0:1831/1836, `Text_EnterTableString`) and before the gold window (`Dialogue_SaveStream`); C9:28B6 at play_sword frame 5,376 |
+| `wramptr 7E:A1D5 ptr16 bank=C9`, `bank=CA` | `choiceSlotPtr`: `Text_CodeChoose` stores Y, the stream address after `[choose]` (C9:CCAC, shop_buy_sell frame 2,718); the name codes store plain RAM offsets |
+| `wramptr 7E:A21C ptr24` | `menuSavedNmiVector`+1: `Menu_InitScreen` copies the field NMI trampoline's target (00:C0A8 in the original, 00:C070 in the rotate build) and restores it on leaving the menu |
 
 ## What is proven
 
@@ -114,43 +135,59 @@ On the current tree:
 - `--mod` without changes gives the base SHA-1 (`MOD BUILD OK ... (identical to baserom.sfc)`).
 
 **Rotate build** (`--shift rotate`): 845,847 bytes moved, static check OK, 0 unexpected bytes,
-`alignment ... 6 rule(s), 0 fix(es), 0 broken`. Compared with the original (the video, apu and
-spc columns of play_sword were run on the current rotate build, with the `ppu` and `spcio`
-channels too: spcio identical, 10,143,570 port reads; ppu differs in frames 1,895-4,637 and
-25,044-25,151, picture identical, see "Original stray reads" below; those of status_screens and
-status_party on the rotate build before the frame-bank, frame-hold and pinned-tile fixes
-below; those of attract and play_blind on the build before the two fixes that the job runs
-below led to, which differs from the current one in 20 bytes, the fixed words; the newgame and
-sword inputs are the first 7,649 and 13,592 frames of play_sword; the WRAM column comes from an
-earlier rotate build; status_party starts from a battery file, `compare.py --sram
-build/emu/states/party3w.srm`):
+`alignment ... 6 rule(s), 0 fix(es), 0 broken`. Compared with the original on the rotate build
+of b7e0364 (SHA-1 `291838f1...`), with the `ppu` and `spcio` channels too (status_party starts from a battery file, `compare.py --sram build/emu/states/party3w.srm`):
 
-| Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
-|---|---|---|---|---|---|
-| attract | 12,000 | identical | identical | identical | 0 |
-| newgame | 7,649 | identical | identical | 19 frames in 1,875-2,946 (timing, below) | 9 |
-| sword | 13,592 | identical | identical | the same 19 frames | 9 |
-| play_blind | 19,649 | identical | identical | the same 19 frames | 9 |
-| play_sword | 25,592 | identical | identical | the same 19 frames | 9 |
-| status_screens | 15,156 | identical | identical | the same 19 frames | not run |
-| status_party | 3,106 | identical | identical | identical | not run |
+| Input | Frames | video | apu | spc | ppu | spcio (port reads) |
+|---|---|---|---|---|---|---|
+| attract | 12,000 | identical | identical | identical | identical | identical, 5,648,118 |
+| play_blind | 19,649 | identical | identical | 19 frames in 1,875-2,946 (timing, below) | 1,895-4,637 | identical, 7,902,398 |
+| play_sword | 25,592 | identical | identical | the same 19 frames | 1,895-4,637 and 25,044-25,151 | identical, 10,143,570 |
+| status_screens | 15,156 | identical | identical | the same 19 frames | 1,895-4,637 | identical, 6,197,042 |
+| status_party | 3,106 | identical | identical | identical | identical | identical, 1,427,357 |
 
-The 9 frames are the same on every input: 1,872, 1,875, 1,889-1,890, 2,919, 2,923, 2,927,
-2,930-2,931; 7 bytes (7E:0000, 0001, 0002, 0004, 0008, 0014, 7F:D018). They are timing (below).
+The ppu frames are original stray reads with the picture identical ("Original stray reads"
+below: slot 6 streamed from `00:CB00` in the opening, the colour triple read past
+`Pal_WindowColourSets`).
 
 **Pad build** (`--shift pad=16,data=16,cdl=merged.cdl`). An area that has room for some but not
 all of its insertions takes the ones that fit (address order), so every area with any room is
 shifted: C1, 02, C8, CA, D2, D3, DB and DC (48 insertions of 16 bytes), 259,114 bytes moved,
 static check OK, `alignment ... 6 rule(s), 1 fix(es)` (one fill byte left out at DB:F82E). The
-other areas have no free byte at all; D9 has room only in front of the pinned `D9:FFE0`. (The
-video, apu and spc columns of play_sword are from the current pad build, with spcio identical
-and ppu differing only in frames 25,044-25,151, the colour triple read below; attract is from the build before the zero-word fix below, the WRAM
-column from an earlier one.)
+other areas have no free byte at all; D9 has room only in front of the pinned `D9:FFE0`. On the
+pad build of b7e0364 (SHA-1 `cbbb7f81...`) play_sword is identical in video, apu and spc, with
+spcio identical and ppu differing only in frames 25,044-25,151, the colour triple read below.
 
-| Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
-|---|---|---|---|---|---|
-| attract | 12,000 | identical | identical | identical | 0 |
-| play_sword | 25,592 | identical | identical | identical | 0 |
+**Work RAM** (`wramptr.py classify`, b7e0364 rotate and pad builds against the original, with
+`--boot-a` and `--exclude 00100-001FF`): frames in which a differing byte is not a declared
+pointer cell holding its target's moved address (nor one of the other explained kinds of "The
+WRAM channel"), and what those bytes are:
+
+| Input | Frames | rotate | pad |
+|---|---|---|---|
+| attract | 12,000 | 0 | 0 |
+| play_blind | 19,649 | 9 (timing) | 0 |
+| play_sword | 25,592 | 94: 9 (timing) + 85 (colour triple) | 85 (colour triple) |
+| status_screens | 15,156 | 9 (timing) | 0 |
+| status_party | 3,106 | 0 | 0 |
+| ring_party | 6,008 | 0 | 0 |
+| menu_settings | 6,020 | 513 (4,599-5,111, colour triple) | the same 513 |
+| magic_forced | 6,341 | 1,264 from 5,072 (kind 4) | 7 single frames (kind 4) |
+| shop_buy_sell | 11,047 | 0 | 0 |
+| inn_save | 4,802 | 0 | 0 |
+| name_entry | 2,250 | 0 | 0 |
+
+- Timing: frames 1,872, 1,875, 1,889-1,890, 2,919, 2,923, 2,927 and 2,930-2,931; 7 bytes
+  (7E:0000, 0001, 0002, 0004, 0008, 0014, 7F:D018), traced under "Timing differences".
+- Colour triple: 7E:A1AE-A1B3 (`windowEditColours` +8..+$D), written by
+  `WindowEdit_CopyColourTriple` from the bytes past `Pal_WindowColourSets` (C7:6117; frames
+  25,044-25,101 and 25,112-25,138 of play_sword, 4,599-5,111 of menu_settings).
+- Kind 4: the magic level detail screen finishes about 2 frames later in the rotated build. With
+  the original's frames compared at the best offset (mostly 2 frames earlier) what is left
+  differing is pointer cells only (7E:A201, A20B-A20C, 1D01-1D02). The 7 pad frames (5,072,
+  5,311, 5,318, 5,321-5,323, 5,334; bytes 7E:970E-970F, 969A, 18EC, 18C2-18C3, 18E4, 18F6, 9641)
+  are single frames equal before and after; 5,311 equals the original one frame off. Classified
+  by this pattern, not traced to an instruction.
 
 **Data-only pad build** (`--shift data=16,cdl=merged.cdl`, insertions only in front of data
 ranges, 40 insertions in the same 8 areas, 261,424 bytes moved, static check OK). An earlier
@@ -318,7 +355,13 @@ bank C8, by keeping the area `fixed`.
   never shrunk (also in the alignment step). Of the 15 units this was the only one split, in the
   pad build and in the data-pad build of the previous tree; none is split in the current rotate,
   pad and data-pad builds (checked byte by byte through each shift map). The same fill selection
-  in `tools/modbuild.py` (`--mod` growth) does not skip units yet. With the fix the pad build
+  in `tools/modbuild.py` (`--mod` growth) now skips fill runs inside a unit too. Shown with a
+  temporary `unit C1:4C06-C1:5000` and the set-up animation scripts grown by 4 bytes: before the
+  change `Lz_Decompress` stayed at C1:4C30 while `SetupBg_Blocks` moved by -4 (the unit split,
+  the room taken from a fill run inside it); after it the whole unit moves by -4 and the room
+  comes from the fill at C1:27CC. In bank D2 `--mod` has no room to take at all (its fill runs
+  are followed by data, which `--mod` does not take from), so that unit cannot be split there.
+  With the fix the pad build
   puts 6 insertions into D2 instead of 13 and moves the whole unit by one amount;
   `magic_forced.inp` is then identical in video, apu and `ppu` for 6,341 frames, and spc
   differs in 144 frames from 5,079 (kind 4 of "Differences that are not gaps", 16 more idle
@@ -384,11 +427,48 @@ the `ppu` channel (VRAM, CGRAM and OAM at each frame end) added:
 | Result | Jobs |
 |---|---|
 | identical in video, apu, spc, map and ppu | door `$304`, the monster job on map `$048`, boss `$66` map `$077` (the three that showed the gaps above) |
-| video, apu and spc identical, ppu differs: original stray reads ("Differences that are not gaps") | boss `$65` map `$13D` and door `$19F` (39 frames, tile page `$3F`), the spell job behind door `$182` (page `$3F` at the dumped frame), door `$187` (164 frames, not dumped), the item job on map `$0F9` (stale tile words into `fx/evil_gate.s`; also 3 spc frames) |
+| video, apu and spc identical, ppu differs: original stray reads ("Differences that are not gaps") | boss `$65` map `$13D` and door `$19F` (39 frames, tile page `$3F`), the spell job behind door `$182` (page `$3F` at the dumped frame), door `$187` (164 frames, page `$3F`: VRAM `$6C7A`-`$6FFF`, 4 bytes per row, equal to each ROM's own DC:FE60-FE7F), the item job on map `$0F9` (stale tile words into `fx/evil_gate.s`; also 3 spc frames) |
 | traced, kind 2 (Mode 7 split) | the flight with the drum: 96 video frames from 830 (BGMODE written at dot 269 against 272 on scanline 95) |
 | traced, kind 3 (late HDMA) | boss `$5C` map `$08F`: 53 video frames from 651, CGRAM only |
-| pattern of kind 3, not traced to the colour words | boss `$5C` in a second state (27 frames; HDMAEN written at the same dot in both ROMs, 10 CGRAM bytes differ), boss `$61` (17; CGRAM only, one colour equals the work RAM word at 7E:00D6, a pointer), boss `$5E` map `$16C` (17; its ppu differs from frame 64 by the tileset read past bank DF), `$78` (5), `$6B` (2), `$72` (1), the monster job `$193` (1), the spell job at level 8 (6) |
-| picture differs with equal picture data, spc frames | door `$080` (10 video frames, 130 spc) |
+| kind 3 by signature (below) | boss `$5C` in a second state (27 frames), boss `$61` (17), boss `$5E` map `$16C` (17; its ppu also differs from frame 64 by the tileset read past bank DF: VRAM `$62A0`-`$6BDF`, $940 bytes equal to each ROM's own C0:0000), `$78` (5), `$6B` (2), `$72` (1), the monster job `$193` (1), the spell job at level 8 (6) |
+| picture differs with equal picture data, spc frames; not traced (below) | door `$080` (10 video frames, 130 spc) |
+
+**The ten short ones, run again** (rotate build of b7e0364 against the original, states made for
+each ROM, every job twice on each ROM, with per-frame `ppu`, `spcio` and a log of every write to
+`HDMAEN` with its scanline): each job gave the same frame set in both runs on each ROM, and the
+same counts as before. Signatures:
+
+| Job | Frames that differ | Signature |
+|---|---|---|
+| boss `$5C`, second state | video and ppu 27, spc 29 | kind 3 |
+| boss `$61` | video and ppu 17 | kind 3 |
+| boss `$5E` map `$16C` | video 17; ppu from frame 64 | kind 3 in the 17 frames; tileset past DF from 64 |
+| spell job, level 8 | video and ppu 6 | kind 3 |
+| boss `$78` | video and ppu 5, spc 12; `spcio` differs from frame 221 on (the read log is hashed in blocks of 1,024 reads, so one read more or less changes every later block) | kind 3 for the picture; the sound frames are not traced |
+| boss `$6B` | video and ppu 2 | kind 3 |
+| boss `$72` | video and ppu 1 | kind 3 |
+| monster job `$193` | video and ppu 1 | kind 3 |
+| door `$187` | ppu 164 (60-223) | tile page `$3F` |
+| door `$080` | video 10, spc 130 | not traced |
+
+Kind 3 here means, for every differing frame of the job: `HDMAEN` (`$03`) is written in that
+frame on scanline 0 to 3 (by `Field_Nmi`, at the same scanline in both ROMs), and in no frame with
+equal video is it written late; at the dumped frame (the first differing one of each job) VRAM
+and OAM are equal and only 4 to 7 colours differ; each differing colour is, in each ROM, either
+its normal colour (the frames before and after) or a word of that ROM's own 7E:0000-00FF, or the
+same stray value as the other ROM at another colour number; and the direct-page bytes that differ
+are only declared pointer cells (`eventReturnPtr` 7E:00D6, and 7E:000D, 0010-0011 or 00D1-00D2).
+Two colours do not fit the word check: colour `$30` in boss `$5C` (`$31C0`) and in the monster job
+(`$37E6`) holds in the original a value that is not in page 0 at the frame end; the channel writes
+page 0 during the frame, so those bytes changed before the frame ended. Door `$080`: all 10 video
+frames lie in the two stretches (877-900 and 1,161-1,200) in which this screen writes `HDMAEN`
+every frame, `$3F` and `$BF` in turn (channels 0-5, and 7 every second frame); an instruction trace of frame 880
+in both ROMs is the same instruction for instruction, with the same scanline and dot for each,
+and the same values written to every PPU and DMA register except two DMA source addresses (from
+the pointer cell 7E:00B4, data that moved, and an 8-bit write with a different high byte in A),
+while VRAM, CGRAM and OAM are equal at the end of frames 879-881. Channel 7 is also this
+screen's general DMA channel; whether its HDMA table address is left over from a DMA source
+was not checked.
 
 In every one the writes to the sound CPU are identical in every frame. A job that forces the
 chest chance of the monsters on map `$023` was made to spawn type `$EA`; no monster died in
@@ -518,7 +598,13 @@ shows them.
   with a stale high byte (D3:8D80 in `play_sword.inp`, frames 25,044-25,151); the padded build
   differs there too (original-bugs.md). `menu_settings.inp`, which uses the window editor,
   differs in the same way in frames 4,599-4,962 on the rotate and the pad build (ppu channel
-  only; not dumped).
+  only). Dumped at frames 4,598-4,600 and 4,700 (rotate and pad build of b7e0364): VRAM and OAM
+  equal, CGRAM differs only in bytes `$3A-$3B` and `$3E-$3F` (colours `$1D` and `$1F`), which
+  equal the work RAM words 7E:A1AE and 7E:A1B2 (`windowEditColours` +`$A`/+`$E`). Their writer is
+  `sta $A1A6,y` at C7:611B after `lda Pal_WindowColourSets,x` at C7:6117 with X = `$B200` (high
+  byte `$73` left in A, the same X in all three ROMs): the original reads D3:8D80-8D85, the
+  rotate build D3:1074-1079 (its table is at D2:5E74), the pad build D3:8D80-8D85, which hold
+  the original's D3:8D60-8D65 (bank D3 moved by `$20` there). The work RAM cells differ in frames 4,599-5,111 on both builds.
 - `RingMenu_BuildPalettes` (D0:CB1F) reads D2:E180-E1A9 for an empty ring entry; the bytes are in
   the same `unit` as the table and follow it.
 - Tile page `$3F` (DC:FE00-FE7F) holds the two pointer words of the Fx definition at DC:FE72
@@ -717,8 +803,7 @@ field values). Some bank immediates beside them stay raw (`lda #$C2` in
 World_LoadMarkerGraphics, `ldx #$C6`, `lda #$C8`); they matter only for a move to another bank.
 
 **Forced-state runs.** The recorded inputs never reach the set-up engine, spells, items or the
-Fx definitions, so three forced jobs ran on the base ROM and on a shifted ROM (an earlier
-rotate build; not re-run on the current one) (power-on with
+Fx definitions, so three forced jobs ran on the base ROM and on a shifted ROM (power-on with
 `build/emu/states/party3w.srm`, `load_slot1.inp`, the partyF pokes as late pokes, the jobs.py
 event-VM warp; a savestate cannot be shared between two ROMs). Per-frame video, apu (port
 writes) and SPC hashes compared:
@@ -728,6 +813,14 @@ writes) and SPC hashes compared:
 | boss, warp 50 (map $0A6, set-up boss, `fight` profile, hp cuts) | 9,312 | identical | identical | identical (56 isolated frames 1,862-2,265 before the eye-table fix, below) |
 | spells, warp 706 (map $169, `cast2`, 30 casts) | 14,312 | identical | identical | 6 isolated frames (5,939, 7,178, 7,836-7,838, 14,220): timing, below |
 | Aegagropilon area, warp 644 (maps $06F, $076, `fight`) | 12,812 | 4 isolated frames (8,841, 8,846, 8,858, 8,876) | identical | identical |
+
+Run again on the rotate build of b7e0364 (field NMI stub `$00:C070` from its shift map), with
+the `ppu` channel too, the three rows are as above: boss identical in video, apu, spc and ppu;
+spells the same 6 spc frames, ppu identical; Aegagropilon the same 4 video frames, and ppu
+differs in those 4 and in 5 more single frames with the picture equal (12,478, 12,483, 12,488,
+12,493, 12,498). At 8,841 and 12,478 the CGRAM bytes that differ are the same four (`$4C`,
+`$4D`, `$74`, `$1B9`), the bytes of `eventScriptPtr` and `eventReturnPtr` in each ROM (late
+HDMA, below); VRAM and OAM are equal and CGRAM is equal again one frame later.
 
 The boss and spells rows are from the full rotate build. The two SPC results have different
 causes:
@@ -872,15 +965,16 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   `Spell_LaunchMissiles` (C1:87AF) takes the word only after `Spell_SetupMissiles` accepted the
   spell's kind; that no spell with a zero word gets there was read from the code, not run, and
   the records were not checked one by one.
-- **Short differences in the job runs**: of the jobs run again on the current rotate build
-  ("Jobs run on both ROMs"), the longest were traced to kinds 1-3 of "Differences that are not
-  gaps" (the flight with the drum: kind 2; boss type `$5C` map `$08F`: kind 3); the others
-  (type `$5C` in a second state, `$61`, `$5E`, `$78`, `$6B`, `$72`, monster job `$193`, the
-  spell job at level 8, door `$080`; 1 to 27 picture frames) were classified by their pattern
-  only: video and the
-  picture data differ in exactly the same single frames, as in kind 3, or (door `$080`) the
-  picture differs while the picture data at each frame end is equal; their spc frames, with
-  identical writes to the sound CPU, fit kind 1.
+- **Short differences in the job runs**: of the jobs run again on the rotate build ("Jobs run
+  on both ROMs"), the flight with the drum is kind 2 (traced), boss type `$5C` map `$08F` kind 3
+  (traced); boss `$5C` in a second state, `$61`, `$5E`, `$78`, `$6B`, `$72`, the monster job `$193`
+  and the spell job at level 8 (1 to 27 picture frames) carry the kind 3 signature in every
+  differing frame (late `HDMAEN`, CGRAM only, colours from page 0 whose differing bytes are
+  pointer cells), which is classification by signature, not a trace of each colour word. Not
+  traced: door `$080` (10 picture frames with equal picture data and the same CPU instruction
+  stream and timing in the frame traced), the sound frames of `$78` (whose port-read log parts
+  from frame 221), and the spc frames of the other jobs (identical writes to the sound CPU, which
+  fits kind 1).
 - **Tileset runs past DF:FFFF**: five type 6 runs of the tile graphics lists 3, 7, 15 and 16 read
   their tail from E0:0000, which on this 2 MB HiROM cartridge is C0:0000 (up to `$AC0` bytes of the
   code at the start of bank C0, [formats/maps.md](formats/maps.md)). The rotate build moves that
@@ -892,9 +986,12 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   is read in both banks. Not run: a Shadow X entity spawned while `mapEntityMode` bit 7 is clear
   would keep `$D3` until `Entity_InitMonster` runs; the only map that spawns them (`$048`) was
   traced with `$D2`.
-- **WRAM: 7 bytes in 9 frames** (the same on newgame, sword, play_blind and play_sword; attract
-  and the pad builds have none): timing of the CC piece reader and the C8 tileset stream (see
-  "Timing differences"). Proven by instruction traces for both windows, 7F:D018 (frame 2,927,
-  full rotate build only) included.
+- **WRAM** (b7e0364 builds, "What is proven"): 7 bytes in 9 frames on play_blind, play_sword and
+  status_screens with the rotate build (attract, the other menu inputs and the pad build have
+  none): timing of the CC piece reader and the C8 tileset stream (see "Timing differences"),
+  proven by instruction traces for both windows, 7F:D018 (frame 2,927, full rotate build only)
+  included. The colour triple bytes of the window editor (original stray read). The
+  `magic_forced` frames (kind 4) are classified by their pattern (pointer cells only at the best
+  frame offset), not traced; neither are the 7 single pad frames of that input.
 - **Timing model.** The explanations of the SPC and WRAM frames rest on the emulator's model:
   when it advances the SPC700 and where it starts a DMA. Neither was checked on a console.
