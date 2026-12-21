@@ -8,11 +8,11 @@ The bank is described by readers in the code (docs/formats/animation-scripts.md)
     D1:3040-3F00  character attack tables, then the animation tables of other types
     D1:3F00-49B6  frame lists of the monster types (type record +$B / +$D)
     D1:49B6-5C00  animation and attack tables of the monster types (type record +5 / +7)
-    D1:5C00-F101  actor animation scripts, effect scripts (85C6-97C7), more actor scripts
+    D1:5C00-F100  actor animation scripts, effect scripts (85C6-97C7), more actor scripts
     D0:FFD0-0000  24 frame list addresses (Actor_LoadAttackRecord, Entity spawn)
 
-D1:F101-F5B0 is not understood (kept as a ROM slice), D1:F5B0 (1bpp tiles) and D1:F600
-(colour sets) belong to the graphics codec.
+The rest of the bank belongs to the graphics codec: D1:F100 (the 50 digit tiles that
+Effect_LoadDigitTiles expands), D1:F5B0 (1bpp tiles) and D1:F600 (colour sets).
 
 Text form: a listing (one file per part, see FILES) of directives, labels and data lines;
 see `assemble` for the grammar.  Labels are names only: addresses are regenerated.
@@ -55,7 +55,7 @@ RANGES = [
      "frame lists of the monster types (type record +$B / +$D)"),
     (0xD149B6, 0xD15C00, "tables_b", "Anim_MonsterTables",
      "animation (type +5) and attack (type +7) tables of the monster types"),
-    (0xD15C00, 0xD1F101, "scripts", "Anim_Scripts",
+    (0xD15C00, 0xD1F100, "scripts", "Anim_Scripts",
      "actor animation scripts, effect scripts (D1:85C6-97C7), actor scripts"),
 ]
 
@@ -64,7 +64,7 @@ FILES = [   # file name, sections (start, end) it holds
     ("attack_choice.txt", [(0xD10000, 0xD11040)]),
     ("weapon_offsets.txt", [(0xD11040, 0xD12040)]),
     ("tables.txt", [(0xD13040, 0xD13F00), (0xD149B6, 0xD15C00)]),
-    ("scripts_v2.txt", [(0xD15C00, 0xD1F101)]),
+    ("scripts_v2.txt", [(0xD15C00, 0xD1F100)]),
 ]
 
 WEAPON_TYPES = ["glove", "sword", "axe", "spear", "whip", "bow", "boomerang", "javelin"]
@@ -169,7 +169,7 @@ class Model:
         if self.dialect.setdefault(a, effect) != effect:
             raise AnimError("D1:%04X is reached as an actor and as an effect script" % a)
 
-    def _claim_gaps(self, lo=0x5C00, hi=0xF101):
+    def _claim_gaps(self, lo=0x5C00, hi=0xF100):
         """Bytes of the script section that no reference reaches: a stretch that decodes
         cleanly up to its end becomes an unreferenced script (its calls are followed);
         repeat until nothing changes.  Runs of 8+ $FF stay fill, the rest raw bytes."""
@@ -561,7 +561,7 @@ def extract(rom):
         sections[0xD10000 | lo] = lines
 
     # ---- scripts -------------------------------------------------------------------
-    lo, hi = 0x5C00, 0xF101
+    lo, hi = 0x5C00, 0xF100
     lines = ["", ".org D1:%04X" % lo]
     dialect = None
 

@@ -515,8 +515,8 @@ C7:5D9A head   textRowVramStep).
 C7:5DDC head Picks the first controller (0-2) whose controllerCharMask has bit 7 set (0 if none) as
 C7:5DDC head   menuCharacterController and menuController.
 C7:5DF9 head Loads the menu sprite graphics: the first $100 bytes of each of Gfx_ObjTiles_ShadowX1, ShadowX2 and ShadowX3 to VRAM
-C7:5DF9 head   $4300 on; on the status screen also $200 bytes from CC:FE00 and the 128 bytes of
-C7:5DF9 head   Pal_MenuCharacters to CGRAM $C0; then 3 palettes to CGRAM $90: colour 0 gets junk ($C8C8,
+C7:5DF9 head   $4300 on; on the status screen also Gfx_StatusFlagSprites ($200 bytes, on at VRAM $4480 =
+C7:5DF9 head   sprite tiles $48-$57) and the 64 colours of Pal_StatusFlagSprites to CGRAM $C0; then 3 palettes to CGRAM $90: colour 0 gets junk ($C8C8,
 C7:5DF9 head   then $0202 and $0101; transparent anyway), colours 1-15 come from Pal_Sprites+$F00 on
 C7:5DF9 head   (DB = $C8 for that copy).
 C7:5E95 head For a usable slot: draws the pictures of the saved characters that are present

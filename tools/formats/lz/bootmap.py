@@ -556,8 +556,8 @@ def write_db(t, d):
         for (s, e, kind, _, note) in t.ranges():
             if kind in ("code", "deadcode"):
                 for (fs, fe, m, x) in fr:
-                    if s <= fs < e:
-                        f.write("%04X %04X %s %d %d\n" % (fs, min(fe, e), kind, m, x))
+                    if fs < e and fe > s:       # a run may begin in the range before
+                        f.write("%04X %04X %s %d %d\n" % (max(fs, s), min(fe, e), kind, m, x))
             else:
                 f.write("%04X %04X %s%s\n" % (s, e, kind, (" # " + note) if note else ""))
     with open(os.path.join(d, "routines.txt"), "w", newline="\n") as f:

@@ -59,12 +59,9 @@ C1:8D64 EFFECT_ON_TARGET
 # --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame)
 # Effect_StartNumberPopup
 
-# The expanders read 50 tiles of 24 bytes from D1:F100. The codec ranges cut that block one byte
-# in: the first byte of tile 0 ($FF) is emitted as the last fill byte of Anim_Scripts, and the
-# label Gfx_EffectDigitTiles is on tile 1 (D1:F118). Written against the tiles, not as
-# Anim_Scripts+38144; D1:F101-F5B0 is a `unit` (db/seeds.txt).
-C1:85FF .loword(Gfx_EffectDigitTiles-24)
-C1:8602 ^(Gfx_EffectDigitTiles-24)
+# Effect_LoadDigitTiles: the base of the 50 digit tiles that the expanders read.
+C1:85FF .loword(Gfx_EffectDigitTiles)
+C1:8602 ^Gfx_EffectDigitTiles
 # bit z:$01 with a 16-bit A reads missileHeading (7E:0002) as the high byte: V = its bit 6 (odd quadrant)
 C1:8F83 missileHeading-1
 C8:EAA3 ELEMENT_EARTH

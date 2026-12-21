@@ -8,7 +8,8 @@
 #
 # KIND
 #   tiles   uncompressed tiles <-> PNG sheet.  fmt = 1 2 3 4 8 n4 m7 (tiles.py), cols = sheet
-#           width in tiles (default 16).
+#           width in tiles (default 16), block = n (n x n tiles drawn as one square) or WxH
+#           (W x H tiles drawn as one rectangle: 1x2 for a top and a bottom tile).
 #   pal     15-bit colour words <-> text (palette.py).  cols = colours per line.
 #   mh      a mask-and-history stream (maskhist.py) <-> PNG sheet of its unpacked tiles, or
 #           <-> raw .bin when fmt=bin.  The range is the stream, END is where it ends.
@@ -218,12 +219,14 @@ D3:0000 D3:6668 frames frames/D30000 table=$6A6 label=SpriteFrames_D3
 D2:8400 D2:C600 tiles ui/icons fmt=3i block=2 cols=32 label=Gfx_MenuIcons note=176-icons-of-4-tiles,-index*96-(D0:CA6E)
 D4:0000 D4:2FD0 tiles sprites/weapons_D40000 fmt=3i label=Gfx_WeaponTiles note=index*24,-11-bit-index-from-D0:2AA0-(C1:8654)
 # D4:4D10-BFFF: more tiles on the same 24-byte grid (tile bases $0336-$067A of the weapon sets at
-# D4:C000, read by the expanders C1:C5D1/C731/C8A9).  Tile $0336 (D4:4D10) overlaps the end of the
-# piece tables (anim codec, to D4:4D1C), so the range starts at the next tile; D4:4D1C-4D27 stays raw.
-D4:4D28 D4:C000 tiles sprites/weapons_D44D28 fmt=3i label=Gfx_WeaponTiles2 note=tiles-$0337-$07FF-of-the-D4-grid-(weapon-set-tile-bases-D4:C000)
-# D1:F100-F5AF: 50 tiles of the same form read by the expanders (coverage); tile 0 begins on the last
-# byte of the animation scripts (D1:F100, anim codec), so the range starts with tile 1.
-D1:F118 D1:F5B0 tiles sprites/D1F118 label=Gfx_EffectDigitTiles fmt=3i cols=7 note=49-tiles-of-the-50-at-D1:F100-(expanders-C1:C5D1/C731/C8A9)
+# D4:C000, read by the expanders C1:C5D1/C731/C8A9).  Tile $0336 (D4:4D10, the first tile of set 68)
+# is read whole by the expanders and by nothing else; its top four rows are $FF.  The piece tables
+# before it (anim codec) end at D4:4D10; the piece reader's last entry is D4:4B90, then $FF fill.
+D4:4D10 D4:C000 tiles sprites/weapons_D44D10 fmt=3i label=Gfx_WeaponTiles2 note=tiles-$0336-$07FF-of-the-D4-grid-(weapon-set-tile-bases-D4:C000)
+# D1:F100-F5AF: 50 tiles of the same form, all expanded by Effect_LoadDigitTiles (C1:85F1, expanders
+# C1:C5D1/C731/C8A9, the only readers): tiles 0-19 the top and bottom halves of the tall digits 0-9,
+# 20-39 a second tall set, 40-49 the small digits.  The animation scripts before them end in $FF fill.
+D1:F100 D1:F5B0 tiles sprites/digit_tiles_D1F100 label=Gfx_EffectDigitTiles fmt=3i block=1x2 cols=10 note=50-digit-tiles-(Effect_LoadDigitTiles-C1:85F1)
 # D0:DF00-FFCF: 350 tiles of the same form; Spell_LoadCasterTiles (C1:860A) expands from
 # D0:DF00 + spell * 48.  D0:DEEC-DEFB before it is the tail of ringmenu's code.
 D0:DF00 D0:FFD0 tiles sprites/caster_D0DF00 fmt=3i label=Gfx_CasterTiles note=350-tiles,-D0:DF00+spell*48-(Spell_LoadCasterTiles-C1:860A)
@@ -249,7 +252,10 @@ C6:3000 C6:4000 tiles world/C63000 label=Gfx_WorldSpriteTiles fmt=4 note=to-VRAM
 # 16 mode 7 tiles at C6:6A00 (two pixels per byte, low nibble first), 16 + 8 colours at C6:75D0 / C6:75F0.
 C6:6700 C6:6A00 tiles world/scene_sprites_C66700 fmt=4 label=Mode7Scene_SpriteTiles note=24-tiles,-DMA-from-C6:6700-to-VRAM-$4000-(Mode7Scene_LoadGraphics)
 C6:6A00 C6:6C00 tiles world/scene_mode7_C66A00 fmt=n4 cols=4 label=Mode7Scene_Tiles note=16-mode-7-tiles-(Mode7Scene_LoadGraphics)
-C6:6C00 C6:7400 tiles world/C66C00 label=Gfx_Bg3ExtraTiles fmt=4 note=to-VRAM-$4900-(C1:F69B)
+# C6:6C00: 128 BG3 tiles.  Map_InitBg3 sends the $800 bytes to VRAM $4900 when mapChangeFlags bit 0 is
+# set; Map_SetBgRegisters puts BG3 tiles at $4000 (BG34NBA 4) in BG mode 1, where BG3 is 2bpp, so they are
+# BG3 tiles $120-$19F (BG1/BG2 tiles at $0000 do not reach $4900).  Colours: Pal_Bg3ExtraColours, row 0.
+C6:6C00 C6:7400 tiles world/bg3_extra_tiles_C66C00 label=Gfx_Bg3ExtraTiles fmt=2 note=128-BG3-tiles-(2bpp)-to-VRAM-$4900-(Map_InitBg3)
 C6:75B0 C6:75D0 pal world/C675B0 label=Pal_Bg3ExtraColours cols=16
 C6:75D0 C6:75F0 pal world/scene_C675D0 cols=16 label=Mode7Scene_Colours note=16-colours,-the-first-is-the-backdrop-(Mode7Scene_LoadGraphics)
 C6:75F0 C6:7600 pal world/scene_sprites_C675F0 cols=8 label=Mode7Scene_SpriteColours note=8-sprite-colours-to-CGRAM-$80
@@ -290,8 +296,13 @@ C2:FFDC C3:0000 pal sprites/unused_colours_C2FFDC label=Unused_GreyRampColours c
 C7:FB00 C7:FBA0 tiles world/compass_tiles_C7FB00 label=Gfx_WorldMapCompassTiles fmt=2 cols=10 note=10-tiles,-$A0-bytes-to-VRAM-$7000-(C1:FDB8,-from-WorldMap_Init)
 C7:FBE0 C7:FC00 pal ui/menu_colours_C7FBE0 label=Pal_Menu cols=16 note=16-colours-to-CGRAM-$20-(Menu_LoadGraphics-C0:1F97);-colour-0-also-by-C0:20E4
 C7:FC00 C8:0000 tiles ui/menu_bg_C7FC00 label=Gfx_MenuBgTiles fmt=4 note=32-tiles,-$400-bytes-to-VRAM-$4000-(Menu_LoadGraphics-C0:1F97)
-# Menu character colours: 20 rows of 16 colours; Menu_LoadCharacterSprites (C7:5E53) reads the first 8 rows (coverage).
-CC:FD80 CD:0000 pal ui/menu_char_colours_CCFD80 label=Pal_MenuCharacters cols=16 note=20-x-16-colours;-the-first-8-rows-read-by-Menu_LoadCharacterSprites-(C7:5E53)
+# Status screen flag sprites, both loaded by Menu_LoadCharacterSprites on the status screen: 4 rows of 16
+# colours copied to CGRAM $C0 (sprite palettes 4-7), then $200 bytes DMA'd to VRAM $4480, after the three
+# $100-byte blocks sent to $4300 (OBSEL 2: sprite tiles $48-$57, 4bpp).  Status_DrawFlagSprites draws them
+# as 16x16 sprites of four tiles in the order top-left, top-right, bottom-left, bottom-right (tile word
+# $1848 + 0/4/8/12, palette 4 + flag / 2).
+CC:FD80 CC:FE00 pal ui/status_flag_colours_CCFD80 label=Pal_StatusFlagSprites cols=16 note=4-x-16-colours-to-CGRAM-$C0-(Menu_LoadCharacterSprites)
+CC:FE00 CD:0000 tiles ui/status_flag_sprites_CCFE00 label=Gfx_StatusFlagSprites fmt=4 block=2 cols=8 note=16-sprite-tiles-$48-$57-(4-sprites-16x16)-to-VRAM-$4480-(Menu_LoadCharacterSprites)
 # Credits: 3 colours before each copy of the credits command table (CC:0B61 and its duplicate C9:FFE1).
 CC:0B5B CC:0B61 pal ui/credits_colours_CC0B5B label=Credits_Colours cols=3 note=3-colours-(credits-engine,-bank-CC)
 C9:FFDB C9:FFE1 pal ui/credits_colours_C9FFDB label=CreditsDup_Colours cols=3 note=3-colours-(the-duplicate-credits-engine-in-bank-C9)

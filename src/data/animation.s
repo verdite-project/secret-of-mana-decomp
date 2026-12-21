@@ -8013,11 +8013,10 @@ Anim_Scripts:
     .addr .loword(Anim_Scripts+37948)
     .incbin "assets/anim/scripts.bin", $9456, $6
     .addr .loword(Anim_Scripts+37956)
-    .incbin "assets/anim/scripts.bin", $945E, $A3
-    .incbin "rom/D1F101.bin"
+    .incbin "assets/anim/scripts.bin", $945E, $A2
 
 Gfx_EffectDigitTiles:
-    .incbin "assets/gfx/sprites/D1F118.bin"
+    .incbin "assets/gfx/sprites/digit_tiles_D1F100.bin"
 
 Gfx_MirroredObjectTiles:
     .incbin "assets/gfx/sprites/D1F5B0.bin"

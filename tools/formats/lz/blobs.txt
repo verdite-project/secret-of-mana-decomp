@@ -5,8 +5,8 @@
 # rom      name          parser  dest      loaded by / what it is
 C7:7C00    boot_program  greedy  7E:8000   C1:4D0F (reset, C1:0010/0018); boot/title program, code
 C7:B480    boot_data     greedy  7E:5000   7E:AD9A; initialised data segment of the boot program
-C7:C1C0    lz_C7C1C0     lazy    7E:4C00   7E:AE0E, and CC:0928 (to 7E:9400; dead copy of that code at C9:FDA8); 64 2bpp tiles
-DC:E800    lz_DCE800     greedy  7E:4000   7E:ADFD; 192 2bpp tiles (letters), sent to VRAM together with 7E:4C00 by 7E:CDBF
+C7:C1C0    lz_C7C1C0     lazy    7E:4C00   7E:AE0E, and CC:0928 (to 7E:9400; dead copy of that code at C9:FDA8); 64 2bpp tiles for the staff roll; on the title screen the same bytes are 32 4bpp tiles after lz_DCE800
+DC:E800    lz_DCE800     greedy  7E:4000   7E:ADFD; 96 4bpp tiles (title logo): Title_LoadGraphics (7E:CDBF) sends 7E:4000-4FFF to a 128-tile 4bpp BG2 area (BG mode 3), so this blob is tiles 0-95 and lz_C7C1C0 (7E:4C00) tiles 96-127
 DC:F240    lz_DCF240     greedy  7E:2000   7E:ADEC; 512 2bpp tiles, sent to VRAM by 7E:BA7F
 # D0:BC52 table entries (8 bytes: source bank word, source address, VRAM address, size).
 # Script opcodes $1D (C2:2614) and $1E (C2:2660) decompress to 7F:6000, then the second-stage
