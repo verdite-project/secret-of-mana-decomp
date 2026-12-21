@@ -82,6 +82,7 @@ TileAnim2_StepRecord:
 @modes2And3:
     cpy #$04
     bcs @modesFrom4
+    ; Never runs (modes 2 and 3): no TileAnim2 record word (C8:0682-06BF) has mode 2 or 3; they hold modes 1, 4, 6, 7, 9 and 12 only.
     lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0002
@@ -122,6 +123,7 @@ TileAnim2_StepRecord:
 @modesFrom5:
     cpy #$06
     bcs @modesFrom6
+    ; Never runs (mode 5): no TileAnim2 record word (C8:0682-06BF) has mode 5; they hold modes 1, 4, 6, 7, 9 and 12 only.
     bra @advanceWaveFrame
 @modesFrom6:
     cpy #$08
@@ -145,6 +147,7 @@ TileAnim2_StepRecord:
 @modesFrom10:
     cpy #$0C
     bcs @modesFrom12
+    ; Never runs (modes 10 and 11): no TileAnim2 record word (C8:0682-06BF) has mode 10 or 11; they hold modes 1, 4, 6, 7, 9 and 12 only.
     lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x
     clc
     adc #$0002
@@ -196,6 +199,7 @@ TileAnim2_StepRecord:
     and #$00FF
     jmp @storeWideOffset
 @modesFrom13:
+    ; Never runs (modes 13-15): no TileAnim2 record word (C8:0682-06BF) has mode 13, 14 or 15; they hold modes 1, 4, 6, 7, 9 and 12 only.
     cpy #$0E
     bcs @modesFrom14
     lda a:.loword(tileAnim2Records+TileAnim2Record::frameOffset),x

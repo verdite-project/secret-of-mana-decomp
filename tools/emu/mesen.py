@@ -42,7 +42,8 @@ MEM_SNES, MEM_SPC = 0, 1                       # CPU address spaces (24-bit / 16
 FLAG_MAXSPEED, FLAG_CONSOLEMODE = 0x04, 0x10
 (N_GAME_LOADED, N_STATE_LOADED, N_GAME_RESET, N_GAME_PAUSED, N_GAME_RESUMED, N_CODE_BREAK,
  N_DEBUGGER_RESUMED, N_PPU_FRAME_DONE) = range(8)
-CONTROLLER_NONE, CONTROLLER_SNES = 0, 1
+CONTROLLER_NONE, CONTROLLER_SNES, CONTROLLER_MULTITAP = 0, 1, 4
+PORT2_KINDS = ("none", "pad", "multitap")      # what Mesen(port2=...) can put in controller port 2
 RAM_RANDOM, RAM_ZEROS, RAM_ONES = 0, 1, 2
 
 BUTTONS = ("A", "B", "X", "Y", "L", "R", "U", "D", "Up", "Down", "Left", "Right", "Select", "Start")
@@ -179,6 +180,11 @@ class Mesen:
     vertical blank, just before the pad state for the next frame is latched). It may call
     set_input(), read memory, rotate the trace file and request a savestate. Returning
     True (or reaching max_frames) ends the run.
+
+    port2: what is plugged into controller port 2. False / "none": nothing; True / "pad": a
+    second SNES pad (set_input(..., port=1)); "multitap": a multitap with an SNES pad in each
+    of its four sockets (the game's multitap detection finds it; set_input(..., port=1) drives
+    the first pad behind it).
     """
 
     def __init__(self, home, ram_fill=RAM_ZEROS, allow_lua_io=True, quiet_native=True, port2=False):
@@ -235,9 +241,17 @@ class Mesen:
         d.InitializeEmu(self.home.encode("utf-8"), None, None, True, True, True, True)
         d.SetEmulationFlag(FLAG_CONSOLEMODE, True)
 
+        kind = {False: "none", None: "none", True: "pad"}.get(port2, port2)
+        if kind not in PORT2_KINDS:
+            raise ValueError("port2 must be one of %s, not %r" % (", ".join(PORT2_KINDS), port2))
+        self.port2 = kind
         snes = SnesConfig()
         snes.Port1.Type = CONTROLLER_SNES
-        snes.Port2.Type = CONTROLLER_SNES if port2 else CONTROLLER_NONE   # second pad: set_input(..., port=1)
+        snes.Port2.Type = {"none": CONTROLLER_NONE, "pad": CONTROLLER_SNES, "multitap": CONTROLLER_MULTITAP}[kind]
+        if kind == "multitap":
+            for i in range(4):
+                snes.Port1SubPorts[i].Type = CONTROLLER_SNES
+                snes.Port2SubPorts[i].Type = CONTROLLER_SNES
         snes.Region = 0                              # auto (NTSC for this ROM)
         snes.DisableFrameSkipping = True             # render every frame even at max speed
         snes.Overscan.Top, snes.Overscan.Bottom = 7, 8

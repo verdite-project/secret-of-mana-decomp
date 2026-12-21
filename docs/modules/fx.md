@@ -161,6 +161,10 @@ addresses.
 - Helpers with no static reference that never ran in the emulator: `Fx_FreeDmaQueue`,
   `Fx_FreeSprites`, `Fx_FreePalettePool`, `Fx_GetPaletteSlotIndex`, `Fx_WriteRegisterTable`,
   `Fx_FreeRegisterWrite`, `Fx_BitMask` (library code of the engine).
+- Branches of live routines that nothing the engine sets up reaches, and the two routines only
+  they call (`Fx_FindFreeSpriteGroup`, `Fx_RunDmaQueueNow`): the persistent register list and
+  registers with a high byte, the DMA kinds HDMA, WRAM and free-source, DMA group counting,
+  sprite groups and the immediate DMA run ([dead-code.md](../dead-code.md#dead-branches-inside-live-routines)).
 
 ## Not understood
 

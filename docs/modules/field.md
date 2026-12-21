@@ -183,7 +183,9 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
   `7F:8400` by `TileAnim2_Setup` / `TileAnim2_BuildFrames`, played by `TileAnim2_Update`. Modes
   0-7 are built on 8-pixel tiles by `TileAnim2_BuildFrames` (row and column shifts, waves via
   transpose; modes 4-5 step two tiles), 8-15 on two-tile 16-pixel frames by
-  `TileAnim2_BuildWideFrames` (mirroring via `TileAnim2_ReverseBits16`).
+  `TileAnim2_BuildWideFrames` (mirroring via `TileAnim2_ReverseBits16`). The records in
+  `TileAnim2_FramePtrs` use modes 1, 4, 6, 7, 9 and 12 only, so the per-frame and NMI cases of
+  the other modes never run ([dead-code.md](../dead-code.md#dead-branches-inside-live-routines)).
 
 ## Movement tests
 

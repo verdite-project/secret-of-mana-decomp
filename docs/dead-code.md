@@ -38,9 +38,9 @@ data bytes of the ROM: none of the matches is an entry of a pointer table; they 
 tile, set-up script, sine and sound data, or across the bytes of two other words. And no emulator run executed any of these routines, apart from the event opcode handlers
 that forced jobs ran through injected scripts (below).
 
-The [coverage figures](relocation.md#what-it-covers-and-what-it-does-not) count 17,105 code
-bytes that no compared run executed. Of these, 7,058 lie in the dead routines of this page and
-392 in the dead branches of two live routines; the other 9,655 can run but no input or job
+The [coverage figures](relocation.md#what-it-covers-and-what-it-does-not) count 15,516 code
+bytes that no compared run executed. Of these, 7,189 lie in the dead routines of this page and
+1,109 in the dead branches of live routines; the other 7,218 can run but no input or job
 reached them.
 
 ## Summary
@@ -60,14 +60,16 @@ reached them.
 | [Fx engine helpers](#fx-engine-helpers) | 11 | 468 | no reference |
 | [Set-up object helpers and maths](#set-up-object-helpers-and-maths) | 14 | 610 | no reference |
 | [Other leftovers](#other-leftovers) | 12 | 272 | no reference |
-| **Total** | **267** | **7,349** | |
+| [Fx routines only dead branches call](#fx-routines-only-dead-branches-call) | 2 | 131 | called only from [dead branches](#dead-branches-inside-live-routines) |
+| **Total** | **269** | **7,480** | |
 
 Bytes are the routine's code bytes, from its label to the next routine (for
-`ManaBeast_ChooseSpellByBuffs` to the live label inside it). 291 of the 7,349 bytes, all in event
+`ManaBeast_ChooseSpellByBuffs` to the live label inside it). 291 of the 7,480 bytes, all in event
 opcode handlers, are marked executed in the coverage only because forced jobs injected those
-opcodes; the other 7,058 were never executed. By module, the dead bytes that were never executed
-are: `ai` 3,744, `magic` 713, `object` 610, `cutscene` 603, `fx` 499, `bosses` 307, `system` 171,
-`ringmenu` 155, `event` 111, `field` 64, `actor` 43, `sound` 20, `combat` 18.
+opcodes; the other 7,189 were never executed. By module, the dead bytes that were never executed
+are: `ai` 3,744, `magic` 713, `fx` 630, `object` 610, `cutscene` 603, `bosses` 307, `system` 171,
+`ringmenu` 155, `event` 111, `field` 64, `actor` 43, `sound` 20, `combat` 18. The dead branches
+add 1,109 bytes, none of them executed: `fx` 421, `field` 296, `actor` 251, `magic` 141.
 
 ## Cannot run on this cartridge
 
@@ -207,6 +209,12 @@ are: `ai` 3,744, `magic` 713, `object` 610, `cutscene` 603, `fx` 499, `bosses` 3
   distance classes 1, 2, 4, 8 and "up to" 2, 4, 8, for both targets A and B, and the counter tests
   for each of c0-c3. The scripts use part of each family. Nothing in the code marks the unused
   members as removed features; they are the rest of a complete set.
+- **Opcode `$EA` is live.** `Ai_OpCastSpellOnGroup` is used only by the script of monster type
+  `$2D`, and that type appears in play in two ways, both through `act_81 $05,$2D`, which turns the
+  acting monster into type `$2D`: the chest script (type `$EA`) does it for an armed chest whose
+  trap kind (AI variable `$48`) is 7, and type `$4F`, which is placed on maps `$011`, `$02B`,
+  `$0C3`, `$0F9` and `$0FA`, does it at random (1 in 13) when at most two monsters are left. A job
+  that opens such a chest through the game's own chest event ran the handler.
 
 ### Helpers only those opcodes call
 
@@ -540,18 +548,89 @@ are: `ai` 3,744, `magic` 713, `object` 610, `cutscene` 603, `fx` 499, `bosses` 3
   `ManaBeast_TriggerDefeatEvent`), a lone `rts` (`Dragon_ReturnUnused`) and helpers whose callers
   are gone. `Unused_Hud_ClearForAiAllies` never stores its loop index; its header describes it.
 
+### Fx routines only dead branches call
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Fx_FindFreeSpriteGroup` | C1:3FD0 | 95 |
+| `Fx_RunDmaQueueNow` | C1:2A5C | 36 |
+
+- **Why they cannot run.** Each has one caller, and the caller is a dead branch of the next
+  section: `Fx_FindFreeSpriteGroup` is called only at C1:4060, in the sprite-group path of
+  `Fx_AllocSprite` (`fxSingleSprites` is never 0), and `Fx_RunDmaQueueNow` only from `@runNow` of
+  `Fx_KickDmaQueue` (`fxDmaImmediate` is never set).
+- **What they appear to be.** The group allocator of the Fx sprite pool and a way to run the DMA
+  queue outside the NMI; the effects the game has use neither.
+
 ## Dead branches inside live routines
 
-Two live routines hold code that only the missile kinds of
-[Missile kinds 3 and 4](#missile-kinds-3-and-4) reach. These bytes are not in the table above.
+Live routines hold code that only a value the data never holds can reach. These bytes are not in
+the table above; they are 1,109 in all.
 
 | Routine | Dead part | Bytes | Reached only when |
 |---|---|---:|---|
 | `Actor_DecodeWeaponPieces` | C0:FA87-FB81 (`@mergeMissiles` to before `@return`) | 251 | `effectKind` = 4 |
 | `Spell_GetTripleSprite` | C1:902A-90B6 (`@threeMissiles` to the end) | 141 | the three slot kinds OR to 3 |
+| `TileAnim2_StepRecord` | C1:C04B-C087 (`@modes2And3`), C1:C09D-C09E (mode 5), C1:C0C9-C124 (`@modesFrom10` to before `@modesFrom12`), C1:C136-C161 (`@modesFrom13` to before `@shiftLoop`) | 199 | a tile animation record has mode 2, 3, 5, 10, 11, 13, 14 or 15 |
+| `Field_NmiUploadHudAndTiles` | C0:C378-C399 (word modes 2 and 3 in `@uploadRecord`), C0:C3ED-C42B (`@fourWords`) | 97 | the same |
+| `Fx_CommitRegisterShadows` | C1:4600-463B (the persistent list), C1:4670-468B (a high-byte target in the frame list) | 88 | a node on the persistent list, or a queued register with a high-byte target |
+| `Fx_WriteQueuedRegisters` | C1:4565-4597 (the persistent list), C1:45B8-45C0 (INIDISP), C1:45C9-45D0 (a high-byte target) | 68 | the same, or register 0 (INIDISP) queued |
+| `Fx_NewRegisterWrite` | C1:44E0-44E5 (the shadow of a register with a high-byte target) | 6 | a register with a high-byte target |
+| `Fx_SubmitDmaDescriptor` | C1:29D2-2A17 (`@programHdma`) | 70 | a descriptor of kind HDMA (5) |
+| `Fx_ReleaseDmaDescriptor` | C1:293E-2959 (`@uncountGroup`), C1:2961-298F (the HDMA release) | 75 | a group of 1-`$20`, or kind HDMA |
+| `Fx_ExecuteDmaQueue` | C1:2AED-2AFD (`@setWramAddress`) | 17 | a descriptor of kind WRAM (3) |
+| `Fx_RetireDmaQueue` | C1:2BA7-2BB2 (the `Fx_Free` of the source) | 12 | a descriptor with `FX_DMA_FREE_SOURCE` (`$08`) |
+| `Fx_AllocDmaDescriptor` | C1:28E4-28F3 (`@countInGroup`) | 16 | a group of 1-`$20` |
+| `Fx_AllocSprite` | C1:405E-4089 (`@allocGroup`) | 44 | `fxSingleSprites` = 0 |
+| `Fx_FreeSprite` | C1:40FD-4112 (`@freeGroup`) | 22 | `fxSingleSprites` = 0 |
+| `Fx_KickDmaQueue` | C1:2A3F-2A41 (`@runNow`) | 3 | `fxDmaImmediate` (7E:8210) non-zero |
 
-Other branches of live routines that depend on a value the data never holds may exist; these two
-were found because they belong to the dead missile kinds. No full search was made.
+The first two belong to [Missile kinds 3 and 4](#missile-kinds-3-and-4). The evidence for the
+others, by group:
+
+- **Tile animation modes no record uses (296 bytes).** The generated tile animations of a map
+  come from `TileAnim2_FramePtrs` (C8:0600): 65 ascending words, so set n (`mapHeaderArg` & `$3F`)
+  has the record words from entry n to entry n + 1. They are the 31 words at C8:0682-06BF; the
+  last 28 sets are empty. A record's mode is bits 12-15 of its word, and the only store of the
+  mode into the records in RAM is `TileAnim2_BuildFrames`' word store (C1:B1E5-B1ED). The 31
+  words hold modes 1, 4, 6, 7, 9 and 12 (1, 22, 1, 2, 2 and 3 records); no word has mode 0, 2, 3,
+  5, 8, 10, 11, 13, 14 or 15. `TileAnim2_StepRecord` and the NMI upload handle only the first
+  `tileAnim2Count` records, so their cases for those modes never run.
+  - A map whose header has bit 6 and selects an empty set (maps `$1F0-$1FF`, set 63) makes
+    `TileAnim2_Setup` store a count of 0 and then run its build loop 65,536 times (the
+    `dec / bne` wraps), over words past the table. `tileAnim2Count` stays 0, so the per-frame and
+    NMI code still sees no record, but the build code does see arbitrary modes there: a door job
+    into map `$1F0` executed the build cases of modes 2, 3, 5, 10 and 15. The build cases
+    (`TileAnim2_BuildWideFrames` modes 13 and 14, `TileAnim2_MirrorWide`,
+    `TileAnim2_WideShiftColumnsUp`) are therefore live and are not on this page.
+- **Fx register writes: the persistent list and high bytes (162 bytes).** `fxRegPersistentList`
+  is written only by `Fx_InitRegisterWrites` (`stz`); `Fx_SubmitRegisterWrite` appends only to
+  `fxRegFrameList`, so both loops over the persistent list end at once. The register numbers come
+  only from the callers of `Fx_NewRegisterWriteFar`, in `fx/palette_layer.s` and
+  `fx/lucent_beam.s`: CGWSEL (`$30`), CGADSUB (`$31`) and COLDATA (`$32`).
+  `Fx_WriteRegisterTable`, which could queue others, has no reference (above). The entries of
+  `Fx_RegisterHighTargets` (DC:FC8E) for `$30`, `$31` and `$32` are 0, so the high-byte paths
+  never run, and register 0 (INIDISP) is never queued.
+- **Fx DMA kinds HDMA, WRAM and free source (146 bytes).** `FxDma::kind` is set only by
+  `Fx_AllocDmaDescriptor` from its argument, cleared by the release and ORed with `$80` (queued) by
+  the submit. The six calls pass 2 (CGRAM: `Fx_Nmi`, `Fx_BeginSpellEffect`, `Fx_UploadPalette`,
+  `Fx_ReadPaletteFromCgram`), 1 (VRAM: `Fx_QueueVramBlocks`) or 4 (OAM: `Fx_QueueOamUpload`); never
+  3, 5 or a value with bit 3.
+- **Fx DMA group counting (44 bytes).** The group is the high byte of A at the call of
+  `Fx_AllocDmaDescriptor`; no table holds it, so it was followed through the code of each call.
+  Four calls load the kind with a 16-bit `lda #`, so the group is 0; `Fx_QueueOamUpload` loads
+  `$FF`. `Fx_Nmi` loads its kind with an 8-bit `lda #2` (C1:2FBC) right after
+  `Fx_QueueOamUpload`, so the high byte is what the code before it left in A: the high byte of a
+  work RAM address in the Fx variables and heap (7E:8400 on), `$84` or above; never 1-`$20`.
+- **Fx sprite groups (66 bytes, and `Fx_FindFreeSpriteGroup`).** `fxSingleSprites` (7E:8420) is
+  written only by `Fx_InitSprites` (C1:3DAF, bit 0 of A). Its two callers pass `$0F01`
+  (`magic/spell.s`) and `$0F03` (`fx/util.s`), so it is always 1.
+- **Fx immediate DMA (3 bytes, and `Fx_RunDmaQueueNow`).** `fxDmaImmediate` (7E:8210) has two
+  reads and no write. `Fx_InitHeap` clears 7E:8200 onwards before either init path uses the
+  queue, so it is always 0.
+
+Other branches of live routines that depend on a value the data never holds may exist; these
+were found while looking for the reason a branch did not run in any job. No full search was made.
 
 ## Runs only with hardware or state outside normal play
 
@@ -565,8 +644,9 @@ the game itself never sets. They count among the bytes that can run.
 | `Field_FlashMarkerTiles` | C2:CFB8 | 29 | the button combination below |
 
 - **`Joypad_ReadMultitapPort2`.** `Joypad_ReadMultitap` calls it when `Joypad_DetectMultitap`
-  has found a multitap on port 2. It reads five pads. No emulator run had a multitap, so it never
-  ran; it is ordinary code for that hardware.
+  has found a multitap on port 2. It reads five pads. It is ordinary code for that hardware: a
+  job with a multitap in port 2 (`port2_multitap`, below) ran it, and it is identical on the
+  moved ROMs ([relocation.md](relocation.md#jobs-run-on-both-roms)).
 - **Event flag `$F5`.** `RingMenu_Run` calls `Debug_ShowLeaderPosition` (`jsl` at C0:65B0). It
   returns at once unless the byte 7E:CFF5 (event flag `$F5`) is non-zero. With it set, it
   shows the leader's map coordinates (bits 4-11 of `xPos` and `yPos`) as four hexadecimal digits
@@ -600,8 +680,6 @@ the bytes that can run.
 - **Data-dependent dead code is not searched for in full.** The groups "a value the data never
   holds" rest on the tables named in each entry. Other routines may be unreachable for the same
   kind of reason and are counted among the bytes that can run.
-- **`Ai_OpCastSpellOnGroup` (opcode `$EA`).** Only the script of type `$2D` reaches it. Whether
-  that type can appear in play was not checked, so it is not on this page.
 - **The static reading.** "No reference" relies on the database knowing every address the code
   forms. An address built by arithmetic, or kept in a table the database has not typed, would
   not show. The word search and the coverage above make that unlikely for these routines, but

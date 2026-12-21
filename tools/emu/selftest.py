@@ -16,6 +16,12 @@ Checks (each prints PASS/FAIL; exit status 1 if any fails):
   6. trace     the instruction trace arrives through the named pipe, the row count matches
                the reducer's count, the reset vector is the first address seen and it was
                executed in emulation mode
+  7. hooks     jobs.py hooks (write, copy, copy8, every, if, stop, once) do what parse_hooks
+               documents, on a stand-in memory (no emulator)
+  8. port2     with mesen.Mesen(port2="multitap") the game's multitap reader
+               Joypad_ReadMultitapPort2 (CF:FF2A) runs once Start is pressed at the title
+               (1,300 frames); with the port empty or a plain pad in it, it does not (the port
+               2 configuration reaches the core)
 
 No window is opened and no sound is played by any of this (see mesen.py for why).
 """
@@ -63,6 +69,47 @@ def child(code):
     if r.returncode:
         raise RuntimeError(r.stderr[-2000:])
     return r.stdout
+
+
+def hooks_check():
+    """Run parse_hooks/run_hooks over 12 frames on a dict standing in for the emulator."""
+    import jobs
+
+    class Mem:
+        def __init__(self):
+            self.b = {}
+
+        def read(self, a):
+            return self.b.get(a, 0)
+
+        def write(self, a, v):
+            self.b[a] = v & 0xFF
+
+    m = Mem()
+    m.b[0x7E0010] = 0x34
+    m.b[0x7E0011] = 0x12
+    hooks = jobs.parse_hooks({"hooks": [
+        {"at": 2, "until": 8, "every": 3, "write": ["7E0020", "AA"]},           # frames 2, 5, 8
+        {"at": 0, "once": True, "copy": ["7E0030", "7E0010", 1, "0FFF"]},        # $0235 once
+        {"if": [["7E0040", "01", "01"]], "copy8": ["7E0050", "7E0010", -4]},    # only while bit 0 set
+        {"stop": [["7E0060", "FF", "05"]], "write": ["7E0070", "01"]}]})         # until $60 = 5
+    runs20, runs50, runs70 = [], [], []
+    for rel in range(12):
+        m.b[0x7E0020] = m.b[0x7E0050] = m.b[0x7E0070] = 0
+        if rel == 4:
+            m.b[0x7E0040] = 1
+        if rel == 6:
+            m.b[0x7E0040] = 0
+            m.b[0x7E0060] = 5
+        if rel == 7:
+            m.b[0x7E0010] = 0x10
+        jobs.run_hooks(m, hooks, rel)
+        runs20 += [rel] if m.b[0x7E0020] == 0xAA else []
+        runs50 += [rel] if m.b[0x7E0050] == 0x30 else []
+        runs70 += [rel] if m.b[0x7E0070] == 1 else []
+    word = m.b[0x7E0030] | m.b[0x7E0031] << 8
+    ok = runs20 == [2, 5, 8] and word == 0x0235 and runs50 == [4, 5] and runs70 == [0, 1, 2, 3, 4, 5]
+    return ok, "write on %s, copy %04X, copy8 on %s, stopped write on %s" % (runs20, word, runs50, runs70)
 
 
 def main():
@@ -149,6 +196,23 @@ def main():
             os.remove(os.path.join(coverage.COV_DIR, "st_trace" + ext))   # keep the test out of merges
         except OSError:
             pass
+    # 7
+    check("hooks", *hooks_check())
+
+    # 8: CDL flag of CF:FF2A (PRG offset $0FFF2A) per port 2 kind; the pads are first read
+    # through Joypad_ReadMultitap on the game select screen, after Start at the title
+    seen = {}
+    for kind in ("none", "pad", "multitap"):
+        out = child(
+            "import mesen\n"
+            "m = mesen.Mesen(%r, port2=%r)\n"
+            "m.load(%r)\n"
+            "m.run(lambda m, f: m.set_input(['Start'] if 1000 <= f < 1003 else []), 1300)\n"
+            "print(m.cdl()[0x0FFF2A] & 1)\n"
+            "m.close()\n" % (os.path.join(TMP, "home_port2_" + kind), kind, rom))
+        seen[kind] = out.strip().split("\n")[-1] == "1"
+    check("port2", seen == {"none": False, "pad": False, "multitap": True},
+          "CF:FF2A executed: " + ", ".join("%s %s" % (k, "yes" if v else "no") for k, v in seen.items()))
     print("selftest: %d/%d passed" % (sum(results), len(results)))
     return 0 if all(results) else 1
 

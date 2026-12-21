@@ -10,10 +10,13 @@ C1:2896 head Claims a free DMA descriptor (kind 0) of the 32; when none is free 
 C1:2896 head   (Fx_KickDmaQueue), waits a frame and searches again. In: A low byte = kind, high byte = group
 C1:2896 head   (1-$20 counted in fxDmaGroupCounts). Out: X = descriptor with kind, group and the kind's
 C1:2896 head   default dmap / vmain / bbad (Fx_DmaKindDmap / Fx_DmaKindVmain / Fx_DmaKindBbad).
+C1:28E4 pre Never runs: no caller passes a group of 1-$20 in the high byte of A (four pass 0, Fx_QueueOamUpload $FF, Fx_Nmi a heap address byte of $84 or more).
 C1:2923 head Releases DMA descriptor X (0 = nothing): uncounts its group (a count that would drop to 1 or
 C1:2923 head   0 becomes 0; a count of 0 wraps to $FF); for FX_DMA_HDMA removes the channel mask (held in vmain) from fxHdmaChannels,
 C1:2923 head   clears its fxHdmaChannelUse byte and, for mask $80, fxHdmaChannel7Desc; then kind = 0.
 C1:2923 head   Frees no memory.
+C1:293E pre Never runs: no descriptor gets a group of 1-$20 (see Fx_AllocDmaDescriptor).
+C1:2961 pre Never runs: no descriptor of kind FX_DMA_HDMA is allocated (the callers pass kinds 1, 2 and 4 only).
 C1:2997 head Queues a filled-in DMA descriptor X (0 = nothing): sets FX_DMA_QUEUED and appends it to
 C1:2997 head   fxDmaPending (fxDmaPendingCount + 1). FX_DMA_HDMA descriptors are programmed at once instead:
 C1:2997 head   DMAP / BBAD / source written at DMAP7 + 16 * (highest set bit of the channel mask in vmain),
@@ -21,10 +24,13 @@ C1:2997 head   the mask ORed into fxHdmaChannels, fxHdmaChannel7Desc = X for mas
 C1:2997 head   $4370 + 16 * bit number, so only mask $01 addresses a channel (channel 7); a higher mask writes
 C1:2997 head   above the DMA registers (mask $80: $43E0-$43E5). The stores are 16-bit, so the low byte of size
 C1:2997 head   also lands in DASL. Nothing in the engine allocates an FX_DMA_HDMA descriptor. X is not kept.
+C1:29D2 pre Never runs: no descriptor of kind FX_DMA_HDMA is allocated (the callers pass kinds 1, 2 and 4 only).
 C1:2A1E head When the queue exists and has pending descriptors: runs it now if fxDmaImmediate is set,
 C1:2A1E head   else schedules it for the NMI (Fx_ScheduleDmaQueue). Interrupts are off meanwhile.
+C1:2A3F pre Never runs: fxDmaImmediate (7E:8210) is cleared by Fx_InitHeap and never written.
 C1:2A4D head Marks the queue to run at the next NMI: fxDmaRunCount = fxDmaPendingCount.
 C1:2A5C head Runs the queue at once (outside the NMI) and releases the descriptors.
+C1:2A5C head Never runs: its only caller is Fx_KickDmaQueue's @runNow, and fxDmaImmediate is never set.
 # --- Fx engine: target bursts (kinds 1 and 5, Dark Force round 2) (FxEffectSlot handlers)
 C1:2A80 head Executes the first fxDmaRunCount descriptors of fxDmaPending on DMA channel 7, each with the
 C1:2A80 head   dmap / bbad / vmain / source / size stored in it and the destination register chosen by kind
@@ -33,9 +39,11 @@ C1:2A80 head   After each transfer it stops once the vertical blank is over (sca
 C1:2A80 head   clear or DASL7 not 0) and stores in fxDmaRunCount the number run before that last transfer (the
 C1:2A80 head   last one stays counted as not run); when the whole queue ran but the blank is over (and
 C1:2A80 head   fxDmaImmediate is 0) fxDmaRunCount is lowered by 1 the same way. HDMA descriptors never reach this queue.
+C1:2AED pre Never runs: no descriptor of kind FX_DMA_WRAM is allocated (the callers pass kinds 1, 2 and 4 only).
 C1:2B80 head Retires the fxDmaRunCount descriptors that have run: frees the source block of those with
 C1:2B80 head   FX_DMA_FREE_SOURCE (Fx_Free), releases each (Fx_ReleaseDmaDescriptor), moves the rest of
 C1:2B80 head   fxDmaPending to its start, fxDmaPendingCount -= fxDmaRunCount and fxDmaRunCount = 0.
+C1:2BA7 pre Never runs: no descriptor is allocated with FX_DMA_FREE_SOURCE (the callers pass kinds 1, 2 and 4 only).
 C1:2BE8 head JSL Fx_StartFireballFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 0.
 C1:2BED head JSL Fx_StepFireballFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartFireball.
 C1:2BF2 head JSL Fx_FreeFireballFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartFireball.
@@ -236,16 +244,19 @@ C1:3F71 head Finds a free sprite, last first: an inactive one of priority A, els
 C1:3F71 head   In: A low byte = priority. Out: X = FxSprite, or 0 (none, or no pool).
 C1:3FD0 head Finds a free sprite group, last first: an inactive one of priority A, else any inactive one.
 C1:3FD0 head   In: A low byte = priority. Out: X = FxSpriteGroup, or 0 (none, or no pool).
+C1:3FD0 head Never runs: its only caller is the group path of Fx_AllocSprite, and fxSingleSprites is always 1.
 C1:402F head Allocates a sprite and marks it active with priority A. In: A low byte = priority.
 C1:402F head   Out: X = FxSprite, or 0 when none is free. With fxSingleSprites = 0 it allocates a group
 C1:402F head   instead, but that path pulls 2 bytes more than it pushed (plx) and cannot return; both pools
 C1:402F head   are set up with fxSingleSprites = 1.
+C1:405E pre Never runs: fxSingleSprites is always 1 (Fx_InitSprites is called with $0F01 and $0F03 only).
 C1:4090 head Hides a sprite: posY = -16, posX = 0 and its OAM entry's y = $F0 (it stays allocated).
 C1:4090 head   In: X = FxSprite. Out: X = its OAM entry.
 C1:40BE head Frees a sprite: posY = -16, posX = 0, active = 0 and its OAM entry's y = $F0.
 C1:40BE head   In: X = FxSprite (DB = $7E). Out: X = its OAM entry.
 C1:40E5 head Frees a sprite (fxSingleSprites set) or a group with its 4 sprites. In: X = FxSprite or
 C1:40E5 head   FxSpriteGroup.
+C1:40FD pre Never runs: fxSingleSprites is always 1 (Fx_InitSprites is called with $0F01 and $0F03 only).
 C1:4118 head Writes the sprite to its OAM entry (Fx_WriteSpriteToOam with DB = $7E). In: X = FxSprite.
 C1:4118 head   Out: Y = the sprite, X = an address in the OAM buffer (X is not kept).
 C1:412A head Queues a DMA of the $220 bytes at fxOamBuffer to OAM address 0 (kind FX_DMA_OAM, group $FF);
@@ -284,6 +295,7 @@ C1:44B3 head Takes a register-write node from fxRegFreeList and fills in registe
 C1:44B3 head   register's current word in fxRegShadows (at register, or at the Fx_RegisterHighTargets entry
 C1:44B3 head   when that is above 1). In: A low byte = register ($21xx low byte). Out: X = node, or 0 when
 C1:44B3 head   the free list is empty.
+C1:44E0 pre Never runs: only CGWSEL, CGADSUB and COLDATA are queued, and their Fx_RegisterHighTargets entries are 0.
 C1:44F7 head Returns register-write node X to fxRegFreeList (0 = nothing).
 C1:44F7 head Never runs: nothing references it.
 C1:4514 head Appends register-write node X to the frame list (fxRegFrameList; written at the next NMI only);
@@ -292,10 +304,15 @@ C1:453C head Called from Fx_Nmi: writes the value of every node of the persisten
 C1:453C head   list, to $2100 + register. Register 0 (INIDISP) is copied to fxRegShadows and written with bit 7
 C1:453C head   (forced blank) set. Fx_RegisterHighTargets per register: 0 = low byte only, 1 = high byte to the
 C1:453C head   next register, else high byte written to the same register again. Frees nothing.
+C1:4565 pre Never runs: nothing puts a node on fxRegPersistentList, so this loop ends at once.
+C1:45B8 pre Never runs: register 0 (INIDISP) is never queued (only CGWSEL, CGADSUB and COLDATA are).
+C1:45C9 pre Never runs: the queued registers' Fx_RegisterHighTargets entries are 0.
 C1:45E0 head Called from Fx_Nmi: copies the value of every node of the persistent list, then of the frame
 C1:45E0 head   list, into fxRegShadows (low byte at register; Fx_RegisterHighTargets 1: high byte at register + 1;
 C1:45E0 head   above 1: the word at that entry), then returns the frame list's nodes to fxRegFreeList and
 C1:45E0 head   empties it.
+C1:4600 pre Never runs: nothing puts a node on fxRegPersistentList, so this loop ends at once.
+C1:4670 pre Never runs: the queued registers' Fx_RegisterHighTargets entries are 0.
 C1:46B0 head Returns a random byte (Stub_Random_Next with DB = $7E). Out: A low byte.
 C1:46C3 head Returns a random number below A (A = 0 means 256): masks random bytes with the smallest power of
 C1:46C3 head   two not below the limit, minus 1, and retries until the value is below the limit.

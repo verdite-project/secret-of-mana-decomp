@@ -16,7 +16,13 @@ A job is a dict (JSON in the batch files):
      "set": "legit" | "forced",     which coverage set the job's trace belongs to (batch.py)
      "sram": "x.srm",               power on with this battery file instead of loading a state
      "inputs": "x.inp",             input script / pad log played first (random input follows)
-     "pad2": "blind",               random input on a second pad (batch.py --port2)
+     "pad2": "blind",               random input on a second pad (seed + 7); it reaches the game
+                                    only when something is plugged into port 2 (batch.py
+                                    --port2, or the job's own "port2" in jobcmp.py)
+     "port2": "pad" | "multitap",   what jobcmp.py plugs into controller port 2 for this job
+                                    (mesen.Mesen port2); without it the port is empty
+     "hooks": [{...}, ...],         WRAM writes or copies at frames counted from the action,
+                                    with conditions on live RAM (see run_hooks below; forced)
      "repoke": [["7EE182", "E703"], ...],   WRAM writes repeated every frame after the action
                                     fired (keep the party alive in boss fights)
      "late_pokes": [[600, "7EE782", "0100"], ...]}   WRAM writes once, N frames after the action
@@ -87,6 +93,96 @@ def rpath(p):
     return p if os.path.isabs(p) else os.path.join(ROOT, p)
 
 
+def use_rom(rom_path, shift_map=None):
+    """Set the field NMI trampoline that field_idle() looks for to the one of this ROM.
+
+    In a shifted build (tools/build.py --shift) the field NMI handler C0:C0A8 has moved, and
+    the trampoline at $0100 jumps to its new address. The address is taken from the build's
+    shift map, by default shift-map.tsv beside the ROM; a ROM without one (baserom.sfc, a
+    MATCH build) keeps $00:C0A8. Returns the handler's 16-bit address."""
+    if shift_map is None:
+        p = os.path.join(os.path.dirname(os.path.abspath(rom_path)), "shift-map.tsv")
+        shift_map = p if os.path.exists(p) else None
+    n = 0xC0A8
+    if shift_map:
+        import wramptr
+        img = wramptr.ShiftMap(shift_map).image(0xC0C0A8)
+        if img is None or (img >> 16) != 0:
+            raise ValueError("C0:C0A8 does not map into bank C0 in %s" % shift_map)
+        n = img & 0xFFFF
+    global FIELD_NMI_STUB
+    FIELD_NMI_STUB = bytes([0x5C, n & 0xFF, n >> 8, 0x00])
+    return n
+
+
+def _hex_tests(conds):
+    return [(int(a, 16), int(mk, 16), int(v, 16)) for a, mk, v in conds]
+
+
+def parse_hooks(job):
+    """job["hooks"]: a list of RAM hooks, run every frame from the frame the action fired
+    (frame 0 when the job has no action), after the job's repoke / late_pokes / monster_hp
+    writes and before the frame's input is set. Fields of one hook (rel = frames since the
+    action fired):
+
+        "at": 0, "until": 10**9    run while at <= rel <= until
+        "every": 1                 ... on every n-th frame of that span, counted from "at"
+        "if": [[addr, mask, value], ...]     run only when every (byte & mask) == value
+        "stop": [[addr, mask, value], ...]   when all of these hold, the hook ends for good
+                                   (tested before "if"; it does not run in that frame)
+        "once": true               end after the first frame it ran
+        and what it does (any of):
+        "write": [addr, hex]       write the bytes
+        "copy": [dst, src, add(, mask)]  16-bit: word(dst) = (word(src) + add) & mask
+        "copy8": [dst, src, add]   8-bit: byte(dst) = byte(src) + add
+
+    Addresses are 24-bit hex strings (7E0128), masks and values hex bytes, add a signed
+    integer, mask a hex word (default FFFF)."""
+    out = []
+    for x in job.get("hooks", ()):
+        h = {"at": int(x.get("at", 0)), "until": int(x.get("until", 10 ** 9)), "every": int(x.get("every", 1)),
+             "if": _hex_tests(x.get("if", ())), "stop": _hex_tests(x.get("stop", ())), "once": bool(x.get("once")),
+             "done": False, "write": None, "copy": None, "copy8": None}
+        if "write" in x:
+            h["write"] = (int(x["write"][0], 16), bytes.fromhex(x["write"][1]))
+        if "copy" in x:
+            c = x["copy"]
+            h["copy"] = (int(c[0], 16), int(c[1], 16), int(c[2]), int(c[3], 16) if len(c) > 3 else 0xFFFF)
+        if "copy8" in x:
+            c = x["copy8"]
+            h["copy8"] = (int(c[0], 16), int(c[1], 16), int(c[2]))
+        out.append(h)
+    return out
+
+
+def run_hooks(m, hooks, rel):
+    """One frame of parse_hooks() hooks, rel frames after the action fired."""
+    def holds(tests):
+        return all((m.read(a) & mk) == v for a, mk, v in tests)
+    for h in hooks:
+        if h["done"] or rel < h["at"] or rel > h["until"] or (rel - h["at"]) % h["every"]:
+            continue
+        if h["stop"] and holds(h["stop"]):
+            h["done"] = True
+            continue
+        if h["if"] and not holds(h["if"]):
+            continue
+        if h["write"]:
+            a, b = h["write"]
+            for i, v in enumerate(b):
+                m.write(a + i, v)
+        if h["copy"]:
+            d, s, add, mask = h["copy"]
+            v = ((m.read(s) | m.read(s + 1) << 8) + add) & mask
+            m.write(d, v & 0xFF)
+            m.write(d + 1, (v >> 8) & 0xFF)
+        if h["copy8"]:
+            d, s, add = h["copy8"]
+            m.write(d, (m.read(s) + add) & 0xFF)
+        if h["once"]:
+            h["done"] = True
+
+
 def field_idle(w):
     """w = WRAM bytes. True when the field loop runs and nothing is pending."""
     return (w[0x100:0x104] == FIELD_NMI_STUB and w[0xD0] == 0 and w[0xFF] == 0
@@ -127,6 +223,7 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None):
     repoke = [(int(a, 16), bytes.fromhex(h)) for a, h in job.get("repoke", ())]
     late = [(int(n), int(a, 16), bytes.fromhex(h)) for n, a, h in job.get("late_pokes", ())]
     mhp = [(int(n), int(pc)) for n, pc in job.get("monster_hp", ())]
+    hooks = parse_hooks(job)
     script_in = inp.InputSource.from_file(rpath(job["inputs"])) if job.get("inputs") else None
     gen2 = None
     if job.get("pad2"):                    # second controller (worker started with port2)
@@ -179,6 +276,8 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None):
                             v = max(1, (w[o + 0x184] | w[o + 0x185] << 8) * pc // 100)
                             m.write(W + o + 0x182, v & 0xFF)
                             m.write(W + o + 0x183, v >> 8)
+            if hooks:
+                run_hooks(m, hooks, f - st["fired"])
         if on_frame_extra:
             on_frame_extra(m, f, w)
         mask = None

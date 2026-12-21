@@ -161,7 +161,15 @@ Start at [docs/README.md](docs/README.md). The main pages:
   that none of the 892 reached ran on the original and both current moved ROMs: 21 identical on
   the rotated ROM and 38 on the padded ROM, the others differing only in the kinds above, the
   guard box read and the magic level screen's delay below, and in one forced state no script
-  produces; no new gap. Timing differs at all
+  produces; no new gap. 20 more jobs aimed at the code those still left (the roaming fortress on
+  the world map, spells on all targets, a second pad, a multitap, monster type `$2D` and its
+  group spell, chest traps, walks onto map triggers, the boss `$62` fight on the rebuilt padded
+  ROM) gave 8 identical on the rotated ROM and 17 on the padded ROM, the others differing only in
+  the kinds above, in a sound command seen one poll earlier, and in one run that falls a frame
+  behind after a vertical-blank poll missed by a few dots; no new gap. The 65 later jobs are in
+  `tools/emu/joblists/unexecuted.jsonl` and can be run again from the ROM alone
+  ([docs/emulator-harness.md](docs/emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)).
+  Timing differs at all
   because moved data changes cycle counts: no instruction costs a different number of cycles
   because of its own address, but a pointer into moved data carries into its high byte at a
   different read and an indexed read of a moved table can cross a page in one ROM only; the main
@@ -169,19 +177,21 @@ Start at [docs/README.md](docs/README.md). The main pages:
   ([docs/relocation.md](docs/relocation.md#timing-differences-proven)).
 - **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
   inputs) execute 47,159 of the 190,897 code bytes (24.7 %); every run compared on the final
-  ROMs together, the 892 jobs and 45 later jobs aimed at code none of them reached included,
-  173,792 (91.04 %), and none of that rests on runs of older builds. The other 17,105 bytes
-  (8.96 %) are named and checked from reading the code only. 7,450 of them cannot run on this
+  ROMs together, the 892 jobs and the 65 later jobs aimed at code none of them reached included,
+  175,381 (91.87 %), and none of that rests on runs of older builds. The other 15,516 bytes
+  (8.13 %) are named and checked from reading the code only. 8,298 of them cannot run on this
   cartridge: AI and event opcode handlers that no script uses, routines nothing refers to (old
-  copies, stubs, helpers, a second staff roll engine), and routines selected only by values the
-  data never holds, such as missile kinds 3 and 4, which no spell has
-  ([docs/dead-code.md](docs/dead-code.md) lists them with the evidence). The other 9,655 can run
-  but no input or job reached them; the largest groups are in `field` (a tile animation kind,
-  wave-scrolled layers, button paths), `actor` (tile streaming for object slots 3-5, the weapon
-  trail), `bosses` (attacks the forced fights never chose), `fx` (allocator branches when pools
-  run out), `worldmap` (`WorldMap_ProjectPoint`, the roaming sprites of the flight map) and
-  `combat` (chest traps). `python tools/emu/unexec.py` lists every routine by never-executed
-  bytes.
+  copies, stubs, helpers, a second staff roll engine), routines selected only by values the
+  data never holds, such as missile kinds 3 and 4, which no spell has, and branches of live
+  routines that only such values reach (tile animation modes no record has, Fx engine paths
+  for register lists, DMA kinds and sprite groups that nothing sets up)
+  ([docs/dead-code.md](docs/dead-code.md) lists them with the evidence). The other 7,218 can run
+  but no input or job reached them; the largest groups are in `bosses` (attacks the forced
+  fights never chose), `field` (wave-scrolled layers, tile animation build cases, HUD frames),
+  `actor` (the weapon trail, tile streaming for object slots 3-5), `object` (`SetupObj_ClearAll`,
+  object animation commands), `combat` (re-equipping, drops, the Doom trap) and `magic` (Dispel
+  Magic at low levels, orb and mana magic). `python tools/emu/unexec.py` lists every routine by
+  never-executed bytes.
 
 **Comment quality.** A random sample of 198 routines found a false statement in 10 of their
 headers (5 %) and a missing fact a caller needs in 9 more. After that every routine header
@@ -304,9 +314,9 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   explanations of the frames in which a relocated ROM's sound-chip or work-RAM snapshot differs
   rest on that emulator's timing model (when it advances the sound CPU, where it starts a DMA).
   Checking them on a console was not possible.
-- **Code never executed.** 8.96 % of the code bytes (17,105) did not run in any input or job
-  that was compared on the original and a relocated ROM. 7,450 of them cannot run on this
-  cartridge ([docs/dead-code.md](docs/dead-code.md)); the other 9,655 can, and no job reached
+- **Code never executed.** 8.13 % of the code bytes (15,516) did not run in any input or job
+  that was compared on the original and a relocated ROM. 8,298 of them cannot run on this
+  cartridge ([docs/dead-code.md](docs/dead-code.md)); the other 7,218 can, and no job reached
   them. That code is named, commented and relocation-checked from the source alone. The gaps
   that the job runs found were all in data that earlier static scans had passed, so more gaps of
   that kind in the code that can run but was not compared are possible.

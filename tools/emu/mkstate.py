@@ -1,6 +1,20 @@
 """mkstate.py -- build a savestate by making the game run events / warps from a start state.
 
     python tools/emu/mkstate.py --from S.mss --out build/emu/states/NAME.mss STEP...
+    python tools/emu/mkstate.py --rom ROM --states DIR      the job start states, by recipe
+
+The second form builds the states the job lists start from, on any ROM, from nothing but
+the ROM and the tracked input scripts (no state is tracked: each ROM gets its own, made by the
+same steps):
+
+    DIR/bushes_cut.mss   run.py with tools/emu/inputs/sword.inp (its `save bushes_cut`)
+    DIR/party3.mss       RECIPES["party3"] from bushes_cut
+    DIR/party3w.mss      RECIPES["party3w"] from party3
+    DIR/partyF.mss       RECIPES["partyF"] from party3w (pokes: forced)
+
+docs/emulator-harness.md ("States used") says what each holds. With a shifted build the
+field NMI trampoline the steps wait for is read from shift-map.tsv beside the ROM
+(jobs.use_rom); --shift-map names another.
 
 Steps, run in order on one (untraced) emulator:
 
@@ -36,15 +50,72 @@ import mesen             # noqa: E402
 # option), B also enters a letter on the naming screen, Start leaves it
 CONFIRM = ["A", "B", "A", "B", "B", "Start"]
 
+# The job start states: (name, made from, steps). Event numbers, event VM bytes and WRAM pokes.
+RECIPES = [
+    ("party3", "bushes_cut", [
+        "event:040", "event:041",                    # the girl and the sprite join (naming screens)
+        "frames:60"]),
+    ("party3w", "party3", [
+        # give_item $80 + 9t for the eight weapon types, each followed by op_1F $08; restore $44
+        "script:1E801F081E891F081E921F081E9B1F081EA41F081EAD1F082F4400",
+        "script:1EB61F081EBF1F082F4400",
+        "script:1E401E411E421E431E441E451E461E471E481E491E4A1E4B1E4C00",   # give_item $40-$4C
+        "frames:60"]),
+    ("partyF", "party3w", [
+        "poke:7EE182=E703E703", "poke:7EE1C0=88888888",              # hp / hpMax 999, weapon levels 8
+        "poke:7EE382=E703E703", "poke:7EE3C0=88888888",
+        "poke:7EE582=E703E703", "poke:7EE5C0=88888888",
+        "poke:7EE386=6363", "poke:7EE586=6363",                      # MP 99
+        "poke:7EE3C4=88888888", "poke:7EE5C4=88888888",              # magic levels 8
+        "poke:7EE3C8=3838383838383838", "poke:7EE5C8=0707070707070707",   # every spell known
+        "poke:7ECC6A=3F420F",                                        # gold 999,999
+        "frames:60"]),
+]
+
+
+def build_recipes(rom, states, shift_map=None):
+    """Make every state of RECIPES (and bushes_cut before them) in the directory `states`."""
+    import subprocess
+    states = os.path.abspath(states)
+    os.makedirs(states, exist_ok=True)
+    sw = os.path.join(states, "sword_run")
+    rc = subprocess.call([sys.executable, os.path.join(HERE, "run.py"), "--rom", os.path.abspath(rom),
+                          "--inputs", os.path.join(HERE, "inputs", "sword.inp"), "--name", "mkstate_sword",
+                          "--out", sw, "--quiet", "--no-wram"])
+    if rc:
+        raise SystemExit("run.py sword.inp failed")
+    import shutil
+    shutil.copyfile(os.path.join(sw, "states", "bushes_cut.mss"), os.path.join(states, "bushes_cut.mss"))
+    for name, src, steps in RECIPES:
+        argv = ["--rom", rom, "--from", os.path.join(states, src + ".mss"),
+                "--out", os.path.join(states, name + ".mss")] + steps
+        if shift_map:
+            argv[0:0] = ["--shift-map", shift_map]
+        rc = subprocess.call([sys.executable, os.path.abspath(__file__)] + argv)
+        if rc:
+            raise SystemExit("mkstate %s failed" % name)
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--from", dest="src", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--from", dest="src")
+    ap.add_argument("--out")
     ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
+    ap.add_argument("--states", help="build every state of RECIPES in this directory (no steps)")
+    ap.add_argument("--shift-map", help="shift map of a shifted ROM (default: shift-map.tsv beside it)")
     ap.add_argument("--timeout-frames", type=int, default=6000)
-    ap.add_argument("steps", nargs="+")
+    ap.add_argument("steps", nargs="*")
     args = ap.parse_args(argv)
+    if args.states:
+        if args.steps or args.src or args.out:
+            ap.error("--states takes no --from, --out or steps")
+        build_recipes(args.rom, args.states, args.shift_map)
+        return
+    if not (args.src and args.out and args.steps):
+        ap.error("--from, --out and at least one step are needed")
+    nmi = jobs.use_rom(args.rom, args.shift_map)
+    if nmi != 0xC0A8:
+        print("field NMI handler at $00:%04X" % nmi, flush=True)
     out = os.path.abspath(args.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     home = os.path.splitext(out)[0] + "_home"

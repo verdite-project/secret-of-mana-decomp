@@ -189,6 +189,7 @@ Fx_AllocDmaDescriptor:
     beq @countInGroup
     bcs @setDefaults
 @countInGroup:
+    ; Never runs: no caller passes a group of 1-$20 in the high byte of A (four pass 0, Fx_QueueOamUpload $FF, Fx_Nmi a heap address byte of $84 or more).
     dec a
     rep #$20
     .a16
@@ -250,6 +251,7 @@ Fx_ReleaseDmaDescriptor:
     beq @uncountGroup
     bcs @checkHdma
 @uncountGroup:
+    ; Never runs: no descriptor gets a group of 1-$20 (see Fx_AllocDmaDescriptor).
     dec a
     rep #$20
     .a16
@@ -272,6 +274,7 @@ Fx_ReleaseDmaDescriptor:
     lda a:FxDma::kind,x
     cmp #FX_DMA_HDMA
     bne @clearType
+    ; Never runs: no descriptor of kind FX_DMA_HDMA is allocated (the callers pass kinds 1, 2 and 4 only).
     lda a:FxDma::vmain,x
     eor #$FF
     and a:.loword(fxHdmaChannels)
@@ -349,6 +352,7 @@ Fx_SubmitDmaDescriptor:
     inc a:.loword(fxDmaPendingCount)
     bra @done
 @programHdma:
+    ; Never runs: no descriptor of kind FX_DMA_HDMA is allocated (the callers pass kinds 1, 2 and 4 only).
     lda a:FxDma::vmain,x
     rep #$20
     .a16
@@ -411,6 +415,7 @@ Fx_KickDmaQueue:
     jsr Fx_ScheduleDmaQueue
     bra @done
 @runNow:
+    ; Never runs: fxDmaImmediate (7E:8210) is cleared by Fx_InitHeap and never written.
     jsr Fx_RunDmaQueueNow
 @done:
     inc a:.loword(fxFramesPending)
@@ -436,6 +441,7 @@ Fx_ScheduleDmaQueue:
     rts
 
 ; Runs the queue at once (outside the NMI) and releases the descriptors.
+; Never runs: its only caller is Fx_KickDmaQueue's @runNow, and fxDmaImmediate is never set.
 Fx_RunDmaQueueNow:
     phd
     php
@@ -537,6 +543,7 @@ Fx_ExecuteDmaQueue:
     .a8
     bra @startTransfer
 @setWramAddress:
+    ; Never runs: no descriptor of kind FX_DMA_WRAM is allocated (the callers pass kinds 1, 2 and 4 only).
     lda a:FxDma::dest,x
     sta z:<WMADDL
     lda a:FxDma::dest+1,x
@@ -654,6 +661,7 @@ Fx_RetireDmaQueue:
     lda a:FxDma::kind,x
     and #FX_DMA_FREE_SOURCE
     beq @release
+    ; Never runs: no descriptor is allocated with FX_DMA_FREE_SOURCE (the callers pass kinds 1, 2 and 4 only).
     ldy a:FxDma::source,x
     tyx
     jsr Fx_Free

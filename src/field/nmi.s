@@ -434,6 +434,7 @@ Field_NmiUploadHudAndTiles:
     bcc @notWordMode
     cmp #$04
     bcs @notWordMode
+    ; Never runs (word modes 2 and 3): no TileAnim2 record word (C8:0682-06BF) has mode 2 or 3; they hold modes 1, 4, 6, 7, 9 and 12 only.
     rep #$20
     .a16
     lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram0,x
@@ -487,6 +488,7 @@ Field_NmiUploadHudAndTiles:
     sta a:MDMAEN
     jmp @nextRecord
 @fourWords:
+    ; Never runs (modes 10, 11 and 13): no TileAnim2 record word (C8:0682-06BF) has mode 10, 11 or 13; they hold modes 1, 4, 6, 7, 9 and 12 only.
     rep #$20
     .a16
     lda f:tileAnim2WordUploads+TileAnim2WordUpload::vram0,x
