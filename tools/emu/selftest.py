@@ -22,6 +22,11 @@ Checks (each prints PASS/FAIL; exit status 1 if any fails):
                Joypad_ReadMultitapPort2 (CF:FF2A) runs once Start is pressed at the title
                (1,300 frames); with the port empty or a plain pad in it, it does not (the port
                2 configuration reaches the core)
+  9. jobcmp    jobcmp.py run on two 60-frame jobs with its test hooks: a job that raises is
+               recorded as an error and retried, a worker that exits with a non-zero status is
+               started again and resumes from its results file (no job run twice); `summary`
+               exits 1 on a job whose last record is an error and refuses --expect without --b
+               when the results hold two ROM B (stand-in results, no emulator)
 
 No window is opened and no sound is played by any of this (see mesen.py for why).
 """
@@ -110,6 +115,48 @@ def hooks_check():
     word = m.b[0x7E0030] | m.b[0x7E0031] << 8
     ok = runs20 == [2, 5, 8] and word == 0x0235 and runs50 == [4, 5] and runs70 == [0, 1, 2, 3, 4, 5]
     return ok, "write on %s, copy %04X, copy8 on %s, stopped write on %s" % (runs20, word, runs50, runs70)
+
+
+def jobcmp_check(rom):
+    """jobcmp.py's recovery paths, driven by its test hooks (JOBCMP_TEST_RAISE, JOBCMP_TEST_EXIT)."""
+    import shutil
+    sub = "jobcmp_%d" % os.getpid()
+    d = os.path.join(TMP, sub)
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    lst = script(os.path.join(sub, "list.jsonl"), "".join(
+        json.dumps({"id": i, "frames": 60, "profile": "none"}) + "\n" for i in ("st_jc1", "st_jc2")))
+    out = os.path.join(d, "out")
+    env = dict(os.environ, JOBCMP_TEST_RAISE=script(os.path.join(sub, "raise"), ""),
+               JOBCMP_TEST_EXIT=script(os.path.join(sub, "exit"), ""))
+    r = subprocess.run([sys.executable, os.path.join(HERE, "jobcmp.py"), "run", lst, out, "--states", d,
+                        "--b", "same=" + rom, "--workers", "1", "--no-warm"],
+                       cwd=ROOT, capture_output=True, text=True, env=env)
+    lines = []
+    with open(os.path.join(out, "results_none_0.jsonl"), encoding="utf-8") as f:
+        lines = [json.loads(l) for l in f if l.strip()]
+    seq = [("E:" if "error" in x else "") + x["id"] for x in lines]
+    ok_run = (r.returncode == 0 and "started again (1 of" in r.stdout and seq == ["E:st_jc1", "st_jc2", "st_jc1"]
+              and "same: 2 identical, 0 differ" in r.stdout)
+    # summary on stand-in results: an error left, and two ROM B with --expect
+    fake = os.path.join(d, "fake")
+    os.makedirs(fake)
+    c = {"frames": 1, "len_a": 1, "len_b": 1, "video": [0, 0], "apu": [0, 0], "spc": [0, 0], "map": [0, 0],
+         "ppu": [0, 0], "spcio": [0, 1]}
+    with open(os.path.join(fake, "results_none_0.jsonl"), "w", encoding="utf-8") as f:
+        f.write(json.dumps({"id": "x1", "rot": c, "pad": c}) + "\n" + json.dumps({"id": "x2", "error": "test"}) + "\n")
+    exp = script(os.path.join(sub, "expect.tsv"), "x1\t1\t=\t=\t=\t=\t=\t=\n")
+
+    def summ(*args):
+        return subprocess.run([sys.executable, os.path.join(HERE, "jobcmp.py"), "summary", fake] + list(args),
+                              cwd=ROOT, capture_output=True, text=True)
+    s_err = summ("--b", "rot", "--expect", exp)
+    s_nob = summ("--expect", exp)
+    ok_sum = (s_err.returncode == 1 and "1 as expected, 0 not" in s_err.stdout and "1 job(s) ended with a Python error"
+              in s_err.stdout and s_nob.returncode != 0 and "give --b NAME" in s_nob.stderr)
+    shutil.rmtree(d, ignore_errors=True)
+    return ok_run and ok_sum, "run exit %d, records %s; summary with an error left exit %d, --expect without --b " \
+        "on two ROM B exit %d" % (r.returncode, " ".join(seq), s_err.returncode, s_nob.returncode)
 
 
 def main():
@@ -213,6 +260,8 @@ def main():
         seen[kind] = out.strip().split("\n")[-1] == "1"
     check("port2", seen == {"none": False, "pad": False, "multitap": True},
           "CF:FF2A executed: " + ", ".join("%s %s" % (k, "yes" if v else "no") for k, v in seen.items()))
+    # 9
+    check("jobcmp", *jobcmp_check(rom))
     print("selftest: %d/%d passed" % (sum(results), len(results)))
     return 0 if all(results) else 1
 

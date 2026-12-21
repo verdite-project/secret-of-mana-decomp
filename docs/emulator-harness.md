@@ -24,7 +24,7 @@ keyboard or mouse. Controller input goes through the emulator's own input-overri
 
 ```
 python tools/emu/setup.py                 # once: fetch Mesen 2.1.1 into tools/ext/mesen/
-python tools/emu/selftest.py              # 8 checks, about 6 minutes (--quick: 3)
+python tools/emu/selftest.py              # 9 checks, about 6 minutes (--quick: 3)
 
 # a run: power-on to the hero under control, with screenshots
 python tools/emu/run.py --rom baserom.sfc --inputs tools/emu/inputs/newgame.inp --shot-every 600
@@ -351,16 +351,21 @@ build to the next and to the states the recorded job results were run from.
 The jobs that were compared on the original and on moved ROMs ([relocation.md](relocation.md#jobs-run-on-both-roms))
 for code that no other comparison executed are in `tools/emu/joblists/unexecuted.jsonl` (140 jobs:
 RAM addresses, values, frame numbers, event numbers and input names; the 45, 20 and 75 jobs of
-relocation.md in that order). From a clean tree, with the
-original ROM as `baserom.sfc`:
+relocation.md in that order). Their recorded results on the two moved ROMs are
+`tools/emu/joblists/unexecuted_rot.tsv` (62 identical, 78 differ) and `unexecuted_pad.tsv` (119
+identical, 21 differ), in the form `summary --expect` compares (see [The selection](#the-selection-892-jobs)).
+From a clean tree, with the original ROM as `baserom.sfc`:
 
 ```
-python tools/build.py --build-dir build/x/rot --shift rotate          # SHA-1 291838f1...
+python tools/build.py --build-dir build/x/rot --shift rotate             # SHA-1 291838f1...
+python tools/build.py --build-dir build/x/pad --shift pad=16,data=16     # SHA-1 cd9d5e32...
 python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
 python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
+python tools/emu/mkstate.py --rom build/x/pad/som.sfc --states build/x/states/pad
 python tools/emu/jobcmp.py run tools/emu/joblists/unexecuted.jsonl build/x/jobs \
-       --states build/x/states --b rot=build/x/rot/som.sfc --workers 3
-python tools/emu/jobcmp.py summary build/x/jobs
+       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc --workers 3
+python tools/emu/jobcmp.py summary build/x/jobs --b rot --expect tools/emu/joblists/unexecuted_rot.tsv
+python tools/emu/jobcmp.py summary build/x/jobs --b pad --expect tools/emu/joblists/unexecuted_pad.tsv
 ```
 
 `--b` may be given more than once (another moved ROM, with its states made the same way in
@@ -368,12 +373,10 @@ python tools/emu/jobcmp.py summary build/x/jobs
 identical jobs too. A job's `state` is looked up by file name in `DIR/<rom name>/` (`base` for
 ROM A). Jobs with `port2` run in workers whose emulator has a pad or a multitap in controller
 port 2; at most `--workers` (1-3) emulator processes run at once. The docstring lists the output
-files. 14 of the first 65 jobs (one or more for hooks, the second pad, the multitap, each profile
-and each input script below) and 13 of the last 75 (the three input scripts they added, the
-multitap, jobs with 1 to 104 hooks, and nine that differ on the rotated ROM) were run this way
-from rebuilt states on the original and the rotated ROM and gave, channel for channel, the frame
-counts and first frames of the original comparison (`jobcmp.py summary OUT --expect FILE` checks
-that against a table of expected results).
+files. All 140 jobs were run this way with tracked tools and files only, from states rebuilt
+with `mkstate.py`, on the original, the rotate and the pad ROM built as above: every job gave its
+row of `unexecuted_rot.tsv` and of `unexecuted_pad.tsv`, channel for channel (frame counts, first
+frames, `spcio` block and run length). That run took 59 minutes with three workers.
 
 ### The selection: 892 jobs
 
@@ -414,21 +417,28 @@ recorded inputs and the groups already picked, per frame of run time, until no g
 That step needs the traced coverage of every batch run, which is not part of the repository, so
 the list is kept as data: a reader checks it by reading it, not by regenerating it.
 
-**Running it.** From a clean tree, with the original ROM as `baserom.sfc`:
+**Running it.** From a clean tree, with the original ROM as `baserom.sfc` (the ROMs and states
+as for the 140 jobs above):
 
 ```
-python tools/build.py --build-dir build/x/rot --shift rotate          # SHA-1 291838f1...
+python tools/build.py --build-dir build/x/rot --shift rotate             # SHA-1 291838f1...
+python tools/build.py --build-dir build/x/pad --shift pad=16,data=16     # SHA-1 cd9d5e32...
 python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
 python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
+python tools/emu/mkstate.py --rom build/x/pad/som.sfc --states build/x/states/pad
 python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl build/x/sel \
-       --states build/x/states --b rot=build/x/rot/som.sfc --workers 3
+       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc --workers 3
 python tools/emu/jobcmp.py summary build/x/sel --list tools/emu/joblists/selection.jsonl \
-       --expect tools/emu/joblists/selection_rot.tsv
+       --b rot --expect tools/emu/joblists/selection_rot.tsv
+python tools/emu/jobcmp.py summary build/x/sel --list tools/emu/joblists/selection.jsonl \
+       --b pad --expect tools/emu/joblists/selection_pad.tsv
 ```
 
-`summary` ends with `rot: 654 identical, 238 differ` and, with `--expect`, the number of jobs whose
-result is not the recorded one (exit status 1 if there is any). `tools/emu/joblists/selection_rot.tsv`
-holds the recorded result of every job on the rotate ROM, in the form `summary` compares: per
+With one ROM B, leave out its `--b` (and `--b` on `summary`); with two, `summary --expect` needs
+`--b NAME` and refuses to run without it. `summary` ends with `rot: 654 identical, 238 differ`
+(`pad: 779 identical, 113 differ`) and, with `--expect`, the number of jobs whose result is not the
+recorded one (exit status 1 if there is any). `tools/emu/joblists/selection_rot.tsv` and
+`selection_pad.tsv` hold the recorded result of every job on the rotate and the pad ROM, in the form `summary` compares: per
 channel `=` or the number of differing frames and the first one (`spcio`: the first differing block
 of 1,024 port reads and its frame), and the run length (`A/B` for the three jobs whose runs end at
 the original's own crash in different frames on the two ROMs). Which kind of difference each of
@@ -437,19 +447,41 @@ ROMs" in [relocation.md](relocation.md#jobs-run-on-both-roms) and the kinds of
 [Differences that are not gaps](relocation.md#differences-that-are-not-gaps). `--ids @FILE` runs a
 subset (one id per line); the run resumes where it stopped.
 
-**Time.** The list is 1,884,600 frames per ROM, 3,769,200 for the original and one moved ROM.
-With every channel recorded a worker ran 231 frames per second (both ROMs counted; measured over
-513,632 frames with three workers), so three workers take about an hour and a half on a free
-machine; the longest jobs are `rare2_evilgate` (42,000 frames per ROM) and the staff roll (30,000).
-Each worker also makes one 300-frame warm-up run per ROM. A worker process that ends without a
-Python error leaves its other jobs unrun: `run` names it with its exit status, lists the jobs
-without a result and exits 1; the same command runs the rest.
+**Time.** The list is 1,884,600 frames per ROM, 3,769,200 for the original and one moved ROM,
+5,653,800 with two. With every channel recorded a worker ran 231 frames per second with two ROMs
+(measured over 513,632 frames with three workers) and 241 with three (the whole list on the
+original, the rotate and the pad ROM: 23,447 s of job time over three workers), so three workers
+take about an hour and a half for two ROMs; for three the run took 2 hours 20 minutes (with about
+9 worker-minutes lost to crashes, below). The 140 jobs above took 39 minutes on three ROMs with
+two workers. The longest jobs are
+`rare2_evilgate` (42,000 frames per ROM) and the staff roll (30,000). Each worker also makes one
+300-frame warm-up run per ROM.
 
-A sample of 85 jobs (43 recorded as identical, from every set and every start state; 42 that
-differ, with every kind of the table among them) was run this way from states rebuilt with
-`mkstate.py`: all 85 gave their recorded row in every channel (frame counts, first frames, `spcio`
-block and run length), among them two of the jobs that end at the original's crash and three of
-the eight whose recorded results come from a runner that ran each ROM in its own process.
+**Crashed workers.** The emulator core sometimes dies with an access violation (exit status
+`0xC0000005`), at random: 7 times in one run of the whole list on three ROMs, never in the same
+job twice (the job a worker died on runs normally when started again), and every time with a
+Python stack during the original ROM's run of a job, either in `LoadRom` at its start or in
+`RemoveScript` (removing the `spcio` script) at its end. The cause is not known; it is not in the
+job (rerunning it succeeds) and no other process could be tied to it. Recovery is automatic:
+`run` starts a part whose process ends with a non-zero status again, up to `--respawns` times per
+part (default 10), and the part resumes from its results file, so no job is lost or run twice.
+Workers enable Python's `faulthandler`, so the stack of a crash is in the part's
+`log_<port2>_<i>.txt`. A part that gives up is named with its exit status, `run` lists the jobs
+without a result and exits 1; the same command runs the rest. A job that raises a Python error
+is recorded as `{"id", "error"}`: it counts as not done, `summary` prints it as `ERROR` and exits
+1, and the next `run` with the same arguments retries it (a later result replaces the error).
+
+All 892 jobs were run this way from a fresh clone of the repository, with tracked tools and
+files only and states rebuilt with `mkstate.py`, on the original, the rotate and the pad ROM: all
+892 gave their row of `selection_rot.tsv`, and the pad ROM gave 779 identical and 113 differing,
+the rows of `selection_pad.tsv` (every job as on the padded ROM before the last relocation gap
+was closed, except the job that showed that gap, now identical).
+
+**The coverage the padded builds use.** Each worker ORs the original ROM's code/data log over
+its jobs into `OUT/cdl_base_<port2>_<i>.bin`; `python tools/emu/jobcmp.py cdl OUT FILE` ORs those
+into one file. For the whole selection that log gives exactly the fill-run decisions tracked in
+`db/unread_fill.txt` (`python tools/dis/unreadfill.py --check --cdl FILE`; relocation.md, "How to
+run the proof").
 
 ### batch.py
 

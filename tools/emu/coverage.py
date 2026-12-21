@@ -73,7 +73,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COV_DIR = os.path.join(ROOT, "build", "emu", "coverage")
-# SOM_COV_MERGED_DIR: keep the merged sets somewhere else (a second coverage round merges beside
+# SOM_COV_MERGED_DIR: keep the merged sets somewhere else (new runs can be merged beside
 # the published files and replaces them once at the end); per-run files stay in COV_DIR
 MERGED_DIR = os.environ.get("SOM_COV_MERGED_DIR") or COV_DIR
 MERGED = os.path.join(MERGED_DIR, "merged.cov.tsv")

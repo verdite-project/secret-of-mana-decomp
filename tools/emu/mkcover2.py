@@ -1,4 +1,4 @@
-"""mkcover2.py -- job lists of the second coverage round, see docs/emulator-harness.md.
+"""mkcover2.py -- job lists for boss fights, spell casts and monsters from the forced state, see docs/emulator-harness.md.
 
     python tools/emu/mkcover2.py bosses NAME [--frames 7000] [--seeds 1]
     python tools/emu/mkcover2.py spells NAME [--frames 20000] [--seeds 1] [--maps 169,198,...]
@@ -10,7 +10,7 @@ every spell known, MP 99) and adds, per job:
 
 - MAGIC8: magicExp ($1D8-$1DF of the girl and the sprite) = $FF, so a level-8 caster really
   casts at level 8 (Spell_SetCastLevel drops a character at level 8 to 7 unless a random
-  number is below magicExp; partyF had magicExp 0, so the first round never saw level 8:
+  number is below magicExp; partyF has magicExp 0, so jobs without this poke never cast at level 8:
   the only level whose effect blocks select the Fx kinds $0C-$0E, Fx_RunSpellEffect)
 - KEEP_ALIVE: hp of the three characters and MP of the two casters rewritten every frame.
 

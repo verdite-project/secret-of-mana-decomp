@@ -30,6 +30,9 @@
                       writes <build>/shift-report.txt and <build>/shift-map.tsv.
                       areas=A+B limits the changes to the named memory areas (BANK_C1+BANK_C6);
                       at=DF:6000+DF:67A0 limits padding to items starting at those addresses.
+                      A fill run that ends an object is taken only when db/unread_fill.txt marks
+                      it unread (tools/dis/unreadfill.py); cdl=FILE decides from that Mesen
+                      code/data log of the original instead, cdl=none takes no such run.
     --mod             modified build (docs/modding.md): take the asset tree as it is, accept codec
                       ranges that differ from the ROM in content and size (what follows moves, the
                       references follow the link), fix the header checksum, print a report of what
@@ -71,6 +74,7 @@ import trace as tracemod           # noqa: E402
 import analysis                    # noqa: E402
 import gen                         # noqa: E402
 import shiftcheck                  # noqa: E402
+import unreadfill                  # noqa: E402
 import modbuild                    # noqa: E402
 import assettree                   # noqa: E402
 
@@ -668,6 +672,8 @@ def parse_shift(spec):
             out["rotate"] = True
         elif part.startswith("at="):
             out["at"] = set(c816.parse_addr(x) for x in part[3:].split("+"))
+        elif part == "cdl=none":
+            out["cdl_none"] = True
         elif part.startswith("cdl="):
             # free space for the padding may also come from fill runs this emulator CDL never saw read
             with open(part[4:], "rb") as f:
@@ -679,6 +685,9 @@ def parse_shift(spec):
             out[k] = int(v, 0)
         elif part:
             raise SystemExit("--shift: unknown part %r (want pad=N, data=N, rotate, areas=A+B, at=ADDR+ADDR, cdl=FILE)" % part)
+    if "cdl_bytes" not in out and not out.pop("cdl_none", False):
+        # the fill runs that end an object and the comparison runs never read (tools/dis/unreadfill.py)
+        out["unread"] = unreadfill.unread_set()
     return out
 
 

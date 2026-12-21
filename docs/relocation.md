@@ -14,8 +14,8 @@ python tools/build.py --build-dir build/reloc --strict-assets          # MATCH
 
 # 2. shifted builds (static check: SHIFTED BUILD OK, report in shift-report.txt)
 python tools/build.py --build-dir build/reloc-rot --shift rotate       # first file of every non-fixed area moved to its end
-python tools/build.py --build-dir build/reloc-pad \
-    --shift pad=16,data=16,cdl=build/emu/coverage/merged.cdl           # 16-byte insertions where a bank has room
+python tools/build.py --build-dir build/reloc-pad --shift pad=16,data=16   # 16-byte insertions where a bank has room
+python tools/build.py --build-dir build/reloc-datapad --shift data=16      # the same, only in front of data
 
 # 3. run both ROMs with the same input and compare frame by frame (video, apu, spc, wram_safe)
 python tools/emu/compare.py --a baserom.sfc --b build/reloc-rot/som.sfc \
@@ -31,7 +31,35 @@ python tools/emu/wramptr.py classify --a build/<name>/a.wd --b build/<name>/b.wd
 ```
 
 Step 2 is the static check. Every byte of the shifted ROM that differs from the original,
-after mapping through the layout map, must be the operand of a symbolic reference.
+after mapping through the layout map, must be the operand of a symbolic reference. The three
+builds need nothing beyond the tracked tree and give SHA-1 `291838f1df9fc882114a128f3a72ff64c601623b`
+(rotate), `cd9d5e329090868f26a8b98389a61569de97d579` (pad) and
+`a6cf85e39ec822cef3998abf2eea8c0de7c159d6` (data-pad).
+
+**Where the padding's room comes from.** A padded build takes the room for its insertions from
+the free space at the end of each area, then from fill runs inside it (32 or more bytes of one
+`$00`/`$FF` value). A run that ends its file or is followed by code is padding and may always be
+taken. A run that ends an object (a label or a typed or codec range starts right after it) may be
+the tail of a table read with computed offsets, so it is taken only when the emulator never read
+or executed a byte of it while the comparison runs played the original. That is the only thing
+the emulator's evidence decides in a shifted build, and it is tracked in `db/unread_fill.txt`:
+the 4 such runs, 3 `unread` (C1:4B64-4C00, C8:0080-0100, D2:839A-8400) and 1 `read`
+(C8:0CFE-1000). The padded builds read that file. `cdl=FILE` in the `--shift` spec decides from a
+Mesen code/data log of the original instead, and `cdl=none` takes none of these runs (the pad
+build is then `6dfc2f81...`, 224,892 bytes moved). The file was made with
+`python tools/dis/unreadfill.py --write --cdl build/emu/coverage/merged.cdl` (the merged log of
+every traced run, `coverage.py merge`); the OR of the per-worker logs of a full selection run gives
+the same file:
+
+```
+python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl OUT --states DIR --b rot=... --workers 3
+python tools/emu/jobcmp.py cdl OUT build/x/sel.cdl
+python tools/dis/unreadfill.py --check --cdl build/x/sel.cdl      # 0 problem(s): the same decisions
+```
+
+`python tools/dis/unreadfill.py --check` (part of `make check`) fails when the database no longer
+has exactly those runs, for example after a layout change; a log from part of the selection is not
+enough (one worker's log alone marks more runs as read and gives another pad ROM).
 
 Step 3 is the runtime check of what the player sees and hears. It compares four channels:
 - `video`: the PPU output.
@@ -151,7 +179,7 @@ The ppu frames are original stray reads with the picture identical ("Original st
 below: slot 6 streamed from `00:CB00` in the opening, the colour triple read past
 `Pal_WindowColourSets`).
 
-**Pad build** (`--shift pad=16,data=16,cdl=merged.cdl`). An area that has room for some but not
+**Pad build** (`--shift pad=16,data=16`). An area that has room for some but not
 all of its insertions takes the ones that fit (address order), so every area with any room is
 shifted: C1, 02, C8, CA, D2, D3 and DB (46 insertions of 16 bytes), 258,412 bytes moved,
 static check OK, `alignment ... 6 rule(s), 1 fix(es)` (one fill byte left out at DB:F82E). The
@@ -167,8 +195,9 @@ pad build of b7e0364 (`cbbb7f81...`), on which the work RAM table below was made
 **Jobs** ("Jobs run on both ROMs"): all 892 jobs ran on the original and the rotated ROM: 654
 identical in every channel, 238 differing, each only in traced kinds of "Differences that are not
 gaps", original stray reads (the guard box read among them) or an original crash. All 892 ran on the padded ROM of the tree before the last gap
-above: 778 identical, 114 differing, one of them by that gap; on the current padded ROM the
-other 113 give the same result and the gap's job is identical.
+above: 778 identical, 114 differing, one of them by that gap. All 892 then ran on the current
+padded ROM: 779 identical, 113 differing; the gap's job is identical and every other job gives the
+same result as on the earlier padded ROM.
 
 **Work RAM** (`wramptr.py classify`, b7e0364 rotate and pad builds against the original, with
 `--boot-a` and `--exclude 00100-001FF`): frames in which a differing byte is not a declared
@@ -201,7 +230,7 @@ WRAM channel"), and what those bytes are:
   are single frames equal before and after; 5,311 equals the original one frame off. Classified
   by this pattern, not traced to an instruction.
 
-**Data-only pad build** (`--shift data=16,cdl=merged.cdl`, insertions only in front of data
+**Data-only pad build** (`--shift data=16`, insertions only in front of data
 ranges, 39 insertions in the same 7 areas, 261,424 bytes moved, static check OK; SHA-1
 `a6cf85e3...`). An earlier build of this kind gave play_sword video, apu and spc identical and
 WRAM 0 frames with unexplained bytes; the current one was not run in the emulator.
@@ -390,7 +419,7 @@ bank C8, by keeping the area `fixed`.
     `$FF`: the burst's last two frames are hidden sprites by design, not a read past the table.
     The codec range `Fx_BurstData` ends at DC:FBE1, so those 36 bytes were emitted as a fill run
     (`.res 36, $FF`) that ends an object and that no recorded input reads, and the padded build's
-    room rule (`cdl=`) took 16 bytes out of it: DC:F927-FBE1 moved by +16 while `Fx_EffectData2`
+    room rule (an unread fill run that ends an object) took 16 bytes out of it: DC:F927-FBE1 moved by +16 while `Fx_EffectData2`
     (DC:FC05) stays pinned, so frame 9 overlapped the start of `Fx_EffectData2`.
   - Proof: instruction traces of both ROMs. In the boss job at frame 6,539 the original's
     C1:3880 `LDA $DCF800,X` with X = `$03F5` reads DC:FBF5 = `$FFFF` (hidden); the padded ROM's
@@ -411,7 +440,7 @@ bank C8, by keeping the area `fixed`.
     runaway, which ends later there (frame 14,852).
   - The same shape elsewhere: every fill run that a padded, data-padded or `--mod` build can
     take as room (the trailing free space of an area, a run that ends its file or is followed by
-    code, and with `cdl=` a run that ends an object and is unread), 13 in all, was checked
+    code, and a run that ends an object and is unread), 13 in all, was checked
     against what precedes it, against the CDL logs of every base-ROM run (the recorded inputs,
     the forced runs and the job runs) and against the code that reads the object before it. Only
     DC:FBE1 is read. Of the others, those that follow a table lie outside its reader's reach:
@@ -522,12 +551,16 @@ their coverage logs add code that the recorded inputs do not execute; 45 more we
 for code that none of them executes ("Jobs aimed at code no comparison had executed", below),
 20 more for code that those 45 still left unexecuted ("Jobs aimed at the code still not
 executed"), and 75 more for code that all of these left ("Jobs aimed at the remaining code").
-The 892 jobs are in `tools/emu/joblists/selection.jsonl` and their results on the rotated ROM in
-`tools/emu/joblists/selection_rot.tsv`; [emulator-harness.md](emulator-harness.md#the-selection-892-jobs)
+The 892 jobs are in `tools/emu/joblists/selection.jsonl` and their results on the rotated and the
+padded ROM in `tools/emu/joblists/selection_rot.tsv` and `selection_pad.tsv`; [emulator-harness.md](emulator-harness.md#the-selection-892-jobs)
 describes the list and gives the commands that make the states, run it on the original and a moved
 ROM and compare the results with the recorded ones. The 140 later jobs are in
-`tools/emu/joblists/unexecuted.jsonl`; [emulator-harness.md](emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)
-gives the same for them.
+`tools/emu/joblists/unexecuted.jsonl` (results in `unexecuted_rot.tsv` and `unexecuted_pad.tsv`);
+[emulator-harness.md](emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)
+gives the same for them. With tracked tools and files only, from a fresh clone, all 892 ran on the
+original, the rotated ROM (all 892 as recorded) and the padded ROM (779 identical, 113 differing,
+the rows of `selection_pad.tsv`). All 140 later jobs ran with tracked tools on the same three
+ROMs, from states rebuilt with `mkstate.py`, and gave every recorded row.
 
 **Earlier runs.** The first 103 jobs (242,100 frames on each ROM: 40 events, 32 doors, 13 forced
 boss fights, 9 spell jobs, 5 landings and flights, 2 weapon jobs, a save over an existing file
@@ -548,9 +581,12 @@ ROMs; these runs found the gaps "tile pages", "tile-stream words", "frame bank",
   original's own crash). Its states were checked with the same opening run: identical in video,
   apu and spc in all 13,592 frames. This ROM differs from the current padded ROM only in bank DB,
   where one insertion moved from DB:5B9E to DB:C64A.
-- Current padded ROM (SHA-1 `cd9d5e32...`): the 114 jobs that differed on the padded ROM before
-  it, and 60 of the identical ones (47 of them boss fights; picked from the 160 identical jobs
-  whose coverage reaches bank DB). The other 718 jobs were not run on it.
+- Current padded ROM (SHA-1 `cd9d5e32...`): all 892 jobs, with every channel: 779 identical, 113
+  differing (`tools/emu/joblists/selection_pad.tsv`). The job that showed the gap
+  (`bosses2_t62_m198_f7_s2`) is identical, run twice; every other job gives the same per-channel
+  counts and first frames as on the padded ROM before it, `spcio` is identical in all 892 and no
+  run length differs. Before that whole run, the 114 jobs that differed before and 60 identical
+  ones (47 boss fights) had been run on it with the same results.
 
 Each job that differed in the new rotate runs and in both padded sets was run a second time and
 gave the same frames in every channel. Each kind that rests on picture memory was checked byte
@@ -1173,7 +1209,8 @@ bytes (below) were seen on screen, in 5 frames of three door jobs.
   `$118` (run `CC:E6DB`, list 15), and map `$154` (run `CC:E40E`, list 3: VRAM `$1D40-$27FF`
   holds each ROM's own C0:0000-0ABF, in two Mech Rider jobs).
 - The build loop of an empty tile animation set (original-bugs.md): maps `$1F0-$1FF` select set
-  63, which has no records, and `TileAnim2_Setup` then runs its build loop 65,536 times, reading
+  63, which has no records (they have no header record: their pointers all lead to the `$FF`
+  filler at C8:E068, where the map object data ends, so header byte 0 is `$FF`), and `TileAnim2_Setup` then runs its build loop 65,536 times, reading
   bank C8 as record words two bytes at a time from C8:06C0 through the whole bank and building
   frames over bank `$7F`. The pointer table (C8:0600) and the records keep their addresses in all
   builds; the rotate build rearranges the rest of bank C8 (60,936 bytes differ), so its work RAM
@@ -1290,9 +1327,9 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
   - an address computed by arithmetic from a bank start.
 
   Those are what the runtime check finds.
-- **Room taken from fill runs.** The padded builds' `cdl=` rule takes room from a fill run that
-  ends an object and that the coverage file shows unread. A run that the code reads only in
-  situations the coverage file lacks is then taken as room although it is data: the last two
+- **Room taken from fill runs.** The padded builds take room from a fill run that ends an object
+  when the coverage of the comparison runs shows it unread (`db/unread_fill.txt`, or `cdl=FILE`).
+  A run that the code reads only in situations the coverage lacks is then taken as room although it is data: the last two
   burst frames (gap "A fill run read as burst frames"). Every fill run that a padded,
   data-padded or `--mod` build can take was checked against the reads of all base-ROM runs and
   against the reader of the object before it (same entry); a fill run that a reader can reach

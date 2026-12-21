@@ -49,6 +49,7 @@ db/
   layout.txt                  the source layout: first address, module, file      (shared)
   seeds.txt                   trace seeds and overrides for the whole ROM        (shared)
   unreferenced.txt            labels known to be unreferenced (lint checks it; docs/relocation.md)
+  unread_fill.txt             fill runs the padded shifted builds may take (tools/dis/unreadfill.py)
   global/
     ram.txt structs.txt consts.txt   symbols shared by every module             (shared)
   modules/<module>/           one directory per module (subsystem)
@@ -782,12 +783,15 @@ python tools/build.py --build-dir build/<name>-shift --shift pad=16,data=16    #
 python tools/build.py ... --shift pad=16,areas=BANK_C1+BANK_C2      # only these areas (names from shift-report.txt)
 python tools/build.py ... --shift pad=16,at=C6:4000                 # only before these addresses
 python tools/build.py ... --shift rotate                            # move the first file of each area to its end
-python tools/build.py ... --shift pad=16,cdl=build/emu/coverage/merged.cdl   # more room, see below
+python tools/build.py ... --shift pad=16,cdl=FILE                  # fill-run evidence from this CDL, see below
 ```
 
 The padding needs room in the bank: free space at its end, or runs of `$00`/`$FF` that end a file
-or are followed by code. With `cdl=FILE` (an emulator CDL of the original ROM) a run that ends an
-object (a label or range starts right after it) and was never read also counts. Most banks are
+or are followed by code. A run that ends an object (a label or range starts right after it) also
+counts when the emulator never read or executed it while running the original: the padded builds
+take that decision from `db/unread_fill.txt` (written and checked by `tools/dis/unreadfill.py`;
+docs/relocation.md, "How to run the proof"). `cdl=FILE` (a Mesen code/data log of the original
+ROM) decides from that log instead, `cdl=none` takes no such run. Most banks are
 full, so `pad` reaches only some areas (the report says `no room` for those without a free byte;
 an area with room for only some insertions takes the ones that fit, in address order); `rotate`
 needs no room and moves something in every area that is not `fixed`.

@@ -324,9 +324,16 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
   enters map `$1F0` the original crashes within 1,541 frames (program counter at `00:FFFF`).
   `tileAnim2Count` is stored as 0, so the per-frame and NMI code see no record.
 - **Probably meant.** No build when the count is 0 (a test before the loop).
-- **In normal play.** No: the maps that reach it are `$1F0-$1FF`, which select the empty set 63,
-  and no door trigger or event warp leads there (door `$0CB`, the only door to them, is in none
-  of the map trigger lists and is the operand of no `warp` in the event scripts).
+- **In normal play.** No: the only maps that reach it are `$1F0-$1FF`, and no door trigger or
+  event warp leads there (door `$0CB`, the only door to them, is in none of the map trigger lists
+  and is the operand of no `warp` in the event scripts). Those 16 maps have no header record in
+  the map data: their words in `Map_ObjectPointers` (C8:73E0-73FF) all hold `$E068`, the address
+  where the map object data ends, so `Map_LoadHeader` reads their 8 header bytes from
+  C8:E068-E06F, the start of the run of `$FF` filler bytes at C8:E068-E0AF (code follows at
+  C8:E0B0). Header byte 0 = `$FF` has bit 6 set and selects set `$3F` = 63, whose two words in
+  `TileAnim2_FramePtrs` are both `$06C0`: no records. Every other map whose header byte 0 has
+  bit 6 (its own header, or for a map without a block of its own the next map's) selects one of
+  the ten sets that have records (0, 1, 2, 5, 14, 15, 22, 23, 26 and 27).
 
 ### Controller_ReassignCharacter turns character bit 4 into slot 4 (C0:BDD4)
 
