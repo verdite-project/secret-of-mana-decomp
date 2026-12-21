@@ -98,7 +98,8 @@
 7E:1847 1 shopMode                note=SHOP_MODE_*: 0 = field ring menu
 7E:185B 1 shopkeeperType          note=typeId of the shopkeeper actor; $99 doubles buying prices
 7E:19F0 1 menuResultKind          note=0 item, 1 spell, 2 equipment changed, $80 nothing, $C0 full-screen menu opened (Field_ApplyMenuResult)
-7E:19F1 1 menuResultId            note=item or spell id
+7E:19F1 1 menuResultId            note=item id of an item result; the ring menu also keeps the chosen spell id here while a spell is picked (D0:CE5D), but a spell result (kind 1) carries the caster: see menuResultCaster
+7E:19F1 1 menuResultCaster        in=RingMenu_CastSpell,Field_ApplySpellResult note=second meaning of menuResultId for a spell result: the caster's character index (RingMenu_CastSpell stores ringCharacter); Field_ApplySpellResult casts with bits 0-1 unless bit 7 is set
 7E:19F2 1 menuResultCharacters    note=character bits whose equipment changed / caster
 7E:19F3 1 menuResultTarget        note=target slot, or $20 + bits of the three candidates ($40 + for enemies)
 # RAM used by worldmap. Format: docs/database.md. Evidence: docs/modules/worldmap.md.

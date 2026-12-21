@@ -650,7 +650,7 @@ C1:DBC6 head Menu result kind 0 (item used). In: menuResultId, menuResultCharact
 C1:DBC6 head bits 0-1, also effectActor) stops, gets effect colour set $7F and forcedAnimId = 5; the whole party stops,
 C1:DBC6 head frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
 C1:DBC6 head $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Field_StartItemEffect (X preserved). RTS.
-C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
+C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultCaster (menuResultId) bit 7 is set, the character in its bits
 C1:DC38 head 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
 C1:DC48 head Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
 C1:DC48 head an effect already runs on it: clears effectKind and pendingSpellHit, item id to effectItemId, the user
