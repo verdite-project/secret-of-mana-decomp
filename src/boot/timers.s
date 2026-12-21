@@ -50,7 +50,7 @@ AltLayer_TaskExit:
 
 ; Loads the alternative scene's BG1 layer: a 4bpp tile area of 17 tiles from 7E:57C0
 ; ($220 bytes), colours 1-15 of a BG palette from 7E:51A0, and a 32x32 tilemap whose
-; first 29 rows take their tile numbers from the bytes at 7E:60C8 (attribute =
+; first 29 rows take their tile numbers from altLayerTileNumbers (attribute =
 ; palette, priority).
 AltLayer_Load:
 @rowsLeft = $01
@@ -243,7 +243,8 @@ Timer_FreePool:
     rts
 
 ; Claims a free TimerSlot (state 0), with interrupts off. In: A low = owner task id.
-; Out: X = slot (owner set, state 1 = stopped), 0 if all are taken; A low = entry DB.
+; Out: X = slot (owner set, state 1 = stopped), 0 if all are taken; A low = owner task id
+; (ownerId sits in the first pushed DB byte, which the last pla returns).
 Timer_Alloc:
 @ownerId = $01
     phd

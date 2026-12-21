@@ -51,7 +51,7 @@ Vram_Shutdown:
     rts
 
 ; In: A low = units, A high = owner (layer code; its high nibble is the alignment step in
-; units: 4 for BG, 8 for OBJ). Finds that many free consecutive units at an aligned start and
+; units: 4 for BG tiles, 8 for OBJ, 1 for Tmap_Alloc's tilemaps). Finds that many free consecutive units at an aligned start and
 ; marks them with the owner. Out: A low = first unit, $FF if none.
 Vram_AllocUnits:
 @candidatesLeft = $01                   ; aligned start units left to try: 32 halved per alignment bit
