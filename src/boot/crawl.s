@@ -51,11 +51,11 @@ View_Init:
     pld
     rts
 
-; Writes one line of text from the string list at 7E:59F8 into a tilemap row: the
+; Writes one line of text from the string list titleCrawlStrings into a tilemap row: the
 ; first byte is the indent, then characters (space -> tile $60) up to a 0, then
 ; blanks to 32 tiles; low bytes only (Y += 2 per tile).
 ; In: X = offset in the list, Y = row address. Out: X = offset of the next line,
-; 0 when the list has ended (first byte 0). Stack frame without locals.
+; 0 when the list has ended (first byte 0). Locals live in the pushed X.
 Title_DrawTextLine:
 @indentLeft = $01
 @column = $02                           ; tiles written; padded to 32

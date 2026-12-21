@@ -60,7 +60,7 @@ Pic_FreeColours:
 
 ; Reads one colour component of the picture palette: A values from the Huffman
 ; stream (Huff_ReadValue), each added to the previous, stored every 4 bytes.
-; In: A = count, X = bit reader, Y = destination. Stack frame without locals.
+; In: A = count, X = bit reader, Y = destination. Locals live in the pushed A.
 Pic_ReadColourComponent:
 @valuesLeft = $01                       ; A at entry
 @component = $02                        ; running sum of the deltas
@@ -557,9 +557,10 @@ Pic_ClearLookup:
     pld
     rts
 
-; Builds the colour lookup table: clears it, then spreads the 8 offsets listed at
-; 7E:59E0 from every palette colour, nearest first, until all $8000 entries are set.
-; Out: A = 0 when the offsets ran out first, else the count.
+; Builds the colour lookup table: clears it, then spreads the 8 offsets of picSeedOffsets
+; from every palette colour, nearest first, stopping early only if $8000 entries were filled;
+; that cannot happen (Pic_GetLookupIndex yields at most $1000 distinct entries, each filled
+; once), so all 8 offsets always run. Out: A = 0 (the count branch is never taken).
 Pic_BuildLookup:
 @offsetsLeft = $01                      ; of the 8 at 7E:59E0
 @filledCount = $03                      ; done at $8000

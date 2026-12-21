@@ -22,7 +22,7 @@
 FileMenu_DrawSlotList:
     .a8
     lda #WINDOW_KIND_DIALOGUE
-    sta a:.loword(windowKind)
+    sta a:.loword(listedFileSlot)
     jsr Save_CheckAllSlots
     lda a:.loword(saveSlotStatus)
     sta a:.loword(saveSlotBits)
@@ -53,9 +53,9 @@ FileMenu_DrawSlotList:
     jsr FileMenu_RenderSlotRows
     lsr a:.loword(saveSlotBits)
     lsr a:.loword(saveSlotBits)
-    inc a:.loword(windowKind)
+    inc a:.loword(listedFileSlot)
     lda #$04
-    cmp a:.loword(windowKind)
+    cmp a:.loword(listedFileSlot)
     bne @nextSlot
     lda #$02
     trb a:.loword(menuFlags)
@@ -712,7 +712,7 @@ FileMenu_RenderSlotRows:
     rep #$20
     .a16
     phx
-    lda a:.loword(windowKind)
+    lda a:.loword(listedFileSlot)
     and #$00FF
     asl a
     tax

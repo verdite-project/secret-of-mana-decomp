@@ -78,7 +78,7 @@ ActionGrid_DrawLevelBar:
     jsr WeaponLevels_PutLevel
     rep #$20
     .a16
-    lda a:.loword(menuOam+OamBuffer::entries+OamEntry::posX)
+    lda a:.loword(levelBarDigit)
     sec
     sbc #$00B5
     inc a
