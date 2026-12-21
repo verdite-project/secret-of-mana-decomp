@@ -83,7 +83,7 @@ in `$4210`.
 
 ## Tasks
 
-A task is described by a 10-byte record in the data section:
+A task is described by a 10-byte record in the data section (`TaskRecord`):
 
 ```
 +0  24-bit address of the main routine (ends with RTL)
@@ -103,9 +103,9 @@ after that `Task_ReapDead` (in the IRQ) frees the task's heap blocks, messages, 
 control block. Tasks point the direct page at their stack page (`Task_SetDirectPage`) or
 at a frame on the stack.
 
-Control block: `+0` link, `+2` state (1 running, 2 ready, 4 waiting for a message,
-8 created, `$10` ending, 0 free), `+3` priority, `+4` id, `+5` id of the creator, `+6`
-saved stack pointer, `+8` private block, `+$A` message queue, `+$C` the task's timer.
+Control block (`TaskBlock`): `link`, `state` (1 running, 2 ready, 4 waiting for a message,
+8 created, `$10` ending, 0 free), `priority`, `id`, `creatorId` (id of the creator),
+`savedStack`, `privateBlock`, `messageQueue`, `timer` (the task's timer).
 
 Tasks in the program (records in the data section):
 
@@ -113,14 +113,14 @@ Tasks in the program (records in the data section):
 |---|---|---|---|---|---|
 | `6488` | `CD50` `Title_TaskMain` | `D3EA` | `$70` | `Boot_Main` | the title sequence, see below |
 | `649C` | `D54C` `Title_SoundTaskMain` | `D5B5` | `$72` | `Title_RunSequence` | `JSL C3:0000` with `$1E00=$F0` (sound driver upload), reports to its creator, then every 6 frames sends 8 bytes of a palette buffer to CGRAM |
-| `6492` | `D0CC` `Title_ExitTaskMain` | none | `$74` | `Title_OnButtonPress` | unless the title is already up (`7F:0317`): fades out, draws text page 0, fades in, waits 30 frames; then fades out and reports to its creator |
+| `6492` | `D0CC` `Title_ExitTaskMain` | none | `$74` | `Title_OnButtonPress` | unless the title is already up (`titleShown`): fades out, draws text page 0, fades in, waits 30 frames; then fades out and reports to its creator |
 | `5F12` | `968D` `Pic_TaskMain` | `9675` | `$90` | `D23E` | decodes the picture at `D2:E536` (Huffman + DCT, 232 colours) block row by block row |
-| `5EA0` | `8D1A` `Crawl_TaskMain` | `8DA0` | `$78` | `Title_OpenBand` | text crawl: lines from `7E:59F8` scrolled up through BG2VOFS HDMA with a colour gradient (`7E:5C53-5CFB`) |
+| `5EA0` | `8D1A` `Crawl_TaskMain` | `8DA0` | `$78` | `Title_OpenBand` | text crawl: lines from `titleCrawlStrings` scrolled up through BG2VOFS HDMA with a colour gradient (`7E:5C53-5CFB`) |
 | `5EAA` | `8DCD` `Caption_TaskMain` | `8E94` | `$78` | `Title_ShowPicture` | caption lines with a colour HDMA (`7E:5D63-5D86`) |
-| `5F1C` | `98AF` `Flyer_TaskMain` | `990D` | `$80` | `Title_StartFlyers`, 10 at a time | a 9-piece sprite group rising from below the screen with a random velocity, 10 animation frames (`7E:5F26`) |
+| `5F1C` | `98AF` `Flyer_TaskMain` | `990D` | `$80` | `Title_StartFlyers`, 10 at a time | a 9-piece sprite group rising from below the screen with a random velocity, 10 animation frames (`flyerFrames`) |
 | `5EC3` | `934F` `AltSeq_TaskMain` | `9364` | `$80` | `Boot_MainAlternate` | second sequence: a night sky (per-band background colour by HDMA, 16 twinkling stars, 4 scene sprites); starts `601E` and `60BE`, then at random a shooting star `6014` |
-| `601E` | `B949` `AltScene_TaskMain` | `B96B` | `$70` | `9558` | sends the tiles at `7E:2000-3FFF` to VRAM and builds their tilemap (`BA7F`); 9 sprite objects placed from the table at `7E:6028`, changed at random intervals |
-| `60BE` | `CA41` `AltLayer_TaskMain` | `CA56` | `$80` | `9558` | a BG1 layer (`7E:57C0`, tilemap bytes `7E:60C8`) faded in from black by colour subtraction after 360 frames |
+| `601E` | `B949` `AltScene_TaskMain` | `B96B` | `$70` | `9558` | sends the tiles at `7E:2000-3FFF` to VRAM and builds their tilemap (`BA7F`); 9 sprite objects placed from `altSceneSpritePos`, changed at random intervals |
+| `60BE` | `CA41` `AltLayer_TaskMain` | `CA56` | `$80` | `9558` | a BG1 layer (`7E:57C0`, tilemap bytes `altLayerTileNumbers`) faded in from black by colour subtraction after 360 frames |
 | `6014` | `B312` `ShootStar_TaskMain` | `B333` | `$80` | `AltSeq_TwinkleStars` | one sprite moving down-left with a tile animation (shooting star) |
 | `600A` | `A8BE` `Task_IdleMain` | none | `$FF` | `Task_RunScheduler`, `Task_Yield` | waits until no task is left |
 
@@ -136,9 +136,10 @@ stages, each of which ends early when `Title_WaitFrames` reports a button press:
 1. `D23E`: start the picture task, draw text page `$3A0`, fade in; when the sound task has
    reported, send sound command `01 2D 0B 0F` through `$1E00` / `JSL C3:0004`; wait; fade
    out; draw text page 0; sound command `01 2C 0F 0F`; fade in; start task `5EAA`.
-2. After 1,380 frames: `D2FC`, `D348`, `D377`, with waits of 240 and 198 frames between
-   them. They step PPU register `$0E` through the register queue and call `CE6B` (not
-   analysed) with a changing parameter every 3 frames; `D2FC` starts task `5EA0`.
+2. After 1,380 frames: `Title_OpenBand` (`D2FC`), `Title_SlideBg1Down` (`D348`),
+   `Title_WidenBand` (`D377`), with waits of 240 and 198 frames between them. They step
+   BG1VOFS through the register queue and call `Title_SetLayerBand` (`CE6B`) with a changing
+   parameter every 3 frames; `Title_OpenBand` starts task `5EA0`.
 3. Two rounds of three bursts of ten `98AF` sprite tasks, 300 frames apart.
 4. `D40D`: fade out, stop the tasks, wait 180 frames; repeat from 1.
 
@@ -202,18 +203,18 @@ with flags: `db/boot/routines.txt`; these names in the database syntax: `db/boot
 | `AF28` | `Boot_MainAlternate` | second entry |
 | `AD75` | `Boot_Init` | calls every module's init |
 | `AF3C` | `Boot_ClearBss` | `X` = size: fill from `7F:0000`, then allocate the same size |
-| `A1E2` | `Irq_Install` | writes the `JML` at `$0104`, enables the V IRQ, counts users in `$8C` |
-| `A241` | `Irq_Release` | decrements `$8C`, at 0 clears the IRQ enable |
+| `A1E2` | `Irq_Install` | writes the `JML` at `$0104`, enables the V IRQ, counts users in `irqUseCount` |
+| `A241` | `Irq_Release` | decrements `irqUseCount`, at 0 clears the IRQ enable |
 | `A266` | `Irq_Handler` | ends with `RTI` |
 | `A826` | `Task_InitPool` | allocates `$140` bytes, links 20 control blocks |
-| `A88F` | `Task_RunScheduler` | saves `S` in `$98`, switches to the first task |
-| `A8BE` | `Task_IdleMain` | loops on `Task_WaitMessage(0)` until `$9A` = 0, restores `$98` |
+| `A88F` | `Task_RunScheduler` | saves `S` in `schedCallerStack`, switches to the first task |
+| `A8BE` | `Task_IdleMain` | loops on `Task_WaitMessage(0)` until `taskLiveCount` = 0, restores `schedCallerStack` |
 | `A8D6` | `Task_InsertReady` | `X` = control block: insert by priority |
 | `A911` | `Task_Yield` | saves `S`, picks the head of the ready queue, switches stacks; -> `X` = message or 0 |
 | `A9C7` | `Task_ReapDead` | frees one ended task per call |
 | `AA22` | `Task_ReturnTrampoline` | return address of every task's main routine |
 | `AA42` | `Task_InitStack` | `X` = stack page, `Y` = record |
-| `AA77` | `Task_AllocSlot` | finds a free slot in `$AA`, derives id and stack |
+| `AA77` | `Task_AllocSlot` | finds a free slot in `taskSlotInUse`, derives id and stack |
 | `AAD7` | `Task_FreeSlot` | |
 | `AAFF` | `Task_Create` | `A` = bank, `X` = record -> `X` = control block or 0 |
 | `AB88` | `Task_Spawn` | `Task_Create` + `Task_InsertReady` -> `A` = id |
@@ -248,7 +249,7 @@ with flags: `db/boot/routines.txt`; these names in the database syntax: `db/boot
 | `CC43` | `Timer_Stop` | |
 | `CC57` | `Timer_Resume` | |
 | `CC8C` | `Timer_Expire` | sends message type `$FF` to the owner |
-| `CCB7` | `Timer_TickBeforeVblank` | stops at line `$DE`, remembers the rest in `$304` |
+| `CCB7` | `Timer_TickBeforeVblank` | stops at line `$DE`, remembers the rest in `timerTickRemaining` |
 | `CD05` | `Timer_TickRemaining` | |
 | `8F08` | `Dma_Init` | |
 | `8F8F` | `Dma_AllocHdmaChannel` | |
@@ -259,12 +260,12 @@ with flags: `db/boot/routines.txt`; these names in the database syntax: `db/boot
 | `91B8` | `Dma_RunQueue` | writes `$43x0-$43x6`, the B-bus address register and `$420B` per request |
 | `92E9` | `Dma_ReleaseDone` | frees finished requests and their buffers |
 | `BF6E` | `Ppu_InitQueue` | |
-| `BFDA` | `Ppu_LoadDefaults` | 38 register/value pairs from `7E:6072` |
+| `BFDA` | `Ppu_LoadDefaults` | 38 register/value pairs from `ppuDefaultWrites` |
 | `C01E` | `Ppu_GetShadow` | -> `X` |
 | `C030` | `Ppu_BeginWrite` | `A` = register low byte -> `X` = node, `+2` = current shadow value |
 | `C097` | `Ppu_QueueWrite` | `X` = node |
 | `C0C2` | `Ppu_CountQueued` | -> `A` |
-| `C0FD` | `Ppu_FlushQueue` | writes the registers (table `7E:603E` says one byte, two registers, or two writes) |
+| `C0FD` | `Ppu_FlushQueue` | writes the registers (`ppuRegWriteKind` says one byte, two registers, or two writes) |
 | `C18B` | `Ppu_CommitShadow` | |
 | `C25B` | `Rng_Step` | |
 | `C288` | `Rng_Below` | `A` = n (0 = 256) -> `A` < n |
@@ -291,7 +292,7 @@ with flags: `db/boot/routines.txt`; these names in the database syntax: `db/boot
 | `CD50` | `Title_TaskMain` | |
 | `D3EA` | `Title_TaskCleanup` | exit routine of the title task |
 | `CDBF` | `Title_LoadGraphics` | |
-| `CD82` | `Title_DrawTextPage` | `X` = offset into `7E:64A6`: 29 rows of 32 tiles |
+| `CD82` | `Title_DrawTextPage` | `X` = offset into `titleTextPages`: 29 rows of 32 tiles |
 | `D17F` | `Title_WaitFrames` | `X` = frames -> `A` = 0 when interrupted |
 | `D1DA` / `D20D` | `Title_FadeOut` / `Title_FadeIn` | steps register `$00` every 4 frames |
 | `D445` | `Title_CheckRegion` | |
@@ -324,9 +325,11 @@ routine is 8-bit A, 16-bit index or irrelevant (all but a handful open with
 `PHD / PHP / REP #$30` and end with `PLP / PLD`), so routines return with the caller's
 flags; the exceptions are listed with their exit flags in `db/boot/routines.txt`.
 
-One original bug: in the unreferenced routine `B840`, the branch at `B856` (taken when an
-allocation fails) reaches `B8C6` with 8-bit A, where `ADC #$0008` was assembled for 16-bit
-A. The map follows the 16-bit path only (`skipbranch` in `seeds.txt`).
+An original bug that affects the code map: in `Spr_RebuildOam` (`B840`, reached only from the
+unreferenced `Spr_ApplyOrder`), the branch at `B856` (taken when an allocation fails) reaches
+`B8C6` with 8-bit A, where `ADC #$0008` was assembled for 16-bit A. The map follows the 16-bit
+path only (`skipbranch` in `seeds.txt`). The other defects of the boot program are listed in
+[original-bugs.md](original-bugs.md).
 
 Pointers a relocatable source has to express symbolically:
 

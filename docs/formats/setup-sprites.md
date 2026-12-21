@@ -121,7 +121,7 @@ exactly where the byte differs from the one two back, unused mask bits 0).
 
 - `D0:BAC0` (31 bytes): set n -> list offset / 4; `D0:BADF`: lists of block numbers, 4 bytes
   each, `$FF` ends; `D0:BB0C`: 12 words, block k -> address in bank `$DB` of a mask-and-history
-  block of `$400` bytes, unpacked to `7F:7000 + $400 * (list position & 3)`.
+  block of `$400` bytes, unpacked to `setupGfxBuffer + $1000 + $400 * (list position & 3)`.
 - `D0:BB24`: 136 words, palette id -> address in bank `$C2` of 16 colours. Palettes are
   `C2:F19C + 32 n` (114 of them, id 0 = all zero).
 - `D0:BC52`: 8-byte entries: source bank, destination bank, source, destination, size. 45 entries

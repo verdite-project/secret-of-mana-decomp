@@ -61,7 +61,7 @@ record shares the `Actor` layout where both use a field. The engine's own fields
 speeds, `updateHandler $8E`, `actionHandler $90`, `state $94`, `stateTimer $96`, `flags $98`
 (`SETUPOBJ_*`), sprite script (`animScript $9A`, `animPos $9C`, `animDelay $9E`, `framePtr $A0`),
 `paletteRows $18`, `params $B0`, `centerYOffset $62`, `shadowSize $A7`, and the three hit boxes
-`$C0-$CE` (also in `Actor`). Per-object piece lists are at `7E:F800 + $80*n`. Bosses overlay
+`$C0-$CE` (also in `Actor`). Per-object piece lists are at `setupPieceLists + $80*n`. Bosses overlay
 `struct BossObject` on the record.
 
 ## Handlers: assignment and dispatch

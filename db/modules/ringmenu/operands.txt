@@ -78,6 +78,11 @@ C0:73E3 $00
 C0:73E8 $01
 C0:73ED $02
 C0:7883 $00
+# Icons_Upload / Icons_Build: iconBuffer (DMA source with bank 0, the WRAM mirror) and the tile being converted
+D0:C9AC .loword(iconBuffer)
+D0:C9D6 .loword(iconBuffer+$40)
+D0:CA7F .loword(iconBuffer)
+D0:CA91 .loword(iconTileBuffer)
 # ringmenu operand overrides. Long operands $7E0000+n,x with X = an actor address
 # (7E:E000 + ...) are written as $7E0000 + field offset relative to what X points at.
 D0:D086 .loword(ringEntryFlags-ringEntryWords+1)

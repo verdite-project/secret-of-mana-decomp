@@ -55,7 +55,7 @@ runtime coverage agrees (they return normally), and the code after the calls (`C
 ## RAM
 
 `controllerCharMask` (`$D9-$DB`), `partyScriptControl` (`$F1`), `bgPaletteShadow` /
-`spritePaletteShadow` (`$0600` / `$0700`) with saved copies at `7E:DE00` / `DF00`, `oamBuffer` /
+`spritePaletteShadow` (`$0600` / `$0700`) with saved copies at `bgPaletteCopy` / `spritePaletteCopy`, `oamBuffer` /
 `oamHighBuffer` / `oamIndex`, `hudCharacters` (`$0A50`, 16 bytes per character), `nmiRequest`
 (`$EC`); see `db/modules/party/ram.txt` and `db/global/ram.txt`. Actor fields: `controllerMask`,
 `heldControllerMask`, `returnTileFlag`, `chargeGauge` (`struct Actor`, `db/global/structs.txt`).

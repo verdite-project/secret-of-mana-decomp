@@ -88,7 +88,7 @@ every 16-bit value survives.
 |---|---|---|
 | `CC:93B0-E270` | 96 map palettes of 210 bytes = 7 rows of 15 colours (colour 0 of each row is not stored), numbers 24-119 | `C1:F62D`: `(index & $7F) * $D2 + $8000`, copied to the palette buffer from `7E:0622` |
 | `C6:7E00-7FC0` | world map palette, 224 colours | `C1:F90A` |
-| `C6:75B0-75D0` | 16 colour words; the first 15 are copied to `7E:0602` when bit 0 of `$E8` is set | `C1:F62D` |
+| `C6:75B0-75D0` | 16 colour words; the first 15 are copied to `bgPaletteShadow+2` when bit 0 of `$E8` is set | `C1:F62D` |
 | `D2:DB80-DBB0`, `D2:DBC0-DBF6` | menu/window colours | `C0:2010` reads `D2:DBC0` |
 | `C8:1000-2DFF` | 256 sprite palettes of 15 colours (`Pal_Sprites`, `sprites/palettes_C81000`) | `Actor_LoadPaletteById` (`C1:D90D`): `C8:1000 + 30 * n`; animation command `$B0`, palette cycles `$C8-$CF` |
 | `D1:F600-FFFF` | 256 colour sets of 5 colours (`Anim_ColorSets`, `sprites/colorsets_D1F600`) | `Actor_LoadColorSet` (`C1:859B`), `Actor_StepPaletteCycle2` (`C0:EDD7`): `D1:F600 + 10 * n`; weapon byte 4, spell/item colour bytes, animation commands `$81`, `$B1-$B3`, `$C0-$C7` |
@@ -98,7 +98,7 @@ bytes up to `CC:93B0` are compressed map data (claimed by `db/assets/maps.txt`).
 the colour words in the table have bit 15 set, usually whole rows of a palette; the PPU
 ignores the bit and no reader of it was traced (the text form keeps it as `!`).
 
-`D2:7E00`, `D2:7E28`, `D2:7E30` and `D2:7E70` (8 x 16 bytes copied to `7F:FF10` by
+`D2:7E00`, `D2:7E28`, `D2:7E30` and `D2:7E70` (8 x 16 bytes copied to `stampTable+16` by
 `C1:F767`) are small colour tables next to `D2:7F00`; not claimed (see
 [Not identified](#not-identified)). Object (sprite) palettes are selected by the object
 set-up scripts; their lists are documented in `docs/formats/object-scripts.md`.
@@ -136,7 +136,7 @@ result of both stages and the built file is the first-stage output.
 
 Two table entries name a size larger than their LZ blob produces (`DB:BC2C`: `$1800` asked,
 `$1400` present; `DB:B31C`: `$1400` asked, `$1000` present): the game unpacks stale bytes of
-the `7F:6000` buffer for the rest. The codec handles a stream as the whole groups it
+the `setupGfxBuffer` buffer for the rest. The codec handles a stream as the whole groups it
 contains, not by the table size.
 
 ## Object graphics
@@ -160,7 +160,7 @@ Records `$57-$7F` are `$FF` filler.
 Uncompressed 4bpp tiles (32 bytes) in `D5:0000-DA:0D60` and `DC:0000-7CC0`. A frame names its
 tiles relative to the type's first tile; the tiles of the pieces in view are copied to VRAM
 every frame by the streaming routines at `C1:95BC` (six variants selected through the table
-at `C1:954E`), which run DMA from a list built at `7E:0C00`.
+at `C1:954E`), which run DMA from a list built in `tileStreamList`.
 
 `ranges.txt` cuts the pools at every address some type record starts at (`sets=` lists the
 types), so each sheet begins with a type's first tile. Pool limits: `D5:0000-FFFF`,
@@ -267,7 +267,7 @@ mask-and-history streams kept in unpacked binary form (`fmt=bin`). The LZ blob `
 | `D2:D880-DA50` | 29 2bpp tiles: the first 448 bytes copied by `C0:21BE`; tiles 27-28 (`D2:DA30-DA4F`) uploaded as sprite tiles `$20-$21` by `Menu_LoadSpriteTiles` (`C0:2010`) | `C0:21BE`, `C0:2010` |
 | `D2:DC00-DFE4` | dialogue font: 83 glyphs, 8x12, one bit per pixel; glyph = `(code - $80) * 12` | `C0:16A4` |
 | `D2:7E00-7E2F` | 24 colours: BG colours 2-3 (`Map_LoadBgPalettes`, `Field_UpdateBg3Scene`), HUD gauge colours (`Party_UpdateAttackGauge`; `Character_ChargeAttack` reads `+4n`, `+4n+2`, `+4n+6`, full gauge `7E28`/`7E2A`) | `Map_LoadBgPalettes`, `Field_UpdateBg3Scene`, `Party_UpdateAttackGauge`, `Character_ChargeAttack` |
-| `D2:7E70-7EFF` | 9 2bpp tiles; tiles 0-7 copied to `7F:FF10` and expanded by `Bg3_ExpandShiftedTiles` (`Bg3_LoadTiles` `C1:F767`); tile 8 (`D2:7EF0`) is read by nothing | `Bg3_LoadTiles` `C1:F767` |
+| `D2:7E70-7EFF` | 9 2bpp tiles; tiles 0-7 copied to `stampTable+16` and expanded by `Bg3_ExpandShiftedTiles` (`Bg3_LoadTiles` `C1:F767`); tile 8 (`D2:7EF0`) is read by nothing | `Bg3_LoadTiles` `C1:F767` |
 | `D2:7F00-81FF` | 48 2bpp BG3 tiles, DMA to VRAM `$4000` (`Bg3_LoadTiles`); tiles 15 and 32 also by `Field_UploadMarkerTiles` (`C2:CFE0`) | `Bg3_LoadTiles`, `Field_UploadMarkerTiles` |
 | `C2:D057-D076` | 2 2bpp tiles `Field_FlashTileGraphics`, uploaded by `Field_UploadMarkerTiles` with A = 1 | `Field_UploadMarkerTiles` |
 | `C7:FBE0-FBFF` | 16 menu colours to CGRAM `$20` (`Menu_LoadGraphics` `C0:1F97`; colour 0 also by `C0:20E4`) | `Menu_LoadGraphics`, `C0:20E4` |

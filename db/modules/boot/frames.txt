@@ -299,7 +299,7 @@
 7E:BEDD  $01  2  tilesLeft                    # X at entry
 7E:BF2A  $01  2  tileCopy                     # Mem_Alloc block the tile is copied to
 7E:BFDA  $01  1  writesLeft                   # of the 38 defaults
-7E:BFDA  $02  3  defaultPair                  # 7E:6072 + 2 per write: register, value
+7E:BFDA  $02  3  defaultPair                  # ppuDefaultWrites + 2 per write: register, value
 7E:C0FD  $01  3  registerBase                 # 00:2100
 7E:C18B  $01  2  shadow                       # ppuShadow
 

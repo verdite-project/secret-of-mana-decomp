@@ -31,22 +31,22 @@ the scripts, `D0:BA75-BABF` is an older copy of the list that starts at `D0:BAC0
 
 Per object record (Y = record address, DBR = `$7E`):
 
-| Field | Size | Meaning |
-|---|---|---|
-| `$0144` | 2 | script position (script address of the next instruction) |
-| `$0146` / `$0147` | 1 / 1 | counters `c0` (`$0146` bits 0-3), `c1` (`$0146` bits 4-7), `c2` (`$0147` bits 0-3), `c3` (`$0147` bits 4-7) |
-| `$014F` | 1 | call depth (0-15) |
-| `$0150-$016F` | 32 | call stack: 16 return addresses |
-| `$0148` / `$014A` | 2 / 2 | position remembered by `mark` (x, y - height) |
-| `$0180` | 1 | type id (index into `D0:0000`) |
-| `$01AC` / `$01AD` | 1 / 1 | target A / target B: a slot number, `$FF` = none |
-| `$0140-$0143` | 4 | action state and its three parameters, written by the `act_*` instructions |
+| Offset | `Actor` field | Size | Meaning |
+|---|---|---|---|
+| `$0144` | `aiScriptPos` | 2 | script position (script address of the next instruction) |
+| `$0146` / `$0147` | `aiCounters` | 1 / 1 | counters `c0` (`aiCounters` bits 0-3), `c1` (bits 4-7), `c2` (`aiCounters+1` bits 0-3), `c3` (`aiCounters+1` bits 4-7) |
+| `$014F` | `aiCallDepth` | 1 | call depth (0-15) |
+| `$0150-$016F` | | 32 | call stack: 16 return addresses |
+| `$0148` / `$014A` | `aiMarkX` / `aiMarkY` | 2 / 2 | position remembered by `mark` (x, y - height) |
+| `$0180` | `typeId` | 1 | type id (index into `D0:0000`) |
+| `$01AC` / `$01AD` | `aiTargetA` / `aiTargetB` | 1 / 1 | target A / target B: a slot number, `$FF` = none |
+| `$0140-$0143` | `aiAction`, `aiActionArgs` | 4 | action state and its three parameters, written by the `act_*` instructions |
 
 Entry points (all far stubs in `C1:0010-0037`):
 
 - `C1:0020` -> `C1:25B6` **start** (A = type id, X = record): position = script address of
-  the type, counters, flags (`$014C`, `$014E`) and call depth cleared, targets = `$FF`.
-  For type ids `$80-$82` it also calls reaction 1 when record bits `$0190 & $5760` are set,
+  the type, counters, flags (`aiFlags`, `aiClearedByte`) and call depth cleared, targets = `$FF`.
+  For type ids `$80-$82` it also calls reaction 1 when `status & $5760` is nonzero,
   and `C0:0036`.
 - `C1:263C` **restart** (A = type id): the same, but the position is the script address
   **+ 3**. Every type script that is restarted begins with a 3-byte `call` (its set-up
@@ -60,10 +60,10 @@ Entry points (all far stubs in `C1:0010-0037`):
   characters it first calls `C1:2457` (which may restart the script and skip the frame),
   then executes instructions until one returns 0 (*yield*), at most 256 per frame; after
   256 the script is restarted (`C1:0100`). Then `C1:24D7` reverses the direction of a
-  pending action `$C1`/`$40` when record bit `$0190.7` is set, and `$0140` is copied to
-  `$014D`.
+  pending action `$C1`/`$40` when `status` bit 7 is set, and `aiAction` is copied to
+  `aiLastAction`.
 
-`C1:251A` executes one instruction: `LDX $0144,Y`, opcode = `D0:4F15,X`, `JSR ($2257,X)`
+`C1:251A` executes one instruction: `LDX aiScriptPos,Y`, opcode = `D0:4F15,X`, `JSR ($2257,X)`
 with M = 8 bits, X = 16 bits. A handler returns A = 0 to end the frame (*yield*) or
 non-zero to execute the next instruction in the same frame (*continue*).
 
@@ -130,7 +130,7 @@ lines for the filler.
 
 ### Distances and directions
 
-`C1:0358` gives a distance class from the squared distance of the two objects (x = `$0020`,
+`C1:0358` gives a distance class from the squared distance of the two objects (x = `screenX`,
 y = `$0022 - $0045`): `1` up to 16 pixels, `2` up to 32, `4` up to 48, `8` up to 64, `$10`
 up to 96, `$30` farther. An axis difference of 256 or more gives `8` (an original quirk).
 `d==N` tests one class, `d<=N` a class or nearer, `d>=10` the classes `$10` and `$30`
@@ -154,7 +154,7 @@ Groups searched by `jnfind`/`seta`/`setb` (first match in slot order):
 
 | Group | Slots | Condition (`C1:054A`, `C1:058B`, `C1:0598`) |
 |---|---|---|
-| `party` | 0-2 | active (`$0000` = 1), on screen (x < 256, y - height < 224), not the running record, `$0190 & $8460` = 0 |
+| `party` | 0-2 | active (`slotState` = 1), on screen (x < 256, y - height < 224), not the running record, `status & $8460` = 0 |
 | `monster` | 3-5 | the same and type id < `$80` |
 | `special` | 0-11 | the same and type id >= `$83` |
 
@@ -237,46 +237,46 @@ All 1 byte plus a branch where marked; *seta*/*setb* forms continue.
 
 ### Actions
 
-Actions write the record's action state `$0140` and its parameters `$0141-$0143`; what
+Actions write the record's action state `aiAction` and its parameters `aiActionArgs` (3 bytes); what
 each state does is decided by the object code outside this interpreter, so the states
 keep their numbers. The `act_c1` forms yield when the action is set; the forms that need a
 target continue (without acting) when the target is invalid.
 
 | Op | Handler | Source form | Len | Effect |
 |---|---|---|---|---|
-| `E0` | `1C8E` | `act_c1 $d, $p, $q` | 4 | `$0140` = `$C1`, `$0141-$0143` = d, p, q; yield |
+| `E0` | `1C8E` | `act_c1 $d, $p, $q` | 4 | `aiAction` = `$C1`, `aiActionArgs` = d, p, q; yield |
 | `E4` / `E5` | `19FE` / `1A40` | `act_c1 to_ta / to_tb, $p, $q` | 3 | d = direction to the target (low byte of `C1:0404`, diagonal-aware) |
 | `E6` / `E7` | `1A82` / `1AC8` | `act_c1 from_ta / from_tb, $p, $q` | 3 | d = direction from the target to the running object |
 | `BE` / `BF` | `1B0E` / `1B51` | `act_c1 to_ta4 / from_ta4, $p, $q` | 3 | d = main-axis direction only |
 | `FD` / `FE` | `1B98` / `1BDC` | `act_c1 to_ta_sign / from_ta_sign, $p, $q` | 3 | d = both sign bits |
-| `E3` | `1C24` | `act_c1 moving, $p, $q` | 3 | d from the record's velocity bytes `$0006`/`$0007`, else from its facing `$0010` (`C1:0502`: 0 -> up, 1 -> down, 2 -> right, other -> left). The sign test is `BIT $80` (a direct-page byte of the stack frame), not `BIT #$80`: an original slip |
-| `E1` | `1D52` | `act_01` | 1 | `$0140` = 1, yield |
-| `E8` | `1D5C` | `act_02` | 1 | unless `$01ED` is set: `$019B` = `$01C0`, `$0140` = 2, yield |
-| `DF` | `1D74` | `act_02_clear` | 1 | unless `$01ED`: clears `$014C` bit 0, `$0140` = 2, yield |
-| `FA` | `1D8E` | `act_02 $v` | 2 | unless `$01ED`: `$019B` = v, `$0140` = 2, yield |
-| `EC` | `1DAA` | `act_03` | 1 | `$0140` = 3, yield |
-| `EE` | `1DF8` | `act_04` | 1 | `$0140` = 4, yield |
-| `F3` | `1DCD` | `act_06` | 1 | if `7E:CC7D + slot` != 0 and `$014C` bit 0 clear: sets it, `$0140` = 6, yield |
-| `F4` | `1DB4` | `act_07` | 1 | if `$014C` bit 0 set: clears it, `$0140` = 7, yield |
-| `E2` | `1E02` | `act_40 $v` | 2 | `$0140` = `$40`, `$0141` = v, yield |
-| `ED` | `1F37` | `act_43 $v` | 2 | `$0140` = `$43`, `$0141` = v, yield |
-| `E9` | `1E47` | `act_44 $a, $b` | 3 | needs target B valid, record byte `$0186` >= byte 0 of the 64-byte record b of `D0:2ADF`, `$0190.7` clear, `$0060` != `$E0`: `$0140` = `$44`, `$0141` = a, `$0170` = b, `$0176-$017A` = one target (target B + 1), `JSL C0:001B`; else `C1:2534`. Yield |
-| `EA` | `1E98` | `act_44_all $a, $b` | 3 | the same with every valid record of target B's group as targets (slots 0-2 when target B < 3, else slots 3-5; slot + 1 in `$0178-$017A`, count in `$0176`) |
-| `EF` | `1F4B` | `act_81 $a, $b` | 3 | `$0140` = `$81`, `$0141`/`$0142` = a, b; yield |
-| `F7` | `1F98` | `act_82 $a, $b` | 3 | `$0140` = `$82`, ...; yield |
-| `EB` | `1F66` | `act_c0 $a, $b` | 3 | `$0140` = `$C0`, a, b, `$0143` = clamp((x / 2 + 4) / 8, 1, 15); yield |
+| `E3` | `1C24` | `act_c1 moving, $p, $q` | 3 | d from the record's velocity bytes `xSpeed`/`ySpeed`, else from its `facing` (`C1:0502`: 0 -> up, 1 -> down, 2 -> right, other -> left). The sign test is `BIT $80` (a direct-page byte of the stack frame), not `BIT #$80`: an original slip |
+| `E1` | `1D52` | `act_01` | 1 | `aiAction` = 1, yield |
+| `E8` | `1D5C` | `act_02` | 1 | unless `attackRecoveryTimer` is set: `attackLevel` = `weaponLevels` (first byte), `aiAction` = 2, yield |
+| `DF` | `1D74` | `act_02_clear` | 1 | unless `attackRecoveryTimer`: clears `aiFlags` bit 0, `aiAction` = 2, yield |
+| `FA` | `1D8E` | `act_02 $v` | 2 | unless `attackRecoveryTimer`: `attackLevel` = v, `aiAction` = 2, yield |
+| `EC` | `1DAA` | `act_03` | 1 | `aiAction` = 3, yield |
+| `EE` | `1DF8` | `act_04` | 1 | `aiAction` = 4, yield |
+| `F3` | `1DCD` | `act_06` | 1 | if `aiChargeLevel + slot` != 0 and `aiFlags` bit 0 clear: sets it, `aiAction` = 6, yield |
+| `F4` | `1DB4` | `act_07` | 1 | if `aiFlags` bit 0 set: clears it, `aiAction` = 7, yield |
+| `E2` | `1E02` | `act_40 $v` | 2 | `aiAction` = `$40`, `aiActionArgs` = v, yield |
+| `ED` | `1F37` | `act_43 $v` | 2 | `aiAction` = `$43`, `aiActionArgs` = v, yield |
+| `E9` | `1E47` | `act_44 $a, $b` | 3 | needs target B valid, `mp` >= byte 0 of the 64-byte record b of `D0:2ADF`, `status` bit 7 clear, `effectState` != `$E0`: `aiAction` = `$44`, `aiActionArgs` = a, `spellId` = b, `spellTargetCount`, `spellSpirit` and `spellTargets` = one target (target B + 1), `JSL C0:001B`; else `C1:2534`. Yield |
+| `EA` | `1E98` | `act_44_all $a, $b` | 3 | the same with every valid record of target B's group as targets (slots 0-2 when target B < 3, else slots 3-5; slot + 1 in `spellTargets`, count in `spellTargetCount`) |
+| `EF` | `1F4B` | `act_81 $a, $b` | 3 | `aiAction` = `$81`, `aiActionArgs` = a, b; yield |
+| `F7` | `1F98` | `act_82 $a, $b` | 3 | `aiAction` = `$82`, ...; yield |
+| `EB` | `1F66` | `act_c0 $a, $b` | 3 | `aiAction` = `$C0`, a, b, `aiActionArgs+2` = clamp((x / 2 + 4) / 8, 1, 15); yield |
 
 ### Other
 
 | Op | Handler | Source form | Len | Effect |
 |---|---|---|---|---|
-| `F9` | `19F1` | `set_19b $v` | 2 | `$019B` = v, cont |
-| `FB` | `1657` | `set_19b c0` | 1 | `$019B` = c0, cont |
+| `F9` | `19F1` | `set_19b $v` | 2 | `attackLevel` = v, cont |
+| `FB` | `1657` | `set_19b c0` | 1 | `attackLevel` = c0, cont |
 | `61` | `1FC8` | `op_61` | 1 | `JSL C0:0024` with X = target A record, Y = running record; cont |
 | `62` | `1CB0` | `op_62 L` | 1+r | branch when some monster (slots 3-5, `C1:058B`) is valid and no character is in distance class `$30` |
 | `F6` | `1CFF` | `op_F6 L` | 1+r | branch when no monster is valid or no character is nearer than class `$30` |
-| `F2` | `2226` | `op_F2 $v, L` | 2+r | compares `7E:CC7D + character` with `$019B`: v = 0 -> branch when it is > `$019B`, otherwise branch when it is <= `$019B` |
-| `FC` | `1673` | `op_FC` | 1 | if `$0191 & $DF` = 0: toggles `$01E4` bit 7, `$01E3` = `$01E9` (bit set) or `$01E8`, ORs byte 0 of 12-byte record `$01E3` of `D0:1000` into `$01E4`, `JSL C0:003C`; cont |
+| `F2` | `2226` | `op_F2 $v, L` | 2+r | compares `aiChargeLevel + character` with `attackLevel`: v = 0 -> branch when it is > `attackLevel`, otherwise branch when it is <= `attackLevel` |
+| `FC` | `1673` | `op_FC` | 1 | if `$0191 & $DF` = 0: toggles `weaponType` bit 7, `attackRecord` = `weaponAlt` (bit set) or `weapon`, ORs byte 0 of 12-byte record `attackRecord` of `D0:1000` into `weaponType`, `JSL C0:003C`; cont |
 
 Opcodes not listed are `end`. 147 of the 256 opcodes do not occur in the scripts.
 

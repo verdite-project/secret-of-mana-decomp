@@ -215,6 +215,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
 | [docs/modding.md](docs/modding.md) | `--mod` builds |
 | [docs/emulator-harness.md](docs/emulator-harness.md) | the headless Mesen harness for traces and comparisons |
 | [docs/boot-program.md](docs/boot-program.md) | the compressed boot and title program |
+| [docs/original-bugs.md](docs/original-bugs.md) | defects in the original game code |
 | [docs/naming-guide.md](docs/naming-guide.md) | how names and comments are chosen |
 | [docs/sources.md](docs/sources.md) | public sources consulted |
 

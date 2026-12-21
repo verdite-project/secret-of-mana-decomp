@@ -86,7 +86,7 @@ A `call` inside a called event overwrites it.
 | `$F1` | 1 | bit 7: the whole party is under script control (`hold_party`) |
 | `$0108` | 2 | entrance remembered by `save_map` |
 | `$010E` | 2 | entrance used by the last map change |
-| `$7E:CF00-CFFF` | 256 | event flags, one byte each; the scripts use the low nibble (0-15) |
+| `eventFlags` (`$7E:CF00-CFFF`) | 256 | event flags, one byte each; the scripts use the low nibble (0-15) |
 | `$7E:CC6A-CC6C` | 3 | gold |
 | `$7E:E000+` | `$200` each | actor records; `$0000/$0200/$0400` are the three characters, `$0600-$1600` map objects |
 
@@ -218,7 +218,7 @@ one-byte instruction plus a `yield` filler (`return; yield`).
 | `$00` | 2 | `$1057` = 0, `$1058` = `$E6`, sets `$E2` bit 2 |
 | `$01` | 2 | `$1057` = 1 |
 | `$02`, `$03`, `$04` | 2 | `$49` = `$E0`, `$60`, `$00` |
-| `$05 ww ww` | 4 | starts a palette fade toward colour *WWWW*: saves the 512-byte palette buffer `$0600` to `$7E:BE00`, `$2A` = `$20`, `$010C` = colour; yields |
+| `$05 ww ww` | 4 | starts a palette fade toward colour *WWWW*: saves the 512-byte palette buffer `bgPaletteShadow` to `tintedPalette`, `$2A` = `$20`, `$010C` = colour; yields |
 | `$06 ww ww` | 4 | the same with `$2A` = `$60` |
 | `$07` | 2 | if a fade is set up (`$2A` non-zero) sets its bit 7 and yields |
 | `$08` | 2 | sets `$E2` bit 3 and waits until it is clear again (wait 6) |

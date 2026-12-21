@@ -191,6 +191,7 @@ C2:12A2 head xPos/yPos, xSpeed and box (SetupObj_BodyBoxes by (shadowSize & 3) +
 C2:12E2 head If the boxes overlap, ORs into the character's moveOverride bit 0 when it moves toward the object in x (bit 7
 C2:12E2 head of the low byte of charSpeed) and bit 1 in y (bit 15 of charSpeed), so its movement code blocks that axis.
 C2:12E2 head In: bodyContactActor = character.
+C2:1315 eol 16-bit eor: bit 15 = sign of charSpeed's x byte
 C2:133F head Runs the action handler and draws the pieces of every record with a selfDraw word; selfDraw
 C2:133F head bit 1 toggles each frame (drawn every other frame) unless mapEntityMode bit 6.
 # --- sprite script

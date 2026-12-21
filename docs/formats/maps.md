@@ -56,8 +56,8 @@ After the load, `C0:BEAA` (called from the field loop) sets the trigger tile thr
 
 `C0:C481`: `ptr = word at C8:7000 + 2 * map`, block at `C8:ptr`. The block is the 8-byte
 header followed by 8-byte entity records; the entity count is
-`(next map's pointer - ptr - 8) / 8` (stored at `7E:E800`, the list address at
-`7E:E802`). The table has 512 entries and then four words `$FFFF`.
+`(next map's pointer - ptr - 8) / 8` (stored in `entityListCount`, the list address in
+`entityListPointer`). The table has 512 entries and then four words `$FFFF`.
 
 A map whose pointer equals the next map's pointer has no block of its own: the loader
 reads the next map's header (and a negative count, so no entities). 118 map numbers are
@@ -88,7 +88,7 @@ like that, including the last four, which point at the end of the data.
 
 Byte 7 detail (`C0:C524`): `$ED` bit 7 = (byte 7 == `$FF`). The four bytes of the NPC
 palette set are sprite palette numbers; palette `p` is 30 bytes at `C8:1000 + 30 * p` and is
-copied to CGRAM shadow `$0700 + $82`, `+$A2`, `+$C2`, `+$E2` and to `7E:DF00 +` the same
+copied to CGRAM shadow `$0700 + $82`, `+$A2`, `+$C2`, `+$E2` and to `spritePaletteCopy +` the same
 offsets (`C0:C568`). With `$ED` bit 7 set (byte 7 = `$FF`, 276 of the 394 headers) the
 entity spawner `C0:DD8B` fills three object slots instead of nine, and entity byte 4 bits
 4-5 are not used as a palette slot (`C0:DF0B`). Public documentation describes `$FF` as
@@ -97,12 +97,12 @@ effects, but nothing else about it was traced.
 
 ### Entity record
 
-`C0:DCDC` copies up to 48 records to `7E:C808 + 16 * i`; `C0:DDE3` decides per entity
+`C0:DCDC` copies up to 48 records to `entityTable + 8 + 16 * i`; `C0:DDE3` decides per entity
 whether to spawn it and `C0:DE00` fills the object slot.
 
 | Byte | Bits | Field | Meaning |
 |---|---|---|---|
-| 0 | | `flag` | number of an event flag byte, `7E:CF00 + n` |
+| 0 | | `flag` | number of an event flag byte, `eventFlags + n` |
 | 1 | 4-7, 0-3 | `min`, `max` | the entity exists while `min <= flag value <= max` (`C2:C757`) |
 | 2 | 0-6 | `x` | position in metatiles |
 | 2 | 7 | `spawn_offscreen` | spawn whenever the flag test passes; without it the entity is spawned only while its position is inside the window the caller passes in `$04/$05` (origin; `$06/$07` for layer 2 entities) and `$08/$09` (size), with wrap at the layer size (`C0:DF85`) |
@@ -124,7 +124,7 @@ one-byte layer marker:
 
 ```
 [$FE | $FF]                     optional marker: this frame starts layer 1 / layer 2
-+0  flag number                 event flag byte 7E:CF00 + n (so never $FE or $FF)
++0  flag number                 event flag byte eventFlags + n (so never $FE or $FF)
 +1  min << 4 | max              the frame is used while min <= flag value <= max
 +2  piece number, low 8 bits
 +3  x << 1 | piece bit 8
@@ -202,7 +202,7 @@ back in the layer buffer:
 The stamp tokens are the codes public documentation lists as unknown. A stamp is a small
 rectangle (up to 16x16) that the piece draws several times: a house, a tree, a pillar.
 The placement cell itself is skipped by the main stream (it keeps whatever is in the
-buffer) and remembered in a list at `7F:FF20`; the stamp table is at `7F:FF00` (size byte
+buffer) and remembered in a list at `stampPlacements`; the stamp table is `stampTable` (size byte
 and 24-bit address of each definition). When the main stream is done the placements are
 drawn in order, each by decoding the stamp's stream at that position. Cells under a stamp
 are ordinary cells of the main stream that the stamp then overwrites.
@@ -269,8 +269,8 @@ C8:F000   compressed data of tilesets 30 and 31
 Pointer 29 is the end of the first data area and pointer 32 the end of the second, so
 tileset 29 has property numbers but no metatiles. `CC:08E3-08FF` holds 29 stale bytes.
 
-`C2:A043` expands the property numbers into 4-byte records at `7F:B800` (layer 1) and
-`7F:BC00` (layer 2). `C2:A069` unpacks the metatiles to `7F:C000` (layer 1) and `7F:C800`
+`C2:A043` expands the property numbers into 4-byte records in `layer1TileProps` and
+`layer2TileProps`. `C2:A069` unpacks the metatiles to `layer1Metatiles` and `layer2Metatiles`
 (layer 2), 8 bytes per metatile. Header bits 6 and 7 choose the set per layer; with both
 clear both layers get the first set and the second is not even unpacked.
 

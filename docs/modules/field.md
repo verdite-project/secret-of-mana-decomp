@@ -111,7 +111,7 @@ by `Map_Load`.
 - bit 5: `Door_FinishWalk` (clears `mapChangeState` and `doorWalkMode` when the walk timer `+$0A`
   of `eventTriggerActor` is 0);
 - otherwise the party's trigger tiles: actor `returnTileFlag` set -> `Field_ReturnToSavedMap`
-  (reloads the map saved at `7E:CE00` with its camera); else `triggerTile` >= `firstTriggerTile`
+  (reloads the map saved in `cameraSaveBackup` with its camera); else `triggerTile` >= `firstTriggerTile`
   -> trigger word from `Map_TriggerPointers` -> `Event_TriggerFar`, `eventTriggerActor` = the
   actor.
 
@@ -154,7 +154,7 @@ The data formats are in [maps.md](../formats/maps.md).
 and `Entity_SpawnScrolledIn` are held. `Field_UpdateBg3Scene` scrolls BG3 (`bg3ScrollX`) 8 pixels
 a frame and `Field_DrawBg3SceneColumn` draws the exposed column of a 24-column picture (tiles
 `Bg3Scene_PictureTiles` `C6:7400`, attribute nibbles `Bg3Scene_PictureAttrs` `C6:7520`) into
-`7F:FF00` for the NMI (`bg3SceneVram`). State 1 pans the camera once
+`stampTable` for the NMI (`bg3SceneVram`). State 1 pans the camera once
 (`Field_ShiftPartyAndPanCamera`, only on `lastDoor = $80FF`), state 2 ends with the palette set
 from `Pal_HudColours` (`D2:7E00`), states 3-4 scroll out and send the party to the world map.
 After the Mode 7 scene the loop restarts with `mapChangeFlags = $83` (state 3). Which scenes use it
@@ -172,9 +172,9 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
 
 ## Tile animation
 
-- Map header byte 0 bit 7: a list at `7F:8000` built by `TileAnim_Setup` / `TileAnim_AddEntry`;
+- Map header byte 0 bit 7: a list at `tileAnimEntries` built by `TileAnim_Setup` / `TileAnim_AddEntry`;
   `TileAnim_Update` steps one entry per frame (entry `frameCounter & 7`).
-- Bit 6: generated animations. Records at `7F:8200` (`TileAnim2Record`), frames built once into
+- Bit 6: generated animations. Records in `tileAnim2Records` (`TileAnim2Record`), frames built once into
   `7F:8400` by `TileAnim2_Setup` / `TileAnim2_BuildFrames`, played by `TileAnim2_Update`. Modes
   0-7 work on 8-pixel tiles (row and column shifts, waves via transpose), 8-15 on two-tile
   16-pixel frames (`TileAnim2_BuildWide*`, mirroring via `TileAnim2_ReverseBits16`).

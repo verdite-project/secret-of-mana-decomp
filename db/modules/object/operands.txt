@@ -30,6 +30,8 @@ C2:11F7 SETUPOBJ_DRAW_GRAVITY
 C2:125E SETUPOBJ_SOLID
 C2:1289 SetupObj_BodyBoxes+1
 C2:12D5 SetupObj_BodyBoxes+1
+# 16-bit eor z:$59 reads $0259-$025A: bit 15 = sign of the x byte of charSpeed
+C2:1315 <(charSpeed-1)
 C2:1467 SETUPOBJ_HFLIP
 C2:1473 SETUPOBJ_VFLIP
 C2:147F $FFFF^SETUPOBJ_HFLIP

@@ -72,7 +72,7 @@ ends the row and is then executed.
 | `$54 nn` | 2 | `[str_8CF N]` | `$C0:1804` | prints string `$8CF + N` of the string table, then continues after the operand |
 | `$55 nn` | 2 | `[str_832 N]` | `$C0:1811` | prints string `$832 + N` |
 | `$56 nn` | 2 | `[str_800 N]` | `$C0:181E` | prints string `$800 + N` |
-| `$57 nn` | 2 | `[name N]` | `$C0:182B` | prints the 12-byte name record *N* at `$7E:CC00 + 12 * N` (0-2 are the three characters) |
+| `$57 nn` | 2 | `[name N]` | `$C0:182B` | prints the 12-byte name record *N* at `characterNames + 12 * N` (0-2 are the three characters) |
 | `$58` | 1 | `[options]` | `$C0:1878` | starts a list of choices (option count = 0) |
 | `$59 nn` | 2 | `[col N]` | `$C0:1883` | continues at column *N* of the row |
 | `$5A nn` | 2 | `[option N]` | `$C0:189D` | continues at column *N* and records it as the start of the next choice |
@@ -80,7 +80,7 @@ ends the row and is then executed.
 | `$5C nn` | 2 | `[col_b N]` | `$C0:1893` | continues at column *N* (same effect as `$59`; used by the menu strings) |
 | `$5D` | 1 | `[open_gold]` | `$C0:0F6C` | opens the small second window |
 | `$5E` | 1 | `[close_gold]` | `$C0:0F59` | closes the second window |
-| `$5F` | 1 | `[gold]` | `$C0:0F87` | prints the party's gold (`$7E:CC6A`, converted to decimal, followed by the string at `$C7:7B6A`) in the second window |
+| `$5F` | 1 | `[gold]` | `$C0:0F87` | prints the party's gold (`gold`, converted to decimal, followed by the string at `$C7:7B6A`) in the second window |
 
 ### Sub-strings
 
@@ -124,25 +124,25 @@ the glyph number), `$7F` line break, `$7C nn` column, `$7D` ignored. Notation:
 
 | Address | Size | Meaning |
 |---|---|---|
-| `$1D00` | 1 | flags: bit 3 inside a sub-string, bit 7 choice pending |
-| `$1D01-$1D03` | 3 | text stream pointer |
-| `$1D04` | 1 | flags: bit 0 text engine owns the stream (cleared when it meets a byte below `$50`) |
-| `$1D05` | 1 | set from `$B8` bits 6-7 by the VM when text starts and from `$29` bits 0-2 (the BG mode written to `BGMODE`) every frame; 7 selects a separate set of window routines |
-| `$7E:A15C` | 1 | step of the window open sequence |
-| `$7E:A15D` | 1 | step of the print sequence (table at `$C0:1A0C`) |
-| `$7E:A160` | 1 | step of the choice sequence (table at `$C0:1BB7`) |
-| `$7E:A162` | 1 | window being drawn: 2 = the second (gold) window |
-| `$7E:A170` | 1 | control code in progress (0 = fetch the next byte) |
-| `$7E:A1A4` | 33 | character buffer of the row being built |
-| `$7E:A1CE` | 1 | column reached in the row; bit 7 = row ended by a line break |
-| `$7E:A1D1-A1D3` | 3 | saved stream position of a sub-string |
-| `$7E:A1D4` | 1 | number of recorded choices |
-| `$7E:A1D5` | 2 | address of the first slot after `[choose]` |
-| `$7E:A1D7+` | 1 each | start column of each choice, then the end column |
-| `$7E:A1E0` | 16 | text of the gold amount |
-| `$7E:A200` | 1 | highlighted choice |
-| `$7E:A22F` | 13 | copy of the name printed by `[name N]` |
-| `$7E:CC00+` | 12 each | name records |
+| `dialogueFlags` (`$1D00`) | 1 | flags: bit 3 inside a sub-string, bit 7 choice pending |
+| `textStreamPtr` (`$1D01-$1D03`) | 3 | text stream pointer |
+| `dialogueRequests` (`$1D04`) | 1 | flags: bit 0 text engine owns the stream (cleared when it meets a byte below `$50`) |
+| `dialogueBgMode` (`$1D05`) | 1 | set from `$B8` bits 6-7 by the VM when text starts and from `$29` bits 0-2 (the BG mode written to `BGMODE`) every frame; 7 selects a separate set of window routines |
+| `windowOpenStep` (`$7E:A15C`) | 1 | step of the window open sequence |
+| `printStep` (`$7E:A15D`) | 1 | step of the print sequence (table at `$C0:1A0C`) |
+| `choiceStep` (`$7E:A160`) | 1 | step of the choice sequence (table at `$C0:1BB7`) |
+| `windowKind` (`$7E:A162`) | 1 | window being drawn: 2 = the second (gold) window |
+| `dialogueCode` (`$7E:A170`) | 1 | control code in progress (0 = fetch the next byte) |
+| `textLineBuffer` (`$7E:A1A4`) | 33 | character buffer of the row being built |
+| `textColumn` (`$7E:A1CE`) | 1 | column reached in the row; bit 7 = row ended by a line break |
+| `textSavedStream` (`$7E:A1D1-A1D3`) | 3 | saved stream position of a sub-string |
+| `choiceCount` (`$7E:A1D4`) | 1 | number of recorded choices |
+| `choiceSlotPtr` (`$7E:A1D5`) | 2 | address of the first slot after `[choose]` |
+| `choiceColumns` (`$7E:A1D7+`) | 1 each | start column of each choice, then the end column |
+| `goldText` (`$7E:A1E0`) | 16 | text of the gold amount |
+| `choiceHighlight` (`$7E:A200`) | 1 | highlighted choice |
+| `textNameCopy` (`$7E:A22F`) | 13 | copy of the name printed by `[name N]` |
+| `characterNames` (`$7E:CC00+`) | 12 each | name records |
 
 ## Other text in the same encoding
 

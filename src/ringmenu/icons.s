@@ -302,7 +302,7 @@ Icons_Upload:
     stx a:DMAP5
     ldx #<VMDATAL
     stx a:BBAD5
-    lda #$1900
+    lda #.loword(iconBuffer)
     sta a:A1TL5
     ldx #$00
     stx a:A1B5
@@ -318,7 +318,7 @@ Icons_Upload:
     stx a:DMAP5
     ldx #<VMDATAL
     stx a:BBAD5
-    lda #$1940
+    lda #.loword(iconBuffer+$40)
     sta a:A1TL5
     ldx #$00
     stx a:A1B5
@@ -432,7 +432,7 @@ Icons_Build:
     adc @iconTimes32,s
     tax
     pla
-    ldy #$1900
+    ldy #.loword(iconBuffer)
     jsr Icons_ExpandIconTile
     jsr Icons_ExpandIconTile
     jsr Icons_ExpandIconTile
@@ -447,7 +447,7 @@ Icons_ExpandIconTile:
     sep #$20
     .a8
     phy
-    ldy #$18C0
+    ldy #.loword(iconTileBuffer)
     lda #$08
 @copyRows:
     pha
