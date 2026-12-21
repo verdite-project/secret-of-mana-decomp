@@ -9,7 +9,7 @@
 .export Actor_StepPaletteCycle, Actor_StepPaletteCycle2
 
 ; Steps actor X's first palette cycle every 4th frame. In: A (8-bit) = colorCycle (bit 7 set).
-; Bit 5: rotates colours +1..+3 of the actor's palette row (Palette_RotateColours, brl). Otherwise
+; Bit 5: rotates the colours numbered +1 to +3 (low nibbles) of the actor's palette row (Palette_RotateColours, brl). Otherwise
 ; the index +3 moves between +1 and +2, bit 6 = counting down; at the top, control bit 0 turns it
 ; round, else it restarts at +1. Then copies 15 colours from Pal_Sprites + 30 * index to
 ; spritePaletteShadow at paletteOffset.
@@ -137,7 +137,7 @@ Palette_RotateColours:
 
 ; Steps actor X's second palette cycle. In: A (8-bit) = colorCycle2 (bit 7 set). colorCycle2Delay:
 ; high nibble = reload (set by AnimScript command $B9), low nibble = count; no delay when the
-; high nibble is 0. Bit 5: rotates colours +1..+3 at colorSetOffset (Palette_RotateColours, brl).
+; high nibble is 0. Bit 5: rotates the colours numbered +1 to +3 (low nibbles), counted from colorSetOffset (Palette_RotateColours, brl).
 ; Otherwise the same up/down stepping as Actor_StepPaletteCycle, copying 5 colours from
 ; Anim_ColorSets + 10 * index to spritePaletteShadow at colorSetOffset.
 Actor_StepPaletteCycle2:

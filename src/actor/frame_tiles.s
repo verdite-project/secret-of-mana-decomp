@@ -125,7 +125,7 @@ Actor_DmaFrameTiles:
     plb
     jmp Actor_CopyFramePieces
 
-; DMAs 8 tile rows of 32 bytes at once (channels 0-7, one each) to VRAM frameTileVramAddr onward: the
+; DMAs 8 tiles of 32 bytes at once (channels 0-7, one each) to VRAM frameTileVramAddr onward: the
 ; source offsets are the words at Y+0, +2, +8, +$0A, +$10, +$12, +$18, +$1A (read with DB = $00). Channel
 ; banks and DMAP are set by the caller. In: Y = row list. Returns with 8-bit A. RTS.
 Dma_TileRowsTo8Channels:

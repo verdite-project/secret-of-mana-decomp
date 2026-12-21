@@ -494,7 +494,7 @@ WeaponTrail_ReadTileProperty:
 
 ; Updates an actor's three trail records (WeaponTrail_Update with Y = X/8, + $10, + $20); when all three
 ; have ended or effectState bit 7 is set, clears weaponTrailActive and attackLevel and sets
-; attackRecoveryTimer = 50 + (100 - agility) / 2 instead. In: X = actor (16-bit). RTL.
+; attackRecoveryTimer = 50 + (100 - agility) / 2 instead. In: X = actor (16-bit), preserved. RTL.
 WeaponTrail_UpdateAll:
     rep #$20
     .a16
@@ -547,7 +547,7 @@ WeaponTrail_UpdateAll:
 ; blocked) and WeaponTrail_CheckTileTrigger (a tile at or above height = blocked); blocked starts
 ; lingering (lingerTimer = 8, tile + 2). Moving: advancePhase / risePhase grow by phaseStep (capped);
 ; the advance (8 - sine of advancePhase / 32) moves it along its facing; for kinds 1-2 a rise from the
-; sine of risePhase lifts / lowers height (ground hit lingers) and wobbles y when moving sideways.
+; sine of risePhase lifts / lowers height (ground hit lingers) and wobbles y when moving sideways. Moving up it goes one pixel more a frame than the advance (C2:C3A5 adds the complement with carry clear).
 ; Positions wrap at layer1PixelWidth / Height. In: X = actor, Y = record. RTS.
 WeaponTrail_Update:
     sep #$20
@@ -1060,10 +1060,10 @@ WeaponTrail_HitTargets:
 
 ; Box test of trail record Y against actor X: misses a free or switched-off slot, another layer (layerFlags
 ; bit 7 against direction bit 7) or hurtBoxSize (word) 0; hit when twice |screenX - trailScreenX| is below
-; hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - height - trailScreenY| below the high
+; hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - (typeRecord+4 & $7F) - height - 1 - trailScreenY| below the high
 ; byte + 16 / 32 (+ carry; one 16-bit add into trailHitWidth / Height); each under $60. On a hit:
 ; target pendingHits |= owner bit (1 / 2 / 4 by slot mod 3; trailOwner). Out: carry set = hit,
-; A = owner bit, B = target bit. 8-bit A. RTS.
+; A = the target's pendingHits after the OR, B = target bit. 8-bit A. RTS.
 WeaponTrail_TestHit:
     sep #$20
     .a8
@@ -1191,7 +1191,7 @@ WeaponTrail_IsNearTarget:
     .a8
     rts
 
-; Steers a returning trail toward actor X (its owner): +10 += 8 (unless it would wrap), step = sine of +10
+; Steers a returning trail toward actor X (its owner): phaseStep += 8 (unless it would wrap), step = sine of phaseStep
 ; / 32; x / y each move by the step toward screenX / screenY - height - (typeRecord+4 & $7F)
 ; (by the distance itself when it is -8..7), the axis of the
 ; facing forced to point back (facing 0: down, 1: up, 2: left, 3: right). Positions wrap at

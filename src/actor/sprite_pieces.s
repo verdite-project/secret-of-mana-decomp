@@ -9,7 +9,7 @@
 .export Sprite_BuildMirroredPieces, Actor_ApplyRefreshFlags
 
 ; Far: builds a four-way symmetric sprite in actor X's spritePieceBuffers (4-byte pieces x, y,
-; tile, attr): moves piece 9 to 27 (its tile/attr also into pieces 24-26), mirrors pieces 0-2
+; tile, attr): copies piece 9's x/y to piece 27 and its tile/attr to pieces 24-26 (piece 27's is not written), mirrors pieces 0-2
 ; vertically into 9-11 (y' = -16 - y, v-flip), pieces 3-5 horizontally into 12-14, vertically into
 ; 18-20 and both ways into 21-23, pieces 6-8 horizontally into 15-17. In: X = actor. Out: X =
 ; actor / 2. RTL.

@@ -9,7 +9,7 @@
 .export Party_MoveCharacter, Party_LimitToScreen
 
 ; Moves one character for this frame: skips it while hideTimer is positive or its slot is not
-; active, honours the frame-skip counter (+$36/+$37), applies zSpeed, fills the move scratch
+; active, honours the frame-skip counter (moveSkipDelay / moveSkipTimer), applies a nonzero zSpeed (not while effectState bit 7), fills the move scratch
 ; (footprint 12), applies ground effects and, when it still moves, Party_MoveWithCollision.
 ; In: X = actor (16-bit index); stored in moveActor.
 Party_MoveCharacter:
@@ -76,10 +76,10 @@ Party_MoveCharacter:
     rts
 
 ; Moves character moveActor with the screen limits (Party_LimitToScreen) and tile collision
-; (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character,
+; (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character that is not hidden,
 ; outside map changes and events, records a new tile in groundTile and triggerTile and, on a tile
 ; with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears blockedStepCount when it
-; moves; a blocked step increments it for an uncontrolled character with moveTimer 0.
+; moves, and stores a nonzero props+1 & 7 in groundAttr when props bit 2 is clear; a blocked step increments it for an uncontrolled character with moveTimer 0.
 ; Out: carry clear = moved, set = blocked.
 Party_MoveWithCollision:
     jsr Party_LimitToScreen
@@ -145,7 +145,7 @@ Party_MoveWithCollision:
 ; left: set when a step passed the margin, but the Move_CancelIfOtherLeaves* calls can leave
 ; either value; Actor_CheckTargetTile cancels the step on carry set. Widths at exit depend on the
 ; path: X stays 8-bit when no margin test passed (mapChangeState, no step, carry clear), and the
-; Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled.
+; Move_CancelIfOtherLeavesY tail exit leaves A 16-bit unless it cancelled or the slot is inactive.
 Party_LimitToScreen:
     sep #$30
     .a8

@@ -8,7 +8,7 @@
 
 .export Field_OpenRingMenu, Hud_DrawControllerMarks
 
-; Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
+; Opens the ring menu for actor Y (nothing while it has actionKind / effectState; that return leaves X and Y exchanged):
 ; eventTriggerActor = Y, waits a frame, Field_ScrollCameraForRingMenu (carry clear),
 ; Oam_RedrawObjectsForMenu, Field_RunRingMenu (X / Y as on entry), Oam_Clear, then scrolls back
 ; (Field_ScrollCameraForRingMenu, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.

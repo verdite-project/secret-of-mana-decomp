@@ -10,7 +10,7 @@
 
 ; Sets up the party when a map is entered (Map_Load): loads the speed table, fills tileStreamList with
 ; $CB00, clears weaponTrails, gives the three characters their stream pointers, frame/effect tile words
-; (eor spritePaletteShift) and palette rows, runs Party_InitCharacter on each, sets their controllerMask,
+; (eor spritePaletteShift) and palette rows, runs Party_InitCharacter on each, stores 8 / 4 / 0 in byte +$1E of characters 0 / 1 / 2 (no reader found), sets their controllerMask,
 ; reads the ground under them, starts the walk-in and the AI of uncontrolled characters; with lastDoor = 0
 ; all three get displayFlags = $80. DB = $7E inside. RTL.
 Party_InitForMap:

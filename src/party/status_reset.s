@@ -35,7 +35,7 @@ Party_ClearCharacterBarrelStatus:
 @done:
     rts
 @testBarrel:
-    bit #$04
+    bit #.hibyte(STATUS_BARREL)
     beq @done
     eor #.hibyte(STATUS_BARREL)
     sta a:.loword(actors+Actor::status+1),x

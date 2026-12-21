@@ -105,7 +105,7 @@ SplitScreen_SetupDma:
 
 ; Swaps the $200 bytes of bgPaletteShadow / spritePaletteShadow (all 256 colours) with tintedPalette while
 ; paletteAltSource is set (Field_RunRingMenu, before and after the menu). DB = $7E while it runs;
-; Y preserved. Leaves 8-bit A, 16-bit X/Y. RTL.
+; Y preserved. Leaves 8-bit A; 16-bit X/Y after a swap (index width untouched when paletteAltSource = 0). RTL.
 Palette_SwapFadeCopy:
     sep #$20
     .a8
@@ -163,7 +163,7 @@ Palette_SaveForFade:
 ; Field phase task: builds tintedPalette = bgPaletteShadow + tintColour (or minus, when
 ; fadeTargetColour bit 15) for colours 16-127 (16-255 when paletteAltSource bit 6); colours
 ; 1-15 are copied untinted and colour 0 takes tinted colour 16. Steps tintColour toward
-; fadeTargetColour; with paletteAltSource bit 7 it steps back to 0 and clears paletteAltSource there. RTL.
+; fadeTargetColour; with paletteAltSource bit 7 it steps back to 0 and clears paletteAltSource there. Leaves 16-bit X/Y; A 8-bit, but 16-bit from the step-back path. RTL.
 Palette_StepTint:
     sep #$20
     .a8

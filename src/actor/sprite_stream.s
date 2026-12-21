@@ -137,7 +137,7 @@ Sprite_StreamAltObject:
 ; also set DASL = $20). Characters 0-2: framePieceCount pieces (up to 4) at VRAM $7C00/$7C80/$7E00
 ; from bank tileBank. Character 0 effect: effectPieceCount pieces (up to 10) at $7440-$7640 from bank
 ; $7E. When the low byte of trailRestream (raised by WeaponTrail_Start) is set, it is cleared and the
-; last pair is streamed once more (TAX with 8-bit X tests only that byte; X = 4 is unused).
+; fifth pair (pieces 9-10, where WeaponTrail_LoadTiles puts the trail's tile words) is streamed, whatever the piece count; with a count of 0 the channel banks are not set first (TAX with 8-bit X tests only that byte; X = 4 is unused).
 ; Restores D. RTL.
 Sprite_StreamCharacterTiles:
     lda f:actors+Actor::framePieceCount

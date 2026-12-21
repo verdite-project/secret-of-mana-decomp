@@ -265,7 +265,7 @@ Sprite_StartPieceMorph:
 
 ; Sets up a piece morph toward the first frame of the effect script (effectScriptPtr, bank $D1,
 ; commands skipped by AnimScript_SkipCommand; $FF there returns at once with carry set). The frame's
-; piece list (weaponPieceTable) gives the target offsets (halved unless header bit 4, mirrored by the
+; piece list (weaponPieceTable) gives the target offsets (7-bit signed, doubled when header bit 4, mirrored by the
 ; frame byte's flips) into spritePieceBuffers + X/2; extra start pieces keep their own position.
 ; Sets buffer +$60 = actor's piece count, +$61 = frames (animDelay * 5 + 5), pieceAnimFlags = $80,
 ; and per piece the step, fraction and signs (Sprite_ComputePieceStep). In: X = spriteActor (16-bit).

@@ -109,7 +109,7 @@ Map_ApplyScrollPreset:
     rts
 
 ; Sets one axis's scroll mode from the low nibble of A (Y = axis offset in layerScrollState): 0 nothing;
-; 1-7 auto-scroll (+2 = 2) at speed +6/+7 = $0.55, $0.80, 1, 2, 3, 4, 8 pixels; 9-15 the same with
+; 1-7 auto-scroll (+2 = 2) at speed +6/+7 = $0.55, $80.80, 1, 2, 3, 4, 8 pixels (mode 2 stores its $80 in +7 as well: half a pixel with the step's back bit set, the same way as mode 10); 9-15 the same with
 ; +5 = $80; 8 wave (+2 = 1) with Layer_SetWaveParams from frameCounter & $13FF (frameCounter++).
 ; In: 8-bit A/X/Y. RTS.
 Layer_SetScrollMode:
@@ -161,7 +161,7 @@ Layer_SetScrollMode:
 
 ; Wave scroll for a layer: Layer_SetWaveParams for axis Y with the word at Map_ScrollPresets + X and for
 ; axis Y+$10 with the word at +X+2 (the preset record itself: the A * 2 it computes is never used), then
-; mode 3 at +2 of axes Y+$10 and Y+$20. In: X = record offset (kept), Y = axis offset.
+; mode 3 at +2 of axes Y+$10 and Y+$20 (Y is already advanced: the first axis keeps mode 0, and for layer 2 the second store lands at layerScrollState+$42, past the four records). In: X = record offset (kept), Y = axis offset.
 ; Out: Y = Y+$10. 8-bit A. RTS.
 Layer_SetWaveFromTable:
     .a8

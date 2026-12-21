@@ -352,7 +352,7 @@ Field_PadToActor:
 @checkBHeld:
     bit z:padHigh
     bmi @pickActor
-    lda #$30
+    lda #JOY_L|JOY_R
     trb z:padLow
 @pickActor:
     tya
@@ -386,7 +386,7 @@ Field_PadToActor:
     lda a:.loword(actors+Actor::animId),x
     cmp #$02
     beq @done
-    lda #$80
+    lda #JOY_A
     trb z:padLow
     lda a:.loword(actors+Actor::dashGaugeFlags),x
     lsr a

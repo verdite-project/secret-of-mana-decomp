@@ -1108,7 +1108,7 @@ TileAnim2_TransposeByte:
     rol z:transposeRows+7
     rts
 
-; Horizontal wave: copies the first $40-byte frame (two tiles) into the next 15 frames, then for
+; Horizontal wave: copies the first $40-byte frame (two tiles) into the next 15 frames (the mvn moves $3C1 bytes, one past the 16th frame), then for
 ; frame n rotates the rows of tile 1 by wave phase n and of tile 2 by phase n + 8 (each row one
 ; phase further). Ends with tileAnimSrcFrame past the 16 frames.
 TileAnim2_BuildHorizontalWave:

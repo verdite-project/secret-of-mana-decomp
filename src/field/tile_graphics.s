@@ -306,7 +306,8 @@ TileGfx_LoadRun:
     rts
 
 ; Loads the map's 8 animated tile pages to VRAM $3600 + page * $40 words: page n is $80 bytes from
-; DC:8000 + (TileAnim_Entries[2 * TileAnim_Sets[mapHeaderArg] + n] & $3F) * $200 (DMA channel 7). RTS.
+; DC:8000 + (TileAnim_Entries[2 * TileAnim_Sets[mapHeaderArg] + n] & $3F) * $200 (DMA channel 7). The index
+; is the whole header byte, flag bits 6-7 included (TileAnim_Setup masks it with $3F). RTS.
 TileGfx_LoadAnimatedTiles:
     sep #$30
     .a8

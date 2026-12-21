@@ -35,7 +35,7 @@ Door_FinishWalk:
 ; $0B-$1D: doorWalkMode = mode, moveTimer of X = $18, doorMode low bits = DOOR_MODE_RESTART, the party
 ; walks up, down, down-left, up-right, down-right ($0B-$0F) or up-left, then jmp Fade_OutFast.
 ; DOOR_MODE_WAIT: waits for moveTimer of X, then as 0. (DOOR_MODE_RESTART is handled by
-; Field_UpdateMapChange.) In: D = 0. Out: A 8-bit, index 16-bit.
+; Field_UpdateMapChange.) In: D = 0. Out: index 16-bit; A 8-bit, except 16-bit at the rts of the mode 1-4 walk.
 Door_StartTransition:
     sep #$20
     .a8
@@ -448,7 +448,7 @@ Map_Load:
     rts
 
 ; Copies the 8 bytes at Field_NmiTrampoline (the NMI and IRQ jml, Field_IrqTrampoline second) to
-; nmiVector.
+; nmiVector. The source is read with an absolute address: DB must be $00 (the bank-0 mirror of C0).
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts (8-bit A and index).
 Map_InstallInterruptVectors:
     sep #$30
@@ -490,7 +490,7 @@ Field_ClearDirectPage:
     rts
 
 ; Moves the OAM entries from oamIndex up to last frame's end (oamUsedEnd; at most entry $1FC, and
-; always one) off screen (x $FF, y $E0), then oamUsedEnd = oamIndex.
+; always one: with oamIndex = $200, a full table, that store lands on the first two bytes of oamHighBuffer) off screen (x $FF, y $E0), then oamUsedEnd = oamIndex.
 ; Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 Oam_HideUnused:
     rep #$30

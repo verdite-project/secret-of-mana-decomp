@@ -222,8 +222,8 @@ Layer_AutoScrollWave:
 @noStep:
     rts
 
-; Constant-speed auto scroll of entry X: adds speed word +6 to the fraction byte +4; the carry
-; into the high byte is the step, negative when +5 bit 7. Falls into Layer_AddAutoScroll.
+; Constant-speed auto scroll of entry X: adds speed word +6 to the fraction byte +4; the high byte of the sum (the speed's high byte plus the carry)
+; is the step, negative when +5 bit 7. Falls into Layer_AddAutoScroll.
 ; In: X = layerScrollState offset, A/X 8-bit.
 Layer_AutoScrollConstant:
     lda a:layerScrollState+4,x

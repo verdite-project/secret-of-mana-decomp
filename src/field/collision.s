@@ -491,7 +491,8 @@ Map_TestActorStep:
     rtl
 
 ; Tests the horizontal part of the move: probe point x = moveX + moveSpeedX + half moveFootprint
-; ahead, y = moveY + 4 + y speed; Map_TestTileShapeHorizontal on that tile (stepTileX,
+; ahead, y = moveY + 4 + y speed (a negative sum, upward speed 5 or more, is masked to 7 bits and
+; subtracted: the row 124-127 pixels up); Map_TestTileShapeHorizontal on that tile (stepTileX,
 ; stepCellProps, stepCellSubShape). Free: carry clear. Blocked on a retry (carry set on entry): carry
 ; set. Else by stepBlockShape: 0 or unknown -> moveSpeedX = 0; 8/9 -> slides along y (moveSpeedY =
 ; moveSpeedX, sign flipped for 9; moveSpeedX = 0) and retries Map_TestVerticalStep; slopes 5/7

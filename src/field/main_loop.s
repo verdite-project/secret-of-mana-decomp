@@ -170,7 +170,7 @@ Field_EndSpellHold:
 ; Menu buttons, run in phase 2. Only when eventFlags+0 is nonzero. Counts debugComboCount when R is
 ; pressed with A+L+R held and no event runs. Nothing while a fade (screenEffects bit 0),
 ; mapChangeFlags bit 2, partyScriptControl, mapChangeState, eventState or bg3SceneState is set.
-; Then for controllers 1-3 (X = controller): B held clears every new press but B; otherwise, if the
+; Then for controllers 0-2 (X = controller): B held clears every new press but B; otherwise, if the
 ; controller drives a character, Y opens the ring menu (Field_OpenRingMenu, X = Y = actor
 ; (controllerCharMask & 6) << 8), X picks the next character (Field_SelectNextCharacter, ring menu
 ; on carry clear), Select -> Controller_SwitchCharacter (Y = controller); Start (also without a

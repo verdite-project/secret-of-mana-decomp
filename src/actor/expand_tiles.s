@@ -28,7 +28,7 @@ Gfx_ExpandTilesWithColorSet:
     rtl
 
 ; Far: expands expandTileCount packed 3bpp tiles from bank A (-> DB), offset Y, into actor X's
-; effectTileBuffer slot at expandDestOffset + slot * $1000. The expander goes by slot: 0/3 ->
+; effectTileBuffer slot at expandDestOffset + slot * $1000 (the slot nibble is ORed into the high byte and the low byte is taken as 0). The expander goes by slot: 0/3 ->
 ; Gfx_ExpandTilesColorSet0, 1/4 -> ...Set1, others -> ...Set2. Restores DB; RTL.
 Gfx_ExpandTilesForActor:
     sep #$20

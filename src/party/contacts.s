@@ -16,7 +16,7 @@
 ; eventState is 0 and a contact was recorded: eventTriggerActor = contactActor, eventOtherActor =
 ; contactObject; for an object event (contactEvent < $8000) the object turns to face the character
 ; and its x/y and z speeds are cleared; then Event_TriggerFar(contactEvent & $0FFF).
-; In: nothing (sets its own widths). Called with jsl (Actor_MoveAll); RTL.
+; In: DB = $7E (sets its own widths). Called with jsl (Actor_MoveAll); RTL.
 Party_UpdateObjectContacts:
     rep #$20
     .a16
@@ -88,9 +88,9 @@ Party_UpdateObjectContacts:
 
 ; Contact tests for character X. Skips a slot with slotState 0 or negative, displayFlags bit 7 or
 ; status+1 bit 7. Normal map (mapEntityMode bit 7 clear): only a controlled character, tested with
-; Party_TestObjectContactNear against every active object in slots 3-11 on the same layer. Battle
+; Party_TestObjectContactNear against every active object in slots 3-11 on the same layer (layerFlags bit 7 equal, bits 0-1 not both different). Battle
 ; map (bit 7 set): Party_StrikeMapTile when pendingRowFlags is 0 and the weapon box is nonzero,
-; then Party_TestObjectContact against objects 3-5 on the same layer (contactObjectBit = $11 shifted
+; then Party_TestObjectContact against objects 3-5 under the same layer test (contactObjectBit = $11 shifted
 ; per object); only this battle-map path ends by shifting contactCharacterBit left one (skipped
 ; slots and the normal-map path leave it). In: X = character slot offset; RTS.
 Party_CheckCharacterContacts:
@@ -200,7 +200,7 @@ Party_TestObjectContact:
 
 ; Measures the wrapped x/y distance (contactDistX/Y, side bits contactObjectSideX/Y) and the gaps
 ; beyond the range (contactGapX = dx - contactRange, contactGapY = dy - 8, 0 when inside, capped at $80);
-; stores gapX (word) and the side bits in the object's charOffsets +0/+2 (character 0), +3/+5 (1),
+; stores the gap word (gapX, gapY) and the side bits (bit 7 from contactObjectSideY, bit 6 from contactObjectSideX) in the object's charOffsets +0/+2 (character 0), +3/+5 (1),
 ; +6/+8 (2). A gap of $80 (or $18+ after the tests) clears the character's two bits in the object's
 ; contactLatches.
 ; Battle map: Party_TestWeaponBoxes. Within $18: contact kind = object objectEvent bits 12-14 (byte +1 bits 4-6):
@@ -208,7 +208,8 @@ Party_TestObjectContact:
 ; low bit); touching (gaps < 8, aligned on the facing axis within 3) $20 records it once (high bit),
 ; $30 when the two face each other and Party_TestFacingContact latches (not facing: movement blocked).
 ; A recorded event (contactEvent = objectEvent & $0FFF, contactObject = Y, contactActor = X) returns;
-; when an event is already recorded the movement is blocked instead. Otherwise a solid object
+; when an event is already recorded the code branches to the blocking code with A still 16-bit (C1:CFD6; that code is 8-bit: it returns
+; harmlessly only while the speed words it reads are 0, otherwise its immediates decode as other instructions). Otherwise a solid object
 ; (typeRecord+4 bit 7, both heights < $18) blocks the movement towards it in moveOverride when both
 ; gaps are 0; one that objectEvent bit 15 lets be pushed (not eventOtherActor, effectState bit 7
 ; clear) is pushed while a gap remains: both get the push direction in pushSpeedX/Y and the object
@@ -576,17 +577,17 @@ Party_TestFacingContact:
     bpl @facing
 @notFacing0:
     .a8
-    cmp #$02
+    cmp #FACING_RIGHT
     bcs @facingSideways
     bit z:contactObjectSideY
     bpl @notFacing
     bmi @facing
 @facingSideways:
-    bne @facing3
+    bne @facingLeft
     bit z:contactObjectSideX
     bpl @notFacing
     bmi @facing
-@facing3:
+@facingLeft:
     bit z:contactObjectSideX
     bpl @facing
 @notFacing:

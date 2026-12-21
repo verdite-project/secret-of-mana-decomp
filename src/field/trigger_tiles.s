@@ -11,7 +11,7 @@
 ; Gives a layer 1 trigger tile its own number for Map_NumberTriggerTiles: copies the 4-byte property entry
 ; (layer1TileProps + X) and the 8-byte metatile (layer1Metatiles + 2X) to entry $C0 + n (n =
 ; triggerCopyOffset / 4), writes $C0 + n to the map cell (triggerRowPtr),Y and adds 4 to triggerCopyOffset.
-; In: X = tile number * 4 (16-bit), Y = cell; DB = $7F. Leaves 16-bit A. RTL.
+; In: X = tile number * 4 (16-bit), Y = cell; DB = $7F. Leaves 16-bit A, X doubled. RTL.
 Map_AddTriggerTileLayer1:
     phy
     ldy z:triggerCopyOffset

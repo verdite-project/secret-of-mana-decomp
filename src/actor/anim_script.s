@@ -499,10 +499,10 @@ AnimScript_Cmd2Byte:
 ; X = actor, animCmdOperands = operand. Set-up objects (objectSetupMode bit 7, slots 3+) keep the command
 ; and operand in colorCycle instead for $B0, $B4 and $C8-$CF.
 ; $B0 colorCycle = 0 and palette paletteLoadId (= the operand) via Actor_LoadPaletteById; $B1 baseColorSet =
-; operand and load it; $B2-$B3 load colour set operand; $B4 colour cycle bounds from the operand's nibbles;
+; operand and load it; $B2-$B3 load colour set operand; $B4 colour rotation between the operand's nibbles (colorCycle+1 = high, +3 = low; control $A0, or the high nibble itself, which leaves the cycle off, when it is not below the low one);
 ; $B5 flash: effectCounter = operand, flashSavedBrightness = brightness, screenEffects bit 2; $B6/$B7 fade
 ; to brightness 0 / 15 with the operand as delay (screenEffects bit 0); $B9 colorCycle2Delay = operand * 16;
-; $BA colour cycle 2 bounds from the nibbles; $BC screenShake = operand; $C0-$C7 colour cycle 2 over sets
+; $BA the same for colour cycle 2 with +3 = low nibble - 1; $BC screenShake = operand; $C0-$C7 colour cycle 2 over sets
 ; operand .. operand + (command & 3) + 1 (bit 2 of the command = mode bit) and load the first; $C8-$CF the same
 ; for colorCycle with Actor_LoadPaletteById; $D0 x/y speeds from the nibbles; $D1 ySpeed, $D2 xSpeed
 ; (mirrored by facing), $D3 zSpeed = operand; $D4 the actor in animReturnPos (if its effectState is 0 or $40)

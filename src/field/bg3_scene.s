@@ -104,10 +104,12 @@ Field_UpdateBg3Scene:
 ; $18 bytes from there, 12 tilemap words (VMAIN $81, a vertical strip), while bg3SceneState is
 ; nonzero: it writes only DASL7, and DASH7 is 0 there (the OAM DMA on channel 7 earlier in
 ; Field_Nmi leaves the count at 0, Map_UploadTilemapStrips only clears DASH7), so tile rows
-; 12-17 never reach VRAM. Picture columns are 24 wide: tile bytes from Bg3Scene_PictureTiles
-; (24 bytes a row, $20 added, >= $80 = blank tile $20) for 18 rows, attribute nibbles from
-; Bg3Scene_PictureAttrs (12 bytes a row, two columns a byte) for the first 12 rows; state 2,
-; state 4 and columns >= 24 are cleared. In odd states also sets the BG3 V scroll
+; 12-17 never reach VRAM. The picture is 24 columns by 12 rows. Built: 18 tile low bytes (buffer
+; bytes 0, 2 .. $22) and 12 attribute bytes (bytes 1, 3 .. $17). Tile bytes from Bg3Scene_PictureTiles
+; (24 bytes a row, $20 added, >= $80 = blank tile $20): the loop runs 18 rows over the 12-row table, so
+; the low bytes of rows 12-17 are read out of Bg3Scene_PictureAttrs, which follows it; attribute nibbles from
+; Bg3Scene_PictureAttrs (12 bytes a row, two columns a byte) for rows 0-11 only; state 2,
+; state 4 and columns >= 24 are cleared (18 zero words). In odd states also sets the BG3 V scroll
 ; (bg3ScrollY) from the H scroll (a rise and fall).
 ; In: 8-bit A and index, D = 0. Uses $00-$04; DB saved and restored.
 Field_DrawBg3SceneColumn:

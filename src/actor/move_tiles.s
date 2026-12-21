@@ -14,7 +14,7 @@
 ; (moveDeflectedX/Y) it re-runs Party_LimitToScreen on the single-axis step. Then reads the target
 ; cell from the layer map (7F:0000, or 7F:4000 for moveLayerFlags bit 7) and its 4 property bytes
 ; (layer1TileProps / layer2TileProps), and updates moveLayerFlags (props bit 3: layer switch, bits
-; 0-2: level). Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2)
+; 0-2: level). Out: carry set = blocked (after a Party_LimitToScreen refusal with both speeds zeroed and A 16-bit); clear = targetCellIndex, targetTileNumber, targetTileProps(2)
 ; set.
 Actor_CheckTargetTile:
     sep #$20
@@ -209,9 +209,9 @@ Actor_CheckTargetTile:
 ; Commits the step of actor X: stores moveLayerFlags in layerFlags (an uncontrolled character on a
 ; bit-3 tile takes bit 7 from the leader's), records a changed ground effect (targetTileProps2 into
 ; lastGroundEffect, groundEffect, +$49), and adds the sign-magnitude speeds to xPos/yPos wrapped
-; at the layer size. For a character (slot 0-2) cameraStepX/Y = the speed when the new screen
+; at the layer 1 size (also for an actor on layer 2). For a character (slot 0-2) cameraStepX/Y = the speed when the new screen
 ; position is past the scroll margin in the move direction (x $38/$C8, y $48/$B0), else 0; for an
-; object they are 0. In: X = actor, move scratch.
+; object they are 0. In: X = actor, move scratch. A returns 8- or 16-bit depending on the path.
 Actor_ApplyMove:
     sep #$20
     .a8
