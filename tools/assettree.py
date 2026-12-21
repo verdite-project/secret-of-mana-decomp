@@ -161,6 +161,21 @@ class TreeError(Exception):
 # ---------------------------------------------------------------------------------------------
 # the record
 
+def edited_files(tree, codecs=CODECS):
+    """{codec: [rel path]} of the files of `tree` that differ from their extraction record (the
+    user's edits). A codec without a record has no known edits."""
+    out = {}
+    for c in codecs:
+        rec = load_record(tree, c)
+        if not rec:
+            continue
+        for r, h in sorted(rec.get("files", {}).items()):
+            path = os.path.join(tree, c, r)
+            if os.path.exists(path) and sha1_file(path) != h:
+                out.setdefault(c, []).append(r)
+    return out
+
+
 def record_path(tree, codec):
     return os.path.join(tree, META, codec + ".json")
 
@@ -282,9 +297,6 @@ def conflict_message(res, mod, assets_arg):
     lines.append("    python tools/assettree.py adopt%s FILE...       keep the files as they are (you checked "
                  "they are in the current form)" % a)
     lines.append("    python tools/assettree.py status%s       what differs, per file" % a)
-    if not mod:
-        lines.append("  (a normal build without --strict-assets goes on; the ranges of these files may fall back "
-                     "to the ROM)")
     return "\n".join(lines)
 
 

@@ -940,11 +940,21 @@ What `build.py` does with a manifest line:
 
 1. If the file exists, its size equals `end - start` **and its bytes equal the ROM range**,
    the range is assembled from the file.
-2. Otherwise (missing file, wrong size, different bytes, failed `!build`) the range falls
-   back to the ROM slice and the build prints a warning naming the manifest line and, for
-   different bytes, the first differing offset. The build still matches, so one codec's
-   regression does not stop everybody else; `--strict-assets` turns any fallback into a
-   failure, and the result line always says how many ranges fell back.
+2. Otherwise (missing file, wrong size, different bytes, failed `!build`) it depends on
+   whether the asset tree holds edits of that codec, that is files that differ from their
+   extraction record (next section):
+   - **edited codec**: the difference comes from the edit; the range falls back to the ROM
+     slice, so that the normal build still gives the original ROM. The build prints one
+     summary line (`warning: 10 codec range(s) come from the ROM because the asset tree is
+     edited (misc: menus_v2.txt); build the edits with --mod`) and the message of a failed
+     `!build` step (an edit can make it fail: the misc build refuses a text shorter than its
+     range); the result line says how many ranges fell back. `--strict-assets` turns this
+     into `MISMATCH`. Build the edits with `--mod` ([modding.md](modding.md)).
+   - **unedited codec**: the extraction record keeps an unedited tree in the form the codecs
+     write, so the difference can only be a tool bug. It is an error in every build:
+     `error: <manifest line>: <file> differs from the ROM at +$1C (C7:7506), and the misc files
+     are not edited` (or `was not built`, `is N bytes, the range ... is M`, `build step
+     failed`), then `BUILD FAILED: ... (no ROM was built)`, exit status 2.
 3. Ranges may not overlap each other, typed data, or traced code; an overlapping line is
    ignored and reported by `python tools/lint.py`.
 
@@ -999,8 +1009,9 @@ extracted into it: `<tree>/.extracted/<codec>.json` (the *tools stamp*, a SHA-1 
 | missing | | extracted |
 | no record (tree older than records), differs | | normal build: moved to `.extracted/backup/<time>/` and re-extracted; `--mod`: conflict |
 
-A conflict stops a `--mod` or `--strict-assets` build (a plain build prints the same message and goes
-on, the ranges concerned falling back to the ROM). The message names each file and the way out:
+A conflict stops every build (`--mod`: `MOD BUILD FAILED`, `--strict-assets`: `MISMATCH`, a plain
+build: `BUILD FAILED: the asset tree needs migrating`); no ROM is written. The message names each
+file and the way out:
 
 ```
 python tools/assettree.py status    [--assets DIR]          what differs, per file
@@ -1038,7 +1049,7 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 |---|---|
 | `--build-dir DIR` | where everything goes (default `build/default`). **Each agent uses its own** (`build/<agent>`); builds with different directories can run at the same time. |
 | `--clean` | delete the build directory first |
-| `--strict-assets` | a codec range that cannot be used is a failure |
+| `--strict-assets` | a codec range that cannot be used is a failure (also the fallback of an edited codec) |
 | `--no-assets` | ignore `db/assets/*.txt` |
 | `--map` | also write `som.map` and `som.labels` (ld65 map, VICE label file) |
 | `--jobs N` | assembler processes (default: CPU count) |
