@@ -194,7 +194,7 @@ WorldMap_UpdateSpinAndSound:
     rts
 
 ; Landing test: looks up the world map tile under flightX/flightY in worldTileRing and its bit in
-; WorldMap_LandingBits (bit clear = can land; tiles $A0-$AE also need screenEffects bit 7, $AF
+; WorldMap_LandingBits (bit clear = can land; tiles $A0-$AE also need flightMode bit 7, $AF
 ; bit 6). If allowed: with a view fade running (flightView & 3) re-queues the press
 ; (controllerNewButtons bit 4) and returns; else starts a fade-out when flightView bit 7 is
 ; clear, sets flightSpin = $80 and falls through into WorldMap_FindLandingDestination.
@@ -245,12 +245,12 @@ WorldMap_TryLand:
     bcc @lookUpBit
     cmp #$00AF
     bne @notTileAF
-    bit z:screenEffects
+    bit z:flightMode-1                  ; 16-bit bit: V = flightMode bit 6
     bvc @cannotLand
     bvs @lookUpBit
 @notTileAF:
     bcs @lookUpBit
-    bit z:screenEffects
+    bit z:flightMode-1                  ; 16-bit bit: N = flightMode bit 7
     bpl @cannotLand
 @lookUpBit:
     sta z:landingTile
