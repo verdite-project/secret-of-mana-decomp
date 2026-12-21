@@ -13,7 +13,7 @@
                 from the ORIGINAL BYTES and the layout map, never from the expression the generator
                 wrote: the original value is resolved to the original byte it addresses, that byte is
                 looked up in the map, and the emitted field must encode the address found there.
-   boot program the compressed blob is decoded with tools/dis/lz.py; the result must be the linked
+   program that runs from RAM the packed bytes are unpacked (tools/dis/overlays.py); the result must be the linked
                 image byte for byte, and that image is held to the rules `bytes` and `fields`.
    labels       every label in the linker's label file is at the address the map gives it.
 
@@ -51,7 +51,6 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import expr as exprmod
-import lz
 import gameprofile
 from c816 import OPS, canon, fa, to_off
 from mapping import M
@@ -472,11 +471,10 @@ def check_accounting(img, lay, areas, built, res):
                 break
 
 
-def check_stream(slot, want, res, where):
-    """A re-compressed blob: decoded with the project's decoder it must give `want`, and what is left of
-    its slot must be $FF."""
+def check_stream(slot, want, res, where, packing):
+    """A packed program: unpacked it must give `want`, and what is left of its slot must be filler."""
     try:
-        data, used = lz.decompress(slot, 0)
+        data, used = packing.unpack(slot, 0)
     except (ValueError, IndexError) as e:
         res.bad("compressed program", where, "the blob does not decode: %s" % e)
         return
@@ -486,16 +484,16 @@ def check_stream(slot, want, res, where):
         i = next((i for i in range(min(len(data), len(want))) if data[i] != want[i]), min(len(data), len(want)))
         res.bad("compressed program", where, "decodes to %d bytes, the linked image has %d; first difference at +$%X" % (
             len(data), len(want), i))
-    elif set(slot[used:]) - {0xFF}:
-        res.bad("compressed program", where, "bytes other than $FF after the end of the stream")
+    elif set(slot[used:]) - {packing.fill}:
+        res.bad("compressed program", where, "bytes other than $%02X after the end of the stream" % packing.fill)
     else:
         res.notes.append("the blob at %s (%d of %d bytes) decodes to the linked image, %d bytes" % (
             fa(canon(where)), used, len(slot), len(want)))
 
 
 def verify(prog, g, built, overlays=(), labels=None):
-    """Check a shifted build. overlays: [(blob start offset, blob end offset, overlay start offset in the
-    image, linked bytes)]; labels: the linker's label file {name: address}. -> Result"""
+    """Check a shifted build. overlays: [(blob start offset, blob end offset, overlay start and end offset
+    in the image, linked bytes, packing (overlays.py))]; labels: the linker's label file {name: address}. -> Result"""
     res = Result()
     fields, problems, res.pinned, res.bank_starts = symbolic_fields(prog, g)
     for (o, t) in problems:
@@ -515,7 +513,7 @@ def verify(prog, g, built, overlays=(), labels=None):
 
     # a blob with a verifier: its bytes are explained by the image it decodes to, nothing else is
     masked = bytearray(img)
-    for (bs, be, vo, linked) in overlays:
+    for (bs, be, vo, ve, linked, packing) in overlays:
         slot = b"".join(rom(cur + max(a, bs) - a, min(b, be) - max(a, bs)) or b""
                         for (a, b, cur) in lay.pieces if a < be and b > bs)
         if len(slot) != be - bs:
@@ -523,17 +521,17 @@ def verify(prog, g, built, overlays=(), labels=None):
             continue
         res.count["blob bytes changed"] += sum(1 for i in range(be - bs) if slot[i] != img[bs + i])
         masked[bs:be] = slot
-        check_stream(slot, linked, res, bs)
+        check_stream(slot, linked, res, bs, packing)
     check_image(bytes(masked), lay, fields, rom, 0, M.size, res)
-    for (bs, be, vo, linked) in overlays:
+    for (bs, be, vo, ve, linked, packing) in overlays:
         base = prog.value(vo)
         check_image(img, lay, fields, lambda addr, n: linked[addr - base:addr - base + n] if addr >= base else None,
-                    vo, prog.n, res)
-        if vo + len(linked) != prog.n:
+                    vo, ve, res)
+        if vo + len(linked) != ve:
             res.bad("compressed program", bs, "the linked image has %d bytes, the original %d" % (
-                len(linked), prog.n - vo))
-    if not overlays and prog.n > M.size:
-        res.bad("compressed program", None, "the image of the boot program was not checked")
+                len(linked), ve - vo))
+    if M.size + sum(x[3] - x[2] for x in overlays) != prog.n:
+        res.bad("compressed program", None, "the image of a packed program was not checked")
     if labels is not None:
         for name, lab in prog.label_by_name.items():
             if name in labels:

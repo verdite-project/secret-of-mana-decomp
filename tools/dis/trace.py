@@ -31,7 +31,7 @@ import gameprofile
 from c816 import OPS, oplen, to_off, canon, fa
 from mapping import M
 from tracer import Tracer
-import lz
+import overlays
 import db as dbmod
 
 ROUNDS = 4
@@ -40,16 +40,10 @@ DAMAGE_KEYS = ("overlap", "flag_conflict", "forbidden", "io_call", "bank_conflic
 
 
 def load_image(database, rom_path=None):
-    """ROM bytes followed by the decompressed overlays; registers the overlays in c816."""
+    """ROM bytes followed by the unpacked overlays; registers the overlays in c816."""
     rom = gameprofile.current().read_rom(rom_path)
-    c816.OVERLAYS.clear()
     img = bytearray(rom)
-    for (ram, codec, src) in database.overlays:
-        if codec != "lz":
-            raise SystemExit("overlay codec %r not supported" % codec)
-        blob, _ = lz.decompress(rom, to_off(src))
-        c816.OVERLAYS.append((ram, ram + len(blob), len(img)))
-        img += blob
+    img += overlays.load(rom, database)
     img += bytes(16)
     return bytes(img)
 

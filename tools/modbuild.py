@@ -31,12 +31,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "dis"))
 
+import codecreg                                # noqa: E402
 import gameprofile                             # noqa: E402
 from c816 import fa, canon, to_off   # noqa: E402
+import overlays                                # noqa: E402
 from mapping import M   # noqa: E402
 from gen import long_form                      # noqa: E402
 
-LZ_FILL = 0xFF              # bytes after a recompressed LZ stream that came out shorter than its slot
 COMPLEMENT = 0x1C           # checksum complement and checksum in the header ($00:FFDC, $00:FFDE)
 
 P = gameprofile.current()
@@ -89,7 +90,7 @@ def select_tree(build_dir, assets_dir, mod):
             f.write(key + "\n")
 
 
-def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
+def resolve(prog, build_dir, assets_dir, quiet, packed=None):
     """Run the codec build steps on `assets_dir` and take every built file as it is.
     -> (asset_files {(off, end): include path}, ModPlan)."""
     database = prog.db
@@ -113,6 +114,8 @@ def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
     img = prog.img
     out = {}
     plan = ModPlan(prog)
+    reg = codecreg.current()
+    slots = {v.src for v in overlays.of(prog)}
     for (o, e, a) in prog.assets:
         if "{build}" in a.path:
             inc = a.path.replace("\\", "/").replace("{build}/", "")
@@ -127,18 +130,19 @@ def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
             raise ModError("%s:%d: %s was not built (range %s-%s)" % (
                 os.path.relpath(a.file, ROOT), a.line, a.path, snes(o), snes(e)))
         old = bytes(img[o:e])
-        if canon(o) == BOOT_LZ:
-            # the boot program's slot is filled by build.py from the assembled program; after a
-            # first pass in which it did not fit, the slot is grown to the compressed size
+        if o in slots:
+            # the slot of a program that runs from RAM is filled by build.py from the assembled program;
+            # after a first pass in which it did not fit, the slot is grown to the packed size
             out[(o, e)] = inc
-            if boot_blob is not None and len(boot_blob) > e - o:
+            blob = (packed or {}).get(o)
+            if blob is not None and len(blob) > e - o:
                 with open(full, "wb") as f:
-                    f.write(boot_blob)
-                plan.add(ModAsset(prog, o, e, a, inc, old, bytes(boot_blob)))
+                    f.write(blob)
+                plan.add(ModAsset(prog, o, e, a, inc, old, bytes(blob)))
             continue
-        if "/assets/lz/" in "/" + inc and len(data) < e - o:
-            # an LZ stream that came out shorter than its slot: the bytes after it are never read
-            data = data + bytes([LZ_FILL]) * (e - o - len(data))
+        fill = reg.padding(a.codec)
+        if fill is not None and len(data) < e - o:
+            data = data + bytes([fill]) * (e - o - len(data))
             with open(full, "wb") as f:
                 f.write(data)
         out[(o, e)] = inc
@@ -146,9 +150,6 @@ def resolve(prog, build_dir, assets_dir, quiet, boot_blob=None):
             plan.add(ModAsset(prog, o, e, a, inc, old, data))
     plan.codec_label_corr(assets_dir)
     return out, plan
-
-
-BOOT_LZ = 0xC77C00
 
 
 # ---------------------------------------------------------------------------------------------
@@ -220,7 +221,7 @@ class ModAsset:
             return len(self.new)
         if x in self.corr:
             return self.corr[x]
-        if x == 0 and self.man.codec in ("lz", "gfx"):
+        if x == 0 and self.man.codec in codecreg.current().whole:
             return 0        # one picture or stream: its start is the start, whatever its first bytes are
         return self.pos(x)
 
@@ -310,24 +311,15 @@ class ModPlan:
 
     def codec_label_corr(self, assets_dir):
         """Where the labels of a codec's text went in the edited tree: the codec assembles its texts
-        from `assets_dir` and from the ROM (tools/formats/codeclabels.py, the same providers that write
+        from `assets_dir` and from the ROM (codecreg.Codecs.text_labels, which also gives the labels of
         db/assets/labels/), and every text label found in both gives old offset -> new offset in the
         changed range that holds it. This places the interior labels (and references to them) of an
         edited layout, also inside the edited part."""
-        sys.path.insert(0, os.path.join(HERE, "formats"))
-        # tools/setup.py (the toolchain fetcher) may already be imported as `setup`; the codec
-        # label providers need the package tools/formats/setup
-        old_setup = sys.modules.get("setup")
-        if old_setup is not None and not hasattr(old_setup, "__path__"):
-            del sys.modules["setup"]
-        import codeclabels
-        codecs = sorted(set(a.man.codec for a in self.changed.values()) & set(codeclabels.PROVIDERS))
-        if not codecs:
-            return
-        rom = codeclabels.read_rom()
-        for c in codecs:
-            old = {src: addr for (addr, _k, _n, src) in codeclabels.PROVIDERS[c](rom, None)}
-            new = {src: addr for (addr, _k, _n, src) in codeclabels.PROVIDERS[c](rom, os.path.join(assets_dir, c))}
+        reg = codecreg.current()
+        rom = P.read_rom() if self.changed else None
+        for c in sorted(set(a.man.codec for a in self.changed.values())):
+            old = reg.text_labels(c, rom)
+            new = reg.text_labels(c, rom, assets_dir) if old else {}
             for src, oa in old.items():
                 o, na = to_off(oa), new.get(src)
                 a = self.containing(o) if o is not None else None

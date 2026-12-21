@@ -24,3 +24,7 @@ trap = []                       # no BRK / COP / STP is a deliberate stop in thi
 [pointers]
 ffff_is_end = true              # a $FFFF word in a pointer table is an end marker
 bank_without_base = true        # some tables store the bank byte without the $C0 bits (the code ORs them in)
+
+[plugins]
+codecs = "tools/formats/plugin.py"          # the codecs of assets/ (tools/dis/codecreg.py)
+overlays = "tools/formats/lz/overlay.py"    # how the boot program is packed (tools/dis/overlays.py)

@@ -21,6 +21,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "dis"))
+import codecreg                        # noqa: E402
 import gameprofile                     # noqa: E402
 
 import c816                            # noqa: E402
@@ -137,23 +138,21 @@ def context_checks(database, prog, g, out):
 
 
 def codec_labels_fresh(database, out):
-    """db/assets/labels/<codec>/labels.txt must be what tools/formats/codeclabels.py writes now: a codec
+    """db/assets/labels/<codec>/labels.txt must be what the codecs' label writer writes now: a codec
     change (or a new module label at one of their addresses) must not leave them stale."""
-    sys.path.insert(0, os.path.join(HERE, "formats"))
-    import codeclabels
-    res, _ = codeclabels.collect()
-    res, probs = codeclabels.validate(res, database)
-    for c in codeclabels.CODECS:
+    reg = codecreg.current()
+    files, probs = reg.label_files(database)
+    for c, text in files.items():
         path = os.path.join(database.dir, "assets", "labels", c, "labels.txt")
         try:
             with open(path, encoding="utf-8") as f:
                 old = f.read()
         except OSError:
             old = None
-        if old != codeclabels.render(c, res[c]):
-            out.append(Problem("error", path, 0, "out of date: run python tools/formats/codeclabels.py write"))
+        if old != text:
+            out.append(Problem("error", path, 0, "out of date: run %s" % reg.labels_command))
     for msg in probs:
-        out.append(Problem("warning", None, 0, "codec label skipped by codeclabels.py: %s" % msg))
+        out.append(Problem("warning", None, 0, "codec label left out of db/assets/labels: %s" % msg))
 
 
 def align_checks(database, prog, g, out):

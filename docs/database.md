@@ -1026,7 +1026,7 @@ with what can grow and what cannot: [modding.md](modding.md).
 When a codec changes the text it writes (its format, a label name, a comment), a tree extracted
 before the change no longer fits it. Every asset tree therefore carries a record of what was
 extracted into it: `<tree>/.extracted/<codec>.json` (the *tools stamp*, a SHA-1 over every file under
-`tools/formats/`, and the SHA-1 of each file as extracted) and a pristine copy of each file under
+`tools/formats/` and the code the codecs share, `tools/spc700/`, and the SHA-1 of each file as extracted) and a pristine copy of each file under
 `<tree>/.extracted/pristine/`. `build.py` checks it before the codec steps (`tools/assettree.py`):
 
 - stamp unchanged: nothing to do;

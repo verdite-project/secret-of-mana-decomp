@@ -14,9 +14,13 @@ from types import SimpleNamespace as NS
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import c816                      # noqa: E402
+import gameprofile               # noqa: E402
 import shiftcheck                # noqa: E402
 from c816 import canon, oplen, to_off   # noqa: E402
 from mapping import M   # noqa: E402
+
+# a made-up game: 2 MB HiROM, no codecs, one way of packing
+gameprofile.use(gameprofile.Profile({"rom": {"name": "madeup", "sha1": "", "size": 0x200000, "map": "hirom"}}, "."))
 
 A, B, C = 0x10000, 0x10100, 0x10200          # original offsets (C1:0000, C1:0100, C1:0200)
 NEW = {A: 0xC10200, B: 0xC10000, C: 0xC10100}
@@ -25,8 +29,17 @@ OV = M.size                                 # the RAM program, 7E:8000
 
 
 def pack(data):
-    """The simplest stream of the game's LZ format: one literal run."""
-    return bytes([0, 0, len(data) >> 8, len(data) & 0xFF, len(data) - 1]) + data
+    """The packing of the made-up game: a length byte, then the bytes with every bit turned over."""
+    return bytes([len(data)]) + bytes(b ^ 0xFF for b in data)
+
+
+class Packing:
+    fill = 0xFF
+
+    @staticmethod
+    def unpack(data, off):
+        n = data[off]
+        return bytes(b ^ 0xFF for b in data[off + 1:off + 1 + n]), n + 1
 
 
 # offset, bytes, 16-bit A/X, database override, bytes in the moved build
@@ -117,7 +130,7 @@ def run(damage=None):
     labels = {"CodeA": NEW[A], "TableB": NEW[B], "CodeC": NEW[C]}
     if damage:
         damage(NS(p=p, g=g, rom=rom, ov=ov, labels=labels))
-    return shiftcheck.verify(p, g, bytes(rom), [(BLOB, BLOBEND, OV, bytes(ov))], labels)
+    return shiftcheck.verify(p, g, bytes(rom), [(BLOB, BLOBEND, OV, OV + 5, bytes(ov), Packing)], labels)
 
 
 def put(o, text):
@@ -143,7 +156,7 @@ def overlapping(b):
 
 
 def blob_other_program(b):
-    b.rom[BLOB + 5 + 1] ^= 1                 # the packed program no longer is the linked one
+    b.rom[BLOB + 1 + 1] ^= 1                 # the packed program no longer is the linked one
 
 
 def blob_tail(b):

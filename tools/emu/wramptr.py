@@ -60,7 +60,6 @@ sys.path.insert(0, HERE)
 from gameenv import M, P, ROM, ROOT   # noqa: E402
 
 WRAM = 0x20000
-BOOT_AT = 0x8000                         # WRAM offset of the boot program's RAM copy (7E:8000)
 
 
 # ---- shift map --------------------------------------------------------------------------------
@@ -280,6 +279,17 @@ def load_decl(path):
     return cover, lines, stacks, rets, copies
 
 
+def ram_program():
+    """(WRAM offset, image name) of the program that is unpacked into RAM (the first `overlay` line of the
+    database), or (0, None)."""
+    import db as dbmod
+    d = dbmod.DB(load_code=False)
+    if not d.overlays:
+        return 0, None
+    ram = d.overlays[0][0]
+    return ram - 0x7E0000, next((r.image for r in d.regions if r.start == ram), None)
+
+
 def classify(args):
     import numpy as np
     sm = ShiftMap(args.map)
@@ -298,12 +308,12 @@ def classify(args):
     for lo, hi, k, sb in stacks:
         in_stack[lo:hi + 1] = k
         stack_banks[k] = sb
-    # the boot program (image `boot`, linked for 7E:8000 and copied there from its compressed form at
-    # C7:7C00): its code holds relocated operands, so a byte of the RAM copy is explained while it is
+    # the program that is unpacked into RAM and runs there (`overlay` in db/seeds.txt): its code holds relocated operands, so a byte of the RAM copy is explained while it is
     # still the assembled byte of its own build in both runs (a byte overwritten since is checked
     # like any other)
     boot_a = boot_b = b""
-    bpath_b = args.boot_b or os.path.join(os.path.dirname(os.path.abspath(args.map)), "boot.bin")
+    boot_at, image = ram_program()
+    bpath_b = args.boot_b or os.path.join(os.path.dirname(os.path.abspath(args.map)), "%s.bin" % image)
     if args.boot_a and os.path.exists(args.boot_a) and os.path.exists(bpath_b):
         boot_a, boot_b = open(args.boot_a, "rb").read(), open(bpath_b, "rb").read()
     boot_n = min(len(boot_a), len(boot_b))
@@ -447,8 +457,8 @@ def classify(args):
                     used[k] += 1
                     ok = True
                     explained[o] = "copy"
-            if not ok and BOOT_AT <= o < BOOT_AT + boot_n and wa[o] == boot_a[o - BOOT_AT] and \
-                    wb[o] == boot_b[o - BOOT_AT]:
+            if not ok and boot_at <= o < boot_at + boot_n and wa[o] == boot_a[o - boot_at] and \
+                    wb[o] == boot_b[o - boot_at]:
                 used["boot"] += 1
                 ok = True
                 explained[o] = "boot"
@@ -972,7 +982,7 @@ def main(argv=None):
     p.add_argument("--rom-b", help="ROM of run B (default: the built ROM next to the map)")
     p.add_argument("--boot-a", help="boot.bin of run A's build (a build that gives MATCH); with it, a byte of "
                                     "the boot program's RAM copy that is still its assembled byte in both runs is explained")
-    p.add_argument("--boot-b", help="boot.bin of run B's build (default: boot.bin next to the map)")
+    p.add_argument("--boot-b", help="boot.bin of run B's build (default: the same file next to the map)")
     p.add_argument("--list", type=int, default=40)
     p.add_argument("--explained-out", help="write every WRAM offset whose difference was explained, with how")
     p.add_argument("--used", action="store_true", help="list the declarations that explained a difference")

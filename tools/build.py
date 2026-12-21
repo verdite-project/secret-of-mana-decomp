@@ -76,6 +76,7 @@ import db as dbmod                 # noqa: E402
 import trace as tracemod           # noqa: E402
 import analysis                    # noqa: E402
 import gen                         # noqa: E402
+import overlays                    # noqa: E402
 import shiftcheck                  # noqa: E402
 import unreadfill                  # noqa: E402
 import modbuild                    # noqa: E402
@@ -423,7 +424,7 @@ def build(args):
     rc_ = assemble_and_link()
     if rc_ is not None:
         return rc_
-    boot_note, rc_ = boot_two_pass(prog, asset_files, build_dir, assemble_and_link, mod)
+    notes, rc_ = pack_overlays(prog, asset_files, build_dir, assemble_and_link, mod)
     if rc_ is not None:
         return rc_
     t3 = st_["t3"]
@@ -436,7 +437,7 @@ def build(args):
     if shift:
         return shift_report(prog, g, built, build_dir, quiet)
     if mod is not None:
-        return mod_finish(prog, g, mod, built, build_dir, boot_note, quiet)
+        return mod_finish(prog, g, mod, built, build_dir, notes, quiet)
     ok = True
     lines = []
     if built != img[:M.size]:
@@ -489,8 +490,8 @@ def build(args):
               "%d from codecs, %d incbin from the ROM" % (
                   code, st["table_bytes"], st["typed_bytes"] + st["inline_bytes"], st["fill_bytes"],
                   st["asset_bytes"], st["incbin_bytes"]))
-        if boot_note:
-            print(boot_note)
+        for note in notes:
+            print(note)
         if nerr or nwarn:
             print("database: %d error(s), %d warning(s) -- run: python tools/lint.py" % (nerr, nwarn))
         print("time: load+analyse %.1fs, generate %.1fs, assemble %.1fs, link %.1fs, total %.1fs" % (
@@ -573,54 +574,57 @@ def check_tree(build_dir, args, quiet):
     return 1
 
 
-def boot_two_pass(prog, asset_files, build_dir, relink, mod=None):
-    """The boot program (7E:8000, image `boot`) is linked with everything else; its compressed
-    form at C7:7C00 must come from those assembled bytes. Compress <build>/boot.bin, put the
-    result where the ROM includes it, relink until it is stable. -> (note, exit code or None)"""
-    sys.path.insert(0, os.path.join(ROOT, "tools", "formats", "lz"))
-    import somlz
-    slot = None
-    for (o, e), inc in asset_files.items():
-        if canon(o) == BOOT_LZ:
-            slot = (o, e, inc)
-    if slot is None:
-        return "boot program: the compressed blob at C7:7C00 is not built (ROM slice used)", None
-    o, e, inc = slot
-    path = os.path.join(build_dir, inc)
-    for _ in range(4):
-        try:
-            with open(os.path.join(build_dir, "boot.bin"), "rb") as f:
-                prog_bytes = f.read()
-        except OSError:
-            return "boot program: no boot.bin from the link", None
-        z = somlz.compress(prog_bytes, False)
-        if mod is not None:
-            slot_size = os.path.getsize(path)
-            if len(z) > slot_size:
-                raise BootGrew(z)                    # --mod: a size change; build.py starts again
-            e = o + slot_size
-        if len(z) > e - o:
-            print("BUILD FAILED: the boot program compresses to %d bytes; its slot at C7:7C00 holds %d" % (len(z), e - o))
-            return None, 2
-        z = z + b"\xFF" * (e - o - len(z))
-        with open(path, "rb") as f:
-            cur = f.read()
-        if cur == z:
-            return "boot program: %d bytes assembled, compressed into C7:7C00 (%d bytes)" % (len(prog_bytes), len(z)), None
-        with open(path, "wb") as f:
-            f.write(z)
+def pack_overlays(prog, asset_files, build_dir, relink, mod=None):
+    """The programs that run from RAM (`overlay` lines) are linked with everything else; their packed
+    form in the ROM must come from those assembled bytes. Pack <build>/<image>.bin, put the result
+    where the ROM includes it, relink until it is stable. -> ([note], exit code or None)"""
+    notes, slots = [], []
+    for v in overlays.of(prog):
+        slot = next(((o, e, inc) for (o, e), inc in asset_files.items() if o == v.src), None)
+        if slot is None:
+            notes.append("%s: not built (ROM slice used)" % v.what)
+        elif not os.path.exists(os.path.join(build_dir, "%s.bin" % v.image)):
+            notes.append("%s: no %s.bin from the link" % (v.what, v.image))
+        else:
+            slots.append((v, slot))
+    for _ in range(4 if slots else 0):
+        done, changed = [], False
+        for v, (o, e, inc) in slots:
+            path = os.path.join(build_dir, inc)
+            with open(os.path.join(build_dir, v.image + ".bin"), "rb") as f:
+                data = f.read()
+            z = v.packing.pack(data)
+            size = os.path.getsize(path) if mod is not None else e - o
+            if len(z) > size:
+                if mod is not None:
+                    raise OverlayGrew(v, z)          # --mod: a size change; build.py starts again
+                print("BUILD FAILED: %s packs to %d bytes; its slot holds %d" % (v.what, len(z), size))
+                return notes, 2
+            done.append("%s: %d bytes assembled, packed into %d bytes" % (v.what, len(data), len(z)))
+            z = z + bytes([v.packing.fill]) * (size - len(z))
+            with open(path, "rb") as f:
+                if f.read() == z:
+                    continue
+            with open(path, "wb") as f:
+                f.write(z)
+            changed = True
+        if not changed:
+            return notes + done, None
         rc = relink()
         if rc is not None:
-            return None, rc
-    print("BUILD FAILED: the boot program did not settle after 4 links")
-    return None, 2
+            return notes, rc
+    if not slots:
+        return notes, None
+    print("BUILD FAILED: the packed programs did not settle after 4 links")
+    return notes, 2
 
 
-BOOT_LZ = 0xC77C00
+class OverlayGrew(Exception):
+    """--mod: a program that runs from RAM packs to more bytes than its slot holds."""
 
-
-class BootGrew(Exception):
-    """--mod: the boot program compresses to more bytes than its slot holds."""
+    def __init__(self, overlay, packed):
+        super().__init__(overlay.what)
+        self.overlay, self.packed = overlay, packed
 
 
 def mod_resolve(prog, build_dir, args, quiet):
@@ -629,7 +633,7 @@ def mod_resolve(prog, build_dir, args, quiet):
         print("MOD BUILD FAILED: no asset tree at %s" % assets)
         return None, None
     try:
-        files, plan = modbuild.resolve(prog, build_dir, assets, quiet, getattr(args, "boot_blob", None))
+        files, plan = modbuild.resolve(prog, build_dir, assets, quiet, getattr(args, "packed", None))
     except modbuild.ModError as e:
         print("error: %s" % e)
         print("MOD BUILD FAILED: a codec could not build the asset tree %s" % assets)
@@ -646,7 +650,7 @@ def mod_failed(plan):
     return 1
 
 
-def mod_finish(prog, g, plan, built, build_dir, boot_note, quiet):
+def mod_finish(prog, g, plan, built, build_dir, notes, quiet):
     lines, errors = modbuild.report(plan, g, build_dir, built)
     out_rom = os.path.join(build_dir, output("sfc"))
     if errors or plan.errors:
@@ -662,8 +666,8 @@ def mod_finish(prog, g, plan, built, build_dir, boot_note, quiet):
     if not quiet:
         for l in lines:
             print(l)
-        if boot_note:
-            print(boot_note)
+        for note in notes:
+            print(note)
         print("header checksum: $%04X -> $%04X (complement $%04X)" % (old_sum, new_sum, new_sum ^ 0xFFFF))
     same = bytes(rom) == bytes(prog.img[:M.size])
     print("MOD BUILD OK: %s, %d changed codec range(s), SHA-1 %s%s" % (
@@ -702,19 +706,18 @@ def parse_shift(spec):
 def shift_report(prog, g, built, build_dir, quiet):
     """Static check of a shifted build (tools/dis/shiftcheck.py): every byte and every symbolic field
     against the original through the layout map, and the scan for raw address-like values."""
-    overlays = []
-    for (s, e, vo) in c816.OVERLAYS:
-        image = [r.image for r in prog.regions if r.off == vo][0]
+    packed = []
+    for v in overlays.of(prog):
         try:
-            with open(os.path.join(build_dir, image + ".bin"), "rb") as f:
+            with open(os.path.join(build_dir, "%s.bin" % v.image), "rb") as f:
                 linked = f.read()
         except OSError:
             linked = b""
-        slot = [(o, oe) for (o, oe, _a) in prog.assets if canon(o) == BOOT_LZ]
+        slot = next(((o, oe) for (o, oe, _a) in prog.assets if o == v.src), None)
         if slot:
-            overlays.append((slot[0][0], slot[0][1], vo, linked))
+            packed.append((slot[0], slot[1], v.vo, v.off_end, linked, v.packing))
     labels = modbuild.read_labels(os.path.join(build_dir, output("labels")))
-    res = shiftcheck.verify(prog, g, built, overlays, labels)
+    res = shiftcheck.verify(prog, g, built, packed, labels)
     shiftcheck.write_fields(os.path.join(build_dir, "shift-fields.tsv"), res)
     scan = shiftcheck.raw_scan(prog, g)
     align_bad = g.align_check(labels)
@@ -783,15 +786,15 @@ def main():
     if args.mod and (args.shift or args.write_src or args.no_assets):
         ap.error("--mod does not go with --shift, --write-src or --no-assets")
     if args.mod:
-        args.boot_blob = None
-        for _ in range(4):
+        args.packed = {}
+        for _ in range(8):
             try:
                 return build(args)
-            except BootGrew as e:
-                print("boot program: compresses to %d bytes, more than its slot; building again with "
-                      "the slot grown" % len(e.args[0]))
-                args.boot_blob = e.args[0]
-        print("MOD BUILD FAILED: the boot program did not settle")
+            except OverlayGrew as e:
+                print("%s: packs to %d bytes, more than its slot; building again with "
+                      "the slot grown" % (e.overlay.what, len(e.packed)))
+                args.packed[e.overlay.src] = e.packed
+        print("MOD BUILD FAILED: the packed programs did not settle")
         return 1
     return build(args)
 
