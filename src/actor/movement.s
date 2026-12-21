@@ -1119,7 +1119,7 @@ Actor_ApplyMove:
     bcs @testMarginX
     adc z:layer1PixelWidth
 @testMarginX:
-    bit z:moveDeflectedX                ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
+    bit z:moveSpeedX-1                  ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
     bpl @movingRight
     cmp #$0038
     bcs @noScrollX
@@ -1164,7 +1164,7 @@ Actor_ApplyMove:
     bcs @testMarginY
     adc z:layer1PixelHeight
 @testMarginY:
-    bit z:moveSpeedX                    ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
+    bit z:moveSpeedY-1                  ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
     bpl @movingDown
     cmp #$0048
     bcs @noScrollY
@@ -1214,7 +1214,7 @@ Move_TestLeaveScreenX:
     bcs @testMargin
     adc z:layer1PixelWidth
 @testMargin:
-    bit z:moveDeflectedX                ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
+    bit z:moveSpeedX-1                  ; 16-bit bit of $1D-$1E: N = moveSpeedX sign
     bmi @movingLeft
     cmp #$00C8
     bcs @leaves
@@ -1307,7 +1307,7 @@ Move_TestLeaveScreenY:
     bcs @testMargin
     adc z:layer1PixelHeight
 @testMargin:
-    bit z:moveSpeedX                    ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
+    bit z:moveSpeedY-1                  ; 16-bit bit of $1E-$1F: N = moveSpeedY sign
     bmi @movingUp
     cmp #$00B0
     bcs @leaves

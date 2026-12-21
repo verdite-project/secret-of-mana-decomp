@@ -411,7 +411,7 @@ SetupObj_DrawBgFrameBlocks:
     lda z:<(bgBlockSize+1)
     .a16
     and #$00FF
-    sta a:setupBgBlockRow
+    sta a:setupBgBlockHeight
     lda [<setupSrcPtr],y
     sta z:<bgBlockDataPtr
     iny

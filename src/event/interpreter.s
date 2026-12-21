@@ -55,7 +55,7 @@ Event_TriggerFar:
 ; mapChangeFlags = 0, Camera_SaveStateAndBackup first). $0C00-$0CFF: flight to the Map_SpotsC00 cell
 ; (flightX/Y, heading 0, mapChangeFlags = 4, Camera_SaveState); $0D00-$0D7F: landing at the Map_SpotsD00
 ; record (flightX/Y, flightTargetCellX, Field_RequestWorldMapLanding); both skipped while mapChangeState
-; bit 7 (the 16-bit bit z:flightSpin tests bit 15, the byte at $FF). Higher ids: nothing. Every path
+; bit 7 (a 16-bit bit of the byte before it). Higher ids: nothing. Every path
 ; clears controllerNewButtons except a script started from in-call. In: A (16-bit) = id. X preserved. RTS.
 Event_Trigger:
     rep #$30
@@ -134,7 +134,7 @@ Event_Trigger:
     .a16
     cmp #$0D00
     bcs @spotD00
-    bit z:flightSpin
+    bit z:mapChangeState-1              ; 16-bit bit: N = mapChangeState bit 7
     bmi @spotC00Done
     and #$00FF
     asl a
@@ -166,7 +166,7 @@ Event_Trigger:
     .a16
     cmp #$0D80
     bcs @idAboveD80
-    bit z:flightSpin
+    bit z:mapChangeState-1              ; 16-bit bit: N = mapChangeState bit 7
     bmi @spotD00Done
     and #$007F
     asl a

@@ -4,6 +4,11 @@
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C0:D79F .loword(actors+1*.sizeof(Actor)+Actor::displayFlags)
 C0:D7A2 .loword(actors+2*.sizeof(Actor)+Actor::displayFlags)
+# bit z:$1D / z:$1E with a 16-bit A reads moveSpeedX / moveSpeedY as the high byte: N = its sign
+C0:D8FE moveSpeedX-1
+C0:D94D moveSpeedY-1
+C0:D990 moveSpeedX-1
+C0:DA16 moveSpeedY-1
 # Object_SortDrawLists: the draw list D is pointed at.
 C0:E909 .loword(drawList)
 C0:E90E .loword(drawListUpper)

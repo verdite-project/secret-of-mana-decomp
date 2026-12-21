@@ -130,7 +130,7 @@ World_LoadPaletteFar:
     rtl
 
 ; Loads the world-map palette: 15 colours a row for rows 0-14 from Pal_World (Pal_WorldAlt when
-; screenEffects bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
+; flightMode bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
 ; colour 0 of row 0 = 0 (the other rows' colour 0 is not written). Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
 ; World_LoadPartyPalettes. Does not upload (Palette_Upload does). DB = $7E inside. RTS.
 World_LoadPalette:
@@ -146,7 +146,7 @@ World_LoadPalette:
     lda #$000F
     sta z:rowColoursLeft
     ldx #.loword(Pal_World)
-    bit z:screenEffects
+    bit z:flightMode-1                  ; 16-bit bit: V = flightMode bit 6
     bvc @haveSource
     ldx #.loword(Pal_WorldAlt)
 @haveSource:
@@ -287,7 +287,7 @@ World_VramFills:
 
 ; Reads VRAM high bytes (Mode 7 character pixels) back into WRAM for the world map: $1000 bytes from word
 ; $2C00 to 7E:F000, and $400 bytes each from $3C00 / $2800 to arrivalTiles and arrivalTilesShown (order swapped
-; when screenEffects bit 7); patches them (World_SyncArrivalBottomRows), then writes arrivalTilesShown back to
+; when flightMode bit 7); patches them (World_SyncArrivalBottomRows), then writes arrivalTilesShown back to
 ; the high bytes at $2800. Entered with jmp from World_ExpandMode7Tiles. RTS.
 World_ReadBackVram:
     sep #$30
@@ -319,7 +319,7 @@ World_ReadBackVram:
     lda #$E800
     sta a:A1TL7
     lda #$3C00
-    bit z:screenEffects
+    bit z:flightMode-1                  ; 16-bit bit: N = flightMode bit 7
     bpl @readFirstBlock
     lda #$2800
 @readFirstBlock:
@@ -336,7 +336,7 @@ World_ReadBackVram:
     lda #$EC00
     sta a:A1TL7
     lda #$2800
-    bit z:screenEffects
+    bit z:flightMode-1                  ; 16-bit bit: N = flightMode bit 7
     bpl @readSecondBlock
     lda #$3C00
 @readSecondBlock:

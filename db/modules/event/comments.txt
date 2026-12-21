@@ -9,8 +9,10 @@ C1:E77B head $0800-$0BFF take door id & $3FF (lastDoor; mapId, doorTargetX/Y fro
 C1:E77B head mapChangeFlags = 0, Camera_SaveStateAndBackup first). $0C00-$0CFF: flight to the Map_SpotsC00 cell
 C1:E77B head (flightX/Y, heading 0, mapChangeFlags = 4, Camera_SaveState); $0D00-$0D7F: landing at the Map_SpotsD00
 C1:E77B head record (flightX/Y, flightTargetCellX, Field_RequestWorldMapLanding); both skipped while mapChangeState
-C1:E77B head bit 7 (the 16-bit bit z:flightSpin tests bit 15, the byte at $FF). Higher ids: nothing. Every path
+C1:E77B head bit 7 (a 16-bit bit of the byte before it). Higher ids: nothing. Every path
 C1:E77B head clears controllerNewButtons except a script started from in-call. In: A (16-bit) = id. X preserved. RTS.
+C1:E808 eol 16-bit bit: N = mapChangeState bit 7
+C1:E83F eol 16-bit bit: N = mapChangeState bit 7
 C1:E8C7 head Far entry of Event_Update: sets DB = $7E.
 C1:E8D3 head Runs the event VM for one frame: a wait state's handler (Event_WaitHandlers) while eventState has bit 7
 C1:E8D3 head set, otherwise the handler of the next opcode (eventOpcode = the next 2 script bytes; all opcodes $50

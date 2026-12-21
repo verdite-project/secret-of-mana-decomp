@@ -1,3 +1,6 @@
+# bit z:$FE with a 16-bit A reads mapChangeState (7E:00FF) as the high byte: N = its bit 7
+C1:E808 mapChangeState-1
+C1:E83F mapChangeState-1
 # actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.

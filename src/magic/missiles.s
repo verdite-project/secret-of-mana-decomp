@@ -892,11 +892,11 @@ Spell_UpdateMissile:
     rts
 
 ; Steers a missile toward target Y. Measures from (missileScreenX, missileScreenY) to the target's
-; top; when the larger leg's low byte is below $18 returns carry clear (arrived). Else, from speed
-; $20 up, turns missileHeading toward the Math_AtanTable angle by max(3, (~leg) >> 5) (snaps when
-; the difference is -5..+4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
-; (missileFracX/Y), / 8, signed by quadrant. Out: carry set. In: X = caster, missileHeading/
-; missileSpeed, missileFracX/Y.
+; top; when the larger leg's low byte is below $18 returns carry clear (arrived). Else, from speed $20
+; up, turns missileHeading toward the Math_AtanTable angle by max(3, (~leg) >> 5) (snaps when the
+; difference is -5..+4), and computes missileStepX/Y = speed * SineQuarterTable / 2 >> 8 plus fraction
+; (missileFracX/Y), / 8, signed by quadrant (odd quadrants, missileHeading bit 6, swap the sine and
+; cosine). Out: carry set. In: X = caster, missileHeading/missileSpeed, missileFracX/Y.
 Spell_SteerTowardTarget:
     sep #$20
     .a8
@@ -1042,7 +1042,7 @@ Spell_SteerTowardTarget:
     inc a
     inc a
     tay
-    bit z:steerTargetAngle+1
+    bit z:missileHeading-1              ; 16-bit bit: V = missileHeading bit 6 (odd quadrant: sine and cosine swap)
     bvc @readSine
     phy
     phx

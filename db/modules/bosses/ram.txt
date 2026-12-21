@@ -6,8 +6,8 @@
 7E:0E7D 88 cellUploadQueue      scope=setupObj note=22 entries of 4 bytes: source in 7F, VRAM word address; a 16x16 cell = 64 bytes at source and source + $200 (Setup_UploadVram)
 7E:0ED5 128 cellSlotOfTile      scope=setupObj note=cell slot holding each 16x16 tile key (SetupObj_RegisterCellLow / High)
 7E:0F55 77 cellSlotTiles        scope=setupObj note=tile key held by each cell slot; $80 = free (high slots), bit 7 set except $FE/$80 = free (low slots); initial contents from setupCellTableSource
-7E:020E 1 setupCallVectorBank scope=setupObj note=bank byte after setupCallVector; ScriptedObj_Update sets it to $C2 with the boss extra-state table address
-7E:020F 2 setupPalettePtr scope=setupObj note=SetupObj_CyclePaletteRows: address of the palette word that receives the saved first colour, written with STA ($020F)
+7E:020E 1 setupCallVectorBank scope=setupObj note=bank byte after setupCallVector; ScriptedObj_Update sets it to $C2 with the boss extra-state table address (its 16-bit store also zeroes 7E:020F)
+7E:020F 2 setupPalettePtr scope=setupObj note=SetupObj_CyclePaletteRows: address of colour 2 of the row (7E:0600 + row * 32 + 4), which receives the saved colour 15, written with STA ($020F)
 7E:02C3 2 setupNoNudge scope=setupObj note=bit 0 set: a blocked step is undone without nudging round the corner; SetupObj_StepWithSlide stores $FFFF, SetupObj_StepSubpixel stores the caller A
 # --- action lists
 7E:0236 2 actionListNext scope=setupObj note=ScriptedObj_RunNextAction: offset of the list byte after the action being started
@@ -18,7 +18,7 @@
 7E:0358 2 setupWorkA note=set-up object scratch word (every use has a routine-local name): Minotaur action-list index, MechRider_Bob angle, GreatViper path origin x, Dragon hover base fraction
 7E:035A 2 setupWorkC note=set-up object scratch word (every use has a routine-local name): Dragon hover base height in pixels (setupWorkC.setupWorkA is 8.8; Dragon_Init, Dragon_Hover)
 7E:035C 2 setupWorkB note=set-up object scratch word (every use has a routine-local name): MechRider_Bob centre y, GreatViper path origin y, Dragon hover phase
-7E:0200 $0C bossTemp note=scratch words of the Jabberwocky, JabberHead and Hexas handlers: timers, neck-segment sums, sway target (every use has a routine-local name)
+7E:0200 $0C bossTemp note=scratch words of the Jabberwocky, JabberHead and Hexas handlers: spawn and attack choices, facing, neck joints and history offsets, steering and sway values (every use has a routine-local name)
 # The Jabberwocky heads borrow 7E:F500 + $200 * headIndex (actor slot 10's upper half and up) for their
 # neck history: 16 entries of 4 joints, entry n of joint j at + 4 * n + $40 * j (x, y words). JabberHead_Start
 # clears 128 words of it; JabberHead_FollowNeck writes the current entry; JabberHead_BuildPieces reads it.
@@ -64,7 +64,7 @@
 7E:0295 2 leapPointX               in=SpringBeak_SnapToLeapPointSpring,SpringBeak_SnapToLeapPointAxe note=x of the leap point from the table
 7E:0295 2 leftEye                  in=WallFace_Start note=record of the left eye (WallFaceEye_UpdateLeft), the left overlay's eye
 7E:0295 2 mapUploadOffset          in=ManaBeast_QueueMapUpload note=(stateTimer - 1) * $800: destination, and source - $4000, of the map upload
-7E:0295 2 matrixScale              in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=scale (the body's scale plus the wobble)
+7E:0295 2 matrixScale              in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=scale: the body's scale plus the wobble (LimeSlimeBody_Follow), ManaBeast::scale (ManaBeast_UpdateMatrix)
 7E:0295 2 matrixScaleX             in=ManaBeast_UpdateMatrixXY note=ManaBeast::scale
 7E:0295 2 moveStepX                in=LimeSlime_MoveTowardTarget note=LimeSlime_StepOffsets x of targetDir, added to mapX
 7E:0295 2 newDirection             in=GreatViper_ChooseIdleList note=quadrant 0-3 to the nearest character, turned by one either way when opposite; becomes targetDir
@@ -82,7 +82,7 @@
 7E:0295 2 slimeScale               in=LimeSlime_GrowWithDamage,LimeSlime_ShrinkWithDamage note=targetScale given to the body (the shrink keeps the hp ratio here first)
 7E:0295 2 spawnX                   in=LimeSlime_Start,LimeSlime_ThrowBlob,MechRider_SpawnShot,Tropicallo_ReleaseShot,Vampire_SpawnShot,Vampire_SpawnEffect,Mantis_SpawnHomingShot note=mapX given to the record being allocated
 7E:0295 2 spotTableOffset          in=C2:49AF-C2:49DD note=spawnParam * $40: the row of Tropicallo_ReappearSpots
-7E:0295 2 steerSpeedX              in=Vampire_SteerTowardTarget,SetupObj_SteerTowardTarget note=Vampire_SteerSpeeds x of the direction: the new xSpeed
+7E:0295 2 steerSpeedX              in=Vampire_SteerTowardTarget,SetupObj_SteerTowardTarget note=x speed of the direction (Vampire_SteerSpeeds, or SetupObj_SteerSpeeds in SetupObj_SteerTowardTarget): the new xSpeed
 7E:0295 2 targetCharX              in=MechRider_ChooseIdleList note=xPos of the target character
 7E:0295 4 vampAccelX               in=Vampire_AccelerateTowardTarget note=x acceleration of targetDir (16.16: fraction, integer), added to xSpeedSub / xSpeed
 7E:0295 2 vinePieceCount           in=Brambler_Die note=count byte of the piece list: pieces whose tile is replaced

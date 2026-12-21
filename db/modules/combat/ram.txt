@@ -22,9 +22,9 @@
 7E:FF86 12 triggerPositions     note=per controller 4 bytes: x, y where Party_SaveTriggerPosition marked its character
 # Scoped scratch / local variables (scope set in context.txt)
 7E:03D8 1 wlWeaponType scope=weaponLevelCalc note=weaponType of the actor, 1 for non-characters
-7E:03D0 1 wlTypeIndex scope=weaponLevelCalc note=weapon type / 2: byte index into weaponLevels
+7E:03D0 2 wlTypeIndex scope=weaponLevelCalc note=X (the actor) with the low byte replaced by weapon type / 2: Y index of the actor's weaponLevels byte
 7E:03D4 1 wlLevelPair scope=weaponLevelCalc note=weaponLevels byte holding two 4-bit levels
-7E:03A4 2 wlExpSum scope=weaponLevelCalc note=sum of the 8 weaponExp bytes / 100, then the Mana Sword power
+7E:03A4 2 wlExpSum scope=weaponLevelCalc note=sum of the 8 weaponExp bytes, then (low byte) that sum / 100
 7E:03A6 1 wlTypeCounter scope=weaponLevelCalc note=weapon type 7..0 in the level-sum loop
 7E:03A8 1 wlLevelNibble scope=weaponLevelCalc
 7E:03AA 1 wlLevelSum scope=weaponLevelCalc note=sum of the 8 weapon levels
@@ -40,18 +40,18 @@
 7E:03D4 2 weTypeIndex scope=weaponExpAdd note=index into the per-type arrays
 7E:03D0 1 weNewExp scope=weaponExpAdd note=the weaponExp value to store
 7E:03D0 2 pnValue scope=putNumber16 note=input: the number; consumed digit by digit
-7E:03B4 3 pnPowersPtr scope=putNumber16 note=long pointer to BattleMsg_PowersOfTen (bank C0)
-7E:03B0 1 pnDigitsLeft scope=putNumber16
+7E:03B4 3 pnPowersPtr scope=putNumber16 note=long pointer C0:0000; Y holds the BattleMsg_PowersOfTen address
+7E:03B0 2 pnDigitsLeft scope=putNumber16
 7E:03AC 2 pnPowerOfTen scope=putNumber16
-7E:03A4 5 pnDigits scope=putNumber16 note=five digit tiles, most significant first
+7E:03A4 6 pnDigits scope=putNumber16 note=five digit tiles, most significant first, written as words (the last word store reaches +5)
 7E:03B2 1 pnTilesLeft scope=putNumber16
 7E:03B6 1 pnPowersBank scope=putNumber16
-7E:03AC 1 pn8Value scope=putNumber8
+7E:03AC 1 pn8Value scope=putNumber8 note=the number in A, stored and never read back
 7E:03A4 1 pn8Tens scope=putNumber8 note=tens digit, then its tile
 7E:03A6 1 pn8Ones scope=putNumber8
 7E:03A4 2 aaBaseStat scope=armorApply note=constitution / wisdom, zero-extended
-7E:03A6 2 aaArmorStat2 scope=armorApply note=the stat of the third armour piece (pointer +6), zero-extended
-7E:03A8 2 aaArmorStat1 scope=armorApply note=the stat of the second armour piece (pointer +3), zero-extended
+7E:03A6 2 aaArmorStat2 scope=armorApply note=the stat of the first armour piece (armor+0, pointer +6), zero-extended
+7E:03A8 2 aaArmorStat1 scope=armorApply note=the stat of the second armour piece (armor+1, pointer +3), zero-extended
 7E:03B4 2 riLfsr scope=randomInit note=16-bit shift register seeded from A (0 -> $7524)
 7E:03B2 1 riBytesLeft scope=randomInit
 7E:03A4 2 clTemp scope=charLevelLoad note=generic name of the cell in Stats_LoadCharacterLevel; every use now has a routine-local name (levelRowStride, wantedCharBit, allyBonusBits)
@@ -68,13 +68,13 @@
 7E:03D0 1 adLevelFactor scope=attackDamage note=Math_Mul8x16 operand: attackLevel * 2 + 4
 7E:03CC 3 adProduct scope=attackDamage note=Math_Mul8x16 result
 7E:03AE 2 adBuffDelta scope=attackDamage note=a quarter of the damage, added or subtracted by the attack buffs
-7E:03A4 1 adCount scope=attackDamage note=saber power, then the damage multiplier as a loop count
+7E:03A4 2 adCount scope=attackDamage note=saber level (low nibble of saberPower), then the damage multiplier as a 16-bit loop count; read back as the Math_MulPercent result (mpResult)
 7E:03A6 1 adHitPercent scope=attackDamage note=Math_MulPercent operand: hitChance
 7E:03A8 2 adDamageIn scope=attackDamage note=Math_MulPercent operand: the damage
 7E:03A6 1 mpPercent scope=mulPercent note=input, 8-bit
 7E:03A8 2 mpValue scope=mulPercent note=input, 16-bit
 7E:03CC 3 mpProduct scope=mulPercent
-7E:03D0 3 mpQuotient scope=mulPercent note=high part of the product / 100 (+1)
+7E:03D0 3 mpQuotient scope=mulPercent note=high part of the quotient: byte 0 cleared, +1 = (product >> 8) / 100
 7E:03A4 2 mpResult scope=mulPercent note=output: value * percent / 100
 7E:03D0 1 m8Factor scope=mul8x16 note=input, 8-bit
 7E:03D4 2 m8Value scope=mul8x16 note=input, 16-bit
@@ -88,14 +88,14 @@
 7E:03A8 2 drQuarterHp scope=damageReaction note=hpMax / 4
 7E:03AA 1 drFlinchFrames scope=damageReaction note=damage / 8, at least 6
 7E:03B4 3 scTextPtr scope=statusChangeMsgs note=long pointer to BattleMsg_StatusTexts
-7E:03D8 2 scChangedBits scope=statusChangeMsgs note=newStatus; bit 15 cleared for characters
-7E:03D0 1 scBitIndex scope=statusChangeMsgs note=status bit 15..0 being tested
+7E:03D8 2 scChangedBits scope=statusChangeMsgs note=newStatus; bit 15 cleared for non-characters
+7E:03D0 2 scBitIndex scope=statusChangeMsgs note=status bit 15..0 being tested
 7E:03CC 2 scBitMask scope=statusChangeMsgs
 7E:03A4 1 abBits scope=armorBonusBits note=input bits, shifted left one per attribute
 7E:03A6 1 abAttributesLeft scope=armorBonusBits
 7E:03AA 1 abDelta scope=armorBonusBits note=+5, or -2 when the bit test selects a penalty
-7E:03A4 1 rhRoll scope=rollHit note=hitChance / 16 (blind), later the random evade roll
-7E:03A6 1 rhBuffDelta scope=rollHit note=hitChance / 4, added or subtracted by the accuracy buffs
+7E:03A4 1 rhRoll scope=rollHit note=hitChance / 16 (STATUS_TANGLED), later the evade roll: evade / 2 + random(evade / 2)
+7E:03A6 1 rhBuffDelta scope=rollHit note=A / 4, added or subtracted by the accuracy buffs: hitChance / 4 under STATUS_TANGLED, otherwise the status byte / 4 (A still holds it)
 7E:0392 1 phAttackerBits scope=pendingHitsResolve note=pendingHits: one bit per attacker slot
 7E:0393 1 phAttackerIndex scope=pendingHitsResolve note=2..0
 7E:03A4 1 phSlotBase scope=pendingHitsResolve note=5 for monsters, 2 for characters: slot = base - index
@@ -117,18 +117,18 @@
 7E:03AA 2 bcBuffIndex scope=buffChangeMsgs note=7..0, index into BattleMsg_BuffTexts
 7E:03B2 1 iaType scope=initActor note=type in A at entry; bit 7 set: not a monster
 7E:03A4 1 iaDeathInfo scope=initActor note=Stats_Monsters +25: bit 0, bit 6 and bit 7 become combatFlags
-7E:03A6 1 awGain scope=awardWeaponExp note=9 - weaponLevel, halved for a lower-level victim and for each helper (Stats_AddWeaponExp input)
+7E:03A6 1 awGain scope=awardWeaponExp note=9 - weaponLevel, halved for a lower-level victim and halved once more for the two other characters (Stats_AddWeaponExp input)
 7E:03A6 1 meBaseElements scope=monsterElements
-7E:03A4 1 meSwappedBits scope=monsterElements note=the element bits with each pair swapped (weakness from resistance)
+7E:03A4 1 meSwappedBits scope=monsterElements note=(meBaseElements << 1) & $2A: half of the pair swap giving the weakness bits; the other half is ORed in A
 7E:03B4 2 cfActor scope=confusionControls note=record offset of the character ($0400, $0200, $0000)
 7E:03AE 2 gsAmount scope=goldAddSubtract
 7E:03A6 2 gsNewGold scope=goldAddSubtract note=low word of gold - amount
 7E:03B4 2 ctActor scope=clearTransientState note=record offset of the character ($0400, $0200, $0000)
 7E:03A4 1 crRate scope=criticalCalc note=3 * weaponLevel + weapon record byte 6, halved for weapon types above 4
-7E:03A4 1 caCount scope=clampAttributes note=agility / 16 (slow status), then the attribute counter
+7E:03A4 1 caCount scope=clampAttributes note=agility / 16 (STATUS_IMMOBILE), then the attribute counter
 7E:03A4 1 apTemp scope=applyWeapon note=generic name of the cell in Stats_ApplyWeapon; both uses now have routine-local names (agilityQuarter, returnedWeaponBits)
 7E:03B4 2 luActor scope=levelUpMsgs note=the actor (X at entry); BattleMsg_PutLevelNumber reloads X from it
-7E:03A6 1 imItem scope=itemMsgs note=input: the item id
+7E:03A6 1 imItem scope=itemMsgs note=input: item + $48, the argument written after control byte $55
 7E:03A4 1 mlReaction scope=mpLossReaction note=reaction code: 8 characters, $0D monsters, +1 when more than a quarter of the MP was lost
 7E:03B4 2 ciEquipEntry scope=characterInit note=address (bank $C0) of the character's StartingEquipment entry, read from Character_StartingEquipmentTable
 7E:03AC 2 dsNewBits scope=statusChangeDetect note=status bits that are set now and were not seen
@@ -140,8 +140,8 @@
 7E:03A4 1 pcMpLoss scope=pendingChangesApply note=pendingMpLoss, at most 99
 7E:03A4 2 brCut scope=barrierApply note=barrierCut, zero-extended
 7E:03A6 1 aeResist scope=armorElements note=resistance bits of the three armour pieces
-7E:03A4 1 aeSwapped scope=armorElements note=the bits with each pair swapped (weakness)
-7E:03A8 2 rdValue scope=defenseRoll note=Math_MulPercent operand: defenseRoll + a quarter
+7E:03A4 1 aeSwapped scope=armorElements note=(aeResist << 1) & $2A: half of the pair swap giving the weakness bits; the other half is ORed in A
+7E:03A8 2 rdValue scope=defenseRoll note=Math_MulPercent operand: defenseRoll (the defenseRoll * 5/4 computed after it is never stored)
 7E:03A6 1 rdPercent scope=defenseRoll note=Math_MulPercent operand: hitEvade
 7E:03B2 1 mrRecordsLeft scope=magicRepelledMsg note=message records still to check (11..1)
 7E:03A4 2 rdResult scope=defenseRoll note=Math_MulPercent result
