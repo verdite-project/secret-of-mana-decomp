@@ -21,6 +21,7 @@ code C1:8052-C1:806F m8 x16 t2
 code C1:806F-C1:8081 m16 x16 t1
 code C1:8081-C1:8088 m8 x16 t1
 code C1:8088-C1:8089 m16 x16 t1
+code C1:810E-C1:818F m8 x16 t1
 code C1:818F-C1:81D5 m8 x16 t1
 code C1:81D5-C1:81D8 m16 x16 t1
 code C1:81D8-C1:8245 m8 x16 t1

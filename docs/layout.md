@@ -15,7 +15,7 @@ stays at its address (`db/modules.txt` says why).
 | `src/sound/spc/` | the SPC700 sound driver, hand-maintained (not generated) |
 | `src/som.cfg` | linker configuration (generated) |
 
-20 directories, 255 files (211 with code, 44 data files).
+20 directories, 269 files (225 with code, 44 data files).
 
 ## `src/system/` (9 files)
 
@@ -77,7 +77,7 @@ Combat state of actors: status timers, damage, experience and stats, reactions, 
 | File | Range | What it holds |
 |---|---|---|
 | `update.s` | `C0:3800-C0:3F69` | per-frame combat update of an actor, status timers, confusion controls |
-| `damage.s` | `C0:3F69-C0:4358` | MP cost, orb/mana magic (two spell steps that run in the combat bank), applying changes, killing monsters, defeat |
+| `damage.s` | `C0:4004-C0:4358` | applying pending changes, killing monsters, defeat |
 | `stats.s` | `C0:4358-C0:4E6B` | experience, stat recalculation, attack records, equipment pointers, combat reset and re-equip of the party, character init |
 | `reactions.s` | `C0:4E6B-C0:5437` | hit, miss, damage and MP-loss reactions |
 | `items.s` | `C0:5437-C0:57C9` | percent multiplication, item effects, actor init, new game |
@@ -85,6 +85,19 @@ Combat state of actors: status timers, damage, experience and stats, reactions, 
 | `item_use.s` | `C2:B49C-C2:B517` | starting the effect of an item used on a character |
 | `treasure.s` | `C8:E0B0-C8:E301` | chests: opening, drops, traps |
 | `status.s` | `C8:E301-C8:E6D4` | applying and resolving status effects |
+
+## `src/magic/` (6 files)
+
+Spells: the effect system (number pop-ups, effect tiles), missiles, casting and spell application.
+
+| File | Range | What it holds |
+|---|---|---|
+| `mp_and_mana_magic.s` | `C0:3F69-C0:4004` | the two spell steps that run in the combat bank: the MP cost check of a cast, an orb or Mana Magic spell ending on its target |
+| `entry.s` | `C1:8000-C1:8089` | entry stubs of bank C1 (high half) and the far bodies they reach |
+| `effects.s` | `C1:810E-C1:8898` | number pop-ups, effect animation and scripts, effect tiles and colour sets, starting spell effects |
+| `missiles.s` | `C1:8898-C1:924C` | casting, missiles and their sprites |
+| `spell_apply.s` | `C8:E6D4-C8:EFF0` | applying a spell to its target |
+| `spell_cast.s` | `D0:4C82-D0:4ED0` | hitting a target, beginning a cast, magic experience |
 
 ## `src/ringmenu/` (7 files)
 
@@ -110,7 +123,7 @@ Buying, selling and the forge: the shop session the ring menu runs, its handlers
 | `shop.s` | `C0:7AB5-C0:8000` | confirm, buy, sell, prices, giving items, shop messages, text redraw |
 | `captions.s` | `D0:D822-D0:DA60` | the shop's caption: forge level, price, who can wear an item; between them four small lookups that entries.s calls (item count and slot, recalculation, armour defence) |
 
-## `src/worldmap/` (15 files)
+## `src/worldmap/` (16 files)
 
 The world map: Flammie flight, mode 7 view, its NMI, shadow and sprites, the globe and flat maps and their markers, HDMA, roaming sprites, world-map graphics and OAM.
 
@@ -126,22 +139,25 @@ The world map: Flammie flight, mode 7 view, its NMI, shadow and sprites, the glo
 | `globe.s` | `C0:A5CC-C0:ABB3` | the globe map |
 | `flat_map.s` | `C0:ABB3-C0:B03F` | the flat map |
 | `graphics.s` | `C1:F828-C1:FB79` | world map graphics: mode 7 tiles, sprite tiles, palettes, VRAM read-back, party sprite tiles |
-| `oam.s` | `C1:FCF7-C1:FF3A` | world map party palettes, X wrap, BG registers, compass tiles, OAM and object sprites |
+| `party_palettes.s` | `C1:FCF7-C1:FD37` | the world-map palettes of the three characters |
+| `oam.s` | `C1:FDB8-C1:FF3A` | compass tiles, OAM and object sprites of the world map |
 | `markers.s` | `C2:A801-C2:A943` | position markers on the globe and flat map, world-map music |
 | `hdma.s` | `C2:ADAA-C2:AFD0` | world map HDMA, marker sprites and tiles, OAM buffers, horizon HDMA |
 | `roaming.s` | `C2:B091-C2:B49C` | roaming sprites on the world map, piece lists, point projection |
 | `marker_graphics.s` | `C2:B75E-C2:BAD6` | marker graphics loader |
 
-## `src/field/` (22 files)
+## `src/field/` (25 files)
 
 The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pieces, trigger tiles, camera, spawning, tilesets, tile animation, collision, HUD, layer scroll and display settings, palette animation, screen effects, opening menus from the field.
 
 | File | Range | What it holds |
 |---|---|---|
 | `bg3_scene.s` | `C0:A462-C0:A5CC` | BG3 picture overlay |
-| `main_loop.s` | `C0:B03F-C0:B4FE` | field main loop and frame phases, attack charge |
+| `main_loop.s` | `C0:B03F-C0:B21C` | field main loop and frame phases, menu buttons, ending a spell hold |
+| `charge.s` | `C0:B31F-C0:B4FE` | clearing the barrel status, filling the charge gauge while the attack button is held |
 | `input.s` | `C0:B4FE-C0:B9B6` | map change, pads to actors, action buttons |
 | `doors.s` | `C0:B9B6-C0:BCF3` | door walks and transitions, map load, interrupt vectors |
+| `ring_menu_open.s` | `C0:BEFC-C0:C059` | opening the ring menu from the field and scrolling the camera for it, the HUD controller marks |
 | `nmi.s` | `C0:C059-C0:C45D` | field NMI and IRQ, HUD and tile uploads |
 | `map_scroll.s` | `C0:C45D-C0:CB90` | map header, NPC palettes, scroll requests, row and column building |
 | `map_pieces.s` | `C0:CB90-C0:D1FE` | map frames and pieces, piece token decoder, trigger tiles |
@@ -154,6 +170,7 @@ The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pi
 | `menu_result.s` | `C1:DB6B-C1:DC8F` | applying the result of the ring menu on the field: items, spells, equipment |
 | `hud.s` | `C1:E0D7-C1:E753` | HUD rebuild and icon sprites, attack animation choice |
 | `tile_graphics.s` | `C1:F403-C1:F828` | tile graphics lists, BG palettes, BG3 tiles |
+| `bg_registers.s` | `C1:FD37-C1:FDB8` | moving the party back by $400 pixels, the BG registers of a map |
 | `tileset.s` | `C2:A000-C2:A2E8` | tileset loading and metatile unpacking |
 | `layer_scroll.s` | `C2:A6C5-C2:A801` | scroll presets of the map header, layer scroll modes and waves |
 | `display.s` | `C2:A943-C2:AB54` | next character selection, field state reset, display settings of the map header, sprite palette save/restore |
@@ -161,41 +178,49 @@ The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pi
 | `palette_anim.s` | `C2:BAD6-C2:BF1D` | palette animation and blend steps |
 | `screen_effects.s` | `C2:C757-C2:D077` | split screen, palette tint, iris effect, marker tiles and their graphics |
 
-## `src/party/` (7 files)
-
-The party: controllers and character switching, per-frame update, following the leader, entering a map, contacts with objects and map tiles, status resets, dashing.
-
-| File | Range | What it holds |
-|---|---|---|
-| `controllers.s` | `C0:BCF3-C0:C059` | controllers taking and releasing characters, triggers, HUD marks |
-| `frame.s` | `C0:EB06-C0:EE8C` | per-frame party update, HUD digits, palette cycles |
-| `follow.s` | `C0:EE8C-C0:F1AE` | following the leader, gathering at triggers |
-| `contacts.s` | `C1:CD4E-C1:D42A` | party/object contacts, weapon hit boxes, striking map tiles |
-| `map_entry.s` | `C1:DC8F-C1:E0D7` | entering a map, ground tiles, palettes, character init |
-| `status_reset.s` | `C2:AFD0-C2:B091` | ending the Barrel status and attack charges, stopping an idle party |
-| `dash.s` | `C2:B59D-C2:B75E` | controller checks for taking a character, PPU register reset, dashing |
-
-## `src/actor/` (15 files)
+## `src/actor/` (20 files)
 
 Actors (records of 7E:E000): movement, drawing and OAM, animation and animation scripts, weapon pieces, sprite tile streaming, frame tiles and tile expansion, palette cycles, piece morphs, swing arcs, weapon trails.
 
 | File | Range | What it holds |
 |---|---|---|
-| `movement.s` | `C0:D1FE-C0:DA6E` | object movement, Z speed, ground effects, collision moves |
+| `attack.s` | `C0:B21C-C0:B31F` | starting an actor's charged attack or swing (from the pad and from the AI), the HUD gauge reset, the attack palette cycle |
+| `movement.s` | `C0:D1FE-C0:D5ED` | object movement, Z speed, ground effects, movement animation |
+| `move_tiles.s` | `C0:D74F-C0:D962` | the step of an actor against the map tiles, committing the step |
 | `draw.s` | `C0:E1A2-C0:EB06` | clearing and drawing objects, OAM pieces, shadows, draw-list sort, weapon graphics, the far entry of Sprite_ParseFrame |
+| `palette_cycle_step.s` | `C0:ED08-C0:EE8C` | stepping the palette cycles of characters and objects, colour rotation |
 | `weapon_pieces.s` | `C0:F1AE-C0:F4AB` | building weapon sprite pieces |
 | `animation.s` | `C0:F4AB-C0:FB8F` | animation update, frame parsing, animation scripts, weapon piece decoding |
 | `objects.s` | `C0:FB8F-C0:FFB0` | object update and animation per group |
+| `combat_gate.s` | `C1:8089-C1:810E` | the per-frame combat gate of an actor and acting on the combat update's result |
 | `sprite_pieces.s` | `C1:924C-C1:950D` | mirrored pieces, refresh flags |
 | `sprite_stream.s` | `C1:950D-C1:A185` | sprite tile streaming for characters and object 3 |
 | `sprite_stream_objects.s` | `C1:A185-C1:B033` | sprite tile streaming for objects 4 to 11 |
 | `expand_tiles.s` | `C1:C583-C1:C9F1` | tile expansion with the three colour sets |
 | `palette_cycle.s` | `C1:C9F1-C1:CB38` | character palette cycles, actor palette restore, attack reset, stopping motion, the far animation-script command entry |
 | `anim_script.s` | `C1:D42A-C1:D942` | box overlap test, animation-script commands, sound pan |
+| `type_records.s` | `C1:DFCF-C1:E06F` | loading an actor's type record and sprite palette (far entries beside them) |
 | `frame_tiles.s` | `C1:FB79-C1:FCF7` | loading and DMAing the tiles of an actor's animation frame, frame pieces |
 | `piece_morph.s` | `C2:A2E8-C2:A6C5` | motion reset, slot cloning, piece morphs |
 | `swing_arc.s` | `C2:AB54-C2:ADAA` | mirrored piece lists, weapon swing arcs |
 | `weapon_trail.s` | `C2:BF1D-C2:C757` | weapon trails (thrown and whip weapons): movement, hits |
+
+## `src/party/` (10 files)
+
+The party: controllers and character switching, per-frame update, following the leader, entering a map, contacts with objects and map tiles, status resets, dashing.
+
+| File | Range | What it holds |
+|---|---|---|
+| `controllers.s` | `C0:BCF3-C0:BEFC` | controllers taking and releasing characters, first trigger of a map |
+| `movement.s` | `C0:D5ED-C0:D74F` | moving the characters: frame skip, Z speed, ground effects, screen limits, collision |
+| `screen_limits.s` | `C0:D962-C0:DA6E` | the scroll-margin tests of the characters' screen limits |
+| `frame.s` | `C0:EB06-C0:ED08` | per-frame party update, attack gauge and HUD digits |
+| `follow.s` | `C0:EE8C-C0:F1AE` | following the leader, gathering at triggers |
+| `contacts.s` | `C1:CD4E-C1:D42A` | party/object contacts, weapon hit boxes, striking map tiles |
+| `map_entry.s` | `C1:DC8F-C1:DFCF` | entering a map, entry walks, ground tiles, party palette rows |
+| `character_init.s` | `C1:E06F-C1:E0D7` | setting up a character for the new map |
+| `status_reset.s` | `C2:AFD0-C2:B091` | ending the Barrel status and attack charges, stopping an idle party |
+| `dash.s` | `C2:B59D-C2:B75E` | controller checks for taking a character, PPU register reset, dashing |
 
 ## `src/ai/` (11 files)
 
@@ -290,17 +315,6 @@ Banks and ranges that hold only data: almost all of it is rebuilt by the codecs 
 | `map_tiles_dd.s` | `DD:0000-DE:0000` fixed | map tiles (bank DD) |
 | `map_tiles_de.s` | `DE:0000-DF:0000` fixed | map tiles (bank DE) |
 | `map_tiles_df.s` | `DF:0000-E0:0000` fixed | map tiles (bank DF) |
-
-## `src/magic/` (4 files)
-
-Spells: the effect system (number pop-ups, effect tiles), missiles, casting and spell application.
-
-| File | Range | What it holds |
-|---|---|---|
-| `effects.s` | `C1:8000-C1:8898` | C1 entry stubs and the far bodies they reach, number pop-ups, effect tiles, starting spell effects |
-| `missiles.s` | `C1:8898-C1:924C` | casting, missiles and their sprites |
-| `spell_apply.s` | `C8:E6D4-C8:EFF0` | applying a spell to its target |
-| `spell_cast.s` | `D0:4C82-D0:4ED0` | hitting a target, beginning a cast, magic experience |
 
 ## `src/event/` (3 files)
 

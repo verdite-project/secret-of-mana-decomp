@@ -16,6 +16,7 @@ code C0:B0A6-C0:B0CA m8 x8 t1
 code C0:B0CA-C0:B215 m16 x16 t1
 code C0:B215-C0:B219 m8 x8 t1
 code C0:B219-C0:B21C m8 x16 t1
+code C0:B31F-C0:B483 m8 x16 t1
 code C0:B483-C0:B4FE m8 x16 t1
 code C0:B4FE-C0:B514 m8 x16 t1
 code C0:B514-C0:B5A8 m8 x16 t1
@@ -61,6 +62,7 @@ code C0:BC43-C0:BC85 m16 x16 t1
 code C0:BC85-C0:BC93 m16 x8 t1
 code C0:BC9B-C0:BCAB m8 x8 t1
 code C0:BCAB-C0:BCF3 m16 x16 t1
+code C0:BEFC-C0:BF2B m8 x16 t1
 code C0:BF2B-C0:C03E m16 x16 t1
 code C0:C03E-C0:C041 m16 x8 t1
 code C0:C041-C0:C04A m8 x16 t1
@@ -242,7 +244,7 @@ code C1:F6CE-C1:F7C8 m8 x8 t1
 code C1:F7C8-C1:F7CF m8 x8 t1
 code C1:F7CF-C1:F828 m16 x8 t1
 code C1:FD37-C1:FD4E m8 x8 t1
-code C1:FD4E-C1:FEE2 m8 x8 t1
+code C1:FD4E-C1:FDB8 m8 x8 t1
 code C2:A000-C2:A03F m8 x8 t1
 code C2:A03F-C2:A043 m16 x8 t1
 code C2:A043-C2:A11B m16 x16 t1
