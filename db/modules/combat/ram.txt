@@ -15,7 +15,6 @@
 7E:03F0 1 randomIndex           note=position in randomState (0-14)
 7E:03F1 15 randomState          note=lagged-Fibonacci state of Random_Next
 7E:CC76 1 manaSwordPower        note=added to attackLevel of character 0 while the Mana Sword is out (Stats_GetWeaponLevel)
-7E:CC77 1 manaSwordSavedWeapon  note=weapon of character 0 before the Mana Sword replaced it
 # --- battle message queue
 7E:FE00 $168 battleMessages     note=12 records of 30 bytes: +0 duration ($60, $30 short, bit 7 re-check status), +1 text, +$10 actor, +$12 status
 7E:FF69 $1D battleMessageText   note=the copy loop writes 30 bytes, one into triggerPositions; copy of the message being shown (textStreamPtr points here)
@@ -133,7 +132,6 @@
 7E:03B4 2 ciEquipEntry scope=characterInit note=address (bank $C0) of the character's StartingEquipment entry, read from Character_StartingEquipmentTable
 7E:03AC 2 dsNewBits scope=statusChangeDetect note=status bits that are set now and were not seen
 7E:03A4 1 buBytesLeft scope=battleMsgUpdate note=bytes of the message still to copy
-7E:03A4 1 cmMpCost scope=mpCostCheck note=Stats_Spells +63 of the spell
 7E:03CC 1 rnByte scope=randomNext note=the current state byte, added to the lagged one
 7E:03A4 1 tpController scope=triggerPositionSave note=controller number 0-2 of the character
 7E:03AC 1 ieEffect scope=itemEffect note=effect index (low nibble of A), selects Item_EffectHandlers

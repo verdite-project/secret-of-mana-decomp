@@ -1,3 +1,12 @@
+C0:3F69 routine Spell_CheckMpCost
+C0:3F94 routine Spell_HandleOrbOrManaMagic
+C0:3FDB local  equipManaSword
+C0:4000 routine Combat_RestoreAndReturnFar
+C0:3F8C local   enoughMp
+C0:3FBE local   checkManaMagic
+C0:3FCD local   checkTimerB
+C0:3FD4 local   checkTimerA
+C0:3FEA local   setWeapon
 # magic: C1:8000-A991 (runs in mirror bank $01). See docs/modules/magic.md.
 # --- far entry stubs (JMP table at the start of the bank half)
 C1:8000 routine Stub_Event_TriggerFarResetDP
@@ -12,12 +21,6 @@ C1:8015 routine Actor_ShowNumberFar
 C1:803D routine Map_DrawScreenFarResetDP
 C1:8052 routine Actor_StartActionAnim
 C1:806F routine Spell_CastFar
-C1:8089 routine Actor_UpdateCombatIfActive
-C1:80BA routine Actor_RunCombatUpdate
-C1:80D4 local   notNumber
-C1:80F3 local   notReaction
-C1:80FE local   notHudChange
-C1:810C local   done
 # --- effect state machine (Actor::effectState)
 C1:810E routine Effect_StartNumberPopup
 C1:818F routine Effect_UpdateAnimation
@@ -93,11 +96,6 @@ C1:91E1 routine Effect_MoveOnTarget
 # --- local labels: branch targets inside routines
 C1:8018 local   start
 C1:8039 local   done
-C1:80AA local   testTriggerActor
-C1:80AE local   testMapMode
-C1:80B7 local   return
-C1:80B8 local   run
-C1:80FD local   return
 C1:811C local   loadDigits
 C1:811F local   build
 C1:8155 local   storeThirdTile

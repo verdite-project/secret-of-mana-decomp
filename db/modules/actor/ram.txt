@@ -39,8 +39,6 @@
 7E:0014 2 drawActor              scope=pieceDraw note=offset of the actor being drawn (Object_Draw stx)
 # --- Actor_CheckTargetTile
 7E:0008 2 targetCellIndex        in=C0:D81C-C0:D84C note=x / 16 of the target point, then or-ed with its row offset: index into moveLayerCells
-7E:0006 2 targetTileNumber       in=C0:D851-C0:D856,Party_MoveWithCollision note=tile number of the target cell (index into moveTileProps, 4 bytes a tile)
-7E:0000 2 targetTileProps        in=C0:D858-C0:D87B,Party_MoveWithCollision,Object_Move note=tile properties bytes 0-1: bit 3 = layer switch, bits 0-2 = level
 7E:0004 2 targetTileProps2       in=C0:D85E-C0:D860,Actor_ApplyMove note=tile properties bytes 2-3
 7E:0000 1 targetLayerLevel       in=C0:D884-C0:D88C note=new level bits (0-7), or-ed into moveLayerFlags
 # --- shadows: Object_DrawShadow passes the y offset in $04 and the priority word in $0E; Oam_AddShadowPiece
@@ -54,9 +52,6 @@
 7E:0000 2 attackRecordTimes4     in=C0:EA4D-C0:EA54 note=attackRecord * 4, subtracted from * 16: * 12 = the Stats_Weapons record
 7E:0000 2 attackAnimRowBase      in=C0:EA98-C0:EAA6 note=actor +$68 byte * 256, from which * 16 is subtracted: * 240 into the type's attack-animation table
 7E:0000 2 weaponTileSource       in=C0:EAB9-C0:EB02,C0:EA2D-C0:EA2F note=Pieces_Weapons word * 24: offset of the weapon's 3bpp tiles (bank $D4), Y for Gfx_ExpandTilesForActor
-# --- screen window test: Move_TestLeaveScreenX/Y leave the negated step for Move_CancelIfOtherLeavesX/Y
-7E:0000 2 leaveStepX             in=Move_TestLeaveScreenX,Move_CancelIfOtherLeavesX note=moveSpeedX as a signed word; negated when the step leaves the window: the shift the other characters get on screen when the camera follows
-7E:0000 2 leaveStepY             in=Move_TestLeaveScreenY,Move_CancelIfOtherLeavesY note=the same for moveSpeedY
 # --- Sprite_ParseFrame
 7E:0001 1 pieceRaisePriority     in=Sprite_ParseFrame note=bit 7 set when actor +$8E is 1-3: pieces with frameOffsetSigns bit 7 get +$10 (one priority level) in their attribute byte
 7E:CB00 $40 blankTileBlock note=$40 zero bytes used as a blank tile: cleared by Object_ClearAll at each entity-list load; IrisEffect_LoadSparkleGraphics DMAs from it and WeaponTrail_LoadTiles queues it as a tile source
@@ -129,3 +124,12 @@
 7E:0000 2 cloneSourceActor       in=C2:A36F-C2:A375 note=X (the actor being cloned): its own slot is skipped
 7E:0000 1 clonePriorityBits      in=Object_CloneActor note=the source's oamAttr & $F0 (flips, priority); the target keeps its palette bits
 7E:0006 2 morphTargetCountCopy   in=Sprite_SetupPieceMorph note=the target frame's piece count, stored once after the list scan; no reader found (morphTargetCount is the copy used)
+7E:0000 1 useAiTarget            in=Actor_StartAttackFar,Actor_StartAttack,C0:B248-C0:B24A note=$FF from the AI (Actor_StartAttackFar), 0 from the pad (Character_ReleaseCharge); asl moves bit 7 into the carry, which makes AttackAnim_GetTargetRange take the target in aiTargetA instead of the nearest opponent
+# --- palette cycles
+7E:0000 1 cycleControl           in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=A on entry: the cycle's control byte; bit 5 = rotate mode, bit 0 (shifted out) = turn back down at the top
+7E:000A 2 cycleColoursLeft       in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=colours left to copy into spritePaletteShadow
+7E:000D 3 cycleColourSource      in=Actor_StepPaletteCycle,Actor_StepPaletteCycle2 note=long pointer to the colours being copied (Pal_Sprites / Anim_ColorSets + set * size)
+# --- Palette_RotateColours
+7E:000E 2 rotateRowBase          in=C0:EDA8-C0:EDBE note=Y on entry: offset of the palette row in spritePaletteShadow (the first and last colour of the range come in the low nibbles of A and B)
+7E:000E 2 rotateRangeEnd         in=C0:EDBE-C0:EDD7 note=offset of the last colour of the range: the first colour moves there, the others shift down by one
+7E:0000 2 typeRecordWordsLeft    in=Object_LoadTypeRecord note=words of the 16-byte type record still to copy (8)

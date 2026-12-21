@@ -91,10 +91,6 @@ C0:3F28 routine Combat_ApplyConfusionControlsFar
 C0:3F2C routine Combat_ApplyConfusionControls
 C0:3F47 local  nextCharacter
 C0:3F62 local  skip
-C0:3F69 routine Spell_CheckMpCost
-C0:3F94 routine Spell_HandleOrbOrManaMagic
-C0:3FDB local  equipManaSword
-C0:4000 routine Combat_RestoreAndReturnFar
 C0:4004 routine Combat_ApplyPendingChanges
 C0:401A local  done
 C0:4053 local  checkDamage
@@ -313,11 +309,6 @@ C0:3EE6 local   controlled
 C0:3EF7 local   saveStatusSeen
 C0:3F1E local   callReaction
 C0:3F59 local   flipControls
-C0:3F8C local   enoughMp
-C0:3FBE local   checkManaMagic
-C0:3FCD local   checkTimerB
-C0:3FD4 local   checkTimerA
-C0:3FEA local   setWeapon
 C0:401B local   checkHeal
 C0:402D local   healCapped
 C0:403C local   storeHp

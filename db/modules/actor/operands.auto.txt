@@ -1,8 +1,13 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C0:EAEF .loword(Anim_WeaponOffsets)  # ptrimm, seeds.txt:334
+C0:ED81 ^Pal_Sprites  # ptr24 bank byte of the pointer at C0:ED87
+C0:ED87 .loword(Pal_Sprites)  # ptr24 base (+ADC offset) to C0:ED87, used by [$000D]
+C0:EE65 ^Anim_ColorSets  # ptr24 bank byte of the pointer at C0:EE6B
+C0:EE6B .loword(Anim_ColorSets)  # ptr24 base (+ADC offset) to C0:EE6B, used by [$000D]
 C1:D922 ^Pal_Sprites  # ptr24 bank byte of the pointer at C1:D928
 C1:D928 .loword(Pal_Sprites)  # ptr24 base (+ADC offset) to C1:D928, used by [$000D]
+C1:DFE8 Ai_TypeTable  # banktable runtime reads D0:0000-D0:0F9E, inside the object at D0:0000
 C2:BF94 .loword(WeaponTrail_TileRows)  # xptr X holds the address, used as the index of C2:BFDB
 C2:BF9B .loword(WeaponTrail_TileRows+8)  # xptr X holds the address, used as the index of C2:BFDB
 C2:BFA7 .loword(WeaponTrail_TileRows+16)  # xptr X holds the address, used as the index of C2:BFDB

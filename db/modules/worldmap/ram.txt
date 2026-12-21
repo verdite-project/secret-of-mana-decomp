@@ -241,7 +241,6 @@
 7E:0002 2 objSpriteX             in=World_AddObjectSprites note=screen x of the next sprite: $80 - 1.5 * (angle difference), then -16 or -12 for the first and +8 per sprite
 7E:0004 2 objSpritesLeft         in=World_AddObjectSprites note=sprites left to add (4 or 3)
 7E:0012 2 objectListOffset       in=World_BuildOam note=word offset of the object in World_ObjectSpriteLists (0-$E)
-7E:0002 1 bgTileBaseNibble       in=C1:FD78-C1:FD80 note=the BG tile base nibble (here the constant 0), placed in both halves of BG12NBA
 7E:0010 2 worldOamClearedWord    in=World_BuildOam note=cleared each frame by World_BuildOam before the object sprites; no reader found
 7E:0126 2 roamerPhase         scope=worldMap note=orbit phase of the roaming world-map sprite (WorldMap_OrbitRoamingSprite)
 7E:0128 2 roamerX             scope=worldMap note=world x of the roaming sprite (0-$FFF)

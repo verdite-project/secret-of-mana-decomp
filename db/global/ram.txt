@@ -306,3 +306,9 @@
 7E:19D0 16 ringHelpText           note=text stream of the help line (line break, clear, name code, details)
 # --- bank $7F map buffers
 7F:B800 $400 layer1TileProps     note=4-byte property record of each layer 1 metatile, 256 (192 from Tileset_ExpandProperties, $C0-$FF the per-map trigger copies of Map_AddTriggerTileLayer1); read by the collision (moveTileProps) and Map_NumberTriggerTiles
+7E:CC77 1 manaSwordSavedWeapon  note=weapon of character 0 before the Mana Sword replaced it
+7E:0006 2 targetTileNumber       in=C0:D851-C0:D856,Party_MoveWithCollision note=tile number of the target cell (index into moveTileProps, 4 bytes a tile)
+7E:0000 2 targetTileProps        in=C0:D858-C0:D87B,Party_MoveWithCollision,Object_Move note=tile properties bytes 0-1: bit 3 = layer switch, bits 0-2 = level
+# --- damage / heal number pop-ups. The digit slots hold digit numbers, or $CB00 (negative) for a blank place;
+# Effect_CenterOneDigit moves a lone digit from the right place to the middle one.
+7E:001E 2 popupNumber          in=C1:80CE-C1:80D0,Actor_ShowNumberFar,Effect_BuildNumberTiles,Effect_SplitNumberDigits note=the value shown (Y on entry to Actor_ShowNumberFar); 50 and 200 pick bigger digit styles

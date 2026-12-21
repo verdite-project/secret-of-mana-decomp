@@ -546,12 +546,6 @@ C1:FCF7 head Loads the world-map palettes of the three characters: sprite palett
 C1:FCF7 head / 7 (offsets $A2 / $C2 / $E2); falls through into Palette_LoadSpriteRow for the last.
 C1:FD10 head Loads 15 colours of sprite palette A (Pal_Sprites + A * 30) into spritePaletteShadow from offset Y.
 C1:FD10 head In: A (8-bit) = palette id, Y = byte offset. X clobbered; returns with 8-bit A. RTS.
-C1:FD37 head Moves the party $400 pixels left: character 0's xPos - $400 is stored in all three characters' xPos
-C1:FD37 head (Field_ShiftPartyAndPanCamera). RTL.
-C1:FD4E head Far entry of Map_SetBgRegisters.
-C1:FD52 head Sets the BG registers for a map: BGMODE 9 (mode 1, BG3 priority; bgModeShadow too), BG1SC $51, BG2SC
-C1:FD52 head $39, BG3SC $58 ($5C with mapChangeFlags bit 0), BG4SC 0, BG12NBA 0, BG34NBA 4. When mapHeaderFlags bits
-C1:FD52 head 3-7 are all set it switches to mode 7 with the identity matrix and enables interrupts (cli). RTS.
 C1:FDE4 head Builds the world-map object sprites from OAM entry 64 on: unless partyScriptControl bit 7 or
 C1:FDE4 head autoFlightActive, for each of the 8 World_ObjectSpriteLists entries (lists in bank $01) whose bearing is
 C1:FDE4 head within -$80..$7F of flightHeading (wrapped at $400) it calls World_AddObjectSprites, then

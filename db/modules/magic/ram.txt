@@ -24,9 +24,6 @@
 7E:000C 2 chainSlotPrev        in=C1:8952-C1:896A note=offset of the record written the frame before (new - $10, wrapping to $20)
 7E:0004 2 chainDistX           in=C1:89A9-C1:8A24 note=x distance from the missile to its target (clamped to +-$1E for the step)
 7E:0006 2 chainDistY           in=C1:89A1-C1:8A24 note=y distance from the missile to its target
-# --- damage / heal number pop-ups. The digit slots hold digit numbers, or $CB00 (negative) for a blank place;
-# Effect_CenterOneDigit moves a lone digit from the right place to the middle one.
-7E:001E 2 popupNumber          in=C1:80CE-C1:80D0,Actor_ShowNumberFar,Effect_BuildNumberTiles,Effect_SplitNumberDigits note=the value shown (Y on entry to Actor_ShowNumberFar); 50 and 200 pick bigger digit styles
 7E:0000 2 popupDigitRight      in=Effect_SplitNumberDigits,C1:8516-C1:8522,Effect_BuildNumberTiles note=digit in the right place (ones)
 7E:0002 2 popupDigitMiddle     in=Effect_SplitNumberDigits,C1:8516-C1:8522,Effect_BuildNumberTiles note=digit in the middle place (tens; blank = $CB00)
 7E:0004 2 popupDigitLeft       in=Effect_SplitNumberDigits,Effect_BuildNumberTiles note=digit in the left place (hundreds; blank = $CB00)
@@ -79,3 +76,4 @@
 7E:03A4 1 saMpCost scope=spellApply note=spell record +$2ADF: MP cost
 7E:03CC 2 lmActor scope=lunarMagic note=Y: actor offset being visited ($200 steps)
 7E:03A4 2 dpAmount scope=dispel note=amount taken off each buff timer, saberHits and wallCharges
+7E:03A4 1 cmMpCost scope=mpCostCheck note=Stats_Spells +63 of the spell

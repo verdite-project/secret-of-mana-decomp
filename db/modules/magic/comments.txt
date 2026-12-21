@@ -1,3 +1,15 @@
+C0:3F69 head Second half of Spell_BeginCast (entered by JML with the hardware product spell * 64
+C0:3F69 head ready): compares the caster's MP with the spell's cost (spell byte $3F); when it is
+C0:3F69 head enough queues the "<spell> Lv n" message. Returns through Combat_RestoreAndReturnFar.
+C0:3F69 head   Out: A = $FF not enough MP, 0 otherwise.
+C0:3F94 head Called when a spell effect ends on its target (Effect_RestoreTargetState, through the jump
+C0:3F94 head   table). In: X = target, Y = caster (swapped by Combat_SetActorPair, so inside X = caster,
+C0:3F94 head   Y = target). Clears both hitCooldowns. An ACTOR_KIND_ORB_OR_CHEST target stores the caster's
+C0:3F94 head   spellId in its level byte and triggers the event in its objectEvent & $FFF
+C0:3F94 head   (Stub_Event_TriggerFarResetDP). A Mana Magic spell ($20, $23) with both Mana Magic timers
+C0:3F94 head   running gives character 0 the Mana Sword (WEAPON_MANA_SWORD, old weapon saved in
+C0:3F94 head   manaSwordSavedWeapon), reselects its attack record, recalculates and triggers event 8. RTL.
+C0:4000 head Shared epilogue: PLP / PLB / PLD / RTL.
 # magic (C1:8000-A991): bank $01 entry stubs, actor effects (number pop-ups, spell
 # casting, missiles), effect colour sets and tiles, sprite-tile streaming (D = $4300).
 # --- entry stubs (jsl C1:80xx from other banks)
@@ -21,18 +33,6 @@ C1:8052 head xSpeed/ySpeed 0, Actor_StopMotion, actionKind = $40, aiWaitAnimEnd 
 C1:8052 head set D or DB). In: A low byte = animId, X = actor. Y and P preserved. RTL.
 C1:806F head Far wrapper (via Stub_Spell_CastFar): D = $0000, DB = $7E, then Spell_StartCasting and
 C1:806F head Spell_StartEffect; restores P, D and DB. RTL.
-C1:8089 head Per-frame combat gate (Actor_UpdateAnimation): returns (rtl) during a map change or bg3SceneState,
-C1:8089 head partyScriptControl bit 7, mapChangeFlags bit 2, for the actor held by a running event
-C1:8089 head (eventTriggerActor for characters, eventOtherActor for objects), and for objects unless
-C1:8089 head mapEntityMode bit 7. Otherwise falls through into Actor_RunCombatUpdate with A = 0.
-C1:8089 head In: X = actor, D = $0000.
-C1:80BA head Runs Stub_Combat_UpdateActor for actor X and acts on its result code A: 0 nothing; 1 number
-C1:80BA head pop-up (returned X = colour set -> effectColorSet, Y = number); 2 hit reaction (animId = B | $80,
-C1:80BA head Actor_ResetAttackIfActive, actionKind = $40, xSpeed/ySpeed 0, animKey = $FF); 3 redraw the HUD
-C1:80BA head numbers; 4 Actor_ApplyRefreshFlags when returned X & $0F. In: X = actor (kept). RTL.
-C1:80D4 eol code 2: hit reaction
-C1:80F3 eol code 3: HUD numbers changed
-C1:80FE eol code 4: refresh flags in the low nibble
 # --- effect state machine (effectState)
 C1:810E head Starts the number pop-up (EFFECT_NUMBER) on actor X: only when no effect runs (then the digit
 C1:810E head tiles are loaded, Effect_LoadDigitTiles) or a pop-up already runs. Loads the effect colour set,

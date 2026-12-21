@@ -124,7 +124,6 @@
 7E:0000 2 copyRowBack            in=C0:CDF3-C0:CE05 note=bit 7 of the copy token's argument: $80 = take the source one more row ($80 bytes) further back
 7E:0000 1 doorWalkDirection      in=Door_StartTransition note=doorMode - 1 (0-3): which way the party walks out (picks the speed words)
 7E:001F 1 panFramesLeft          in=Field_ShiftPartyAndPanCamera note=frames of the camera pan still to run (128, 8 pixels each)
-7E:0000 1 useAiTarget            in=Actor_StartAttackFar,Actor_StartAttack,C0:B248-C0:B24A note=$FF from the AI (Actor_StartAttackFar), 0 from the pad (Character_ReleaseCharge); asl moves bit 7 into the carry, which makes AttackAnim_GetTargetRange take the target in aiTargetA instead of the nearest opponent
 7E:0057 1 fieldLoopClearedByte in=Field_RunMainLoop note=cleared once before the field frame loop; read only as the high byte of Sprite_StreamTiles's 16-bit read of fieldFramePhase (asl, tax), which needs it 0
 7E:0010 2 talkActorCopy in=Field_TryTalk note=offset of the talking character, stored by Field_TryTalk after Party_ClearBarrelStatus; no reader found
 7E:0094 1 mapHeaderByte6 in=Map_LoadHeader note=map header byte 6; no reader found in the field code (the world map uses $94 as revealTileVram)
@@ -351,3 +350,8 @@
 7E:0024 1 displaySettingByte4    in=Map_ApplyDisplaySettings note=byte 4 of the map's Map_DisplaySettings record; written here, no reader found (Map_Load's frame code reuses the cell as frameListEnd)
 7E:0025 2 displaySettingBytes56  in=Map_ApplyDisplaySettings note=bytes 5-6 of the map's Map_DisplaySettings record; written here, no reader found
 7E:0009 1 irisStepWholeHigh      in=IrisEffect_BuildWindowTable note=cleared after irisStepWhole; never read (the ldy of irisStepWhole runs with 8-bit index, the row loop adds it in 8-bit A)
+7E:0002 1 bgTileBaseNibble       in=C1:FD78-C1:FD80 note=the BG tile base nibble (here the constant 0), placed in both halves of BG12NBA
+# --- RingMenu_ScrollCamera: $1F first holds the highest party member's screen y, then the
+# distance the camera moved; the carry-set call moves it back by that amount.
+7E:001F 1 ringPartyTopY        in=C0:BFA6-C0:BFFA,C0:C000-C0:C00B note=smallest screenY of the controllable party members
+7E:001F 1 ringCameraShift      in=C0:BFFA-C0:C000,C0:C00B-C0:C037 note=pixels the camera was moved for the ring menu (0-$1C) so that the party sits below it; moved back on close

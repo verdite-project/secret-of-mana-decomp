@@ -146,8 +146,6 @@ code C1:FB0B-C1:FB0D m8 x16 t1
 code C1:FB0D-C1:FB66 m8 x8 t1
 code C1:FB66-C1:FB79 m8 x16 t1
 code C1:FCF7-C1:FD37 m8 x16 t1
-code C1:FD37-C1:FD4E m8 x8 t1
-code C1:FD4E-C1:FEE2 m8 x8 t1
 code C2:A801-C2:A852 m16 x8 t1
 code C2:A852-C2:A914 m8 x8 t1
 code C2:A914-C2:A943 m8 x16 t1

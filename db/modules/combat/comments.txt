@@ -120,18 +120,6 @@ C0:3F08 head   for characters (kindFlags bit 7), 2 for others; X reloaded from s
 C0:3F28 head JSL form of Combat_ApplyConfusionControls.
 C0:3F2C head Copies the three per-controller bytes of controllerConfigCopy to controllerConfig and flips
 C0:3F2C head   bits 0-1 of the byte of each controller whose character (slots 2, 1, 0) is STATUS_CONFUSED.
-C0:3F69 head Second half of Spell_BeginCast (entered by JML with the hardware product spell * 64
-C0:3F69 head ready): compares the caster's MP with the spell's cost (spell byte $3F); when it is
-C0:3F69 head enough queues the "<spell> Lv n" message. Returns through Combat_RestoreAndReturnFar.
-C0:3F69 head   Out: A = $FF not enough MP, 0 otherwise.
-C0:3F94 head Called when a spell effect ends on its target (Effect_RestoreTargetState, through the jump
-C0:3F94 head   table). In: X = target, Y = caster (swapped by Combat_SetActorPair, so inside X = caster,
-C0:3F94 head   Y = target). Clears both hitCooldowns. An ACTOR_KIND_ORB_OR_CHEST target stores the caster's
-C0:3F94 head   spellId in its level byte and triggers the event in its objectEvent & $FFF
-C0:3F94 head   (Stub_Event_TriggerFarResetDP). A Mana Magic spell ($20, $23) with both Mana Magic timers
-C0:3F94 head   running gives character 0 the Mana Sword (WEAPON_MANA_SWORD, old weapon saved in
-C0:3F94 head   manaSwordSavedWeapon), reselects its attack record, recalculates and triggers event 8. RTL.
-C0:4000 head Shared epilogue: PLP / PLB / PLD / RTL.
 C0:4004 head Applies one pending change of the subject per frame, first match wins: pendingHeal
 C0:4004 head   (capped 999) to HP; pendingDamage (999) to barrierHp when the barrier is up (combatFlags
 C0:4004 head   bit 4) and weaponHitBy is set (plays sound $2F, drops the barrier at 0, no hpChangeKind),

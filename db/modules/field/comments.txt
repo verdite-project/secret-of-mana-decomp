@@ -55,33 +55,6 @@ C0:B136 head (controllerCharMask & 6) << 8), X picks the next character (Field_S
 C0:B136 head on carry clear), Select -> Controller_SwitchCharacter (Y = controller); Start (also without a
 C0:B136 head character) -> Controller_ToggleCharacter. The first action found leaves by brl.
 C0:B136 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:B21C head Attack button not held for the character with bit A (1, 2, 4): with a charge level (attackLevel)
-C0:B21C head sets useAiTarget = 0 and falls through into Actor_StartAttack to release the charged attack;
-C0:B21C head otherwise, when the actor is idle (actionKind 0) and chargeGauge is nonzero, clears the gauge and
-C0:B21C head the HUD record (Hud_ClearCharacterRecord). Nothing while effectState = $40.
-C0:B21C head In: A = character bit, 8-bit A. Out: X = actor offset ((A & 6) << 8), index 16-bit.
-C0:B24A head Starts a charged attack for actor X when it is idle (effectState, weaponTrailActive, actionKind all
-C0:B24A head zero): animKey = $FF, actionKind = ACTION_CHARGED_ATTACK, moveSkipDelay and padButtons = 0, xSpeed /
-C0:B24A head ySpeed = 0, animId from AttackAnim_Choose (carry = bit 7 of useAiTarget, shifted out), then
-C0:B24A head Actor_SetPaletteCycleOn. In: X = actor offset (16-bit index), 8-bit A, useAiTarget = $FF from the
-C0:B24A head AI / 0 from the pad (Character_ReleaseCharge). DB = 0.
-C0:B287 head Far entry (jml from Ai_RunAndApplyAction for AI_ACTION_ATTACK): useAiTarget = $FF, DB = 0, then
-C0:B287 head Actor_StartAttack. In: X = actor. Returns with rtl.
-C0:B295 head Far entry (jml from Ai_RunAndApplyAction for AI actions 3 and 6): DB = 0, then
-C0:B295 head Actor_StartSwing. In: X = actor. Returns with rtl.
-C0:B29F head Uncharged attack for the character with bit A (1, 2, 4): X = actor offset ((A & 6) << 8), then
-C0:B29F head falls through into Actor_StartSwing. Entered with brl from Field_TryTalk when nothing to talk to
-C0:B29F head was found. In: 8-bit A. Sets 16-bit index.
-C0:B2A7 head Starts an uncharged attack (ACTION_SWING) for actor X when actionKind and weaponTrailActive are 0:
-C0:B2A7 head animKey = $FF, moveSkipDelay = 0, speeds 0, animId from AttackAnim_Choose with carry clear (status
-C0:B2A7 head STATUS_PYGMY: 0/1 alternating with frameCounter instead), Actor_SetPaletteCycleOn; then
-C0:B2A7 head chargeGauge = 1 (the gauge starts filling), or, when attackRecoveryTimer is set, branches into
-C0:B2A7 head Hud_ClearCharacterRecord. In: X = actor offset, 8-bit A, 16-bit index, DB = 0.
-C0:B2F6 head Resets the HUD record of the character in X (hudCharacters + 16 * slot): word +6 = $2817, bytes
-C0:B2F6 head +0-+4 = 0. Out: Y = record offset.
-C0:B2F6 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:B313 head Character_SetPaletteCycle with carry set and DB = $7E (the attack palette effect).
-C0:B313 head In: X = actor. Preserves DB.
 C0:B31F head Party_ClearBarrelStatusFar with DB = $7E: Party_ClearCharacterBarrelStatus for actor slots 0-2 (a live
 C0:B31F head character with STATUS_BARREL and none of the status+1 bits $C1 loses it; with effectState 0 also
 C0:B31F head an action other than ACTION_SWING is cancelled and the weapon graphics reloaded). Called by
@@ -204,6 +177,27 @@ C0:BCAB head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts.
 C0:BCCC head Starts the frame's sprite list: oamIndex = 0, oamHighBit = 1, oamHighIndex = 0, clears the
 C0:BCCC head high table (oamBuffer + $200 - $21F), and runs Fx_UpdateFieldEffectFar when event flag $F7 is set.
 C0:BCCC head Entered with A 16-bit, X/Y 16-bit (traced); returns with rts (8-bit A).
+C0:BEFC head Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
+C0:BEFC head eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
+C0:BEFC head Oam_RedrawObjectsForMenu, Field_RunRingMenu (X / Y as on entry), Oam_Clear, then scrolls back
+C0:BEFC head (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
+C0:BEFC head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BF38 head Draws the controller mark of each HUD record (record byte 5 = low byte of its BG3 address $5Bxx; 0 =
+C0:BF38 head no record) through Hud_DrawControllerMark, actor slots 0-2; only once event flag 0 is set. Waits
+C0:BF38 head for an NMI (nmiRequest = 2) first and writes VRAM low bytes (VMAIN 0).
+C0:BF38 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BF73 head One HUD controller mark at VRAM word A - $21 (row above, one column left): tile $21 / $22 / $23
+C0:BF73 head for controller 1 / 2 / 3 (controllerMask, else heldControllerMask of actor X), $16 for none.
+C0:BF73 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:BFA2 head Carry clear: ringPartyTopY = the smallest screen y of actor X and the live party actors without a
+C0:BFA2 head controller; when it is above $64, scrolls the view up (cameraStepY with bit 7) by up to $1C pixels
+C0:BFA2 head (ringCameraShift; two steps when $0F or more) so the party sits below the ring; else
+C0:BFA2 head ringCameraShift = 0, carry clear. Carry set: scrolls back down by ringCameraShift.
+C0:BFA2 head Entered with A 8-bit, X/Y 16-bit (traced); falls through into Camera_StepAndRedraw.
+C0:C037 head One camera step of A (cameraStepY, sign and magnitude; cameraStepX = 0): Camera_Move,
+C0:C037 head Map_UpdateScrollRequests, Oam_BeginFrame, Object_DrawAll, Oam_HideUnused, Oam_BeginFrame, then
+C0:C037 head waits for the NMI. Out: carry set.
+C0:C037 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:C059 head Only when lastDoor = $80FF: puts the party $400 pixels left of actor slot 0 (Party_WrapX), then
 C0:C059 head scrolls the camera after them in 128 frames of -8 pixels (cameraStepX = $88, sign and magnitude),
 C0:C059 head redrawing strips and sprites and waiting for the NMI each frame, with hideTimer of the three
@@ -788,6 +782,12 @@ C1:F817 head Shifts bytes right by one bit, keeping the sign, from stampTable+X 
 C1:F817 head multiple of 16. In: X, Y, DB = $7F, 8-bit A/index. Out: X/Y advanced (repeated calls chain the blocks). RTS.
 C1:E2BC head No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
 C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores).
+C1:FD37 head Moves the party $400 pixels left: character 0's xPos - $400 is stored in all three characters' xPos
+C1:FD37 head (Field_ShiftPartyAndPanCamera). RTL.
+C1:FD4E head Far entry of Map_SetBgRegisters.
+C1:FD52 head Sets the BG registers for a map: BGMODE 9 (mode 1, BG3 priority; bgModeShadow too), BG1SC $51, BG2SC
+C1:FD52 head $39, BG3SC $58 ($5C with mapChangeFlags bit 0), BG4SC 0, BG12NBA 0, BG34NBA 4. When mapHeaderFlags bits
+C1:FD52 head 3-7 are all set it switches to mode 7 with the identity matrix and enables interrupts (cli). RTS.
 # field comments. Routines run in mirror bank $02 with D = $0000 (context.txt).
 # --- tileset unpacking (stream format: docs/formats/maps.md)
 # --- actor slots and piece morphing

@@ -556,9 +556,6 @@ C1:FB01 routine World_LoadPartySpriteTiles
 C1:FB0D routine World_LoadPartySpriteTilesBody
 C1:FCF7 routine World_LoadPartyPalettes
 C1:FD10 routine Palette_LoadSpriteRow
-C1:FD37 routine Party_WrapX
-C1:FD4E routine Map_SetBgRegistersFar
-C1:FD52 routine Map_SetBgRegisters
 C1:FDE4 routine World_BuildOam
 C1:FE58 routine World_AddObjectSprites
 C1:FEE2 table   World_ObjectSpriteLists
@@ -587,8 +584,6 @@ C1:FB2E local   storeChar1Step
 C1:FB3F local   storeChar2Step
 C1:FB60 local   frameLoop
 C1:FD25 local   copyLoop
-C1:FD6E local   storeBg3Sc
-C1:FD95 local   mode7
 C1:FDFD local   nextObject
 C1:FE19 local   leftOfCamera
 C1:FE21 local   testOnScreen

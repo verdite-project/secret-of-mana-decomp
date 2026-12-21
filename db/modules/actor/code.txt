@@ -4,19 +4,13 @@
 #   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
 # jumptable <range> ...  16-bit code pointers read by the dispatch at site=
 # immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
+code C0:B21C-C0:B483 m8 x8 t1
 code C0:D1FE-C0:D28D m8 x8 t1
 code C0:D28D-C0:D2E0 m8 x16 t1
 code C0:D2E0-C0:D479 m16 x16 t1
 code C0:D479-C0:D651 m8 x16 t1
-code C0:D651-C0:D6AF m8 x16 t1
-code C0:D6AF-C0:D6D6 m16 x8 t1
-code C0:D6D6-C0:D717 m16 x8 t1
-code C0:D717-C0:D8DE m16 x8 t1
 code C0:D8DE-C0:D92D m8 x16 t1
 code C0:D92D-C0:D962 m8 x16 t1
-code C0:D962-C0:D9AE m8 x8 t1
-code C0:D9AE-C0:DA34 m16 x16 t1
-code C0:DA34-C0:DA6E m16 x16 t1
 code C0:E1A2-C0:E1A8 m8 x16 t1
 code C0:E1A8-C0:E2E1 m8 x16 t1
 code C0:E2E1-C0:E338 m8 x16 t1
@@ -59,6 +53,7 @@ code C0:FB8D-C0:FB8E m16 x16 t1
 code C0:FB8E-C0:FB8F m8 x16 t1
 code C0:FB8F-C0:FD17 m8 x16 t1
 code C0:FD17-C0:FD22 m8 x16 t1
+code C1:8089-C1:818F m8 x16 t1
 code C1:924C-C1:939C m8 x16 t1
 code C1:939C-C1:93C6 m8 x16 t1
 code C1:93C6-C1:93C9 m16 x16 t1
@@ -95,6 +90,8 @@ code C1:D742-C1:D83B m8 x16 t1
 code C1:D83B-C1:D83C m16 x16 t1
 code C1:D83C-C1:D90D m8 x16 t1
 code C1:D90D-C1:D942 m8 x16 t1
+code C1:DFCF-C1:E021 m8 x16 t1
+code C1:E021-C1:E075 m16 x16 t1
 code C1:FB79-C1:FC3C m8 x16 t1
 code C1:FC3C-C1:FCF7 m8 x16 t1
 code C2:A2E8-C2:A360 m8 x16 t1

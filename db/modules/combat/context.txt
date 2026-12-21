@@ -45,7 +45,6 @@ C0:4F1E-C0:4F4F scope=mpLossReaction    # Combat_QueueMpLossReaction
 C0:4D72-C0:4E2B scope=characterInit    # Stats_InitCharacter
 C0:3E80-C0:3F08 scope=statusChangeDetect    # Combat_DetectStatusChanges
 C0:57C9-C0:58AF scope=battleMsgUpdate    # BattleMsg_Update
-C0:3F69-C0:3F94 scope=mpCostCheck    # Spell_CheckMpCost
 C0:38A0-C0:38CE scope=randomNext    # Random_Next
 C0:3E35-C0:3E80 scope=triggerPositionSave    # Party_SaveTriggerPosition
 C0:54E7-C0:5536 scope=itemEffect    # Item_ApplyEffect
