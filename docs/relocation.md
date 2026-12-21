@@ -333,6 +333,7 @@ database still writes as a number. `tools/unrefcheck.py` lists them for the whol
 python tools/unrefcheck.py              # the unreferenced labels, one line each, with evidence
 python tools/unrefcheck.py --summary    # counts per class only
 python tools/unrefcheck.py --all        # every label in a non-fixed file, with its class
+python tools/unrefcheck.py --write-allow  # rewrite db/unreferenced.txt from the current state
 ```
 
 It takes every global label in a non-`fixed` file and looks for a reference into the label's
@@ -343,8 +344,13 @@ is referenced, and the interior labels of a referenced codec or typed range. Eac
 the evidence for the dead/alive question: CDL data and code bytes (merged and forced coverage)
 and the instructions that read it (`merged*.romread.tsv`). A second section lists unlabelled
 insertion points (typed/codec/table starts after data, where `--shift data=N` inserts bytes)
-that nothing references. It is not a lint class: the 103 dead labels below would be 103 standing
-warnings, and the useful signal is the change in that list, not its length.
+that nothing references.
+
+`db/unreferenced.txt` holds the known list (address, kind, name; written once with
+`python tools/unrefcheck.py --write-allow` from the 103 labels below), and `tools/lint.py` runs
+the same test against it: an unreferenced label that is not listed is a **warning** (a new
+relocation gap, or a dead label to add with its reason), a listed label that is referenced now,
+or no longer exists, is a **note** (remove the line). So the signal is the change in the list.
 
 **State on 2026-12-20:** 5,592 referenced, 419 in `fixed` files, 45 interior labels of
 referenced codec ranges, 20 inside referenced units, 1 fall-through (`Controller_TakeCharacterFinish`,

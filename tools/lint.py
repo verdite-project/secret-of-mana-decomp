@@ -207,6 +207,8 @@ def main():
     code_overlaps(database, extra)
     align_checks(database, prog, g, extra)
     codec_labels_fresh(database, extra)
+    import unrefcheck
+    unref_notes = unrefcheck.check(prog, extra, Problem)
     problems = database.problems + prog.problems + extra + style
     if args.module:
         # SOM_DB may give the database with forward slashes: compare normalised absolute paths
@@ -231,6 +233,9 @@ def main():
                 nerr += 1
             else:
                 nwarn += 1
+    for (f, n, msg) in unref_notes:
+        if not args.module:
+            print("%s:%d: note: %s" % (os.path.relpath(f, ROOT).replace("\\", "/") if f else "?", n, msg))
     import frames
     fc = frames.counts(prog)
     mods = [args.module] if args.module else sorted(fc)

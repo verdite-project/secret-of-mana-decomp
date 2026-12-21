@@ -48,6 +48,7 @@ db/
   modules.txt                 module map: address range -> module, source file   (written by tools/dis/relayout.py)
   layout.txt                  the source layout: first address, module, file      (coordinator)
   seeds.txt                   trace seeds and overrides for the whole ROM        (core/coordinator)
+  unreferenced.txt            labels known to be unreferenced (lint checks it; docs/relocation.md)
   global/
     ram.txt structs.txt consts.txt   symbols shared by every module             (coordinator)
   modules/<module>/           one directory per unit of work; ONE agent edits it at a time
