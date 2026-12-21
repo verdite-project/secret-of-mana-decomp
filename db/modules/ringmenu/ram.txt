@@ -8,7 +8,7 @@
 7E:180C 2 ringEntriesHidden       note=1 when no entry was placed on screen this frame
 7E:180C 2 iconVramAddr            scope=ringIcons note=VRAM word address of the next icon
 7E:180E 2 ringAngleTable          note=address in bank D8 of the angle list for ringEntryCount entries (RingMenu_Angles)
-7E:1810 2 iconPaletteOffset       scope=ringIcons note=colour offset 0/5/10 added by Icons_ConvertTile
+7E:1810 1 iconPaletteOffset       scope=ringIcons note=colour offset 0/5/10 added by Icons_ConvertTile
 7E:1812 8 targetCandidates        scope=target note=actor addresses of up to three targets, then $FFFF (all) or $FFFE (no 'all' entry); 0 = none
 7E:1814 2 ringAnimDir             note=+1 / -1: direction of the animation (ring order)
 7E:1816 2 ringRotation            note=angle added to every entry ($400 = full turn)

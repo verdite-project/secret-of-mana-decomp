@@ -284,7 +284,7 @@ Field_NmiDialogueWindow:
     rts
 
 ; NMI uploads: for each HUD record with byte 5 set, seven tile bytes (record bytes 6, 7, 0-4) to the
-; VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from stampTable, built
+; VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from 7F:FF00, built
 ; by Field_DrawBg3SceneColumn) to bg3SceneVram; with tileAnimFlags bit 7 (cleared), $80 bytes from
 ; bank $DC tileAnimSource to tileAnimVram; with tileAnim2Count bit 7 (cleared), each pending record
 ; of tileAnim2Records (7F:8200, $10 bytes each): modes 2-3 two VRAM words, $0A/$0B/$0D four words

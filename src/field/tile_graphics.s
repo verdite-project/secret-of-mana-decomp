@@ -544,7 +544,7 @@ Obj_LoadMirroredTiles:
 
 ; Loads the BG3 tiles: first clears $40 words at VRAM $4000 (re-running channel 7 as Map_InitBg3 left it:
 ; fixed source, so it must run right after that clear), then Gfx_Bg3Tiles ($300 bytes) from $4040, then expands
-; 8 blocks of 16 bytes of Gfx_Bg3ShiftTiles through stampTable+16 (7F:FF10) with Bg3_ExpandShiftedTiles;
+; 8 blocks of 16 bytes of Gfx_Bg3ShiftTiles through bg3ShiftedTiles+16 (7F:FF10) with Bg3_ExpandShiftedTiles;
 ; DB = $7F during that. RTS.
 Bg3_LoadTiles:
     sep #$10
@@ -584,7 +584,7 @@ Bg3_LoadTiles:
     ldy #$00
 @copyWord:
     lda f:Gfx_Bg3ShiftTiles,x
-    sta a:.loword(stampTable+16),y
+    sta a:.loword(bg3ShiftedTiles+16),y
     inx
     inx
     iny
@@ -599,7 +599,7 @@ Bg3_LoadTiles:
     plb
     rts
 
-; Expands one 16-byte BG3 block (at stampTable+$10) into 9 blocks and DMAs them ($90 bytes from stampTable)
+; Expands one 16-byte BG3 block (at bg3ShiftedTiles+$10) into 9 blocks and DMAs them ($90 bytes from 7F:FF00)
 ; to VRAM at the current address: a copy shifted left by one bit (bit 0 kept) at +$00, the source
 ; at +$10, then 7 blocks each shifted right (arithmetic) one more bit at +$20..+$80. Needs DB = $7F and channel 7 as Bg3_LoadTiles
 ; leaves it (bank $7F, high byte $FF, VRAM target). RTS.
@@ -628,13 +628,13 @@ Bg3_ExpandShiftedTiles:
     rts
 
 ; Shifts bytes left by one bit, keeping bit 0 (bit 7 is lost: (b << 1) | (b & 1)), from
-; stampTable+X to stampTable+Y, until Y reaches a multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
+; bg3ShiftedTiles+X to bg3ShiftedTiles+Y, until Y reaches a multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
 Gfx_ShiftBytesLeftKeepBit0:
-    lda a:.loword(stampTable),x
+    lda a:.loword(bg3ShiftedTiles),x
     sta z:shiftBit0Copy
     lsr z:shiftBit0Copy
     rol a
-    sta a:.loword(stampTable),y
+    sta a:.loword(bg3ShiftedTiles),y
     inx
     iny
     tya
@@ -643,14 +643,14 @@ Gfx_ShiftBytesLeftKeepBit0:
     bne Gfx_ShiftBytesLeftKeepBit0
     rts
 
-; Shifts bytes right by one bit, keeping the sign, from stampTable+X to stampTable+Y, until Y reaches a
+; Shifts bytes right by one bit, keeping the sign, from bg3ShiftedTiles+X to bg3ShiftedTiles+Y, until Y reaches a
 ; multiple of 16. In: X, Y, DB = $7F, 8-bit A/index. Out: X/Y advanced (repeated calls chain the blocks). RTS.
 Gfx_ShiftBytesRightSigned:
-    lda a:.loword(stampTable),x
+    lda a:.loword(bg3ShiftedTiles),x
     .a8
     cmp #$80
     ror a
-    sta a:.loword(stampTable),y
+    sta a:.loword(bg3ShiftedTiles),y
     inx
     iny
     tya

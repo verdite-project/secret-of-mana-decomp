@@ -100,7 +100,7 @@ Field_UpdateBg3Scene:
     sep #$30
 
 ; Draws the BG3 picture column that the scroll in bg3ScrollX has just exposed into the buffer
-; stampTable and sets bg3SceneVram = $5D00 + VRAM column; Field_NmiUploadHudAndTiles uploads
+; bg3SceneColumn (7F:FF00) and sets bg3SceneVram = $5D00 + VRAM column; Field_NmiUploadHudAndTiles uploads
 ; $18 bytes from there, 12 tilemap words (VMAIN $81, a vertical strip), while bg3SceneState is
 ; nonzero: it writes only DASL7, and DASH7 is 0 there (the OAM DMA on channel 7 earlier in
 ; Field_Nmi leaves the count at 0, Map_UploadTilemapStrips only clears DASH7), so tile rows
@@ -165,7 +165,7 @@ Field_DrawBg3SceneColumn:
     lda #$0000
     tax
 @clearLoop:
-    sta f:stampTable,x
+    sta f:bg3SceneColumn,x
     inx
     inx
     cpx #$24
@@ -210,7 +210,7 @@ Field_DrawBg3SceneColumn:
     clc
     adc #$20
 @storeTile:
-    sta a:.loword(stampTable),y
+    sta a:.loword(bg3SceneColumn),y
     iny
     iny
     rep #$20
@@ -254,7 +254,7 @@ Field_DrawBg3SceneColumn:
     asl a
     sec
     rol a
-    sta a:.loword(stampTable),y
+    sta a:.loword(bg3SceneColumn),y
     txa
     clc
     adc #$0C

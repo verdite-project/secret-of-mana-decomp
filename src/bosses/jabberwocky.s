@@ -529,7 +529,7 @@ JabberHead_Wither:
 @useStep:
     lda z:<witherTile
 @storeTile:
-    sta a:SpritePiece::tile+1,x
+    sta a:PieceList::pieces+SpritePiece::tile,x
     lda z:<witherTile
     sec
     sbc #$0002

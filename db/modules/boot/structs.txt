@@ -57,7 +57,7 @@ end
 struct DeferNode size=8
   $00 1 link               # byte offset into the node block
   $01 3 dest               # 24-bit destination
-  $04 1 count              # 0 = 256
+  $04 1 count              # 0 = 256; the 16-bit store of bank $7F to dest+2 at 7E:C932 also zeroes it
   $05 3 data               # up to 3 bytes inline, else the 24-bit source address
   $00 2 freeLink view=freeList  # while on the free list, the address of the next free node (16-bit)
 end
@@ -89,7 +89,7 @@ end
 struct TileArea size=8
   $00 1 vramUnit           # first 1K-word VRAM unit (Vram_AllocUnits)
   $01 1 unitCount
-  $02 1 depth              # 1 = 2bpp, 2 = 4bpp, 3 = 8bpp
+  $02 1 depth              # 1 = 2bpp, 2 = 4bpp, 3 = 8bpp; Tile_AllocTile (7E:824B, cmp #3) and Tile_UploadTile (7E:830F, Util_BitMask) read it as a word without masking, relying on byte $03, which nothing writes, staying 0
   $04 2 nextTile           # owner-map byte where the next search starts
   $06 2 ownerMap           # heap block, one owner byte (task id) per tile
 end
@@ -139,7 +139,7 @@ end
 struct HuffReader size=8
   $00 3 pointer            # 24-bit address of the next input word
   $04 2 bitBuffer          # shifted left one bit per decoded bit
-  $06 1 bitsLeft           # bits left in bitBuffer (refilled 16 at a time); read and written as a word
+  $06 1 bitsLeft           # bits left in bitBuffer (refilled 16 at a time); read and written as a word that keeps pendingRun: the low byte is tested with bit #$00FF, 16 is added only when it is 0 and it is decremented only when it is not, so no carry or borrow reaches pendingRun; Huff_InitStream's 16-bit stz clears both
   $07 1 pendingRun         # bit 7 set: a run of zero coefficients is still being returned (count in bits 0-6)
 end
 

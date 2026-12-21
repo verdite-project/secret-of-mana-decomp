@@ -59,7 +59,7 @@ struct FxSpellEffect size=$2E
   $27 1 targetCount
   $28 2 caster               # caster's actor record; high byte gives the slot
   $2A 2 frameLimit           # frames a round may last
-  $2C 1 repeat               # nonzero: Fx_EndSpellEffectRound keeps the record for another round
+  $2C 2 repeat               # nonzero: Fx_EndSpellEffectRound keeps the record for another round (word test); Fx_StartDarkForce stores and tests it as a word, Fx_StartTargetBursts and the palette layer use the low byte; the high byte is never written on its own
 end
 
 # Palette layer record ($28 bytes from the heap): set up by Fx_StartPaletteLayer for an effect

@@ -559,8 +559,8 @@ D0:D624 head   then the end; not for items 6-9 (id low 5 bits). The end (0) is s
 D0:D624 head   +8, after the digit, keeps what the last help line left there.
 D0:D66F head Magic ring details: in a spell list first the cost (menuSpellCost); then the MP mark and the
 D0:D66F head   caster's mp '/' mpMax (actor 1 when ringCharacter is odd, else actor 2) and the end. Falls through
-D0:D66F head   into RingMenu_AppendNothing (rts). In a spell list the line fills ringHelpText and the second
-D0:D66F head   byte of the closing word is written to 7E:19E0, one past it.
+D0:D66F head   into RingMenu_AppendNothing (rts). In a spell list the line runs to ringHelpText+16 (the second
+D0:D66F head   byte of the closing word).
 D0:D6BF head Detail handler of the settings ring: nothing (rts); also the end of RingMenu_AppendSpellCost.
 D0:D6C0 head Weapon ring: attackPower now, arrow, attackPower with the weapon under the cursor (the weapon
 D0:D6C0 head   byte is swapped in for RingMenu_RecalculateCharacter and put back; tail-jumps to a final recalculation).

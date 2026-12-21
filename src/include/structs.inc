@@ -649,8 +649,7 @@
     targetCount          .res 1
     caster               .res 2
     frameLimit           .res 2
-    repeat               .res 1
-                         .res 1
+    repeat               .res 2
 .endstruct
 
 .struct FxSprite
