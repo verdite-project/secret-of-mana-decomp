@@ -149,6 +149,7 @@ Layer_AutoScroll:
     beq @advance
     cmp #$01
     bne @checkConstant
+    ; Never runs: layerScrollState+2 is only ever 0 or 2 here; no map header selects a scroll preset with a wave nibble (8: presets 5 and 9) or a byte-3 nibble (20-31, the $FF fill).
     jsr Layer_AutoScrollWave
     bra @advance
 @checkConstant:
@@ -157,6 +158,7 @@ Layer_AutoScroll:
     jsr Layer_AutoScrollConstant
     bra @advance
 @otherMode:
+    ; Never runs: layerScrollState+2 is only ever 0 or 2 here; no map header selects a scroll preset with a wave nibble (8: presets 5 and 9) or a byte-3 nibble (20-31, the $FF fill).
     jsr Layer_AutoScrollWave
 @advance:
     sep #$30
@@ -172,6 +174,7 @@ Layer_AutoScroll:
 ; (SineQuarterTable, mirrored by phase bit 8, negative for bit 9) times amplitude +12 through the
 ; M7A/M7B multiplier; the fraction accumulates in +6, the whole part (at most 8) becomes the step,
 ; applied by Layer_AddAutoScroll (bra). No step: plain rts. In: X = layerScrollState offset.
+; Never runs: called only for wave modes; no map header selects a scroll preset with a wave nibble (8: presets 5 and 9) or a byte-3 nibble (20-31, the $FF fill).
 Layer_AutoScrollWave:
     rep #$30
     .a16

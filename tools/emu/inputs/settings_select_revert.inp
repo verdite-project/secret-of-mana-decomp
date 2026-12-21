@@ -1,0 +1,96 @@
+# settings_select_revert.inp -- for a job that starts on the field with a party of three
+# (tools/emu/joblists/unexecuted.jsonl, job menu_select_revert): the weapon- and magic-level
+# pages of the second character, the action grid, then Select inside the window editor and the
+# controller editor before any changed configuration remaps the buttons. Presses in the
+# full-screen menus are held 8 frames. Not reactive.
+wait 60
+press Y              # ring menu, weapon ring of the first character
+wait 40
+press X              # the second character
+wait 40
+press Down           # settings ring
+wait 30
+press Left
+wait 30
+press Left
+wait 30
+press Left           # levels
+wait 30
+press B              # weapon-level page of the second character
+wait 150
+press R 8            # magic-level page
+wait 150
+press B 8            # cursor
+wait 150
+press Right 8
+wait 60
+press B 8
+wait 150
+press L 8            # back to the weapon-level page
+wait 150
+press Y 8            # leave
+wait 200
+press Y              # ring menu (weapon ring of the first character)
+wait 40
+press Down           # settings ring, on the levels entry
+wait 30
+press Left           # action grid
+wait 30
+press B
+wait 150
+press Right 8        # move the cell cursor
+wait 30
+press Down 8
+wait 30
+press B 8            # place the character: the gauge step
+wait 60
+press Left 8
+wait 30
+press B 8
+wait 60
+press A 8            # back to the field
+wait 60
+press Y              # ring menu, settings ring on the action grid entry
+wait 40
+press Left
+wait 30
+press Left           # window edit
+wait 30
+press B
+wait 150
+press Down 8         # next window
+wait 30
+press Right 8        # its pattern
+wait 30
+hold A 20
+hold A+Right 8
+hold A 10
+wait 20
+hold Select 8
+wait 60
+hold X 20
+hold X+Left 8
+hold X 10
+wait 20
+hold Select 8
+wait 60
+hold Select 8
+wait 120
+press Y
+wait 40
+press Right
+wait 30
+press B
+wait 150
+hold B 30
+hold B+Right 8
+hold B 20
+wait 30
+hold Select 8
+wait 60
+press R 8
+wait 60
+hold Select 8
+wait 60
+hold Select 8
+wait 200

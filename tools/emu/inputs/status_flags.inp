@@ -1,0 +1,19 @@
+# status_flags.inp -- for a job on the field with a party of three whose status words are poked
+# (job status_flags of tools/emu/joblists/unexecuted.jsonl): the ring menu's status screen of
+# each of the three characters. Not reactive.
+wait 60
+press Y              # ring menu
+wait 40
+press Down           # settings ring, equip entry
+wait 30
+press Left           # targeting
+wait 30
+press Left           # status
+wait 30
+press B              # open the status screen (first character)
+wait 150
+press B 8            # second character
+wait 150
+press B 8            # third character
+wait 150
+wait 60

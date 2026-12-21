@@ -38,10 +38,10 @@ data bytes of the ROM: none of the matches is an entry of a pointer table; they 
 tile, set-up script, sine and sound data, or across the bytes of two other words. And no emulator run executed any of these routines, apart from the event opcode handlers
 that forced jobs ran through injected scripts (below).
 
-The [coverage figures](relocation.md#what-it-covers-and-what-it-does-not) count 15,516 code
-bytes that no compared run executed. Of these, 7,189 lie in the dead routines of this page and
-1,109 in the dead branches of live routines; the other 7,218 can run but no input or job
-reached them.
+The [coverage figures](relocation.md#what-it-covers-and-what-it-does-not) count 12,830 code
+bytes that no compared run executed. Of these, 7,991 lie in the dead routines of this page and
+1,461 in the dead branches of live routines; the other 3,378 can run but no input or job
+reached them ([listed there](relocation.md#code-that-can-run-and-no-comparison-executed)).
 
 ## Summary
 
@@ -55,21 +55,28 @@ reached them.
 | [Lunar Magic's ninth effect](#lunar-magics-ninth-effect) | 1 | 10 | the random index is 0-7 |
 | [Mana Beast's buff spells](#mana-beasts-buff-spells) | 5 | 37 | no reference to the routine that picks them |
 | [Tropicallo's blinker](#tropicallos-blinker) | 5 | 169 | nothing spawns it |
+| [Set-up script opcodes no script uses](#set-up-script-opcodes-no-script-uses) | 9 | 146 | no set-up script contains the opcode |
+| [Object sprite-script commands no script uses](#object-sprite-script-commands-no-script-uses) | 9 | 218 | no object sprite script contains the command |
+| [Action-script opcodes no script uses](#action-script-opcodes-no-script-uses) | 6 | 71 | no action script contains the opcode |
+| [Aegagropilon's swallow attack](#aegagropilons-swallow-attack) | 3 | 157 | the boss's mode is never `$8000` |
+| [Mana Beast's defeat event](#mana-beasts-defeat-event) | 1 | 36 | nothing sets state `$14` |
+| [Wave-scrolled layers](#wave-scrolled-layers) | 3 | 170 | no map selects a wave scroll preset |
 | [The second staff roll engine](#the-second-staff-roll-engine) | 16 | 603 | no reference |
 | [Far-call entries and stubs with no caller](#far-call-entries-and-stubs-with-no-caller) | 28 | 274 | no reference |
 | [Fx engine helpers](#fx-engine-helpers) | 11 | 468 | no reference |
 | [Set-up object helpers and maths](#set-up-object-helpers-and-maths) | 14 | 610 | no reference |
 | [Other leftovers](#other-leftovers) | 12 | 272 | no reference |
-| [Fx routines only dead branches call](#fx-routines-only-dead-branches-call) | 2 | 131 | called only from [dead branches](#dead-branches-inside-live-routines) |
-| **Total** | **269** | **7,480** | |
+| [Routines only dead branches call](#routines-only-dead-branches-call) | 3 | 135 | called only from [dead branches](#dead-branches-inside-live-routines) |
+| **Total** | **301** | **8,282** | |
 
 Bytes are the routine's code bytes, from its label to the next routine (for
-`ManaBeast_ChooseSpellByBuffs` to the live label inside it). 291 of the 7,480 bytes, all in event
+`ManaBeast_ChooseSpellByBuffs` to the live label inside it). 291 of the 8,282 bytes, all in event
 opcode handlers, are marked executed in the coverage only because forced jobs injected those
-opcodes; the other 7,189 were never executed. By module, the dead bytes that were never executed
-are: `ai` 3,744, `magic` 713, `fx` 630, `object` 610, `cutscene` 603, `bosses` 307, `system` 171,
-`ringmenu` 155, `event` 111, `field` 64, `actor` 43, `sound` 20, `combat` 18. The dead branches
-add 1,109 bytes, none of them executed: `fx` 421, `field` 296, `actor` 251, `magic` 141.
+opcodes; the other 7,991 were never executed. By module, the dead bytes that were never executed
+are: `ai` 3,744, `object` 1,045, `magic` 713, `fx` 630, `cutscene` 603, `bosses` 500, `field`
+238, `system` 171, `ringmenu` 155, `event` 111, `actor` 43, `sound` 20, `combat` 18. The dead
+branches add 1,461 bytes, none of them executed: `field` 448, `fx` 421, `actor` 341, `magic` 142,
+`ai` 60, `bosses` 33, `object` 7, `combat` 7, `system` 1, `sound` 1.
 
 ## Cannot run on this cartridge
 
@@ -402,6 +409,133 @@ add 1,109 bytes, none of them executed: `fx` 421, `field` 296, `actor` 251, `mag
 - **What it appears to be.** A palette blinker for the Tropicallo fight (it fades palette row 15
   between two palettes chosen by the spawn parameter) that the boss's code never spawns.
 
+### Set-up script opcodes no script uses
+
+| Opcode | Routine | Address | Bytes |
+|---|---|---|---:|
+| `$02`, `$03` | `Setup_OpNop` | C2:222A | 1 |
+| `$05`, `$06` | `Setup_OpNopAlt` | C2:223C | 1 |
+| `$07` | `Setup_OpClearObjects` | C2:223D | 3 |
+| `$07` (its only caller is `Setup_OpClearObjects`) | `SetupObj_ClearAll` | C2:0CEA | 104 |
+| `$08` | `Setup_OpSound` | C2:2240 | 9 |
+| `$14` | `Setup_OpSkipWord` | C2:226C | 9 |
+| `$15` | `Setup_OpSkipWordAlt` | C2:2275 | 9 |
+| `$14`, `$15` (reached only from the two above) | `Setup_DoNothing` | C2:272C | 1 |
+| `$1A` | `Setup_OpUnpackVramHigh` | C2:23E7 | 9 |
+
+- **Why they cannot run.** The set-up scripts are run by `Setup_RunScript`, which reaches its
+  handlers only through `Setup_OpcodeHandlers` (C2:21DA; one reader, `Setup_Dispatch`), indexed
+  by the opcode byte. Its three calls run the common script `Setup_Scripts` and the entries of the
+  two 44-word tables `Setup_StartScripts` (C2:00EE) and `Setup_Phase2Scripts` (C2:0146), indexed
+  by object type. Decoded with
+  `tools/formats/vm/setup.py` (`assets/vm/setup/scripts.oss`), the scripts use only the opcodes
+  `$01`, `$04`, `$11`-`$13`, `$16`-`$19` and `$1B`-`$1E`. Opcode `$00` shares its handler with
+  `$01`, and `$09`-`$10` share theirs with `$11`, so those handlers are live.
+- **To check it again.** The opcode names in `assets/vm/setup/scripts.oss`.
+- **What they appear to be.** Script opcodes of the engine that the finished scripts do not need:
+  two that do nothing, one that clears every object record, a sound command, two that skip a word
+  and an unpack to the VRAM high bytes.
+
+### Object sprite-script commands no script uses
+
+| Command | Routine | Address | Bytes |
+|---|---|---|---:|
+| `$03` | `ObjAnim_ToggleVFlip` | C2:146E | 12 |
+| `$05` | `ObjAnim_ClearHFlip` | C2:147A | 12 |
+| `$09` | `ObjAnim_ClearVFlip` | C2:1486 | 12 |
+| `$0B` | `ObjAnim_SetVFlip` | C2:149E | 12 |
+| `$0F` | `ObjAnim_Nop` | C2:17E4 | 3 |
+| `$13` | `ObjAnim_SetParam` | C2:17F0 | 18 |
+| `$21` | `ObjAnim_SetLinkedAnimStep` | C2:18D6 | 48 |
+| `$23` | `ObjAnim_SetLinkedSpeed` | C2:1906 | 45 |
+| `$27` | `ObjAnim_ClearBgMap` | C2:19CE | 56 |
+
+- **Why they cannot run.** `SetupObj_RunAnimCommand` is the only reader of
+  `ObjAnim_CommandHandlers`; command n (odd) selects entry (n - 1) / 2. The commands come from the
+  sprite scripts of the set-up objects behind `SetupAnim_ScriptTable` (DB:F9A8, 380 words, up to
+  `SetupFrames_DB`). Decoded with `tools/formats/setup/sprite.py` (`assets/setup/scripts.txt`),
+  every script uses only the commands `$01`, `$07`, `$0D`, `$11`, `$15`, `$17`, `$19`, `$1B`,
+  `$1D`, `$1F`, `$25`, `$29`, `$2B`, `$2D`, `$2F`, `$31` and `$33`, and frames.
+- **To check it again.** The command names in `assets/setup/scripts.txt`.
+- **What they appear to be.** Flip, parameter and linked-object commands that no boss or object
+  script uses.
+
+### Action-script opcodes no script uses
+
+| Opcode | Routine | Address | Bytes |
+|---|---|---|---:|
+| `$07` | `ActionOp_SetVFlip` | C2:3866 | 15 |
+| `$08` | `ActionOp_ToggleHFlip` | C2:3875 | 12 |
+| `$09` | `ActionOp_ToggleVFlip` | C2:3881 | 12 |
+| `$0B` | `ActionOp_ClearVFlip` | C2:3899 | 12 |
+| `$0C` | `ActionOp_SetAttackRecord` | C2:38A5 | 10 |
+| `$0D` | `ActionOp_SetShadow` | C2:38AF | 10 |
+
+- **Why they cannot run.** `ScriptedObj_DispatchOp` is the only reader of `ActionOp_Handlers`.
+  Decoded with `tools/formats/setup/actions.py` (`assets/setup/actions.txt`, every action of the
+  15 records, jumps followed), no action uses `vflip_on`, `hflip_toggle`, `vflip_toggle`,
+  `vflip_off`, `attack_record` or `shadow`.
+- **To check it again.** `assets/setup/actions.txt` ([formats/action-scripts.md](formats/action-scripts.md)).
+- **What they appear to be.** The rest of the flip set and two record setters that the actions of
+  the finished game do not use.
+
+### Aegagropilon's swallow attack
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Aegagropilon_SwallowTarget` | C2:52B7 | 57 |
+| `Aegagropilon_MarkHitOnTarget` | C2:52F0 | 57 |
+| `Aegagropilon_ReleaseTarget` | C2:5329 | 43 |
+
+- **Why they cannot run.** They are called only by actions `$14`-`$16` of
+  `Aegagropilon_AttackList04`, and that list is chosen only when `BossObject::mode` (+`$7E`) is
+  `$8000`: bit 15 set with low byte 0 (`Aegagropilon_IdleListMode0` and
+  `Aegagropilon_AttackMode0`, whose branches are in the [dead branches](#dead-branches-inside-live-routines)).
+  Every write of the word is known: the action pokes `$0001` (action `$09`), `$0000` (actions
+  `$0F`, `$14`, `$18`) and `$8000` (action `$17`); `Aegagropilon_AttackMode1` ORs in `$8000`
+  only while the low byte is 1; `Actor_LoadAttackRecord` stores a word of the weapon piece table
+  there (`Actor::mode` shares the offset), and those words, sets 0-72 of `Pieces_Weapons`, are all
+  below `$8000`. Object records 3-11 are cleared when the entity list is loaded. Actions `$17` and
+  `$18` are in none of the object's 16 lists (C2:D8F2-D919).
+- **What it appears to be.** A swallow-and-release attack (hold a character at the boss's
+  position, then let it go) that the boss's lists never pick.
+
+### Mana Beast's defeat event
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `ManaBeast_TriggerDefeatEvent` | C2:977B | 36 |
+
+- **Why it cannot run.** It is state `$14` of `ManaBeast_States`, which only `ManaBeast_Update`
+  reads. The state writes in `bosses/mana_beast.s` store `$01`, `$05`-`$09`, `$0B`, `$0D`-`$12`
+  or increment (1 -> 2 -> 3 -> 4, 9 -> 10, 11 -> 12, `$12` -> `$13`), and state `$13` sets `$10`.
+  The generic routines that increment a set-up object's state are not in the table. Nothing sets
+  `$14`.
+- **What it appears to be.** A defeat event like `GreatViper_TriggerDefeatEvent`; the copy
+  `LimeSlime_TriggerDefeatEventUnused` (below) is another.
+
+### Wave-scrolled layers
+
+| Routine | Address | Bytes |
+|---|---|---:|
+| `Layer_AutoScrollWave` | C0:DB48 | 86 |
+| `Layer_SetWaveFromTable` | C2:A7AD | 40 |
+| `Layer_SetWaveParams` | C2:A7D5 | 44 |
+
+- **Why they cannot run.** A map's scroll preset is header byte 4 & `$1F`;
+  `Map_ApplyScrollPreset`, called only from `Map_Load` after the header is read, turns its record
+  in `Map_ScrollPresets` into the modes of `layerScrollState`, whose mode bytes (+2) only it, the
+  routines it calls and the clear write. The 396 map headers select presets 0, 1, 3, 4, 6, 7, 8 and
+  10-19. Wave scrolling needs a mode nibble of 8 (`Layer_SetScrollMode` `@mode8Wave`: presets 5 and
+  9) or a non-zero byte-3 nibble (`Layer_SetWaveFromTable`: presets 20-31, the `$FF` fill); speed 8
+  needs a speed nibble of 7 or 15, which no used preset has. So the mode bytes are only ever 0 or
+  2, and `Layer_AutoScroll` never calls `Layer_AutoScrollWave`. The branches of `Layer_AutoScroll`,
+  `Map_ApplyScrollPreset` and `Layer_SetScrollMode` that lead to them are in the
+  [dead branches](#dead-branches-inside-live-routines).
+- **To check it again.** `scroll_preset` in `assets/maps/maps/*.json` and
+  `assets/maps/scroll_presets.json`.
+- **What they appear to be.** A sine-wave layer scroll that the finished maps do not use.
+
 ### The second staff roll engine
 
 | Routine | Address | Bytes |
@@ -548,24 +682,28 @@ add 1,109 bytes, none of them executed: `fx` 421, `field` 296, `actor` 251, `mag
   `ManaBeast_TriggerDefeatEvent`), a lone `rts` (`Dragon_ReturnUnused`) and helpers whose callers
   are gone. `Unused_Hud_ClearForAiAllies` never stores its loop index; its header describes it.
 
-### Fx routines only dead branches call
+### Routines only dead branches call
 
 | Routine | Address | Bytes |
 |---|---|---:|
 | `Fx_FindFreeSpriteGroup` | C1:3FD0 | 95 |
 | `Fx_RunDmaQueueNow` | C1:2A5C | 36 |
+| `Entity_InitMonsterFar` | C0:E034 | 4 |
 
 - **Why they cannot run.** Each has one caller, and the caller is a dead branch of the next
   section: `Fx_FindFreeSpriteGroup` is called only at C1:4060, in the sprite-group path of
-  `Fx_AllocSprite` (`fxSingleSprites` is never 0), and `Fx_RunDmaQueueNow` only from `@runNow` of
-  `Fx_KickDmaQueue` (`fxDmaImmediate` is never set).
-- **What they appear to be.** The group allocator of the Fx sprite pool and a way to run the DMA
-  queue outside the NMI; the effects the game has use neither.
+  `Fx_AllocSprite` (`fxSingleSprites` is never 0), `Fx_RunDmaQueueNow` only from `@runNow` of
+  `Fx_KickDmaQueue` (`fxDmaImmediate` is never set), and `Entity_InitMonsterFar` only at C1:D9DD,
+  in the clone action of `Ai_RunAndApplyAction` (no AI action is ever 5).
+- **What they appear to be.** The group allocator of the Fx sprite pool, a way to run the DMA
+  queue outside the NMI and the far entry of the monster set-up for a cloned monster; the game
+  uses none of them.
 
 ## Dead branches inside live routines
 
-Live routines hold code that only a value the data never holds can reach. These bytes are not in
-the table above; they are 1,109 in all.
+Live routines hold code that only a value the data never holds can reach, and a few hold bytes
+after their last return or jump that nothing reaches at all. These bytes are not in
+the table above; they are 1,461 in all.
 
 | Routine | Dead part | Bytes | Reached only when |
 |---|---|---:|---|
@@ -584,9 +722,21 @@ the table above; they are 1,109 in all.
 | `Fx_AllocSprite` | C1:405E-4089 (`@allocGroup`) | 44 | `fxSingleSprites` = 0 |
 | `Fx_FreeSprite` | C1:40FD-4112 (`@freeGroup`) | 22 | `fxSingleSprites` = 0 |
 | `Fx_KickDmaQueue` | C1:2A3F-2A41 (`@runNow`) | 3 | `fxDmaImmediate` (7E:8210) non-zero |
+| `Aegagropilon_IdleListMode0` | C2:51AD-51B0 (the choice of `Aegagropilon_AttackList04`) | 4 | the boss's mode is `$8000` |
+| `Aegagropilon_AttackMode0` | C2:51E7-51FE (the same) | 24 | the same |
+| `Layer_AutoScroll` | C0:DB2B-DB2F, C0:DB39-DB3B (the calls of `Layer_AutoScrollWave`) | 8 | a map selects a wave scroll preset |
+| `Map_ApplyScrollPreset` | C2:A71E-A722, C2:A749-A74D (the calls of `Layer_SetWaveFromTable`) | 10 | the same |
+| `Layer_SetScrollMode` | C2:A794-A795 (speed 8), C2:A79A-A7AC (`@mode8Wave`) | 21 | a speed nibble of 7 or 15, or a mode nibble of 8 |
+| `AnimScript_ExecCmd1Byte` | C1:D66D-D671 (`$8C`), C1:D681 (`$8E`) | 6 | an animation script holds the command |
+| `AnimScript_ExecCmd2Byte` | C1:D701-D703 and C1:D8F2 (`$E0`-`$EF`), C1:D78D-D7A1 (`$B6`, `$B7`), C1:D7A6 (`$B8`), C1:D7DE (`$BD`-`$BF`), C1:D840-D877 (`$D0`) | 83 | the same |
+| `AnimScript_Cmd4Byte` | C1:D502 (`$FA`; `$FB`-`$FE` in effect scripts) | 1 | the same |
+| `AttackAnim_GetTargetRange` | C1:E520-E522, C1:E5A5-E611 (`@monsterNearest` to the end of its search) | 112 | a monster attacker enters with carry clear |
+| `Ai_RunAndApplyAction` | C1:D9C4-D9E2 (`@spawnClone`, action 5), C1:DAC2-DADC (action `$C0`) | 58 | an AI action of 5 or `$C0` |
+| 17 routines (below) | the bytes after their last return or jump | 25 | never: nothing refers to them |
 
-The first two belong to [Missile kinds 3 and 4](#missile-kinds-3-and-4). The evidence for the
-others, by group:
+The first two belong to [Missile kinds 3 and 4](#missile-kinds-3-and-4), the two Aegagropilon
+rows to [its swallow attack](#aegagropilons-swallow-attack) and the three layer-scroll rows to
+[wave-scrolled layers](#wave-scrolled-layers). The evidence for the others, by group:
 
 - **Tile animation modes no record uses (296 bytes).** The generated tile animations of a map
   come from `TileAnim2_FramePtrs` (C8:0600): 65 ascending words, so set n (`mapHeaderArg` & `$3F`)
@@ -600,9 +750,12 @@ others, by group:
     `TileAnim2_Setup` store a count of 0 and then run its build loop 65,536 times (the
     `dec / bne` wraps), over words past the table. `tileAnim2Count` stays 0, so the per-frame and
     NMI code still sees no record, but the build code does see arbitrary modes there: a door job
-    into map `$1F0` executed the build cases of modes 2, 3, 5, 10 and 15. The build cases
+    into map `$1F0` executed the build cases of modes 2, 3, 5, 10 and 15, and a job that held the
+    mode bytes of the record slots those of 13 and 14. The build cases
     (`TileAnim2_BuildWideFrames` modes 13 and 14, `TileAnim2_MirrorWide`,
-    `TileAnim2_WideShiftColumnsUp`) are therefore live and are not on this page.
+    `TileAnim2_WideShiftColumnsUp`) are therefore live and are not on this page. No door trigger
+    or event warp leads to maps `$1F0-$1FF`, and in the original the loop ends in a crash
+    ([original-bugs.md](original-bugs.md#tileanim2_setup-runs-its-build-loop-65536-times-for-an-empty-set-c1b1c8)).
 - **Fx register writes: the persistent list and high bytes (162 bytes).** `fxRegPersistentList`
   is written only by `Fx_InitRegisterWrites` (`stz`); `Fx_SubmitRegisterWrite` appends only to
   `fxRegFrameList`, so both loops over the persistent list end at once. The register numbers come
@@ -628,6 +781,42 @@ others, by group:
 - **Fx immediate DMA (3 bytes, and `Fx_RunDmaQueueNow`).** `fxDmaImmediate` (7E:8210) has two
   reads and no write. `Fx_InitHeap` clears 7E:8200 onwards before either init path uses the
   queue, so it is always 0.
+- **Animation-script commands no script uses (90 bytes).** `AnimScript_ExecCmd1Byte`,
+  `AnimScript_ExecCmd2Byte` and `AnimScript_Cmd4Byte` take their command byte from the animation
+  and effect scripts of bank D1, or from `Setup_RunAnimCommand`, which is called with `$8A00`,
+  `$8B00` and the script value `$BCEF` (command `$BC`) only. Decoded in both dialects with
+  `tools/formats/anim/bank.py`, the scripts leave no gap undecoded but fill, and no command
+  `$8C`, `$8E`, `$B6`-`$B8`, `$BD`-`$BF`, `$D0` or `$E0`-`$EF` occurs; nor does `$FA`, or `$FB`-`$FE`
+  in the effect scripts, which reach the same return.
+- **Target range for a monster attacker (112 bytes).** `AttackAnim_GetTargetRange` searches the
+  nearest target when it is entered with carry clear, and takes the monster path when X (the
+  attacker) is `$600` or more. Carry is clear only from `Actor_StartSwing` (`clc`) and from
+  `Actor_StartAttack` with `useAiTarget` = 0. `Actor_StartSwing` is reached from
+  `Character_StartSwing`, with X = (`controllerCharMask` & 6) << 8, and from
+  `Ai_RunAndApplyAction` behind `cpx #$600 / bcs`; `Actor_StartAttack` with `useAiTarget` = 0 only
+  from `Character_ReleaseCharge`, with the same X. Every writer of `controllerCharMask` stores 0,
+  1, 2, 4, `$81` or an OR with `$80`, so X is below `$600`. `Actor_StartAttackFar`, the entry a
+  monster takes, sets `useAiTarget` to `$FF`.
+- **AI actions 5 and `$C0` (58 bytes, and `Entity_InitMonsterFar`).** `aiAction` (+`$140`) is
+  written with constants only: 0, 1, 2, 3, 4, 6, 7, `$40`, `$43`, `$44`, `$81`, `$82`, `$C1`, and
+  `$C0` by `Ai_OpPlaySound` (opcode `$EB`), which no AI script uses (above). Nothing stores 5.
+- **Bytes after a routine's last return or jump (25 bytes).** In each of these routines the
+  bytes follow an `rts`, `rtl`, `jmp` or `bra`, and nothing branches, jumps or points to them:
+
+  | Routine | Bytes | What they are |
+  |---|---|---|
+  | `Stub_Boot_ReloadProgram` | C0:0078 | an `rtl` after the `jmp` |
+  | `Combat_SendStatusReaction`, `Ai_HighestSetBit`, `Field_ApplyItemResult`, `Setup_OpClearBgMap`, `Mantis_ChooseAttackMetal`, `Minotaur_ChooseAttack`, `SpringBeak_ChooseAttackAxe`, `Vampire_ChooseAttack`, `MechRider_ChooseAttackThird` | C0:3F27, C1:2728, C1:DC37, C2:2389, C2:3E26, C2:4411, C2:67AC, C2:6BAC, C2:7271 | a second `rts` after the last one |
+  | `Ai_OpVset` | C1:214C | an `rts` after a `jmp` |
+  | `Effect_UpdateMotion` | C1:8380 | an `rtl` after a `bra` |
+  | `Stats_StoreWeaponExp`, `Stats_Recalculate`, `Stats_ClampAttributes` | C0:4459-445A, C0:457A-457B, C0:4BF7-4BF8 | a `rep #$10` after the `rts`/`rtl`, which would fall into the next routine |
+  | `Projectile_RegisterHit` | C2:9FF8-9FFD | a copy of the routine's last three instructions (`sta struckMask,y` / `rep #$20` / `rts`) after its `rts` |
+  | `Sound_Init` | C3:0003 | a `nop` between the two jump vectors at the start of bank C3 |
+
+  All but the last are instructions left over in the source (the `rts` or `rtl` that ended a
+  routine before a jump was put in front of it, a stray mode switch, a repeated tail). The last is
+  a filler byte that the database lists as an instruction; it is counted here because it is in the
+  code ranges.
 
 Other branches of live routines that depend on a value the data never holds may exist; these
 were found while looking for the reason a branch did not run in any job. No full search was made.
@@ -684,3 +873,21 @@ the bytes that can run.
   forms. An address built by arithmetic, or kept in a table the database has not typed, would
   not show. The word search and the coverage above make that unlikely for these routines, but
   they do not prove it.
+- **Branches that no job ran and that may be dead, not added.**
+  - `Object_DrawPiecesAt`, the `drawJitter` flash (C0:E616-E63E, 41 bytes): the only stores to
+    `Actor::drawJitter` (+`$0D`) are the two in the branch itself, but no code was found that
+    clears the records of characters 0-2, and indirect stores through the record were not ruled
+    out, so a non-zero value there is not excluded.
+  - `Object_DrawShadow`, shadow sizes 2 and 3 (C0:E7B0-E7B1, C0:E7E9-E806 for size 3): the size
+    comes from bits 4-5 of a frame entry's delay byte (`Actor_UpdateAnimation`), and the actor
+    scripts hold such entries (101 with size 2, 88 with size 3), so the data does not rule them
+    out; why no job drew those shadows was not traced.
+  - `Hexas_ChooseAttack` with mode bit 15 and mode 4: executed only with the mode forced; the
+    writers of the boss's mode were not read.
+  - `Treasure_GiveDrop` C8:E1D5-E1D8 (drop kind 0, the second drop): the six records of kind 0
+    (types `$05`, `$20`, `$2C`, `$2E`, `$3F`, `$4F`) have chance 0 and types `$54`-`$7F` have `$FF`
+    records, so no record of types `$00`-`$7F` selects it; a `deathInfo` value of `$80` or more
+    was not ruled out.
+  - `Hud_DrawFrames` without character 0: executed only with a forced script; no `party_remove`
+    in the event scripts removes character 0 (operands `$01` and `$02` only), but other writers of
+    slot 0's state were not ruled out.

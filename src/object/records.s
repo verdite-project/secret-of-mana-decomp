@@ -422,6 +422,7 @@ SetupObj_SelectFrameBankC7:
 
 ; Clears the object records 7E:E600-F7FF, oamBuffer + oamHighBuffer (7E:0800-0A1F) and 7E:0E60-105F by fixed-source WRAM
 ; DMA of Setup_ZeroByte.
+; Never runs: its only caller is Setup_OpClearObjects (set-up opcode $07), which no set-up script uses.
 SetupObj_ClearAll:
     .a16
     lda #.loword(actors+3*.sizeof(Actor))

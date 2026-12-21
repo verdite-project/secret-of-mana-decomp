@@ -160,6 +160,7 @@ AnimScript_Cmd4Byte:
     jsl Sound_Command
     rtl
 @done:
+    ; Never runs: no animation script uses command $FA, and no effect script uses $FB-$FE.
     rtl
 
 ; Sound pan for AnimScript $F9: both paths give Actor_ScreenXToPan's result (the non-zero path also
@@ -411,6 +412,7 @@ AnimScript_ExecCmd1Byte:
     sta z:screenShake
     rtl
 @cmd8C:
+    ; Never runs (command $8C): no animation script uses command $8C.
     lda #$60
     sta z:screenShake
     rtl
@@ -422,6 +424,7 @@ AnimScript_ExecCmd1Byte:
     lda #$C0
     brl AnimScript_ExecCmd2Byte
 @done:
+    ; Never runs (command $8E): no animation script uses command $8E.
     rtl
 @speedCmd:
     cmp #$AB
@@ -519,6 +522,7 @@ AnimScript_ExecCmd2Byte:
     bcs @jumpCmdE0Up
     brl @cmdD0ToDF
 @jumpCmdE0Up:
+    ; Never runs (commands $E0-$EF): no animation script uses command $E0-$EF.
     brl @cmdE0Up
 @belowC0:
     cmp #$B8
@@ -595,6 +599,7 @@ AnimScript_ExecCmd2Byte:
     sta a:.loword(actors+Actor::colorCycle),x
     rtl
 @cmdB6Up:
+    ; Never runs (commands $B6 and $B7): no animation script uses command $B6 or $B7.
     bne @cmdB7
     lda #$00
     beq @startFade
@@ -611,6 +616,7 @@ AnimScript_ExecCmd2Byte:
 @cmdB8Up:
     cmp #$B8
     bne @cmdB9Up
+    ; Never runs (command $B8): no animation script uses command $B8.
     rtl
 @cmdB9Up:
     cmp #$BC
@@ -650,6 +656,7 @@ AnimScript_ExecCmd2Byte:
     sta z:screenShake
     rtl
 @cmdBDUp:
+    ; Never runs (commands $BD-$BF): no animation script uses command $BD, $BE or $BF.
     rtl
 @cmdC0ToCF:
     cmp #$C8
@@ -705,6 +712,7 @@ AnimScript_ExecCmd2Byte:
 @cmdD0ToDF:
     cmp #$D0
     bne @cmdD1Up
+    ; Never runs (command $D0): no animation script uses command $D0.
     lda a:.loword(actors+Actor::facing),x
     and #FACING_LEFT_BIT
     sta z:animFacingBit
@@ -809,6 +817,7 @@ AnimScript_ExecCmd2Byte:
 @done:
     rtl
 @cmdE0Up:
+    ; Never runs (commands $E0-$EF): no animation script uses command $E0-$EF.
     rtl
 
 ; Copies the actor's 15 palette colours back from spritePaletteCopy to spritePaletteShadow

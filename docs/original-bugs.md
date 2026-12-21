@@ -312,6 +312,22 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
 - **Probably meant.** The count masked with `$1F`, or capped at 15.
 - **In normal play.** No: no set in `TileAnim2_FramePtrs` has more than 6 records.
 
+### TileAnim2_Setup runs its build loop 65,536 times for an empty set (C1:B1C8)
+
+- **What the code does.** The record count of set n is (word n + 1 - word n) / 2 of
+  `TileAnim2_FramePtrs` (C8:0600), capped at 16. For an empty set it is 0, and the loop
+  `dec tileAnimRecordsLeft / bne` decrements before it tests, so it builds 65,536 records. It
+  reads them as words of bank C8, two bytes apart from the set's start, wrapping at the bank end; it
+  writes each record with a 16-bit index into bank `$7F` from 7F:8200 on and its frames from
+  `tileAnimSrcFrame` on, both of which run on through the bank, and it reads the record's mode
+  back with an 8-bit index from slots that by then hold frame data. In an emulator run that
+  enters map `$1F0` the original crashes within 1,541 frames (program counter at `00:FFFF`).
+  `tileAnim2Count` is stored as 0, so the per-frame and NMI code see no record.
+- **Probably meant.** No build when the count is 0 (a test before the loop).
+- **In normal play.** No: the maps that reach it are `$1F0-$1FF`, which select the empty set 63,
+  and no door trigger or event warp leads there (door `$0CB`, the only door to them, is in none
+  of the map trigger lists and is the operand of no `warp` in the event scripts).
+
 ### Controller_ReassignCharacter turns character bit 4 into slot 4 (C0:BDD4)
 
 - **What the code does.** To test whether the character a controller would take is busy, it turns
@@ -353,7 +369,10 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
   - On both nearest-target branches, when the third candidate wins (C1:E59B, C1:E60A), A still holds
     the distance of the first or second candidate, and that value is returned.
 - **Probably meant.** `actors`+`charOffsets`+3 / +6,x, and the third candidate's own distance.
-- **In normal play.** Not determined: the range returned feeds the attack animation's reach.
+- **In normal play.** The monster branch never runs: only a character attacker enters with carry
+  clear ([dead-code.md](dead-code.md#dead-branches-inside-live-routines)). On the character
+  branch (C1:E59B) the wrong distance is returned when the third candidate (object 5) wins; the
+  range feeds the attack animation's reach, and whether that is visible is not determined.
 
 ### TileGfx_LoadAnimatedTiles indexes the tile sets without the $3F mask (C1:F5D0)
 
@@ -738,7 +757,8 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
 - **Probably meant.** `STATUS_DEAD` (bit 15).
 - **In normal play.** The test gives a different result only when the boss is confused (the
   release is skipped) or dead (it goes ahead). Whether either happens while it holds a character is
-  not determined.
+  not determined. `Aegagropilon_ReleaseTarget` never runs: its attack list is never chosen
+  ([dead-code.md](dead-code.md#aegagropilons-swallow-attack)).
 
 ### Routines that go on using X after a callee has changed it (C2:9140 and five more)
 

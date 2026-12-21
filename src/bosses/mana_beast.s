@@ -1102,6 +1102,7 @@ ManaBeast_DeathBurst:
 
 ; State 20: as GreatViper_TriggerDefeatEvent but frees the record even without an event. No state leads to
 ; state 20.
+; Never runs: nothing sets the Mana Beast's state to $14 (its state writes are fixed values up to $12, increments that end at $13, and $13 goes to $10).
 ManaBeast_TriggerDefeatEvent:
     lda a:controllerCharMask
     ora a:controllerCharMask+1

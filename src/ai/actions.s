@@ -85,6 +85,7 @@ Ai_RunAndApplyAction:
 @done:
     rtl
 @spawnClone:
+    ; Never runs (action 5, clone): no writer of aiAction stores 5.
     jsl Object_FindFreeOrOffscreenSlot
     bcc @done
     phx
@@ -193,6 +194,7 @@ Ai_RunAndApplyAction:
 @actionC0OrC1:
     cmp #AI_ACTION_SOUND
     bne @moveInDirection
+    ; Never runs (action $C0): aiAction = $C0 is stored only by AI opcode $EB (Ai_OpPlaySound), which no AI script uses.
     lda a:.loword(actors+Actor::aiActionArgs),x
     sta a:soundCommand
     lda a:.loword(actors+Actor::aiActionArgs+1),x

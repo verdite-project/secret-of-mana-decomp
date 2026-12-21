@@ -149,6 +149,7 @@ C2:0CE0 head Sets the frame bank (framePtr+2) to $C7. In: X = object.
 # --- records
 C2:0CEA head Clears the object records 7E:E600-F7FF, oamBuffer + oamHighBuffer (7E:0800-0A1F) and 7E:0E60-105F by fixed-source WRAM
 C2:0CEA head DMA of Setup_ZeroByte.
+C2:0CEA head Never runs: its only caller is Setup_OpClearObjects (set-up opcode $07), which no set-up script uses.
 C2:0D53 head Allocates an object record. In: X = updateHandler, Y = flags (SETUPOBJ_UPPER_SLOT searches records 3-8
 C2:0D53 head only). Out: carry clear, X = record, A = record number, flags, handler and state fields set or cleared;
 C2:0D53 head carry set if all records are busy. The clears of setupAllocClearedWord/2 are absolute (no ,x).
@@ -221,10 +222,14 @@ C2:1425 head position after the command byte; commands read arguments with [spri
 C2:142E head 26 command handlers for the sprite script, indexed by command byte & $FE.
 C2:1462 head Script command: flips the object horizontally (toggles SETUPOBJ_HFLIP).
 C2:146E head Script command: toggles SETUPOBJ_VFLIP.
+C2:146E head Never runs: no object sprite script uses command $03.
 C2:147A head Script command: clears SETUPOBJ_HFLIP.
+C2:147A head Never runs: no object sprite script uses command $05.
 C2:1486 head Script command: clears SETUPOBJ_VFLIP.
+C2:1486 head Never runs: no object sprite script uses command $09.
 C2:1492 head Script command: sets SETUPOBJ_HFLIP.
 C2:149E head Script command: sets SETUPOBJ_VFLIP.
+C2:149E head Never runs: no object sprite script uses command $0B.
 C2:14AA head Script command (dx, dy signed bytes, mirrored by the flip flags): moves the object, undoing a
 C2:14AA head step blocked by the map or a character and nudging along the other axis.
 C2:152B head Nudges the object 2 pixels down (up if blockedDirs bit 1) unless that collides.
@@ -248,8 +253,10 @@ C2:1723 head mapY + groundOffset) overlaps a character with slotState 1 and stat
 C2:17A9 head Out: carry set if the bodyBox (bodyBoxX/Y, half sizes) overlaps the charBox; then ORs Y * $10 into
 C2:17A9 head contactBits (character 1 bit 4, character 2 bit 5, character 0 nothing) and X = setupCurObject.
 C2:17E4 head Script command: no operation.
+C2:17E4 head Never runs: no object sprite script uses command $0F.
 C2:17E7 head Script command (word): continues the script at that position.
 C2:17F0 head Script command (offset word, value word): params[offset] = value.
+C2:17F0 head Never runs: no object sprite script uses command $13.
 C2:1802 head Script command (word): switches to sprite script n from its start.
 C2:181A head Script command (word): plays sound n (Setup_PlaySfx, X = $0F).
 C2:1827 head Script command (byte): sets the frame bank (framePtr+2).
@@ -260,7 +267,9 @@ C2:186C head Script command (dx, dy signed bytes, mirrored by the flip flags): p
 C2:186C head the object's position plus the offset.
 C2:18D6 head Script command (step, active bytes): sets the linked actor's animStep and animStepActive, moveTimer =
 C2:18D6 head 5 * active, and clears its xSpeed/ySpeed.
+C2:18D6 head Never runs: no object sprite script uses command $21.
 C2:1906 head Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer = 5 * n.
+C2:1906 head Never runs: no object sprite script uses command $23.
 C2:1933 head Script command (script word, dx, dy): spawns a child (SetupChild_Update, object; flags = parent flags & $88E7
 C2:1933 head | $0220) at the offset with sprite script n; params = parent record, dx, dy. The allocation's carry is not
 C2:1933 head checked: with no free record the fields are written at X = 9.
@@ -269,6 +278,7 @@ C2:1978 head z in childZ, the parent record in childParent. The caller clears th
 C2:1978 head Out: X = setupCurObject, Y after the two bytes, 16-bit A.
 C2:19CE head Script command: clears the frame map buffer 7F:BC00-BFFF by fixed-source DMA. Unlike the other commands it
 C2:19CE head does not reload X (left at the command index $26).
+C2:19CE head Never runs: no object sprite script uses command $27.
 C2:1A06 head Script command: sets SETUPOBJ_DRAW_FLICKER.
 C2:1A12 head Script command: clears SETUPOBJ_DRAW_FLICKER and SETUPOBJ_DRAW_HIDDEN.
 C2:1A1E head Script command (word): Setup_RunAnimCommand (object) with it: actor animation command (high byte) with
@@ -340,15 +350,21 @@ C2:21D2 head Jumps to the handler for opcode A (Setup_OpcodeHandlers); setupScri
 C2:21DA head 31 handler addresses for opcodes $00-$1E (20 distinct handlers).
 C2:2218 head Opcode (id word, row word): loads palette id into palette row (Setup_LoadPaletteRow).
 C2:222A head Opcode with no operands that does nothing.
+C2:222A head Never runs: no set-up script uses opcode $02 or $03.
 C2:222B head Opcode (flags word, handler word): SetupObj_Allocate.
 C2:223C head A second do-nothing opcode.
+C2:223C head Never runs: no set-up script uses opcode $05 or $06.
 C2:223D head Opcode: clears all object records (SetupObj_ClearAll).
+C2:223D head Never runs: no set-up script uses opcode $07.
 C2:2240 head Opcode (word): sound command (Setup_PlaySong).
+C2:2240 head Never runs: no set-up script uses opcode $08.
 C2:2249 head Opcode (word): unpacks graphics entry n to RAM (Setup_UnpackEntryToRam).
 C2:2252 head Opcode (word): unpacks graphics entry n to VRAM (Setup_UnpackEntryToVram).
 C2:225B head Opcode (address word, value word): stores the value at 7E:address.
 C2:226C head Opcode (word): reads and ignores the word.
+C2:226C head Never runs: no set-up script uses opcode $14.
 C2:2275 head A second opcode that reads and ignores a word.
+C2:2275 head Never runs: no set-up script uses opcode $15.
 C2:227E head Opcode (flags word, handler word): allocates the map entity's main object and initialises it
 C2:227E head (Setup_InitMainObject); a failed allocation is not checked.
 C2:2293 head Initialises the main object X from its map entity (setupEntityOffset): position from entity
@@ -362,6 +378,7 @@ C2:238A head record, and the cell tables after it), by fixed-source WRAM DMA of 
 C2:23DA head Opcode (record word): spawns the main object from an object record (SetupObj_SpawnFromRecord, object),
 C2:23DA head then Setup_InitMainObject.
 C2:23E7 head Opcode (word): unpacks graphics entry n to the VRAM high bytes.
+C2:23E7 head Never runs: no set-up script uses opcode $1A.
 C2:23F0 head Opcode: clears the frame map 7F:BC00-BFFF and the first half of VRAM (word addresses $0000-$3FFF, $8000
 C2:23F0 head bytes) by fixed-source DMA of Setup_ZeroByte.
 C2:2459 head Opcode (address word): jumps to C2:address, which returns to the interpreter.
@@ -391,6 +408,7 @@ C2:26AC head bgPaletteShadow by WRAM DMA and records it in paletteRowIds.
 C2:26F9 head Records palette id A for row X in paletteRowIds, then falls into Setup_CopyPaletteRow.
 C2:2700 head Copies palette id A into palette row X of bgPaletteShadow by CPU loop.
 C2:272C head Empty routine (RTS); target of the skip-word opcodes.
+C2:272C head Never runs: reached only from Setup_OpSkipWord and Setup_OpSkipWordAlt (set-up opcodes $14 and $15), which no set-up script uses.
 C2:272D head Spawns the palette task object (SetupObj_PaletteTaskHandler, flags $6000: upper slot, every frame).
 C2:272D head In: A = number of fade steps (0 = one-shot copy), X = palette id, Y = row and options. Out: carry clear and
 C2:272D head X = the task's record, or carry set if no record (A/X/Y popped).
@@ -638,12 +656,18 @@ C2:3843 head Op $04 w: actionEndTest = w (carry set from it ends the action).
 C2:384D head Op $05 w: actionDuration = w frames.
 C2:3857 head Op $06: sets SETUPOBJ_HFLIP.
 C2:3866 head Op $07: sets SETUPOBJ_VFLIP.
+C2:3866 head Never runs: no action script uses opcode $07.
 C2:3875 head Op $08: toggles SETUPOBJ_HFLIP.
+C2:3875 head Never runs: no action script uses opcode $08.
 C2:3881 head Op $09: toggles SETUPOBJ_VFLIP.
+C2:3881 head Never runs: no action script uses opcode $09.
 C2:388D head Op $0A: clears SETUPOBJ_HFLIP.
 C2:3899 head Op $0B: clears SETUPOBJ_VFLIP.
+C2:3899 head Never runs: no action script uses opcode $0B.
 C2:38A5 head Op $0C w: word at Actor::attackRecord = w (attackRecord and weaponType).
+C2:38A5 head Never runs: no action script uses opcode $0C.
 C2:38AF head Op $0D w: shadowSize = w (0 removes the shadow).
+C2:38AF head Never runs: no action script uses opcode $0D.
 C2:38B9 head Op $0E w: prepares spell w (SetupObj_SetSpellTargets: low byte spell, high byte target bits);
 C2:38B9 head   castPending = 1, so the spell is cast when the action ends.
 C2:38CB head Op $0F k, dx, dy (three bytes, dx and dy signed): spawns projectile kind k at self + (dx, dy) toward
