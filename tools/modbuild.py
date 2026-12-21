@@ -503,6 +503,9 @@ class ModPlan:
                         continue
                     stop = g.stop.get(r.off, r.offend)
                     for (fo, fe) in g._fill_runs(r):
+                        # a unit moves only as one piece: no fill byte inside one may be left out
+                        if g._in_unit(fo, fe):
+                            continue
                         if fe == stop or p.kind[fe] != 0:
                             fills.append((0 if fo >= first[name].o else 1, -(fe - fo), fo, fe))
                 for (_after, _neg, fo, fe) in sorted(fills):

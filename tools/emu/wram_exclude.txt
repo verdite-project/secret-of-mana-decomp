@@ -1,9 +1,54 @@
 # WRAM offsets left out of the `wram_safe` hash (run.py / compare.py default).
 # Offsets are into the 128 KB work RAM: $7E0000 = 00000, $7F0000 = 10000.
-# One range per line (inclusive), `#` comments. Override with --wram-exclude.
+# Ranges (inclusive) separated by commas or lines, `#` comments. Override with --wram-exclude.
 #
-# These are the places where a ROM whose code has moved legitimately differs from the
-# base ROM: return addresses and stored code pointers. Everything else must match.
+# These are the places where a ROM whose code or data has moved legitimately differs from the
+# base ROM: return addresses, and cells that hold a ROM address. Everything else must match.
+# The list after the stack page is learned: every byte that `tools/emu/wramptr.py classify`
+# explained (`--explained-out`) on the rotate and pad builds with play_sword.inp, attract.inp,
+# play_blind.inp and the menu inputs (docs/relocation.md, "The WRAM channel"), the fields of
+# record arrays taken in every record. `wramptr.py classify` is the exact check of these cells (each value must be the moved
+# address); this list only keeps them out of the per-frame hash. A build or input that reaches
+# other pointer cells needs the list extended the same way.
 
 00100-001FF   # CPU stack of the field engine (S stays in $01B6-$01FF there) and the
               # NMI/IRQ trampolines at $0100-$0107 (JML to the current handlers)
+
+# Relocated operands of the boot program's RAM copy (linked for 7E:8000; the bytes that differ
+# between the original and the rotate and pad builds)
+096AA-096AB, 096C1-096C2, 0AD98-0AD99, 0AD9B-0AD9C, 0ADED-0ADEE, 0ADFE-0ADFF, 0AE0C-0AE0D, 0AE0F-0AE10
+0AE5A-0AE5B, 0AEBA-0AEBB, 0AF1D-0AF1E, 0AF21-0AF22, 0AF25-0AF26, 0D169-0D16A, 0D28C-0D28D, 0D2DF-0D2E0
+0D561-0D562
+
+# Pointer cells (wramptr.py decl / wramptr seeds): direct-page pointers, event script pointers
+# 7E:00D1/00D6, the copied display state 7E:05F0, 7E:1859, text stream 7E:1D01, menu and text
+# cells 7E:A194-A21C, entityListPtr 7E:E802, the picture decoder's reader 7F:0080
+00000-00001, 0000D-0000E, 00010-00011, 00013, 0001D-00021, 00024-00025, 000B4-000B5, 000B8-000B9
+000D1-000D2, 000D6-000D7, 005F2, 005F6-005F7, 01859-0185A, 01D01-01D02, 0A194, 0A1D1-0A1D2
+0A1D5-0A1D6, 0A20D-0A20E, 0A21C, 0E802-0E803, 10080-10081
+
+# PaletteAnimEntry::dataPtr of the 16 entries of paletteAnimEntries (7E:D200)
+0D208-0D209, 0D218-0D219, 0D228-0D229, 0D238-0D239, 0D248-0D249, 0D258-0D259, 0D268-0D269, 0D278-0D279
+0D288-0D289, 0D298-0D299, 0D2A8-0D2A9, 0D2B8-0D2B9, 0D2C8-0D2C9, 0D2D8-0D2D9, 0D2E8-0D2E9, 0D2F8-0D2F9
+
+# Pointer fields of the 12 actor records (7E:E000 + n * $200): +$16-$19, +$2A, +$5E, +$65, +$6A,
+# +$72, +$75-$78, +$7B-$7F, +$FC
+0E016-0E019, 0E02A-0E02B, 0E05E-0E05F, 0E065-0E066, 0E06A-0E06B, 0E072-0E073, 0E075-0E078, 0E07B-0E07F, 0E0FC-0E0FD
+0E216-0E219, 0E22A-0E22B, 0E25E-0E25F, 0E265-0E266, 0E26A-0E26B, 0E272-0E273, 0E275-0E278, 0E27B-0E27F, 0E2FC-0E2FD
+0E416-0E419, 0E42A-0E42B, 0E45E-0E45F, 0E465-0E466, 0E46A-0E46B, 0E472-0E473, 0E475-0E478, 0E47B-0E47F, 0E4FC-0E4FD
+0E616-0E619, 0E62A-0E62B, 0E65E-0E65F, 0E665-0E666, 0E66A-0E66B, 0E672-0E673, 0E675-0E678, 0E67B-0E67F, 0E6FC-0E6FD
+0E816-0E819, 0E82A-0E82B, 0E85E-0E85F, 0E865-0E866, 0E86A-0E86B, 0E872-0E873, 0E875-0E878, 0E87B-0E87F, 0E8FC-0E8FD
+0EA16-0EA19, 0EA2A-0EA2B, 0EA5E-0EA5F, 0EA65-0EA66, 0EA6A-0EA6B, 0EA72-0EA73, 0EA75-0EA78, 0EA7B-0EA7F, 0EAFC-0EAFD
+0EC16-0EC19, 0EC2A-0EC2B, 0EC5E-0EC5F, 0EC65-0EC66, 0EC6A-0EC6B, 0EC72-0EC73, 0EC75-0EC78, 0EC7B-0EC7F, 0ECFC-0ECFD
+0EE16-0EE19, 0EE2A-0EE2B, 0EE5E-0EE5F, 0EE65-0EE66, 0EE6A-0EE6B, 0EE72-0EE73, 0EE75-0EE78, 0EE7B-0EE7F, 0EEFC-0EEFD
+0F016-0F019, 0F02A-0F02B, 0F05E-0F05F, 0F065-0F066, 0F06A-0F06B, 0F072-0F073, 0F075-0F078, 0F07B-0F07F, 0F0FC-0F0FD
+0F216-0F219, 0F22A-0F22B, 0F25E-0F25F, 0F265-0F266, 0F26A-0F26B, 0F272-0F273, 0F275-0F278, 0F27B-0F27F, 0F2FC-0F2FD
+0F416-0F419, 0F42A-0F42B, 0F45E-0F45F, 0F465-0F466, 0F46A-0F46B, 0F472-0F473, 0F475-0F478, 0F47B-0F47F, 0F4FC-0F4FD
+0F616-0F619, 0F62A-0F62B, 0F65E-0F65F, 0F665-0F666, 0F66A-0F66B, 0F672-0F673, 0F675-0F678, 0F67B-0F67F, 0F6FC-0F6FD
+
+# Task stacks of the boot/title program (7E:0200-14FF, the `wramstack` seed): return addresses and
+# pushed D2 stream addresses seen to differ
+002D8, 002DA, 003BA, 003C1, 003CC, 003D4, 003F0, 003F5-003F6, 003FC, 004E6
+005C4-005CA, 005CC-005CF, 005D1-005D2, 005DF-005E0, 00607, 00623, 006DA, 00718, 0071A, 00734, 0073F
+00764, 00766, 00782, 00797, 007BE, 007C7, 0082D, 00832-00835, 0083D, 0083F
+00849, 00860, 00864, 00C20, 00C22, 00C32

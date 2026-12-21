@@ -10,20 +10,26 @@ behaviour differences, so the `wram_safe` channel of a shifted build gets a verd
 
     # 2. record both runs: per frame, the WRAM bytes that changed (zlib stream, ~1 MB per 1,000 frames)
     python tools/emu/wramptr.py record --rom baserom.sfc --inputs tools/emu/inputs/play_sword.inp \\
-        --out build/<name>/a.wd [--frames N] [--inlog-out build/<name>/a.inlog]
+        --out build/<name>/a.wd [--frames N] [--inlog-out build/<name>/a.inlog] [--sram F.srm]
     python tools/emu/wramptr.py record --rom build/<shift>/som.sfc --inputs build/<name>/a.inlog \\
         --out build/<name>/b.wd
 
     # 3. classify every differing WRAM byte of every frame
     python tools/emu/wramptr.py classify --a build/<name>/a.wd --b build/<name>/b.wd \\
         --map build/<shift>/shift-map.tsv --decl build/<name>/wram_ptrs.tsv \\
-        [--exclude build/reloc/wram_exclude.txt] [--list 40]
+        --boot-a build/<match build>/boot.bin --exclude 00100-001FF [--list 40] [--explained-out F]
 
 classify: a differing byte is EXPLAINED when it lies in a declared pointer cell (2 bytes, or 3 for
 a long pointer) and the cell's value in run B is the layout-map image of its value in run A:
 value_a, read as an address in the cell's declared bank, maps through shift-map.tsv to value_b
-(an address one past the end of a moved piece is mapped as end-1, +1). Everything else is
-UNEXPLAINED. Exit status 0 = no unexplained byte in any frame, 1 = some, 2 = error.
+(an address one past the end of a moved piece is mapped as end-1, +1). Also explained: a byte of a
+block copy of the ROM that still holds the copied byte in both runs; a byte of the boot program's
+RAM copy (7E:8000) that is still the assembled byte of its own build (--boot-a / --boot-b); a byte
+of declared stack memory that is part of a return address or pushed address (docs/relocation.md);
+and a byte of a declared cell that is caught half-written at the frame end (it keeps its value
+into the next frame, where the cell maps). Everything else is UNEXPLAINED. Exit status 0 = no
+unexplained byte in any frame, 1 = some, 2 = error. --explained-out writes every byte that was
+explained, the input for the `wram_safe` exclusion list (tools/emu/wram_exclude.txt).
 
 decl: a WRAM cell is a pointer cell with bank B when the code stores into it a value that was
     (imm)   loaded as an immediate the database writes as a ROM label of bank B (operands.txt /
@@ -52,6 +58,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 WRAM = 0x20000
+BOOT_AT = 0x8000                         # WRAM offset of the boot program's RAM copy (7E:8000)
 
 
 # ---- shift map --------------------------------------------------------------------------------
@@ -133,7 +140,7 @@ def record(args):
     src = inp.InputSource.from_file(args.inputs)
     frames = args.frames or src.total_frames()
     m = mesen.Mesen(home)
-    m.load(os.path.abspath(args.rom))
+    m.load(os.path.abspath(args.rom), sram=os.path.abspath(args.sram) if args.sram else None)
     ctx = type("Ctx", (), {})()
     ctx.m, ctx.frame, ctx.rom = m, 0, args.rom
     comp = zlib.compressobj(6)
@@ -224,15 +231,18 @@ def read_stream(path):
 # ---- declarations ------------------------------------------------------------------------------
 
 def parse_ranges(path):
+    """A file of ranges (`lo-hi`, commas or lines, `#` comments) or the same as a string
+    (`00100-001FF`), as run.py reads --wram-exclude."""
     out = []
     if not path:
         return out
-    for line in open(path, encoding="utf-8"):
-        line = line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        a, _, b = line.partition("-")
-        out.append((int(a, 16), int(b or a, 16)))
+    lines = open(path, encoding="utf-8") if os.path.exists(path) else [path]
+    for line in lines:
+        for part in line.split("#", 1)[0].strip().replace(" ", "").split(","):    # as run.py reads the file
+            if not part:
+                continue
+            a, _, b = part.partition("-")
+            out.append((int(a, 16), int(b or a, 16)))
     return out
 
 
@@ -286,6 +296,15 @@ def classify(args):
     for lo, hi, k, sb in stacks:
         in_stack[lo:hi + 1] = k
         stack_banks[k] = sb
+    # the boot program (image `boot`, linked for 7E:8000 and copied there from its compressed form at
+    # C7:7C00): its code holds relocated operands, so a byte of the RAM copy is explained while it is
+    # still the assembled byte of its own build in both runs (a byte overwritten since is checked
+    # like any other)
+    boot_a = boot_b = b""
+    bpath_b = args.boot_b or os.path.join(os.path.dirname(os.path.abspath(args.map)), "boot.bin")
+    if args.boot_a and os.path.exists(args.boot_a) and os.path.exists(bpath_b):
+        boot_a, boot_b = open(args.boot_a, "rb").read(), open(bpath_b, "rb").read()
+    boot_n = min(len(boot_a), len(boot_b))
     excl = np.zeros(WRAM, dtype=bool)
     for a, b in parse_ranges(args.exclude):
         excl[a:b + 1] = True
@@ -351,15 +370,43 @@ def classify(args):
                 n = sm.image((bk << 16) | (va << 8) | lo)
                 if n is not None and (n >> 16) == (bk & 0x3F) and ((n >> 8) & 0xFF) == vb:
                     return "hi"
+        # the low byte alone of such an address, pushed by an 8-bit PHA (7E:05C5, frame 656 of
+        # status_party.inp: the boot program's interrupt handler at 7E:A266 saves A with `phb / pha`
+        # while A holds the low byte of the Huffman reader's D2 stream address, $1E of D2:EE1E)
+        for bk in stack_banks[k]:
+            for hi in range(256):
+                n = sm.image((bk << 16) | (hi << 8) | va)
+                if n is not None and (n >> 16) == (bk & 0x3F) and (n & 0xFF) == vb:
+                    return "lo"
         return None
 
     used = collections.Counter()
-    bad_frames = []
+    bad_frames = collections.Counter()   # frame -> unexplained bytes
     bad_cells = collections.Counter()
     first = {}                       # offset -> (frame, word a, word b)
     runs_ = {}                       # offset -> [first, last] frame of the current unexplained run
     longest = {}                     # offset -> longest run of consecutive unexplained frames
     frames = max_diff = 0
+
+    def bad(o, f, va, vb):
+        bad_frames[f] += 1
+        bad_cells[o] += 1
+        r = runs_.get(o)
+        if r is not None and r[1] == f - 1:
+            r[1] = f
+        else:
+            r = runs_[o] = [f, f]
+        longest[o] = max(longest.get(o, 0), r[1] - r[0] + 1)
+        if o not in first:
+            first[o] = (f, va, vb)
+
+    # A byte of a declared cell that does not map may be a cell caught half-written at the frame end
+    # (inn_save.inp frame 1727: the record copy C1:DFEC writes the word at Actor+$7A, so the low byte
+    # of the +$7B pointer, and the frame ends before it writes +$7C). Such a byte is held over one
+    # frame: it is explained when in both runs it keeps its value into the next frame and the cell
+    # then maps.
+    explained = {}                   # offset -> how its last explained difference was explained
+    deferred = []                    # (offset, frame, a byte, b byte, [(cell, size, banks, k)], word a, word b)
     for (fa_, ra), (fb_, rb) in zip(read_stream(args.a), read_stream(args.b)):
         if fa_ != fb_:
             raise SystemExit("frame numbers out of step: %d / %d" % (fa_, fb_))
@@ -368,11 +415,17 @@ def classify(args):
         for s, b in rb:
             wb[s:s + len(b)] = np.frombuffer(b, dtype=np.uint8)
         frames = fa_
+        for (o, f, ba, bb, cells, va, vb) in deferred:
+            if wa[o] == ba and wb[o] == bb and any(check(c, sz, bks) for (c, sz, bks, _k) in cells):
+                used["torn"] += 1
+                explained[o] = "torn"
+            else:
+                bad(o, f, va, vb)
+        deferred = []
         idx = np.flatnonzero((wa != wb) & ~excl)
         if not len(idx):
             continue
         max_diff = max(max_diff, len(idx))
-        nbad = 0
         seen = {}
         for o in idx.tolist():
             ok = False
@@ -384,31 +437,41 @@ def classify(args):
                         used[k] += 1
                 if seen[key]:
                     ok = True
+                    explained[o] = "cell %05X" % cell
                     break
             if not ok and o in copy_src:
                 oa, ob, k = copy_src[o]
                 if wa[o] == rom_a[oa] and wb[o] == rom_b[ob]:  # still the copied ROM byte, both runs
                     used[k] += 1
                     ok = True
+                    explained[o] = "copy"
+            if not ok and BOOT_AT <= o < BOOT_AT + boot_n and wa[o] == boot_a[o - BOOT_AT] and \
+                    wb[o] == boot_b[o - BOOT_AT]:
+                used["boot"] += 1
+                ok = True
+                explained[o] = "boot"
             if not ok and in_stack[o] >= 0:
                 r = stack_check(o, int(in_stack[o]))
                 if r is not None:
                     used[int(in_stack[o])] += 1
                     ok = True
+                    explained.setdefault(o, "stack")
             if not ok:
-                nbad += 1
-                bad_cells[o] += 1
-                r = runs_.get(o)
-                if r is not None and r[1] == fa_ - 1:
-                    r[1] = fa_
+                o2 = min(o + 1, WRAM - 1)
+                va, vb = int(wa[o]) | int(wa[o2]) << 8, int(wb[o]) | int(wb[o2]) << 8
+                if cover.get(o):
+                    deferred.append((o, fa_, int(wa[o]), int(wb[o]), [(c, sz, bks, k) for (c, sz, bks, k) in cover[o] if sz > 1], va, vb))
                 else:
-                    r = runs_[o] = [fa_, fa_]
-                longest[o] = max(longest.get(o, 0), r[1] - r[0] + 1)
-                if o not in first:
-                    o2 = min(o + 1, WRAM - 1)
-                    first[o] = (fa_, int(wa[o]) | int(wa[o2]) << 8, int(wb[o]) | int(wb[o2]) << 8)
-        if nbad:
-            bad_frames.append((fa_, nbad))
+                    bad(o, fa_, va, vb)
+    for (o, f, ba, bb, cells, va, vb) in deferred:
+        bad(o, f, va, vb)
+    bad_frames = sorted(bad_frames.items())
+    if args.explained_out:
+        # every WRAM byte whose difference was explained, as ranges: the input for the `wram_safe`
+        # exclusion list of compare.py (tools/emu/wram_exclude.txt)
+        with open(args.explained_out, "w", encoding="utf-8", newline="\n") as g:
+            for o in sorted(explained):
+                g.write("%05X\t%s\n" % (o, explained[o]))
 
     print("frames %d; most differing bytes in one frame %d; declarations %d (%d used)" % (
         frames, max_diff, len(dlines), len(used)))
@@ -431,8 +494,9 @@ def classify(args):
                                                           " ".join("%02X" % b for b in banks) or "-"))
     if args.used:
         print("declarations that explained a difference (cell-frames):")
-        for k, n in sorted(used.items()):
-            print("  %6d  %s" % (n, "\t".join(dlines[k])))
+        for k, n in sorted(used.items(), key=lambda t: (isinstance(t[0], str), t[0] if isinstance(t[0], int) else 0)):
+            print("  %6d  %s" % (n, {"boot": "boot program bytes (--boot-a / --boot-b)", "torn": "cells caught half-written at"
+                                     " the frame end"}.get(k) or "\t".join(dlines[k])))
     return 1 if bad_frames else 0
 
 
@@ -562,6 +626,15 @@ def derive(args):
         count = max(1, sym.size // st.size) if getattr(sym, "size", None) else 1
         return start, st.size, count, d % st.size
 
+    def _rom_field(ins):
+        """Bank of the 2-byte pointer field a non-indexed ROM operand reads, or None."""
+        a, _assumed = prog.mem_address(ins)
+        if a is None or (a >> 16) in (0x7E, 0x7F) or ((a >> 16) & 0x7F < 0x40 and (a & 0xFFFF) < 0x8000):
+            return None
+        ro = to_off(a)
+        f = field_at.get(ro) if ro is not None else None
+        return f[2] if f is not None and f[0] == ro and f[1] == 2 else None
+
     def source(off, reg, depth=0):
         """Walk back from the store at off to the instruction that put the value into `reg`.
         -> ("imm", bank, site) | ("field", bank, site) | ("cell", wram, site) | None."""
@@ -629,6 +702,10 @@ def derive(args):
                     return None
             elif reg == "A" and mn in ("ADC", "SBC") and mode in ("im", "ix", "i8") and operand_bank(p) is not None:
                 return ("imm", operand_bank(p), p)          # index + table base: the base is the pointer
+            elif reg == "A" and mn == "ADC" and mode in ("a", "al") and _rom_field(ins) is not None:
+                # offset + a base read from a pointer field (`adc f:PaletteAnim_Data` at C1:B7B3: row *
+                # $1E + the table base in the first word of PaletteAnim_Data): the base is the pointer
+                return ("field", _rom_field(ins), p)
             elif reg == "A" and mn in ("ADC", "SBC", "INC", "DEC", "CLC", "SEC", "REP", "SEP"):
                 pass                               # pointer arithmetic / flag changes keep the pointer
             elif reg == "A" and mn in ("AND", "ORA", "EOR", "ASL", "LSR", "ROL", "ROR", "XBA", "TDC", "TSC"):
@@ -881,6 +958,7 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--frames", type=int)
     p.add_argument("--inlog-out")
+    p.add_argument("--sram", help="battery file to power on with (each run works on its own copy)")
     p.add_argument("--timeout", type=float)
     p = sub.add_parser("classify")
     p.add_argument("--a", required=True)
@@ -890,7 +968,11 @@ def main(argv=None):
     p.add_argument("--exclude")
     p.add_argument("--rom-a", default=os.path.join(ROOT, "baserom.sfc"), help="ROM of run A (default baserom.sfc)")
     p.add_argument("--rom-b", help="ROM of run B (default: som.sfc next to the map)")
+    p.add_argument("--boot-a", help="boot.bin of run A's build (a build that gives MATCH); with it, a byte of "
+                                    "the boot program's RAM copy that is still its assembled byte in both runs is explained")
+    p.add_argument("--boot-b", help="boot.bin of run B's build (default: boot.bin next to the map)")
     p.add_argument("--list", type=int, default=40)
+    p.add_argument("--explained-out", help="write every WRAM offset whose difference was explained, with how")
     p.add_argument("--used", action="store_true", help="list the declarations that explained a difference")
     p = sub.add_parser("decl")
     p.add_argument("--out", required=True)

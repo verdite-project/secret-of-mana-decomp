@@ -652,14 +652,24 @@ Neither replaces a default channel: `ppu` cannot see a mid-frame register write 
 wrong, and `spcio` does not look at the main CPU's side at all.
 
 **A ROM whose code has moved** differs in `wram` and must not differ in anything else:
-return addresses on the stack and stored code pointers change. The default exclusion list
-is one page, `$7E:0100-01FF`: the CPU stack of the field engine (S stays in
-`$01B6-$01FF`) and the NMI/IRQ trampolines at `$0100-$0107`. It was not guessed:
-`--learn FILE` records a checksum per WRAM page per frame for both ROMs and writes every
-page that ever differed; for the moved-code test ROM below that was exactly this page.
-If a rebuild moves code that the title/intro program calls (it runs with S up to `$07FC`)
-or relocates something whose address is stored elsewhere, run `--learn` on a pair that is
-equal in video/apu/spc and add what it finds.
+return addresses on the stack and stored code pointers change. `tools/emu/wram_exclude.txt`
+lists the bytes left out of `wram_safe`. The first entry is one page, `$7E:0100-01FF`: the CPU
+stack of the field engine (S stays in `$01B6-$01FF`) and the NMI/IRQ trampolines at
+`$0100-$0107`; `--learn FILE` (a checksum per WRAM page per frame for both ROMs, every page that
+ever differed) found exactly this page for the moved-code test ROM below. A shifted build
+(docs/relocation.md) moves data as well, and its ROM addresses sit in many more cells: the rest
+of the list is every byte that `tools/emu/wramptr.py classify` explained on the rotate and pad
+builds with `play_sword.inp`, `attract.inp`, `play_blind.inp` and the menu inputs (`--explained-out`):
+relocated operands of the boot program's RAM copy, pointer cells (event script and text
+pointers, the fields of the actor records and palette animation entries that hold ROM
+addresses), and bytes of the title program's task stacks. The fields of a record array are
+listed for every record. With that list `wram_safe` of `play_sword.inp` differs on the rotate
+build only in 7 timing frames (1,872, 1,875, 1,890, 2,919, 2,927, 2,930-2,931, direct-page
+scratch and one map row word, docs/relocation.md "Timing differences") and in the 85 frames of
+the window editor's stray read (7E:A1AE-A1B3, 25,044-25,138), and on the pad build only in
+those 85. `wram_safe` only leaves those cells out of the hash; whether each holds the moved
+address is checked by `wramptr.py classify`. If a build or input reaches other cells, run
+`classify --explained-out` on it and add what it explains.
 
 Test ROM makers (fixtures under `build/emu/roms/`, never committed):
 
@@ -794,9 +804,9 @@ trigger tile at (40, 54) on the right bank.
   `build/emu/coverage/reach.md`, written by `reach.py`).
 - **`compare.py` always starts at power-on** (no `--load-state`), so a comparison costs the
   full script length; 25,592 frames take 162-169 seconds.
-- **The default `wram_safe` exclusion is one page** (`$7E:0100-01FF`). It was derived
-  from one moved-code ROM (`--learn`); a rebuild that moves other code may need more
-  (`--learn` again). `--learn` works on whole 256-byte pages.
+- **The `wram_safe` exclusion list is learned** from the rotate and pad builds and the inputs
+  named under compare.py; another build or input can reach pointer cells it does not list
+  (`wramptr.py classify --explained-out` finds them). `--learn` works on whole 256-byte pages.
 - **`goexplore.py` writes coverage at the end of a run.** End it early with the `STOP`
   file; a killed run leaves the archive and states but no coverage. The same holds for a
   worker that fails: in run 1 of `ex2` one worker's trace reducer never got its pipe

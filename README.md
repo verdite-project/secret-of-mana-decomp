@@ -120,11 +120,17 @@ Start at [docs/README.md](docs/README.md). The main pages:
   those screens executing, and the rotated ROM is identical in picture and sound writes on
   both (15,156 and 3,106 frames; sound chip: the same 19 timing frames, and none). The first
   run found one more relocation gap, the weapon type-name pointers, now closed.
+- **Work RAM.** Every work-RAM byte that differs between the original and the rotated or padded
+  ROM, in every frame of the two play inputs, attract, the two status inputs and six menu inputs, was
+  classified (`tools/emu/wramptr.py`): it is a cell that holds a ROM address and holds the
+  moved address, a return address or relocated boot code, or one of three traced causes (timing
+  of two stream readers in 9 frames, the window editor's colour read past its table, and the
+  magic level screen's delay, the last by pattern). No byte was left unexplained.
 - **Forced runs.** Code the recorded play does not reach was run from poked states on the
   original and a rotated ROM: a boss fight (9,312 frames) identical in picture, sound writes and
   sound chip state; 30 spell casts (14,312 frames) identical except 6 sound-chip frames traced to
   timing; one boss area (12,812 frames) with 4 picture frames that are the original game's own
-  HDMA behaviour. The work-RAM comparison was run on an earlier rotated build;
+  HDMA behaviour. All three were run again on the current rotated build with the same results.
   [docs/relocation.md](docs/relocation.md) has the details.
 - **Jobs on both ROMs.** 103 more jobs (doors, events, spell casts, weapons, landings, forced
   boss fights; 242,100 frames) were run on the original and on a rotated ROM from save states
@@ -140,8 +146,9 @@ Start at [docs/README.md](docs/README.md). The main pages:
   current rotated build with the picture data (VRAM, CGRAM, OAM) compared too: the three that
   had shown gaps are identical; the others differ by original stray reads that the moved ROM
   reproduces with other bytes, or in picture and sound-chip frames traced, for the longest, to
-  the timing kinds listed in [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps)
-  and classified by that pattern for the rest.
+  the timing kinds listed in [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps);
+  eight of the short ones carry the late-HDMA signature in every differing frame, and one door
+  job (10 picture frames) is not traced.
 - **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
   inputs) execute 47,159 of the 190,897 code bytes (24.7 %); with the status-screen inputs and
   the 103 jobs run on both ROMs, 152,909 (80.1 %). All emulator runs together (story-order play and actions started through the
@@ -298,7 +305,9 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
     emulator's frame-end snapshot of the sound CPU, to a Mode 7 split register write landing a
     few dots later, or to a late HDMA enable that shows table address bytes as colours for one
     line (see "Differences that are not gaps" in [docs/relocation.md](docs/relocation.md));
-    the jobs with one to six differing frames were classified by that pattern only.
+    eight shorter ones were classified by the late-HDMA signature (when HDMA is enabled, which
+    bytes differ and what they equal), not by tracing each colour word; door `$080` (10 picture
+    frames with equal picture data) is not traced.
   - Some original code reads bytes it does not own (tile pages, stale tile words, a colour
     triple, a tile stream from bank 0); where those bytes are pointer words or moved data the
     picture memory differs while the picture does not. The reads that reach the screen are
