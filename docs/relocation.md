@@ -598,6 +598,11 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
 - **Run-on reads past units**: `Map_SpotsD00` ids $D40 and up would read the fixed C6:7D80;
   `AttackAnim_ByMonsterType` type ids above about $B3 would read `Anim_CharFrameLists`. None
   seen.
+- **Tileset runs past DF:FFFF**: five type 6 runs of the tile graphics lists 3, 7, 15 and 16 read
+  their tail from E0:0000, which on this 2 MB HiROM cartridge is C0:0000 (up to `$AC0` bytes of the
+  code at the start of bank C0, [formats/maps.md](formats/maps.md)). The rotate build moves that
+  code, so those VRAM tiles differ in the shifted ROM. The recorded inputs show identical video;
+  whether a map displays those tiles was not checked.
 - **Records used in two frame banks**: an AI spawn or transform (`aiActionArgs`) can give a
   cloned monster (frameBank $D3) a type of $80 or more; such a record's +2 word would need to
   be valid in both D2 and D3. Not checked against the AI scripts.

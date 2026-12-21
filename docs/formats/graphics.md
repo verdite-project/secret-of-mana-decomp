@@ -238,7 +238,7 @@ Loader `TileGfx_LoadList` / `TileGfx_LoadRun`. A tileset's graphics are assemble
 
 Types 0-3 read 2bpp tiles (16 bytes) and fill the upper planes from flag bits, types 4-5
 read 3bpp tiles (24 bytes, format `3`) and fill plane 3, type 6 copies 4bpp tiles from
-`DC:0000 + index * 32` (the 13-bit index reaches through banks `DC-DF`), type 7 would read
+`DC:0000 + index * 32` (the 13-bit index reaches through banks `DC-DF`; five runs go past `DF:FFFF` and read the start of bank C0, see [maps.md](maps.md)), type 7 would read
 `DD:0000 + index * 64`.
 
 Because the lists address tiles by index into fixed bases, the tile data is kept as pools

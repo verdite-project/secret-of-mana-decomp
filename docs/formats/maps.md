@@ -353,6 +353,32 @@ All 1,024 door records are in use.
 The tile data the run lists refer to, and the meaning of the run types, are in
 `docs/formats/graphics.md` ("Map tileset graphics").
 
+**Runs that reach past `DF:FFFF`.** Five type 6 (4bpp, `DC:0000 + index * 32`) runs end beyond
+the last tile of bank DF:
+
+| Run | List | First index | Tiles | Source | Bytes past `DF:FFFF` |
+|---|---|---|---|---|---|
+| `CC:E40E` | 3 | `$1FE6` | 112 | `DF:FCC0` | `$AC0` |
+| `CC:E4CE` | 7 | `$1FFF` | 2 | `DF:FFE0` | `$20` |
+| `CC:E6DB` | 15 | `$1FFB` | 79 | `DF:FF60` | `$940` |
+| `CC:E6F9` | 16 | `$1FFF` | 2 | `DF:FFE0` | `$20` |
+| `CC:E705` | 16 | `$1FF6` | 32 | `DF:FEC0` | `$2C0` |
+
+What the code reads there: `TileGfx_LoadRun` (C1:F4D8-F505) sees that the DMA would carry out of
+the bank (`A1T7L + DAS7L` sets the carry) and splits it. The first DMA runs to `DF:FFFF`; the DMA
+leaves `A1T7` at `$0000`, the routine increments `A1B7` and starts the rest, so the rest is read
+from `E0:0000` on, the next bank, not from `DF:0000` (no bank wrap). This cartridge is HiROM with
+2 MB, so bank `E0` decodes to the same ROM bytes as `C0` (ROM offset 0, the cartridge does not
+use address line 21): the rest of each run is the first `$20`-`$AC0` bytes of bank C0
+(`system/far_calls_c0.s`, `text/dialogue.s`, `text/sprite_window.s` and the start of
+`text/window_anim.s`), code read as 4bpp tiles. Consequences:
+
+- The tiles a map loads there come from code bytes; an edit of that code, or a shifted build
+  that moves it (the rotate build does), changes them. Whether any map shows those VRAM tiles
+  was not checked.
+- An editor or port that wants the same picture must take those bytes from `C0:0000`, not from a
+  next tile pool: there is no tile data after `DF:FFFF`.
+
 ## World map
 
 The overworld seen from the air is one grid of 512 x 512 tile numbers for Mode 7,
