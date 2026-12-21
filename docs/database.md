@@ -726,6 +726,7 @@ field (`why` = "misc codec label words").
 | `ijump <site> [slot=$off] <targets...>` | known targets of a `JMP (abs)` through RAM |
 | `immarg <routine> X slot=$off m16 x16` | immediates passed in X are handler addresses |
 | `unit <range>` | addressed by computed arithmetic (index * size), moves only as one piece: the shift test inserts nothing inside, a rotation cut never splits it, and a `--mod` size change inside it is refused |
+| `align <range> <n>` | a reader takes meaning from the low bits of addresses inside the range (the set-up sprite scripts tell a frame address from a command byte by bit 0): the range keeps its address modulo `n`. A shifted or modified build moves it only by a multiple of `n` (next section); the normal build is not changed. The start must be an item start (an instruction, a label, a typed, table or codec range) and the range must lie in one source file (lint) |
 
 ### Layout
 
@@ -761,6 +762,21 @@ also lists 16-bit immediates equal to a data label of a bank that a nearby instr
 a bank immediate (`lda #$D2` within 48 bytes): `lda #$C680 ... lda #$D2` is a DMA source that
 needs a `ptrimm`. The runtime check of the WRAM of a shifted build is `tools/emu/wramptr.py`
 (see `docs/relocation.md`).
+
+**Alignment.** Every `align <range> <n>` line (table above) is honoured by the shifted and the
+modified builds, in this order: `rotate` takes the first rotation candidate of an area that moves
+every aligned range of the area by a multiple of its `n` (the whole first file, a cut inside it, or
+the first two or more files; an area with no such candidate is not rotated); then, for a range that
+would still move by a wrong amount, `n - k` bytes are left out of a fill run that the layout places
+in front of the range (after the aligned range before it), or else `k` bytes of `$FF` padding go in
+front of it (`.res k, $FF ; alignment padding`), taken from the free space at the end of the area or
+from fill runs after it. In a `--mod` build the size changes of the edited codec ranges count as
+well, and a size change of a codec range strictly inside an aligned range by a non-multiple of `n` is
+an error. Each aligned range gets an exported marker `__align_XXXXXX` in those builds; after the
+link the check compares the marker's address in the label file and every layout piece that overlaps
+the range with the original: a broken rule is `alignment broken: ...` in `shift-report.txt` and
+`SHIFTED BUILD FAILED` (a `--mod` build fails and writes no ROM). The report line
+`alignment (align lines in db/seeds.txt): N rule(s), K fix(es)...` lists what was done.
 
 The boot program is built in two passes: the assembled program (`<build>/boot.bin`) is
 LZ-compressed into the slot at `C7:7C00`, so changes to the boot module reach the ROM.

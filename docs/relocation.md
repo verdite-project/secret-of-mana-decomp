@@ -398,7 +398,8 @@ writes) and SPC hashes compared:
 | spells, warp 706 (map $169, `cast2`, 30 casts) | 14,312 | identical | identical | 6 isolated frames (5,939, 7,178, 7,836-7,838, 14,220) |
 | Aegagropilon area, warp 644 (maps $06F, $076, `fight`) | 12,812 | 4 isolated frames (8,841, 8,846, 8,858, 8,876) | identical | identical |
 
-The shifted ROM is the rotate build minus `BANK_C7` (see the parity hazard below). The 4 video
+The shifted ROM is the rotate build minus `BANK_C7` (the parity hazard, now handled by `align`;
+see "Address bits with a meaning"). The 4 video
 frames: an instruction trace of frames 8,838-8,842 has no divergence (same path, same
 scanlines for every PPU and DMA write); CGRAM differs in 4 bytes (colours 38, 58, 220), and
 those bytes are bytes of the event VM's script pointers ($D1/$D6: C0 vs moved CA script
@@ -417,17 +418,71 @@ piece/missile columns, trampolines C0:A646/AC22, the out-of-bounds D2 bytes, and
 Aegagropilon tables (the forced coverage has their readers C2:5235/5264/5272, from boss
 jobs started from `partyF.mss`; this job did not trigger them).
 
+## Address bits with a meaning: `align`
+
+A relocated range keeps its contents, but its address changes by the shift. Where the code takes
+meaning from the low bits of an address, the shift must keep those bits.
+
+**The rule found.** `SetupObj_StepAnimScript` (C2:13EB) reads a sprite script byte by byte:
+`lda [spriteScriptPtr],y / sta animScriptByte / iny / bit #$01 / beq @frameEntry` (C2:13FF-1406).
+An odd byte is a command (`SetupObj_RunAnimCommand`); an even byte is the low byte of a frame
+address: it and the next byte go to `SetupObject::framePtr`, the third is the delay. The frame is read
+by `SetupObj_BuildFrame` (C2:1C37) from `framePtr` in the bank in `framePtr+2` (default `$CA`,
+script command `bank` for another). So every frame address a script names must be even: the frames
+of banks C7 (`SetupFrames_C7`), CA (`SetupFrames_CA`) and DB (`SetupFrames_DB`), and the one address
+a script names inside `BootData_Lz` (below). The set-up codec already refuses an odd `show` address
+in its own layout; the ranges themselves must move by even amounts. The full rotate moved `BANK_C7`
+by 553 bytes: the forced boss job ran a frame word's low byte as a command (crash at frame 1,877)
+while the static check said `SHIFTED BUILD OK`.
+
+**The form.** `align <range> <n>` in `db/seeds.txt` (docs/database.md, "Directives" and "Shifted
+builds"): rotation candidates that keep every aligned range are preferred, then fill bytes in front
+are left out or padding is inserted; shifted and `--mod` builds fail when a rule is broken (checked
+against the layout map and the linked marker symbols). The current lines:
+
+| Range | n | Why |
+|---|---|---|
+| `C7:C4F5-C7:FA22` | 2 | `SetupFrames_C7` |
+| `CA:BE58-CA:FF70` | 2 | `SetupFrames_CA` |
+| `DB:FCA0-DB:FF8A` | 2 | `SetupFrames_DB` |
+| `C7:B480-C7:C1BD` | 2 | `BootData_Lz`: sprite script `anim_281` (a Wall Face eye) selects bank `$C7` and shows `$BE58`, the address of the first frame of the default bank CA; in bank C7 that is a byte of the compressed blob, drawn as a frame (a slip in the original). The script word (C1:7800, a `ptrfield`) and the eye tables `WallFaceOverlay_LeftEyeFrames` / `_RightEyeFrames` (C2:EFF4, C2:F000: `ptr16 bank=C7`, compared with `framePtr`) now follow the blob |
+
+`SetupFrames_CA_Unused` has no reader and no rule.
+
+**Other address arithmetic, searched in the whole generated source** (`and #$FFFE/$FE/$FFF0/$FFE0/
+$FF00`, `bit #$01/#$0001`, `and/ora #$01`, `lsr`/`ror`/`xba` right after a load through a pointer or
+from a ROM table, an 8-bit immediate stored as the high byte of a pointer):
+
+| Where | What | Verdict |
+|---|---|---|
+| C2:1404 `SetupObj_StepAnimScript` | bit 0 of a script byte: command or frame address | the rule above (`align`) |
+| C2:83B1 / C2:842E `WallFaceOverlay_MatchEyeLeft/Right` | `cmp` of `framePtr` with words of `WallFaceOverlay_*EyeFrames` | were numbers, a relocation gap: now `ptr16 bank=C7` |
+| `TileAnim2_Setup`: `TileAnim2_FramePtrs+2,x - TileAnim2_FramePtrs,x`, `lsr`; `Map_LoadHeader`: end of the entity list minus `entityListPointer`, `lsr` x3 | differences of two pointers into one table or list: a length | safe: nothing is inserted inside a codec or typed range, and both move together |
+| map piece stream (`lda [frameListPtr],y` / `[pieceDataPtr],y` then `lsr`), tile animation (`ror`), picture decoder (`lda (@block),y` / `lsr`), `lda [..]` / `xba` in the event, sound and set-up readers | data bytes (piece fields, pixels, operands), not addresses | not an address rule |
+| `and #$F0` / `lsr` / `bit #$01` on stat tables, actor fields, flags (`Stats_Monsters+25`, `Window_EdgeTiles+1`, `Map_ScrollPresets`, ...) | values read from tables | not an address rule |
+| `sbc #.loword(actors)` / `sbc palBuffers` / `sbc fxPalettes`, then `lsr` | RAM record or buffer index | RAM, does not move |
+| `lda #$0E / sta Actor::frameStreamPtr+1` (C1 `Actor_LoadAnimFrameTiles`), `lda #$66 / sta irqVector+1` (boot) | high byte of a RAM address (OAM buffer, RAM code) | RAM, does not move |
+| `inc pointer / bne / inc pointer+1` (map piece reader, tileset stream) | carry into the high byte | timing only (section "Timing differences") |
+| bank-start reads `lda f:$BB0000,x` | page or bank base + computed offset | `fixed` areas and units (above); no page alignment rule was found |
+
+No other reader that takes meaning from address bits was found: no DMA or HDMA table in ROM has to be
+page aligned (DMA source addresses wrap only at a bank end, and an area never crosses a bank).
+
+**Proof** (rotate build with the rules, `BANK_C7` cut after 224 bytes of `menu/naming.s` instead of
+the whole 553-byte file): `SHIFTED BUILD OK`, `alignment ... 4 rule(s), 0 fix(es), 0 broken`;
+`play_sword` 25,592 frames: video and apu identical, spc the same 19 timing frames as before; the
+forced boss job (warp 50): video, apu and apu writes identical for 9,312 frames, spc the same 56
+isolated frames 1,862-2,265 as on the rotate build without `BANK_C7` (a rotate of `BANK_C7` alone
+gives the same 56); spells job: video/apu identical, spc 6 frames; Aegagropilon job: the same 4 video
+frames. Before the eye fix the `BANK_C7`-only rotate diverged at frame 2,214 (the eye took
+another script: `animScript` $2B / $2A, video from 2,903). Tests of the machinery: `--shift
+pad=3,data=3` (odd insertions) keeps `SetupFrames_DB` even by leaving 1 byte out of the fill run at
+DB:F82E; a test rule on C8:0340 with n=4 got 3 bytes of padding; a `--mod` tree with a 3-byte
+shorter `Menu_Layouts` gets 1 byte of padding before `SetupFrames_C7`; forcing the old rotation
+reports `alignment broken` and `SHIFTED BUILD FAILED`.
+
 ## Open
 
-- **Set-up frame addresses must stay even.** A sprite script tells frame entries from commands
-  by bit 0 of the first byte (`SetupObj_StepAnimScript` C2:13FF/1404: odd = command), so every
-  frame address it names (`SetupFrames_CA`, `_C7`, `_DB`) must be even. `--shift rotate` moves
-  `BANK_C7` by 553 bytes: `SetupFrames_C7` lands on odd addresses and the boss job runs the
-  frame word's low byte as a command (crash at frame 1,877). `SHIFTED BUILD OK` does not see
-  it. pad builds insert 16-byte steps and keep parity. Needed: an alignment rule (for example
-  `align C7:C4F5-C7:FA22 2` honoured by the layout planner, with a check in shiftcheck); until
-  then a shifted build that moves a frame bank by an odd amount is not a valid test of the
-  set-up engine.
 - **C7:6117** reads D3:0780, 8D80, 9B80, A180 and D180 with an index whose high byte is left in
   B: not pinned by a unit.
 - **Run-on reads past units**: `Map_SpotsD00` ids $D40 and up would read the fixed C6:7D80;
