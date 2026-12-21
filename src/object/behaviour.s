@@ -12,7 +12,8 @@
 
 ; Sets the BG origin from the object (mapX, mapY - z/2) and writes the BG1 (Mode 7) or BG2 scroll
 ; so the layer follows it; off-screen BG2 frames are parked at x = -$110. Then the screen
-; position (SetupObj_UpdateScreenPos).
+; position (SetupObj_UpdateScreenPos). Leaves the x scroll value in setupBgScreenX and the layer's screen y in
+; setupBgScreenY for Setup_UploadVram. In: X = object, setupCurFlags.
 SetupObj_ScrollBgToObject:
     lda a:SetupObject::mapX,x
     sta a:setupBgOriginX
@@ -76,7 +77,8 @@ SetupObj_ScrollBgToObject:
     jsr SetupObj_UpdateScreenPos
     rts
 
-; Runs the object's two colour commands, colorCycle+2/+3 then colorCycle+0/+1 (command, arg).
+; Runs the object's two colour commands, colorCycle+2/+3 then colorCycle+0/+1 (command, arg); neither runs while
+; colorCycle+0 is 0. In: X = object. Out: 16-bit A.
 SetupObj_RunColorCommands:
     sep #$20
     .a8
@@ -307,7 +309,7 @@ SetupObj_FlashRows:
     ldx z:<setupCurObject
     rts
 
-; Sets colorCycle = $80, so the next frame restores the rows.
+; Sets colorCycle+0 = $80 (also when the $C1 was in colorCycle+2), so the next frame restores the rows.
 SetupObj_EndFlash:
     ldx z:<setupCurObject
     .a8
@@ -411,7 +413,7 @@ SetupObj_TestCharacterContact:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     sta z:<bodyContactActor
     tax
     lda a:Actor::slotState,x
@@ -517,7 +519,7 @@ SetupObj_DrawSelfDrawn:
     xba
     asl a
     clc
-    adc #$E600
+    adc #.loword(actors+3*.sizeof(Actor))
     sta z:<setupCurObject
     tax
     lda a:SetupObject::selfDraw,x

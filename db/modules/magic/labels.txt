@@ -185,7 +185,7 @@ C1:8BDD local   testTarget2
 C1:8BE8 local   countTargets
 C1:8C12 local   markDuplicates
 C1:8C1F local   testDuplicate1
-C1:8C2C local   straightMissiles
+C1:8C2C local   directHit
 C1:8C2E local   testSpread
 C1:8C35 local   testKind
 C1:8C73 local   facingLeft
@@ -431,7 +431,7 @@ D0:4C9B local   checkWall
 D0:4CB3 local   hasWall
 D0:4CC8 local   findTarget
 D0:4CE8 local   pickSide
-D0:4CF2 local   characterSide
+D0:4CF2 local   targetIsCharacter
 D0:4CF5 local   searchBounceTarget
 D0:4D4A local   haveDistX
 D0:4D58 local   haveDistY

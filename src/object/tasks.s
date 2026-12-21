@@ -11,7 +11,7 @@
 .export SetupObj_FindFarthestCharacter, SetupObj_AccelerateInDirection, SetupObj_AimVelocityAtTarget
 
 ; Random number in 0..A: SetupRng_NextByte * (A + 1) / 256; with A = 0 the byte itself (0-255).
-; In: A = range (low byte). Out: A = result; returns with 16-bit A and index, X clobbered.
+; In: A = range (low byte). Out: A = result; returns with 16-bit A and index, X clobbered, Y's high byte cleared.
 ; Works with DB = $00 or $7E (setupRngTable is in the low 8 KB).
 SetupRng_Range:
     sep #$30
@@ -126,7 +126,8 @@ Setup_PlaySong:
     rts
 
 ; Plays a sound effect: soundCommand = SOUND_CMD_PLAY_SFX, operand 0 = A (low byte), operands 1-2 = X (word);
-; Sound_Command. Returns with M = 16.
+; Sound_Command. Returns with M = 16. X is sent as it stands: the callers of this module load $000F
+; first (0 for the guard sound); a caller that does not load it sends whatever X holds.
 Setup_PlaySfx:
     sep #$20
     .a8
@@ -344,7 +345,7 @@ SetupObj_FindNearestCharacter:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::slotState,x
     and #$00FF
@@ -378,7 +379,7 @@ SetupObj_FindFarthestCharacter:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::slotState,x
     and #$00FF
@@ -409,7 +410,7 @@ SetupObj_FindStunnedCharacter:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::slotState,x
     and #$00FF
@@ -493,7 +494,7 @@ SetupObj_AimVelocityAtTarget:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::xPos,x
     sta z:<vecToX

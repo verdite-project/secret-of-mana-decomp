@@ -74,10 +74,10 @@ Spell_HitTarget:
     sta a:.loword(actors+Actor::combatFlags),y
 @pickSide:
     lda a:.loword(actors+Actor::kindFlags),y
-    bmi @characterSide
+    bmi @targetIsCharacter
     ldx #$0000
     bra @searchBounceTarget
-@characterSide:
+@targetIsCharacter:
     ldx #$0600
 @searchBounceTarget:
     lda #$03

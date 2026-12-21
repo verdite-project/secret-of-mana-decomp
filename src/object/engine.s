@@ -24,8 +24,9 @@ Setup_UpdateObjectsFar:
 Setup_DrawObjectFar:
     jmp Setup_DrawObject
 
-; Far entry (JSL): Setup_UploadVram. Called from Sprite_StreamAltObject5 when the record's
-; weaponTrailActive (+$61, set by Setup_FlagNumberObjects) is non-zero; it clears it first.
+; Far entry (JSL): Setup_UploadVram. Called from Sprite_StreamAltObject (objects 3-5) unless the record's
+; effectState is negative: as the whole stream when effectState is 0 or weaponTrailActive (+$61) is clear, and
+; before the effect tiles when +$61 (set by Setup_FlagNumberObjects) is non-zero; it clears it first.
 Setup_UploadVramFar:
     jmp Setup_UploadVram
 
@@ -337,7 +338,7 @@ Setup_ReloadPalettes:
 
 ; Per frame: SetupObj_UpdateAll, then, once no cells wait for upload, starts the spell of the pending
 ; caster (Stub_Spell_BeginCast with X = setupPendingCaster; when it returns 0, clears the caster's
-; effectState and calls Stub_Spell_CastFar with X = caster & $1FFF) and clears setupPendingCaster.
+; effectState (a word store: +$61 too) and calls Stub_Spell_CastFar with X = caster & $1FFF) and clears setupPendingCaster.
 ; D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
 Setup_UpdateObjects:
     php
@@ -526,11 +527,11 @@ Setup_UploadVram:
     stx a:DMAP7
     ldx #<VMDATAL
     stx a:BBAD7
-    ldx #$7F
+    ldx #^setupGfxBuffer
     stx a:A1B7
     lda #$0800
     sta a:DASL7
-    lda #$6000
+    lda #.loword(setupGfxBuffer)
     sta a:A1TL7
     lda #$6200
     sta a:VMADDL
@@ -569,7 +570,7 @@ Setup_UpdateContacts:
     xba
     asl a
     clc
-    adc #$E600
+    adc #.loword(actors+3*.sizeof(Actor))
     tax
     stx z:<setupCurObject
     lda a:Actor::slotState,x
@@ -588,8 +589,8 @@ Setup_UpdateContacts:
     rtl
 
 ; Sets weaponTrailActive to 1 in every record of slots 3-5 whose effectState is $40 and whose
-; typeId is a set-up object ($57-$7F); Sprite_StreamAltObject5 takes +$61 as a request to call
-; Setup_UploadVramFar. D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
+; typeId is a set-up object ($57-$7F); Sprite_StreamAltObject takes +$61 as a request to stream the
+; record's effect tiles once after Setup_UploadVramFar. D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
 Setup_FlagNumberObjects:
     php
     phd

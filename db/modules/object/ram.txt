@@ -33,7 +33,7 @@
 7E:0FB6 2 setupBgFrameY         note=y offset of the current BG frame
 7E:0FBA 2 setupBgBlockHeight    note=height in cells of the BG block being drawn (bgBlockSize high byte), stored by SetupObj_DrawBgFrameBlocks; no reader found
 7E:0FBC 2 setupBgScreenY        note=screen y of the BG layer; Setup_UploadBgMapRows steps it by 8 per row
-7E:0FBE 2 setupBgScreenX        note=screen x of the BG layer (negated BG scroll)
+7E:0FBE 2 setupBgScreenX        note=x scroll value of the BG layer: the negated screen x (SetupObj_ScrollBgToObject stores the same value in the scroll shadow)
 # --- The strike tests (SetupObj_RecordCharacterStrike ... SetupObj_LoadCharacterWeaponBox)
 #     keep the boxes in the maths work area; scope setupHitBox (context.txt).
 7E:0224 2 hitCharacter         scope=setupHitBox note=character 0-2 being tested; the result of SetupObj_FindStruckCharacter / FindCharacterStrike

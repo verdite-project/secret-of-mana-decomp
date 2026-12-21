@@ -226,7 +226,8 @@ SetupObj_NudgeHorizontal:
 ; one of the points (x + w, y), (x - w, y), (x, y + h), (x, y - h) around (mapX, mapY + groundOffset),
 ; w/h from SetupObj_MapBoxSizes by sizeIndex (contact bits 1, 4, 2, 8). Also reads its ground layer.
 ; Collision map 7F:0000, tile attributes layer1TileProps, each +$4000/+$400 for flag bit 1 and again
-; for bit 15 of actor 0's layerFlags word. Out: X = setupCurObject (not on the off-map exit).
+; for bit 15 of actor 0's layerFlags word (bit 7 of the byte after it, frameChanged). Out: X = setupCurObject
+; (not on the off-map exit). Sets setupCurFlags.
 SetupObj_TestMapCollision:
     lda a:SetupObject::flags,x
     sta z:<setupCurFlags
@@ -470,7 +471,7 @@ SetupObj_TestCharacterCollision:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::slotState,x
     cmp #SLOT_ACTIVE
@@ -631,7 +632,7 @@ ObjAnim_SetLinkedReaction:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::status,x
     and #STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
@@ -727,7 +728,7 @@ ObjAnim_SetLinkedAnimStep:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
@@ -758,7 +759,7 @@ ObjAnim_SetLinkedSpeed:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     sep #$20
     .a8
@@ -819,7 +820,8 @@ ObjAnim_SpawnChild:
     rts
 
 ; Reads a signed dx, dy (mirrored by the flip flags) and returns the child position in childX / childY,
-; z in childZ, the parent record in childParent.
+; z in childZ, the parent record in childParent. The caller clears the high bytes of childDx / childDy first.
+; Out: X = setupCurObject, Y after the two bytes, 16-bit A.
 SetupObj_GetChildPosition:
     sep #$20
     .a8
@@ -871,7 +873,8 @@ SetupObj_GetChildPosition:
     ply
     rts
 
-; Script command: clears the frame map buffer 7F:BC00-BFFF by fixed-source DMA.
+; Script command: clears the frame map buffer 7F:BC00-BFFF by fixed-source DMA. Unlike the other commands it
+; does not reload X (left at the command index $26).
 ObjAnim_ClearBgMap:
     .a16
     lda #$BC00

@@ -74,7 +74,7 @@ SetupBurst_Step:
     clc
     adc z:<particleEnd
     sta z:<particleEnd
-    lda #$2800
+    lda #.loword(burstParticles+$800)
     sec
     sbc z:<particleEnd
     sta z:<particleEnd
@@ -181,7 +181,7 @@ SetupBurst_InitParticles:
     clc
     adc #$0008
     sta z:<particlePtr
-    cmp #$2800
+    cmp #.loword(burstParticles+$800)
     bcc @nextParticle
     rts
 
@@ -217,7 +217,7 @@ SetupBurst_PlotParticle:
     asl a
     clc
     adc z:<canvasTileOffset
-    adc #$6000
+    adc #.loword(setupGfxBuffer)
     sta z:<setupCallVector
     sep #$30
     .a8
@@ -311,11 +311,11 @@ SetupObj_MarkHitOnTarget:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tay
     txa
     sec
-    sbc #$E600
+    sbc #.loword(actors+3*.sizeof(Actor))
     lsr a
     xba
     tax
@@ -329,7 +329,7 @@ SetupObj_MarkHitOnTarget:
     ldx z:<setupCurObject
     tya
     sec
-    sbc #$E000
+    sbc #.loword(actors)
     lsr a
     xba
     tax
@@ -346,7 +346,8 @@ SetupObj_MarkHitOnTarget:
 
 ; For a projectile: when SetupObj_FindStruckCharacter finds a character not yet in the parent's (params+0)
 ; struckMask, records the hit for the parent (its struckMask, the character's pendingHits). Carry set then.
-; In: setupCurObject = projectile (X is not read). Out: carry, 16-bit A; X = setupCurObject on a hit.
+; In: setupCurObject = projectile (X is not read). Out: carry, 16-bit A; X = setupCurObject on a hit and
+; when no character is struck, but X = hitCharacter (0-2) when the character was already in struckMask.
 SetupObj_RegisterHitForParent:
     jsr SetupObj_FindStruckCharacter
     bcc @noHit
@@ -366,12 +367,12 @@ SetupObj_RegisterHitForParent:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tay
     ldx z:<setupCurObject
     lda a:SetupObject::params,x
     sec
-    sbc #$E600
+    sbc #.loword(actors+3*.sizeof(Actor))
     lsr a
     xba
     tax
