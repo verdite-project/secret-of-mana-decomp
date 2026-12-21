@@ -50,7 +50,7 @@ Fx_InitSprites:
     ldx #$0400
     jsr Fx_AllocFilled
     stx a:.loword(fxSprites)
-    ldx #$0800
+    ldx #.loword(oamBuffer)
     stx a:.loword(fxOamBuffer)
     lda #$00
     ldx #$0100
@@ -184,7 +184,7 @@ Fx_FreeSprites:
 ; Writes one sprite to its OAM entry (oamIndex) in fxOamBuffer: Y = $F0 if inactive or off screen
 ; (posY + 16 >= $F0 or posX + 16 >= $110); else tile, position and attributes (flip bits, priority,
 ; palette, tileHigh), plus the size and x bit 8 in the high table unless fxNoOamHighWrites.
-; In: X = FxSprite.
+; In: X = FxSprite. Out: Y = the sprite, X = an address in the OAM buffer (X is not kept).
 Fx_WriteSpriteToOam:
 @attrBits = $01                         ; stack: OAM attribute byte without the flip bits: priority, palette, tile bit 8 (flags bits 6-7 are ored in on the way to OamEntry::attr)
 @highBits = $01                         ; stack: the sprite's two bits of the OAM high table: size (flags bit 1), X bit 8; shifted into place
@@ -632,6 +632,7 @@ Fx_FreeSprite:
     rts
 
 ; Writes the sprite to its OAM entry (Fx_WriteSpriteToOam with DB = $7E). In: X = FxSprite.
+; Out: Y = the sprite, X = an address in the OAM buffer (X is not kept).
 Fx_DrawSprite:
     phd
     php

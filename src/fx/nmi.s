@@ -133,7 +133,7 @@ Fx_Nmi:
     stz a:FxDma::dest,x
     rep #$20
     .a16
-    lda #$0600
+    lda #.loword(bgPaletteShadow)
     sta a:FxDma::source,x
     lda #$0018
     sta a:FxDma::size,x

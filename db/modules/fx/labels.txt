@@ -283,7 +283,7 @@ C1:4AA8 routine Fx_ScaleByCosine
 C1:4C00 data    Lz_TypeMasks
 C1:287D local   scan
 C1:2885 local   stop
-C1:288B local   count
+C1:288B local   toGroupNumber
 C1:28E4 local   countInGroup
 C1:291D local   done
 C1:293E local   uncountGroup

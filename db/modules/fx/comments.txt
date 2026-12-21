@@ -16,7 +16,10 @@ C1:2923 head   Frees no memory.
 C1:2997 head Queues a filled-in DMA descriptor X (0 = nothing): sets FX_DMA_QUEUED and appends it to
 C1:2997 head   fxDmaPending (fxDmaPendingCount + 1). FX_DMA_HDMA descriptors are programmed at once instead:
 C1:2997 head   DMAP / BBAD / source written at DMAP7 + 16 * (highest set bit of the channel mask in vmain),
-C1:2997 head   the mask ORed into fxHdmaChannels, fxHdmaChannel7Desc = X for mask $80.
+C1:2997 head   the mask ORed into fxHdmaChannels, fxHdmaChannel7Desc = X for mask $80. The register address is
+C1:2997 head   $4370 + 16 * bit number, so only mask $01 addresses a channel (channel 7); a higher mask writes
+C1:2997 head   above the DMA registers (mask $80: $43E0-$43E5). The stores are 16-bit, so the low byte of size
+C1:2997 head   also lands in DASL. Nothing in the engine allocates an FX_DMA_HDMA descriptor. X is not kept.
 C1:2A1E head When the queue exists and has pending descriptors: runs it now if fxDmaImmediate is set,
 C1:2A1E head   else schedules it for the NMI (Fx_ScheduleDmaQueue). Interrupts are off meanwhile.
 C1:2A4D head Marks the queue to run at the next NMI: fxDmaRunCount = fxDmaPendingCount.
@@ -112,6 +115,7 @@ C1:30E2 head   those words. In: A low byte = mask (bit 0 = first word), X = word
 C1:3113 head Picks palettes for a set-up object target (actor = slot 0 target): allocates 8 palettes with
 C1:3113 head   Fx_AllocPalette(0) and 8 with (8), gives the layer the 9th (13th when the effect argument is
 C1:3113 head   $C0 or more), then the ones the object's 4 paletteRows bytes name, and frees the rest.
+C1:3113 head   The $20-byte candidate list itself (Fx_AllocFilled) is not freed.
 C1:3113 head   In: A = effect argument, X = FxPaletteLayer, Y = FxSpellEffect.
 C1:31E4 head Picks palettes for any other target: allocates 8 palettes (Fx_AllocPalette(8)) into the layer;
 C1:31E4 head   with an effect argument of $C0 or more frees slots 0 and 5-7 and moves slot 4 to 0 and 1-3 to
@@ -123,7 +127,7 @@ C1:3297 head   else Fx_PickActorPalettes), reads each of the 8 from CGRAM (Fx_Re
 C1:3297 head   frame and saves them (Fx_SavePalette). In: A = colour select, X = FxPaletteLayer,
 C1:3297 head   Y = FxSpellEffect. Out: X = layer.
 C1:332C head Starts the palette layer of an effect definition: allocates the $28-byte record; colourSelect =
-C1:332C head   caster slot * 5 + 1 (+ $40 with FxSpellEffect flags bit 2); with colourMath (definition byte 11)
+C1:332C head   (caster slot & 3) * 5 + 1 (+ $40 with FxSpellEffect flags bit 2); with colourMath (definition byte 11)
 C1:332C head   and repeat 0 queues CGWSEL = 0, CGADSUB = colourMath & $C0 | 3, COLDATA = colourMath | $E0;
 C1:332C head   captures the palettes (Fx_CapturePalettes); loads definition word 12 colours into each target's
 C1:332C head   palette; stepKinds / palette and colour intervals / frameColours from definition bytes 6, 7, 10
@@ -157,7 +161,9 @@ C1:36D4 head   first empty one) forward by one and uploads them; rotateTimer = 2
 C1:3711 head Step handler of the palette layer: every paletteInterval frames the palette step of stepKinds
 C1:3711 head   bits 0-3 (Fx_PaletteStepHandlers), every colourInterval frames the colour step of bits 4-7
 C1:3711 head   (Fx_ColourStepHandlers), and Fx_RotateLayerPalettes when rotateTimer runs out. In: X = layer.
-C1:3711 head   Out: A = 0 always.
+C1:3711 head   Out: A low byte = the high byte of the layer address, not 0: the two 8-bit PLAs that drop the
+C1:3711 head   saved X run after the LDA #0. It is never $FF, so Fx_RunSpellEffect still ends the round when
+C1:3711 head   the other slots return 0. A timer that starts at 0 first runs out after 65,536 frames.
 C1:376A head Plays sound effect A (sound command 2): In: A low byte = sound id (0 = none), A high byte =
 C1:376A head   screen x; the third operand is (x + 8, capped at $FF) / 16 (at least 1) in both nibbles. DB = 0.
 C1:37AD head Plays the effect's sound: In: A low byte = sound id (0 = none), A high byte non-zero = pan by
@@ -166,18 +172,18 @@ C1:37E7 head Loads an effect definition: Fx_InitSprites, allocates a tile buffer
 C1:37E7 head   expands its tiles (Fx_ExpandEffectTiles, source word 1, colour set of the caster slot), waits
 C1:37E7 head   a frame, queues its VRAM blocks (count byte 3, list word 4), plays its sound (word 14) and
 C1:37E7 head   starts its palette layer (Fx_StartPaletteLayer). In: X = definition address in the
-C1:37E7 head   Fx_EffectData bank, Y = FxSpellEffect. Out: X = palette layer.
+C1:37E7 head   Fx_EffectData bank, Y = FxSpellEffect. Out: X = palette layer. The tile buffer is not freed.
 C1:386F head Places sprite *Y from frame word X (offset in Fx_EffectData): $FF hides it (Fx_HideSprite);
 C1:386F head   else tile = bits 0-5 (+ $10 from $30) + $100, flags = bits 6-7, and posX / posY = the stack
 C1:386F head   arguments (x at z:$08, y at z:$0A) + 4 * the high byte's low / high nibble - 32; then
 C1:386F head   Fx_DrawSprite. The palette is not touched. Out: X += 2.
 C1:38EA head Gets the effect position of actor slot A: posX = screenX, posY = screenY - height - 8.
-C1:38EA head   In: A low byte = actor slot, X = FxPosition record.
+C1:38EA head   In: A low byte = actor slot, X = FxPosition record. Out: Y = the record, X = slot * $200.
 C1:392B head Allocates a list of sprites and stores their addresses as words at X.
-C1:392B head   In: A low = count, A high = palette, X = list.
+C1:392B head   In: A low = count, A high = palette, X = list. Out: X = the end of the list.
 C1:395B head Frees a list of sprites (Fx_FreeSpriteFar). In: A low byte = count, X = list of sprite words.
 C1:397D head Out: A = the 256-step heading of the actor's facing: facing 0 -> $C0 (-y), 1 -> $40 (+y), 2 -> $00 (+x),
-C1:397D head other -> $80 (-x). Fx_RunSpellEffect offsets the effect origin $14 pixels that way. In: Y = actor.
+C1:397D head other -> $80 (-x). Fx_BeginSpellEffect offsets the effect origin $14 pixels that way. In: Y = actor.
 # --- Fx engine: spell effects
 C1:39A1 head Allocates $380 bytes at fxVramSave and queues read-back of the 6 VRAM blocks of
 C1:39A1 head   Fx_VramSaveBlocks into it (Fx_QueueVramBlocks).
@@ -223,7 +229,7 @@ C1:3E7B head   Fx_Free too.
 C1:3E9C head Writes one sprite to its OAM entry (oamIndex) in fxOamBuffer: Y = $F0 if inactive or off screen
 C1:3E9C head   (posY + 16 >= $F0 or posX + 16 >= $110); else tile, position and attributes (flip bits, priority,
 C1:3E9C head   palette, tileHigh), plus the size and x bit 8 in the high table unless fxNoOamHighWrites.
-C1:3E9C head   In: X = FxSprite.
+C1:3E9C head   In: X = FxSprite. Out: Y = the sprite, X = an address in the OAM buffer (X is not kept).
 C1:3F71 head Finds a free sprite, last first: an inactive one of priority A, else any inactive one.
 C1:3F71 head   In: A low byte = priority. Out: X = FxSprite, or 0 (none, or no pool).
 C1:3FD0 head Finds a free sprite group, last first: an inactive one of priority A, else any inactive one.
@@ -239,6 +245,7 @@ C1:40BE head   In: X = FxSprite (DB = $7E). Out: X = its OAM entry.
 C1:40E5 head Frees a sprite (fxSingleSprites set) or a group with its 4 sprites. In: X = FxSprite or
 C1:40E5 head   FxSpriteGroup.
 C1:4118 head Writes the sprite to its OAM entry (Fx_WriteSpriteToOam with DB = $7E). In: X = FxSprite.
+C1:4118 head   Out: Y = the sprite, X = an address in the OAM buffer (X is not kept).
 C1:412A head Queues a DMA of the $220 bytes at fxOamBuffer to OAM address 0 (kind FX_DMA_OAM, group $FF);
 C1:412A head   nothing when fxOamBuffer is 0.
 C1:4161 head Allocates fxPalettes ($400 bytes zeroed: 16 slots of 16 colours, then their saved copies) and
@@ -250,7 +257,7 @@ C1:41E1 head Frees a palette slot. In: X = slot.
 # --- Fx engine: queued PPU register writes (64 nodes of 4 bytes)
 # --- Fx engine: maths and memory
 C1:41F8 head Queues a CGRAM DMA of a palette slot's 32 bytes to its 16 colours (slot n -> colours 16n-16n+15);
-C1:41F8 head   sets colour0 = 0 first. In: X = slot. Out: A low byte = n.
+C1:41F8 head   sets colour0 = 0 first. In: X = slot. Out: A low byte = n; X is not kept.
 C1:4240 head Queues a CGRAM read (dmap $80, CGDATAREAD) of the slot's 16 colours into the slot and sets
 C1:4240 head   colour0 = 0 at once (before the queued read runs). In: X = slot. Out: A low byte = slot number.
 C1:4297 head Copies colours into a palette slot. In: X = slot, Y = source address, A low byte = first colour
@@ -285,10 +292,11 @@ C1:45E0 head   empties it.
 C1:46B0 head Returns a random byte (Stub_Random_Next with DB = $7E). Out: A low byte.
 C1:46C3 head Returns a random number below A (A = 0 means 256): masks random bytes with the smallest power of
 C1:46C3 head   two not below the limit, minus 1, and retries until the value is below the limit.
-C1:46C3 head   In: A low byte = limit. Out: A low byte (0 for limit 1).
+C1:46C3 head   In: A low byte = limit. Out: A low byte (0 for limit 1), A high byte 0. X and Y are not kept.
 C1:4708 head Out: A = X = 1 << (A & 15).
 C1:4720 head Returns the index (0-15) of the highest set bit of X, or $FFFF if X = 0. Out: A.
-C1:4738 head Fills memory. In: X = address, Y = count, A = byte.
+C1:4738 head Fills memory. In: X = address (in the caller's data bank), Y = count, A = byte. A count of 0 is
+C1:4738 head   not tested for: it stores anyway and wraps round all 64K.
 # --- field effect, sine/cosine
 C1:4761 head Copies A bytes from X to Y in bank DB, low addresses first (one byte if A is odd, then words).
 C1:47EC head Out: A = X = the low byte of A sign-extended to 16 bits.
@@ -312,9 +320,9 @@ C1:48D9 head   |sine| * 256, high byte $00 positive / $FF negative ($0100 / $FF0
 C1:48D9 head   In: A low byte = angle. Out: A. X is not kept.
 C1:4923 head Cosine of angle A (Fx_Sine of A + $40); same format.
 C1:493A head Multiplies a byte by the sine of an angle. In: A low byte = angle, A high byte = value (0-255).
-C1:493A head   Out: A = value * sine as signed 8.8 (high byte = whole part).
+C1:493A head   Out: A = value * sine as signed 8.8 (high byte = whole part). X is not kept.
 C1:4993 head Multiplies a byte by the cosine of an angle. In: A low byte = angle, A high byte = value (0-255).
-C1:4993 head   Out: A = value * cosine as signed 8.8 (high byte = whole part).
+C1:4993 head   Out: A = value * cosine as signed 8.8 (high byte = whole part). X is not kept.
 C1:49EC head Multiplies a signed 16-bit value by the sine of an angle. In: A low byte = angle, X = value.
 C1:49EC head   Out: X = whole part of the product, A low byte = fraction. At sine +1 / -1 it returns
 C1:49EC head   +|value| / -|value|: the value's own sign is dropped.
@@ -323,7 +331,8 @@ C1:4AA8 head   Out: X = whole part of the product, A low byte = fraction. At cos
 C1:4AA8 head   +|value| / -|value|: the value's own sign is dropped.
 C1:4C00 head Masks for the token types of the LZ stream.
 C1:286C head Unreferenced: scans fxDmaGroupCounts for a group with no live descriptor (up to 32), counts it as
-C1:286C head used and returns its number in A. The loop never advances X, so only the first group is tested.
+C1:286C head used and returns its number in A. The loop never advances X, so only the first group is tested:
+C1:286C head A = 1 when it is free, else $21 and nothing is counted.
 C1:3312 head Unreferenced: JSL RingMenu_DimPaletteEntry with 8-bit A, saving D and P.
 C1:331F head Unreferenced: JSL RingMenu_RestorePaletteEntry with 8-bit A, saving D and P.
 C1:479D head Unreferenced: copies a count of bytes between two 24-bit addresses passed on the stack (destination
@@ -369,7 +378,8 @@ D3:EE60 head Starts Fireball (kind 0, spell $0C): loads Fx_FireballEffect into s
 D3:EE60 head   layer, frame limit $F0, and launches one fireball per target from the effect position,
 D3:EE60 head   headings heading - $40, heading, heading + $40. Slots 1 and 2 get a fireball (aimed at the
 D3:EE60 head   slot's target, heading / heading + $40) even when the cast had fewer targets, so there are
-D3:EE60 head   always three; their phase counters start at 2, 3 and 6 to stagger them.
+D3:EE60 head   always three; their phase counters start at 2, 3 and 6 to stagger them. The target byte of
+D3:EE60 head   a slot the cast did not fill is 0 (the record's fill), so such a fireball homes on actor slot 0.
 D3:EE60 head   In: Y = FxSpellEffect.
 D3:EF74 head Draws one trail sprite of a fireball: frame (A*3 + frameBase)*2 of Fx_FireballTrailFrames at
 D3:EF74 head   the trail entry's position. Stack frame without locals (D = S+1).
@@ -398,7 +408,8 @@ D3:F22C head Starts Fire Bouquet (kind 4, spell $10): loads Fx_FireBouquetEffect
 D3:F22C head   palette layer, frame limit $EB, and puts one Fire Bouquet record on slot 0's target with
 D3:F22C head   Fx_StepFireBouquetThunk / Fx_FreeFireBouquetThunk. In: Y = FxSpellEffect.
 D3:F287 head Allocates the Fire Bouquet record ($EE bytes zeroed): target position, eight groups of two
-D3:F287 head   flowers of four sprites each (palette = colourSelect bits 4-6), angle step 16, first
+D3:F287 head   flowers of four sprites each (palette 0: the colourSelect bits 4-6 it loads into the high
+D3:F287 head   byte of A are wiped by the 16-bit LDA #4 of the sprite count), angle step 16, first
 D3:F287 head   launch next frame. In: A low byte = target slot, X = loaded effect. Out: X = FxFireBouquet.
 D3:F306 head Far wrapper of Fx_FreeFireBouquet (reached through Fx_FreeFireBouquetThunk).
 D3:F30A head End handler of Fire Bouquet: frees the 16 sprite lists and the record.
@@ -407,8 +418,8 @@ D3:F34F head Draws one flower: frame A (0-4, 8-byte entries of Fx_BouquetFlowerF
 D3:F34F head   sprites around the flower's centre; frame 5 and later draw nothing.
 D3:F34F head   In: A low byte = frame, X = FxBouquetFlower. Stack frame without locals.
 D3:F398 head Called when launchTimer runs out; sets it to 5 and launches group groupIndex (its two
-D3:F398 head   flowers $30 pixels from the centre on opposite sides at angle, frame 0, first draw next
-D3:F398 head   frame), then angle += angleStep. Every eight calls round advances: while it is 2 nothing
+D3:F398 head   flowers $30 pixels from the centre on opposite sides at angle, frame 0, first draw in the
+D3:F398 head   same step), then angle += angleStep. Every eight calls round advances: while it is 2 nothing
 D3:F398 head   is launched; when it would reach 3, sound $49 plays, angleStep is negated and round is 0
 D3:F398 head   again. In: X = FxFireBouquet.
 D3:F47C head Draws both flowers of a group at its current frame, advances the frame and waits
@@ -429,12 +440,12 @@ D3:F5B8 head   components by the factor 128 - length*A/64 (kept to 7 bits; out o
 D3:F5B8 head   that comes out 0 is cleared with its top byte; otherwise its top byte is kept.
 D3:F5B8 head   In: A low byte = damping factor (3-5), X = FxFieldDrift.
 D3:F683 head Moves a field particle by its drift velocity and draws its sprite there.
-D3:F683 head   In: X = FxFieldParticle, Y = FxFieldDrift. No frame (D unchanged).
+D3:F683 head   In: X = FxFieldParticle, Y = FxFieldDrift. No frame (D unchanged). X is not kept.
 D3:F6C9 head Every 1-16 frames (random) picks a new random drift change and applies it to the
 D3:F6C9 head three drift velocities, damping them by 5, 4 and 3. In: X = FxFieldParticles.
 D3:F747 head Respawns a field particle at y = -16 and a random x, with a random one of four
 D3:F747 head tiles ($144 + 2n) and a random drift set (0-2; tile 3 gets a random set too).
-D3:F747 head   In: X = FxFieldParticle. Stack frame without locals.
+D3:F747 head   In: X = FxFieldParticle. Out: A low byte = the drift set. The frame's only local is the particle.
 D3:F79F head Updates the field particles each frame (called with JSL by Fx_UpdateFieldEffect):
 D3:F79F head every spawnInterval frames the next particle is respawned and the active count
 D3:F79F head grows by one up to 24; the drift is updated; each active particle moves. Ends
@@ -454,13 +465,14 @@ D3:F983 head End handler of Lucent Beam: frees the 20 segment sprites and the re
 D3:F983 head   In: X = FxLucentBeam.
 D3:F9B8 head Animates the 20 beam segments: when a segment's frame timer runs out it draws its next frame;
 D3:F9B8 head   when 3 frames are left it holds for 32 frames, after the last the segment stops.
-D3:F9B8 head   In: X = first FxBeamSegment. Out: A = number of frames drawn.
+D3:F9B8 head   In: X = first FxBeamSegment. Out: A = number of frames drawn. X is not kept.
 D3:FA1D head Turns the beam 90 degrees toward the target: when moving vertically it picks right
 D3:FA1D head or left by the target's x, otherwise down or up by its y. The old direction moves
 D3:FA1D head to bits 2-3. In: X = FxLucentBeam. Stack frame without locals.
 D3:FA6F head Sets the beam velocity for its direction and the length of the next straight run: 2-5 segments,
 D3:FA6F head   one less when the target is 16-31 pixels ahead along the new direction, one more when it is
-D3:FA6F head   16-31 pixels behind. In: X = FxLucentBeam. Out: A = velY.
+D3:FA6F head   16-31 pixels behind, both measured from one step (16 pixels) past the head.
+D3:FA6F head   In: X = FxLucentBeam. Out: A = velY.
 D3:FB3F head Lays the next beam segment (segmentIndex + 1, ring of 20): when the straight run is used up it
 D3:FB3F head   turns (Fx_TurnLucentBeam) and picks a new run, and the segment gets the corner frame for the
 D3:FB3F head   old and new directions; otherwise the straight one. Frame = Fx_BeamSegmentFrames + 12 *
@@ -499,7 +511,7 @@ D3:FE39 head Far wrapper of Fx_FreeStreaks (reached through Fx_FreeStreaksThunk)
 D3:FE3D head End handler of the streaks: frees the 20 sprites and the record. In: X = FxStreaks.
 D3:FE71 head Moves the streaks left by their velocity and animates them (frames 0-3 of Fx_StreakFrames,
 D3:FE71 head   4 frames each); a streak whose x passes -8 is retired (frame $FFFF, not drawn again).
-D3:FE71 head   In: X = first FxStreak. Out: A low byte = number of streaks drawn.
+D3:FE71 head   In: X = first FxStreak. Out: A = number of streaks drawn (16-bit, high byte 0). X is not kept.
 D3:FEFB head Spawns the next streak (nextStreak + 1, ring of 20; nothing while that streak is still in
 D3:FEFB head   use) at x = $110 (right of the screen), y = target y - 32 .. +31 at random, velocity -2 plus a
 D3:FEFB head   random fraction (moving left 1-2 pixels); the next spawn follows in 4-35 frames. The last

@@ -39,7 +39,7 @@ Fx_StartTargetBursts:
 @spellEffect = $02                      ; Y at entry
 @effectSlot = $04                       ; FxEffectSlot of the current target
 @paletteLayer = $07                     ; from Fx_LoadEffectFar
-@burstTarget = $09                      ; $FF: each slot's own target; else the caster's target
+@burstTarget = $09                      ; $FF: each slot's own target; else the caster's actor slot, used for every burst
 @newRepeat = $0A                        ; written to FxSpellEffect::repeat
     phd
     php

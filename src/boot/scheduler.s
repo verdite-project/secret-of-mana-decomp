@@ -523,7 +523,8 @@ Task_FreeSlot:
 ; Creates a task (not yet ready) from a 10-byte descriptor, copied to the frame: +0 entry,
 ; +2 bank, +3 priority, +4 exit routine, +8 private block size. Takes a block from taskFreeHead,
 ; sets creatorId (current task, or 1), stack slot, priority, state 8, a timer and the private
-; block (Mem_AllocFilled, when the size is nonzero). In: A low = descriptor bank, X = address.
+; block (Mem_AllocFilled, when the size is nonzero; A holds the timer's address then, so the
+; block is filled with that address's low byte, not 0). In: A low = descriptor bank, X = address.
 ; Out: X = task block, 0 when none is free.
 Task_Create:
 @enteredA = $0C                         ; stack: A at entry, the copy the prologue pushed
@@ -1103,7 +1104,8 @@ Boot_Finish:
 ; If tap-status bit 6 is set while the screen is at full brightness: sound command $F6, then
 ; toggles the pause marker every $30 frames (own timer), dropping pad messages and passing
 ; other messages back to itself, until the bit clears; removes the marker, sound command $F7.
-; X preserved (Title_WaitForMessage's timeout).
+; X preserved (Title_WaitForMessage's timeout). Bit 6 means a multitap in controller port 1
+; (Joy_PollTapStatus); the marker is the adapter error notice, string $1A2.
 Title_HandlePause:
 @markerShown = $01                      ; $FF / 0, toggled when the timer expires
 @timer = $02                            ; Timer_Alloc slot
@@ -1187,7 +1189,7 @@ Title_HandlePause:
 ; In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
 ; A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other
 ; controller messages are dropped and the wait goes on with X = 0 (the task's timer, so
-; the rest of the time). Out: X = message, or 0 with
+; the rest of the time). Out: X = message (A = its kind - $FE), or 0 with
 ; A = 1 on timeout.
 Title_WaitForMessage:
     phd

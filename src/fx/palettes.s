@@ -134,7 +134,7 @@ Fx_FreePalette:
     rts
 
 ; Queues a CGRAM DMA of a palette slot's 32 bytes to its 16 colours (slot n -> colours 16n-16n+15);
-; sets colour0 = 0 first. In: X = slot. Out: A low byte = n.
+; sets colour0 = 0 first. In: X = slot. Out: A low byte = n; X is not kept.
 Fx_UploadPalette:
 @palette = $01                          ; X at entry: the slot
 @returnA = $02                          ; stack: the epilogue's PLA pulls it into A

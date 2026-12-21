@@ -221,8 +221,8 @@ Pic_PackColour:
     rts
 
 ; Marks the lookup entries at one offset from every palette colour: entries still
-; 0 get that palette colour's number ($0F + index). Components that leave 0-31 are
-; skipped. In: X = offset (3 signed bytes). Out: A = number of entries filled.
+; 0 get that palette colour's number ($0F + index). A colour with a component that leaves
+; 0-31 is skipped. In: X = offset (3 signed bytes). Out: A = number of entries filled.
 Pic_SpreadOffset:
 @coloursLeft = $01                      ; 232 down; $F7 - coloursLeft = $0F + palette index
 @filledCount = $02
@@ -702,7 +702,9 @@ Pic_UploadPalette:
 
 ; Finds the palette colour nearest to a colour (sum of squared component distances)
 ; and stores its number in picColourLookup. In: X = lookup index, Y = colour (read
-; with the caller's DB). Out: A low = colour number ($0F-$F6).
+; with the caller's DB). Out: A low = colour number ($0F-$F6). The best distance is compared
+; as a word but starts with only its low byte set ($FF): its high byte is whatever the stack
+; held, and when no colour is nearer than that start value the entry stays 0 and A = 0.
 Pic_FindNearestColour:
 @coloursLeft = $01                      ; 232 down
 @bestDistance = $02                     ; starts with only the low byte set to $FF

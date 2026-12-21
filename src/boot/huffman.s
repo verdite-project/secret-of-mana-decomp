@@ -259,7 +259,7 @@ Huff_DecodeSymbol:
 
 ; In: X = bit reader. Returns the next coefficient: a pending zero run (+7 of the reader,
 ; bit 7 set) gives 0; otherwise decodes a symbol: bit 7 set = run of (n & $7F) + 1 zeros,
-; else a 7-bit signed value (sign in bit 6).
+; else a 7-bit signed value (sign in bit 6), sign-extended to 16 bits in A. X is kept, Y is not.
 Huff_ReadValue:
     phd
     php

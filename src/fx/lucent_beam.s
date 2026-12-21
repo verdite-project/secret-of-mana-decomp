@@ -274,7 +274,7 @@ Fx_FreeLucentBeam:
 
 ; Animates the 20 beam segments: when a segment's frame timer runs out it draws its next frame;
 ; when 3 frames are left it holds for 32 frames, after the last the segment stops.
-; In: X = first FxBeamSegment. Out: A = number of frames drawn.
+; In: X = first FxBeamSegment. Out: A = number of frames drawn. X is not kept.
 Fx_AnimateLucentBeam:
 @segmentsLeft = $01
 @segment = $03
@@ -395,7 +395,8 @@ Fx_TurnLucentBeam:
 
 ; Sets the beam velocity for its direction and the length of the next straight run: 2-5 segments,
 ; one less when the target is 16-31 pixels ahead along the new direction, one more when it is
-; 16-31 pixels behind. In: X = FxLucentBeam. Out: A = velY.
+; 16-31 pixels behind, both measured from one step (16 pixels) past the head.
+; In: X = FxLucentBeam. Out: A = velY.
 Fx_SetLucentBeamVelocity:
 @runPixels = $01                        ; segmentLength * 16; never read
 @velX = $03

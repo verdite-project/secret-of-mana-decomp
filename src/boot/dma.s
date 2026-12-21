@@ -153,7 +153,8 @@ Dma_AllocHdmaChannel:
     pld
     rts
 
-; Takes a free request from dmaRequestPool (first with type 0). In: A low = type (1-5), A high
+; Takes a free request from dmaRequestPool (first with type 0). In: A low = type (1-5, + 8 to
+; have Dma_ReleaseDone free the source block; the tables are indexed by bits 0-2), A high
 ; = group: 1-$20 also counts the request in dmaGroups, $FF means do not wait. When the pool is
 ; full it kicks the queue (Dma_Kick) and waits a frame until one frees, unless group is $FF.
 ; Sets type, group and dmap / vmainOrChannel / bbad from dmaTypeDmap / dmaTypeVmainOrChannel / dmaTypeBbad;
@@ -266,7 +267,7 @@ Dma_AllocRequest:
     rts
 
 ; Frees DMA request X (0 = nothing): uncounts it from its dmaGroups counter (groups 1-$20;
-; note a counter that drops to 1 is stored as 0), for type 5 (HDMA) clears its channel bit in
+; note a counter that drops to 1 is stored as 0, and one that is 0 becomes $FF), for type 5 (HDMA) clears its channel bit in
 ; hdmaEnableShadow, its hdmaChannelOwners entry and, for channel 0, hdmaChannel0Request;
 ; then clears DmaRequest::type. HDMAEN itself is left to Dma_RunQueue.
 Dma_FreeRequest:

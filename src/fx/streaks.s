@@ -220,7 +220,7 @@ Fx_FreeStreaks:
 
 ; Moves the streaks left by their velocity and animates them (frames 0-3 of Fx_StreakFrames,
 ; 4 frames each); a streak whose x passes -8 is retired (frame $FFFF, not drawn again).
-; In: X = first FxStreak. Out: A low byte = number of streaks drawn.
+; In: X = first FxStreak. Out: A = number of streaks drawn (16-bit, high byte 0). X is not kept.
 Fx_MoveStreaks:
 @streaksLeft = $01
 @streaksDrawn = $03                     ; returned in A

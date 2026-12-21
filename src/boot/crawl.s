@@ -866,7 +866,9 @@ Crawl_TaskMain:
     pld
     rtl
 
-; Exit routine of the text crawl task: stops the HDMA.
+; Exit routine of the text crawl task: stops the HDMA. Ends with RTS although Task_Resume
+; enters exit routines with a far return address on the stack: the RTS still lands in
+; Task_ReturnTrampoline, which is in this bank, and leaves the bank byte on the task stack.
 Crawl_TaskExit:
     phd
     php

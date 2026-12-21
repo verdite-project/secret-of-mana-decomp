@@ -72,14 +72,15 @@ Fx_StartFireBouquet:
     rts
 
 ; Allocates the Fire Bouquet record ($EE bytes zeroed): target position, eight groups of two
-; flowers of four sprites each (palette = colourSelect bits 4-6), angle step 16, first
+; flowers of four sprites each (palette 0: the colourSelect bits 4-6 it loads into the high
+; byte of A are wiped by the 16-bit LDA #4 of the sprite count), angle step 16, first
 ; launch next frame. In: A low byte = target slot, X = loaded effect. Out: X = FxFireBouquet.
 Fx_AllocFireBouquet:
 @listsLeft = $01                        ; the group's two flowers
 @groupsLeft = $03
 @bouquet = $05
 @enteredA = $07                         ; stack: A at entry, the copy the prologue pushed
-@spritePalette = $07                    ; colourSelect bits 4-6
+@spritePalette = $07                    ; colourSelect bits 4-6; loaded before each sprite list but lost before the call
 @target = $08                           ; A low byte at entry
     phd
     php
@@ -276,8 +277,8 @@ Fx_DrawBouquetFlower:
     rts
 
 ; Called when launchTimer runs out; sets it to 5 and launches group groupIndex (its two
-; flowers $30 pixels from the centre on opposite sides at angle, frame 0, first draw next
-; frame), then angle += angleStep. Every eight calls round advances: while it is 2 nothing
+; flowers $30 pixels from the centre on opposite sides at angle, frame 0, first draw in the
+; same step), then angle += angleStep. Every eight calls round advances: while it is 2 nothing
 ; is launched; when it would reach 3, sound $49 plays, angleStep is negated and round is 0
 ; again. In: X = FxFireBouquet.
 Fx_LaunchBouquetFlowers:
