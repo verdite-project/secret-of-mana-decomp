@@ -3,7 +3,7 @@
 7E:03DC 3 spellRecordPtr        note=long pointer, bank D0, spell * 64; read with Y = $2AA0 + byte
 # --- missile steering: Spell_UpdateMissile loads one missile record (actor $110-$13F area) into
 # $02-$0D, Spell_SteerTowardTarget turns it and returns the step
-7E:0000 1 missileSlotOffset    in=C1:8DDE-C1:8E1B note=offset of the missile record inside the actor (Y on entry), or-ed with the actor offset
+7E:0000 2 missileSlotOffset    in=C1:8DDE-C1:8E1B note=offset of the missile record inside the actor (Y on entry), or-ed with the actor offset
 7E:0002 1 missileHeading       in=Spell_UpdateMissile,Spell_SteerTowardTarget note=heading: bits 0-5 angle inside the quadrant, bits 6-7 quadrant
 7E:0003 1 missileSpeed         in=Spell_UpdateMissile,Spell_SteerTowardTarget note=speed; below $20 the missile flies straight
 7E:000C 1 missileFracX         in=Spell_UpdateMissile,Spell_SteerTowardTarget note=fraction carried between frames for the x step
@@ -59,7 +59,7 @@
 7E:03AC 2 rtSourceX scope=reflectTarget note=x position of the reflecting actor
 7E:03AE 2 rtSourceY scope=reflectTarget note=y position of the reflecting actor
 7E:03A8 2 rtDistX scope=reflectTarget note=|dx| to the candidate
-7E:03AA 2 rtDistY scope=reflectTarget note=|dy| to the candidate
+7E:03AA 2 rtDistY scope=reflectTarget note=|dy| to the candidate; not read back (the sum stays in A)
 7E:03CD 1 rtSkipCount scope=reflectTarget note=incremented twice per skipped candidate; not read here
 7E:03D4 2 cdBase scope=spellDamage note=Math_Mul8x16 value: effectPower + casterMagicStat
 7E:03D0 1 cdFactor scope=spellDamage note=Math_Mul8x16 factor: skill level + 2
@@ -68,14 +68,14 @@
 7E:03A6 1 cdPercent scope=spellDamage note=Math_MulPercent percent: hitChance
 7E:03A4 2 cdResult scope=spellDamage note=Math_MulPercent result
 7E:03A4 2 dmCount scope=damageMultiply note=damageMultiplier, counts the additions
-7E:03A8 2 mdValue scope=magicDefenseRoll note=Math_MulPercent value: roll + magicDefense
+7E:03A8 2 mdValue scope=magicDefenseRoll note=Math_MulPercent value: magicDefense + magicDefense / 4
 7E:03A6 1 mdPercent scope=magicDefenseRoll note=Math_MulPercent percent: magicEvade
 7E:03A4 2 mdResult scope=magicDefenseRoll note=Math_MulPercent result
 7E:03A4 1 tsAmount scope=timerShorten note=effectPower / 4, taken off each timer
 7E:03B2 1 tsLeft scope=timerShorten note=timers still to shorten (5)
 7E:03A4 2 eaAmount scope=energyAbsorb note=HP drained (at most the target's HP)
 7E:03A4 1 maAmount scope=magicAbsorb note=MP drained (at most the victim's MP)
-7E:03A4 1 moLevel scope=moonEnergy note=level in the high nibble for saberPower
+7E:03A4 1 moLevel scope=moonEnergy note=(skillLevel + 1) * 16, or-ed into saberPower as its high nibble
 7E:03A4 1 saMpCost scope=spellApply note=spell record +$2ADF: MP cost
 7E:03CC 2 lmActor scope=lunarMagic note=Y: actor offset being visited ($200 steps)
 7E:03A4 2 dpAmount scope=dispel note=amount taken off each buff timer, saberHits and wallCharges

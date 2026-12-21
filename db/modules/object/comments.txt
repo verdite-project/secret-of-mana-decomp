@@ -34,20 +34,21 @@ C2:01F9 head Per frame: SetupObj_UpdateAll, then, once no cells wait for upload,
 C2:01F9 head caster (Stub_Spell_BeginCast with X = setupPendingCaster; when it returns 0, clears the caster's
 C2:01F9 head effectState and calls Stub_Spell_CastFar with X = caster & $1FFF) and clears setupPendingCaster.
 C2:01F9 head D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
-C2:023A head Draws one object (SetupObj_Draw). In: X = record offset from 7E:E000 (A = slot - 3 from Object_Draw is not
+C2:023A head Draws one object (SetupObj_Draw). In: X = record offset from actors (A = slot - 3 from Object_Draw is not
 C2:023A head read). D = $0200,
 C2:023A head DB = $7E inside; preserves P, D, DB. RTL.
 C2:0250 head Runs every object's self-draw routine (SetupObj_DrawSelfDrawn). D = $0200, DB = $7E inside;
 C2:0250 head preserves P, D, DB. RTL.
 C2:0266 head DMA uploads for the set-up objects, DB = $00, X 8-bit: the queued frame cells (cellUploadQueue: per
-C2:0266 head cell $40 bytes from 7F:src to the VRAM word address and $40 from src + $200 to address + $100), the BG
-C2:0266 head frame (setupBgUploadMode bit 1: Setup_UploadMode7; else Setup_UploadBgMapRows when setupBgScreenX is
-C2:0266 head in -$120..$9F), the BG map high bytes ($800 bytes, setupMapUploadSource -> setupMapUploadDest, when
-C2:0266 head setupMapUploadPending) and the $800-byte graphics block 7F:6000 -> VRAM $6200 (setupGfxUploadPending,
-C2:0266 head held while dialogueRequests bit 6). Then SetupRng_Range. Preserves P, D, DB. RTL.
+C2:0266 head cell $40 bytes from 7F:src to the VRAM word address and $40 from src + $200 to address + $100), the
+C2:0266 head BG frame (setupBgUploadMode bit 1: Setup_UploadMode7; else Setup_UploadBgMapRows when setupBgScreenX
+C2:0266 head is in -$120..$9F), the BG map high bytes ($800 bytes, setupMapUploadSource -> setupMapUploadDest,
+C2:0266 head when setupMapUploadPending) and the $800-byte graphics block setupGfxBuffer -> VRAM $6200
+C2:0266 head (setupGfxUploadPending, held while dialogueRequests bit 6). Then SetupRng_Range. Preserves P, D, DB.
+C2:0266 head RTL.
 C2:0363 head Calls SetupObj_MarkCharacterContacts for each live record (slotState non-zero) of slots 3-5, with
 C2:0363 head X = setupCurObject = the record. D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
-C2:0396 head Sets weaponTrailActive (+$61) to 1 in every record of slots 3-5 whose effectState is $40 and whose
+C2:0396 head Sets weaponTrailActive to 1 in every record of slots 3-5 whose effectState is $40 and whose
 C2:0396 head typeId is a set-up object ($57-$7F); Sprite_StreamAltObject5 takes +$61 as a request to call
 C2:0396 head Setup_UploadVramFar. D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
 C2:03D1 head Uploads 16 rows of the BG frame map ($40 bytes each, 7F:BC00 + row * $40) to VRAM $3800 + row * $20,
@@ -111,7 +112,7 @@ C2:0A47 head In: X = object, A = flags (bit 0 = no slide).
 C2:0A9A head Unreferenced. Steps the object by the 8.8 speeds (xSpeedSub/xSpeed, then ySpeedSub/ySpeed); a step that
 C2:0A9A head hits the map or a character is undone. Unlike SetupObj_StepWithSlide there is no slide: A is stored to
 C2:0A9A head setupNoNudge but not read. In: X = object.
-C2:0AFD head State routine: when effectState is 0 and groundTile (+$4C) is 0, advances state and starts the
+C2:0AFD head State routine: when effectState is 0 and groundTile is 0, advances state and starts the
 C2:0AFD head death (SetupObj_StartDeath). Out: carry clear (keep the record).
 C2:0B14 head Starts the death: effectState = $20, stateTimer = 0, each palette row id in paletteRows (up to 4, ending at
 C2:0B14 head 0) set to $49 (Setup_SetPaletteRow), unpack entry $27 to RAM, Setup_RunAnimCommand with $8B00.
@@ -135,7 +136,7 @@ C2:0C3C head mapX/mapY (x -31..+32, y -64..-1), with the object's camera bits an
 C2:0C89 head Rotates each palette row of paletteRows by one colour (bgPaletteShadow, colours 2-15).
 C2:0CE0 head Sets the frame bank (framePtr+2) to $C7. In: X = object.
 # --- records
-C2:0CEA head Clears the object records 7E:E600-F7FF, 7E:0800-0A1F and 7E:0E60-105F by fixed-source WRAM
+C2:0CEA head Clears the object records 7E:E600-F7FF, oamBuffer and 7E:0E60-105F by fixed-source WRAM
 C2:0CEA head DMA of Setup_ZeroByte.
 C2:0D53 head Allocates an object record. In: X = updateHandler, Y = flags (SETUPOBJ_UPPER_SLOT searches records 3-8
 C2:0D53 head only). Out: carry clear, X = record, A = record number, flags, handler and state fields set or cleared;
@@ -160,7 +161,7 @@ C2:0F59 head bits 4-6, and colorCycle = $C0.
 C2:0F83 head Calls the object's updateHandler through JMP (handlerVector) after counting stateTimer and
 C2:0F83 head frameCounter. The handler returns by RTS to SetupObj_UpdateAll with carry set to free the
 C2:0F83 head record. In: X = object, 16-bit A/X/Y.
-C2:0F91 head Draws one object. In: X = record offset from 7E:E000. Sets the current object, scrolls the BG
+C2:0F91 head Draws one object. In: X = record offset from actors. Sets the current object, scrolls the BG
 C2:0F91 head for a SETUPOBJ_BG_FRAME object, skips objects without SETUPOBJ_LOW_CELLS while mapEntityMode bit 6, runs
 C2:0F91 head the colour commands and the action handler, handles flicker (SETUPOBJ_DRAW_FLICKER: every
 C2:0F91 head other frame hidden), then emits the sprite pieces at oamIndex and sets setupDrawnFlag.
@@ -214,11 +215,11 @@ C2:14AA head step blocked by the map or a character and nudging along the other 
 C2:152B head Nudges the object 2 pixels down (up if blockedDirs bit 1) unless that collides.
 C2:1571 head Nudges the object 2 pixels right (left if blockedDirs bit 0) unless that collides.
 # --- collision
-C2:15B7 head Out: carry set if the object is off the map, or, with SETUPOBJ_MAP_COLLISION, hits a wall tile at one of the
-C2:15B7 head points (x + w, y), (x - w, y), (x, y + h), (x, y - h) around (mapX, mapY + groundOffset), w/h from
-C2:15B7 head SetupObj_MapBoxSizes by sizeIndex (contact bits 1, 4, 2, 8). Also reads its ground layer. Collision map 7F:0000,
-C2:15B7 head tile attributes 7F:B800, each +$4000/+$400 for flag bit 1 and again for bit 15 of actor 0's layerFlags word.
-C2:15B7 head Out: X = setupCurObject (not on the off-map exit).
+C2:15B7 head Out: carry set if the object is off the map, or, with SETUPOBJ_MAP_COLLISION, hits a wall tile at
+C2:15B7 head one of the points (x + w, y), (x - w, y), (x, y + h), (x, y - h) around (mapX, mapY + groundOffset),
+C2:15B7 head w/h from SetupObj_MapBoxSizes by sizeIndex (contact bits 1, 4, 2, 8). Also reads its ground layer.
+C2:15B7 head Collision map 7F:0000, tile attributes layer1TileProps, each +$4000/+$400 for flag bit 1 and again
+C2:15B7 head for bit 15 of actor 0's layerFlags word. Out: X = setupCurObject (not on the off-map exit).
 C2:1683 head Stores the layer bits (0-1) of the tile under (footX, footY) in the object's layerFlags.
 # --- more sprite script commands
 C2:16B6 head Out: carry set if the tile at (probeX, probeY) is a wall for the object: (attribute bits 0-1 | layerFlags) = 3, or
@@ -296,7 +297,7 @@ C2:1F25 head Piece attribute word: the frame's tile/attr, or for SETUPOBJ_CELL_T
 C2:1F25 head slot (cellSlotOfTile -> SetupObj_CellVramTiles) with the attribute bits 9-15 kept; plus paletteBase * 2
 C2:1F25 head in the palette bits; the object's flip flags are XORed into bits 14-15. Enters with 8-bit A/X/Y, returns
 C2:1F25 head 8-bit A and index.
-C2:1F80 head Emits the current object's piece list (7E:F800 + $80 per object) into OAM from setupOamSlot
+C2:1F80 head Emits the current object's piece list (setupPieceLists + $80 per object) into OAM from setupOamSlot
 C2:1F80 head and advances setupOamSlot by the pieces drawn.
 C2:1FB5 head Emits the pieces last to first at the screen position less z/2 + 1 (setupScreenY += z/2 XOR $FFFF);
 C2:1FB5 head SETUPOBJ_DRAW_LOW_PRIORITY
@@ -344,12 +345,13 @@ C2:23E7 head Opcode (word): unpacks graphics entry n to the VRAM high bytes.
 C2:23F0 head Opcode: clears the frame map 7F:BC00-BFFF and the first half of VRAM (word addresses $0000-$3FFF, $8000
 C2:23F0 head bytes) by fixed-source DMA of Setup_ZeroByte.
 C2:2459 head Opcode (address word): jumps to C2:address, which returns to the interpreter.
-C2:2464 head Opcode (word): LZ-decompresses graphics entry n to 7F:6000, then unpacks it to VRAM.
+C2:2464 head Opcode (word): LZ-decompresses graphics entry n to setupGfxBuffer, then unpacks it to VRAM.
 C2:246D head Opcode (word): as Setup_OpUnpackLzVram, to the VRAM high bytes.
 # --- graphics unpacking
-C2:2476 head Unpacks graphics set A: SetupGfx_Sets[A] * 4 selects a list of up to 4 entry bytes at D0:BADF (ending at
-C2:2476 head $FF); entry n gives a source word at D0:BB0C + 2n in bank DB, unpacked ($400 bytes) to 7F:7000 + $400 * k
-C2:2476 head for list position k (MaskHist_UnpackToRam). Called by SetupObj_SpawnProjectile (object).
+C2:2476 head Unpacks graphics set A: SetupGfx_Sets[A] * 4 selects a list of up to 4 entry bytes at D0:BADF
+C2:2476 head (ending at $FF); entry n gives a source word at D0:BB0C + 2n in bank DB, unpacked ($400 bytes) to
+C2:2476 head setupGfxBuffer + $1000 + $400 * k for list position k (MaskHist_UnpackToRam). Called by
+C2:2476 head SetupObj_SpawnProjectile (object).
 C2:24C3 head Unpacks graphics entry A (8-byte records in SetupGfx_Entries: source bank, dest bank, source, dest, size)
 C2:24C3 head to RAM with the mask-and-history scheme (MaskHist_UnpackToRam).
 C2:24F1 head Mask-and-history unpacker to RAM: per mask byte (MSB first) a set bit reads a literal, a
@@ -360,8 +362,8 @@ C2:255E head Mask-and-history unpacker to VRAM, alternating low and high bytes (
 C2:255E head for the register stores and restores it. In: setupSrcPtr, unpackSize = size; VMADD already set.
 C2:25AD head Unpacks graphics entry A to the VRAM high bytes only.
 C2:25D7 head Mask-and-history unpacker writing only VMDATAH. Sets DB = $00 for the register stores and restores it.
-C2:2614 head LZ-decompresses entry A to 7F:6000 (Lz_DecompressFar), then MaskHist_UnpackToVram.
-C2:2660 head LZ-decompresses entry A to 7F:6000, then MaskHist_UnpackToVramHigh.
+C2:2614 head LZ-decompresses entry A to setupGfxBuffer (Lz_DecompressFar), then MaskHist_UnpackToVram.
+C2:2660 head LZ-decompresses entry A to setupGfxBuffer, then MaskHist_UnpackToVramHigh.
 # --- palettes
 C2:26AC head Loads palette id A (address from SetupGfx_PaletteAddrs, 32 bytes in bank C2) into palette row X & $0F of
 C2:26AC head bgPaletteShadow by WRAM DMA and records it in paletteRowIds.
@@ -389,7 +391,7 @@ C2:0A43 head Unreferenced: returns A = $FFFF (copy of Unused_SetupObj_ReturnMinu
 # All routines run with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise;
 # "self" = the record in setupCurObject (X = setupCurObject on entry of handlers and state routines).
 C2:27F2 head Palette task state 0 (SetupObj_PaletteTaskStates): prepares the fade of a whole palette row.
-C2:27F2 head   rowAddress = bgPaletteShadow row (7E:0600 + 32 * low byte of target); the row's 16 colours are split
+C2:27F2 head   rowAddress = bgPaletteShadow + 32 * low byte of target; the row's 16 colours are split
 C2:27F2 head   into record + $100 (currentRgb), the 16 colours of paletteId (SetupGfx_PaletteAddrs, bank $C2, copied
 C2:27F2 head   to fadeTargetColours first) into record + $160 (targetRgb). In: setupCurObject. Out: state = 1, carry clear.
 C2:285B head Palette task state 0 with option bit 15 (SetupObj_PaletteTaskStatesAlt): the same for one colour (index
@@ -646,9 +648,9 @@ C2:3B2A head   frees itself (carry set).
 C2:3B98 head Fills burstParticles: 256 entries at the canvas origin (0, 0), speed = (cos a, sin a) * r with a random
 C2:3B98 head   a of 0-$FF (a quarter turn of Math_Cos / Math_Sin's 1024 steps, so both speeds are >= 0) and
 C2:3B98 head   r = cos(random 0-$FF) * $2C0 / 256 (Math_Multiply16, 8.8). DB = $7F around the stores.
-C2:3C0E head Sets one pixel of the 128 x 64 canvas at 7F:6000 (8 x 8 4bpp tiles, 16 tiles per row): planes 1-3 always,
-C2:3C0E head   plane 0 for odd particles, so the pixel takes colour 14 (even particle) or 15 (odd).
-C2:3C0E head   In: A = x | y << 8 (whole pixels), particlePtr = particle address (bit 3 = odd), DB = $7F.
+C2:3C0E head Sets one pixel of the 128 x 64 canvas at setupGfxBuffer (8 x 8 4bpp tiles, 16 tiles per row):
+C2:3C0E head   planes 1-3 always, plane 0 for odd particles, so the pixel takes colour 14 (even particle) or 15
+C2:3C0E head   (odd). In: A = x | y << 8 (whole pixels), particlePtr = particle address (bit 3 = odd), DB = $7F.
 C2:3C0E head   Uses setupCallVector as the byte pointer. Returns with 16-bit A and index.
 C2:3C70 head Bit of each pixel 0-7 in a tile row.
 C2:3C78 head Handler of the canvas clearer spawned with the death burst: SetupCanvas_States[state].

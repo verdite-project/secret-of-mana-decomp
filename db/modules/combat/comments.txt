@@ -427,9 +427,11 @@ C8:E301 head   and attack record; queues the status messages while any character
 C8:E301 head   Returns at once when nothing changed. In: X = actor, D = $0300. Out: newStatus = bits that
 C8:E301 head   took effect. RTL.
 C8:E441 head STATUS_DEAD was removed: clears status, newStatus and pendingDamage / pendingMpLoss; a character
-C8:E441 head   no controller drives restarts its AI (Ai_StartFar, A = $80 + slot). The controller test uses
-C8:E441 head   the immediates #$D9-#$DB & 7 (1, 2, 3) instead of the RAM bytes, so only character 2 ever
-C8:E441 head   restarts (looks like an original bug: lda # for lda).
+C8:E441 head   no controller drives restarts its AI (Ai_StartFar, A = $80 + slot). The test compares the
+C8:E441 head   character's bit (1, 2, 4 for slots 0-2) with each controller's mask & 7, but loads the
+C8:E441 head   immediates #<controllerCharMask .. +2 ($D9-$DB, & 7 = 1, 2, 3) instead of the three
+C8:E441 head   controllerCharMask bytes, so slots 0 and 1 never restart and slot 2 always does (an
+C8:E441 head   immediate load where the RAM bytes were meant).
 C8:E487 head Settles the immobilising statuses, first match wins: petrified keeps only the $9AC0 bits and
 C8:E487 head   sets HP = HP / 2 + 1; frozen keeps only $9AE0; unconscious clears bits 0-3 and STATUS_BARREL
 C8:E487 head   and sets combatFlags bit 0; immobile uses the same $FBF0 mask, which clears STATUS_IMMOBILE

@@ -37,7 +37,7 @@ shop's part of the ring's help line (price, forge level, who can wear an item).
 ## RAM
 
 `shopMode`, `shopListPtr`, `shopkeeperType` (`ringmenu`); `spPrice` (scope `shopPrice`) and
-`irListOffset` / `irEndOffset` (scope `inventoryRemove`) in `db/modules/shop/ram.txt`.
+`irEquipSlot` / `irEndOffset` (scope `inventoryRemove`) in `db/modules/shop/ram.txt`.
 
 ## Data and formats
 

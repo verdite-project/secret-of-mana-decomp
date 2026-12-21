@@ -1,7 +1,7 @@
 # --- RingMenu_ScrollCamera: $1F first holds the highest party member's screen y, then the
 # distance the camera moved; the carry-set call moves it back by that amount.
 7E:001F 1 ringPartyTopY        in=C0:BFA6-C0:BFFA,C0:C000-C0:C00B note=smallest screenY of the controllable party members
-7E:001F 1 ringCameraShift      in=C0:BFFA-C0:C000,C0:C00B-C0:C037 note=pixels the camera was moved down for the ring menu (0-$1C); moved back on close
+7E:001F 1 ringCameraShift      in=C0:BFFA-C0:C000,C0:C00B-C0:C037 note=pixels the camera was moved for the ring menu (0-$1C) so that the party sits below it; moved back on close
 # --- Controller_SwitchCharacter: the other two characters in the order tried, as actor offsets
 # (high byte = character * 2)
 7E:0000 2 switchFirstChoice      in=Controller_SwitchCharacter note=actor offset of the next character after the current one; Controller_TakeCharacter is tried with it first
@@ -32,7 +32,7 @@
 7E:0001 1 percentTens            in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=tens digit ($0B = blank)
 7E:0002 1 percentHundreds        in=Hud_ConvertPercentDigits,C0:EC4D-C0:EC67 note=hundreds digit ($0B = blank)
 # --- Palette_RotateColours
-7E:000E 2 rotateRowBase          in=C0:EDA8-C0:EDBE note=Y on entry: offset of the palette row in spritePaletteShadow; A low / high nibble = first / last colour of the range
+7E:000E 2 rotateRowBase          in=C0:EDA8-C0:EDBE note=Y on entry: offset of the palette row in spritePaletteShadow (the first and last colour of the range come in the low nibbles of A and B)
 7E:000E 2 rotateRangeEnd         in=C0:EDBE-C0:EDD7 note=offset of the last colour of the range: the first colour moves there, the others shift down by one
 # --- Party_ComputeFollowSpeed
 7E:0000 2 followDistDoubled      in=Party_ComputeFollowSpeed note=2 * |leader - follower| when it reaches the layer size: the distance is taken the other way round the wrapping layer (2 * size - it)
@@ -43,7 +43,7 @@
 7E:0004 2 contactRange           in=C1:CE59-C1:D14A note=distance at which the two touch in x: 10 (Party_TestObjectContactNear) or (object shadowSize & 3) * 4 + 10
 7E:0008 1 contactGapX            in=C1:CE59-C1:D14A note=x distance beyond contactRange, 0-$80 (0 = touching); stored with contactGapY in the object's per-character distance word
 7E:0009 1 contactGapY            in=C1:CE59-C1:D14A note=y distance beyond 8, 0-$80
-7E:0002 1 contactObjectFlags     in=C1:CE59-C1:D14A note=the object's byte +$3F: bits 4-6 = how it reacts to touch ($10 / $20 / $30 tested), bit 7 = pushes back (cleared for the event's other actor)
+7E:0002 1 contactObjectFlags     in=C1:CE59-C1:D14A note=the object's byte +$3F: bits 4-6 = how it reacts to touch ($10 / $20 / $30 tested), bit 7 = can be pushed (cleared for eventOtherActor and for an object with effectState bit 7)
 7E:0000 1 contactBitMask         in=C1:CE59-C1:D14A note=the character's contact bit (1, 2 or 4 from X's high byte; shifted left 3 for the upper group) latched in the object's byte +$4E
 # Weapon strike on a map tile (Party_StrikeMapTile, C1:D293-D42A).
 7E:0004 1 strikeOffsetX          in=C1:D293-C1:D35D note=signed x offset of the strike point from the actor: weaponBoxOffset plus half the box size by fieldFramePhase
@@ -60,12 +60,12 @@
 7E:001A 2 contactHalfHeight      scope=partyContact note=layer1PixelHeight / 2
 7E:001C 2 contactActor           scope=partyContact note=character of the contact (becomes eventTriggerActor)
 7E:001E 2 contactObject          scope=partyContact note=object touched (becomes eventOtherActor); 0 for a struck map tile
-7E:0050 1 contactObjectBit       scope=partyContact note=bit of the opposing slot being tested: $11 for slot 3, shifted left per slot (Party_CheckCharacterContacts); Party_TestWeaponBoxes sets it in struckMask / pendingHits
-7E:0051 1 contactCharacterBit    scope=partyContact note=bit of the character being tested: $11 for character 0, shifted left per character (Party_UpdateObjectContacts / Party_CheckCharacterContacts)
+7E:0050 1 contactObjectBit       scope=partyContact note=bit of the object slot being tested: $11 for slot 3, shifted left per slot (Party_CheckCharacterContacts); Party_TestWeaponBoxes ORs its low nibble (hit) or high nibble (clash, guard) into the character's struckMask
+7E:0051 1 contactCharacterBit    scope=partyContact note=bit of the character being tested: $11 for character 0 (Party_UpdateObjectContacts), shifted left after each character on the battle map only (Party_CheckCharacterContacts); Party_TestWeaponBoxes ORs its nibbles into the object's struckMask
 7E:0010 2 boxAOffset             scope=partyContact note=signed x, y offset of the first box (Party_TestWeaponBoxes -> Collision_TestBoxOverlap)
-7E:0012 2 boxASize               scope=partyContact note=half width, half height of the first box; Collision_TestBoxOverlap replaces it with (boxASize + boxBSize) / 2
+7E:0012 2 boxASize               scope=partyContact note=width, height of the first box; Collision_TestBoxOverlap replaces it with (boxASize + boxBSize) / 2, the overlap distance
 7E:0014 2 boxBOffset             scope=partyContact note=signed x, y offset of the second box
-7E:0016 2 boxBSize               scope=partyContact note=half width, half height of the second box
+7E:0016 2 boxBSize               scope=partyContact note=width, height of the second box
 # --- Actor_ReadGroundTile
 7E:0000 2 groundColumn           in=C1:DF40-C1:DF4D note=xPos / 16, or-ed with the row offset into the tile map index
 7E:0000 2 groundTileNumber       in=C1:DF76-C1:DF96 note=tile number read from the layer's tile map; stored as groundTile

@@ -42,8 +42,9 @@ C0:212F head Menu modes 4 and 5 (In A = mode): copies set 3 of Pal_MenuColourSet
 C0:212F head   and 5 and set 7 (+$24) to palettes 2 and 4 of the buffer built by Menu_LoadPalette.
 C0:2169 head Widens the $1C tiles (16 bytes each) at menuTilemap into uiTileStaging for the BG mode 5
 C0:2169 head   hi-res layer: every pixel doubled, each tile becoming a left and a right tile ($20 bytes).
-C0:2191 head Widens the byte at menuTilemap+Y: high nibble doubled into uiTileStaging+X, low nibble into
-C0:2191 head   uiTileStaging+$10+X. Out: X += 1, Y += 1; A 8-bit.
+C0:2191 head Widens the byte at menuTilemap+Y: high nibble doubled into menuTilemap+1024+X, low nibble
+C0:2191 head   into menuTilemap+1040+X (the second half of menuTilemap, uploaded as uiTileStaging).
+C0:2191 head   Out: X += 1, Y += 1; A 8-bit.
 C0:21BE head Copies the $1C 2bpp tiles (448 bytes) of Gfx_MenuFrameTiles to menuTilemap (source of
 C0:21BE head   Menu_WidenTiles).
 C0:21DB head Draws the whole screen of menuState: clears menuBlockAttr, draws the label and help text,
@@ -61,13 +62,15 @@ C0:2293 head   bank C0), continuing at labelTextPos, until menuModeFlags bit 0. 
 C0:2293 head   +8 after odd lines; menuFlags bit 4: two columns (+$40, then back +$14), the bit cleared
 C0:2293 head   after 16 lines. Out: A 8-bit.
 C0:2354 head Builds and draws one 32-character row of text and converts it to 2bpp tiles.
-C0:2366 head Converts 64 12-byte glyphs from 7E:9000 into $800 bytes of 2bpp tiles at uiTileStaging, two
+C0:2366 head Converts 64 12-byte glyphs from menuTilemap into $800 bytes of 2bpp tiles at uiTileStaging, two
 C0:2366 head   glyphs per $40 bytes (top tiles +$00/+$10, bottom tiles +$20/+$30); only the first $400
 C0:2366 head   are uploaded by the callers.
-C0:2387 head Converts the 8x12 glyph at menuTilemap+Y into a tile pair at uiTileStaging+X, both planes
-C0:2387 head   set: rows 0-5 into rows 2-7 of the top tile, rows 6-11 into rows 0-5 of the tile at +$20
+C0:2387 head Converts the 8x12 glyph at menuTilemap+Y into a tile pair at menuTilemap+1024+X (uploaded as
+C0:2387 head   uiTileStaging), both planes set: rows 0-5 into rows 2-7 of the top tile, rows 6-11 into
+C0:2387 head   rows 0-5 of the tile at +$20
 C0:2387 head   (Menu_ClearGlyphPadding zeroes the other rows). Out: X += $10, Y += 12.
-C0:23AD head Zeroes 4 bytes at uiTileStaging+X and +$2C+X (the blank rows of a glyph tile pair). Out: X += 4.
+C0:23AD head Zeroes 4 bytes at menuTilemap+1024+X and +1068+X (the blank rows of a glyph tile pair, in
+C0:23AD head   the area uploaded as uiTileStaging). Out: X += 4.
 C0:23BA head DMA uiTileStaging -> VRAM textVramAddr, uiDmaSize bytes.
 C0:23CF head Draws the tile list of the layout (third word at menuLayoutPtr, bank C7) into menuTilemap,
 C0:23CF head   attribute $20: single entries (tile byte, 0 ends; position word; tile+2 below), then runs
@@ -374,7 +377,7 @@ C7:5408 head Appends the saved MP, "/" ($C1), a space and the saved max MP (2 di
 C7:541E head Builds and renders the four summary fields of slot fileListSlot through
 C7:541E head   SaveConfirm_FieldBuilders, each to its own VRAM address and size.
 C7:5464 head Summary field: the number of event flags $90-$97 equal to 1 in the slot, as one digit.
-C7:5473 head Summary field: the slot's gold (gameState offset $6A, 3 bytes) as 7 digits right aligned
+C7:5473 head Summary field: the slot's saved gold (gameState offset $6A, 3 bytes) as 7 digits right aligned
 C7:5473 head   after 8 spaces, then $A1.
 C7:54B0 head Appends the 7 digits at menuDigits with leading zeros as spaces (the last digit always).
 C7:54DB head Converts the 24-bit number at menuDigits to 7 decimal digits (one per byte, most
@@ -600,7 +603,7 @@ C7:6661 head Out: A = known-spell byte of spirit uiLoopCount of menuCharacter (A
 C7:6661 head   X preserved.
 C7:6670 head Appends the magic level of spirit uiLoopCount (magicLevels nibble) as a digit.
 C7:6679 head Appends the weapon level of type uiLoopCount (weaponLevels nibble) as a digit.
-C7:6680 head Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + charFieldOffset of
+C7:6680 head Appends nibble uiLoopCount of the 4-byte nibble table at Actor::statBlock + charFieldOffset of
 C7:6680 head   menuCharacter (even index = high nibble) as a digit; the value is also left in
 C7:6680 head   shownSkillNibble.
 C7:66BF head Out: X = menuCharacter * $200 + uiLoopCount + charFieldOffset (index of an Actor byte from $180),
@@ -652,7 +655,8 @@ C7:6B2B head Maps 10 rows of Y cells at menuTilemap + X from tile A (a cell = tw
 C7:6B2B head   the other).
 C7:6B55 head Builds 16 partially filled bar tiles (one more column each) at uiTileStaging and uploads
 C7:6B55 head   them to VRAM $6180.
-C7:6B96 head Writes A to 8 bytes (4 rows of a 2 bpp tile) at uiTileStaging + X.
+C7:6B96 head Writes A to 8 bytes (4 rows of a 2 bpp tile) at menuTilemap+1024+X (the area uploaded as
+C7:6B96 head   uiTileStaging).
 C7:6BA5 head Out: Y = Y / A, remainder in RDMPY (hardware divider).
 C7:6BB7 head Out: A = slotState (Actor byte 0) of character A minus 1; Z set when the character is
 C7:6BB7 head   present. JSL.
