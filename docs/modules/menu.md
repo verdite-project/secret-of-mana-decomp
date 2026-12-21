@@ -34,7 +34,7 @@ the coverage runs executed most of it.
 
 - `Menu_RunScreen` (`Stub_Menu_RunScreen`, `C0:000F`): A = mode, X = argument (`menuArgument`,
   the character to name). Called by event op `$1F` `$00-$02` (naming) and by the ring menu
-  (`C0:7406`, modes 1-5).
+  (`RingMenu_SelectSetting`, modes 1-5).
 - `Menu_RunSaveScreen` (`C0:000C`): A = entrance (event op `$1F` `$06`).
 - `Title_RunFileSelect` (`C0:0009`): the file screen, entered from the boot program.
 - Bank C7 routines called with JSL from the C0 handlers: the 11 set-up routines
@@ -66,7 +66,7 @@ list), drawn by the widget drawers of `draw.s`.
 | 7 | status | `Status_Init` | B cycles `menuCharacter` |
 | 8 | magic-level page (not for character 0) | `MagicLevels_Init` | `MENU_STATE_MAGIC_LEVELS`; R/L switch with state 9 |
 | 9 | weapon-level page | `WeaponLevels_Init` | `MENU_STATE_WEAPON_LEVELS` |
-| 10 | save confirmation | `SaveConfirm_Init` | B saves (`C7:55D6`) and stores the slot in SRAM `$307FFF` |
+| 10 | save confirmation | `SaveConfirm_Init` | B saves (`Save_WriteSlot`) and stores the slot in SRAM `$307FFF` |
 
 ## Save slots (SRAM)
 
@@ -97,8 +97,8 @@ flags `$90-$97` that equal 1 in a slot.
   `Menu_WidgetMagicLevelsBlock`, `Menu_WidgetWeaponLevelsBlock`, `Menu_WidgetSliderTrack`, and
   `Menu_WidgetOptionPicture` (the controller screen's option picture, far form
   `Menu_DrawOptionPictureFar`, mirrored by `ControllerEdit_SwapOptionTiles`).
-  `WeaponLevels_FillTopStrip` (state 9, character 0 only) writes tile byte `$14` into 20 bytes of
-  two tilemap rows.
+  `WeaponLevels_FillTopStrip` (state 9, character 0 only) writes `$1414` into two 10-word strips
+  of `menuTilemap` (rows 1-2 from column 20).
 
 ## UI sounds
 
@@ -122,7 +122,7 @@ accepted), 8 play song `$12`. The names of 4-6 follow their use in the choice co
   `textNameCopy`: a full working copy at `7E:A22F` (`controllerConfigEdit`) and the
   original at `7E:A237` (`controllerConfigSaved`), declared with `scope=controllerEdit` and used
   through operand overrides. While the menu runs it cuts `controllerConfig` itself to its option
-  bits, and `Menu_StoreControllerConfig` writes the working copy back. `Menu_FormatNumber` uses `textNameCopy+6..10` as its digit buffer.
+  bits, and `Menu_StoreControllerConfig` writes the working copy back. `Menu_FormatNumber` builds its digits in the same bytes (`numberDigits`, `7E:A22F`: 13 bytes cleared, digits at +6..+10).
 - The scratch words `uiTemp` / `uiTemp2` (`7E:A171`, `7E:A178`) are reused with a different
   meaning per routine (see their notes). `7E:A159` is `menuSpriteX` for the naming cursor and
   status sprites, `menuSpriteRow` for the 8x8-cell sprite helpers and `windowSliderY` in
@@ -136,6 +136,7 @@ accepted), 8 play song `$12`. The names of 4-6 follow their use in the choice co
 
 ## Not understood
 
-- The byte at `SaveSlot` `+$2B6` (last byte of the patterns and grid block) is overwritten by the
-  save count; its own meaning is unknown.
+- `Save_WriteWindowPatterns` copies 12 bytes from `windowPatterns` (the 8 patterns, the 3
+  `actionGridCells` and the low byte of `menuEntrance`); the twelfth lands at `+$2B7` and is
+  overwritten by `saveCount`. Whether the twelfth byte was meant to be saved is not known.
 - What `WeaponLevels_FillTopStrip` shows.

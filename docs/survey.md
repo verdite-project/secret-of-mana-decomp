@@ -9,7 +9,8 @@
 >
 > | Survey statement | Current state |
 > |---|---|
-> | 190,114 bytes of code; estimate 3,000-3,500 routines | the database knows 190,890 code bytes and 3,648 routines ([README](../README.md#status)) |
+> | 190,114 bytes of code; estimate 3,000-3,500 routines | 190,897 code bytes in the ROM and 3,648 routines, 288 of them in the boot program ([README](../README.md#status)) |
+> | RAM program about 21 KB of code, 6,481 bytes traced; estimate 210-214 KB and about 100K instructions in all | the boot program holds 22,178 bytes of instructions; with the ROM code 213,075 bytes, 101,532 instructions ([boot-program.md](boot-program.md)) |
 > | `C9:FD80-FFDA` looks like a dead duplicate of `CC:0900` | confirmed: an unused copy of the staff roll ([modules/cutscene.md](modules/cutscene.md)) |
 > | `D0:C68F-DEEB` listed as a code region | `D0:C68F-C7FF` is data (sprite piece streams, `anim` codec); the code starts at `D0:C800` ([modules/data.md](modules/data.md), [modules/ringmenu.md](modules/ringmenu.md)) |
 > | Module clusters A-H | replaced by the 20 subsystems ([layout.md](layout.md)) |

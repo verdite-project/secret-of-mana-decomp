@@ -40,7 +40,9 @@ locals.
   `magic`): maps the caster's `spellId` `$0C $0D $24 $25 $10 $1F $28` to kind 0-6 and calls
   `Fx_SpellKindHandlers[kind]`.
 - `Fx_InitFieldEffect` / `Fx_UpdateFieldEffect` (far `C1:0030` / `C1:0034`): the field particles,
-  driven by `eventFlags+$F7`; record at `fxFieldEffect`.
+  driven by `eventFlags+$F7`; record at `fxFieldEffect`. The init is called only by the staff
+  roll's `Credits_LoadTiles` (and its unused copy); the update runs every frame from
+  `Oam_BeginFrame`.
 
 ## The engine (`C1:280F-4B64`)
 
@@ -51,7 +53,7 @@ the game runs.
 
 - **Heap** (`Fx_InitHeap`): 240 blocks of 64 bytes from `7E:8200`; `fxHeapRuns` holds the run
   length at each run's first block, `fxHeapOwners` the owner. The engine's own variables and the
-  game's region `7E:9000-A25F` are reserved at init. `Fx_Alloc` takes a byte size in X, divides it
+  game's region `7E:9000-A27F` (`$125F` bytes rounded up to blocks) are reserved at init. `Fx_Alloc` takes a byte size in X, divides it
   by 64 and calls `Fx_AllocBlocks`; the address is returned in X (0 when no run is free).
 - **DMA queue**: 32 `FxDma` records. `kind` is `FX_DMA_VRAM` ... `FX_DMA_HDMA`, plus
   `FX_DMA_FREE_SOURCE` (free the source block after the transfer) and `FX_DMA_QUEUED`. DMAP, VMAIN
@@ -149,7 +151,7 @@ addresses.
 
 ## Unused code
 
-- Unreferenced older copies of AI helpers at the start of `dma.s` (`C1:2729-27CB`:
+- Unreferenced older copies of AI helpers at the end of `ai/interpreter.s` (`C1:2729-27CB`:
   `Unused_OldCopy_Ai_HighestSetBit`, `Unused_OldCopy_Ai_Random`, `Unused_OldCopy2_*`,
   `Unused_OldCopy3_*`, `Unused_OldCopy_Ai_CommitCallDepth`).
 - `Unused_Fx_FindFreeDmaGroup` (`C1:286C`; its loop never advances X), `Unused_Fx_CopyBytesLong`
@@ -161,8 +163,8 @@ addresses.
 
 ## Not understood
 
-- `fxDmaSpareBlock` and `fxSpriteClearedByte` (written, no reader found).
-- The record layout of the burst (`Fx_AllocTargetBurst`, fields `$14-$18`) and of the field-effect
-  record. `Fx_DrawBurstFrame`, `Fx_RandomizeBurst`, `Fx_StepTargetBurst` and the burst handlers
+- `fxSpriteClearedByte` (written, no reader found) and `fxDmaSpareBlock` (read only by the
+  unreferenced `Fx_FreeDmaQueue`).
+- `Fx_DrawBurstFrame`, `Fx_RandomizeBurst`, `Fx_StepTargetBurst` and the burst handlers
   are tier-2 code reached only from the burst slot handlers; their decoding is consistent.
 - Byte `$18` of a loaded effect (palette) is not named.

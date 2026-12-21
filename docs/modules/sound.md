@@ -18,7 +18,7 @@ itself is hand-maintained source under `src/sound/spc/`, not generated from the 
 | Address | Name | Use |
 |---|---|---|
 | `C3:0000` | `Sound_Init` | `jsl` once at boot (from the title program, `Title_SoundTaskMain`) |
-| `C3:0004` | `Sound_Command` | `jsl` after storing a command in `soundCommand` (`$1E00`) and operands in `soundOperands` (`$1E01-$1E03`); 21 callers |
+| `C3:0004` | `Sound_Command` | `jsl` after storing a command in `soundCommand` (`$1E00`) and operands in `soundOperands` (`$1E01-$1E03`); 23 call sites |
 
 Both preserve every register. The bodies set DB = `$00` and D = `$1E00`; all driver state is
 reached through that direct page (`db/modules/sound/context.txt`). `C3:0003` is a `nop` filler
@@ -28,7 +28,8 @@ between the two entry jumps.
 
 - `Sound_InitBody`: waits for the IPL signature `$BBAA` (about `$800` polls). If it never comes,
   the driver is already running: when `soundSampleBase` still matches slot 0 and the last command
-  was "stop all", it just ends the open transfer and sends "stop all" again (warm start).
+  was "stop all", it ends the open transfer, clears `$1E00-$1EEF` and sends "stop all" again
+  (warm start).
   Otherwise it sends the six blocks of `Sound_UploadSources` to the ARAM addresses in
   `Sound_UploadTargets` with the IPL protocol, starts the driver at `$0200`, clears
   `$1E00-$1EFF`, sets the sample base (after the built-in sfx samples, from `$4800`) and the
@@ -36,7 +37,7 @@ between the two entry jumps.
 - `Sound_Dispatch` (`C3:0175`): command 0 = nothing, `$01` = `Sound_PlaySong`, `$70-$7F` =
   `Sound_ExpandMacro` (table `Sound_CommandMacros`, then dispatches again), everything else is sent
   as is by `Sound_SendCommand`.
-- `Sound_PlaySong` (`C3:0198`): skips if the song is already playing; saves the current song to
+- `Sound_PlaySong` (`C3:0198`): skips if the song and the echo preset both equal the current ones; saves the current song to
   `soundPreviousSong`; sends the song id, the echo preset (`Sound_SendEchoPreset`), the song data
   to `$1A00` (and re-sends the sfx sequences if the previous song overran them:
   `Sound_ReuploadSfxSequences`); then manages 16 sample slots: builds the wanted instrument list
@@ -49,7 +50,7 @@ between the two entry jumps.
 ## RAM and constants
 
 All in `db/modules/sound/ram.txt`: command block `$1E00-$1E03`, current song `$1E05-$1E07`,
-previous song `$1E09-$1E0B`, upload scratch `$1E10-$1E18` (scoped where the meaning changes),
+previous song `$1E09-$1E0B`, upload scratch `$1E10-$1E1B` and `$1E24` (scoped where the meaning changes),
 sample-slot tables `$1E28-$1EE9`, echo `$1EF0-$1EF2`, sfx-overwritten flag `$1EF3`, sample base
 `$1EF8`, staging buffers `$1F00-$1FFF`. Command ids are the `SOUND_CMD_*` constants, ARAM
 addresses the `SOUND_ARAM_*` constants.
@@ -62,8 +63,8 @@ driver steps the bank at the wrap, `C3:0489`), so `C3:06C8-C5:0000` is `fixed`.
 
 ## Unused code
 
-`Unused_Sound_RebaseSrcPtr` (`C3:05DF`) has no caller: it adjusts `$1E15` by `$1EFA` (set to
-`$C300` at init; `$1EFA/$1EFB` are read nowhere else). Probably a leftover of a bank-crossing
+`Unused_Sound_RebaseSrcPtr` (`C3:05DF`) has no caller: it adds (`soundSrcPtr+1` & `$FF80`) minus
+`soundPtrBias` to `soundSrcPtr+1` (`soundPtrBias` is set to `$C300` at init and read nowhere else). Probably a leftover of a bank-crossing
 helper.
 
 ## Not checked

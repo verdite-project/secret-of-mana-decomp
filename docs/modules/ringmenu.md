@@ -24,16 +24,16 @@ from `menu`), with the same D = 0 / DB = 0 convention. Static analysis only for 
 
 | Entry | Target | Callers |
 |---|---|---|
-| `C0:6400` | `RingMenu_Init` | `C0:0012`, from the boot program (`7E:AF20`) |
-| `C0:6403` | `RingMenu_Run` | `C0:0015`, from `Field_RunRingMenu` (`C1:CB38`, `field`; X/Y = actors, A = `$99`) |
+| `C0:6400` | `RingMenu_Init` | `C0:0012`, from the boot program (`Title_WaitForMessage`) |
+| `C0:6403` | `RingMenu_Run` | `C0:0015`, from `Field_RunRingMenu` (`field`; X/Y = actors, A = `mapHeaderBit8`, kept as `ringPaletteArg`) |
 | `C0:6406` | `Inventory_AdjustItemCount` | none found |
-| `C0:6409` | `Icons_UploadList` (D0) | `C7:703B` (`menu`, X = VRAM `$4300`) |
+| `C0:6409` | `Icons_UploadList` (D0) | `LevelsPage_FinishSprites` (`menu`, X = VRAM `$4300`) |
 | `C0:640E` | `Icons_ExpandTile` (D0) | none |
 | `C0:6411` / `C0:6414` / `C0:6417` | `Shop_OpenBuy` / `Shop_OpenSell` / `Shop_OpenForge` | `C0:0048` / `004B` / `004E` (event ops) |
-| `C0:641A` / `C0:641D` | `RingMenu_DimPaletteFar` / `RingMenu_RestorePaletteFar` | `C1:3318`, `C1:3325` (unreferenced) |
+| `C0:641A` / `C0:641D` | `RingMenu_DimPaletteFar` / `RingMenu_RestorePaletteFar` | `Unused_Fx_DimRingMenuPalette`, `Unused_Fx_RestoreRingMenuPalette` (unreferenced) |
 | `C0:6420` | `Inventory_AddItem` | `C0:0051`, `Treasure_GiveDrop` |
 | `C0:6423` | `Inventory_AddEquippedItem` | `Stats_InitCharacter` (starting equipment) |
-| `C0:6426` | `Inventory_GetWeaponId` | `menu` (`C7:6489`, `C7:65DC`, `C7:7073`) |
+| `C0:6426` | `Inventory_GetWeaponId` | `menu` (`WeaponLevels_ShowDetail`, `WeaponLevels_DrawList`, `WeaponLevels_PutIcons`) |
 
 Every far entry starts `PHP / PHB / PHD`, calls `RingMenu_ZeroDpAndBank` (D = 0, DB = 0) and
 leaves through `RingMenu_ReturnFar` (`PLD / PLB / PLP / RTL`).
@@ -44,7 +44,7 @@ leaves through `RingMenu_ReturnFar` (`PLD / PLB / PLP / RTL`).
 screen (`RingMenu_OpenScreen`: dimmed background, frame tiles, text window) and runs
 `RingMenu_MainLoop` until `ringRunning` is 0. It returns its result in `menuResultKind` and the three bytes after it (`7E:19F0-19F3`)
 (`menuResultKind`, `menuResultId`, `menuResultCharacters`, `menuResultTarget`), which
-`Field_ApplyMenuResult` (`C1:DB6B`, `ai`) acts on: 0 item used, 1 spell cast, 2 equipment changed,
+`Field_ApplyMenuResult` (`C1:DB6B`, `field`) acts on: 0 item used, 1 spell cast, 2 equipment changed,
 `$80` nothing, `$C0` a full-screen menu was opened.
 
 - **Rings** (`ringIndex`, `RING_*`): 0 items, 1 magic (characters 1 and 2), 2 settings, 3 weapons,
@@ -134,11 +134,13 @@ written `inventoryHead-$24` so that they do not read as names.
 
 ## Not understood
 
-- `Setup_FlagNumberObjectsFar` (`C2:0018`, called when a field ring closes), `mapHeaderByte4` bits 6/7
-  (allow items 6 and 7), actor byte `$1C` (blocks weapon swaps and, in `Field_OpenRingMenu`,
-  opening the menu), actor byte `$60` (0 or `$40` needed to cast), `controllerCharMask` bit 7
-  (used by `Shop_Setup`).
-- `ringFlags` bit 0: which palette set the icons use; set when the caller's A (`$99`) is 0.
+- `mapHeaderByte4` bits 6/7 (allow items 6 and 7): which maps set them. `Setup_FlagNumberObjectsFar`
+  (`C2:0018`, called when a field ring closes) asks set-up objects showing a number (`effectState`
+  `$40`) to stream their effect tiles again. A running action (`actionKind`) blocks weapon swaps
+  and, in `Field_OpenRingMenu`, opening the menu; casting needs `effectState` 0 or `$40`. (`controllerCharMask` bit 7, used by `Shop_Setup`, marks the
+  controller of the actor that started the running script: set by `Event_Trigger`, cleared by
+  `Event_OpEnd`.)
+- `ringFlags` bit 0: which palette set the icons use; set when the caller's A (`mapHeaderBit8`) is 0.
 - `Equip_StoreForCharacter` and `Shop_RemoveSoldItem` write armour 21 (the first body piece) into
   any armour slot; whether that is right for head and accessory slots was not checked.
 - The per-item and per-spell tests of `Target_CheckCandidate` (items 4 and 5, spell `$21`, typeId

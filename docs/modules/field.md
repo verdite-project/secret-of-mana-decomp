@@ -110,9 +110,10 @@ by `Map_Load`.
   then `mapChangeFlags = $83` and the loop restarts;
 - `mapChangeState` bit 7: Flammie takes off (`flightSpin`, altitude `$44`) and the code jumps to
   `WorldMap_Run`;
-- bit 6: a door, `Door_StartTransition` by `doorMode & $1F` (`$1F` restarts the loop at once);
-- bit 5: `Door_FinishWalk` (clears `mapChangeState` and `doorWalkMode` when the walk timer `+$0A`
-  of `eventTriggerActor` is 0);
+- bit 6: a door, `Door_StartTransition` by `doorMode & $1F` (`$1F` restarts the loop once the fade
+  has ended);
+- bit 5: `Door_FinishWalk` (clears `mapChangeState` and `doorWalkMode` when the walk timer
+  `moveTimer` of `eventTriggerActor` is 0);
 - otherwise the party's trigger tiles: actor `returnTileFlag` set -> `Field_ReturnToSavedMap`
   (reloads the map saved in `cameraSaveBackup` with its camera); else `triggerTile` >= `firstTriggerTile`
   -> trigger word from `Map_TriggerPointers` -> `Event_TriggerFar`, `eventTriggerActor` = the
@@ -132,10 +133,11 @@ The data formats are in [maps.md](../formats/maps.md).
 - `Map_Load` -> `Map_LoadHeader` (8 header bytes, one handler each) -> `Map_BuildLayers`
   (`Map_LoadFrames` -> `Map_LoadFrame` -> `Map_DrawPiece` -> `Map_DecodePieceTokens`, then
   `Map_NumberTriggerTiles`), camera on the door target, `Map_DrawFirstScreen` (16 rows, display
-  off). `Tileset_Load` (`C2:A000`) unpacks the metatiles, `Map_ApplyScrollPreset`
-  (`C2:A6C5` / `A6C9`), `PaletteAnim_Setup` (`C2:BC7E`), `Map_AddTriggerTileLayer1/2`
-  (`C2:B517` / `B55A`), `SplitScreen_Setup` (`C2:CEC1`) and `Field_FlashMarkerTiles`
-  (`C2:CFB8`) finish the set-up. `Entity_LoadList` (`C0:DCDC`) spawns the map's entities;
+  off). In bank C2: `Tileset_Load` (`C2:A000`, unpacks the metatiles) and `PaletteAnim_Setup`
+  (`C2:BC7E`) run from `Map_LoadHeader`, `Map_AddTriggerTileLayer1/2` (`C2:B517` / `B55A`) from
+  `Map_NumberTriggerTiles`, `Map_ApplyScrollPreset` (`C2:A6C5` / `A6C9`) and `SplitScreen_Setup`
+  (`C2:CEC1`) from `Map_Load`. (`Field_FlashMarkerTiles`, `C2:CFB8`, is not part of the load:
+  only the debug combo in `Field_UpdateMapChange` calls it.) `Entity_LoadList` (`C0:DCDC`) spawns the map's entities;
   `Entity_SpawnScrolledIn` spawns those that scroll into view.
 - Per frame `Map_UpdateScrollRequests` compares the cameras (`cameraX1/Y1`, `cameraX2/Y2`) with
   what the tilemap shows (`drawnX1`, ...) in 16-pixel steps, sets `rowDrawRequest` /
@@ -179,15 +181,16 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
   `TileAnim_Update` steps one entry per frame (entry `frameCounter & 7`).
 - Bit 6: generated animations. Records in `tileAnim2Records` (`TileAnim2Record`), frames built once into
   `7F:8400` by `TileAnim2_Setup` / `TileAnim2_BuildFrames`, played by `TileAnim2_Update`. Modes
-  0-7 work on 8-pixel tiles (row and column shifts, waves via transpose), 8-15 on two-tile
-  16-pixel frames (`TileAnim2_BuildWide*`, mirroring via `TileAnim2_ReverseBits16`).
+  0-7 are built on 8-pixel tiles by `TileAnim2_BuildFrames` (row and column shifts, waves via
+  transpose; modes 4-5 step two tiles), 8-15 on two-tile 16-pixel frames by
+  `TileAnim2_BuildWideFrames` (mirroring via `TileAnim2_ReverseBits16`).
 
 ## Movement tests
 
 - `Map_TestActorStep` (jsl from `Actor_CheckTargetTile`, `actor`) splits a move into horizontal,
   vertical or diagonal tests; `Map_TestTileShape*` handle tile shapes. Out: carry set = blocked.
 - `Actor_SteerAroundObstacle` (jsl from `Party_FollowLeader` after 6 blocked frames, counter
-  `$2D`) sidesteps along the other axis using `Map_TestSidestep*` / `Map_IsTileSolid`; timer
+  `controllerMask`+1) sidesteps along the other axis using `Map_TestSidestep*` / `Map_IsTileSolid`; timer
   `$0A`.
 
 ## Screen effects and palettes
@@ -197,8 +200,8 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
   (`paletteAnimEntries`, `7E:D200`).
 - `IrisEffect_Run` (from `Event_OpIncFlag`) uses scratch inside actor slots 7-11
   (`7E:F020-F7FF`): window table, circle table, 20 sparkle records (`IrisSparkle`) at `7E:F640`.
-  The split-screen set-up uses `7E:EF00-EFFF`. `Palette_SaveForFade` (`C1:ED35`) is called by
-  the event VM.
+  The split-screen set-up uses `7E:EF00-EFFF`. `Palette_SaveForFade` (`C2:C806`) is called by
+  the event VM (`Event_OpScreenEffect`).
 
 ## Other entry points
 
@@ -206,12 +209,12 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
   `party/dash.s`.
 - Event VM: `Entity_RemoveObject` (`C0:E00C`, RTL), `IrisEffect_Run`, `Palette_SaveForFade`,
   `Map_RefreshLayersFar`.
-- Far wrappers in `spawn.s` for other banks: `Object_SetPaletteOffsets3To5Far`,
-  `Entity_InitMonsterFar`, `Entity_InitPaletteAndMonsterFar`.
+- Far wrappers for other banks: `Entity_InitMonsterFar`, `Entity_InitPaletteAndMonsterFar`
+  (`spawn.s`), `Object_SetPaletteOffsets3To5Far` (`actor/draw.s`).
 
 ## RAM and structures
 
-- Direct page (unscoped, `db/modules/field/ram.txt`): map identity and door (`mapId`,
+- Direct page (unscoped, `db/global/ram.txt` and `db/modules/field/ram.txt`): map identity and door (`mapId`,
   `doorTargetX/Y`, `doorMode`, `mapChangeFlags`, `mapHeaderFlags`, `firstTriggerTile`), layers
   (`layer1Width` ... `layer2Origin`), camera and scroll (`cameraX1` ..., `drawnX1` ...,
   `bg1ScrollX` ..., `shakeOffsetX/Y`, `cameraStepX/Y`), strip buffers (`row1Vram` ...,
@@ -231,7 +234,7 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
   (`paletteAltSource`) in `WorldMap_InitDisplay` (the world map has its own NMI, so the field
   meaning of `$2A` does not apply).
 - Structures (`db/modules/field/structs.txt`): `TileAnimEntry`, `TileAnim2Record`,
-  `TileAnim2WordUpload`, `IrisSparkle`. Constants: `NMITIMEN_GAME`, `FIELD_PHASE_*`,
+  `TileAnim2WordUpload`, `IrisSparkle`, `PaletteAnimEntry`, `SavedEntityPos`. Constants: `NMITIMEN_GAME`, `FIELD_PHASE_*`,
   `MAP_CHANGE_*`, `MAP_STATE_*` (values of `mapChangeState`), `DOOR_MODE_*`, `ACTION_SWING` /
   `ACTION_CHARGED_ATTACK`, `CHARGE_GAUGE_MAX`, `SFX_CHARGE_*`, `BG3_SCENE_*`, `SCREEN_FX_*`,
   `NMI_REQUEST_*`.
@@ -252,5 +255,5 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
 
 ## Not understood
 
-- The palette animation entry layout beyond the counters at `+2/+3` (`PaletteAnim_StepEntry`,
-  `Palette_BuildBlendSteps`).
+- Nothing listed: the palette animation entry is now described field by field
+  (`PaletteAnimEntry`).

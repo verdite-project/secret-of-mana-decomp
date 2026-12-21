@@ -43,7 +43,7 @@ compressed into C7:7C00` in the build output).
 `Boot_Reset` / `Boot_ResetToAlternate` (`system`) decompress the program and jump to `Boot_Main`
 (`7E:AF0B`) or `Boot_MainAlternate` (`7E:AF28`, the second sequence, reached from the event op
 `$1F` handler `Event_OpSystem`). The program calls `Sound_Init`, `Lz_DecompressFar` and the
-`RingMenu_Init` stub, and leaves through `Stub_Title_RunFileSelect` (`C0:0009`)
+`Ui_Init` and `RingMenu_Init` stubs, and leaves through `Stub_Title_RunFileSelect` (`C0:0009`)
 ([system.md](system.md#reset-and-the-boot-program)).
 
 ## Database
@@ -57,7 +57,7 @@ The boot program has its own database directory besides the module one:
 | `db/modules/boot/comments.txt` | routine headers (in/out registers, records, evidence) |
 | `db/modules/boot/context.txt` | `DB=$7F` for the whole image, `DB=$00` for the picture decoder (`991C-9FA4`), `DB=?` where a routine runs with its caller's bank |
 | `db/modules/boot/operands.txt` | `$0200,x` inside sprite records forced raw; long references into the data segment forced to raw addresses |
-| `db/modules/boot/structs.txt` | `TaskRecord`, `TaskBlock`, `MsgRecord`, `SprObject`, `SprGroup`, `DeferNode`, `TilemapRecord`, `DmaRequest`, `TileArea`, `PpuWriteNode`, `TimerSlot`, `JoyPadRecord`, `PicColour`, `HdmaTableSlot`, `HuffReader`, `HuffNode`, `ShootStar`, `AltScene`, `Rect` |
+| `db/modules/boot/structs.txt` | `TaskRecord`, `TaskBlock`, `MsgRecord`, `SprObject`, `SprGroup`, `DeferNode`, `TilemapRecord`, `DmaRequest`, `TileArea`, `PpuWriteNode`, `TimerSlot`, `JoyPadRecord`, `PicColour`, `HdmaTableSlot`, `HuffReader`, `HuffNode`, `ShootStar`, `AltScene`, `Rect`, `TaskCreateFrame`, `FlyerVars`, `TaskStackPage` |
 
 All 288 routines of the image are named. `Util_CopyResume`, `Util_CopyFarResume` and
 `Util_CopyBackwardResume` (`7E:C412`, `C4A6`, `C537`) are `entry` labels: the continuations of the
@@ -76,7 +76,7 @@ copy routines after the `MVN` / `MVP` built on the stack returns (entered throug
 | `934F-964A` | `AltSeq_` | second sequence: sky gradient HDMA, 16 twinkling stars, 4 scene sprites, starts the scene, layer and shooting-star tasks |
 | `964B-9715`, `991C-A060`, `BE5B-BF6D` | `Pic_` | picture task: set-up, Huffman tree, palette, 12 rows of 16 macroblocks (4 luma + 2 colour blocks; zigzag coefficients, dequantise, 8x8 Walsh-Hadamard, colour offsets, nearest-colour pixels, 8bpp tiles) |
 | `A061-A1E1` | `Huff_` | tree builder, bit stream, symbol decoder, run-length coefficient reader |
-| `9793-995B` | `Flyer_` | 9-piece sprite groups rising from below the screen (title stage 3) |
+| `9793-991B` | `Flyer_` | 9-piece sprite groups rising from below the screen (title stage 3) |
 | `A335-A825` | `Joy_` | tap-status polling and notification, port reader table entries |
 | `ABAD-AF3B` | `Task_`, `Title_`, `Boot_` | wait on the task timer, pause handling, the title's message wait |
 | `B312-B42A` | `ShootStar_` | shooting star of the second sequence |
@@ -103,7 +103,7 @@ copy routines after the `MVN` / `MVP` built on the stack returns (entered throug
 - The structures are bound by context only where the register is the record for the whole range
   (`Task_InsertReady`, `Task_MakeReady`, `Spr_WriteOam`, `Defer_Apply`, ...); other routines still
   use numeric offsets.
-- The data segment's tables (`7E:5000-6BE5`) are referenced by raw address (`f:$7E5EEE`, ...):
+- The data segment's tables (`7E:5000-6BE5`) are referenced by raw address (immediates such as `#$5ECD`):
   naming them needs a data-segment symbol scheme that does not clash with `effectTileBuffer`
   (`magic`), which shares `7E:2000-7FFF` once the game runs.
 - What the second sequence is in the game was not checked in an emulator.

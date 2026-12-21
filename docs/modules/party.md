@@ -25,18 +25,21 @@ steps of every actor against the map tiles, are moved by `actor`, which also dra
 
 - `Party_UpdateFrame` (`C0:EB06`, every field frame): characters, followers, objects.
 - `Party_UpdateObjectContacts` (jsl from `Actor_MoveAll`, `actor`).
-- `Controller_ToggleCharacter` (far form `Controller_ToggleCharacterFar`): from Select, from the
-  multitap change in `Joypad_ReadHardware`, and from `Event_OpPartyRemove`.
-- `Party_GatherToTrigger` (`C0:F025`, event VM), `Party_HandleDashInput` (`C2:B665`, field frame),
-  `Ppu_ResetRegisters` (`C2:B5E7`, reset and file load).
+- `Controller_ToggleCharacter` (far form `Controller_ToggleCharacterFar`): from Start
+  (`Field_HandleMenuButtons`), from `Joypad_ReadHardware` when no multitap is found, from
+  `Actor_ApplyRefreshFlags` (a downed character) and from `Event_OpPartyRemove`.
+- `Party_GatherToTrigger` (`C0:F025`, from `Party_UpdateCharacters` before an event runs),
+  `Party_HandleDashInput` (`C2:B665`, from `Field_HandleActionButtons`), `Ppu_ResetRegisters`
+  (`C2:B5E7`, from `Field_StartFromFileSelect`).
 - `Combat_ResetPartyState`, `Party_InitNewGame`, `Stats_ReequipPartyWeapons` and
   `Party_SaveTriggerPosition` are in `combat` (far entries of `C0:3800`).
 
 ## Controllers and characters
 
-`controllerCharMask` (`$D9-$DB`) holds the character bit each controller drives; the actor's
+`controllerCharMask` (`$D9-$DB`) holds the character bits each controller drives (bits 0-2;
+bit 7 marks the controller of the actor that started the running script); the actor's
 `controllerMask` (`+$2C`) holds the controller number (1, 2, 4). While the actor is frozen or
-petrified, `Actor_ApplyRefreshFlags` (`C1:939C`) moves it to `heldControllerMask` (`+$8C`), which
+petrified, `Actor_ApplyRefreshFlags` moves it to `heldControllerMask` (`+$8C`), which
 also blocks `Controller_TakeCharacter`. `Controller_ToggleCharacter` drops or takes a character;
 released characters go back to their AI (`Actor_RestartAi` -> `Ai_StartFar`).
 `Hud_DrawControllerMarks` writes the controller digit (BG3 tiles `$21-$23`, `$16` = none) above
@@ -46,7 +49,8 @@ each HUD record.
 
 `Party_UpdateObjectContacts`, per character: distance and facing tests against each object, the
 weapon box (`$C0/$C2`) against the hurt box (`Party_TestWeaponBoxes`, sets `pendingHits`),
-contact bits latched per character (`$4E`, `$50-$58`, unnamed), and `Party_StrikeMapTile` for
+contact bits latched per character in the object (`contactLatches` `+$4E`, gaps and sides in
+`charOffsets` `+$50-$58`), and `Party_StrikeMapTile` for
 breakable tiles (`pendingRowFlags/Offset`).
 
 `Party_LatchContactBit` and `Party_TestFacingContact` do not pop their caller's return address:
@@ -65,11 +69,6 @@ runtime coverage agrees (they return normally), and the code after the calls (`C
 
 ## Not understood
 
-- Actor bytes used here without a name: `+$1A/$1B` (cleared at an action's end), `+$1D`, `+$26`
-  (index into `weaponPieceTable`), `+$29` (forced-move bits), `+$2E` (hit mask for trails), `+$32`
-  (despawn request), `+$36/$37` (frame skip; which one reloads is open), `+$43`, `+$48/$49` (tile
-  kind from the collision code, and the value animation commands `$8A-$8C/$BC` write: possibly two
-  uses), `+$63`, `+$6E`, `+$8A`, `+$114-$117`, `+$126`.
 - `Party_ComputeFollowSpeed` and `Party_FollowLeader`: the exact trail of positions the followers
   use was not followed in detail.
 - The ground-effect tile kind `$20` (probably slippery) and the forced-move bits.

@@ -19,7 +19,7 @@ of the staff roll code in bank C9.
 when bit 2 of `mapChangeFlags` (`$E8`) is set. It saves the engine's direct page `7E:0020-004F`
 to `7E:1040` with MVN (which leaves DB = `$00`) and puts it back at the end, so the scene can use
 `$20-$4F` freely. It returns to the field, which sets `$E8 = $83` and restarts its loop at
-`C0:B03F`.
+`Field_RunMainLoop`.
 
 **What it does.** NMI off, BG mode 7, a 32x32-pixel Mode 7 picture (16 tiles at
 `Mode7Scene_Tiles`, two pixels per byte), a backdrop colour band made with HDMA, and sprites placed
@@ -50,7 +50,8 @@ mechanics.
 `sceneSpriteX/High/Y/Tile` (inputs of `Mode7Scene_AddSprite`), `sceneCameraY`, `sceneScaleA`,
 `sceneScaleD`, `sceneAngle`, `sceneZoomPhase`, `sceneZoomStep`, `sceneBackdropColour`,
 `sceneScroll`, `sceneBgVScroll`, `sceneSpriteCount`, `sceneStepFrames` (`$2C`),
-`sceneScrollSpeed` (`$2E`), `sceneMathValue` (`$30`); `$28` and `$31-$38` are unnamed. Buffers:
+`sceneScrollSpeed` (`$2E`), `sceneMathValue` (`$30`), `sceneEntriesLeft` (`$28`); `$32-$38` carry
+routine-scoped names (`sceneHighTablePtr`, `sd*` of the divide, `sm*` of the multiply). Buffers:
 `sceneCgaddHdma` (`7E:1000`), `sceneColourHdma` (`7E:1020`), `sceneSavedDirectPage`
 (`7E:1040`), `sceneSprites` (`7E:1100`, 5-byte records, `struct SceneSprite`), `sceneOam`
 (`7E:15E0`, `$220` bytes).
@@ -88,10 +89,11 @@ tilemap go to VRAM through the window engine's upload requests (`dialogueRequest
 `dialogueDmaFlags`; `text/upload.s`). RAM: `creditsStep`, `creditsScrollCount`,
 `creditsRowOffset`, `creditsPutOffset` (scope `credits`, used by both copies).
 
-Step 6 (`Credits_LoadTiles`) is in the table but nothing in this module sets it: it calls
+Step 6 (`Credits_LoadTiles`) is the step `Ui_Init` leaves in `creditsStep`, so it runs once
+before the first roll; nothing in this module sets it: it calls
 `Fx_InitFieldEffectFar` (`C1:0030`), resets the step, builds 4 x (32 bytes from `Gfx_CreditsTiles`
 `DC:FF80` + 32 zero bytes) at `7E:9400`, queues them, skips two bytes of the text stream and gives
-control back. Its purpose is not settled.
+control back. What the tiles are for is not settled.
 
 ## The unused copy (`C9:FD80-FFDB`)
 
@@ -105,4 +107,4 @@ has the name of its CC counterpart with the prefix `CreditsDup_`.
 - What the Mode 7 scene depicts and which story event sets bit 2 of `$E8`.
 - The sound command the scene sends (`$01` with `$28 $0E $FF` in `soundCommand` /
   `soundOperands`).
-- What `Credits_LoadTiles` (step 6) is for.
+- What the tiles `Credits_LoadTiles` (step 6) uploads are for.
