@@ -11,7 +11,7 @@ moved and drawn by `actor`; damage is computed in `combat`.
 | File | Range | What it holds |
 |---|---|---|
 | `src/party/controllers.s` | `C0:BCF3-C0:C059` | controllers taking and releasing characters, triggers, HUD controller marks |
-| `src/party/frame.s` | `C0:EB02-C0:EE8C` | `Party_UpdateFrame`, HUD digits, palette cycles, `Sprite_ParseFrameFar` |
+| `src/party/frame.s` | `C0:EB06-C0:EE8C` | `Party_UpdateFrame`, HUD digits, palette cycles |
 | `src/party/follow.s` | `C0:EE8C-C0:F1AE` | `Party_FollowLeader`, `Party_ComputeFollowSpeed`, gathering at triggers |
 | `src/party/contacts.s` | `C1:CD4E-C1:D42A` | `Party_UpdateObjectContacts`, weapon hit boxes, striking map tiles |
 | `src/party/map_entry.s` | `C1:DC8F-C1:E0D7` | entering a map, ground tiles, palettes, character init |

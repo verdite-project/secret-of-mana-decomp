@@ -20,11 +20,12 @@ run in each mode.
 | `src/field/map_scroll.s` | `C0:C45D-C0:CB90` | map header, NPC palettes, scroll requests, row and column building |
 | `src/field/map_pieces.s` | `C0:CB90-C0:D1FE` | map frames and pieces, piece token decoder, trigger tiles |
 | `src/field/camera.s` | `C0:DA6E-C0:DCDC` | camera scrolling, layer auto-scroll |
-| `src/field/spawn.s` | `C0:DCDC-C0:E1A8` | entity lists, spawn windows, object init |
+| `src/field/spawn.s` | `C0:DCDC-C0:E1A2` | entity lists, spawn windows, object init |
 | `src/field/tile_anim.s` | `C1:B033-C1:B729` | tile animation set-up (two kinds) |
 | `src/field/collision.s` | `C1:B729-C1:BFE0` | sidestepping, step tests against map tiles |
 | `src/field/tile_anim_update.s` | `C1:BFE0-C1:C583` | tile animation update and frame building |
 | `src/field/menu_call.s` | `C1:CB38-C1:CD4E` | `Field_RunRingMenu` (opening a menu from the field, sprite palette remap), camera state save and restore |
+| `src/field/menu_result.s` | `C1:DB6B-C1:DC8F` | applying the result of the ring menu on the field: items, spells, equipment |
 | `src/field/hud.s` | `C1:E0D7-C1:E753` | HUD rebuild and icon sprites, attack animation choice |
 | `src/field/tile_graphics.s` | `C1:F403-C1:F828` | tile graphics lists, BG palettes, BG3 tiles |
 | `src/field/tileset.s` | `C2:A000-C2:A2E8` | tileset loading and metatile unpacking |
@@ -32,7 +33,7 @@ run in each mode.
 | `src/field/display.s` | `C2:A943-C2:AB54` | next character selection, `Field_ResetState`, display settings of the map header, sprite palette save and restore |
 | `src/field/trigger_tiles.s` | `C2:B517-C2:B59D` | copying layer 1 and layer 2 trigger tiles |
 | `src/field/palette_anim.s` | `C2:BAD6-C2:BF1D` | palette animation and blend steps |
-| `src/field/screen_effects.s` | `C2:C757-C2:D057` | `Field_RunDialogueFrame`, split screen, palette tint, iris effect, marker tiles |
+| `src/field/screen_effects.s` | `C2:C757-C2:D077` | `Field_RunDialogueFrame`, split screen, palette tint, iris effect, marker tiles and their graphics (`Field_FlashTileGraphics`) |
 
 The C0 files run in mirror bank `$00` with D = 0 (`context.txt`), the C1 files in mirror bank
 `$01`.

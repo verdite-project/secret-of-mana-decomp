@@ -31,8 +31,8 @@ The source tree under `src/`, one line per directory and file. This file is gene
 `python tools/dis/layoutdoc.py` from `db/modules.txt` and `db/layout.txt`: which file holds which
 range, and what it holds, is written in `db/layout.txt` (the comment after each file) and applied
 by `tools/dis/relayout.py` (`docs/database.md`, "The layout"); edit that file, not this one. Each
-directory is one module (`db/modules/<module>/`, notes in `docs/modules/<module>.md`);
-`src/object/bosses/` is module `bosses`. Ranges are canonical addresses, end exclusive; files of
+directory is one module (`db/modules/<module>/`, notes in `docs/modules/<module>.md`).
+Ranges are canonical addresses, end exclusive; files of
 banks C0-C2 above $8000 run in the mirror banks 00-02. `fixed`: the file starts a memory area that
 stays at its address (`db/modules.txt` says why).
 

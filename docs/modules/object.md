@@ -5,8 +5,9 @@ The set-up object engine of bank C2. It runs the bosses and scripted map objects
 driven by its own handler routine. This module holds the engine (frame, records, allocation,
 handler dispatch, hit boxes, behaviour, sprite scripts and cells, palette tasks), the set-up script
 interpreter, the shared maths and helper library, the scripted-object machinery that runs boss
-action lists and action scripts, the projectiles, Aegagropilon, and the boss records and action
-data. The per-boss handler code is in the sub-module `bosses` (`src/object/bosses/`).
+action lists and action scripts, the projectiles, and the palette rows of the set-up objects.
+The per-boss handler code, Aegagropilon's, the boss records and action data and the bosses'
+constant pool are in module `bosses` (`src/bosses/`, [bosses.md](bosses.md)).
 
 ## Files
 
@@ -24,15 +25,12 @@ data. The per-boss handler code is in the sub-module `bosses` (`src/object/bosse
 | `src/object/tasks.s` | `C2:300B-C2:3372` | random numbers, sound, shadow / explosion / child tasks, target search |
 | `src/object/scripted.s` | `C2:3372-C2:3ADB` | scripted objects and action-script opcodes, spell targets, projectile spawn |
 | `src/object/effects.s` | `C2:3ADB-C2:3D48` | bursts, canvas, hit registration, `DialogueAnchor_Update` |
-| `src/object/aegagropilon.s` | `C2:5150-C2:53F1` | Aegagropilon (a monster with its own behaviour code) |
 | `src/object/projectiles.s` | `C2:98DA-C2:A000` | the boss projectiles |
-| `src/object/actions_a.s` | `C2:D057-C2:D3F9` | `Field_FlashTileGraphics`, scripted-object data (runs as bank 02) |
-| `src/object/actions_b.s` | `C2:D3F9-C2:EFBE` | Kettle Kin's colour pulse task, scripted-object data |
-| `src/object/boss_data.s` | `C2:EFBE-C3:0000` | boss records and palette rows |
+| `src/object/palette_rows.s` | `C2:F19C-C3:0000` | the palette rows of the set-up objects, an unused grey ramp |
 | `src/object/tile_blocks.s` | `DB:F900-DB:F9A8` | tile block upload of the set-up code |
 
 Every far entry sets **DB = `$7E` and D = `$0200`**, so direct-page variables are `7E:02xx`;
-M = X = 16 bits (`context.txt`). The tail of the bank (`actions_a.s` on) runs in mirror bank
+M = X = 16 bits (`context.txt`). The tail of the bank (from `C2:D057`, the boss records in `src/bosses/`) runs in mirror bank
 `$02` with D = `$0000`.
 
 ## Entry points (`JSL C2:00xx`)

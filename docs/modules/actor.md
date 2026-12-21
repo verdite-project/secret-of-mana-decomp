@@ -13,7 +13,7 @@ belong to the set-up object engine instead (module `object`).
 | File | Range | What it holds |
 |---|---|---|
 | `src/actor/movement.s` | `C0:D1FE-C0:DA6E` | `Actor_MoveAll`, object movement, Z speed, ground effects, collision moves |
-| `src/actor/draw.s` | `C0:E1A8-C0:EB02` | clearing and drawing objects (`Object_DrawAll`), OAM pieces, shadows, draw-list sort, far wrappers |
+| `src/actor/draw.s` | `C0:E1A2-C0:EB06` | clearing and drawing objects (`Object_DrawAll`), OAM pieces, shadows, draw-list sort, far wrappers, `Sprite_ParseFrameFar`, `Object_SetPaletteOffsets3To5Far` |
 | `src/actor/weapon_pieces.s` | `C0:F1AE-C0:F4AB` | building weapon sprite pieces |
 | `src/actor/animation.s` | `C0:F4AB-C0:FB8F` | `Actor_UpdateAnimation`, `Sprite_ParseFrame`, `AnimScript_Run`, weapon piece decoding |
 | `src/actor/objects.s` | `C0:FB8F-C0:FFB0` | object update and animation per group (`Object_AnimateGroup1-3`) |

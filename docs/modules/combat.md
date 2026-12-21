@@ -12,8 +12,7 @@ of battle messages shown in the one-line window. The movement and drawing of act
 |---|---|---|
 | `src/combat/update.s` | `C0:3800-C0:3F69` | the far-entry table, random numbers, `Combat_UpdateActor`, status timers, confusion controls |
 | `src/combat/damage.s` | `C0:3F69-C0:4358` | MP cost, orb and Mana magic, applying HP/MP changes, killing monsters, defeat |
-| `src/combat/stats.s` | `C0:4358-C0:4C28` | experience, `Stats_Recalculate`, attack records, equipment pointers |
-| `src/combat/character.s` | `C0:4C28-C0:4E6B` | combat reset and re-equip of the characters, `Stats_InitCharacter` |
+| `src/combat/stats.s` | `C0:4358-C0:4E6B` | experience, `Stats_Recalculate`, attack records, equipment pointers; the character services of the jump table: `Combat_ResetPartyState`, `Stats_ReequipPartyWeapons`, `Stats_InitCharacter` |
 | `src/combat/reactions.s` | `C0:4E6B-C0:5437` | hit, miss, damage and MP-loss reactions |
 | `src/combat/items.s` | `C0:5437-C0:57C9` | percent multiplication, `Item_ApplyEffect`, actor init, new game defaults |
 | `src/combat/battle_messages.s` | `C0:57C9-C0:6400` | the battle message queue and its texts, `Combat_ClearTransientState` |
@@ -33,7 +32,7 @@ the bodies:
 | `C0:001E` | `C0:3806` | `Spell_HandleOrbOrManaMagic` | `magic/effects.s` |
 | `C0:0021` | `C0:3809` | `Combat_ResetPartyState` | `menu/file_slots.s` |
 | `C0:0024` | `C0:380C` | `Treasure_TriggerTrap` (C8) | `ai/op_actions.s` |
-| `C0:0027` | `C0:380F` | `BattleMsg_QueueAttackName` | `object/bosses/mana_beast.s` |
+| `C0:0027` | `C0:380F` | `BattleMsg_QueueAttackName` | `bosses/mana_beast.s` |
 | `C0:002A` | `C0:3812` | `Item_ApplyEffect` | `ringmenu/ring.s` |
 | `C0:002D` | `C0:3815` | `Combat_UpdateActor` | `magic/effects.s`, `object/records.s` |
 | `C0:0030` | `C0:3818` | `Party_InitNewGame` | `menu/file_slots.s` |

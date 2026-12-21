@@ -1,6 +1,8 @@
 # Module `bosses`
 
-The boss handlers of the set-up object engine, one file per boss (`src/object/bosses/`). They are
+The boss handlers of the set-up object engine, one file per boss (`src/bosses/`), and the bosses'
+data: their scripted-object records and action lists (`records_mantis_kilroy.s`, `records.s`) and
+the constant pool of their routines (`constant_pool.s`, bank DC). The handlers are
 the routines a boss's record and action lists install: choosing idle, attack and hit lists, the
 move, step and end-test routines of single actions, death sequences, and the handlers of the
 parts, shots and effects that a boss spawns. The engine that runs them, the records and the
@@ -11,27 +13,31 @@ action-script machinery are in [object.md](object.md); the action lists and scri
 
 | File | Range | What it holds |
 |---|---|---|
-| `src/object/bosses/mantis_ant.s` | `C2:3D48-C2:3F78` | Mantis Ant, its homing shot |
-| `src/object/bosses/kilroy.s` | `C2:3F78-C2:41F8` | Kilroy, colour rotate and blink tasks |
-| `src/object/bosses/kettle_kin.s` | `C2:41F8-C2:42E1` | Kettle Kin |
-| `src/object/bosses/minotaur.s` | `C2:42E1-C2:44A8` | Minotaur, glow helpers |
-| `src/object/bosses/tropicallo.s` | `C2:44A8-C2:4AFB` | Tropicallo |
-| `src/object/bosses/brambler.s` | `C2:4AFB-C2:4F7D` | Brambler and its growing vines |
-| `src/object/bosses/tropicallo_shot.s` | `C2:4F7D-C2:5150` | Tropicallo's shot and blinker |
-| `src/object/bosses/spikey_tiger.s` | `C2:53F1-C2:56DB` | Spikey Tiger, movement helpers |
-| `src/object/bosses/jabberwocky.s` | `C2:56DB-C2:5FE0` | Jabberwocky and its heads |
-| `src/object/bosses/biting_lizard.s` | `C2:5FE0-C2:62B8` | Biting Lizard |
-| `src/object/bosses/gigas.s` | `C2:62B8-C2:6501` | Frost Gigas and its orb |
-| `src/object/bosses/hexas.s` | `C2:6501-C2:66A0` | Hexas |
-| `src/object/bosses/spring_beak.s` | `C2:66A0-C2:6B1B` | Spring Beak |
-| `src/object/bosses/vampire.s` | `C2:6B1B-C2:6DE7` | Vampire |
-| `src/object/bosses/dark_lich.s` | `C2:6DE7-C2:70B3` | Dark Lich |
-| `src/object/bosses/mech_rider.s` | `C2:70B3-C2:74F9` | Mech Rider |
-| `src/object/bosses/great_viper.s` | `C2:74F9-C2:7AF4` | Great Viper and its segments |
-| `src/object/bosses/wall_face.s` | `C2:7AF4-C2:8455` | Wall Face (Doom's Wall): eyes, casters, overlay |
-| `src/object/bosses/lime_slime.s` | `C2:8455-C2:8AFC` | Lime Slime |
-| `src/object/bosses/dragon.s` | `C2:8AFC-C2:8F20` | dragons |
-| `src/object/bosses/mana_beast.s` | `C2:8F20-C2:98DA` | Mana Beast |
+| `src/bosses/mantis_ant.s` | `C2:3D48-C2:3F78` | Mantis Ant, its homing shot |
+| `src/bosses/kilroy.s` | `C2:3F78-C2:41F8` | Kilroy, colour rotate and blink tasks |
+| `src/bosses/kettle_kin.s` | `C2:41F8-C2:42E1` | Kettle Kin |
+| `src/bosses/minotaur.s` | `C2:42E1-C2:44A8` | Minotaur, glow helpers |
+| `src/bosses/tropicallo.s` | `C2:44A8-C2:4AFB` | Tropicallo |
+| `src/bosses/brambler.s` | `C2:4AFB-C2:4F7D` | Brambler and its growing vines |
+| `src/bosses/tropicallo_shot.s` | `C2:4F7D-C2:5150` | Tropicallo's shot and blinker |
+| `src/bosses/aegagropilon.s` | `C2:5150-C2:53F1` | Aegagropilon (a monster with its own behaviour code) |
+| `src/bosses/spikey_tiger.s` | `C2:53F1-C2:56DB` | Spikey Tiger, movement helpers |
+| `src/bosses/jabberwocky.s` | `C2:56DB-C2:5FE0` | Jabberwocky and its heads |
+| `src/bosses/biting_lizard.s` | `C2:5FE0-C2:62B8` | Biting Lizard |
+| `src/bosses/gigas.s` | `C2:62B8-C2:6501` | Frost Gigas and its orb |
+| `src/bosses/hexas.s` | `C2:6501-C2:66A0` | Hexas |
+| `src/bosses/spring_beak.s` | `C2:66A0-C2:6B1B` | Spring Beak |
+| `src/bosses/vampire.s` | `C2:6B1B-C2:6DE7` | Vampire |
+| `src/bosses/dark_lich.s` | `C2:6DE7-C2:70B3` | Dark Lich |
+| `src/bosses/mech_rider.s` | `C2:70B3-C2:74F9` | Mech Rider |
+| `src/bosses/great_viper.s` | `C2:74F9-C2:7AF4` | Great Viper and its segments |
+| `src/bosses/wall_face.s` | `C2:7AF4-C2:8455` | Wall Face (Doom's Wall): eyes, casters, overlay |
+| `src/bosses/lime_slime.s` | `C2:8455-C2:8AFC` | Lime Slime |
+| `src/bosses/dragon.s` | `C2:8AFC-C2:8F20` | dragons |
+| `src/bosses/mana_beast.s` | `C2:8F20-C2:98DA` | Mana Beast |
+| `src/bosses/records_mantis_kilroy.s` | `C2:D077-C2:D3F9` | Mantis Ant's and Kilroy's scripted-object records, lists, action tables and scripts (runs as bank 02) |
+| `src/bosses/records.s` | `C2:D3F9-C2:F19C` | Kettle Kin's colour pulse task; the scripted-object records, lists, action tables and scripts of the other bosses, the dragons' last; Great Viper's quiet release, Wall Face caster and overlay tables |
+| `src/bosses/constant_pool.s` | `DC:E000-DC:E800` (fixed) | the constant pool of the boss and projectile routines: action-list tables, speeds, flips, the projectile tables (fixed, like the rest of bank DC) |
 
 All code runs as set-up object code: D = `$0200`, DB = `$7E`, X = the current record
 (`setupCurObject`), M = X = 16 bits (one 8-bit stretch in `HexasPart_MatchParentFrame`).
@@ -75,7 +81,7 @@ codec listing).
 | r10 | `$69`,0 Great Viper; `$7B`,1 Dragon Worm | 145, 0CC | `GreatViper_*`, `GreatViperSegment_*`, `GreatViperTail_*` |
 | r12 | `$5B`,0 Spikey Tiger; `$6B`,1 Blue Spike | 136, 06F | `SpikeyTiger_*` |
 | r13 | `$5D`,0 Spring Beak; `$76`,1 Axe Beak | 03C, 0D5 | `SpringBeak_*`, `SpringBeakPart_*` |
-| r14 | `$6E` Aegagropilon | 0EE | `Aegagropilon_*`, `AegagropilonPart_*` (code in `object/aegagropilon.s`) |
+| r14 | `$6E` Aegagropilon | 0EE | `Aegagropilon_*`, `AegagropilonPart_*` (code in `bosses/aegagropilon.s`) |
 | `Jabberwocky_Start` (`C2:56DB`) | `$5C`,0 Jabberwocky; `$6D`,1 Hydra | 08F, 1B2 | `Jabberwocky_*`, `JabberHead_*` |
 | Tropicallo | (its shot's state routines and palette blinker) | | `TropicalloShot_*`, `TropicalloBlink_*` |
 
