@@ -1,11 +1,11 @@
-# First-pass structural survey (2026-12-20)
+# Initial structural survey of the ROM (historical)
 
 > **Historical note (added 2026-12-20).** This is the first survey of the ROM, written before
 > the code map, the names and the codecs existed. It is kept as it was written. It is not
 > maintained, and several of its estimates and open questions have since been settled. For
 > current facts use the top-level [README](../README.md), [layout.md](layout.md) and
 > [modules/](modules/) for the code, [formats/README.md](formats/README.md) for the data, and
-> [modding.md](modding.md) for free space. Where later work settled a point:
+> [modding.md](modding.md) for free space. Points settled since:
 >
 > | Survey statement | Current state |
 > |---|---|
@@ -21,7 +21,7 @@
 > | About 230 KB of dense data in formats not yet determined | every data range is decoded by a codec except 2,431 raw bytes ([formats/README.md](formats/README.md#what-is-still-raw)) |
 > | 39,586 bytes of `$FF`/`$00` padding | most of it lies in fixed areas or is not usable; usable free space is a few hundred bytes ([modding.md](modding.md#what-can-grow-and-what-cannot)) |
 
-Results of the static scoping survey done with `tools/survey/`. Numbers are measured by
+Results of the static survey made with the early tracer in `tools/survey/`. Numbers are measured by
 that tracer unless marked "estimate" or "inferred". Treat roles as hypotheses to verify.
 
 ## Boot and interrupts

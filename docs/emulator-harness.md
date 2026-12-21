@@ -419,13 +419,29 @@ The old comparison with the survey's `tools/survey/trace.pkl` is `report --surve
 
 ### Numbers
 
-**Current (after the `cover` batches, 2026-12-20).** `coverage.py report` against the
-database: legit set (`merged.cov.tsv`) 74,009 executed addresses, 37,096 million trace rows;
-forced set (`merged_forced.cov.tsv`) 47,229 addresses, 6,620 million rows. Of 190,890 database
-code bytes, **137,542 executed in the legit set (72.1%)**, 141,513 in legit+forced (74.1%).
-Tier 2: 6,177 of 13,570 bytes confirmed (6,219 with forced); tier 3: 2,394 of 6,620 (2,472).
-Per module and all findings: the findings document (`coverage.py report --findings FILE`);
-what each batch reached: `build/emu/coverage/reach.md`.
+**Current** (`python tools/emu/coverage.py report`, merged files of 2026-12-20, against the
+current code map). Legit set (`merged.cov.tsv`): 76,335 executed addresses, 39,455 million
+trace rows; forced set (`merged_forced.cov.tsv`): 66,103 addresses, 25,931 million rows. Of the
+190,897 database code bytes, **142,505 executed in the legit set (74.7%), 169,300 in legit +
+forced (88.7%)**; 21,597 bytes (11.3%) never executed. Tier 2: 6,177 of 13,586 bytes executed in
+the legit set, 10,758 with forced; tier 3: 2,394 of 6,611 (5,003). Findings:
+
+- **Code-map errors: none.** 79,417 instruction starts executed; none is on a byte the
+  database does not mark as code, none starts inside a database instruction.
+- **Tier 2/3 code never executed: 103 ranges, 2,923 bytes** (`python tools/emu/unexec.py
+  --ranges`), none of it data-like: code already named `Unused_*` and padding, far-entry stubs
+  with no caller and the routines behind them, Fx, AI and set-up helpers with no static
+  reference, and routines reached from object records and state tables whose trigger did not
+  happen in the runs (Mech Rider's shot, Dark Lich being hit, Tropicallo's blink, the Mana
+  Beast's buff check).
+- **M/X:** 1,818 instructions ran with a flag state the database does not give them; for
+  none of them does the instruction length depend on that flag.
+- **Crashes:** three forced boss runs (Mech Rider in map `0ED`, type `$66` in map `077`) ran
+  away after a level 8 cast of spell `$18` on the boss: an original defect of
+  `SetupObj_RotateColorRange` ([original-bugs.md](original-bugs.md)), reachable in normal play.
+  Two of the three were reproduced; their chunks are left out of the merge.
+
+The job sets (`build/emu/batch/NAME/`; what each reached: `reach.py`):
 
 | Batch | Set | Jobs | Results | What |
 |---|---|---|---|---|
@@ -434,37 +450,6 @@ what each batch reached: `build/emu/coverage/reach.md`.
 | `misc1` | legit | 8 | 8 | staff roll (event `$4FD`, 30,000 frames), second controller (x4, `--port2`), save screen, load of slot 0/1 through the real load screen |
 | `spells1`, `spells2` | forced | 384 | 116 | `partyF` (poked party, spells, MP) warped to maps, `cast` profile |
 | `t1`, `mtest` | legit, forced | 5 | 5 | tests |
-
-**After the second round (2026-12-20).** Legit set 76,335 addresses, forced set
-66,103; of 190,890 database code bytes **142,505 executed in the legit set (74.7%), 169,300
-in legit+forced (88.7%)**; tier 2: 10,758 bytes confirmed, tier 3: 5,003. Findings:
-
-- **Code-map errors: none.** 79,417 instruction starts executed; none is on a byte the
-  database does not mark as code, none starts inside a database instruction.
-- **Tier 2/3 code never executed: 102 ranges, 2,780 bytes**, none of it data-like: code
-  already named `Unused_*` and padding (about 1,000 bytes), far-entry stubs with no caller and
-  the routines behind them, Fx, AI and set-up helpers with no static reference, and routines
-  reached from object records and state tables whose trigger did not happen in the runs
-  (Mech Rider's shot, Dark Lich being hit, Tropicallo's blink, the Mana Beast's buff check).
-- **M/X:** 1,818 instructions ran with a flag state the database does not give them; for
-  none of them does the instruction length depend on that flag.
-- **Crashes:** three forced boss runs (Mech Rider in map `0ED`, type `$66` in map `077`) ran
-  away after a level 8 cast of spell `$18` on the boss: an original defect of
-  `SetupObj_RotateColorRange` ([original-bugs.md](original-bugs.md)), reachable in normal play.
-  Two of the three were reproduced; their chunks are left out of the merge.
-
-Still not reached after the second round: monster AI opcode handlers that no script uses
-(about 47% of the `ai` module; 147 of the 256 opcodes do not occur in the scripts), spells
-cast on all targets (`Spell_SetupSpreadMissiles`, `Spell_SteerMissilesStep`,
-`Spell_RotateMissiles`) and spell levels other than 4, 7 and 8, several boss attacks that
-need conditions the `fight` profile did not create (the Mana Beast's death sequence, Mech
-Rider's shot, Wall Face's push, Doom's Wall's shot, the pull and drop projectiles,
-Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
-`WorldMap_OrbitStep`, cannon travel, the ending beyond the staff roll, and some menu paths
-(treasure traps, shop refusals, name-entry deletes).
-
-| Batch | Set | Jobs | Results | What |
-|---|---|---|---|---|
 | `spells3`, `rare2` | forced | 11 | 11 | `cast2` through the ring menu at magic level 8 with magicExp `$FF` (the only level whose effect blocks run the Fx engine); 100 Evil Gates for the 1-in-64 Streaks variant |
 | `bosses2`, `bosses2r`, `bosses3`, `bosses3b` | forced | 155 | 155 | every boss type `$57-$7F` in its map, entity flag poked into range, party kept alive, `fight`, monster hp cut in steps (3 crashed runs left out) |
 | `monsters2` | forced | 50 | 50 | 25 maps placing every monster type, `fight` |
@@ -472,7 +457,16 @@ Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
 | `flight2`, `flight3` | legit | 34 | 34 | Flammie Drum from `party3w`, free flight, globe / flat map, landing; spot-2 auto flights |
 | `misc2` | legit | 6 | 6 | save over an occupied slot, naming screens, game over |
 
-### Second-round tools and job fields
+Still not reached: monster AI opcode handlers that no script uses (42% of the `ai` module's
+code bytes never ran), spells cast on all targets (`Spell_SetupSpreadMissiles`, `Spell_SteerMissilesStep`,
+`Spell_RotateMissiles`) and spell levels other than 4, 7 and 8, several boss attacks that
+need conditions the `fight` profile did not create (the Mana Beast's death sequence, Mech
+Rider's shot, Wall Face's push, Doom's Wall's shot, the pull and drop projectiles,
+Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
+`WorldMap_OrbitStep`, the ending beyond the staff roll, and some menu paths
+(treasure traps, shop refusals, name-entry deletes).
+
+### Tools and job fields for forced and directed runs
 
 - `mkcover2.py bosses|spells|monsters|weapons|flight|list-bosses NAME` writes these job
   lists (door records and map entities are read at generation time; see its docstring).
@@ -481,21 +475,21 @@ Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
   `rounds`), `fight` (walk to the nearest live monster actor, attack, charge to a gauge level,
   occasional casts), `weapons`, `items`, `fly` (`land` = share of long B holds), `drum`
   (item-ring entry `entry`, then `fly`). `jobs.py` registers them.
-- New job fields (`jobs.py`): `repoke` (WRAM writes every frame after the action fired),
+- Job fields (`jobs.py`): `repoke` (WRAM writes every frame after the action fired),
   `late_pokes` (`[frame, addr, hex]`, once), `monster_hp` (`[frame, percent]`: hp of every live
   monster actor in slots 3-15 set to that share of hpMax). A job whose program counter is in
   `$00:FF00-FFFF` at a frame end stops and its result gets `"crash"`; leave its coverage chunk
   out of the merge.
 - `SOM_COV_MERGED_DIR=DIR` makes `coverage.py`, `batch.py` and `dbreport.py` read and write
-  the merged sets in `DIR` (per-run files stay in `build/emu/coverage/`): a round can merge
-  beside the published files and replace them once at the end. `batch.py` now allows up to
+  the merged sets in `DIR` (per-run files stay in `build/emu/coverage/`): new runs can be
+  merged beside the published files and replace them once at the end. `batch.py` allows up to
   6 workers.
 - `probe.py JOB` runs one job untraced and lists which routines ran (from the emulator's
   code/data log; note it marks operand bytes as code too); `unexec.py` lists database
   routines by never-executed bytes, `--ranges` the tier-2/3 ranges never executed.
 
-The tables below are the first runs (before `cover`), measured against the old survey
-pickle; kept for the record.
+The tables below are the first runs (recorded play and exploration only), measured against
+the old survey pickle; kept for the record.
 
 Recorded from `baserom.sfc`, merged (`merged.cov.tsv`, 13 files):
 
@@ -723,16 +717,11 @@ trigger tile at (40, 54) on the right bank.
 - **Interrupt handlers** are entered with whatever M/X the interrupted code had, so their
   first instructions show several flag states (the `flags` findings at `C0:8A4B` and
   `C0:C0A8`). That is real, not an error of the trace.
-- **Coverage is what play reached.** See the numbers above for how far that is. (The second
-  round reached the spell effects, the boss fights, the flight and the overview screens; what
-  is still missing is listed under [Numbers](#numbers).) Before it, not
-  exercised (or barely): spell effect playback (`Fx_RunSpellEffect` `C1:3B3C` never ran;
-  fx 15%, fx 21%), the world map / flight / mode 7 scene (batch `spots1`,
-  304 jobs from `mkjobs.py spots`, prepared in `build/emu/batch/spots1` but not run),
-  shops and forge beyond random play, directed status effects, deaths/game over, most
-  boss fights to their end (warp runs play 1,200 frames with the starting character).
-  Door target maps never reached: `032`, `0D2`, `1AD`; 341 events still running at the
-  end of their frames (list in `reach.md`).
+- **Coverage is what play reached.** See [Numbers](#numbers) for how far that is and what is
+  still missing. The spell effects of the `fx` module were reached only from poked states (13%
+  of the module's code ran in the legit set, 90% with the forced runs). Door target maps never
+  reached: `032`, `0D2`, `1AD`; 341 events still running at the end of their frames (list in
+  `build/emu/coverage/reach.md`, written by `reach.py`).
 - **`compare.py` always starts at power-on** (no `--load-state`), so a comparison costs the
   full script length; 25,592 frames take 162-169 seconds.
 - **The default `wram_safe` exclusion is one page** (`$7E:0100-01FF`). It was derived

@@ -1,23 +1,22 @@
 # Secret of Mana (SNES, USA): disassembly
 
-A complete, named disassembly of *Secret of Mana* for the Super NES, US release, in ca65
-assembly. Built with ld65 from your own copy of the ROM, it gives a file that is byte-identical
-to that ROM. The source can be relocated: code and data may move and every reference follows.
-All game data is decoded into editable text and picture files, and a modified game can be built
-from them.
+A complete, named disassembly of *Secret of Mana* for the Super NES, US release, as ca65
+assembly source. Assembled and linked with ld65 from your own copy of the ROM, it gives a file
+that is byte-identical to that ROM. The source is relocatable: code and data may move and every
+reference the source knows follows. All game data is decoded into editable text, TSV, PNG and
+WAV files, and a modified game can be built from them.
 
-What this repository is not:
-
-- **It contains no ROM and no game data.** Graphics, text, maps, music and tables are extracted
-  from your ROM into the gitignored `assets/` tree on the first build. The generated assembly
-  under `src/` holds code and labels only; data appears there as `.incbin` of files cut or built
-  from your ROM.
-- **It is not a C decompilation.** The game was written in 65816 assembly by hand: routines
-  keep values in the carry flag and in registers across calls, fall through into each other,
-  switch register widths in the middle, and pop their caller's return address. No C compiler
-  produced this code, so there is no C to recover. The result is assembly with names, comments,
-  structs and typed data.
+- **You need your own ROM.** The repository contains no ROM and no game data. Graphics, text,
+  maps, music and tables are extracted from your ROM into the gitignored `assets/` tree on the
+  first build. The source under `src/` holds code, labels and comments; data appears there as
+  `.incbin` of files built from `assets/` or cut from your ROM.
+- **It is assembly, not C.** The game was written in 65816 assembly by hand: routines return
+  values in the carry flag and in registers, fall through into each other, switch register
+  widths in the middle, and pop their caller's return address. No C compiler produced this
+  code, so there is no C to recover.
 - **It is not a patch, a translation or a port.**
+- **Licence:** [MIT](LICENSE) for the project's own work (tools, database, documentation,
+  names and comments). It grants no rights to the game.
 
 ## Requirements
 
@@ -26,89 +25,124 @@ What this repository is not:
 - Python 3. The build and the codecs use only the standard library.
 - A C compiler (`gcc`, `cc` or `clang`) on `PATH`, once, to build ca65 and ld65.
 - `make` is optional; the Makefile only wraps the Python commands.
-- Optional, for the emulator harness only: Windows, `numpy`, and Mesen 2.1.1, which
-  `tools/emu/setup.py` downloads ([docs/emulator-harness.md](docs/emulator-harness.md)).
+- Optional, for the emulator harness only: Windows, the .NET 8 desktop runtime, `numpy`, and
+  Mesen 2.1.1, which `tools/emu/setup.py` downloads
+  ([docs/emulator-harness.md](docs/emulator-harness.md)).
 
-## Quick start
+## Build and verify
 
 ```
 python tools/setup.py                        # once: fetch cc65 V2.19 source (pinned SHA-256), build ca65 and ld65 into tools/ext/cc65
 cp /path/to/your/rom.sfc baserom.sfc         # your ROM, at the top of the tree
-python tools/build.py --build-dir build/default
+python tools/build.py --build-dir build/default --strict-assets
 ```
 
-The build loads `db/`, generates the source under `build/default/src`, cuts the data slices
-from `baserom.sfc`, runs each codec's build step, assembles, links `build/default/som.sfc`, and
-compares it with `baserom.sfc`. The last line reads:
+The build loads `db/`, generates the source under `build/default/src`, extracts `assets/` from
+the ROM if it is missing, runs each codec's build step, assembles, links
+`build/default/som.sfc`, and compares it with `baserom.sfc`. The last line reads:
 
 ```
-MATCH: build/default/som.sfc is byte-identical to baserom.sfc, SHA-1 8133041a... (377 codec range(s) used, 0 fell back to the ROM)
+MATCH: build/default/som.sfc is byte-identical to baserom.sfc, SHA-1 8133041a363e3cc68cedef40b49b6d20d03c505d (377 codec range(s) used, 0 fell back to the ROM)
 ```
 
-`MATCH` means every byte of the output equals your ROM. The exit status is 0 only on a match.
-The first build also extracts `assets/` from the ROM. It never overwrites an asset file you have edited.
+`MATCH` means every byte of the output equals your ROM; the exit status is 0 only on a match.
+`--strict-assets` makes it an error when a codec range cannot be rebuilt from `assets/`
+(without it such a range falls back to the ROM slice). The build never overwrites an asset
+file you have edited. `python tools/lint.py` checks the database and should end with
+`0 error(s), 0 warning(s)`.
 
-The Makefile has the same commands (`BUILD ?= build/default`):
+## Edit data and rebuild
 
-| Target | Does |
+Edit the files under `assets/` (text, TSV, indexed PNG, WAV) and build with `--mod`:
+
+```
+python tools/build.py --build-dir build/mod --mod
+```
+
+The build reassembles the game from the edited assets, moves what follows a range that grew or
+shrank, fixes the header checksum and reports what changed (`MOD BUILD OK`). Which file holds
+what, what may change size, and how much room there is: [docs/modding.md](docs/modding.md).
+
+## Documentation
+
+Start at [docs/README.md](docs/README.md). The main pages:
+
+| Page | Contents |
 |---|---|
-| `make setup` | `python tools/setup.py` |
-| `make` / `make build` | the build above |
-| `make strict` | the build with `--strict-assets`: a codec range that cannot be rebuilt from `assets/` is an error, not a fallback to the ROM slice |
-| `make lint` | `python tools/lint.py`: database problems |
-| `make trace-check` | the code map in `db/` equals what the tracer produces from the seeds |
-| `make check` | `trace-check`, `lint`, `build` |
-| `make clean` | delete the build directory |
+| [docs/database.md](docs/database.md) | the `db/` file formats, the build, `show.py`, `lint.py` |
+| [docs/layout.md](docs/layout.md) | every source file with its address ranges (generated) |
+| [docs/modules/](docs/modules/) | one page per subsystem |
+| [docs/formats/README.md](docs/formats/README.md) | the ten codecs and every data format |
+| [docs/modding.md](docs/modding.md) | `--mod` builds, free space, tested edits |
+| [docs/relocation.md](docs/relocation.md) | the shifted-build proof, the areas that stay fixed |
+| [docs/emulator-harness.md](docs/emulator-harness.md) | the headless Mesen harness for traces and comparisons |
+| [docs/boot-program.md](docs/boot-program.md) | the compressed boot and title program |
+| [docs/original-bugs.md](docs/original-bugs.md) | defects in the original game code |
+| [docs/naming-guide.md](docs/naming-guide.md) | how names and comments are chosen |
+| [docs/sources.md](docs/sources.md) | public sources consulted |
 
 ## Status
 
 | What | State |
 |---|---|
 | ROM rebuild | byte-identical, with every codec range rebuilt from `assets/` (`--strict-assets`) |
-| Code | 3,648 routines, 101,532 instructions, in 280 source files (236 with code, 44 data-only) |
+| Code | 3,648 routines (288 of them in the boot program), 101,532 instructions |
+| Source files | 280 generated files in 20 subsystem directories (231 with code, 49 data only), plus 8 hand-maintained SPC700 driver files in `src/sound/spc/` |
 | Labels | 14,017, all named |
 | Comments | every one of the 3,648 routines has a header comment |
 | Symbols | 2,103 RAM symbols, 92 structs, 423 constants; `lint.py` reports 0 errors and 0 warnings |
-| Data | 377 codec ranges in ten codecs; 2,431 bytes in 24 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
-| Relocation | proven in an emulator for the inputs run, see below |
+| Data | 377 codec ranges in ten codecs (1,888,113 bytes); 2,431 bytes in 24 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
+| Relocation | shifted builds pass the static check; run-time behaviour compared in an emulator, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
-| Licence | [MIT](LICENSE) for the project's own work (tools, database, documentation, names and comments). It grants no rights to the game: no ROM or game data is included |
+| Original defects | 83 entries in [docs/original-bugs.md](docs/original-bugs.md), kept byte for byte |
 
-**Relocation.** The build can produce shifted test ROMs (`--shift rotate`, `--shift pad=...`)
-in which code and data sit at other addresses. A static check compares every differing byte
-with the layout map. A runtime check runs the original and the shifted ROM with the same
-recorded input and compares the picture, the writes to the sound CPU, the SPC700 RAM and the
-work RAM frame by frame.
-- The rotate build moves 848,591 bytes. On five inputs (12,000 to 25,592 frames each), video
-  and sound-port writes are identical. 19 SPC frames and 7 work-RAM bytes on 9 frames differ
-  by timing, and that timing is traced to loop counts.
-- The pad build (297,478 bytes moved) is identical on every channel.
-- Limit: those inputs execute only 24.7 % of the 190,890 code bytes. The rest is checked
-  statically only.
+### What has been proven, and how
 
-Details and open points: [docs/relocation.md](docs/relocation.md).
+- **Byte-identical build.** `python tools/build.py --strict-assets` reproduces the ROM's SHA-1
+  with all 377 codec ranges rebuilt from the extracted assets, and each codec's `verify`
+  command round-trips its ranges (ROM -> text or picture -> bytes).
+- **Shifted builds.** `--shift rotate` moves the first file of every movable area to its end
+  (848,591 bytes moved); `--shift pad=16,data=16,...` inserts 16-byte gaps in the 9 areas that
+  have room (57 insertions, 291,223 bytes moved). For both, every byte that differs from the
+  original, mapped through the layout map, is the operand of a symbolic reference (0 unexpected
+  bytes), and the 4 address-alignment rules hold.
+- **Emulator comparison.** The original and the rotated ROM were run with the same recorded
+  input, 25,592 frames of play (title, new game, the opening, the sword, then 12,000 frames of
+  seeded random play), and compared frame by frame. The picture and the stream of writes to the
+  sound CPU are identical in every frame. The sound chip's state differs in 19 known frames
+  (1,875-2,946); instruction traces show the same code running on the same data, with the
+  emulator's snapshot of the sound CPU taken a few cycles apart because moved data changes
+  cycle counts (timing). The padded ROM is identical in all three channels.
+- **Forced runs.** Code the recorded play does not reach was run from poked states on the
+  original and a rotated ROM: a boss fight (9,312 frames) identical in picture, sound writes and
+  sound chip state; 30 spell casts (14,312 frames) identical except 6 sound-chip frames traced to
+  timing; one boss area (12,812 frames) with 4 picture frames that are the original game's own
+  HDMA behaviour. These jobs, and the work-RAM comparison, were run on an earlier rotated build;
+  [docs/relocation.md](docs/relocation.md) has the details.
+- **Coverage.** The recorded inputs used for the comparison execute 47,159 of the 190,897 code
+  bytes (24.7 %). All emulator runs together (story-order play and actions started through the
+  game's own event script engine) executed 74.7 %; with the forced runs, 88.7 %. The other
+  11.3 % has never been executed and is named and checked from reading the code only. Not
+  reached: AI opcode handlers that no script uses (57.7 % of the `ai` code ran), spells cast on
+  all targets (`Spell_SetupSpreadMissiles`, `Spell_RotateMissiles`, `Spell_SteerMissilesStep`),
+  `WorldMap_ProjectPoint` and `WorldMap_OrbitStep`, the unused copy of the staff roll, and the
+  ending beyond the staff roll (`python tools/emu/unexec.py` lists every routine by
+  never-executed bytes).
 
-**Run-time coverage.** Separate coverage runs reached 74.7 % of the code bytes in normal play.
-With forced states (spells, bosses, AI types started directly) they reached 88.7 %. Not reached:
-- most AI opcode handlers (147 of 256 opcodes are not used by any script);
-- multi-target spells and some boss attacks;
-- the world map projection and orbit, and cannon travel;
-- the ending.
-
-Code that was never executed is named from reading the code alone.
-
-**Comment quality.** Two sampled audits of 160 routines each were made, the second after every
-header had been checked against the code. The second found 1 vague name and none wrong, an
-error in 5 headers, a gap in 3 more, and an operand printed as a raw number where a name exists
-in 17 routines. Treat a header as a careful reading, not as proof.
+**Comment quality.** A random sample of 198 routines found a false statement in 10 of their
+headers (5 %) and a missing fact a caller needs in 9 more. After that every routine header
+was read against its code again, and the false statements found (1-4 % of headers, depending
+on the module) were corrected. No later sample measured what remains, so treat a header as a
+careful reading, not as proof.
 
 ## The tree
 
 ```
 baserom.sfc     your ROM (not in git)
 db/             the database: everything known about the ROM, as text (docs/database.md)
-src/            ca65 source generated from db/ + the ROM; src/sound/spc/ (SPC700 driver) is hand-written
-tools/          build.py, show.py, lint.py, setup.py; dis/ (generator, tracer), formats/ (codecs), emu/ (harness)
+src/            ca65 source generated from db/ + the ROM; src/sound/spc/ (SPC700 driver) is maintained by hand
+tools/          build.py, show.py, lint.py, setup.py, modbuild.py, assettree.py, unrefcheck.py;
+                dis/ (generator, tracer), formats/ (codecs), emu/ (emulator harness), spc700/ (SPC700 assembler and disassembler)
 assets/         data extracted from your ROM by the codecs (not in git)
 build/          build output (not in git)
 docs/           documentation (docs/README.md)
@@ -152,9 +186,26 @@ The source is split by subsystem as if written from scratch, not by bank. One di
 4. The build must still say `MATCH`. An entry that cannot be used (a bad address, a duplicate
    name, an operand expression that does not give the ROM's bytes) is skipped, not fatal.
    `lint.py` reports it.
-5. `src/` is regenerated output. Change the database, not the source.
+5. `src/` is regenerated output (`--write-src`). Change the database, not the source.
 
 Reference: [docs/database.md](docs/database.md).
+
+The Makefile has the same commands (`BUILD ?= build/default`):
+
+| Target | Does |
+|---|---|
+| `make setup` | `python tools/setup.py` |
+| `make` / `make build` | the build, without `--strict-assets` |
+| `make strict` | the build with `--strict-assets` |
+| `make lint` | `python tools/lint.py`: database problems |
+| `make trace-check` | `python tools/dis/trace.py --check`: retraces from the seeds and prints `code map unchanged` when `db/` agrees |
+| `make check` | `trace-check`, `lint`, `build` |
+| `make clean` | delete the build directory |
+
+`trace.py --check` currently exits with status 1 even when it prints `code map unchanged`: 30
+heuristic seeds in `db/modules/*/seeds.auto.txt` lead to a bad opcode, an overlap or a width
+conflict and are reported as warnings. So `make check` stops after `trace-check`; run
+`make lint` and `make strict` on their own.
 
 ## Working with the code
 
@@ -182,74 +233,67 @@ python tools/lint.py --module <module>             # must print 0 error(s)
 
 ## Modding
 
-Edit the files under `assets/` (text, TSV, indexed PNG, WAV) and build with `--mod`:
-
-```
-python tools/build.py --build-dir build/mod --mod
-```
-
-The build reassembles the game from the edited assets, fixes the header checksum and reports
-what changed.
 - Same-size edits (stats, colours, tiles, text of equal encoded length) work everywhere.
 - A range that grows moves what follows it, and the references follow. That works only where
-  the codec accepts a size change (event scripts, animation, LZ blobs, map pieces inside their
-  area, boss action scripts) and only outside the fixed areas.
-- The banks are almost full. The free space is 144 bytes in bank CA, 51 in C1, 31 in the `C2:A000` area,
-  32 in D3 and 17 in DB, plus 179 bytes in fixed areas (D8, D9, DA). Larger growth has to be
-  paid for by shrinking something else in the same bank.
+  the codec accepts a size change (event scripts, animation scripts, LZ blobs, map pieces inside
+  their area, boss action scripts and set-up sprite scripts) and only outside the fixed areas.
+- The banks are almost full. Free space today (bytes at the end of the area + usable padding
+  inside it): `BANK_CA` 144, `BANK_DB` 17 + 209, `BANK_C1` 0 + 110, `BANK_02` 0 + 31,
+  `BANK_D3` 32, `BANK_D9` 33, `BANK_C8` 32. Larger growth has to be paid for by shrinking
+  something else in the same area.
 - The build refuses an edit that does not fit and names the range and the area.
 
 Details, tested edits and limits: [docs/modding.md](docs/modding.md).
 
-## Documentation
+## Limits and open points
 
-Start at [docs/README.md](docs/README.md). The main pages:
-
-| Page | Contents |
-|---|---|
-| [docs/database.md](docs/database.md) | the `db/` file formats, the build, `show.py`, `lint.py` |
-| [docs/layout.md](docs/layout.md) | every source file with its address ranges (generated) |
-| [docs/modules/](docs/modules/) | one page per subsystem |
-| [docs/formats/README.md](docs/formats/README.md) | the ten codecs and every data format |
-| [docs/relocation.md](docs/relocation.md) | the shifted-build proof, fixed areas |
-| [docs/modding.md](docs/modding.md) | `--mod` builds |
-| [docs/emulator-harness.md](docs/emulator-harness.md) | the headless Mesen harness for traces and comparisons |
-| [docs/boot-program.md](docs/boot-program.md) | the compressed boot and title program |
-| [docs/original-bugs.md](docs/original-bugs.md) | defects in the original game code |
-| [docs/naming-guide.md](docs/naming-guide.md) | how names and comments are chosen |
-| [docs/sources.md](docs/sources.md) | public sources consulted |
-
-## Not done and known limits
-
-- **Coverage.** About a quarter of the code is not run by the relocation proof inputs, and
-  11 % of the code bytes were never executed in any run. That code is named and checked
-  statically only.
-- **Relocation, open points:**
-  - The frames in which the relocated ROM's sound-chip or work-RAM snapshot differs are traced to
-    instructions and are timing; the explanation rests on the emulator's timing model and was not
-    checked on a console.
+- **No console check.** Every run-time result comes from one emulator (Mesen 2.1.1). The
+  explanations of the frames in which a relocated ROM's sound-chip or work-RAM snapshot differs
+  rest on that emulator's timing model (when it advances the sound CPU, where it starts a DMA).
+  Checking them on a console was not possible.
+- **Code never executed.** 11.3 % of the code bytes never ran in any emulator run, and 75 % did
+  not run in the inputs used for the relocation comparison. That code is named, commented and
+  relocation-checked from the source alone.
+- **The level 8 CHANGE FORM crash.** A level 8 cast of spell `$18` on a set-up boss makes
+  `SetupObj_RotateColorRange` rotate 64 KB of work RAM, and the CPU runs away about 20 frames
+  later. It is an original defect that normal play can reach
+  ([docs/original-bugs.md](docs/original-bugs.md)). It was seen with two boss types; which
+  story bosses meet its conditions has not been enumerated, and a third crashed run was not
+  reproduced.
+- **Fixed areas.** These cannot move because the code computes their addresses from a bank
+  start or reads past their ends: header and vectors, sound banks, world map and its tiles, the
+  tile animation tables at `C8:0400-0800`, tilesets, map pieces, weapon tiles, sprite tile
+  pools, map tiles and the boss constant pool. Making them movable needs code changes, which
+  changes bytes.
+- **Relocation, open points** (details in [docs/relocation.md](docs/relocation.md#open)):
+  - `C7:6117` reads five addresses in bank D3 with an index whose high byte is left in B; they
+    are not pinned by a `unit`.
+  - Out-of-range ids could make two tables read past their units; none was seen.
+  - A monster record used in two sprite-frame banks would need its frame word valid in both;
+    not checked against the AI scripts.
+  - The third word of each Wall Face eye table (`C2:EFF8`, `C2:F004`) is typed apart from the
+    first two, so a data-padded build could insert bytes inside the table; it has not happened
+    because that area has no room.
   - Five tileset runs read their last tiles from the start of bank C0 (code bytes), so a build
     that moves that code changes those tiles ([docs/formats/maps.md](docs/formats/maps.md)).
-- **Fixed areas.** These cannot move because the code computes their addresses from a bank
-  start: header and vectors, sound banks, world map, tilesets, map pieces, weapon tiles,
-  sprite tile pools, map tiles. Making them movable needs code changes, which changes bytes.
 - **Modding gaps.**
   - The 45 graphics entries of the `D0:BC52` table are not pointer fields. A packed set-up
     graphic that moves leaves them pointing at the old address; the build warns.
-  - The `setup`, `vm`, `misc`, `sound` and `tables` codecs, and graphics tiles and palettes,
-    keep their sizes.
+  - The `vm`, `misc`, `sound` and `tables` codecs, and graphics tiles and palettes, keep their
+    sizes.
   - `--mod` does not combine with `--shift`.
 - **Raw bytes.** 2,431 bytes are still raw. Most are leftovers with no reader, padding, or an
-  older copy of code. One is a 514-byte sine table typed in place.
-- **Names and comments.**
-  - In the second sampled check of 160 routines, one header in twenty was wrong or incomplete, and one routine
-    in ten had a raw operand. Expect about the same rates in the rest of the tree.
-- **Not checked in the game.** Some descriptions of what a screen or effect looks like come
-  from reading the code alone. In the module pages they are marked as not understood or not
-  checked.
-- **One crash found by forced runs is an original bug.** A level 8 cast of spell `$18` on a set-up
-  boss makes `SetupObj_RotateColorRange` rotate 64 KB of work RAM, and the CPU runs away about 20
-  frames later. The unmodified game can reach it ([docs/original-bugs.md](docs/original-bugs.md)).
+  older copy of code; one is a 514-byte sine table typed in place.
+- **Not checked.**
+  - Whether each defect in [docs/original-bugs.md](docs/original-bugs.md) is reached in
+    normal play was decided from the code and the decoded scripts; most were not run in the
+    emulator, and several say "not determined".
+  - Some descriptions of what a screen or effect looks like come from reading the code alone.
+    In the module pages they are marked as not understood or not checked.
+  - Header statements about what a routine in another module does were compared with that
+    routine's header, not always with its code.
+  - The SPC700 side of the sound protocol (what each command code means to the driver) is
+    documented from the driver source, not traced at run time.
 
 ## Sources
 
