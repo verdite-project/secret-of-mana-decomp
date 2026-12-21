@@ -74,7 +74,7 @@ python tools/build.py --build-dir build/<agent>    # generate, assemble, link, c
 python tools/show.py <address|name> [-n N]         # a routine as it will appear, callers, refs
 python tools/lint.py [--module M]                  # database problems; a bad entry is skipped
                                                    # by the build, so always run this too
-make check BUILD=build/<agent>                     # trace.py --check, lint, unreadfill.py --check, build
+make check BUILD=build/<agent>                     # trace.py --check, lint, unreadfill.py --check, shiftcheck self-test, build
 ```
 
 Other tools (each has a docstring):

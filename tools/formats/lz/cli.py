@@ -102,6 +102,29 @@ def source_path(root, b):
     return os.path.join(ASSETS, b.name + ".bin")
 
 
+def ignored_edits(root, blobs):
+    """Edited files under assets/lz/ that the build would not use: blobs whose content comes from a
+    picture of the graphics codec, and the boot program, which tools/build.py compresses from the
+    assembled code. -> [text]"""
+    if not os.path.exists(ROM):
+        return []
+    rom = read_rom()
+    out = []
+    for b in blobs:
+        own = os.path.join(ASSETS, b.name + ".bin")
+        used = source_path(root, b)
+        if (used == own and b.name != "boot_program") or not os.path.exists(own):
+            continue
+        with open(own, "rb") as f:
+            if f.read() == somlz.decompress(rom, b.offset)[0]:
+                continue
+        out.append("lz/%s.bin is edited, but its bytes are built from %s: make the edit there and put "
+                   "this file back (python tools/assettree.py reextract lz/%s.bin)" % (
+                       b.name, "db/ (the boot program is assembled)" if used == own else
+                       "the picture gfx/packed/%s.png" % b.name, b.name))
+    return out
+
+
 def read_rom():
     return open(ROM, "rb").read()
 
@@ -136,6 +159,11 @@ def cmd_build(argv):
             with open(os.path.join(ASSETS, b.name + ".bin"), "wb") as f:
                 f.write(data)
     root = build_root(argv)
+    if os.environ.get("SOM_MOD") == "1":
+        lost = ignored_edits(root, blobs)
+        if lost:
+            sys.stderr.write("lz build: %s\n" % "; ".join(lost))
+            return 1
     for b in blobs:
         with open(source_path(root, b), "rb") as f:
             data = f.read()

@@ -218,6 +218,8 @@ class ModAsset:
             return len(self.new)
         if x in self.corr:
             return self.corr[x]
+        if x == 0 and self.man.codec in ("lz", "gfx"):
+            return 0        # one picture or stream: its start is the start, whatever its first bytes are
         return self.pos(x)
 
     def _field_offs(self):

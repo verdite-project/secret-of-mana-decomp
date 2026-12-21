@@ -25,9 +25,11 @@
                       data), rotate (the first file -- or the first piece of a single file -- of
                       every memory area moves to the end of the area). Padding is taken from the
                       free space at the end of the area, then from fill runs inside it; areas
-                      without room are reported and left unpadded. The build then checks the ROM
-                      against the original through the layout map (tools/dis/shiftcheck.py) and
-                      writes <build>/shift-report.txt and <build>/shift-map.tsv.
+                      without room are reported and left unpadded. The build then checks every byte
+                      and the value of every symbolic field against the original through the layout
+                      map (tools/dis/shiftcheck.py), writes <build>/shift-report.txt,
+                      <build>/shift-map.tsv and <build>/shift-fields.tsv, and fails on anything
+                      it cannot explain.
                       areas=A+B limits the changes to the named memory areas (BANK_C1+BANK_C6);
                       at=DF:6000+DF:67A0 limits padding to items starting at those addresses.
                       A fill run that ends an object is taken only when db/unread_fill.txt marks
@@ -692,10 +694,24 @@ def parse_shift(spec):
 
 
 def shift_report(prog, g, built, build_dir, quiet):
-    """Static check of a shifted build: layout-map diff and the scan for raw address-like values."""
-    res, bad = shiftcheck.diff(prog, g, built)
+    """Static check of a shifted build (tools/dis/shiftcheck.py): every byte and every symbolic field
+    against the original through the layout map, and the scan for raw address-like values."""
+    overlays = []
+    for (s, e, vo) in c816.OVERLAYS:
+        image = [r.image for r in prog.regions if r.off == vo][0]
+        try:
+            with open(os.path.join(build_dir, image + ".bin"), "rb") as f:
+                linked = f.read()
+        except OSError:
+            linked = b""
+        slot = [(o, oe) for (o, oe, _a) in prog.assets if canon(o) == BOOT_LZ]
+        if slot:
+            overlays.append((slot[0][0], slot[0][1], vo, linked))
+    labels = modbuild.read_labels(os.path.join(build_dir, "som.labels"))
+    res = shiftcheck.verify(prog, g, built, overlays, labels)
+    shiftcheck.write_fields(os.path.join(build_dir, "shift-fields.tsv"), res)
     scan = shiftcheck.raw_scan(prog, g)
-    align_bad = g.align_check(modbuild.read_labels(os.path.join(build_dir, "som.labels")))
+    align_bad = g.align_check(labels)
     lines = []
     lines.append("shifted build %s" % os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"))
     for (area, what, n, need, room) in g.shift_report:
@@ -717,11 +733,8 @@ def shift_report(prog, g, built, build_dir, quiet):
         len(prog.db.aligns), len(fixes), (": " + ", ".join(fixes)) if fixes else "", len(align_bad)))
     for e in align_bad:
         lines.append("    alignment broken: %s" % e)
-    lines.append("bytes moved: %d; compared through the layout map: %d unchanged, %d relocated operands/pointers, "
-                 "%d in codec ranges, %d unexpected, %d unmapped" % (
-                     res["moved"], res["same"], res["relocated"], res["codec"], res["unexpected"], res["unmapped"]))
-    for (o, why) in bad[:40]:
-        lines.append("    differs: %s (%s)" % (describe_offset(prog, o), why))
+    first_check = len(lines)
+    lines += shiftcheck.report_lines(res, lambda o: describe_offset(prog, o))
     lines.append("raw values that look like ROM addresses (missing relocations or coincidences):")
     for k in ("ctl", "long-rom", "abs-rom?", "abs-noctx", "imm-code", "imm-data", "imm-bank", "mvn-rom", "data-ptr"):
         lst = scan.get(k, [])
@@ -730,18 +743,19 @@ def shift_report(prog, g, built, build_dir, quiet):
     for k, lst in sorted(scan.items()):
         for (o, t) in lst:
             detail.append("%s\t%s\t%s" % (k, fa(canon(o)), t))
+    detail += ["imm16-bank\t%s" % fa(canon(o)) for o in res.lone_banks]
     with open(os.path.join(build_dir, "shift-report.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n\n" + "\n".join(detail) + "\n")
     with open(os.path.join(build_dir, "shift-map.tsv"), "w", encoding="utf-8", newline="\n") as f:
         f.write("# original start (canonical)\toriginal end\tnew run address\n")
         for (a, b, cur) in sorted(g.pieces):
             f.write("%s\t%s\t%06X\n" % (fa(canon(a)), fa(canon(b - 1) + 1), cur))
-    for l in lines if not quiet else lines[-11:]:
+    ok = res.ok and not align_bad
+    for l in lines if not quiet or not ok else lines[first_check:first_check + 1]:
         print(l)
-    ok = res["unexpected"] == 0 and not align_bad
     print("SHIFTED BUILD %s: %s (%d bytes moved; details in %s)" % (
         "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"),
-        res["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))
+        res.count["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))
     return 0 if ok else 1
 
 

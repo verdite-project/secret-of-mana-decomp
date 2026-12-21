@@ -796,9 +796,29 @@ full, so `pad` reaches only some areas (the report says `no room` for those with
 an area with room for only some insertions takes the ones that fit, in address order); `rotate`
 needs no room and moves something in every area that is not `fixed`.
 
-A shifted build is checked statically (`<build>/shift-report.txt`: every byte that differs
-from the original must be the operand of a symbolic reference; `SHIFTED BUILD OK`) and can
-be run against the original with `tools/emu/compare.py`. A raw operand that breaks a
+A shifted build is checked statically (`tools/dis/shiftcheck.py`, report in
+`<build>/shift-report.txt`) and prints `SHIFTED BUILD OK` only when:
+
+- every original byte is placed in the ROM or is filler the layout leaves out, no two pieces
+  overlap, and every new byte no piece covers is filler;
+- every byte that differs from the original lies in a symbolic field; codec ranges have no exception;
+- every symbolic field, changed or not, holds its moved target. The expected value comes from the
+  original bytes and the layout map, not from the expression the generator wrote: the original value is
+  resolved to the byte it addresses (program bank, data bank of the register context, its own bank
+  byte, or the bank the database names), that byte is looked up in the map, and the emitted field is
+  compared with the address found, by width, displacement, bias or bank / high / low part;
+- the re-compressed boot program decodes to the linked image, and that image passes the same two rules;
+- every label in the linker's label file is where the map has it;
+- a value it cannot resolve is a failure, never a pass.
+
+The report has a table of the fields by kind (`KINDS` in `shiftcheck.py`): how many there are, how many targets
+moved, how many values changed; and what the bytes alone do not prove: the fields whose bank comes from
+the database, bases below their table, operands pinned by a constant. `<build>/shift-fields.tsv` lists every
+field, and `python tools/dis/shiftcheck.py coverage DIR...` adds builds up and counts the fields no build
+changed (`--list FILE` names them). `python tools/dis/shiftcheck.py selftest` (part of `make check`) runs
+the check on a made-up program with one fault at a time (`shiftcheck_test.py`); every fault must be refused.
+
+The build can also be run against the original with `tools/emu/compare.py`. A raw operand that breaks a
 shifted build is a missing context, override or pointer field. The report's `imm-data` class
 also lists 16-bit immediates equal to a data label of a bank that a nearby instruction loads as
 a bank immediate (`lda #$D2` within 48 bytes): `lda #$C680 ... lda #$D2` is a DMA source that
@@ -821,7 +841,8 @@ the range with the original: a broken rule is `alignment broken: ...` in `shift-
 `alignment (align lines in db/seeds.txt): N rule(s), K fix(es)...` lists what was done.
 
 The boot program is built in two passes: the assembled program (`<build>/boot.bin`) is
-LZ-compressed into the slot at `C7:7C00`, so changes to the boot module reach the ROM.
+LZ-compressed into the slot at `C7:7C00`, so changes to the boot module reach the ROM. An edit of
+`assets/lz/boot_program.bin` does not: a `--mod` build refuses it.
 
 ## Tracing
 

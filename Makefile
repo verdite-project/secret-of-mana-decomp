@@ -4,7 +4,7 @@
 PYTHON ?= python
 BUILD  ?= build/default
 
-.PHONY: all setup build strict lint check trace-check fill-check moved clean
+.PHONY: all setup build strict lint check trace-check fill-check shift-selftest moved clean
 
 all: build
 
@@ -29,14 +29,20 @@ trace-check:
 fill-check:
 	$(PYTHON) tools/dis/unreadfill.py --check
 
-check: trace-check lint fill-check build
+# the check of the moved ROMs refuses every fault it is meant to find (made-up program, no ROM)
+shift-selftest:
+	$(PYTHON) tools/dis/shiftcheck.py selftest
+
+check: trace-check lint fill-check shift-selftest build
 
 # the three moved test ROMs of docs/relocation.md (SHA-1 291838f1..., cd9d5e32..., a6cf85e3...);
-# the padded builds take their fill-run decisions from db/unread_fill.txt
+# the padded builds take their fill-run decisions from db/unread_fill.txt. Each build fails on any
+# byte or symbolic field that is not proved; the last line counts the fields no build changed
 moved:
 	$(PYTHON) tools/build.py --build-dir $(BUILD)-rot --shift rotate -q
 	$(PYTHON) tools/build.py --build-dir $(BUILD)-pad --shift pad=16,data=16 -q
 	$(PYTHON) tools/build.py --build-dir $(BUILD)-datapad --shift data=16 -q
+	$(PYTHON) tools/dis/shiftcheck.py coverage $(BUILD)-rot $(BUILD)-pad $(BUILD)-datapad
 
 clean:
 	$(PYTHON) tools/build.py --build-dir $(BUILD) --clean -q

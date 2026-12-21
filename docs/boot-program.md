@@ -352,6 +352,12 @@ Pointers a relocatable source has to express symbolically:
 - 16-bit immediates that fall inside `8000-D6D2` but are constants are marked `const`
   (for example `#$8000` sizes, and `#$B480` / `#$C1C0`, the ROM addresses of two LZ blobs).
 
+In a moved ROM the program itself stays at `7E:8000`; what changes in it are its references into the
+ROM. In the rotated ROM 30 bytes of the image differ, and 20 of the compressed blob; in the two padded
+ROMs 4 and 1. The build proves them (`shift-report.txt`, [database.md](database.md), "Shifted builds"): the blob is
+decoded with `tools/dis/lz.py` and compared byte for byte with the linked image, and each differing byte
+of that image must lie in a symbolic field that holds its moved target.
+
 ## Files in `db/boot/`
 
 | File | Content |
