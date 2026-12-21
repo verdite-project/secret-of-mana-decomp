@@ -91,7 +91,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
 | Labels | 14,018, all named |
 | Comments | every one of the 3,648 routines has a header comment |
 | Symbols | 2,103 RAM symbols, 92 structs, 423 constants; `lint.py` reports 0 errors and 0 warnings |
-| Data | 377 codec ranges in ten codecs (1,888,113 bytes); 2,464 bytes in 26 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
+| Data | 377 codec ranges in ten codecs (1,888,113 bytes; the build's "from codecs" figure, 1,840,154, leaves out the 47,959 bytes of pointer fields inside them, which are written as lines of their own); 2,464 bytes in 26 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | shifted builds pass the static check; run-time behaviour compared in an emulator, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
 | Original defects | 90 entries in [docs/original-bugs.md](docs/original-bugs.md), kept byte for byte |
@@ -283,8 +283,8 @@ python tools/lint.py --module <module>             # must print 0 error(s)
   their area, boss action scripts and set-up sprite scripts) and only outside the fixed areas.
 - The banks are almost full. Free space today (bytes at the end of the area + usable padding
   inside it): `BANK_CA` 144, `BANK_DB` 17 + 209, `BANK_C1` 0 + 110, `BANK_02` 0 + 31,
-  `BANK_D3` 32, `BANK_D9` 33, `BANK_C8` 32. Larger growth has to be paid for by shrinking
-  something else in the same area.
+  `BANK_D3` 32, `BANK_C8` 32 (`python tools/modbuild.py --room`). Larger growth has to be paid
+  for by shrinking something else in the same area.
 - The build refuses an edit that does not fit and names the range and the area.
 
 Details, tested edits and limits: [docs/modding.md](docs/modding.md).

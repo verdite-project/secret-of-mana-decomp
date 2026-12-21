@@ -15,7 +15,7 @@ stays at its address (`db/modules.txt` says why).
 | `src/sound/spc/` | the SPC700 sound driver, hand-maintained (not generated) |
 | `src/som.cfg` | linker configuration (generated) |
 
-20 directories, 280 files (236 with code, 44 data files).
+20 directories, 280 files (44 in `src/data/`, 236 in the other directories).
 
 ## `src/system/` (9 files)
 
