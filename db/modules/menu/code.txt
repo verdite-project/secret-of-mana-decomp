@@ -23,7 +23,10 @@ jumptable C0:339F-C0:33B5 site=C0:2BB5 bank=C0 m8 x16 call
 code C7:5000-C7:5223 m8 x16 t1
 jumptable C7:5223-C7:5229 site=C7:521F bank=C7 m8 x16 call
 code C7:5229-C7:557A m8 x16 t1
-code C7:557A-C7:5979 m8 x16 t1
+code C7:557A-C7:57D5 m8 x16 t1
+code C7:57D5-C7:583C m8 x16 t1
+code C7:583C-C7:595C m8 x16 t1
+code C7:595C-C7:5979 m8 x16 t1
 code C7:5979-C7:5D00 m8 x16 t1
 code C7:5D00-C7:5D17 m16 x16 t1
 code C7:5D17-C7:5F87 m8 x16 t1

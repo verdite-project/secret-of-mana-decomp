@@ -865,6 +865,9 @@ C2:ABCA routine Actor_BuildSwingArc
 C2:ACA8 routine Actor_StepSwingArcFar
 C2:ACAC routine Actor_StepSwingArc
 C2:AD52 data    WorldMap_HdmaSetup
+C2:AEF4 routine AnimScript_LoadSpeedTable
+C2:AF05 data    AnimScript_SpeedTableRom
+C2:AF75 data    WorldMap_HorizonHdmaHead
 # --- weapon trails (animation command $FB)
 C2:BF1D routine WeaponTrail_Start
 C2:BF83 routine WeaponTrail_LoadTiles

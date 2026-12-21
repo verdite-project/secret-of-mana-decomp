@@ -513,7 +513,8 @@ class Program:
             ents = []
             for i in range(o, e, 2):
                 w = img[i] | (img[i + 1] << 8)
-                t = to_off((tb.bank << 16) | w)
+                # a zero word is an empty entry, not a pointer to the routine at bank offset 0
+                t = to_off((tb.bank << 16) | w) if w else None
                 if t is not None and (t >= n or self.region_of(t) is None):
                     t = None
                 ents.append(t)

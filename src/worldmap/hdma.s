@@ -1,13 +1,12 @@
 ; worldmap/hdma.s
-; C2:ADAA-C2:AFD0  (runs in bank $02)
+; C2:ADAA-C2:AEF4  (runs in bank $02)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_02"
 
-.export WorldMap_InitHdma, WorldMap_InitMarkerSprites, AnimScript_LoadSpeedTable
-.export WorldMap_BuildHorizonHdma
+.export WorldMap_InitHdma, WorldMap_InitMarkerSprites
 
 ; World-map HDMA set-up (DB = $02 while it runs): copies WorldMap_HdmaSetup ($28 bytes) to
 ; the four 10-byte indirect tables perspM7AdHdma, perspM7BHdma, perspM7CHdma, perspRowHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
@@ -178,110 +177,3 @@ Oam_DmaBuffer:
 
 WorldMap_MarkerTileRows:
     .incbin "rom/C2AECC.bin"
-
-; Copies AnimScript_SpeedTableRom ($70 bytes) to animSpeedTable with MVN (Party_InitForMap).
-; DB preserved. Leaves 16-bit A/X/Y. RTL.
-AnimScript_LoadSpeedTable:
-    phb
-    rep #$30
-    .a16
-    .i16
-    ldx #.loword(AnimScript_SpeedTableRom)
-    ldy #$C700
-    lda #$006F
-    mvn AnimScript_SpeedTableRom,$7E0000
-    plb
-    rtl
-
-; Speeds for animation-script commands $8F-$AA, 4 bytes each: x, y, z, unused. The x
-; speed is mirrored by facing; $80 leaves a speed unchanged.
-AnimScript_SpeedTableRom:
-    .byte $00, $00, $00, $00
-    .byte $01, $80, $80, $00
-    .byte $02, $80, $80, $00
-    .byte $03, $80, $80, $00
-    .byte $04, $80, $80, $00
-    .byte $81, $80, $80, $00
-    .byte $82, $80, $80, $00
-    .byte $83, $80, $80, $00
-    .byte $84, $80, $80, $00
-    .byte $80, $01, $80, $00
-    .byte $80, $02, $80, $00
-    .byte $80, $03, $80, $00
-    .byte $80, $04, $80, $00
-    .byte $80, $81, $80, $00
-    .byte $80, $82, $80, $00
-    .byte $80, $83, $80, $00
-    .byte $80, $84, $80, $00
-    .byte $80, $80, $01, $00
-    .byte $80, $80, $02, $00
-    .byte $80, $80, $03, $00
-    .byte $80, $80, $04, $00
-    .byte $80, $80, $FF, $00
-    .byte $80, $80, $FE, $00
-    .byte $80, $80, $FD, $00
-    .byte $80, $80, $FC, $00
-    .byte $00, $80, $80, $00
-    .byte $80, $00, $80, $00
-    .byte $80, $80, $00, $00
-
-WorldMap_HorizonHdmaHead:
-    .byte $60, $07, $0F, $C2, $08, $0F, $00, $E0
-
-; Builds the world-map horizon HDMA table: WorldMap_HorizonHdmaHead (8 bytes) to horizonFadeHdma, then
-; horizonFadeLevels: for rows 0-$3F, (64 - row)^2 / 144 (Math_SquareDiv144) | $E0, for rows $40-$97,
-; $E0. Leaves 8-bit A/X/Y. RTL.
-WorldMap_BuildHorizonHdma:
-    sep #$30
-    .a8
-    .i8
-    ldx #$07
-@copyHead:
-    lda f:WorldMap_HorizonHdmaHead,x
-    sta a:horizonFadeHdma,x
-    dex
-    bpl @copyHead
-    ldx #$00
-@curveLoop:
-    txa
-    eor #$3F
-    inc a
-    jsr Math_SquareDiv144
-    ora #$E0
-    sta a:horizonFadeLevels,x
-    inx
-    cpx #$40
-    bcc @curveLoop
-    lda #$E0
-@fillLoop:
-    sta a:horizonFadeLevels,x
-    inx
-    cpx #$98
-    bcc @fillLoop
-    rtl
-
-; A * A / $90. In/out: A (8-bit).
-Math_SquareDiv144:
-    sta a:WRMPYA
-    sta a:WRMPYB
-    nop
-    nop
-    nop
-    nop
-    lda a:RDMPYL
-    sta a:WRDIVL
-    lda a:RDMPYH
-    sta a:WRDIVH
-    .a8
-    lda #$90
-    sta a:WRDIVB
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    lda a:RDDIVL
-    rts

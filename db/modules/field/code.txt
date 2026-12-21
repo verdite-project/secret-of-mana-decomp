@@ -170,8 +170,7 @@ code C1:B2E4-C1:B2EB m8 x8 t1
 code C1:B2EB-C1:B5AD m16 x8 t1
 code C1:B5AD-C1:B5B5 m8 x8 t1
 code C1:B5B5-C1:B729 m8 x8 t1
-code C1:B729-C1:B844 m8 x16 t1
-code C1:B844-C1:B9BE m8 x16 t1
+code C1:B93E-C1:B9BE m8 x16 t1
 code C1:B9BE-C1:BB33 m8 x16 t1
 code C1:BB33-C1:BC2C m8 x16 t1
 code C1:BC2C-C1:BC37 m8 x16 t2

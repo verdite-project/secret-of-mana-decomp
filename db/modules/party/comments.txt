@@ -105,7 +105,7 @@ C0:EE8C head follow gap ($40 on each axis, 0 on the other axis while the leader 
 C0:EE8C head or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
 C0:EE8C head effectState or aiMoveActive, unless partyScriptControl and eventGatherPending both have bit 7), active and
 C0:EE8C head with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (blockedStepCount)
-C0:EE8C head it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
+C0:EE8C head it steers instead (Party_SteerFollowerAroundObstacle). The gap doubles for the second follower only when the first
 C0:EE8C head follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
 # --- weapon pieces, animation, sprite frames
 C0:F025 head Gathers the party on the trigger character (eventTriggerActor) before an event runs: clears
@@ -138,6 +138,38 @@ C0:F124 head d = leader - follower, taken the short way round the layer; no step
 C0:F124 head else speed = |d| - gap / 2 when that is 1-3, otherwise the leader's speed on that axis (at least
 C0:F124 head 3), with the sign toward the leader. In: followerX/Y, followLeaderX/Y/Speed, followGapX/Y.
 C0:F124 head Out: followSpeed (x byte, y byte, sign-magnitude), carry set. X 8-bit; A 8-bit except on the zero y-step exit (A still 16-bit).
+C1:B729 head Party follower blocked by a wall: moveActor = Y, picks the layer's cell and tile-property maps
+C1:B729 head (layerFlags bit 7: layer 2) and the cell under the actor (sidestepCell), then by its speeds:
+C1:B729 head only x -> Party_FollowerSidestepVertically, only y -> Party_FollowerSidestepHorizontally, both ->
+C1:B729 head Party_FollowerReverseVerticalSpeed, none -> nothing. In: Y = actor. Entered with jsl; D = $0000; RTL.
+# --- map collision for a movement step (C0:D74F)
+C1:B78D head Follower moving only vertically: sidestepSideCell = the cell one row ahead in its y direction
+C1:B78D head (wrapping at layer1Height). Toggles trailHitMask bit 0 to pick one side per call (alternating right
+C1:B78D head and left) and tests up to 4 columns that way; at the first free one sets xSpeed = 3 (right) or $83
+C1:B78D head (left) and moveTimer = 6 * columns + 2. All 4 blocked: nothing. In: X = actor, sidestepCell.
+C1:B810 head Moves sidestepCell and sidestepSideCell one column left (wrapping at layer1Width) and tests both
+C1:B810 head (Map_TestSidestepColumn). Out: carry set = blocked.
+C1:B81E head Moves sidestepCell and sidestepSideCell one column right (wrapping) and tests both. Out: carry set
+C1:B81E head = blocked.
+C1:B82B head Stores column A into sidestepCell and sidestepSideCell (each keeps its row), then falls into
+C1:B82B head Map_TestSidestepTiles.
+C1:B83D head Tests sidestepSideCell, then sidestepCell (falling into Map_IsTileSolid with Y = sidestepCell).
+C1:B83D head Out: carry set = either is solid.
+C1:B84B head Tests whether the cell Y of [moveLayerCells] is solid for the sidestep: tile properties at
+C1:B84B head [moveTileProps] + tile * 4: shape (byte 0 & 7) 3, or 1/2 when shape ^ sidestepLayerBits = 3, or
+C1:B84B head byte 2 high nibble $1 = solid. Out: carry set = solid; A 8-bit.
+C1:B877 head Follower moving only horizontally: sidestepSideCell = the cell one column ahead in its x
+C1:B877 head direction. Toggles trailHitMask bit 0 to pick down or up (alternating) and tests up to 4 rows that way;
+C1:B877 head at the first free one sets ySpeed = 3 (down) or $83 (up) and moveTimer = 6 * rows + 8. All 4
+C1:B877 head blocked: nothing. In: X = actor, sidestepCell.
+C1:B8F9 head Moves sidestepCell and sidestepSideCell one row up (wrapping at layer1Height) and tests both
+C1:B8F9 head (Map_TestSidestepRow). Out: carry set = blocked.
+C1:B90A head Moves sidestepCell and sidestepSideCell one row down (wrapping) and tests both. Out: carry set =
+C1:B90A head blocked.
+C1:B91A head Stores row A into sidestepCell and sidestepSideCell (each keeps its column), then
+C1:B91A head Map_TestSidestepTiles (brl).
+C1:B929 head Follower moving diagonally: clears blockedStepCount, flips the sign of ySpeed (bit 7) and sets
+C1:B929 head moveTimer = $20. In: X = actor.
 C1:CD4E head Per-frame contact pass between the characters and the objects/map. Sets contactHalfWidth/Height
 C1:CD4E head to half of layer1PixelWidth/Height and clears contactEvent; returns at once during a map change
 C1:CD4E head (mapChangeState bit 7 or 6) or a party script (partyScriptControl bit 7); objectSetupMode bit 7

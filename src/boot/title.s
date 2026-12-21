@@ -6,7 +6,7 @@
 
 .segment "BOOT"
 
-.export Title_UpdatePauseMarker
+.export Title_ShowAdapterError
 
 ; Main of the title task: sprite system (Spr_Init with A = $0F01), view, graphics
 ; (Title_LoadGraphics), becomes the tap-status receiver, runs Title_RunSequence, then
@@ -1266,9 +1266,9 @@ Title_RunSequence:
     pld
     rts
 
-; In: A = 0 hide / non-zero show. Draws or removes the pause marker in the title
+; In: A = 0 hide / non-zero show. Draws or removes the adapter error notice in the title
 ; tilemap and uploads it.
-Title_UpdatePauseMarker:
+Title_ShowAdapterError:
     phd
     php
     rep #$30
@@ -1283,7 +1283,7 @@ Title_UpdatePauseMarker:
     plb
     pla
     ldx a:.loword(titleTilemap)
-    jsr Title_DrawPauseMarker
+    jsr Title_DrawAdapterError
     ldx a:.loword(titleTilemap)
     jsr Tmap_Upload
     plb

@@ -541,11 +541,11 @@ C1:F9E1 head VMADD set by the caller. Returns with 8-bit A. RTS.
 C1:F9F2 pre  6 entries: fill value, VRAM address, size
 C1:FA10 head Reads VRAM high bytes (Mode 7 character pixels) back into WRAM for the world map: $1000 bytes from word
 C1:FA10 head $2C00 to 7E:F000, and $400 bytes each from $3C00 / $2800 to arrivalTiles and arrivalTilesShown (order swapped
-C1:FA10 head when flightMode bit 7); patches them (World_SyncArrivalBottomRows), then writes arrivalTilesShown back to
+C1:FA10 head when flightMode bit 7); patches them (World_SyncArrivalLastTile), then writes arrivalTilesShown back to
 C1:FA10 head the high bytes at $2800. Entered with jmp from World_ExpandMode7Tiles. RTS.
 C1:FA51 eol 16-bit bit: N = flightMode bit 7
 C1:FA76 eol 16-bit bit: N = flightMode bit 7
-C1:FAAF head By flightMode: $80 / $40 copy the last 64 bytes of arrivalTiles to arrivalTilesShown, $02 copies them back,
+C1:FAAF head By flightMode: $80 / $40 copy the last 64 bytes (the 16th Mode 7 tile, +$3C0) of arrivalTiles to arrivalTilesShown, $02 copies them back,
 C1:FAAF head $84 swaps them; other values do nothing. Called by World_ReadBackVram before arrivalTilesShown is written
 C1:FAAF head back. RTS.
 C1:FB01 head Runs World_LoadPartySpriteTilesBody with DB = $7E (not a far entry: reached by jmp from
@@ -600,10 +600,6 @@ C2:AE55 head cleared and its first byte $AA (sprites 0-3 large), sprites 0-3 = t
 C2:AE55 head priority 3, palette 7, flips none / h / v / both; OBSEL = $03 (not obselShadow), CGRAM colour $81 =
 C2:AE55 head $FFFF. Leaves 8-bit A/X/Y. RTS.
 C2:AEA5 head DMAs oamBuffer to OAM now (channel 7, $220 bytes); for forced blank. Leaves 8-bit A/X. RTS.
-C2:AEF4 head Copies AnimScript_SpeedTableRom ($70 bytes) to animSpeedTable with MVN (Party_InitForMap).
-C2:AEF4 head DB preserved. Leaves 16-bit A/X/Y. RTL.
-C2:AF05 head Speeds for animation-script commands $8F-$AA, 4 bytes each: x, y, z, unused. The x
-C2:AF05 head speed is mirrored by facing; $80 leaves a speed unchanged.
 C2:AF7D head Builds the world-map horizon HDMA table: WorldMap_HorizonHdmaHead (8 bytes) to horizonFadeHdma, then
 C2:AF7D head horizonFadeLevels: for rows 0-$3F, (64 - row)^2 / 144 (Math_SquareDiv144) | $E0, for rows $40-$97,
 C2:AF7D head $E0. Leaves 8-bit A/X/Y. RTL.

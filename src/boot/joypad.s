@@ -1163,7 +1163,7 @@ Joy_Update:
     pld
     rts
 
-; Out: A = joyTapStatus (bit 6 is the pause condition, see Title_HandlePause).
+; Out: A = joyTapStatus (bit 6: a multitap in controller port 1, see Title_HoldWhileTapInPort1).
 Joy_GetTapStatus:
     phd
     php

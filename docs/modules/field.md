@@ -24,7 +24,7 @@ run in each mode.
 | `src/field/camera.s` | `C0:DA6E-C0:DCDC` | camera scrolling, layer auto-scroll |
 | `src/field/spawn.s` | `C0:DCDC-C0:E1A2` | entity lists, spawn windows, object init |
 | `src/field/tile_anim.s` | `C1:B033-C1:B729` | tile animation set-up (two kinds) |
-| `src/field/collision.s` | `C1:B729-C1:BFE0` | sidestepping, step tests against map tiles |
+| `src/field/collision.s` | `C1:B93E-C1:BFE0` | step tests against map tiles |
 | `src/field/tile_anim_update.s` | `C1:BFE0-C1:C583` | tile animation update and frame building |
 | `src/field/menu_call.s` | `C1:CB38-C1:CD4E` | `Field_RunRingMenu` (opening a menu from the field, sprite palette remap), camera state save and restore |
 | `src/field/menu_result.s` | `C1:DB6B-C1:DC8F` | applying the result of the ring menu on the field: items, spells, equipment |
@@ -189,9 +189,8 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
 
 - `Map_TestActorStep` (jsl from `Actor_CheckTargetTile`, `actor`) splits a move into horizontal,
   vertical or diagonal tests; `Map_TestTileShape*` handle tile shapes. Out: carry set = blocked.
-- `Actor_SteerAroundObstacle` (jsl from `Party_FollowLeader` after 6 blocked frames, counter
-  `controllerMask`+1) sidesteps along the other axis using `Map_TestSidestep*` / `Map_IsTileSolid`; timer
-  `$0A`.
+- A blocked follower's sidestep (`Party_SteerFollowerAroundObstacle` and its helpers) is in `party`
+  (`src/party/follow_sidestep.s`).
 
 ## Screen effects and palettes
 

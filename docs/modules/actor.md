@@ -32,6 +32,7 @@ belong to the set-up object engine instead (module `object`).
 | `src/actor/frame_tiles.s` | `C1:FB79-C1:FCF7` | loading and DMAing the tiles of an actor's animation frame, frame pieces |
 | `src/actor/piece_morph.s` | `C2:A2E8-C2:A6C5` | motion reset, slot cloning, piece morphs |
 | `src/actor/swing_arc.s` | `C2:AB54-C2:ADAA` | mirrored piece lists, weapon swing arcs |
+| `src/actor/anim_speed_table.s` | `C2:AEF4-C2:AF7D` | `AnimScript_LoadSpeedTable` (called by `Party_InitForMap`) and `AnimScript_SpeedTableRom`, the speeds of the animation-script move commands |
 | `src/actor/weapon_trail.s` | `C2:BF1D-C2:C757` | weapon trails (thrown and whip weapons): movement, hits |
 
 The C0 files run in mirror bank `$00`, D = `$0000`; most routines run with DB = `$7E` (set by the
@@ -57,7 +58,7 @@ field tasks that call them).
 
 `Actor_UpdateAnimation` / `AnimScript_Run` run the animation scripts; the script format and
 command set are in [animation-scripts.md](../formats/animation-scripts.md).
-`AnimScript_LoadSpeedTable` (in `worldmap/hdma.s`) fills `animSpeedTable` (`7E:C700`) for
+`AnimScript_LoadSpeedTable` (in `actor/anim_speed_table.s`) fills `animSpeedTable` (`7E:C700`) for
 commands `$8F-$AA`. `Sprite_ParseFrame` (`C0:F645`) turns a frame record (banks `$D2` / `$D3`)
 into OAM pieces and tile stream entries ([graphics.md](../formats/graphics.md)). Weapon sprites
 are separate piece lists (`weaponPieceTable`, bank `$D4`) decoded by `Actor_BuildWeaponPieces` /

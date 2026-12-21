@@ -43,8 +43,6 @@ C1:F8DE-C1:F8E5 bytes cols=7         # DMA channel 7 registers: mode, B bus ($18
 C1:F9F2-C1:FA10 bytes cols=5         # World_VramFills: fill byte, VRAM address word, size word
 C1:FEE2-C1:FEF2 ptr16                # World_ObjectSpriteLists
 C1:FEF2-C1:FF3A words                # sprite lists: a word ($0000-$0380), then tile/attribute words
-C2:AF05-C2:AF75 bytes cols=4        # AnimScript_SpeedTableRom: 28 x (x, y, z, unused) speeds for commands $8F-$AA; $80 = keep
-C2:AF75-C2:AF7D bytes cols=8        # HDMA table head used by WorldMap_BuildHorizonHdma
 C2:B7A4-C2:B7B4 ptr16               # WorldMap_RoamerPieceLists: 8 directions
 C2:B7B4-C2:B7BC ptr16               # WorldMap_RoamerBlinkLists: 4 animation frames
 C2:B7BC-C2:B7DA words               # World_MarkerPalette: 15 colours

@@ -15,7 +15,7 @@
 ; or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
 ; effectState or aiMoveActive, unless partyScriptControl and eventGatherPending both have bit 7), active and
 ; with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (blockedStepCount)
-; it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
+; it steers instead (Party_SteerFollowerAroundObstacle). The gap doubles for the second follower only when the first
 ; follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
 Party_FollowLeader:
     sep #$20
@@ -165,7 +165,7 @@ Party_FollowLeader:
     bcc @firstSetSpeed
     lda #$00
     sta a:.loword(actors+Actor::blockedStepCount),y
-    jsl Actor_SteerAroundObstacle
+    jsl Party_SteerFollowerAroundObstacle
     bra @widenGap
 @firstSetSpeed:
     rep #$20
@@ -226,7 +226,7 @@ Party_FollowLeader:
     bcc @secondSetSpeed
     lda #$00
     sta a:.loword(actors+Actor::blockedStepCount),y
-    jsl Actor_SteerAroundObstacle
+    jsl Party_SteerFollowerAroundObstacle
     rts
 @secondSetSpeed:
     rep #$20

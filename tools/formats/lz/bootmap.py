@@ -653,17 +653,18 @@ def write_core(t, d):
                 f.write("notcode 7E:%04X-7E:%04X\n" % (s, e))
     with open(os.path.join(d, "labels.txt"), "w", newline="\n") as f:
         f.write("# Proposed labels, syntax of db/modules/*/labels.txt: <addr> <kind> [name]. Generated.\n"
-                "# Only routines with a name backed by docs/boot-program.md are listed with one.\n")
+                "# Names come from the `name` (and entry / dead) lines of seeds.txt, for routines, tables and data.\n")
         lab = set(a for (a, m, x) in t.seeds.labels)
         for a in sorted(set(t.routines) | lab):
             kind = "entry" if a in lab or a in (0xAF0B, 0xAF28, 0xA266) else "routine"
             if a in names:
                 f.write("7E:%04X %s %s\n" % (a, kind, names[a]))
         for (s, e, kind, _, note) in t.ranges():
+            name = (" " + names[s]) if s in names else ""
             if kind == "ptrs":
-                f.write("7E:%04X table\n" % s)
+                f.write("7E:%04X table%s\n" % (s, name))
             elif kind not in ("code", "deadcode"):
-                f.write("7E:%04X data\n" % s)
+                f.write("7E:%04X data%s\n" % (s, name))
     with open(os.path.join(d, "data.txt"), "w", newline="\n") as f:
         f.write("# Data ranges, syntax of db/modules/*/data.txt: <range> <type>. Generated.\n")
         for (s, e, kind, _, note) in t.ranges():

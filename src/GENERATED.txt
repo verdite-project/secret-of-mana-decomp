@@ -1,5 +1,6 @@
 # Files written by tools/build.py --write-src. Do not edit them: change db/ and regenerate.
 actor/anim_script.s
+actor/anim_speed_table.s
 actor/animation.s
 actor/attack.s
 actor/combat_gate.s
@@ -27,9 +28,12 @@ ai/op_find.s
 ai/op_find_dist.s
 ai/op_flow.s
 ai/op_jnot.s
+ai/op_jnot_slot_dist.s
 ai/op_record.s
 ai/op_target.s
+ai/op_target_slot.s
 ai/op_tests.s
+ai/op_weapon.s
 boot/alt_scene.s
 boot/alt_sequence.s
 boot/crawl.s
@@ -78,9 +82,11 @@ bosses/vampire.s
 bosses/wall_face.s
 combat/battle_messages.s
 combat/damage.s
+combat/defeat.s
 combat/item_use.s
 combat/items.s
 combat/reactions.s
+combat/skill_exp_percent.s
 combat/stats.s
 combat/status.s
 combat/treasure.s
@@ -198,11 +204,14 @@ menu/draw.s
 menu/far_calls.s
 menu/file.s
 menu/file_slots.s
+menu/highlight.s
+menu/highlight_colours.s
 menu/input.s
 menu/level_icons.s
 menu/naming.s
 menu/screen.s
 menu/sram.s
+menu/sram_read.s
 menu/status.s
 menu/window_edit.s
 object/anim.s
@@ -225,6 +234,7 @@ party/contacts.s
 party/controllers.s
 party/dash.s
 party/follow.s
+party/follow_sidestep.s
 party/frame.s
 party/map_entry.s
 party/movement.s
@@ -265,6 +275,7 @@ worldmap/flat_map.s
 worldmap/globe.s
 worldmap/graphics.s
 worldmap/hdma.s
+worldmap/horizon_hdma.s
 worldmap/main.s
 worldmap/marker_graphics.s
 worldmap/markers.s

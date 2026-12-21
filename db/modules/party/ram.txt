@@ -26,7 +26,7 @@
 # --- Party_ComputeFollowSpeed
 7E:0000 2 followDistDoubled      in=Party_ComputeFollowSpeed note=2 * |leader - follower| when it reaches the layer size: the distance is taken the other way round the wrapping layer (2 * size - it)
 7E:0000 1 recoveryTimerCopy      in=C0:EB54-C0:EB60 note=attackRecoveryTimer, kept while actionKind is tested; stored back minus 1
-7E:0012 2 followLeaderUnread   in=Party_FollowLeader note=the leader actor offset (also in leaderActor), stored with stx; no reader in the routine or its callees (Party_ComputeFollowSpeed, Actor_SteerAroundObstacle)
+7E:0012 2 followLeaderUnread   in=Party_FollowLeader note=the leader actor offset (also in leaderActor), stored with stx; no reader in the routine or its callees (Party_ComputeFollowSpeed, Party_SteerFollowerAroundObstacle)
 # Contact test between a character (X) and an object (Y): Party_TestObjectContactNear ..
 # Party_LatchContactBit (C1:CE59-D14A) with the weapon-box tests it calls.
 7E:0004 2 contactRange           in=C1:CE59-C1:D14A note=distance at which the two touch in x: 10 (Party_TestObjectContactNear) or (object shadowSize & 3) * 4 + 10
@@ -67,3 +67,11 @@
 # --- screen window test: Move_TestLeaveScreenX/Y leave the negated step for Move_CancelIfOtherLeavesX/Y
 7E:0000 2 leaveStepX             in=Move_TestLeaveScreenX,Move_CancelIfOtherLeavesX note=moveSpeedX as a signed word; negated when the step leaves the window: the shift the other characters get on screen when the camera follows
 7E:0000 2 leaveStepY             in=Move_TestLeaveScreenY,Move_CancelIfOtherLeavesY note=the same for moveSpeedY
+# Sidestep around an obstacle (Party_SteerFollowerAroundObstacle .. Party_FollowerReverseVerticalSpeed, C1:B729-B93E):
+# the actor's cell and its neighbours are tested in pairs, up to four tiles to one side.
+7E:0002 2 sidestepSideCell       in=C1:B729-C1:B93E note=cell beside sidestepCell across the blocked direction (next row for a horizontal sidestep, next column for a vertical one); tested with it by Map_TestSidestepTiles
+7E:0004 1 sidestepLayerBits      in=C1:B729-C1:B93E note=the actor's layerFlags & 3; Map_IsTileSolid compares it with the shape of half-height tiles (eor, cmp #3)
+7E:0005 1 sidestepTiles          in=C1:B729-C1:B93E note=tiles tried to the side (1-4); the move timer is set from it (6n + 2 or 6n + 8)
+7E:0006 1 sidestepSpeedX         in=C1:B729-C1:B93E note=the actor's xSpeed (bit 7 = left); 0 = the move was vertical
+7E:0007 1 sidestepSpeedY         in=C1:B729-C1:B93E note=the actor's ySpeed
+7E:0008 2 sidestepCell           in=C1:B729-C1:B93E note=cell offset tested (row * $80 + column): the actor's cell, moved one tile per probe by Map_TestSidestepLeft/Right/Up/Down

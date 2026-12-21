@@ -81,7 +81,7 @@
 7E:8AB5 head Sets up the captions' CGDATA gradients (7E:5D6C/5D79/5D86) and CGADD table
 7E:8AB5 head (7E:5D63), with interrupts disabled.
 7E:8B00 head Waits X frames (Task_WaitMessage); first waits while bit 6 of the controller
-7E:8B00 head status (Joy_GetTapStatus) is set, which is the pause.
+7E:8B00 head status (Joy_GetTapStatus) is set: a multitap in controller port 1.
 7E:8B15 head Sets the colour of one crawl fade step: word +4 of each of the four titleGradientSlots
 7E:8B15 head tables from the step tables at 7E:5DA0/5DE0/5E20/5E60 (32 words each); a slot whose table
 7E:8B15 head is 0 (the fourth is never started) is skipped. In: X = step * 2. X preserved.
@@ -91,7 +91,7 @@
 7E:8BA5 head 8 frames a pixel. Lines $26-$2A instead draw string $1A0 into the row at X + $80 and fade
 7E:8BA5 head every gradient in (Crawl_SetColourStep, 32 steps), or once faded in open the window and
 7E:8BA5 head scroll normally; line $2B closes the window, fades out and draws string $19E.
-7E:8BA5 head In: X = tilemap row buffer. All waits go through Title_WaitFramesWhilePaused.
+7E:8BA5 head In: X = tilemap row buffer. All waits go through Title_WaitNoTapThenFrames.
 7E:8CA6 head Stops the crawl's HDMA channels (scroll, three gradients, CGADD, TS, WH1) and resets
 7E:8CA6 head WH0, CGWSEL, CGADSUB, TMW and W12SEL. The heap copies crawlSubScreenTable and
 7E:8CA6 head crawlWindowTable are not freed.
@@ -109,7 +109,7 @@
 7E:8E94 head Exit routine of the caption task: stops the HDMA (sets DB itself).
 7E:8EA6 head Draws the 50 Hz warning: three text lines from string $215 on into tilemap rows 15, 17
 7E:8EA6 head and 19 (offsets $3C0/$440/$4C0) of a buffer. In: X = buffer.
-7E:8EE0 head Draws or clears the pause marker: string $1A2 (A low nonzero) or the blank line $19E
+7E:8EE0 head Draws or clears the adapter error notice: string $1A2 (A low nonzero) or the blank line $19E
 7E:8EE0 head into tilemap row 15 (offset $3C0) of a buffer. In: A = shown, X = buffer.
 7E:8F08 head Sets up the DMA system: a zeroed pool of 32 requests of 16 bytes (dmaRequestPool), a zeroed
 7E:8F08 head $60-byte block holding dmaQueue ($40 bytes) and the 32 group counters after it (dmaGroups),
@@ -304,7 +304,7 @@
 7E:A6FF head released and connected, and sends a $FE message (payload+1: 1 = pressed, 2 = released;
 7E:A6FF head +2 pad number; +3 the bits) to the pad's owner (task id 2 or more) for bits in pressMask /
 7E:A6FF head releaseMask. L+R+Select+Start soft-resets through Header_ResetVector.
-7E:A814 head Out: A = joyTapStatus (bit 6 is the pause condition, see Title_HandlePause).
+7E:A814 head Out: A = joyTapStatus (bit 6: a multitap in controller port 1, see Title_HoldWhileTapInPort1).
 7E:A826 head Sets up the task system: a zeroed pool of 20 task blocks of $10 bytes (taskPool) linked
 7E:A826 head into taskFreeHead; clears taskSlotInUse, the ready and yielded lists and taskCurrent.
 7E:A87A head Frees the task pool. Unreferenced.
@@ -373,10 +373,10 @@
 7E:AD75 head and TitleFont_Lz (7E:4C00) and queues INIDISP = 0. DMAs run at once meanwhile
 7E:AD75 head (dmaRunImmediately).
 7E:AE37 head If tap-status bit 6 is set while the screen is at full brightness: sound command $F6, then
-7E:AE37 head toggles the pause marker every $30 frames (own timer), dropping pad messages and passing
-7E:AE37 head other messages back to itself, until the bit clears; removes the marker, sound command $F7.
+7E:AE37 head toggles the adapter error notice every $30 frames (own timer), dropping pad messages and passing
+7E:AE37 head other messages back to itself, until the bit clears; removes the notice, sound command $F7.
 7E:AE37 head X preserved (Title_WaitForMessage's timeout). Bit 6 means a multitap in controller port 1
-7E:AE37 head (Joy_PollTapStatus); the marker is the adapter error notice, string $1A2.
+7E:AE37 head (Joy_PollTapStatus); the notice is string $1A2 of titleCrawlStrings.
 7E:AF0B head Boot entry (C1:4CF6): Boot_Init, runs the title task (descriptor 7E:6488) under the scheduler,
 7E:AF0B head then enters the game: Stub_Ui_Init, Stub_RingMenu_Init and JML Stub_Title_RunFileSelect.
 7E:AF28 head Alternative boot entry (C1:4D0B): Boot_Init and runs the second sequence (task 7E:5EC3)
@@ -514,7 +514,7 @@
 7E:AD4B head Out: X = the current task's private block (TaskBlock::privateBlock). Unreferenced.
 7E:AD60 head Out: X = the current task's timer (TaskBlock::timer). Unreferenced.
 7E:AE28 head Sets and restores the data bank: no net effect. Called after the scheduler returns.
-7E:AEC4 head In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
+7E:AEC4 head In: X = frames (0 = use the task's timer). Waits for a message after Title_HoldWhileTapInPort1.
 7E:AEC4 head A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other
 7E:AEC4 head controller messages are dropped and the wait goes on with X = 0 (the task's timer, so
 7E:AEC4 head the rest of the time). Out: X = message (A = its kind - $FE), or 0 with
@@ -712,7 +712,7 @@
 7E:D473 head Title_EndRound) until a step returns 0 (the exit task reported). Then kills the sound task
 7E:D473 head if ready, fades out, waits until the sound task is ready, kills it and, when
 7E:D473 head titlePictureTaskId is set, the picture and caption tasks, Title_StopChildren.
-7E:D52F head In: A = 0 hide / non-zero show. Draws or removes the pause marker in the title
+7E:D52F head In: A = 0 hide / non-zero show. Draws or removes the adapter error notice in the title
 7E:D52F head tilemap and uploads it.
 7E:D54C head Main of the sound task (descriptor 7E:649C): Sound_Init with soundCommand
 7E:D54C head SOUND_CMD_STOP_ALL, tells its

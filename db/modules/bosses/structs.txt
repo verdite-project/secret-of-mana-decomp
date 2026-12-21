@@ -34,14 +34,6 @@ struct JabberHead size=$200
   $BC 2 velocityX             # signed 8.8, added to offsetX each frame (JabberHead_ApplyVelocity)
   $BE 2 velocityY
 end
-
-# PieceList / SpritePiece: a set-up object's sprite piece list (setupCurPieces, 7E:F800 + $80 * n; read by
-# the piece drawer at C2:1C37): a count byte, then 4 bytes per piece. JabberHead_BuildPieces writes the
-# neck and head of a Jabberwocky head this way.
-struct PieceList size=$80
-  $00 1 count                 # number of pieces
-  $01 $7C pieces  of=SpritePiece  # up to 31 pieces of 4 bytes (Tropicallo_LowerPieces / Brambler move single pieces through it)
-end
 # bosses structs. Format: docs/database.md.
 #
 # The handlers of this module run on set-up object records (7E:E600 + $200 * n). Common fields

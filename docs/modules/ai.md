@@ -18,8 +18,11 @@ describes the code.
 | `src/ai/op_find_dist.s` | `C1:0AEC-C1:0F71` | searches by monster and special distance, monster count |
 | `src/ai/op_jnot.s` | `C1:0F71-C1:131F` | `jnot` target conditions |
 | `src/ai/op_target.s` | `C1:131F-C1:1657` | target setters |
-| `src/ai/op_counters.s` | `C1:1657-C1:19F1` | counters, compares, weapon toggle |
-| `src/ai/op_actions.s` | `C1:19F1-C1:1FEB` | action opcodes: move, attack, cast, change type, sound |
+| `src/ai/op_weapon.s` | `C1:1657-C1:16B8` | `Ai_OpSetAttackLevelC0`, `Ai_OpToggleWeapon`, `Ai_RecalculateMonsterStats` |
+| `src/ai/op_counters.s` | `C1:16B8-C1:1899` | counters: set, random, compares |
+| `src/ai/op_jnot_slot_dist.s` | `C1:1899-C1:19F1` | `jnot` tests of a slot's distance (`Ai_OpJnotSlotDist*`, `Unused_Ai_OpJnotSlotOrDist*`) |
+| `src/ai/op_actions.s` | `C1:19F1-C1:1FD1` | action opcodes: move, attack, cast, change type, sound, traps |
+| `src/ai/op_target_slot.s` | `C1:1FD1-C1:1FEB` | `Ai_OpSetTargetASlot`, `Ai_OpSetTargetBSlot` (seta / setb with a slot operand) |
 | `src/ai/op_record.s` | `C1:1FEB-C1:2257` | object operand, record-byte opcodes, on/off-screen tests |
 | `src/ai/interpreter.s` | `C1:2257-C1:2800` | `Ai_OpcodeHandlers`, `Ai_Step` / `Ai_Run` / `Ai_Start`, reactions |
 | `src/ai/actions.s` | `C1:D942-C1:DB6B` | `Ai_RunAndApplyAction`, `Ai_DirectionToFacing` |

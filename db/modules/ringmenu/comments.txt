@@ -233,7 +233,7 @@ C0:727F head   branches to RingMenu_Refuse.
 C0:72B3 head Casts the spell under the cursor: RingMenu_SaveCursor, spell id from the spirit and index
 C0:72B3 head   (RingMenu_GetSelectedSpell, also to ringHelpText+3), MP check (RingMenu_CheckSpellCost;
 C0:72B3 head   fails: refuse sound, result reset), target choice (none: refuse sound, wait for B
-C0:72B3 head   released; none or cancel -> RingMenu_CancelSelection); then menuResultId = ringCharacter,
+C0:72B3 head   released; none or cancel -> RingMenu_CancelSelection); then menuResultCaster (menuResultId) = ringCharacter,
 C0:72B3 head   RingMenu_WriteSpellCast and Stub_Spell_BeginCast with X = caster actor.
 C0:731F head Writes the cast into the caster's actor (ringCharRecord - $10 = actor + $170): spellId,
 C0:731F head   spellSpirit, spellTargetCount and spellTargets (slot + 1 of one target, or of every

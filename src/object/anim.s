@@ -1,20 +1,145 @@
 ; object/anim.s
-; C2:1462-C2:1A81
+; C2:1394-C2:1A81
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_C2"
 
-.export ObjAnim_ToggleHFlip, ObjAnim_ToggleVFlip, ObjAnim_ClearHFlip, ObjAnim_ClearVFlip
-.export ObjAnim_SetHFlip, ObjAnim_SetVFlip, ObjAnim_Move, SetupObj_NudgeVertical
+.export SetupObj_SetAnimation, SetupObj_UpdateAnimation, SetupObj_NudgeVertical
 .export SetupObj_NudgeHorizontal, SetupObj_TestMapCollision, SetupObj_TestCharacterCollision
-.export SetupObj_TestCharacterOverlap, ObjAnim_Nop, ObjAnim_Jump, ObjAnim_SetParam
-.export ObjAnim_StartScript, ObjAnim_Sound, ObjAnim_SetFrameBank, ObjAnim_Restart
-.export ObjAnim_SetLinkedReaction, ObjAnim_PlaceLinked, ObjAnim_SetLinkedAnimStep
-.export ObjAnim_SetLinkedSpeed, ObjAnim_SpawnChild, ObjAnim_ClearBgMap, ObjAnim_StartFlicker
-.export ObjAnim_StopFlicker, ObjAnim_RunActorAnimCommand, ObjAnim_SetScreenY, ObjAnim_SetPieceOffset
-.export ObjAnim_SpawnChildWithFlags
+.export SetupObj_TestCharacterOverlap
+
+; Starts sprite script A: animScript = A, animPos = 0, animDelay = 1, frame bank $CA; also clears struckMask.
+; In: X = object, 16-bit A.
+SetupObj_SetAnimation:
+    sta a:SetupObject::animScript,x
+    .a16
+    lda #$0001
+    sta a:SetupObject::animDelay,x
+    stz a:SetupObject::animPos,x
+    sep #$20
+    .a8
+    stz a:Actor::struckMask,x
+    lda #$CA
+    sta a:SetupObject::framePtr+2,x
+    rep #$20
+    .a16
+    rts
+
+; Counts animDelay down and steps the script at 0; SETUPOBJ_CELL_TILES objects allocate their
+; frame cells and rebuild the frame every frame, others only on a step.
+SetupObj_UpdateAnimation:
+    lda a:SetupObject::flags,x
+    bpl @notCellTiles
+    sep #$20
+    .a8
+    lda #$C1
+    sta z:<(spriteScriptPtr+2)
+    lda a:SetupObject::animDelay,x
+    beq @buildFrame
+    dec a:SetupObject::animDelay,x
+    bne @buildFrame
+    jsr SetupObj_StepAnimScript
+@buildFrame:
+    rep #$20
+    .a16
+    jsr SetupObj_AllocateFrameCells
+    jsr SetupObj_BuildFrame
+    rep #$20
+    rts
+@notCellTiles:
+    sep #$20
+    .a8
+    lda #$C1
+    sta z:<(spriteScriptPtr+2)
+    lda a:SetupObject::animDelay,x
+    beq @done
+    dec a:SetupObject::animDelay,x
+    bne @done
+    jsr SetupObj_StepAnimScript
+    rep #$20
+    .a16
+    jsr SetupObj_BuildFrame
+@done:
+    rep #$20
+    rts
+
+; Runs commands (odd bytes, SetupObj_RunAnimCommand) up to the next frame entry: frame pointer (2 bytes, even
+; low byte) and delay; stores animPos. Scripts from SetupAnim_ScriptTable[animScript], bank C1 (spriteScriptPtr+2).
+; In: X = object, 8-bit A. Out: 16-bit A.
+SetupObj_StepAnimScript:
+    rep #$20
+    .a16
+    lda a:SetupObject::animScript,x
+    asl a
+    tax
+    lda f:SetupAnim_ScriptTable,x
+    sta z:<spriteScriptPtr
+    ldx z:<setupCurObject
+    sep #$20
+    .a8
+    ldy a:SetupObject::animPos,x
+@nextByte:
+    lda [<spriteScriptPtr],y
+    sta z:<animScriptByte
+    iny
+    bit #$01
+    beq @frameEntry
+    jsr SetupObj_RunAnimCommand
+    sep #$20
+    bra @nextByte
+@frameEntry:
+    sta a:SetupObject::framePtr,x
+    lda [<spriteScriptPtr],y
+    sta a:SetupObject::framePtr+1,x
+    iny
+    lda [<spriteScriptPtr],y
+    sta a:SetupObject::animDelay,x
+    iny
+    rep #$20
+    .a16
+    tya
+    sta a:SetupObject::animPos,x
+    rts
+
+; Runs sprite script command A (odd, $01-$33) through ObjAnim_CommandHandlers. In: Y = the
+; position after the command byte; commands read arguments with [spriteScriptPtr],y.
+SetupObj_RunAnimCommand:
+    rep #$20
+    .a16
+    and #$00FE
+    tax
+    jmp (.loword(ObjAnim_CommandHandlers),x)
+
+; 26 command handlers for the sprite script, indexed by command byte & $FE.
+ObjAnim_CommandHandlers:
+    .addr .loword(ObjAnim_ToggleHFlip)
+    .addr .loword(ObjAnim_ToggleVFlip)
+    .addr .loword(ObjAnim_ClearHFlip)
+    .addr .loword(ObjAnim_SetHFlip)
+    .addr .loword(ObjAnim_ClearVFlip)
+    .addr .loword(ObjAnim_SetVFlip)
+    .addr .loword(ObjAnim_Move)
+    .addr .loword(ObjAnim_Nop)
+    .addr .loword(ObjAnim_Jump)
+    .addr .loword(ObjAnim_SetParam)
+    .addr .loword(ObjAnim_StartScript)
+    .addr .loword(ObjAnim_Sound)
+    .addr .loword(ObjAnim_SetFrameBank)
+    .addr .loword(ObjAnim_Restart)
+    .addr .loword(ObjAnim_SetLinkedReaction)
+    .addr .loword(ObjAnim_PlaceLinked)
+    .addr .loword(ObjAnim_SetLinkedAnimStep)
+    .addr .loword(ObjAnim_SetLinkedSpeed)
+    .addr .loword(ObjAnim_SpawnChild)
+    .addr .loword(ObjAnim_ClearBgMap)
+    .addr .loword(ObjAnim_StartFlicker)
+    .addr .loword(ObjAnim_StopFlicker)
+    .addr .loword(ObjAnim_RunActorAnimCommand)
+    .addr .loword(ObjAnim_SetScreenY)
+    .addr .loword(ObjAnim_SetPieceOffset)
+    .addr .loword(ObjAnim_SpawnChildWithFlags)
 
 ; Script command: flips the object horizontally (toggles SETUPOBJ_HFLIP).
 ObjAnim_ToggleHFlip:

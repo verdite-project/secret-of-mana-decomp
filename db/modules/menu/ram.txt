@@ -1,3 +1,11 @@
+7E:A167 2 ailmentBitsLeft        in=Status_PutAilments note=the ailment bits from A at entry, shifted left one per entry (asl / bcc)
+7E:A169 2 ailmentRowCount        in=Status_PutAilments note=set to 0 and compared with 4 but never counted up, so the list is not capped
+7E:A175 1 saveCounterValue       in=Save_UpdateCounters,Save_FindLatestCounter,Save_StoreLatestCounter note=save counter value being compared / stored
+7E:A17E 2 flagSpriteTileOffset   in=Status_DrawFlagSprites,Status_DrawFlagSprite,Status_PutSprite16x16 note=tile / attribute offset of the flag sprite, added to $1848
+7E:A1A4 $10 windowEditColours    in=WindowEdit_LoadPreviewColours,WindowEdit_CopyColourTriple note=colour words of the window-edit screen (8 colours, uploaded to CGRAM colour $18 by Menu_UploadWindowPreview): WindowEdit_CopyColourTriple copies Pal_WindowColourSets bytes to +2..+15, WindowEdit_LoadPreviewColours stores the preview colour at +12
+7E:A1CE 2 colourBitsLeft         in=WindowEdit_ApplyColour note=bits of the colour component still to shift in (5 down to 0)
+7E:A20C 1 menuNmiCount
+7E:A22F 13 numberDigits          in=Menu_FormatNumber,MenuText_PutThreeDigits,MenuText_PutTwoDigits note=decimal digits built by Menu_FormatNumber (13 bytes cleared, +10 the last digit)
 7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and Window_PutTile add tileColumn as a word and rely on this byte being 0
 7E:CC70 1 newGameClearedByte     note=inside the saved block CC00-CC7F; cleared by NewGame_InitState, no other static reference (it is saved and loaded with the block)
 7E:19FE 1 menuCharacter           note=character 0-2 the menu screen shows

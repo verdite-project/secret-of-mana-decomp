@@ -1593,6 +1593,7 @@ iconBuffer                   = $1900    ; 128 bytes
 ringSavedStack               = $19CE    ; 2 bytes
 ringHelpText                 = $19D0    ; 21 bytes
 menuResultKind               = $19F0
+menuResultCaster             = $19F1
 menuResultId                 = $19F1
 menuResultCharacters         = $19F2
 menuResultTarget             = $19F3

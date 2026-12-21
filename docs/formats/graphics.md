@@ -238,7 +238,7 @@ Loader `TileGfx_LoadList` / `TileGfx_LoadRun`. A tileset's graphics are assemble
 
 Types 0-3 read 2bpp tiles (16 bytes) and fill the upper planes from flag bits, types 4-5
 read 3bpp tiles (24 bytes, format `3`) and fill plane 3, type 6 copies 4bpp tiles from
-`DC:0000 + index * 32` (the 13-bit index reaches through banks `DC-DF`), type 7 would read
+`DC:0000 + index * 32` (the 13-bit index reaches through banks `DC-DF`; five runs go past `DF:FFFF` and read the start of bank C0, see [maps.md](maps.md)), type 7 would read
 `DD:0000 + index * 64`.
 
 Because the lists address tiles by index into fixed bases, the tile data is kept as pools
@@ -312,7 +312,7 @@ neighbouring table reaches them):
 | `D2:C680-C8FF` | not unused: `RingMenu_FrameTiles`, the ring menu cursor and marker tiles, ten 64-byte blocks that `RingMenu_UploadFrameTiles` (D0:CDF9) DMAs to VRAM (drawn as five 16x16 4bpp sprites; the first includes the `$00` run `C6D6-C709`) |
 | `D2:DFE4-E535` | 12-pixel-wide 1bpp glyph rows (kana, Latin letters, digits, some kanji), two rows packed in three bytes (`bits width=12`) |
 | `D2:FDFE-FFFF` | more 12-pixel rows of the same form (kanji), cut after the title picture stream; the last row is 8 pixels short |
-| `C2:B8D6-BAD5` | 16 4bpp tiles forming 16x16 shapes (inside `worldmap`'s file between code) |
+| `C2:B8D6-BAD5` | **not unused**: `World_MarkerTiles`, 16 4bpp tiles forming 16x16 shapes, the world map marker sprites that `World_LoadMarkerGraphics` (C2:B75E) DMAs (`$200` bytes) to VRAM word `$7800` |
 | `C2:FFDC-FFFF` | 18 colours, a grey ramp up and down, after the set-up palettes |
 | `C6:4840-49FF` | **not unused**: `Pal_WorldAlt`, 210 colour words and 14 zero words, the world map palette that `World_LoadPalette` copies instead of `Pal_World` (`C6:7E00`, same size) when `flightMode` bit 6 is set (`bit z:$E2` with A 16-bit tests bit 14) |
 

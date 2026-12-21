@@ -2000,7 +2000,7 @@ RingMenu_UseFieldItem:
 ; Casts the spell under the cursor: RingMenu_SaveCursor, spell id from the spirit and index
 ; (RingMenu_GetSelectedSpell, also to ringHelpText+3), MP check (RingMenu_CheckSpellCost;
 ; fails: refuse sound, result reset), target choice (none: refuse sound, wait for B
-; released; none or cancel -> RingMenu_CancelSelection); then menuResultId = ringCharacter,
+; released; none or cancel -> RingMenu_CancelSelection); then menuResultCaster (menuResultId) = ringCharacter,
 ; RingMenu_WriteSpellCast and Stub_Spell_BeginCast with X = caster actor.
 RingMenu_CastSpell:
     jsl RingMenu_SaveCursor
@@ -2041,7 +2041,7 @@ RingMenu_CastSpell:
     sep #$20
     .a8
     lda a:ringCharacter
-    sta a:menuResultId
+    sta a:menuResultCaster
     jsr RingMenu_GetTargetResult
     jsr RingMenu_WriteSpellCast
     rep #$30

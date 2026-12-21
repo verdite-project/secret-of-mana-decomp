@@ -1,5 +1,5 @@
 ; object/script.s
-; C2:21B7-C2:272D
+; C2:21B7-C2:26AC
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
@@ -7,7 +7,7 @@
 .segment "BANK_C2"
 
 .export Setup_RunScript, Setup_UnpackSetListToRam, Setup_UnpackEntryToRam
-.export Setup_UnpackEntryToVramHigh, Setup_LoadPaletteRow, Setup_SetPaletteRow, Setup_CopyPaletteRow
+.export Setup_UnpackEntryToVramHigh
 
 ; Runs the set-up script at C1:A until the $FF byte; each opcode goes through Setup_Dispatch.
 ; In: A = script address, 16-bit A/X/Y. Format: docs/formats/object-scripts.md.
@@ -772,87 +772,3 @@ Setup_UnpackLzEntryToVramHigh:
     stz z:<unpackLastByte
     stz z:<unpackPrevByte
     jmp MaskHist_UnpackToVramHigh
-
-; Loads palette id A (address from SetupGfx_PaletteAddrs, 32 bytes in bank C2) into palette row X & $0F of
-; bgPaletteShadow by WRAM DMA and records it in paletteRowIds.
-Setup_LoadPaletteRow:
-    sep #$20
-    .a8
-    sta a:paletteRowIds,x
-    rep #$20
-    .a16
-    tay
-    txa
-    and #$000F
-    xba
-    lsr a
-    lsr a
-    lsr a
-    clc
-    adc #.loword(bgPaletteShadow)
-    sta f:WMADDL
-    tya
-    asl a
-    tax
-    lda f:SetupGfx_PaletteAddrs,x
-    sta f:A1TL7
-    lda #$0020
-    sta f:DASL7
-    sep #$20
-    .a8
-    lda #$00
-    sta f:WMADDH
-    lda #DMAP_1REG
-    sta f:DMAP7
-    lda #<WMDATA
-    sta f:BBAD7
-    lda #$C2
-    sta f:A1B7
-    lda #DMA_CH7
-    sta f:MDMAEN
-    rep #$20
-    .a16
-    rts
-
-; Records palette id A for row X in paletteRowIds, then falls into Setup_CopyPaletteRow.
-Setup_SetPaletteRow:
-    sep #$20
-    .a8
-    sta a:paletteRowIds,x
-    rep #$20
-    .a16
-
-; Copies palette id A into palette row X of bgPaletteShadow by CPU loop.
-Setup_CopyPaletteRow:
-    tay
-    txa
-    .a16
-    and #$000F
-    xba
-    lsr a
-    lsr a
-    lsr a
-    clc
-    adc #.loword(bgPaletteShadow)
-    sta z:<setupSrcPtr
-    lda #$C200
-    sta z:<(paletteCopySource+1)
-    tya
-    asl a
-    tax
-    lda f:SetupGfx_PaletteAddrs,x
-    sta z:<paletteCopySource
-    .i16
-    ldy #$0000
-@copyColor:
-    lda [<paletteCopySource],y
-    sta (<setupSrcPtr),y
-    iny
-    iny
-    cpy #$0020
-    bcc @copyColor
-    rts
-
-; Empty routine (RTS); target of the skip-word opcodes.
-Setup_DoNothing:
-    rts

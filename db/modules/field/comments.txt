@@ -525,38 +525,6 @@ C1:B6BF head Rotates the 8 rows (16 bytes) at tileAnimSrcFrame by phase X, X+1 .
 C1:B6BF head (TileAnim2_RotateByPhase), then tileAnimSrcFrame += $10.
 C1:B6E9 head Rotates the row byte A by wave phase X (0-15): right by 0,1,2,2,3,2,2,1 for phases 0-7 and left
 C1:B6E9 head by the same amounts for phases 8-15. Out: A.
-C1:B729 head Party follower blocked by a wall: moveActor = Y, picks the layer's cell and tile-property maps
-C1:B729 head (layerFlags bit 7: layer 2) and the cell under the actor (sidestepCell), then by its speeds:
-C1:B729 head only x -> Actor_SidestepVertically, only y -> Actor_SidestepHorizontally, both ->
-C1:B729 head Actor_ReverseVerticalSpeed, none -> nothing. In: Y = actor. Entered with jsl; D = $0000; RTL.
-# --- map collision for a movement step (C0:D74F)
-C1:B78D head Follower moving only vertically: sidestepSideCell = the cell one row ahead in its y direction
-C1:B78D head (wrapping at layer1Height). Toggles trailHitMask bit 0 to pick one side per call (alternating right
-C1:B78D head and left) and tests up to 4 columns that way; at the first free one sets xSpeed = 3 (right) or $83
-C1:B78D head (left) and moveTimer = 6 * columns + 2. All 4 blocked: nothing. In: X = actor, sidestepCell.
-C1:B810 head Moves sidestepCell and sidestepSideCell one column left (wrapping at layer1Width) and tests both
-C1:B810 head (Map_TestSidestepColumn). Out: carry set = blocked.
-C1:B81E head Moves sidestepCell and sidestepSideCell one column right (wrapping) and tests both. Out: carry set
-C1:B81E head = blocked.
-C1:B82B head Stores column A into sidestepCell and sidestepSideCell (each keeps its row), then falls into
-C1:B82B head Map_TestSidestepTiles.
-C1:B83D head Tests sidestepSideCell, then sidestepCell (falling into Map_IsTileSolid with Y = sidestepCell).
-C1:B83D head Out: carry set = either is solid.
-C1:B84B head Tests whether the cell Y of [moveLayerCells] is solid for the sidestep: tile properties at
-C1:B84B head [moveTileProps] + tile * 4: shape (byte 0 & 7) 3, or 1/2 when shape ^ sidestepLayerBits = 3, or
-C1:B84B head byte 2 high nibble $1 = solid. Out: carry set = solid; A 8-bit.
-C1:B877 head Follower moving only horizontally: sidestepSideCell = the cell one column ahead in its x
-C1:B877 head direction. Toggles trailHitMask bit 0 to pick down or up (alternating) and tests up to 4 rows that way;
-C1:B877 head at the first free one sets ySpeed = 3 (down) or $83 (up) and moveTimer = 6 * rows + 8. All 4
-C1:B877 head blocked: nothing. In: X = actor, sidestepCell.
-C1:B8F9 head Moves sidestepCell and sidestepSideCell one row up (wrapping at layer1Height) and tests both
-C1:B8F9 head (Map_TestSidestepRow). Out: carry set = blocked.
-C1:B90A head Moves sidestepCell and sidestepSideCell one row down (wrapping) and tests both. Out: carry set =
-C1:B90A head blocked.
-C1:B91A head Stores row A into sidestepCell and sidestepSideCell (each keeps its column), then
-C1:B91A head Map_TestSidestepTiles (brl).
-C1:B929 head Follower moving diagonally: clears blockedStepCount, flips the sign of ySpeed (bit 7) and sets
-C1:B929 head moveTimer = $20. In: X = actor.
 C1:B93E head Tests the move in moveX/moveY by moveSpeedX/Y (sign-magnitude, low nibble) against
 C1:B93E head [moveLayerCells]/[moveTileProps] for actor moveActor. Destination tile at or above
 C1:B93E head firstTriggerTile: blocks objects, AI-driven characters unless its properties bit 14, and
@@ -682,7 +650,7 @@ C1:DBC6 head Menu result kind 0 (item used). In: menuResultId, menuResultCharact
 C1:DBC6 head bits 0-1, also effectActor) stops, gets effect colour set $7F and forcedAnimId = 5; the whole party stops,
 C1:DBC6 head frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
 C1:DBC6 head $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Field_StartItemEffect (X preserved). RTS.
-C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
+C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultCaster (menuResultId) bit 7 is set, the character in its bits
 C1:DC38 head 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
 C1:DC48 head Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
 C1:DC48 head an effect already runs on it: clears effectKind and pendingSpellHit, item id to effectItemId, the user

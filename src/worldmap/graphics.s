@@ -287,7 +287,7 @@ World_VramFills:
 
 ; Reads VRAM high bytes (Mode 7 character pixels) back into WRAM for the world map: $1000 bytes from word
 ; $2C00 to 7E:F000, and $400 bytes each from $3C00 / $2800 to arrivalTiles and arrivalTilesShown (order swapped
-; when flightMode bit 7); patches them (World_SyncArrivalBottomRows), then writes arrivalTilesShown back to
+; when flightMode bit 7); patches them (World_SyncArrivalLastTile), then writes arrivalTilesShown back to
 ; the high bytes at $2800. Entered with jmp from World_ExpandMode7Tiles. RTS.
 World_ReadBackVram:
     sep #$30
@@ -346,7 +346,7 @@ World_ReadBackVram:
     lda a:VMDATAHREAD
     lda #DMA_CH7
     sta a:MDMAEN
-    jsr World_SyncArrivalBottomRows
+    jsr World_SyncArrivalLastTile
     rep #$20
     .a16
     lda #DMAP_1REG | (<VMDATAH << 8)
@@ -363,10 +363,10 @@ World_ReadBackVram:
     sta a:MDMAEN
     rts
 
-; By flightMode: $80 / $40 copy the last 64 bytes of arrivalTiles to arrivalTilesShown, $02 copies them back,
+; By flightMode: $80 / $40 copy the last 64 bytes (the 16th Mode 7 tile, +$3C0) of arrivalTiles to arrivalTilesShown, $02 copies them back,
 ; $84 swaps them; other values do nothing. Called by World_ReadBackVram before arrivalTilesShown is written
 ; back. RTS.
-World_SyncArrivalBottomRows:
+World_SyncArrivalLastTile:
     lda z:flightMode
     .a8
     cmp #$80

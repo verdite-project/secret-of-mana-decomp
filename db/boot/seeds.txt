@@ -84,6 +84,10 @@ name AF28 Boot_MainAlternate
 name AD75 Boot_Init
 name AF3C Boot_ClearBss
 name A266 Irq_Handler
+name A60D Joy_Port1ReadHandlers
+name A6AF Joy_Port2ReadHandlers
+name BCE9 Pal_FixedColours
+name BE5A Unused_PalTrailingByte
 name A1E2 Irq_Install
 name A241 Irq_Release
 # tasks

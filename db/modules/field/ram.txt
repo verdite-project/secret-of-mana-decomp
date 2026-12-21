@@ -1,9 +1,8 @@
+7E:008C 2 drawnX2                note=cameraX2 & $FFF0 the layer-2 tilemap was last built for
 7E:0030 1 displaySettingByte     note=map header byte 5
 7E:0080 1 scrollPreset           note=header byte 4 & $1F, then the preset mode byte
 # --- layers (bank $7F metatile maps)
 7E:00B9 1 layer2Present          note=nonzero when the map has a layer 2
-7E:009C 1 layer1Width            note=metatiles
-7E:009D 1 layer1Height           note=metatiles
 7E:00A0 1 layer2Width
 7E:00A1 1 layer2Height
 7E:00C4 2 layer2PixelWidth
@@ -160,7 +159,7 @@
 # --- movement working set (scope=actorMove: C1:B729-BFE0 here, C0:D229-DA6E in actor).
 # Loaded by Object_Move / Party_MoveCharacter from the actor record, used by Actor_CheckTargetTile,
 # Map_TestActorStep and the tile-shape tests, written back by Actor_ApplyMove.
-7E:000A 3 moveLayerCells         scope=actorMove note=long pointer to the actor's layer cells: 7F:0000 (layer 1) or 7F:4000 (layer 2) (Actor_CheckTargetTile, Actor_SteerAroundObstacle)
+7E:000A 3 moveLayerCells         scope=actorMove note=long pointer to the actor's layer cells: 7F:0000 (layer 1) or 7F:4000 (layer 2) (Actor_CheckTargetTile, Party_SteerFollowerAroundObstacle)
 7E:000D 3 moveTileProps          scope=actorMove note=long pointer to that layer's tile properties: 7F:B800 or 7F:BC00
 7E:0010 2 moveActor              scope=actorMove note=offset of the actor being moved; high byte < 6 = a character (Party_LimitToScreen, Actor_CheckTargetTile)
 7E:0012 2 moveX                  scope=actorMove note=actor xPos before the step
@@ -191,14 +190,6 @@
 7E:0000 1 stepSpeedXSigned       in=Map_TestVerticalStep note=moveSpeedX turned from sign + magnitude into two's complement (C1:BB13-BB1A), added to half the footprint
 7E:0000 1 stepTargetTile         in=Map_TestActorStep note=tile number in the destination cell; below firstTriggerTile it is a plain tile (C1:B9A5)
 7E:0008 2 stepTargetColumn       in=Map_TestActorStep note=column of the destination pixel ((x + speed) / 16), or-ed with the row offset to index [moveLayerCells]
-# Sidestep around an obstacle (Actor_SteerAroundObstacle .. Actor_ReverseVerticalSpeed, C1:B729-B93E):
-# the actor's cell and its neighbours are tested in pairs, up to four tiles to one side.
-7E:0002 2 sidestepSideCell       in=C1:B729-C1:B93E note=cell beside sidestepCell across the blocked direction (next row for a horizontal sidestep, next column for a vertical one); tested with it by Map_TestSidestepTiles
-7E:0004 1 sidestepLayerBits      in=C1:B729-C1:B93E note=the actor's layerFlags & 3; Map_IsTileSolid compares it with the shape of half-height tiles (eor, cmp #3)
-7E:0005 1 sidestepTiles          in=C1:B729-C1:B93E note=tiles tried to the side (1-4); the move timer is set from it (6n + 2 or 6n + 8)
-7E:0006 1 sidestepSpeedX         in=C1:B729-C1:B93E note=the actor's xSpeed (bit 7 = left); 0 = the move was vertical
-7E:0007 1 sidestepSpeedY         in=C1:B729-C1:B93E note=the actor's ySpeed
-7E:0008 2 sidestepCell           in=C1:B729-C1:B93E note=cell offset tested (row * $80 + column): the actor's cell, moved one tile per probe by Map_TestSidestepLeft/Right/Up/Down
 # Generated tile animations, per-routine temporaries inside scope tileAnim2.
 7E:000A 2 shiftWrapBits          in=C1:B411-C1:B5AD note=TileAnim2_Shift*Columns*: the shifted columns (mask $5555 / $AAAA) of the row that wraps around: the first row going up, the last going down
 7E:000C 2 shiftNeighbourBits     in=C1:B411-C1:B5AD note=the shifted columns of the neighbouring row, merged into the current row

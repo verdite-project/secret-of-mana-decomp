@@ -6,7 +6,7 @@
 
 .segment "BOOT"
 
-.export View_Init, Title_DrawRegionMessage, Title_DrawPauseMarker
+.export View_Init, Title_DrawRegionMessage, Title_DrawAdapterError
 
 ; Stores the view parameters and allocates a 32-byte view block. In: A = two signed bytes
 ; (low -> 7F:0020/21, high -> 7F:001E/1F, sign-extended), X -> 7F:0024, Y -> 7F:0022; clears
@@ -485,8 +485,8 @@ Caption_StartHdma:
     rts
 
 ; Waits X frames (Task_WaitMessage); first waits while bit 6 of the controller
-; status (Joy_GetTapStatus) is set, which is the pause.
-Title_WaitFramesWhilePaused:
+; status (Joy_GetTapStatus) is set: a multitap in controller port 1.
+Title_WaitNoTapThenFrames:
     phd
     php
     rep #$30
@@ -495,10 +495,10 @@ Title_WaitFramesWhilePaused:
     sep #$20
     .a8
     phx
-@waitUnpaused:
+@waitTapRemoved:
     jsr Joy_GetTapStatus
     and #$40
-    bne @waitUnpaused
+    bne @waitTapRemoved
     plx
     jsr Task_WaitMessage
     plp
@@ -600,7 +600,7 @@ Caption_SetColourStep:
 ; 8 frames a pixel. Lines $26-$2A instead draw string $1A0 into the row at X + $80 and fade
 ; every gradient in (Crawl_SetColourStep, 32 steps), or once faded in open the window and
 ; scroll normally; line $2B closes the window, fades out and draws string $19E.
-; In: X = tilemap row buffer. All waits go through Title_WaitFramesWhilePaused.
+; In: X = tilemap row buffer. All waits go through Title_WaitNoTapThenFrames.
 Crawl_ScrollLine:
 @stepsLeft = $01                        ; of the 32 fade steps
 @rowBuffer = $03                        ; X at entry
@@ -638,12 +638,12 @@ Crawl_ScrollLine:
     rep #$20
     .a16
     ldx #$0001
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     lda #$FFF8
     sta a:.loword(crawlScrollFine)
 @scrollLoop:
     ldx #$0008
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     inc a:.loword(crawlScrollFine)
     bne @scrollLoop
     jmp @return
@@ -660,7 +660,7 @@ Crawl_ScrollLine:
     ldx #$01A0
     jsr Title_DrawTextLine
     ldx #$0001
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     lda #$FFF8
     sta a:.loword(crawlScrollFine)
     lda #$0020
@@ -668,7 +668,7 @@ Crawl_ScrollLine:
     stz z:@stepOffset
 @fadeInLoop:
     ldx #$0002
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     ldx z:@stepOffset
     jsr Crawl_SetColourStep
     inx
@@ -693,11 +693,11 @@ Crawl_ScrollLine:
     rep #$20
     .a16
     ldx #$0001
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     lda #$FFF8
     sta a:.loword(crawlScrollFine)
     ldx #$0001
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     lda #$FFF8
     sta a:.loword(crawlScrollFine)
     lda #$0020
@@ -706,7 +706,7 @@ Crawl_ScrollLine:
     sta z:@stepOffset
 @fadeOutLoop:
     ldx #$0002
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     ldx z:@stepOffset
     dex
     dex
@@ -941,7 +941,7 @@ Caption_TaskMain:
     sta z:@captionRow
     jsr Msg_Free
     ldx #$003C
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     jsr Caption_StartHdma
     sep #$20
     .a8
@@ -959,7 +959,7 @@ Caption_TaskMain:
     sta z:@fadeStepsLeft
 @fadeInLoop:
     ldx #$0001
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     lda #$20
     sec
     sbc z:@fadeStepsLeft
@@ -974,12 +974,12 @@ Caption_TaskMain:
     dec z:@fadeStepsLeft
     bne @fadeInLoop
     ldx #$00F0
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     lda #$1F
     sta z:@fadeStepsLeft
 @fadeOutLoop:
     ldx #$0001
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     lda z:@fadeStepsLeft
     dec a
     asl a
@@ -1001,7 +1001,7 @@ Caption_TaskMain:
     ldx z:@tilemap
     jsr Tmap_Upload
     ldx #$0001
-    jsr Title_WaitFramesWhilePaused
+    jsr Title_WaitNoTapThenFrames
     jsr Caption_StopHdma
     jsr Msg_Alloc
     lda #$02
@@ -1083,9 +1083,9 @@ Title_DrawRegionMessage:
     pld
     rts
 
-; Draws or clears the pause marker: string $1A2 (A low nonzero) or the blank line $19E
+; Draws or clears the adapter error notice: string $1A2 (A low nonzero) or the blank line $19E
 ; into tilemap row 15 (offset $3C0) of a buffer. In: A = shown, X = buffer.
-Title_DrawPauseMarker:
+Title_DrawAdapterError:
     phd
     php
     rep #$30
