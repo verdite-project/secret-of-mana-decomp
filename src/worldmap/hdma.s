@@ -6,7 +6,7 @@
 
 .segment "BANK_02"
 
-.export WorldMap_InitHdma, Map_InitMarkerSprites, AnimScript_LoadSpeedTable
+.export WorldMap_InitHdma, WorldMap_InitMarkerSprites, AnimScript_LoadSpeedTable
 .export WorldMap_BuildHorizonHdma
 
 ; World-map HDMA set-up (DB = $02 while it runs): copies WorldMap_HdmaSetup ($28 bytes) to
@@ -45,10 +45,10 @@ WorldMap_InitHdma:
     plb
     rtl
 
-; Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from Map_MarkerTileRows
+; Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from WorldMap_MarkerTileRows
 ; written straight to VRAM (word $7E00: plane-0 tile, plane-0 tile, plane-1 tile; word $7F00: two
 ; plane-0 tiles), then Oam_InitBuffers and Oam_DmaBuffer. Leaves 8-bit A/X. RTL.
-Map_InitMarkerSprites:
+WorldMap_InitMarkerSprites:
     sep #$20
     .a8
     lda #VMAIN_INCREMENT_HIGH
@@ -58,25 +58,25 @@ Map_InitMarkerSprites:
     sta a:VMADDH
     .i8
     ldx #$00
-    jsr Map_UploadMarkerTilePlane0
-    jsr Map_UploadMarkerTilePlane0
-    jsr Map_UploadMarkerTilePlane1
+    jsr WorldMap_UploadMarkerTilePlane0
+    jsr WorldMap_UploadMarkerTilePlane0
+    jsr WorldMap_UploadMarkerTilePlane1
     stz a:VMADDL
     lda #$7F
     sta a:VMADDH
-    jsr Map_UploadMarkerTilePlane0
-    jsr Map_UploadMarkerTilePlane0
+    jsr WorldMap_UploadMarkerTilePlane0
+    jsr WorldMap_UploadMarkerTilePlane0
     jsr Oam_InitBuffers
     jsr Oam_DmaBuffer
     rtl
 
 ; Writes one 4bpp tile to VRAM (VMAIN = $80 set by the caller) with only bit plane 0 used: 8 bytes of
-; Map_MarkerTileRows at X as the low bytes of words 0-7, then 8 zero words. Out: X + 8. RTS.
-Map_UploadMarkerTilePlane0:
+; WorldMap_MarkerTileRows at X as the low bytes of words 0-7, then 8 zero words. Out: X + 8. RTS.
+WorldMap_UploadMarkerTilePlane0:
     .i8
     ldy #$00
 @rowLoop:
-    lda f:Map_MarkerTileRows,x
+    lda f:WorldMap_MarkerTileRows,x
     sta a:VMDATAL
     stz a:VMDATAH
     inx
@@ -90,14 +90,14 @@ Map_UploadMarkerTilePlane0:
     bne @clearLoop
     rts
 
-; Same as Map_UploadMarkerTilePlane0 with the 8 bytes in bit plane 1 (high bytes of words 0-7).
+; Same as WorldMap_UploadMarkerTilePlane0 with the 8 bytes in bit plane 1 (high bytes of words 0-7).
 ; Out: X + 8. RTS.
-Map_UploadMarkerTilePlane1:
+WorldMap_UploadMarkerTilePlane1:
     .i8
     ldy #$00
 @rowLoop:
     stz a:VMDATAL
-    lda f:Map_MarkerTileRows,x
+    lda f:WorldMap_MarkerTileRows,x
     sta a:VMDATAH
     inx
     iny
@@ -176,7 +176,7 @@ Oam_DmaBuffer:
     stx a:MDMAEN
     rts
 
-Map_MarkerTileRows:
+WorldMap_MarkerTileRows:
     .incbin "rom/C2AECC.bin"
 
 ; Copies AnimScript_SpeedTableRom ($70 bytes) to animSpeedTable with MVN (Party_InitForMap).

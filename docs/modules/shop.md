@@ -1,15 +1,19 @@
 # Module `shop`
 
-Buying, selling and forging. A shop session runs inside the ring menu: the ring menu code in
-`ringmenu/main.s` opens it (`Shop_OpenBuy`, `Shop_OpenSell`, `Shop_OpenForge`), sets it up
-(`Shop_Setup`) and loops (`Shop_MainLoop`); this module holds what happens when the player
-confirms an entry, the price and gold arithmetic, and the shop messages.
+Buying, selling and forging. A shop session runs inside the ring menu: `shop/session.s` opens it
+(`Shop_OpenBuy`, `Shop_OpenSell`, `Shop_OpenForge`, reached through the ring menu's entry table
+`Shop_Open*Entry`), sets it up (`Shop_Setup`, which stayed in `ringmenu/ring.s` beside the ring
+helpers it calls) and loops (`Shop_MainLoop`); `shop/shop.s` holds what happens when the player
+confirms an entry, the price and gold arithmetic, and the shop messages; `shop/captions.s` the
+shop's part of the ring's help line (price, forge level, who can wear an item).
 
 ## Files
 
 | File | Range | What it holds |
 |---|---|---|
+| `src/shop/session.s` | `C0:6617-C0:6696` | opening the ring menu as a buy, sell or forge shop, the shop's main loop, closing |
 | `src/shop/shop.s` | `C0:7AB5-C0:8000` | confirm, buy, sell, forge, prices, giving and removing items, shop messages, text redraw |
+| `src/shop/captions.s` | `D0:D822-D0:DA60` | the shop's caption: forge level, price, who can wear an item; between them four small lookups that entries.s calls (item count and slot, recalculation, armour defence) |
 
 ## How a shop works
 
@@ -18,8 +22,8 @@ confirms an entry, the price and gold arithmetic, and the shop messages.
   `Shop_MainLoop` reuses the ring for the item list.
 - B goes to `Shop_Confirm`, which dispatches on the mode:
   - `Shop_Buy`: price (`Shop_GetPrice`, `Shop_AdjustPrice`), gold check (`Shop_CheckGold`),
-    `Gold_SubtractPrice`, `Shop_GiveItem`.
-  - `Shop_Sell`: 2/3 of the price (`Gold_AddPrice`), `Shop_RemoveSoldItem`, `Inventory_RemoveEntry`.
+    `Shop_SubtractPriceFromGold`, `Shop_GiveItem`.
+  - `Shop_Sell`: 2/3 of the price (`Shop_AddPriceToGold`), `Shop_RemoveSoldItem`, `Inventory_RemoveEntry`.
   - `Shop_Forge`: the weapon (`Shop_GetForgeWeapon`) must be below level 8 and below the limit kept
     in event flags `$B8+`; the cost comes from the upgrade table.
 - `Shop_AdjustPrice` doubles buying prices when the shopkeeper's type id (`shopkeeperType`) is

@@ -25,7 +25,7 @@ FlatMap_Show:
     lda a:nmiVector+2
     pha
     jsr FlatMap_InitPpu
-    jsl Map_InitMarkerSprites
+    jsl WorldMap_InitMarkerSprites
     jsr WorldMap_InstallUnpacker
     rep #$20
     .a16
@@ -164,14 +164,14 @@ FlatMap_Run:
     sta a:nmiVector
     rts
 
-; Flat map input (Joy_PollForLeader). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
+; Flat map input (WorldMap_PollLeaderPads). L: carry set, A = 1; B: carry set, A = 0. Otherwise carry
 ; clear, after Left/Right moving globeViewX by 4 and Up/Down globeViewY by 4 (& $1FC), switching
 ; to the lower half (FlatMap_ShowLowerHalf) going up past 0 or down to $180, and to the upper half
 ; going down past $1FC or up to $80 (at $180 and $80 only when the other half is shown; the
 ; wraps past 0 / $1FC switch without that test).
 ; Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 FlatMap_HandleInput:
-    jsr Joy_PollForLeader
+    jsr WorldMap_PollLeaderPads
     sep #$30
     .a8
     .i8

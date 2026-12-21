@@ -1,4 +1,4 @@
-; object/bosses/dark_lich.s
+; bosses/dark_lich.s
 ; C2:6DE7-C2:70B3
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

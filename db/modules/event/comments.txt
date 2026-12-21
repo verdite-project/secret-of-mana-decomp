@@ -36,8 +36,8 @@ C1:EA54 head Steps over the opcode and ends the frame.
 C1:EA59 head Opcode $08: waits until scripted moves are done.
 C1:EA62 head Opcode $09: re-checks the objects of the map (Event_RefreshObject) from slot 11 (slot 5 when mapEntityMode
 C1:EA62 head bit 7) down to slot 3; steps 1 byte and ends the frame.
-C1:EA84 head Re-evaluates one object's flag condition (Object_CheckFlagCondition with Y = entityOffset) and removes it
-C1:EA84 head (Object_Remove) when the condition fails or the slot is already empty. In: X = object. RTS.
+C1:EA84 head Re-evaluates one object's flag condition (Entity_CheckFlagCondition with Y = entityOffset) and removes it
+C1:EA84 head (Entity_RemoveObject) when the condition fails or the slot is already empty. In: X = object. RTS.
 C1:EA99 head Opcode $0A: steps 1 byte, then Map_RefreshLayersFar with carry set (reloads the map frames, renumbers the
 C1:EA99 head trigger tiles and redraws the screen); ends the frame.
 C1:EAA3 head Opcode $0B: stores lastDoor in returnDoor; steps 1 byte and ends the frame.
@@ -64,7 +64,7 @@ C1:EB50 head continues with the next opcode.
 C1:EB63 head Opcode $1F: steps 2 bytes and runs system command operand: 0-2 Stub_Menu_RunScreen (X = command, A = 0)
 C1:EB63 head then Screen_RestoreAfterMenu; 3 / 4 flightX = flightY = $0D80, flightMode = 2 / $84,
 C1:EB63 head Field_RequestWorldMapLanding and Event_OpEnd; 5 nothing; 6 Stub_Menu_RunSaveScreen (A = lastDoor) then
-C1:EB63 head Screen_RestoreAfterMenu; 7 jml Reset_Entry; 8-11 Stub_Party_ReequipWeapons; 12 Stub_Treasure_Open
+C1:EB63 head Screen_RestoreAfterMenu; 7 jml Reset_Entry; 8-11 Stub_Stats_ReequipPartyWeapons; 12 Stub_Treasure_Open
 C1:EB63 head (A = eventTriggerActor, X = eventOtherActor); 16 Stub_Party_SaveTriggerPosition (A = eventTriggerActor);
 C1:EB63 head 13-15 and 17+ jml Stub_Boot_ReloadProgram. Ends the frame.
 C1:EBF2 head Opcodes $20-$27: call script (opcode & 7) * $100 + operand and come back (one level): eventReturnPtr =

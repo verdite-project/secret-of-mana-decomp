@@ -49,8 +49,6 @@
 7E:00A3 1 layer2OriginRow        scope=mapFrames
 7F:FF00 $20 stampTable           note=8 stamp definitions of the piece being drawn, 4 bytes each: size byte, 24-bit address of the stamp's token stream (Map_DrawPiece); zeroed per frame with stampPlacements
 7F:FF20 $E0 stampPlacements      note=4-byte entries: +0 = $80 | stamp number, +2 = cell address in bank $7F; 0 ends the list (Map_DecodePieceTokens writes, Map_DrawPiece draws)
-# --- bank $7F map buffers
-7F:B800 $400 layer1TileProps     note=4-byte property record of each layer 1 metatile, 256 (192 from Tileset_ExpandProperties, $C0-$FF the per-map trigger copies of Map_AddTriggerTileLayer1); read by the collision (moveTileProps) and Map_NumberTriggerTiles
 7F:BC00 $400 layer2TileProps     note=same for layer 2
 7F:C000 $800 layer1Metatiles     note=256 metatiles of 8 bytes, four tilemap words (192 from Tileset_UnpackMetatiles, $C0-$FF copied by Map_AddTriggerTileLayer1); read by Map_BuildRowLayer1 / Map_BuildColumnLayer1
 7F:C800 $800 layer2Metatiles     note=same for layer 2 (Map_BuildRowLayer2 / Map_BuildColumnLayer2)
@@ -139,23 +137,23 @@
 7E:0000 1 spawnOffsetX         in=Entity_SetScrollWindow,Entity_SetSpawnWindow note=signed column offset of the window from the camera
 7E:0001 1 spawnWidthArg        in=C0:E058-C0:E11B note=window width as handed to Entity_PositionSpawnWindow (moved to spawnWidth)
 7E:0001 1 spawnOffsetY         in=C0:E11B-C0:E1A2 note=signed row offset of the window from the camera
-7E:0004 1 spawnLeft1           in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=left column of the window on layer 1
-7E:0005 1 spawnTop1            in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=top row of the window on layer 1
-7E:0006 1 spawnLeft2           in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=left column of the window on layer 2 (entities with flag bit 3)
-7E:0007 1 spawnTop2            in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=top row of the window on layer 2
-7E:0008 1 spawnWidth           in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=window width in cells ($FF = everything: few entities)
-7E:0009 1 spawnHeight          in=Entity_SetSpawnWindow,Entity_IsInWindow,Object_Remove note=window height in cells
+7E:0004 1 spawnLeft1           in=Entity_SetSpawnWindow,Entity_IsInWindow,Entity_RemoveObject note=left column of the window on layer 1
+7E:0005 1 spawnTop1            in=Entity_SetSpawnWindow,Entity_IsInWindow,Entity_RemoveObject note=top row of the window on layer 1
+7E:0006 1 spawnLeft2           in=Entity_SetSpawnWindow,Entity_IsInWindow,Entity_RemoveObject note=left column of the window on layer 2 (entities with flag bit 3)
+7E:0007 1 spawnTop2            in=Entity_SetSpawnWindow,Entity_IsInWindow,Entity_RemoveObject note=top row of the window on layer 2
+7E:0008 1 spawnWidth           in=Entity_SetSpawnWindow,Entity_IsInWindow,Entity_RemoveObject note=window width in cells ($FF = everything: few entities)
+7E:0009 1 spawnHeight          in=Entity_SetSpawnWindow,Entity_IsInWindow,Entity_RemoveObject note=window height in cells
 7E:0004 1 entityRecordsLeft      in=Entity_CopyList note=records still to copy (entityCount)
 7E:0000 1 entityXFlagBit         in=Entity_CopyRecord note=record byte 2 >> 1: its bit 6 (byte 2 bit 7) becomes entityTable+7 bit 6, bit 7 comes from byte 3
 # --- camera scrolling
 7E:0000 1 layerStepIn            in=Camera_ScaleStepForLayer note=A on entry: the camera step, bit 7 = direction, bits 0-6 = pixels; scaled by the layer's follow mode (sign put back from bit 7)
 7E:0000 2 scrollBackDistance     in=Camera_ScrollLayer1X,Camera_ScrollLayer1Y,Camera_ScrollLayer2X,Camera_ScrollLayer2Y note=pixels to scroll left / up (step & $7F), subtracted from the BG scroll and the camera (wrapped by the layer size)
 # --- Entity_TrySpawn
-7E:0000 1 oamAttrBits            in=Entity_TrySpawn,Object_SetSpritePriority note=bits merged into Actor::oamAttr: palette bits (entity +$3C bits 4-5 >> 3) in Entity_TrySpawn, priority bits in Object_SetSpritePriority
+7E:0000 1 oamAttrBits            in=Entity_TrySpawn,Entity_SetSpritePriority note=bits merged into Actor::oamAttr: palette bits (entity +$3C bits 4-5 >> 3) in Entity_TrySpawn, priority bits in Entity_SetSpritePriority
 7E:0300 2 setupSpawnX            in=Entity_TrySpawn note=pixel x of a set-up object's entity ((entity +10 & $7F) * 16), stored before Setup_RunMapObjectsFar; its reader in the set-up code is not traced
 7E:0302 2 setupSpawnY            in=Entity_TrySpawn note=pixel y ((entity +11 & $7F) * 16)
-# --- entity scan: Object_Remove sets the window to the whole map ($FF wide) before rescanning
-7E:000C 1 entityScanLeft         in=Entity_FindSpawnable,Entity_SpawnInitial,Entity_SpawnScrolledIn,Object_Remove note=entities still to look at in this scan (entityCount, or fewer for the scrolled-in scan)
+# --- entity scan: Entity_RemoveObject sets the window to the whole map ($FF wide) before rescanning
+7E:000C 1 entityScanLeft         in=Entity_FindSpawnable,Entity_SpawnInitial,Entity_SpawnScrolledIn,Entity_RemoveObject note=entities still to look at in this scan (entityCount, or fewer for the scrolled-in scan)
 7E:0000 2 wavePhase              in=Layer_AutoScrollWave note=the layer's wave phase (layerScrollState +10, 0-$3FF): bit 8 mirrors the quarter-wave index, bit 9 gives the sign of the step
 7E:CE00 $100 cameraSaveBackup note=copy of cameraSaveState (Camera_SaveStateAndBackup), copied back by Camera_RestoreBackup
 # --- movement working set (scope=actorMove: C1:B729-BFE0 here, C0:D229-DA6E in actor).
@@ -227,9 +225,9 @@
 7E:0002 2 centreShiftY1          in=Camera_BuildSavedState note=actor screenY - 112, for layer 1 y (layerScrollState+16)
 7E:0004 2 centreShiftX2          in=Camera_BuildSavedState note=the x shift for layer 2 (layerScrollState+32)
 7E:0006 2 centreShiftY2          in=Camera_BuildSavedState note=the y shift for layer 2 (layerScrollState+48)
-# --- Menu_CallAndApply
-7E:0010 2 menuArgX               in=Menu_CallAndApply note=X on entry, passed on in X to the ring menu
-7E:0012 2 menuArgY               in=Menu_CallAndApply note=Y on entry, passed on in Y to the ring menu
+# --- Field_RunRingMenu
+7E:0010 2 menuArgX               in=Field_RunRingMenu note=X on entry, passed on in X to the ring menu
+7E:0012 2 menuArgY               in=Field_RunRingMenu note=Y on entry, passed on in Y to the ring menu
 # --- TileAnim_Setup / TileAnim_AddEntry ("bytes left" read as entries left: one list byte per entry)
 7E:0000 1 tileAnimEntryIndex     in=TileAnim_Setup,TileAnim_AddEntry note=index of the entry being added: VRAM $3600 + (index & 7) * $40
 7E:0001 1 tileAnimEntriesLeft    in=TileAnim_Setup note=entries still to add: 2 * (next set start - this set start), at least 2
@@ -338,10 +336,10 @@
 7E:0014 2 propertyTableDest      in=Tileset_Load,Tileset_ExpandProperties note=address in bank $7F of the 4-byte property records being written: $B800 (layer 1 table), then $BC00
 # --- map display settings: Map_ApplyDisplaySettings copies the Map_DisplaySettings entry (9 bytes) to $20-$28
 7E:0000 2 displaySettingIndex    in=Map_ApplyDisplaySettings note=displaySettingByte & $3F, added to * 8: * 9 = the Map_DisplaySettings entry
-# --- Object_CheckFlagCondition
-7E:0000 1 condFlagValue          in=Object_CheckFlagCondition note=value of the event flag named by entity record +8
-7E:0001 1 condFlagMax            in=Object_CheckFlagCondition note=record +9 low nibble: highest value that passes
-7E:0002 1 condFlagMin            in=Object_CheckFlagCondition note=record +9 high nibble: lowest value that passes
+# --- Entity_CheckFlagCondition
+7E:0000 1 condFlagValue          in=Entity_CheckFlagCondition note=value of the event flag named by entity record +8
+7E:0001 1 condFlagMax            in=Entity_CheckFlagCondition note=record +9 low nibble: highest value that passes
+7E:0002 1 condFlagMin            in=Entity_CheckFlagCondition note=record +9 high nibble: lowest value that passes
 # --- Tileset_ReadAttributeBits
 7E:0001 1 attrBitsPlaced         in=C2:A2AD-C2:A2C6 note=the 4 new attribute bits moved to bits 2-4 (palette) or, for values >= 8, to bits 5-7 (priority, flips) of the metatile word's high byte
 7E:0001 1 attrPairFromOldByte    in=C2:A2CD-C2:A2E6 note=the code pair left in the old stream byte, moved to bits 2-3; the next byte's top pair is or-ed below it

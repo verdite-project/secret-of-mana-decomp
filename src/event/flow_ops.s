@@ -161,18 +161,18 @@ Event_OpRefreshObjects:
     inc z:eventScriptPtr
     rts
 
-; Re-evaluates one object's flag condition (Object_CheckFlagCondition with Y = entityOffset) and removes it
-; (Object_Remove) when the condition fails or the slot is already empty. In: X = object. RTS.
+; Re-evaluates one object's flag condition (Entity_CheckFlagCondition with Y = entityOffset) and removes it
+; (Entity_RemoveObject) when the condition fails or the slot is already empty. In: X = object. RTS.
 Event_RefreshObject:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x
     beq @remove
     ldy a:.loword(actors+Actor::entityOffset),x
-    jsl Object_CheckFlagCondition
+    jsl Entity_CheckFlagCondition
     bcs @done
 @remove:
-    jsl Object_Remove
+    jsl Entity_RemoveObject
 @done:
     rts
 
@@ -334,7 +334,7 @@ Event_OpGiveItem:
 ; Opcode $1F: steps 2 bytes and runs system command operand: 0-2 Stub_Menu_RunScreen (X = command, A = 0)
 ; then Screen_RestoreAfterMenu; 3 / 4 flightX = flightY = $0D80, flightMode = 2 / $84,
 ; Field_RequestWorldMapLanding and Event_OpEnd; 5 nothing; 6 Stub_Menu_RunSaveScreen (A = lastDoor) then
-; Screen_RestoreAfterMenu; 7 jml Reset_Entry; 8-11 Stub_Party_ReequipWeapons; 12 Stub_Treasure_Open
+; Screen_RestoreAfterMenu; 7 jml Reset_Entry; 8-11 Stub_Stats_ReequipPartyWeapons; 12 Stub_Treasure_Open
 ; (A = eventTriggerActor, X = eventOtherActor); 16 Stub_Party_SaveTriggerPosition (A = eventTriggerActor);
 ; 13-15 and 17+ jml Stub_Boot_ReloadProgram. Ends the frame.
 Event_OpSystem:
@@ -401,7 +401,7 @@ Event_OpSystem:
 @sub8Up:
     cmp #$0C
     bcs @sub12Up
-    jsl Stub_Party_ReequipWeapons
+    jsl Stub_Stats_ReequipPartyWeapons
     rts
 @sub12Up:
     bne @sub13Up

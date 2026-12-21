@@ -74,7 +74,7 @@ NameEntry_DrawCursor:
 ; Stores the entered name: clears the 12-byte record of character menuArgument in
 ; characterNames, converts each of the nameLength tiles of the name row (menuTilemap +
 ; $D2) back to a text code through the table at Text_MenuLabels+415, and calls
-; Stub_Character_Init with X = menuArgument * $200. JSL.
+; Stub_Stats_InitCharacter with X = menuArgument * $200. JSL.
 NameEntry_StoreName:
     lda a:.loword(nameLength)
     pha
@@ -136,7 +136,7 @@ NameEntry_StoreName:
     sep #$20
     .a8
     php
-    jsl Stub_Character_Init
+    jsl Stub_Stats_InitCharacter
     plp
     rtl
 

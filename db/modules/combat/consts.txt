@@ -1,13 +1,3 @@
-# Actor::kindFlags (Stats_ClassifyActor, by baseType)
-ACTOR_KIND_SHADOW_X    $01 ActorKind    # types $20, $2E, $3F (the three Shadow X)
-ACTOR_KIND_ORB_OR_CHEST $10 ActorKind   # types $55-$56 (Crystal Orb, Treasure Chest)
-ACTOR_KIND_NONCOMBAT   $20 ActorKind    # types $83 and up: no stats
-ACTOR_KIND_BOSS        $40 ActorKind    # types $57-$7F (from Mantis Ant on): attack records, no rewards
-ACTOR_KIND_CHARACTER   $80 ActorKind    # types $80-$82
-# Actor::refreshFlags
-REFRESH_TYPE           $01 Refresh      # typeId changed (Combat_UpdateStatusForm)
-REFRESH_STATUS         $02 Refresh      # status changed (Combat_ApplyStatus)
-REFRESH_STATS          $04 Refresh      # recalculate (Combat_DetectStatusChanges)
 # Actor::hpChangeKind
 HP_CHANGE_HP_LOST      $D0 HpChange
 HP_CHANGE_HP_GAINED    $D8 HpChange
@@ -16,6 +6,3 @@ HP_CHANGE_MP_GAINED    $E8 HpChange
 # other
 WEAPON_MANA_SWORD      $11 Weapon       # weapon record equipped by Spell_HandleOrbOrManaMagic
 GOLD_SUBTRACT          $37 Gold         # X value that makes Gold_AddOrSubtract subtract
-# combatEvents bits
-COMBAT_EVENT_REFRESH_PARTY $40 CombatEvent  # the party display must be refreshed (Combat_UpdateActor code 3)
-COMBAT_EVENT_BOSS_DIED     $80 CombatEvent  # BattleMsg_Update waits

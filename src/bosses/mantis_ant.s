@@ -1,4 +1,4 @@
-; object/bosses/mantis_ant.s
+; bosses/mantis_ant.s
 ; C2:3D48-C2:3F78
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

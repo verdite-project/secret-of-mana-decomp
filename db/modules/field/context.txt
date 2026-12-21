@@ -23,9 +23,9 @@ C0:B5DB-C0:B5E3 scope=+worldMap
 C0:C45E-C0:C481 scope=+mapHeader
 C0:CB3D-C0:CB3F scope=+mapFrames
 # Map entity list and object removal run with DB = $7E: Entity_LoadList sets it (C0:DCDF-DCE2
-# lda #$7E / pha / plb); Object_Remove is called from the event VM (DB = $7E, field
+# lda #$7E / pha / plb); Entity_RemoveObject is called from the event VM (DB = $7E, field
 # contexts); Entity_SpawnScrolledIn from Actor_UpdateAnimation, whose callers set DB = $7E
-# (Field_AnimateParty C0:F4AB, Field_AnimateObjectsGroup1-3). They read entityTable
+# (Actor_AnimateParty C0:F4AB, Object_AnimateGroup1-3). They read entityTable
 # (7E:C800), entityListCount (7E:E800) and the saved positions at 7E:CD70 as a: operands.
 C0:DCDC-C0:E1A2 DB=$7E
 C0:E038-C0:E058 scope=+effectTiles
@@ -61,6 +61,9 @@ C1:BFE0-C1:C583 scope=tileAnim2
 C1:B17E-C1:B1D0 scope=tileAnim2,mapHeader
 # TileAnim_Setup is called from Map_LoadHeader with the header byte in $1C (scope mapHeader).
 C1:B0EC-C1:B147 scope=mapHeader
+C1:DC65-C1:DC68 Y=Actor:onTarget
+# Field_ApplyItemResult / Field_StartItemEffect load effect tiles for the item user (scope effectTiles, magic)
+C1:DBC6-C1:DC8F scope=+effectTiles
 # AttackAnim_GetTargetRange keeps the distance to each of the three opposing slots in $00-$02.
 C1:E4CC-C1:E61D scope=attackRange
 # Map_LoadTileGraphics / TileGfx_LoadList are called from Map_LoadHeader with the header byte in $1C

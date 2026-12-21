@@ -2,5 +2,3 @@
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C1:25F5 Ai_TypeTable+9  # banktable runtime reads D0:0009-D0:0F99, inside the object at D0:0000
 C1:2674 Ai_TypeTable+9  # banktable runtime reads D0:0069-D0:0829, inside the object at D0:0000
-C1:DC18 .loword(Gfx_WeaponTiles+10320)  # ptrarg Y of the call at C1:DC1E
-C1:DC1B ^(Gfx_WeaponTiles+10320)  # ptrarg bank of the call at C1:DC1E

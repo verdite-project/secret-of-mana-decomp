@@ -1,3 +1,4 @@
+7E:0295 2 selfObject               in=SpringBeak_Init,Aegagropilon_Init,DarkLich_Init note=record of the object being set up, given to the spawned parts as params
 # --- the set-up engine's part of tileStreamList (magic's per-frame stream list is not used
 #     while objectSetupMode bit 7 is set); scoped so other code keeps tileStreamList
 7E:0E60 9 setupObjectBusy       scope=setupObj note=1 = record 7E:E600 + $200 * n in use (SetupObj_Allocate)
@@ -67,7 +68,7 @@
 7E:0295 2 matrixScaleX             in=ManaBeast_UpdateMatrixXY note=ManaBeast::scale
 7E:0295 2 moveStepX                in=LimeSlime_MoveTowardTarget note=LimeSlime_StepOffsets x of targetDir, added to mapX
 7E:0295 2 newDirection             in=GreatViper_ChooseIdleList note=quadrant 0-3 to the nearest character, turned by one either way when opposite; becomes targetDir
-7E:0295 2 newXSpeed                in=SetupObj_SetRandomSpeed note=random -1, 0 or 1: the new xSpeed (the randomYSpeed entry keeps what is here)
+7E:0295 2 newXSpeed                in=BitingLizard_SetRandomSpeed note=random -1, 0 or 1: the new xSpeed (the randomYSpeed entry keeps what is here)
 7E:0295 2 orbOwner                 in=Gigas_SpawnOrbs note=record of the Gigas: each orb's params+10
 7E:0295 2 orbSin                   in=GigasOrb_AdvanceAngles,GigasOrb_Place note=sin of the first angle (params): x factor of the radius
 7E:0295 2 parentMirrorBit          in=SpringBeakPart_Run note=the parent's flags & $0040 (h-flip), copied into the part's flags
@@ -97,7 +98,7 @@
 7E:0297 2 matrixScaleY             in=ManaBeast_UpdateMatrixXY note=ManaBeast::angle, used as the y scale
 7E:0297 2 matrixSin                in=LimeSlimeBody_Follow,ManaBeast_UpdateMatrix note=sin of the rotation angle
 7E:0297 2 moveStepY                in=LimeSlime_MoveTowardTarget note=y step, added to mapY
-7E:0297 2 newYSpeed                in=SetupObj_SetRandomSpeed note=random -1, 0 or 1: the new ySpeed
+7E:0297 2 newYSpeed                in=BitingLizard_SetRandomSpeed note=random -1, 0 or 1: the new ySpeed
 7E:0297 2 orbCos                   in=GigasOrb_AdvanceAngles,GigasOrb_Place note=cos of the second angle (params+2): y factor of the radius
 7E:0297 2 piece4OffsetX            in=Tropicallo_SwingPieces note=sin(angle + $200), then 2 * it - piece4Shift: x offset of piece 4
 7E:0297 2 reappearY                in=Tropicallo_Reappear note=y of the chosen spot

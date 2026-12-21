@@ -11,7 +11,7 @@
 ; Applies inflictStatus (minus statusProtect, which is also stripped from the current status) to
 ; actor X and settles the result: revival (Combat_OnRevive), death (only STATUS_DEAD kept),
 ; conflicting statuses, timers (statusDuration = effectPower / 4 - magicDefense / 2, at least
-; 20), a cleared confusion (Party_ApplyConfusionControlsFar), stats, statusTickCounter = 5, form
+; 20), a cleared confusion (Combat_ApplyConfusionControlsFar), stats, statusTickCounter = 5, form
 ; and attack record; queues the status messages while any character is present and alive.
 ; Returns at once when nothing changed. In: X = actor, D = $0300. Out: newStatus = bits that
 ; took effect. RTL.
@@ -145,7 +145,7 @@ Combat_ApplyStatus:
 @checkConfusionCleared:
     lda z:<saCleared
     bpl @recalculate
-    jsl Party_ApplyConfusionControlsFar
+    jsl Combat_ApplyConfusionControlsFar
 @recalculate:
     jsl Stats_Recalculate
     sep #$20

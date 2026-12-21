@@ -43,6 +43,28 @@ style; `docs/database.md` has the file formats. This file is the method and the 
   `PHD / PHP / REP #$20 / TSC / SEC / SBC #n / TCD / TCS` (locals on the stack).
   Say so in the header comment when a routine does any of these.
 
+## Name prefix and file
+
+A routine's prefix names its subsystem, the module whose directory holds its file: a routine in
+`src/shop/` is `Shop_*`. When the prefix and the file disagree, decide from the code which is
+wrong. A run of routines that does another subsystem's work becomes a file of that subsystem
+(`db/layout.txt`; at least about 3 routines or 100 bytes, or a clear unit such as a table and
+its accessor); a routine that does its file's work under a misleading prefix is renamed. Left as
+they are, by design:
+
+- helper prefixes that are not a subsystem (`Math_`, `Oam_`, `Palette_`, `Dma_`, `Gfx_`,
+  `Vram_`, `Ppu_`, `Screen_`, `Ui_`): such a helper belongs to the file that holds it; the
+  original program keeps several copies near their users (`Math_Divide` in
+  `ringmenu/entries.s`, `Math_MulPercent` in `combat/items.s`, `Math_DivideBy10` in
+  `field/hud.s`);
+- far-call stubs and thunks (`Stub_*`, `Jump_*`, `*Entry`, `*Far`, `*Thunk`), which sit in the
+  entry table of the bank or beside their caller, and `Unused_*` copies;
+- the boot program (module `boot`) is a separate program with its own `Joy_`, `Title_`,
+  `Boot_` routines; the game's joypad routines are `Joypad_*`.
+
+The tree is at the limit of ld65 2.18, 255 object files (`ld65: Too many input files` at 256):
+a new file must be paid for by merging two others.
+
 ## RAM, fields, constants
 
 - Before naming a RAM address, check whether it already has a name anywhere in the

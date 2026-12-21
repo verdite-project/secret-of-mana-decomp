@@ -8,7 +8,7 @@
 
 .export WorldMap_Run, WorldMap_LandAndEnterField, WorldMap_EnterFieldAtDestination, WorldMap_Turn
 .export WorldMap_ScrollSky, WorldMap_AddVelocity, WorldMap_CalcVelocity, Screen_ForceBlank
-.export Joy_PollForLeader
+.export WorldMap_PollLeaderPads
 
 ; World map (Mode 7 flight) main loop; entered with jmp from Field_UpdateMapChange. Calls
 ; WorldMap_OrbitRoamingSprite, then WorldMap_Restart: blanks the screen, runs WorldMap_Init,
@@ -57,7 +57,7 @@ WorldMap_Restart:
     jsr WorldMap_UpdateShadowWindow
     jsr WorldMap_DrawFlammie
     jsl World_BuildOam
-    jsr Joy_PollForLeader
+    jsr WorldMap_PollLeaderPads
     jsr WorldMap_UpdateViewFade
     jsr WorldMap_UpdateSpinAndSound
     sep #$20
@@ -1355,11 +1355,11 @@ Screen_ForceBlank:
     rts
 
 ; Reads the pads for the actor eventTriggerActor drives. If its controllerMask has bit 1 (bit 2),
-; first moves pending controllerNewButtons into controller 2's (3's) byte, runs Joy_Poll, then
+; first moves pending controllerNewButtons into controller 2's (3's) byte, runs Joypad_Poll, then
 ; copies that controller's new presses and held word over controller 1's (controllerNewButtons,
 ; joypadHeld).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
-Joy_PollForLeader:
+WorldMap_PollLeaderPads:
     sep #$20
     .a8
     rep #$10
@@ -1377,7 +1377,7 @@ Joy_PollForLeader:
     lda z:controllerNewButtons
     sta z:controllerNewButtons+1
 @poll:
-    jsr Joy_Poll
+    jsr Joypad_Poll
     sep #$20
     rep #$10
     ldx z:eventTriggerActor

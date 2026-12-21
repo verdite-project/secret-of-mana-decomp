@@ -1,4 +1,4 @@
-; object/bosses/mech_rider.s
+; bosses/mech_rider.s
 ; C2:70B3-C2:74F9
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

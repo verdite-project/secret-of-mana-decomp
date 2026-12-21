@@ -1,4 +1,4 @@
-; object/bosses/kettle_kin.s
+; bosses/kettle_kin.s
 ; C2:41F8-C2:42E1
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

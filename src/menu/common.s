@@ -8,7 +8,7 @@
 
 .export Ui_WaitForVblank, Menu_FadeOut, Menu_FadeIn, Menu_FindCharacterController
 .export WeaponLevels_FillTopStrip, Menu_DrawCharacterName, Ui_PlaySoundEffect
-.export Event_CountFlagsEqualOne, Save_CountSlotFlags, Menu_CursorSprites, Menu_ModeStates
+.export Menu_CountEventFlagsEqualOne, Save_CountSlotFlags, Menu_CursorSprites, Menu_ModeStates
 .export Menu_WidgetHandlers, Menu_StateInits
 
 ; Waits for the start of the next vblank (HVBJOY bit 7).
@@ -182,7 +182,7 @@ Ui_PlaySoundEffect:
 
 ; Out: A = how many of the event flags $90-$97 (eventFlags, DB = $7E) equal 1; Y = A. JSL,
 ; returns RTL.
-Event_CountFlagsEqualOne:
+Menu_CountEventFlagsEqualOne:
     phx
     .i16
     ldx #$0000

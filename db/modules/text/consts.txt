@@ -1,9 +1,10 @@
-TEXT_CODE_OPEN           $50 TextCode
-TEXT_CODE_CLOSE          $51 TextCode
-TEXT_CODE_CLEAR          $52 TextCode
-TEXT_CODE_PRINT          $53 TextCode
-TEXT_CODE_CHOOSE_STEP    $5A TextCode
-TEXT_CODE_CREDITS        $7D TextCode
+# dialogueFlags bits
+DIALOGUE_ROW_FULL           $01 DialogueFlag
+DIALOGUE_GOLD_PENDING       $04 DialogueFlag    # a gold amount is waiting to be printed
+DIALOGUE_IN_SUBSTRING       $08 DialogueFlag
+DIALOGUE_KEEP_POSITION      $10 DialogueFlag    # keep the stream position
+DIALOGUE_PAGE_CLEAR         $40 DialogueFlag    # the page needs clearing
+DIALOGUE_PAGE_ENDED         $80 DialogueFlag    # close or choose
 MENU_MODE_NAMING         $00 MenuMode
 MENU_MODE_FILE_SELECT    $06 MenuMode
 MENU_MODE_SAVE           $07 MenuMode

@@ -238,6 +238,51 @@ C2:50EE head TropicalloBlink state 1: at stateTimer 12 fades palette row 15 to p
 C2:50EE head   8 steps) and goes to state 2; frees itself (carry set) once the Tropicallo (params+4) is in state 4 or
 C2:50EE head   later (Tropicallo_StartThrow on).
 C2:511F head TropicalloBlink state 2: the same with params+2, back to state 1.
+
+# --- Aegagropilon (record 14)
+C2:5150 head Aegagropilon initRoutine: frame bank $C7, groundOffset $2A, sizeIndex $11, attack entry $5F
+C2:5150 head   (Stub_Stats_LoadAttackRecord); spawns two AegagropilonPart_Update records (flags $3801) with
+C2:5150 head   params+0 = self, params+2 = part index 0 / 1. Failed allocations are not tested.
+C2:5193 head Aegagropilon ChooseIdleList hook: by the low byte of mode (Aegagropilon_IdleListRoutines).
+C2:519E head Word table: idle-list routines for mode 0 and 1.
+C2:51A2 head Idle list in mode 0: targets the nearest character (4 directions); Aegagropilon_IdleList02 once mode bit 15 is set
+C2:51A2 head   (Aegagropilon_AttackMode1) or on a 1-in-3 chance, else Aegagropilon_WalkLists[targetDir]. Out: A = list.
+C2:51C9 head Idle list in mode 1: Aegagropilon_IdleList01.
+C2:51CD head Aegagropilon ChooseAttack hook: by the low byte of mode (Aegagropilon_AttackRoutines).
+C2:51D8 head Word table: attack routines for mode 0 and 1.
+C2:51DC head Attack in mode 0: aims (dir 4); with mode bit 15 set, targetDir 1 and target distance
+C2:51DC head   (SetupObj_GetTargetDistance16) < 2: Aegagropilon_AttackList04; else when the 8-way direction to the target is 4 or
+C2:51DC head   more: Aegagropilon_AttackList02; else without COMBAT_FLAG_WALL in Actor::combatFlags: Aegagropilon_AttackList01; else when the target's status
+C2:51DC head   is clear one of the two words of Aegagropilon_WallAttackLists at random, otherwise Aegagropilon_IdleList02.
+C2:51DC head   Out: carry clear, A = list.
+C2:5248 head Attack in mode 1: the first time (sets mode bit 15) one of the four words of Aegagropilon_FirstAttackListsMode1
+C2:5248 head   at random, carry clear; after that Aegagropilon_AttackList03 with the carry left by Aegagropilon_ChooseAttack
+C2:5248 head   (its asl of mode's low byte: clear for mode 1). Out: A = list.
+C2:526A head Aegagropilon hitRoutine: the word of Aegagropilon_HitListsByMode indexed by the low byte of mode.
+C2:526A head   Out: A = list.
+C2:5277 head Aegagropilon OnDeath hook: nothing.
+C2:5278 head Aegagropilon move routine (op $02): z += zSpeed (16.16 with zSub), clamped at the ground (z, zSub and
+C2:5278 head   both zSpeed words cleared); zSpeed += setupGravity, then SetupObj_MoveSubpixelWithCollision. In: X = self.
+C2:52B0 head Aegagropilon end test (op $04): carry set while z >= $200 (high in the air). In: X = self.
+C2:52B7 head Op $10 routine (Aegagropilon_Action14 / 15): holds the swallowed target (SetupObj_SwallowTarget, which
+C2:52B7 head   leaves Y = target actor) at self's map position; when the target is free (status, effectState and
+C2:52B7 head   displayFlags clear) puts it into reaction $24 (status bit 0, flinchTimer $20). In: X = self.
+C2:52F0 head Marks a hit on the target (BossObject::targetSlot): ORs the target slot's bit into self's pendingHits and
+C2:52F0 head   self's bit (record index from actors+$600) into the target actor's struckMask. The mirror of
+C2:52F0 head   SetupObj_MarkHitOnTarget, which puts self's bit into the target's pendingHits. Called by op $10 of
+C2:52F0 head   Aegagropilon_Action16. In: X = self. Out: X = setupCurObject.
+C2:5329 head Lets the target go: reaction REACTION_RELEASED (unless the target has an effect, or bit 7 of self's status low byte is
+C2:5329 head   set), flinchTimer 1, displayFlags bit 7 cleared. Op $10 of Aegagropilon_Action16. In: X = self.
+C2:5354 head Handler of the two Aegagropilon parts: dispatches state (AegagropilonPart_States).
+C2:535C head States of AegagropilonPart_Update: Start, Run.
+C2:5360 head AegagropilonPart state 0: frame bank $C7, slotState 1, sprite script $87 (kept in params+4), action
+C2:5360 head   handler AegagropilonPart_FollowParent; part 1 gets SETUPOBJ_HFLIP; falls through into AegagropilonPart_Run.
+C2:538B head AegagropilonPart state 1: follows the parent's current action (AegagropilonPart_MatchParentAction) until
+C2:538B head   the parent (params+0) reaches state 6 (its death fade), then frees itself (carry set).
+C2:539F head AegagropilonPart action handler: stays at the parent's map position, y + $28, z + $50.
+C2:53BD head Sets the part's sprite script from the parent's currentAction: word table AegagropilonPart_AnimByActionPart0 for
+C2:53BD head   part 0, AegagropilonPart_AnimByActionPart1 for part 1; only when it changed (params+4). In: X = part, Y = parent. Out: X = part.
+C2:52EF head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C2:53F1 head Spikey Tiger / Blue Spike initRoutine: frame bank $C7, mode 0, params+14 = 0 (Blue Spike's low-HP list
 C2:53F1 head   not given yet), z = $400 (starts in the air), shadowSize 5. In: X = self.
 C2:540C head Spikey Tiger ChooseIdleList hook: targets the nearest character (4 directions); list for targetDir
@@ -1077,3 +1122,20 @@ C2:977B head State 20: as GreatViper_TriggerDefeatEvent but frees the record eve
 C2:986D head Handler of the Mana Beast's glow sprite: ManaBeastGlow_States[state].
 C2:989C head State 1: rotates the glow colours each frame.
 C2:98A1 head Rotates sprite colours 12-15 of sprite rows 5 and 6 one place (spritePaletteShadow).
+C2:EFBE head Lets the swallowed character targetSlot go without a reaction: flinchTimer = 1, displayFlags bit 7
+C2:EFBE head   cleared (the tail of GreatViper_ReleaseTarget). M = 8 inside, 16 on return.
+C2:EFDC head Attack routines of WallFaceCaster_UpdateRight: 2 per spawnParam (Wall Face, Doom's Wall).
+C2:EFE4 head Attack routines of WallFaceCaster_UpdateLeft: 4 per spawnParam; the 4th entry (0) is never used (attack 0-2).
+C2:EFF4 head Eye frame pointers (words) the left overlay looks for; WallFaceOverlay_LeftAnims holds the matching scripts.
+
+# --- Kettle Kin colour pulse
+C2:D3F9 head Handler spawned by the set-up script of type $70 (Kettle Kin, `spawn $2000, code:C2D3F9`):
+C2:D3F9 head   ColorPulseTask_States[state].
+C2:D407 head State 0: state 1, stateTimer 0.
+C2:D411 head State 1: at frame 6 fades colour 15 of row 13 to palette $19 in 3 steps (palette task, Y = $8F0D:
+C2:D411 head   one colour), state 2, stateTimer 0.
+C2:D431 head State 2: at frame 6 fades the colour back to palette $16, state 1.
+
+# --- data
+C2:F00C head Scripted-object record 11 (13 words, docs/formats/action-scripts.md): the dragons. Its lists and action
+C2:F00C head   scripts follow (Dragon_ActionTable); left to the action-script codec.

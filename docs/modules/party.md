@@ -11,7 +11,7 @@ moved and drawn by `actor`; damage is computed in `combat`.
 | File | Range | What it holds |
 |---|---|---|
 | `src/party/controllers.s` | `C0:BCF3-C0:C059` | controllers taking and releasing characters, triggers, HUD controller marks |
-| `src/party/frame.s` | `C0:EB02-C0:EE8C` | `Party_UpdateFrame`, HUD digits, palette cycles, `Sprite_ParseFrameFar` |
+| `src/party/frame.s` | `C0:EB06-C0:EE8C` | `Party_UpdateFrame`, HUD digits, palette cycles |
 | `src/party/follow.s` | `C0:EE8C-C0:F1AE` | `Party_FollowLeader`, `Party_ComputeFollowSpeed`, gathering at triggers |
 | `src/party/contacts.s` | `C1:CD4E-C1:D42A` | `Party_UpdateObjectContacts`, weapon hit boxes, striking map tiles |
 | `src/party/map_entry.s` | `C1:DC8F-C1:E0D7` | entering a map, ground tiles, palettes, character init |
@@ -21,12 +21,12 @@ moved and drawn by `actor`; damage is computed in `combat`.
 ## Entry points
 
 - `Party_UpdateFrame` (`C0:EB06`, every field frame): characters, followers, objects.
-- `Party_UpdateObjectContacts` (jsl from `Field_MoveActors`, `actor`).
+- `Party_UpdateObjectContacts` (jsl from `Actor_MoveAll`, `actor`).
 - `Controller_ToggleCharacter` (far form `Controller_ToggleCharacterFar`): from Select, from the
-  multitap change in `Joy_ReadHardware`, and from `Event_OpPartyRemove`.
+  multitap change in `Joypad_ReadHardware`, and from `Event_OpPartyRemove`.
 - `Party_GatherToTrigger` (`C0:F025`, event VM), `Party_HandleDashInput` (`C2:B665`, field frame),
   `Ppu_ResetRegisters` (`C2:B5E7`, reset and file load).
-- `Party_ResetCombatState`, `Party_InitNewGame`, `Party_ReequipWeapons` and
+- `Combat_ResetPartyState`, `Party_InitNewGame`, `Stats_ReequipPartyWeapons` and
   `Party_SaveTriggerPosition` are in `combat` (far entries of `C0:3800`).
 
 ## Controllers and characters
@@ -42,7 +42,7 @@ each HUD record.
 ## Contacts
 
 `Party_UpdateObjectContacts`, per character: distance and facing tests against each object, the
-weapon box (`$C0/$C2`) against the hurt box (`Combat_TestWeaponBoxes`, sets `pendingHits`),
+weapon box (`$C0/$C2`) against the hurt box (`Party_TestWeaponBoxes`, sets `pendingHits`),
 contact bits latched per character (`$4E`, `$50-$58`, unnamed), and `Party_StrikeMapTile` for
 breakable tiles (`pendingRowFlags/Offset`).
 

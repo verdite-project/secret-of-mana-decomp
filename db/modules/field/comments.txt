@@ -26,18 +26,18 @@ C0:B03F head NMITIMEN = NMITIMEN_GAME, waits for the first NMI, fieldFramePhase 
 C0:B03F head Field_RunFrame, nmiRequest bit 0 and wait for Field_Nmi to clear it, then
 C0:B03F head fieldFramePhase = (fieldFramePhase + 1) mod FIELD_PHASE_COUNT.
 C0:B03F head Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @frameLoop.
-C0:B08C head One field frame, in this order: Dialogue_RunFrame; Event_UpdateFar (while eventState is
+C0:B08C head One field frame, in this order: Field_RunDialogueFrame; Event_UpdateFar (while eventState is
 C0:B08C head nonzero, only in FIELD_PHASE_EVENT); Oam_BeginFrame; Field_UpdateBg3Scene;
-C0:B08C head Screen_UpdateEffects; Layer_AutoScroll; Joy_Poll; Field_ApplyPads; Field_MoveActors;
+C0:B08C head Screen_UpdateEffects; Layer_AutoScroll; Joypad_Poll; Field_ApplyPads; Actor_MoveAll;
 C0:B08C head Field_UpdateMapChange (may leave the loop); Map_UpdateScrollRequests; TileAnim_Update;
 C0:B08C head TileAnim2_Update; PaletteAnim_Update; Party_UpdateFrame; Field_RunPhaseTask;
 C0:B08C head Object_DrawAll; Oam_HideUnused. D = 0, DB = 0.
 C0:B08C head Entered with A 8-bit, X/Y 16-bit (traced); ends with brl Oam_HideUnused.
 C0:B0D3 head Spreads the slower jobs over the FIELD_PHASE_COUNT phases by fieldFramePhase:
-C0:B0D3 head 0 Field_AnimateObjectsGroup1 + Object_SortDrawLists; 1 Field_EndSpellHold +
-C0:B0D3 head Field_AnimateObjectsGroup2; 2 Field_AnimateObjectsGroup3 + Field_HandleMenuButtons;
-C0:B0D3 head 3 Field_AnimateParty; 4 Palette_StepTint (only while paletteAltSource is set) +
-C0:B0D3 head Party_BuildWeaponPiecesSlots12. Each tail is a jmp. D = 0.
+C0:B0D3 head 0 Object_AnimateGroup1 + Object_SortDrawLists; 1 Field_EndSpellHold +
+C0:B0D3 head Object_AnimateGroup2; 2 Object_AnimateGroup3 + Field_HandleMenuButtons;
+C0:B0D3 head 3 Actor_AnimateParty; 4 Palette_StepTint (only while paletteAltSource is set) +
+C0:B0D3 head Actor_BuildWeaponPiecesSlots12. Each tail is a jmp. D = 0.
 C0:B0D3 head Entered with A 16-bit, X/Y 16-bit (traced); sets 8-bit A.
 C0:B102 head Phase 1 task: ends the spell hold. partyScriptControl bit 6 is set by the spell code
 C0:B102 head (Spell_SetupMissiles, effect kind 8); it is cleared here once no live actor (slotState 1-$7F; slots
@@ -79,7 +79,7 @@ C0:B2F6 head +0-+4 = 0. Out: Y = record offset.
 C0:B2F6 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:B313 head Character_SetPaletteCycle with carry set and DB = $7E (the attack palette effect).
 C0:B313 head In: X = actor. Preserves DB.
-C0:B31F head Party_ClearBarrelStatusFar with DB = $7E: Actor_ClearBarrelStatus for actor slots 0-2 (a live
+C0:B31F head Party_ClearBarrelStatusFar with DB = $7E: Party_ClearCharacterBarrelStatus for actor slots 0-2 (a live
 C0:B31F head character with STATUS_BARREL and none of the status+1 bits $C1 loses it; with effectState 0 also
 C0:B31F head an action other than ACTION_SWING is cancelled and the weapon graphics reloaded). Called by
 C0:B31F head Field_TryTalk. Preserves DB; X changed.
@@ -427,18 +427,18 @@ C0:DDBE head entry (+0 = 0), skips spawned ones (+0 bit 7), tries the rest (Enti
 C0:DDBE head entityScanLeft entries and not past entry 48. In: X = actor slot, Y = entityTable offset.
 C0:DDBE head Out: carry set = spawned (Y = its entry), clear = none; running off entry 48 also returns set.
 C0:DDE3 head Tries to spawn entity Y into actor slot X. The entity's flag condition must hold
-C0:DDE3 head (Object_CheckFlagCondition) and, unless entityTable+7 bit 6, it must be inside the spawn window
+C0:DDE3 head (Entity_CheckFlagCondition) and, unless entityTable+7 bit 6, it must be inside the spawn window
 C0:DDE3 head (Entity_IsInWindow). Types $57-$7F are set-up objects: objectSetupMode = $80, setupSpawnX/Y =
 C0:DDE3 head tile x/y * 16, Setup_RunMapObjectsFar runs the type's script. Other types fill actor X:
 C0:DDE3 head slotState 1, a previous offscreen occupant's position saved (Entity_SavePosition), fields
 C0:DDE3 head +$02-$61 cleared, spawnPlacement, spawnTypeId, objectEvent (+$3C-$3F) = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
 C0:DDE3 head $D3), type record, position tile * 16 + 8, facing and layer from +$3C, entity links (entityOffset,
-C0:DDE3 head entityTable+2, +0 = $81). Normally it then sets palette bits from +$3C, Object_SetSpritePriority and
-C0:DDE3 head Ai_StartFar; in mapEntityMode bit 7 it calls Object_SetSpritePriority and falls through into
-C0:DDE3 head Object_InitPaletteAndMonster (palette, monster stats, AI). Out: carry set = spawned, clear = not.
-C0:DF48 head Actor_LoadPaletteFar, then Object_InitMonster (stats, weapon graphics, AI) for actor X.
-C0:DF48 head Out: carry set; X = effectActor (see Object_InitMonster).
-C0:DF51 head Far entry of Object_InitPaletteAndMonster. RTL.
+C0:DDE3 head entityTable+2, +0 = $81). Normally it then sets palette bits from +$3C, Entity_SetSpritePriority and
+C0:DDE3 head Ai_StartFar; in mapEntityMode bit 7 it calls Entity_SetSpritePriority and falls through into
+C0:DDE3 head Entity_InitPaletteAndMonster (palette, monster stats, AI). Out: carry set = spawned, clear = not.
+C0:DF48 head Actor_LoadPaletteFar, then Entity_InitMonster (stats, weapon graphics, AI) for actor X.
+C0:DF48 head Out: carry set; X = effectActor (see Entity_InitMonster).
+C0:DF51 head Far entry of Entity_InitPaletteAndMonster. RTL.
 C0:DF55 head Sets the OAM priority bits (oamAttr bits 4-5) of actor X from spawnPlacement bits 0-2: values 4-7 give
 C0:DF55 head priority (value & 3); values 0-3 give priority 2, then Actor_ReadGroundTileFar.
 C0:DF85 head Tests whether entity Y's tile position lies in the spawn window: spawnLeft1/spawnTop1, or
@@ -451,7 +451,7 @@ C0:DFD4 head from there. In: X = the actor slot to fill. Out: Entity_FindSpawnab
 C0:E00C head Removes object X (Event_RefreshObject): when its slot is active, frees it and saves its position
 C0:E00C head (Entity_SavePosition); clears offscreen; then rescans the whole entity list with a whole-map
 C0:E00C head window so a waiting entity can take slot X. RTL.
-C0:E034 head Far entry of Object_InitMonster. RTL.
+C0:E034 head Far entry of Entity_InitMonster. RTL.
 C0:E038 head Monster set-up of object X: Stub_Stats_InitActor with A = spawnTypeId, Actor_LoadWeaponGraphics,
 C0:E038 head then Ai_StartFar with A = spawnTypeId of the actor in effectActor. Out: X = effectActor.
 C0:E058 head Sets the spawn strip for scroll spawning on the side the leader (leaderActor) is moving to
@@ -464,7 +464,6 @@ C0:E0EB head left of and above the camera (falls into Entity_PositionSpawnWindow
 C0:E111 head Stores the window size (spawnWidth, spawnHeight) and places the window: spawnLeft1/spawnTop1 =
 C0:E111 head layer 1 camera tile + offset, spawnLeft2/spawnTop2 likewise for layer 2, each wrapped at the
 C0:E111 head layer's size. In: A = height << 8 | y offset, spawnOffsetX = width << 8 | x offset.
-C0:E1A2 head Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
 C1:B033 head Per-frame map tile animation: with DB = $7F, steps entry (frameCounter & 7) of tileAnimEntries
 C1:B033 head (TileAnim_StepEntry), then sets tileAnimFlags = $C0. Skipped unless tileAnimFlags bit 6.
 C1:B033 head Entered with jsl (Field_RunFrame); D = $0000.
@@ -648,11 +647,11 @@ C1:C491 head Builds the next two-tile frame (+$40) scrolled up one pixel row, th
 C1:C491 head column (first tile on top; the top row wraps to the bottom); then tileAnimSrcFrame = the new frame.
 C1:C50A head Builds the next two-tile frame (+$40) scrolled down one pixel row (8x16 column, first tile on top,
 C1:C50A head the bottom row wraps to the top); then tileAnimSrcFrame = the new frame.
-C1:CB38 head Opens the ring menu from the field: menuArgX/menuArgY = X/Y, Menu_RemapSpritePalettes, waits for
+C1:CB38 head Opens the ring menu from the field: menuArgX/menuArgY = X/Y, Field_RemapSpritePalettes, waits for
 C1:CB38 head NMI, swaps the palette fade copy with paletteAltSource cleared, runs Stub_RingMenu_Run (X, Y, A =
 C1:CB38 head mapHeaderBit8), then restores paletteAltSource, the fade copy and the sprite palettes,
-C1:CB38 head Menu_ApplyResult and waits for NMI request 6. Restores DB. Entered with jsl (Field_OpenRingMenu).
-C1:CB82 head Sets DB = $7E (not restored here; Menu_CallAndApply saved it) and falls into
+C1:CB38 head Field_ApplyMenuResult and waits for NMI request 6. Restores DB. Entered with jsl (Field_OpenRingMenu).
+C1:CB82 head Sets DB = $7E (not restored here; Field_RunRingMenu saved it) and falls into
 C1:CB82 head Oam_RemapSpritePalettes.
 C1:CB88 head Palette_SaveSprites, then moves the sprites of OAM entries 64-127 (oamBuffer+$100-$1FF) to the
 C1:CB88 head menu's palettes: bit 15 of spritePaletteShift * 16 set -> palettes 0-3 become 4; clear -> palettes
@@ -670,6 +669,24 @@ C1:CCF5 head Far: copies the $100 bytes of cameraSaveBackup back to cameraSaveSt
 C1:CCF5 head clears doorTargetY (word). RTL.
 C1:CD17 head Far: restores cameraX1/Y1/X2/Y2 from cameraSaveState and sets drawnX1/Y1/X2/Y2 to them rounded
 C1:CD17 head down to 16. RTL.
+C1:DB6B head Applies the result of the ring menu (Field_RunRingMenu) from menuResultKind: 0 item
+C1:DB6B head (Field_ApplyItemResult), 1 spell (Field_ApplySpellResult), 2 equipment (Field_ReloadCharacterWeapon
+C1:DB6B head for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
+C1:DB6B head (Screen_RestoreAfterMenu); other negative values and 3+ do nothing. RTS.
+C1:DBAE head Menu result kind 2 (equipment changed), once per character in menuResultCharacters: unless an
+C1:DBAE head effect runs on it, clears baseColorSet and colorCycle2 and reloads its weapon graphics
+C1:DBAE head (Actor_LoadWeaponGraphicsFar). In: A = character * 2 (0/2/4; xba makes it the actor offset). Out: X = actor.
+C1:DBC6 head Menu result kind 0 (item used). In: menuResultId, menuResultCharacters. Item 7: the user (menuResultCharacters
+C1:DBC6 head bits 0-1, also effectActor) stops, gets effect colour set $7F and forcedAnimId = 5; the whole party stops,
+C1:DBC6 head frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
+C1:DBC6 head $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Field_StartItemEffect (X preserved). RTS.
+C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
+C1:DC38 head 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
+C1:DC48 head Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
+C1:DC48 head an effect already runs on it: clears effectKind and pendingSpellHit, item id to effectItemId, the user
+C1:DC48 head (menuResultCharacters) to pendingSpellCaster, Item_LoadEffectTiles (X = item * 16, Y = target),
+C1:DC48 head Item_BeginUseEffect, then tail-jumps to Actor_LoadEffectColorSet.
+C1:DC37 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C1:E0D7 head Far entry of Hud_Rebuild.
 C1:E0DB head Rebuilds the HUD like Hud_Rebuild, but with DB = $00 and waiting for an NMI (Nmi_RequestAndWait)
 C1:E0DB head before clearing the tilemap and again before drawing the numbers. RTS.
@@ -834,7 +851,7 @@ C2:AA60 head 0-255), CGWSEL = 2, COLDATA = 0, OBSEL and obselShadow = $63. Leave
 C2:AB03 head Header byte 4 handler (A = the byte): bits 0-4 -> scrollPreset. Unless mapChangeFlags = $83, moves
 C2:AB03 head mapHeaderByte4 to prevMapHeaderByte4 and stores the new byte; when bit 5 is set in exactly one of
 C2:AB03 head the two, returnDoor = lastDoor (set only in the new map) or 0 (set only in the old one). JSL, A 8-bit.
-C2:AB30 head Copies spritePaletteSave back to spritePaletteShadow ($100 bytes) after a menu (Menu_CallAndApply,
+C2:AB30 head Copies spritePaletteSave back to spritePaletteShadow ($100 bytes) after a menu (Field_RunRingMenu,
 C2:AB30 head Event_EndShopMenu). Needs DB = $7E. Y preserved. Leaves 16-bit A/X/Y. RTL.
 C2:AB42 head Saves spritePaletteShadow to spritePaletteSave ($100 bytes) for Oam_RemapSpritePalettes.
 C2:AB42 head Needs DB = $7E. Y preserved. Leaves 16-bit A/X/Y. RTL.
@@ -884,7 +901,7 @@ C2:C7B2 head Sets DMA channels 3 and 2 for the split-screen HDMA (not enabled he
 C2:C7B2 head registers WH0 / WH1, table splitWindowHdma (data bank $7E); channel 2 direct to BGMODE, table
 C2:C7B2 head splitBgModeHdma. 16-bit A. RTS.
 C2:C7DD head Swaps the $200 bytes of bgPaletteShadow / spritePaletteShadow (all 256 colours) with tintedPalette while
-C2:C7DD head paletteAltSource is set (Menu_CallAndApply, before and after the menu). DB = $7E while it runs;
+C2:C7DD head paletteAltSource is set (Field_RunRingMenu, before and after the menu). DB = $7E while it runs;
 C2:C7DD head Y preserved. Leaves 8-bit A, 16-bit X/Y. RTL.
 C2:C806 head Copies all 256 colours (bgPaletteShadow / spritePaletteShadow, $200 bytes) to tintedPalette for
 C2:C806 head Event_OpScreenEffect, then sets bgPaletteShadow colour 16 = colour 0. Needs DB = $7E.

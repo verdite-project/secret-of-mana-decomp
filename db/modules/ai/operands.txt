@@ -233,11 +233,6 @@ C1:202D .loword(actors)
 
 # AI
 C1:2612 AI_TYPE_FIRST_CHARACTER
-# Actor fields (generated from the struct by a script)
-C1:DBF5 .loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
-C1:DBF8 .loword(actors+1*.sizeof(Actor)+Actor::ySpeed)
-C1:DBFB .loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
-C1:DBFE .loword(actors+2*.sizeof(Actor)+Actor::ySpeed)
 # constants: Status
 C1:2469 $FFFF ^ (STATUS_TANGLED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED)
 C1:24EE STATUS_CONFUSED
@@ -245,8 +240,6 @@ C1:261D STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_PYGMY|STATUS_BAR
 # constants: AiAction
 C1:24E3 AI_ACTION_MOVE
 C1:253A AI_ACTION_MOVE
-# constants: MenuResult
-C1:DB72 MENU_RESULT_SCREEN
 # constants: FACING_UP
 C1:050D FACING_DOWN
 # constants: AiTarget

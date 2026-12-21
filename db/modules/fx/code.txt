@@ -4,6 +4,8 @@
 #   hand-verified seed, tier 2/3 = heuristic (see docs/database.md)
 # jumptable <range> ...  16-bit code pointers read by the dispatch at site=
 # immptr <site> <target>  the immediate at <site> is the low word of the code address <target>
+code C1:2800-C1:2805 m16 x16 t1
+code C1:2805-C1:280F m16 x16 t2
 code C1:280F-C1:284B m16 x16 t1
 code C1:284B-C1:286A m16 x16 t2
 code C1:286A-C1:2894 m16 x16 t2

@@ -135,7 +135,7 @@ The source is split by subsystem as if written from scratch, not by bank. One di
 | [`magic`](docs/modules/magic.md) | spells and the actor effect system |
 | [`fx`](docs/modules/fx.md) | the Fx engine: large spell effects and field particles |
 | [`object`](docs/modules/object.md) | the set-up object engine of bank C2: scripted objects, action lists |
-| [`bosses`](docs/modules/bosses.md) | one file per boss, under `src/object/bosses/` |
+| [`bosses`](docs/modules/bosses.md) | one file per boss under `src/bosses/`, and the bosses' records, action lists and constant pool |
 | [`cutscene`](docs/modules/cutscene.md) | the Mode 7 scene and the staff roll |
 | [`sound`](docs/modules/sound.md) | the 65816 side of the sound driver; the SPC700 driver source |
 | [`boot`](docs/modules/boot.md) | the boot and title program, decompressed to `7E:8000` and run from RAM |

@@ -10,7 +10,7 @@ C0:0080-C0:3297 DB=$7E D=$0000
 C0:800C-C0:8B09 D=$0000 scope=worldMap
 C0:8B09-C0:8C78 D=$0000
 C0:939F-C0:9550 D=$0000
-# Joy_RemapButtons keeps the high byte of the pad word in $02 and the swap mask in $03.
+# Joypad_RemapButtons keeps the high byte of the pad word in $02 and the swap mask in $03.
 C0:9476-C0:951C scope=joyRemap
 # Unreferenced stale copies of the AI flow helpers (C1:0085-00F0): byte-for-byte the
 # shape of the live helpers at C1:0100-0197, which run with Y = the actor record (tyx copies it).

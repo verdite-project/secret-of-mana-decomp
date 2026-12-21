@@ -75,6 +75,7 @@ C0:D9AE head $38-$C7 (relative to moveCameraX). Inactive slots are skipped. In: 
 C0:D9E8 head Y version of Move_TestLeaveScreenX: margins $B0 moving down, $48 moving up; result in leaveStepY.
 C0:DA16 eol 16-bit bit of $1E-$1F: N = moveSpeedY sign
 C0:DA34 head Y version of Move_CancelIfOtherLeavesX: zeroes moveSpeedY outside screen y $48-$AF.
+C0:E1A2 head Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
 C0:E1A8 head Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and blankTileBlock, then
 C0:E1A8 head gives each slot its +$6E word and frameTile. entityListPointer is read first into
 C0:E1A8 head entityRecordPtr because it lies in slot 4's space. In mapEntityMode bit 7 only slots 3-5 are set
@@ -173,6 +174,7 @@ C0:EA41 head = word 0 * 24 and weaponPieceTable = word 2. Characters also get at
 C0:EA41 head + (+$68) * 240, typeRecord+14 = tile base and animListPtr from Anim_FrameListPointers; objects
 C0:EA41 head take animListPtr from typeRecord+11 (or +13 when attackRecord bit 15). Y preserved; returns
 C0:EA41 head X = actor, A 16-bit.
+C0:EB02 head Far entry of Sprite_ParseFrame.
 C0:F1AE head Field phase task (Field_RunPhaseTask, jmp): weapon pieces of characters 1 and 2
 C0:F1AE head (Actor_BuildWeaponPieces), DB = $7E.
 C0:F1C7 head Weapon pieces of character 0: tail-jumps to Actor_BuildWeaponPieces with X = 0.
@@ -190,7 +192,7 @@ C0:F1CF head header bit 5. Without an effectState, header bit 6 gives the weapon
 C0:F1CF head weaponBoxSize; offset as explicit y/x bytes when header bit 4, else one byte of signed nibbles * 4;
 C0:F1CF head the size is always one byte of nibbles * 4); otherwise it is cleared.
 C0:F4AB head Field phase task (Field_RunPhaseTask, jmp): Actor_UpdateAnimation for the three characters, then
-C0:F4AB head the weapon pieces of character 0 (Party_BuildWeaponPiecesSlot0). DB = $7E.
+C0:F4AB head the weapon pieces of character 0 (Actor_BuildWeaponPiecesSlot0). DB = $7E.
 C0:F4CB head One animation frame of actor X (stored in spriteActor); nothing while partyScriptControl bit 6.
 C0:F4CB head A free object slot instead runs scroll spawning into it (jmp Entity_SpawnScrolledIn); an active
 C0:F4CB head offscreen object runs it too (a new entity may take the slot; then it returns). Counts
@@ -372,7 +374,7 @@ C1:CAE7 head Not referenced: redraws the objects for the menu (Oam_RedrawObjects
 C1:CAE7 head a spell effect (Fx_RunSpellEffectFar with the caller's X and Y), clears OAM and waits for NMI again.
 # --- collision and animation-script commands
 # --- palettes, AI actions
-C1:D42A head Tests whether two boxes overlap (weapon / hurt / guard boxes, Combat_TestWeaponBoxes).
+C1:D42A head Tests whether two boxes overlap (weapon / hurt / guard boxes, Party_TestWeaponBoxes).
 C1:D42A head In: contactDistX/Y = x/y distance between the actors with the direction signs in
 C1:D42A head contactObjectSideX/Y bit 7, boxAOffset and boxBOffset = the two boxes' x/y offsets, boxASize and
 C1:D42A head boxBSize = their sizes (summed and halved into boxASize here). Out: carry clear = overlap,

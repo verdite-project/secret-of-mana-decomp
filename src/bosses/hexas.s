@@ -1,4 +1,4 @@
-; object/bosses/hexas.s
+; bosses/hexas.s
 ; C2:6501-C2:66A0
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

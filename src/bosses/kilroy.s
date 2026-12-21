@@ -1,4 +1,4 @@
-; object/bosses/kilroy.s
+; bosses/kilroy.s
 ; C2:3F78-C2:41F8
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

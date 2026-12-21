@@ -61,8 +61,7 @@ code C0:457C-C0:473F m8 x16 t1
 code C0:474F-C0:4B79 m8 x16 t1
 code C0:4B7D-C0:4BF7 m8 x16 t1
 code C0:4BF7-C0:4BF9 m8 x16 t2
-code C0:4BF9-C0:4C28 m8 x16 t1
-code C0:4C28-C0:4CB8 m8 x16 t1
+code C0:4BF9-C0:4CB8 m8 x16 t1
 code C0:4CB8-C0:4D6F m8 x8 t1
 code C0:4D6F-C0:4D72 m8 x8 t1
 code C0:4D72-C0:4E2B m8 x16 t1

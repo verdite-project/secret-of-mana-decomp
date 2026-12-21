@@ -297,7 +297,7 @@ Map_SetHeaderByte4:
     .a8
     rtl
 
-; Copies spritePaletteSave back to spritePaletteShadow ($100 bytes) after a menu (Menu_CallAndApply,
+; Copies spritePaletteSave back to spritePaletteShadow ($100 bytes) after a menu (Field_RunRingMenu,
 ; Event_EndShopMenu). Needs DB = $7E. Y preserved. Leaves 16-bit A/X/Y. RTL.
 Palette_RestoreSprites:
     rep #$30

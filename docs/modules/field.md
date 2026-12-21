@@ -20,11 +20,12 @@ run in each mode.
 | `src/field/map_scroll.s` | `C0:C45D-C0:CB90` | map header, NPC palettes, scroll requests, row and column building |
 | `src/field/map_pieces.s` | `C0:CB90-C0:D1FE` | map frames and pieces, piece token decoder, trigger tiles |
 | `src/field/camera.s` | `C0:DA6E-C0:DCDC` | camera scrolling, layer auto-scroll |
-| `src/field/spawn.s` | `C0:DCDC-C0:E1A8` | entity lists, spawn windows, object init |
+| `src/field/spawn.s` | `C0:DCDC-C0:E1A2` | entity lists, spawn windows, object init |
 | `src/field/tile_anim.s` | `C1:B033-C1:B729` | tile animation set-up (two kinds) |
 | `src/field/collision.s` | `C1:B729-C1:BFE0` | sidestepping, step tests against map tiles |
 | `src/field/tile_anim_update.s` | `C1:BFE0-C1:C583` | tile animation update and frame building |
-| `src/field/menu_call.s` | `C1:CB38-C1:CD4E` | `Menu_CallAndApply` (opening a menu from the field, sprite palette remap), camera state save and restore |
+| `src/field/menu_call.s` | `C1:CB38-C1:CD4E` | `Field_RunRingMenu` (opening a menu from the field, sprite palette remap), camera state save and restore |
+| `src/field/menu_result.s` | `C1:DB6B-C1:DC8F` | applying the result of the ring menu on the field: items, spells, equipment |
 | `src/field/hud.s` | `C1:E0D7-C1:E753` | HUD rebuild and icon sprites, attack animation choice |
 | `src/field/tile_graphics.s` | `C1:F403-C1:F828` | tile graphics lists, BG palettes, BG3 tiles |
 | `src/field/tileset.s` | `C2:A000-C2:A2E8` | tileset loading and metatile unpacking |
@@ -32,7 +33,7 @@ run in each mode.
 | `src/field/display.s` | `C2:A943-C2:AB54` | next character selection, `Field_ResetState`, display settings of the map header, sprite palette save and restore |
 | `src/field/trigger_tiles.s` | `C2:B517-C2:B59D` | copying layer 1 and layer 2 trigger tiles |
 | `src/field/palette_anim.s` | `C2:BAD6-C2:BF1D` | palette animation and blend steps |
-| `src/field/screen_effects.s` | `C2:C757-C2:D057` | `Dialogue_RunFrame`, split screen, palette tint, iris effect, marker tiles |
+| `src/field/screen_effects.s` | `C2:C757-C2:D077` | `Field_RunDialogueFrame`, split screen, palette tint, iris effect, marker tiles and their graphics (`Field_FlashTileGraphics`) |
 
 The C0 files run in mirror bank `$00` with D = 0 (`context.txt`), the C1 files in mirror bank
 `$01`.
@@ -67,18 +68,18 @@ Start of a map: S = `$01FF`, `sei`, `Screen_ForceBlank`, `Field_ClearDirectPage`
 `Party_LoadWeaponGraphics`, `Trigger_SetupForMap`; wait for vblank; `NMITIMEN = $B1`;
 `nmiRequest = 2` and wait. Then every frame:
 
-1. `Field_RunFrame` (`C0:B08C`): `Dialogue_RunFrame`; `Event_UpdateFar` (only when `eventState`
+1. `Field_RunFrame` (`C0:B08C`): `Field_RunDialogueFrame`; `Event_UpdateFar` (only when `eventState`
    != 0 and `fieldFramePhase` = 3); `Oam_BeginFrame`; `Field_UpdateBg3Scene` (BG3 picture
    overlay, `bg3SceneState`); `Screen_UpdateEffects` (fades, mosaic, flash); `Layer_AutoScroll`;
-   `Joy_Poll`; `Field_ApplyPads`; `Field_MoveActors`; `Field_UpdateMapChange` (door, world-map and
+   `Joypad_Poll`; `Field_ApplyPads`; `Actor_MoveAll`; `Field_UpdateMapChange` (door, world-map and
    scene requests, trigger tiles); `Map_UpdateScrollRequests` (builds the tilemap strips the
    camera needs); `TileAnim_Update`; `TileAnim2_Update`; `PaletteAnim_Update`;
    `Party_UpdateFrame`; `Field_RunPhaseTask`; `Object_DrawAll`; `Oam_HideUnused`.
 2. `Field_RunPhaseTask` spreads the slower jobs over five frames by `fieldFramePhase`: 0
-   `Field_AnimateObjectsGroup1` + `Object_SortDrawLists`; 1 `Field_EndSpellHold` +
-   `Field_AnimateObjectsGroup2`; 2 `Field_AnimateObjectsGroup3` + `Field_HandleMenuButtons`; 3
-   `Field_AnimateParty`; 4 `Palette_StepTint` (when `paletteAltSource`) +
-   `Party_BuildWeaponPiecesSlots12`.
+   `Object_AnimateGroup1` + `Object_SortDrawLists`; 1 `Field_EndSpellHold` +
+   `Object_AnimateGroup2`; 2 `Object_AnimateGroup3` + `Field_HandleMenuButtons`; 3
+   `Actor_AnimateParty`; 4 `Palette_StepTint` (when `paletteAltSource`) +
+   `Actor_BuildWeaponPiecesSlots12`.
 3. `nmiRequest |= 1`, wait until the NMI clears it.
 4. `fieldFramePhase = (fieldFramePhase + 1) mod 5`. A map change (`mapChangeState`) leaves
    through `Field_UpdateMapChange`, which restarts the loop (new map) or jumps to `WorldMap_Run`.
@@ -200,10 +201,10 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
 
 - Reset and file load: `Field_ResetState` (`C2:AA17`); `Ppu_ResetRegisters` (`C2:B5E7`) is in
   `party/dash.s`.
-- Event VM: `Object_Remove` (`C0:E00C`, RTL), `IrisEffect_Run`, `Palette_SaveForFade`,
+- Event VM: `Entity_RemoveObject` (`C0:E00C`, RTL), `IrisEffect_Run`, `Palette_SaveForFade`,
   `Map_RefreshLayersFar`.
 - Far wrappers in `spawn.s` for other banks: `Object_SetPaletteOffsets3To5Far`,
-  `Object_InitMonsterFar`, `Object_InitPaletteAndMonsterFar`.
+  `Entity_InitMonsterFar`, `Entity_InitPaletteAndMonsterFar`.
 
 ## RAM and structures
 
@@ -244,7 +245,7 @@ two palette colours); released -> `Character_ReleaseCharge` -> `Actor_StartAttac
 
 - `TileAnim2_BuildWideRight` (`C1:C195`): the `jsr TileAnim2_WideShiftRight / bne` loop has no
   `dex`.
-- `C2:C7A1-C7A4` (`Dialogue_RunFrame`): `lda lastDoor / bne` to the next instruction.
+- `C2:C7A1-C7A4` (`Field_RunDialogueFrame`): `lda lastDoor / bne` to the next instruction.
 
 ## Not understood
 

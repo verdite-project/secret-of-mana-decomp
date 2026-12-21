@@ -22,25 +22,3 @@ struct Tile3bpp size=$18
   $12 3 row6
   $15 3 row7
 end
-# One weapon-trail record, 16 bytes (three per actor slot in WeaponTrailSlot). WeaponTrail_InitRecord /
-# SetPosition / SetSpeed fill it, WeaponTrail_Update moves it, WeaponTrail_Draw draws its piece;
-# the WeaponTrail_* routines address it with Y = slot block + $10 * n.
-struct WeaponTrail size=$10
-  $00 1 kindAndDelay          # bits 0-2 trail kind (the slot's kind; 0 = record unused), bits 3-7 start delay counted down by 8 a frame (WeaponTrail_Start: record 1 kind | $50, record 2 kind | $A0; WeaponTrail_Update)
-  $01 1 direction             # bits 0-1 facing (0 up, 1 down, 2 right, 3 left; negative facing gives 3), bit 7 = layer 2 (from layerFlags bit 7; WeaponTrail_InitRecord); picks the camera and the property map (WeaponTrail_ToScreen, WeaponTrail_ReadTileProperty)
-  $02 2 posX                  # map x, wraps at layer1PixelWidth (WeaponTrail_SetPosition, WeaponTrail_Update, WeaponTrail_SteerToTarget)
-  $04 2 posY                  # map y of the ground point minus height, wraps at layer1PixelHeight
-  $06 1 height                # height above the ground: typeRecord+4 & $7F + the actor's height (stored as a word, +7 cleared after), plus the tile height (WeaponTrail_AddTileHeight); a tile at or above it blocks the trail (WeaponTrail_Update)
-  $07 1 lingerTimer           # nonzero: the trail is blocked and lingers; counted down, the record ends at 0 (WeaponTrail_Update sets 8); WeaponTrail_Draw skips the tile animation while it runs
-  $08 1 advancePhase          # sine phase of the advance (8 - sine / 32 pixels a frame), grows by phaseStep up to its cap; $FF = a kind 3+ trail returns to its owner (WeaponTrail_CheckHits)
-  $09 1 risePhase             # sine phase of the rise for kinds 1-2 (set to $50 / $30 by WeaponTrail_SetSpeed), grows by phaseStep
-  $0A 1 phaseStep             # added to advancePhase / risePhase each frame: 14 - attackLevel (WeaponTrail_SetSpeed; kind 2 records 1-2 get +2 / +4); a returning trail adds 8 a frame (WeaponTrail_SteerToTarget)
-  $0B 1 startHeightUnread     # low byte of height at WeaponTrail_SetPosition; nothing reads it
-  $0C 4 piece  of=SpritePiece # the sprite piece drawn (WeaponTrail_Draw hands X = record + $0C to Oam_AddPiecesFar): offsets from WeaponTrail_SetPosition, tile word effectTileWord | priority + $20, animated by WeaponTrail_AnimateTile
-end
-# Weapon trails of one actor slot, $40 bytes at weaponTrails + actor offset / 8.
-struct WeaponTrailSlot size=$40
-  $00 $30 records  of=WeaponTrail  # three trail records; 1 and 2 start later for attackLevel 3+ / 6+ (WeaponTrail_Start)
-  $30 1 kind                  # trail kind from attack record byte 3 (Actor_LoadAttackRecord); 0 = the attack has no trail (WeaponTrail_Start); 1-2 rise and fall, 3+ return to the owner
-  $38 8 doublePieces  of=SpritePiece  # kind 2: the two pieces WeaponTrail_Draw builds from the record's piece (the second 16 px away: y +16 / -16 for direction 0 / 1, x +16 / -16 for 2 / 3; flipped v / h) and draws
-end

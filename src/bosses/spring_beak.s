@@ -1,4 +1,4 @@
-; object/bosses/spring_beak.s
+; bosses/spring_beak.s
 ; C2:66A0-C2:6B1B
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

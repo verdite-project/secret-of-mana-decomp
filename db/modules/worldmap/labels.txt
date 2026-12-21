@@ -46,7 +46,7 @@ C0:87A1 entry   WorldMap_HandleButtonsReturn
 C0:87A2 routine WorldMap_RequestViewToggle
 C0:87B7 routine WorldMap_StartViewFade
 C0:87C4 routine Screen_ForceBlank
-C0:87E0 routine Joy_PollForLeader
+C0:87E0 routine WorldMap_PollLeaderPads
 C0:882B routine WorldMap_NmiUploadOamAndTiles
 C0:8890 routine WorldMap_UploadSkyColumns
 C0:88CF routine WorldMap_Nmi
@@ -613,9 +613,9 @@ C2:A852 routine FlatMap_UploadMarkerOam
 C2:A8C8 routine FlatMap_GetMarkerPosition
 C2:A914 routine WorldMap_PlayMusic
 C2:ADAA routine WorldMap_InitHdma
-C2:ADEE routine Map_InitMarkerSprites
-C2:AE1D routine Map_UploadMarkerTilePlane0
-C2:AE39 routine Map_UploadMarkerTilePlane1
+C2:ADEE routine WorldMap_InitMarkerSprites
+C2:AE1D routine WorldMap_UploadMarkerTilePlane0
+C2:AE39 routine WorldMap_UploadMarkerTilePlane1
 C2:AE55 routine Oam_InitBuffers
 C2:AEA5 routine Oam_DmaBuffer
 C2:AEF4 routine AnimScript_LoadSpeedTable
@@ -632,7 +632,7 @@ C2:B435 routine WorldMap_RotateTermsA
 C2:B444 routine WorldMap_RotateTermsB
 C2:B453 routine Math_MultiplySigned
 C2:B75E routine World_LoadMarkerGraphics
-C2:AECC data    Map_MarkerTileRows
+C2:AECC data    WorldMap_MarkerTileRows
 C2:AF75 data    WorldMap_HorizonHdmaHead
 C2:B7A4 table   WorldMap_RoamerPieceLists
 C2:B7B4 table   WorldMap_RoamerBlinkLists

@@ -36,10 +36,6 @@ C0:7AA3 actors+Actor::weapon-$63
 C0:7AAB actors+Actor::armor-$60
 # constants
 C0:648C RING_WEAPONS
-C0:661F SHOP_MODE_BUY
-C0:664C SHOP_MODE_SELL
-C0:665B SHOP_MODE_FORGE
-C0:6668 RING_WEAPONS
 C0:66D5 RING_STATE_ENTER
 C0:67FF RING_SETTINGS
 C0:6835 RING_STATE_EXIT
@@ -132,7 +128,6 @@ D0:D51B inventoryHead-$24
 D0:D6E7 inventoryHead-$24
 D0:D75A inventoryHead-$24
 D0:D76E inventoryHead-$24
-D0:D947 inventoryHead-$24
 D9:FCA8 inventoryHead-$24
 # X = tile row address in the icon tile buffer; $20/$21/$30/$31 are byte offsets (planes 2/3), not RAM
 D0:CAFB $20
@@ -184,10 +179,6 @@ D0:D780 $02
 D0:D79A $00
 D0:D7A5 $00
 D0:D81E $00
-D0:D884 $00
-D0:D896 $00
-D0:D89B $02
-D0:DA4E $0000
 D0:DAA7 $0000
 D0:DB4A $0000
 D0:DC31 $00
@@ -219,9 +210,6 @@ D0:CF76 ^Shop_Data << 16
 D0:D074 ^RingMenu_Entries << 16
 D0:D080 ^RingMenu_Entries << 16
 D0:D457 ^Shop_Data << 16
-D0:D90A ^Shop_Data << 16
-D0:D970 ^Shop_Data << 16
-D0:D9AB ^Shop_Data << 16
 # Icons_ExpandTile: X = offset of a 3bpp tile in Gfx_WeaponTiles, which starts the bank (D4:0000, fixed area D4:0000-D5:0000)
 D0:CA28 Gfx_WeaponTiles
 D0:CA30 Gfx_WeaponTiles
@@ -233,14 +221,11 @@ C0:6B2B STATUS_DEAD
 C0:79F2 .hibyte($FFFF ^ (STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED))
 D0:DB17 $FFFF ^ (STATUS_FLINCH|STATUS_BARREL|STATUS_TRANSFORMED|STATUS_DEAD)
 D9:FCFE .hibyte(STATUS_BARREL)
-# constants: ShopMode
-C0:667F SHOP_MODE_SELL
 C0:6F12 SHOP_MODE_SELL
 D0:CF55 SHOP_MODE_BUY
 D0:CFC6 SHOP_MODE_SELL
 D0:D31E SHOP_MODE_FORGE
 D0:D536 SHOP_MODE_SELL
-D0:D832 SHOP_MODE_FORGE
 D9:FC99 SHOP_MODE_SELL
 D9:FCC8 SHOP_MODE_FORGE
 # constants: SoundCommand
@@ -268,7 +253,6 @@ D0:D291 RING_WEAPONS
 D0:D36A RING_HEAD
 D0:D794 RING_MAGIC
 D0:D7C3 RING_MAGIC
-D0:D91A RING_HEAD
 D9:FD62 RING_WEAPONS
 # constants: RingState
 C0:6D7B RING_STATE_FLY_IN
@@ -375,9 +359,6 @@ D0:CD04 6 + (^savedIconPalettes << 16)
 D0:CD09 8 + (^savedIconPalettes << 16)
 # constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 D0:DB53 .sizeof(Actor)
-# X = an actor record (Shop_PlaceWearerMarker, the target filter; RingMenu_DisableSpellsByState
-# takes ringCharRecord - typeId)
-D0:DA3F $7E0000+Actor::slotState
 D0:DAC3 $7E0000+Actor::slotState
 D9:FD33 Actor::typeId
 D9:FD39 $7E0000+Actor::effectState

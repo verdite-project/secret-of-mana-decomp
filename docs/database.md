@@ -107,7 +107,7 @@ extra boot boot/trace.txt boot/labels.txt boot/data.txt boot/ram.txt
   lines of one module make up the module. The directory part of the file is the subsystem.
 - `module` is the unit of work and the name of the directory under `db/modules/`. There is
   one module per directory of `src/` (module `field` holds the names of every file under
-  `src/field/`; `src/object/bosses/` is module `bosses`). `docs/layout.md` lists them all.
+  `src/field/`). `docs/layout.md` lists them all.
 - `run=BB`: the bank the code executes in when it is not the bank of the range. The files
   are assembled with that bank, so `jsr`, `jmp` and absolute data references inside them
   resolve at the address the code runs at.

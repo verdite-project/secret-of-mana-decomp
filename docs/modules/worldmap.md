@@ -52,7 +52,7 @@ addresses and D = 0. The world map ranges have no `DB=` context, so their data i
 Every frame: `Screen_UpdateEffects`; `WorldMap_UpdateFlight` (turning, altitude, speed,
 movement); `WorldMap_PrepareLineUploads`; `WorldMap_UpdateMode7` (matrix and perspective HDMA
 tables); `WorldMap_UpdateShadowWindow`; `WorldMap_DrawFlammie`; `World_BuildOam`;
-`Joy_PollForLeader`; `WorldMap_UpdateViewFade`; `WorldMap_UpdateSpinAndSound`; then
+`WorldMap_PollLeaderPads`; `WorldMap_UpdateViewFade`; `WorldMap_UpdateSpinAndSound`; then
 `nmiRequest = $81` and wait.
 
 `WorldMap_Nmi` (`C0:88CF`): `INIDISP` = brightness, OAM and tile uploads, the sky columns, the

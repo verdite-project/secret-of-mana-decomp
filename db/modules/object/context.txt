@@ -328,40 +328,6 @@ C2:3580-C2:358E X=BossObject|SetupObject|Actor
 C2:377A-C2:37C1 X=BossObject|SetupObject|Actor
 C2:3971-C2:3998 X=BossObject|SetupObject|Actor
 C2:3AF5-C2:3B10 X=SetupObject|Actor
-C2:5153-C2:5193 X=SetupObject
-C2:5193-C2:519B X=BossObject
-C2:51A5-C2:51C4 X=BossObject
-C2:51CD-C2:51D5 X=BossObject
-C2:51DF-C2:5205 X=BossObject
-C2:5211-C2:5233 X=Actor
-C2:5228-C2:5233 Y=Actor
-C2:524A-C2:5262 X=BossObject
-C2:526A-C2:5272 X=BossObject
-C2:5278-C2:52AF X=SetupObject
-C2:52B0-C2:52B7 X=SetupObject
-C2:52BA-C2:52CD X=SetupObject
-C2:52BA-C2:52EE Y=Actor
-C2:52F0-C2:5318 X=BossObject
-C2:52F7-C2:5326 Y=Actor
-C2:5329-C2:5335 X=BossObject
-C2:5335-C2:5353 X=Actor
-C2:5335-C2:5353 Y=Actor
-C2:5354-C2:5359 X=SetupObject
-C2:5365-C2:538B X=SetupObject|Actor
-C2:538D-C2:539B X=SetupObject
-C2:5390-C2:539B Y=SetupObject
-C2:539F-C2:53BD X=SetupObject
-C2:53A2-C2:53BD Y=SetupObject
-C2:53BD-C2:53F0 X=SetupObject
-C2:53BD-C2:53F0 Y=BossObject
-
-# Segment bindings. Each range runs between loads of the index
-# register; the struct list says what the record holds there, as the hand-checked operand
-# overrides of the same instructions showed (they were then removed as redundant).
-C2:521E-C2:5230 X=BossObject|SetupObject|Actor
-C2:D3F9-C2:D451 D=$0200 DB=$7E X=SetupObject|Actor Y=SetupObject|Actor scope=setupObj
-# GreatViper_ReleaseTargetQuiet, called by GreatViper_CheckDefeated under the same registers.
-C2:EFBE-C2:EFDC D=$0200 DB=$7E scope=setupObj
 C2:98EE-C2:98F5 X=Actor
 C2:98F6-C2:9903 X=Projectile
 C2:98F9-C2:990F Y=Actor
@@ -405,8 +371,6 @@ C2:9F73-C2:9F7A X=Actor
 C2:9FC0-C2:9FE7 X=Projectile
 C2:9FCF-C2:9FF7 Y=Actor
 C2:9FF8-C2:9FFD Y=Actor
-C2:EFC0-C2:EFCC X=BossObject
-C2:EFCC-C2:EFDB Y=Actor
 C2:993D-C2:994D X=Projectile|SetupObject|Actor
 C2:994D-C2:9959 X=Projectile|SetupObject|Actor
 C2:995D-C2:9969 X=Projectile|SetupObject|Actor

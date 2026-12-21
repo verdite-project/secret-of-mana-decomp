@@ -1,4 +1,4 @@
-; object/bosses/wall_face.s
+; bosses/wall_face.s
 ; C2:7AF4-C2:8455
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

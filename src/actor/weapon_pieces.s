@@ -6,11 +6,11 @@
 
 .segment "BANK_00"
 
-.export Party_BuildWeaponPiecesSlots12, Party_BuildWeaponPiecesSlot0, Actor_BuildWeaponPieces
+.export Actor_BuildWeaponPiecesSlots12, Actor_BuildWeaponPiecesSlot0, Actor_BuildWeaponPieces
 
 ; Field phase task (Field_RunPhaseTask, jmp): weapon pieces of characters 1 and 2
 ; (Actor_BuildWeaponPieces), DB = $7E.
-Party_BuildWeaponPiecesSlots12:
+Actor_BuildWeaponPiecesSlots12:
     sep #$20
     .a8
     rep #$10
@@ -28,7 +28,7 @@ Party_BuildWeaponPiecesSlots12:
     rts
 
 ; Weapon pieces of character 0: tail-jumps to Actor_BuildWeaponPieces with X = 0.
-Party_BuildWeaponPiecesSlot0:
+Actor_BuildWeaponPiecesSlot0:
     rep #$30
     .a16
     .i16

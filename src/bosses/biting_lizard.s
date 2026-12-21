@@ -1,4 +1,4 @@
-; object/bosses/biting_lizard.s
+; bosses/biting_lizard.s
 ; C2:5FE0-C2:62B8
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
@@ -9,7 +9,7 @@
 .export BitingLizard_DeathStart, BitingLizard_DeathWaitKill, BitingLizard_DeathFlicker
 .export BitingLizard_DeathEnd, BitingLizard_Init, BitingLizard_ChooseIdleList
 .export BitingLizard_ChooseAttack, BitingLizard_ChooseHitList, BitingLizard_OnDeath
-.export BitingLizard_LoadAttack, BitingLizard_TestNearTarget, SetupObj_SetRandomSpeed
+.export BitingLizard_LoadAttack, BitingLizard_TestNearTarget, BitingLizard_SetRandomSpeed
 .export BitingLizard_GrabTarget, SetupObj_SwallowTarget, BitingLizard_SpitTarget
 .export BitingLizard_ReleaseTarget, BitingLizard_LoadLizardStats, BitingLizard_RestorePalette
 
@@ -322,7 +322,7 @@ BitingLizard_TestNearTarget:
 
 ; Action call (op $10): xSpeed and ySpeed each random -1, 0 or 1 (SetupRng_Range 2, minus 1). The local
 ; randomYSpeed entry makes only the y part random and takes x from newXSpeed. Executed (coverage).
-SetupObj_SetRandomSpeed:
+BitingLizard_SetRandomSpeed:
     .a16
     lda #$0002
     jsr SetupRng_Range

@@ -1,4 +1,4 @@
-; object/bosses/dragon.s
+; bosses/dragon.s
 ; C2:8AFC-C2:8F20
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

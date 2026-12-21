@@ -1,4 +1,4 @@
-; object/bosses/jabberwocky.s
+; bosses/jabberwocky.s
 ; C2:56DB-C2:5FE0
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

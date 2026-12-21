@@ -1,4 +1,4 @@
-; object/bosses/minotaur.s
+; bosses/minotaur.s
 ; C2:42E1-C2:44A8
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
@@ -7,8 +7,8 @@
 .segment "BANK_C2"
 
 .export Minotaur_Init, Minotaur_ChooseIdleList, Minotaur_ChooseAttack, Minotaur_OnDeath
-.export SetupObj_EndWhenNearOrTimeout, SetupObj_FadeToGlowPalettes, SetupObj_EndAfterGlow
-.export SetupObj_FadeToNormalPalettes, SetupObj_StepWithSlideZero
+.export Minotaur_EndWhenNearOrTimeout, Minotaur_FadeToGlowPalettes, Minotaur_EndAfterGlow
+.export Minotaur_FadeToNormalPalettes, Minotaur_StepWithSlideZero
 
 ; Minotaur / Gorgon Bull initRoutine: frame bank $C7, mode = 0. In: X = self.
 Minotaur_Init:
@@ -194,7 +194,7 @@ Minotaur_OnDeath:
 ; Action end test (op $04, Minotaur_Action34): done at once for spawnParam 0; else after 60 frames, or from
 ; frame 24 on when the target is closer than 5 (SetupObj_GetTargetDistance16); re-aims each test from
 ; frame 24 (SetupObj_TargetNearestDir4 rewrites targetSlot / targetDir). In: X = self.
-SetupObj_EndWhenNearOrTimeout:
+Minotaur_EndWhenNearOrTimeout:
     lda a:SetupObject::spawnParam,x
     beq @done
     lda a:SetupObject::stateTimer,x
@@ -217,7 +217,7 @@ SetupObj_EndWhenNearOrTimeout:
 
 ; Op $10 routine (Minotaur_Action35): for spawnParam non-zero, paletteRowIds 13/14 = $1C/$1D and palette tasks
 ; fading rows 13 and 14 to them (16 steps). In: X = self.
-SetupObj_FadeToGlowPalettes:
+Minotaur_FadeToGlowPalettes:
     lda a:SetupObject::spawnParam,x
     beq @done
     sep #$20
@@ -243,7 +243,7 @@ SetupObj_FadeToGlowPalettes:
     rts
 
 ; Action end test (op $04, Minotaur_Action35): done at once for spawnParam 0, else after 16 frames. In: X = self.
-SetupObj_EndAfterGlow:
+Minotaur_EndAfterGlow:
     lda a:SetupObject::spawnParam,x
     beq @done
     lda a:SetupObject::stateTimer,x
@@ -257,7 +257,7 @@ SetupObj_EndAfterGlow:
 
 ; Op $10 routine (Minotaur_Action33): paletteRowIds 13/14 = $1E/$1F and palette tasks fading rows 13 and 14,
 ; both to palette $1E (22 steps).
-SetupObj_FadeToNormalPalettes:
+Minotaur_FadeToNormalPalettes:
     sep #$20
     .a8
     .i16
@@ -280,7 +280,7 @@ SetupObj_FadeToNormalPalettes:
     rts
 
 ; SetupObj_StepWithSlide with A = 0 (action move routine, op $02 of Minotaur_ActionTail21).
-SetupObj_StepWithSlideZero:
+Minotaur_StepWithSlideZero:
     lda z:<setupZero
     jsr SetupObj_StepWithSlide
     rts

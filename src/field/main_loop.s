@@ -61,15 +61,15 @@ Field_RunMainLoop:
 @nextFrame:
     bra @frameLoop
 
-; One field frame, in this order: Dialogue_RunFrame; Event_UpdateFar (while eventState is
+; One field frame, in this order: Field_RunDialogueFrame; Event_UpdateFar (while eventState is
 ; nonzero, only in FIELD_PHASE_EVENT); Oam_BeginFrame; Field_UpdateBg3Scene;
-; Screen_UpdateEffects; Layer_AutoScroll; Joy_Poll; Field_ApplyPads; Field_MoveActors;
+; Screen_UpdateEffects; Layer_AutoScroll; Joypad_Poll; Field_ApplyPads; Actor_MoveAll;
 ; Field_UpdateMapChange (may leave the loop); Map_UpdateScrollRequests; TileAnim_Update;
 ; TileAnim2_Update; PaletteAnim_Update; Party_UpdateFrame; Field_RunPhaseTask;
 ; Object_DrawAll; Oam_HideUnused. D = 0, DB = 0.
 ; Entered with A 8-bit, X/Y 16-bit (traced); ends with brl Oam_HideUnused.
 Field_RunFrame:
-    jsl Dialogue_RunFrame
+    jsl Field_RunDialogueFrame
     sep #$20
     .a8
     lda z:eventState
@@ -83,9 +83,9 @@ Field_RunFrame:
     jsr Field_UpdateBg3Scene
     jsr Screen_UpdateEffects
     jsr Layer_AutoScroll
-    jsr Joy_Poll
+    jsr Joypad_Poll
     jsr Field_ApplyPads
-    jsr Field_MoveActors
+    jsr Actor_MoveAll
     jsr Field_UpdateMapChange
     jsr Map_UpdateScrollRequests
     jsl TileAnim_Update
@@ -97,10 +97,10 @@ Field_RunFrame:
     brl Oam_HideUnused
 
 ; Spreads the slower jobs over the FIELD_PHASE_COUNT phases by fieldFramePhase:
-; 0 Field_AnimateObjectsGroup1 + Object_SortDrawLists; 1 Field_EndSpellHold +
-; Field_AnimateObjectsGroup2; 2 Field_AnimateObjectsGroup3 + Field_HandleMenuButtons;
-; 3 Field_AnimateParty; 4 Palette_StepTint (only while paletteAltSource is set) +
-; Party_BuildWeaponPiecesSlots12. Each tail is a jmp. D = 0.
+; 0 Object_AnimateGroup1 + Object_SortDrawLists; 1 Field_EndSpellHold +
+; Object_AnimateGroup2; 2 Object_AnimateGroup3 + Field_HandleMenuButtons;
+; 3 Actor_AnimateParty; 4 Palette_StepTint (only while paletteAltSource is set) +
+; Actor_BuildWeaponPiecesSlots12. Each tail is a jmp. D = 0.
 ; Entered with A 16-bit, X/Y 16-bit (traced); sets 8-bit A.
 Field_RunPhaseTask:
     sep #$20
@@ -117,17 +117,17 @@ Field_RunPhaseTask:
     beq @weaponPieces
     jsl Palette_StepTint
 @weaponPieces:
-    jmp Party_BuildWeaponPiecesSlots12
+    jmp Actor_BuildWeaponPiecesSlots12
 @animateParty:
-    jmp Field_AnimateParty
+    jmp Actor_AnimateParty
 @animateGroup1:
-    jsr Field_AnimateObjectsGroup1
+    jsr Object_AnimateGroup1
     jmp Object_SortDrawLists
 @endSpellHold:
     jsr Field_EndSpellHold
-    jmp Field_AnimateObjectsGroup2
+    jmp Object_AnimateGroup2
 @animateGroup3:
-    jsr Field_AnimateObjectsGroup3
+    jsr Object_AnimateGroup3
     jmp Field_HandleMenuButtons
 
 ; Phase 1 task: ends the spell hold. partyScriptControl bit 6 is set by the spell code
@@ -488,7 +488,7 @@ Actor_SetPaletteCycleOn:
     plb
     rts
 
-; Party_ClearBarrelStatusFar with DB = $7E: Actor_ClearBarrelStatus for actor slots 0-2 (a live
+; Party_ClearBarrelStatusFar with DB = $7E: Party_ClearCharacterBarrelStatus for actor slots 0-2 (a live
 ; character with STATUS_BARREL and none of the status+1 bits $C1 loses it; with effectState 0 also
 ; an action other than ACTION_SWING is cancelled and the weapon graphics reloaded). Called by
 ; Field_TryTalk. Preserves DB; X changed.

@@ -79,13 +79,13 @@ reached only through `Ai_OpcodeHandlers` (`C1:2257`, module `ai`) or from the ha
 
 ## Joypad and multitap
 
-- `Joy_ReadHardware` reads up to three pads (multitap aware, through `CF:FE00`),
-  `Joy_RemapButtons` applies `controllerConfig`, and `Joy_Poll` builds `joypadHeld` and
+- `Joypad_ReadHardware` reads up to three pads (multitap aware, through `CF:FE00`),
+  `Joypad_RemapButtons` applies `controllerConfig`, and `Joypad_Poll` builds `joypadHeld` and
   `controllerNewButtons` (one byte per controller: A X L R B Y Select Start). A multitap change
   calls `Controller_ToggleCharacterFar` (`party`).
-- `Joy_ReadMultitap` is called with JSL from `Joy_ReadHardware`. `Joy_DetectMultitap` reads data
+- `Joypad_ReadMultitap` is called with JSL from `Joypad_ReadHardware`. `Joypad_DetectMultitap` reads data
   line 2 of both ports with the latch held and released (a multitap answers `$FF`, then not
-  `$FF`). With a multitap on port 2, `Joy_ReadMultitapPort2` reads pads 1-3 from
+  `$FF`). With a multitap on port 2, `Joypad_ReadMultitapPort2` reads pads 1-3 from
   `JOY1`/`JOY2`/`JOY4` and pads 4-5 serially with `WRIO` bit 7 low. Only pads 1-3 are stored
   (`joypadHeld`, `+2`, `+4`); A returns `$FFFF` when a multitap is present. The two helpers use
   the caller's frame.
@@ -108,4 +108,4 @@ returns through `Lz_Exit` (pushed as `Lz_Exit-1`). `Lz_FetchToken` reads the con
 `joypadHeld`, `controllerNewButtons`, `controllerConfig`, `brightness`, `fadeTarget`,
 `fadeDelay` and `screenEffects` are in `db/global/ram.txt`. `db/modules/system/ram.txt` holds only
 scoped scratch: `remapPadHigh`, `remapSwapMask` (scope `joyRemap`), `packedPads`
-(`Joy_Poll`), `keptRingCameraShift` (`Screen_RestoreAfterMenu`).
+(`Joypad_Poll`), `keptRingCameraShift` (`Screen_RestoreAfterMenu`).

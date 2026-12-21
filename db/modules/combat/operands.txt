@@ -79,7 +79,7 @@ C8:E345 REFRESH_STATUS
 C8:E367 STATUS_DEAD
 C8:E378 STATUS_DEAD
 C8:E59D REFRESH_TYPE
-# Character_Init: X = address of the slot's Character_StartingEquipment entry (from
+# Stats_InitCharacter: X = address of the slot's Character_StartingEquipment entry (from
 # Character_StartingEquipmentTable), read with the table's bank as a long base
 C0:4DC9 StartingEquipment::armor + (^Character_StartingEquipment << 16)
 C0:4DD0 StartingEquipment::armor + 1 + (^Character_StartingEquipment << 16)

@@ -141,7 +141,7 @@ WindowEdit_AdjustColour:
     rts
 
 ; Waits until the automatic joypad read is finished (HVBJOY bit 0), then reads the pads into
-; joypadHeld (Joy_PollFar, called with X 8-bit). Out: A 8-bit, X/Y 16-bit.
+; joypadHeld (Joypad_PollFar, called with X 8-bit). Out: A 8-bit, X/Y 16-bit.
 Menu_ReadPads:
     lda f:HVBJOY
     .a8
@@ -149,7 +149,7 @@ Menu_ReadPads:
     bne Menu_ReadPads
     sep #$10
     .i8
-    jsl Joy_PollFar
+    jsl Joypad_PollFar
     rep #$10
     .i16
     rts

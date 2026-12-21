@@ -16,7 +16,6 @@ code C0:C03E-C0:C041 m16 x8 t1
 code C0:C041-C0:C04A m8 x16 t1
 code C0:C04A-C0:C04D m16 x16 t1
 code C0:C04D-C0:C059 m8 x16 t1
-code C0:EB02-C0:EB06 m16 x16 t1
 code C0:EB06-C0:EB10 m8 x8 t1
 code C0:EB10-C0:EB18 m16 x16 t1
 code C0:EB18-C0:EE8C m8 x8 t1

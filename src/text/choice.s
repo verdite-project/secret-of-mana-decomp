@@ -79,7 +79,7 @@ Choice_Finish:
 Choice_ReadInput:
     sep #$10
     .i8
-    jsl Joy_PollFar
+    jsl Joypad_PollFar
     rep #$10
     .i16
     ldx a:.loword(swInteriorIndex)
