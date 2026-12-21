@@ -281,7 +281,7 @@ C2:53BD routine AegagropilonPart_MatchParentAction
 C2:51B1 local   rollChance
 C2:51BD local   walkList
 C2:51FF local   notLanding
-C2:520F local   notBelow
+C2:520F local   targetRightOrBelow
 C2:521E local   hasCombatBit6
 C2:523B local   targetHasStatus
 C2:5256 local   firstTime
@@ -678,7 +678,7 @@ C2:62DA local   randomTarget
 C2:62E9 local   nearestTarget
 C2:6302 local   evenDir
 C2:630B local   dirBit1
-C2:6341 local   notNearFacingUp
+C2:6341 local   notCloseBelow
 C2:6356 local   kindList
 C2:636B local   notFrost
 C2:637E local   thunder

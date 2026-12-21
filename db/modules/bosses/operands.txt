@@ -300,3 +300,29 @@ C2:420F SetupObject::params
 # 16-bit reads made for the high byte (the piece's y offset)
 C2:47A7 .loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY-1)
 C2:48F3 .loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY-1)
+# GreatViper_Init / GreatViperSegment_Start: X = a new segment or tail end (ViperSegment)
+C2:751F ViperSegment::leader
+C2:7525 ViperSegment::bobAngle
+C2:752B ViperSegment::bobHeight
+C2:753B ViperSegment::leader
+C2:7541 ViperSegment::bobAngle
+C2:7547 ViperSegment::bobHeight
+C2:7557 ViperSegment::leader
+C2:755D ViperSegment::bobAngle
+C2:7563 ViperSegment::bobHeight
+C2:7573 ViperSegment::leader
+C2:7579 ViperSegment::bobAngle
+C2:757F ViperSegment::bobHeight
+C2:758F ViperSegment::leader
+C2:7595 ViperSegment::bobAngle
+C2:759B ViperSegment::bobHeight
+C2:75B2 ViperSegment::leader
+C2:75B8 ViperSegment::bobAngle
+C2:75BE ViperSegment::bobHeight
+C2:75CE ViperSegment::leader
+C2:75D4 ViperSegment::bobAngle
+C2:75DA ViperSegment::bobHeight
+C2:75ED ViperSegment::leader
+C2:75F3 ViperSegment::bobAngle
+C2:75F9 ViperSegment::bobHeight
+C2:77DC ViperSegment::leader
