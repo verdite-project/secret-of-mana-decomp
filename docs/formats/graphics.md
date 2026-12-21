@@ -102,7 +102,7 @@ ignores the bit and no reader of it was traced (the text form keeps it as `!`).
 Next to `D2:7F00` lie the HUD colours `D2:7E00-7E2F` (`Pal_HudColours`, [Menus, icons,
 font](#menus-icons-font)), the HUD frame rows `D2:7E30-7E6B` (`Hud_FrameRows`, misc codec,
 [tables.md](tables.md)) and the tiles `D2:7E70-7EFF` that `Bg3_LoadTiles` copies 16 bytes at a
-time to `stampTable+16`. Object (sprite) palettes are selected by the object
+time to `bg3ShiftedTiles+16`. Object (sprite) palettes are selected by the object
 set-up scripts; their lists are documented in `docs/formats/object-scripts.md`.
 
 ## Mask-and-history packing
@@ -294,7 +294,7 @@ mask-and-history streams kept in unpacked binary form (`fmt=bin`). The LZ blob `
 | `D2:D880-DA50` | 29 2bpp tiles: the first 448 bytes copied by `Menu_CopyFrameTiles`; tiles 27-28 (`D2:DA30-DA4F`) uploaded as sprite tiles `$20-$21` by `Menu_LoadSpriteTiles` | `Menu_CopyFrameTiles`, `Menu_LoadSpriteTiles` |
 | `D2:DC00-DFE4` | dialogue font: 83 glyphs, 8x12, one bit per pixel; glyph = `(code - $80) * 12` | `Text_DrawLineGlyphs` |
 | `D2:7E00-7E2F` | 24 colours: BG colours 2-3 (`Map_LoadBgPalettes`, `Field_UpdateBg3Scene`), HUD gauge colours (`Party_UpdateAttackGauge`; `Character_ChargeAttack` reads `+4n`, `+4n+2`, `+4n+6`, full gauge `7E28`/`7E2A`) | `Map_LoadBgPalettes`, `Field_UpdateBg3Scene`, `Party_UpdateAttackGauge`, `Character_ChargeAttack` |
-| `D2:7E70-7EFF` | 9 2bpp tiles; tiles 0-7 copied to `stampTable+16` and expanded by `Bg3_ExpandShiftedTiles` (`Bg3_LoadTiles`); tile 8 (`D2:7EF0`) is read by nothing | `Bg3_LoadTiles` |
+| `D2:7E70-7EFF` | 9 2bpp tiles; tiles 0-7 copied to `bg3ShiftedTiles+16` and expanded by `Bg3_ExpandShiftedTiles` (`Bg3_LoadTiles`); tile 8 (`D2:7EF0`) is read by nothing | `Bg3_LoadTiles` |
 | `D2:7F00-81FF` | 48 2bpp BG3 tiles, DMA to VRAM `$4040` (`Bg3_LoadTiles`, after clearing BG3 tiles 0-7 at `$4000`); tiles 15 and 32 also by `Field_UploadMarkerTiles` | `Bg3_LoadTiles`, `Field_UploadMarkerTiles` |
 | `C2:D057-D076` | 2 2bpp tiles `Field_FlashTileGraphics`, uploaded by `Field_UploadMarkerTiles` with A = 1 | `Field_UploadMarkerTiles` |
 | `C7:FBE0-FBFF` | 16 menu colours to CGRAM `$20` (`Menu_LoadGraphics`; colour 0 also by `Menu_LoadPalette`) | `Menu_LoadGraphics`, `Menu_LoadPalette` |

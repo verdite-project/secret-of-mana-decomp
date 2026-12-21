@@ -80,7 +80,7 @@ read byte 0. `Equip_ApplyWeaponType` builds item * 12 but reloads item * 4 over 
 | 2 | `str_bonus`, `unk_02_bits` | bits 0-1 added to `$188` (`Stats_ApplyWeaponBonuses`); bits 2-7 not read there |
 | 3 | `gfx_set` | `Actor_LoadAttackRecord`: below 4 the weapon type is used, else byte 3 + `$12`; the result picks the frame list `D0:FFD0[set]`, the weapon offsets `D1:1040 + set * $100` and the piece table `D4:C002[set * 4]` (`docs/formats/animation-scripts.md`) |
 | 4 | `color_set` | `Actor_LoadAttackRecord`: copied to object `$069` when that is 0; `$81` in an animation script loads colour set byte 4 of the attack record (`D1:F600 + 10 * n`) |
-| 5 | `species` | `$194`, one byte (`Stats_ApplyWeapon`); `$195` is the attack element that saber spells add. `Combat_CheckSpecies` reads `$194` as a word against the target's `$1A2` (result 1) and `$1A0` (result 4), so it tests species and element together. Bit meanings not established |
+| 5 | `species` | `$194`, one byte (`Stats_ApplyWeapon`); `$195` is the attack element that saber spells add. `Combat_CheckSpecies` reads the target's own `$194` (the attacker's is never read) as a word against the target's `$1A2` (result 1) and `$1A0` (result 4), so it tests species and element together. Bit meanings not established |
 | 6 | `critical` | `$196 = 3 * weapon level + byte 6`, halved for types 5-7 (`Stats_ComputeCritical`); `Combat_ApplyCriticalOrCharge`: a random number below `$196` doubles the damage (`ASL $89`) |
 | 7 | `hit_pct` | `$197 = byte 7 + agility / 4`, at most 99 (`Stats_ApplyWeapon`) |
 | 8 | `attack` | `$198 = byte 8 + strength` (`Stats_ApplyWeapon`) |
@@ -239,16 +239,16 @@ All addresses are regenerated from the section order and sizes; the total must s
 | Range | Contents | Reader |
 |---|---|---|
 | `RingMenu_EntryGroupOffsets` | 8 words: offsets from `RingMenu_EntryGroupOffsets` into the entry words, the last `$FFFF` | `Icons_LoadEntryWords` (word +2 = base for the ids at `$18C0`), `RingMenu_LoadRingEntries` (word `$1809`) |
-| `RingMenu_SpiritSpellGroups` | 7 words: addresses of the 6-entry spell groups of the entry words, one per spirit (the menu's spirit index) | `RingMenu_CollectEntries` |
+| `RingMenu_SpiritSpellGroups` | 7 words: addresses of the 6-entry spell groups of the entry words, one per spirit (the menu's spirit index) | `RingMenu_LoadSpellEntries` |
 | `RingMenu_Entries` | 204 words, index item id - 1: the ring entry word of each id | `RingMenu_LoadShopEntries` (shop lists); bit 7 split off by `RingMenu_AddSpellEntry` |
-| `RingMenu_Angles` | 12 words: address of the angle table for a ring of n entries, index n - 1 | `RingMenu_SetCentre` -> `$180E` |
+| `RingMenu_Angles` | 12 words: address of the angle table for a ring of n entries, index n - 1 | `RingMenu_CountEntries` -> `$180E` |
 | `D8:FF30` | 12 tables of n words (n = 1-12): angle of entry k, `$400` = full circle | `RingMenu_SwitchRing` adds the rotation `$1816`, `AND #$3FF` |
 
 The entry word: low byte = icon number (96-byte icons of `Gfx_MenuIcons`, `Icons_Build`),
 high byte = icon palette (5 colours at `D2:C900 + 10 * n`); columns `icon`, `icon_palette`. The angle tables are
 `k * $400 / n` rounded down; `ring_angles.tsv` holds one row per ring size and the address
 words are regenerated. `RingMenu_DiscardEntryWord` (the last entry word) is also compared with ring list
-entries as a constant by `RingMenu_SetCentre` and `RingMenu_MarkSelectedEntry`.
+entries as a constant by `RingMenu_CountEntries` and `RingMenu_MarkSelectedEntry`.
 
 ## Engine tables (`tools/formats/misc/`)
 

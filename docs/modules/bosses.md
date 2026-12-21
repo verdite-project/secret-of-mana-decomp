@@ -160,7 +160,7 @@ record words and state tables that exist in the data; the triggering conditions 
 - `SetupObj_TestEntityOffsetHigh` (`C2:36B8`, wraps `SetupObj_TakeEntityOffsetHigh`; used as an end
   test); stray RTS bytes inside `Mantis_ChooseAttackMetal` (`C2:3E26`) and `Minotaur_ChooseAttack`
   (`C2:4411`).
-- The Mantis companion object (`MantisProp_*`, waits for event flag `$FF` bit 0) and Tropicallo's
+- The Mantis companion object (`MantisProp_*`, waits until bit 0 of event flag byte `$FF` is clear) and Tropicallo's
   frame pieces 3-4 (`Tropicallo_*Pieces*`) are named by what the code does; what they show in the
   game was not checked.
 - Actor bytes written through `Actor` field names that do not describe their use here: `+$0A`

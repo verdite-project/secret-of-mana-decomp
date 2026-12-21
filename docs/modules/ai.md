@@ -76,7 +76,7 @@ Actor fields are bound by `X=` / `Y=` struct contexts in `context.txt`; the `v*`
 | `$01` | `AI_ACTION_STOP` | zeroes the speeds of a moving actor |
 | `$02` | `AI_ACTION_ATTACK` | `jml Actor_StartAttackFar`; the scripts set `attackLevel` first |
 | `$03`, `$06` | - | characters only, `jml Actor_StartSwingFar` |
-| `$04` | `AI_ACTION_DEACTIVATE` | byte 0 of the record = 0 |
+| `$04` | `AI_ACTION_DEACTIVATE` | `slotState` = 0 and `offscreen` = 0 |
 | `$05` | - | clones the actor into a free or off-screen slot (`Object_FindFreeOrOffscreenSlot`, `Object_CloneActor`), palette reload (no AI opcode sets it) |
 | `$07` | - | `jml Actor_ResetAttackCharge` |
 | `$40` | - | `aiActionArgs` -> `animId`, `actionKind` = `$40` (play an animation) |
@@ -85,7 +85,7 @@ Actor fields are bound by `X=` / `Y=` struct contexts in `context.txt`; the `v*`
 | `$81` | `AI_ACTION_CHANGE_TYPE` | `aiActionArgs+1` becomes `typeId` |
 | `$41`, `$42`, `$82` | - | ignored |
 | `$C0` | `AI_ACTION_SOUND` | args -> `soundCommand` / `soundOperands`, `Sound_Command` |
-| `$C1` | `AI_ACTION_MOVE` | direction -> facing, args 1 / 2 -> `animId` / `aiMoveFrames` |
+| `$C1` | `AI_ACTION_MOVE` | direction -> facing, args 1 / 2 -> `animId` / `aiMoveFrames`; when arg 2 is 0, `aiWaitAnimEnd` = `$80` |
 
 ## RAM and fields
 
@@ -133,4 +133,6 @@ data (the emulator coverage of the module stayed near 53 %).
 - `effectState` value `$E0` blocks casting; `attackRecoveryTimer` blocks the attack actions
   (`combat` sees it halve the hit rate); `slotState` 1 = active for the AI (other values are
   written elsewhere).
-- The per-character block `7E:CA80 + $100 * c` reached by object selectors `$83-$FF`.
+- The block reached by object selectors `$83-$FF`: `Ai_GetObjectOperand` returns `7E:CA80 + c`
+  (c = bits 9-10 of the running record's address, added as is), and the byte is read through
+  `statBlock`, so it is `7E:CC00 + c + offset`.

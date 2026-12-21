@@ -157,8 +157,10 @@ ends `Title_TaskMain`; with no task left the scheduler returns to `Boot_Main`.
 `Title_WaitFrames` (`D17F`, `X` = frames) is the sequence's message pump: it waits for a
 message or the timeout and dispatches by sender (caption task, exit task, sound task,
 picture task, the flyer tasks) and handles a button press. `Title_HandlePause`, called by
-its wait, handles pause: on the pause condition it sends sound command `$F6`, toggles the
-marker (`Title_UpdatePauseMarker`) every `$30` frames, and sends `$F7` when released.
+its wait, handles pause: while a multitap sits in controller port 1 (`joyTapStatus` bit 6,
+`Joy_PollTapStatus`) and the screen is at full brightness, it sends sound command `$F6`, toggles
+the marker, which is the adapter error notice (`Title_UpdatePauseMarker`), every `$30` frames,
+and sends `$F7` when the bit clears.
 
 ## Modules
 
