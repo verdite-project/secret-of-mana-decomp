@@ -387,7 +387,7 @@ Mode7Scene_BuildSprites:
 @stripSprites:
     ldy #.loword(Mode7Scene_StripSprites)
     lda #$0008
-    sta z:sceneStripCount
+    sta z:sceneEntriesLeft
 @stripLoop:
     lda a:$0001,y
     clc
@@ -432,11 +432,11 @@ Mode7Scene_BuildSprites:
     iny
     iny
     iny
-    dec z:sceneStripCount
+    dec z:sceneEntriesLeft
     bne @stripLoop
     ldy #.loword(Mode7Scene_Sprites)
     lda #$0008
-    sta z:sceneStripCount
+    sta z:sceneEntriesLeft
 @singleLoop:
     lda a:$0001,y
     clc
@@ -463,7 +463,7 @@ Mode7Scene_BuildSprites:
     iny
     iny
     iny
-    dec z:sceneStripCount
+    dec z:sceneEntriesLeft
     bne @singleLoop
     sep #$20
     .a8
@@ -483,8 +483,8 @@ Mode7Scene_LoadGraphics:
     stz a:VMADDH
     .a8
     lda #$01
-    sta z:sceneSpriteX
-    stz z:sceneSpriteHigh
+    sta z:sceneMapTile
+    stz z:sceneZeroByte
     lda #DMAP_1REG|DMAP_FIXED
     sta a:DMAP0
     lda #<VMDATAL
@@ -497,9 +497,9 @@ Mode7Scene_LoadGraphics:
 @rowLoop:
     ldx #$0004
 @tileLoop:
-    lda z:sceneSpriteX
+    lda z:sceneMapTile
     sta a:VMDATAL
-    inc z:sceneSpriteX
+    inc z:sceneMapTile
     dex
     bne @tileLoop
     ldx #$007C

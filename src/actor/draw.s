@@ -657,7 +657,7 @@ Object_DrawFramePieces:
     tay
 
 ; Draws drawPieceCount pieces from Y at actor drawActor's screen position, raised by
-; typeRecord+4 & $7F + height. Actor +$0D jitters the origin by 2 pixels on odd frames (bit 0 x,
+; typeRecord+4 & $7F + height. drawJitter jitters the origin by 2 pixels on odd frames (bit 0 x,
 ; bit 1 y) while its high nibble counts down by one per draw. Falls through into Oam_AddPieces
 ; (X = Y). In: A 16-bit.
 Object_DrawPiecesAt:
@@ -1337,13 +1337,13 @@ Actor_LoadAttackRecordFar:
     jsr Actor_LoadAttackRecord
     rtl
 
-; Loads actor X's attack record (Stats_Weapons, 12 bytes, index attackRecord & $FF): baseColorSet
-; from +4 when it is 0, +$68 from +0, the trail kind +3 into weaponTrails+$30 (indexed by actor / 8),
-; the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or more): weaponTileSource
-; = word 0 * 24 and weaponPieceTable = word 2. Characters also get attackAnimTable = typeRecord+7
-; + (+$68) * 240, typeRecord+14 = tile base and animListPtr from Anim_FrameListPointers; objects
-; take animListPtr from typeRecord+11 (or +13 when attackRecord bit 15). Y preserved; returns
-; X = actor, A 16-bit.
+; Loads actor X's attack record (Stats_Weapons, 12 bytes, index attackRecord & $FF): baseColorSet from
+; +4 when it is 0, attackWeaponKind from +0, the trail kind +3 into the WeaponTrailSlot::kind of
+; weaponTrails + actor / 8, the Pieces_Weapons entry (+0, or trail kind + $12 when the kind is 4 or
+; more): weaponTileSource = word 0 * 24 and weaponPieceTable = word 2. Characters also get
+; attackAnimTable = typeRecord+7 + attackWeaponKind * 240, typeRecord+14 = tile base and animListPtr
+; from Anim_FrameListPointers; objects take animListPtr from typeRecord+11 (or +13 when attackRecord
+; bit 15). Y preserved; returns X = actor, A 16-bit.
 Actor_LoadAttackRecord:
     phy
     txy

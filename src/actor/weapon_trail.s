@@ -8,11 +8,12 @@
 
 .export WeaponTrail_Start, WeaponTrail_UpdateAll, WeaponTrail_DrawAll
 
-; Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's trail
-; kind (weaponTrails + X/8 + $30) is non-zero: trailHitMask = 0, weaponTrailActive + 1, record 0 from
-; WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5 starts record 1 (kind | $50, 10 frames
-; later), 6+ also record 2 (kind | $A0); trail kind 2 gives records 1 / 2 speed +2 / +4. Then trailRestream
-; + 1 and WeaponTrail_LoadTiles. In: X = actor (16-bit). RTL.
+; Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's
+; trail kind (WeaponTrailSlot::kind of weaponTrails + X/8) is non-zero: trailHitMask = 0,
+; weaponTrailActive + 1, record 0 from WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5
+; starts record 1 (kind | $50, 10 frames later), 6+ also record 2 (kind | $A0); trail kind 2 gives
+; records 1 / 2 speed +2 / +4. Then trailRestream + 1 and WeaponTrail_LoadTiles. In: X = actor
+; (16-bit). RTL.
 WeaponTrail_Start:
     sep #$20
     .a8
@@ -148,7 +149,7 @@ WeaponTrail_LoadTiles:
     plx
     rts
 
-; Copies bytes 1-15 of trail record 0 to records 1 and 2 (byte 0, kind and delay, stays). In: Y = record
+; Copies bytes 1-15 of trail record 0 to records 1 and 2 (kindAndDelay stays). In: Y = record
 ; offset. Leaves 16-bit A. RTS.
 WeaponTrail_CopyRecord:
     rep #$20
@@ -172,9 +173,9 @@ WeaponTrail_CopyRecord:
     ply
     rts
 
-; Initialises trail record Y from actor X: byte 0 = A (kind), +1 = facing (negative = 3) | layerFlags
-; bit 7, +8 / +9 = 0; then WeaponTrail_SetPosition, WeaponTrail_AddTileHeight, WeaponTrail_SetSpeed.
-; Leaves 8-bit A. RTS.
+; Initialises trail record Y from actor X: kindAndDelay = A (kind), direction = facing (negative = 3)
+; | layerFlags bit 7, advancePhase / risePhase = 0; then WeaponTrail_SetPosition,
+; WeaponTrail_AddTileHeight, WeaponTrail_SetSpeed. Leaves 8-bit A. RTS.
 WeaponTrail_InitRecord:
     sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::kindAndDelay),y
     lda a:.loword(actors+Actor::facing),x
@@ -196,11 +197,12 @@ WeaponTrail_InitRecord:
     sep #$20
     rts
 
-; Places trail record Y at actor X: +$0E = tile word (effectTileWord | priority bits of the first frame
-; piece, + $20); +2 = xPos; +6 = height (typeRecord+4 & $7F + height), +$0B = its low byte; +4 = yPos -
-; height. Facing left / right: +6 raised by 0 / 8 / 16 (kind 1 / other / 2), y moved by the same, x by
-; +-10 (left also flips the tile), +12 = $F8, +13 by kind. Facing up / down: y by -+10 (down flips v+h),
-; kind 1 flips h, +12 = +13 = $F8. Positions wrap at layer1PixelWidth / Height. Leaves 8-bit A. RTS.
+; Places trail record Y at actor X: the piece's tile = effectTileWord | priority bits of the first
+; frame piece, + $20; posX = xPos; height = typeRecord+4 & $7F + the actor's height, startHeightUnread
+; = its low byte; posY = yPos - height. Facing left / right: height raised by 0 / 8 / 16 (kind 1 /
+; other / 2), y moved by the same, x by +-10 (left also flips the tile), piece offsetX = $F8, offsetY
+; by kind. Facing up / down: y by -+10 (down flips v+h), kind 1 flips h, piece offsetX = offsetY =
+; $F8. Positions wrap at layer1PixelWidth / Height. Leaves 8-bit A. RTS.
 WeaponTrail_SetPosition:
     rep #$20
     .a16
@@ -338,7 +340,8 @@ WeaponTrail_SetPosition:
     .a8
     rts
 
-; Sets trail record Y's motion: +10 = 14 - attackLevel, +8 = 0, +9 = $50 (kind 1), $30 (kind 2) or 0.
+; Sets trail record Y's motion: phaseStep = 14 - attackLevel, advancePhase = 0, risePhase = $50
+; (kind 1), $30 (kind 2) or 0.
 ; In: X = actor. 8-bit A. RTS.
 WeaponTrail_SetSpeed:
     sep #$20
@@ -366,8 +369,8 @@ WeaponTrail_SetSpeed:
     sta a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::risePhase),y
     rts
 
-; Adds the tile height under the trail (WeaponTrail_ReadTilePropertyKeepX, property bits 4-5) to +6 and
-; clears +7. In: Y = record offset. 8-bit A. RTS.
+; Adds the tile height under the trail (WeaponTrail_ReadTilePropertyKeepX, property bits 4-5) to
+; height and clears lingerTimer. In: Y = record offset. 8-bit A. RTS.
 WeaponTrail_AddTileHeight:
     jsr WeaponTrail_ReadTilePropertyKeepX
     sep #$20
@@ -441,7 +444,7 @@ WeaponTrail_ReadTilePropertyKeepX:
     plx
     rts
 
-; Reads the property of the map cell under trail record Y (layer 2 when +1 bit 7: cells 7F:4000,
+; Reads the property of the map cell under trail record Y (layer 2 when direction bit 7: cells 7F:4000,
 ; properties layer2TileProps; else 7F:0000 and layer1TileProps; 128 cells a row, 16 pixels a cell).
 ; Out: A = property byte 0 & $30, X = address of the 4-byte property entry (bank $7F). RTS.
 WeaponTrail_ReadTileProperty:
@@ -539,12 +542,13 @@ WeaponTrail_UpdateAll:
     jsr WeaponTrail_Update
     rtl
 
-; Moves one trail record. Byte 0 = 0: nothing; bits 3-7 set: count them down by 8 (start delay); +7
-; non-zero: linger count, at 0 the record ends. Else WeaponTrail_CheckHits (carry = blocked) and
-; WeaponTrail_CheckTileTrigger (height at or above +6 = blocked); blocked starts lingering (+7 = 8,
-; tile +2). Moving: +8 / +9 grow by +10 (capped); the advance (8 - sine of +8 / 32) moves it along
-; its facing; for kinds 1-2 a rise from the sine of +9 lifts / lowers +6 (ground hit lingers) and wobbles
-; y when moving sideways. Positions wrap at layer1PixelWidth / Height. In: X = actor, Y = record. RTS.
+; Moves one trail record. kindAndDelay = 0: nothing; bits 3-7 set: count them down by 8 (start delay);
+; lingerTimer non-zero: count it down, at 0 the record ends. Else WeaponTrail_CheckHits (carry =
+; blocked) and WeaponTrail_CheckTileTrigger (a tile at or above height = blocked); blocked starts
+; lingering (lingerTimer = 8, tile + 2). Moving: advancePhase / risePhase grow by phaseStep (capped);
+; the advance (8 - sine of advancePhase / 32) moves it along its facing; for kinds 1-2 a rise from the
+; sine of risePhase lifts / lowers height (ground hit lingers) and wobbles y when moving sideways.
+; Positions wrap at layer1PixelWidth / Height. In: X = actor, Y = record. RTS.
 WeaponTrail_Update:
     sep #$20
     .a8
@@ -764,12 +768,12 @@ WeaponTrail_DrawAll:
     plx
     rtl
 
-; Draws one trail record (nothing while byte 0 = 0 or a start delay runs). Trail kind 2: two pieces built
-; at weaponTrails + (Y & $3C0) + $38 from the record's piece (+12..+15), the second 16 pixels away
-; (y +16 / -16 for direction 0 / 1, x +16 / -16 for 2 / 3: behind when vertical, ahead when
-; horizontal) and flipped (v / h). Other kinds: the record's piece itself; kinds 3+ that are not lingering
-; first get WeaponTrail_AnimateTile every 4 frames. WeaponTrail_ToScreen, then Oam_AddPiecesFar with
-; drawPieceCount = 1 / 2. In: Y = record offset. RTS.
+; Draws one trail record (nothing while kindAndDelay = 0 or a start delay runs). Trail kind 2: two
+; pieces built at WeaponTrailSlot::doublePieces of weaponTrails + (Y & $3C0) from the record's piece,
+; the second 16 pixels away (y +16 / -16 for direction 0 / 1, x +16 / -16 for 2 / 3: behind when
+; vertical, ahead when horizontal) and flipped (v / h). Other kinds: the record's piece itself; kinds
+; 3+ that are not lingering first get WeaponTrail_AnimateTile every 4 frames. WeaponTrail_ToScreen,
+; then Oam_AddPiecesFar with drawPieceCount = 1 / 2. In: Y = record offset. RTS.
 WeaponTrail_Draw:
     sep #$20
     .a8
@@ -856,8 +860,9 @@ WeaponTrail_Draw:
     jsl Oam_AddPiecesFar
     rts
 
-; Animates the trail tile (+14): flips cleared and tile bits 0-1 dropped, then by frameCounter bits 2-3:
-; 0 plain, 1 v flip and tile + 2, 2 h flip, 3 tile + 2. In: Y = record offset. Leaves 16-bit A. RTS.
+; Animates the trail tile (the piece's tile word): flips cleared and tile bits 0-1 dropped, then by
+; frameCounter bits 2-3: 0 plain, 1 v flip and tile + 2, 2 h flip, 3 tile + 2. In: Y = record offset.
+; Leaves 16-bit A. RTS.
 WeaponTrail_AnimateTile:
     lda a:.loword(weaponTrails+WeaponTrailSlot::records+WeaponTrail::piece+SpritePiece::tile+1),y
     xba
@@ -903,7 +908,7 @@ WeaponTrail_AnimateTile:
     bra @store
 
 ; Screen position of trail record Y: trailScreenX / trailScreenY = x / y minus the camera of its layer
-; (+1 bit 7: cameraX2 / cameraY2, else cameraX1 / cameraY1); a negative result gets layer1PixelWidth /
+; (direction bit 7: cameraX2 / cameraY2, else cameraX1 / cameraY1); a negative result gets layer1PixelWidth /
 ; Height added when that lands below $180 / $140. Leaves 16-bit A. RTS.
 WeaponTrail_ToScreen:
     rep #$20
@@ -957,10 +962,10 @@ WeaponTrail_ToScreen:
     rts
 
 ; Hit test of a moving trail record (WeaponTrail_ToScreen first). Kinds 1-2: WeaponTrail_HitTargets,
-; carry = hit. Kinds 3+: while +8 < $FF hits are recorded (WeaponTrail_HitTargets) but carry is clear;
-; at +8 = $FF the trail returns to its owner: pla pla drops WeaponTrail_Update's return (control goes
-; back to WeaponTrail_UpdateAll), the record ends within 8 pixels of actor X (WeaponTrail_IsNearTarget),
-; else WeaponTrail_SteerToTarget. In: X = owner, Y = record. RTS.
+; carry = hit. Kinds 3+: while advancePhase < $FF hits are recorded (WeaponTrail_HitTargets) but carry
+; is clear; at advancePhase = $FF the trail returns to its owner: pla pla drops WeaponTrail_Update's
+; return (control goes back to WeaponTrail_UpdateAll), the record ends within 8 pixels of actor X
+; (WeaponTrail_IsNearTarget), else WeaponTrail_SteerToTarget. In: X = owner, Y = record. RTS.
 WeaponTrail_CheckHits:
     jsr WeaponTrail_ToScreen
     sep #$20
@@ -1054,7 +1059,7 @@ WeaponTrail_HitTargets:
     rts
 
 ; Box test of trail record Y against actor X: misses a free or switched-off slot, another layer (layerFlags
-; bit 7 against +1 bit 7) or hurtBoxSize (word) 0; hit when twice |screenX - trailScreenX| is below
+; bit 7 against direction bit 7) or hurtBoxSize (word) 0; hit when twice |screenX - trailScreenX| is below
 ; hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - height - trailScreenY| below the high
 ; byte + 16 / 32 (+ carry; one 16-bit add into trailHitWidth / Height); each under $60. On a hit:
 ; target pendingHits |= owner bit (1 / 2 / 4 by slot mod 3; trailOwner). Out: carry set = hit,

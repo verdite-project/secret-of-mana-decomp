@@ -618,8 +618,9 @@ Menu_WidenTiles:
     bne @nextTile
     rts
 
-; Widens the byte at menuTilemap+Y: high nibble doubled into uiTileStaging+X, low nibble into
-; uiTileStaging+$10+X. Out: X += 1, Y += 1; A 8-bit.
+; Widens the byte at menuTilemap+Y: high nibble doubled into menuTilemap+1024+X, low nibble
+; into menuTilemap+1040+X (the second half of menuTilemap, uploaded as uiTileStaging).
+; Out: X += 1, Y += 1; A 8-bit.
 Menu_WidenByte:
     stz a:.loword(menuTilemap+1024),x
     stz a:.loword(menuTilemap+1040),x

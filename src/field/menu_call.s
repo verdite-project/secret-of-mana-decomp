@@ -135,8 +135,9 @@ Camera_SaveStateAndBackup:
 
 ; Builds cameraSaveState: cameraX1/Y1/X2/Y2 moved to centre eventTriggerActor (screen position
 ; - $80/$70; an axis whose layerScrollState low nibble is 0 is not moved), wrapped at the layer
-; sizes; +8 = mapId, +10 = the actor's layerFlags; then for each of the 48 entityTable entries
-; (Entity_StorePosition for those with bit 7) its word +10 and byte +12 at +$70 + 3n. Restores DB.
+; sizes; mapId, layerFlags = the actor's layerFlags; then for each of the 48 entityTable entries
+; (Entity_StorePosition for those with state bit 7) its tileX / tileY / placement into
+; entityPositions + 3n. Restores DB.
 Camera_BuildSavedState:
     sep #$20
     .a8
@@ -259,8 +260,8 @@ Camera_BuildSavedState:
     plb
     rts
 
-; Stores entity X's position from its actor (entityTable+2): word +10 = cell x (xPos / 16 & $7F)
-; | cell y << 8, and bit 3 of byte +12 = the actor's layerFlags bit 7. Y preserved.
+; Stores entity X's position from its actor (actorOffset): tileX / tileY (one word) = cell x
+; (xPos / 16 & $7F) | cell y << 8, and placement bit 3 = the actor's layerFlags bit 7. Y preserved.
 Entity_StorePosition:
     phy
     ldy a:.loword(entityTable+EntityRecord::actorOffset),x

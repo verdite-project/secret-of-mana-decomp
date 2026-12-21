@@ -187,7 +187,7 @@ C1:D12C head shifted left 3 when carry is set; also left in contactBitMask. phx 
 C1:D12C head byte (stack balanced). Out: A = 0, Z set when the bit was newly set; A nonzero, Z clear when it was
 C1:D12C head already set. A 8-bit; RTS.
 C1:D14A head Battle-map weapon tests between character X and object Y (Collision_TestBoxOverlap, carry clear =
-C1:D14A head overlap), each at most once per strike via actors+90 (struckMask). Character's weapon box against
+C1:D14A head overlap), each at most once per strike via struckMask. Character's weapon box against
 C1:D14A head the object's weapon box: sound $80 (clash); against its hurt box: object pendingHits |= 1/2/4 for
 C1:D14A head character 0/1/2; against its guard box: sound $81. Then the object's weapon box against the
 C1:D14A head character's hurt box (character pendingHits |= 1/2/4 for object slot 3/4/5) and guard box (sound
@@ -198,7 +198,7 @@ C1:D285 head Actor_ScreenXToPan for actor X. In: A 8-bit = sound id, X = actor; 
 C1:D28F head Far: Field_QueueActorSoundIfIdle. In: A = sound id, X = actor; RTL.
 C1:D293 head Strikes the map cell at one corner of character X's weapon box (weaponBoxOffset x/y bytes, +-8):
 C1:D293 head the corner follows fieldFramePhase & $0F (0: -8,-8; 1: +8,-8; 2: -8,+8; 3: no test, returns;
-C1:D293 head 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data 7F:B800 / 7F:BC00,
+C1:D293 head 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data layer1TileProps / layer2TileProps,
 C1:D293 head pendingRowFlags = 1 / $80). Tile data byte 2 high nibble $C: breakable when its low nibble matches
 C1:D293 head the character's attackWeaponKind (0-7 exact, 8: 1-2, 9: 3-4, A: 5+, B: 0-2); the cell becomes tile data
 C1:D293 head byte 3, pendingRowOffset = row y minus the layer's camera y, and sound $D8 + low nibble unless the
@@ -241,7 +241,7 @@ C1:DF26 head Reads the ground tile under each of the three characters (Actor_Rea
 C1:DF26 head falls through into it with X = slot 2).
 C1:DF37 head Reads the map tile under the actor: tile number from the layer tilemap at 7F:0000 (7F:4000 when
 C1:DF37 head layerFlags bit 7) at (xPos / 16, yPos / 16) in a 128-tile-wide map, then its 4-byte attribute entry
-C1:DF37 head at 7F:B800 (7F:BC00): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
+C1:DF37 head in layer1TileProps (layer2TileProps): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
 C1:DF37 head groundAttr and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
 C1:DF96 head Gives the three characters their palette rows (paletteOffset $22 / $42 / $62) and colour set offsets
 C1:DF96 head (colorSetOffset 2 / $0C / $16), each with bit 7 flipped when spritePaletteShift is non-zero. RTS.

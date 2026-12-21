@@ -623,7 +623,7 @@ Party_LatchContactBit:
     rts
 
 ; Battle-map weapon tests between character X and object Y (Collision_TestBoxOverlap, carry clear =
-; overlap), each at most once per strike via actors+90 (struckMask). Character's weapon box against
+; overlap), each at most once per strike via struckMask. Character's weapon box against
 ; the object's weapon box: sound $80 (clash); against its hurt box: object pendingHits |= 1/2/4 for
 ; character 0/1/2; against its guard box: sound $81. Then the object's weapon box against the
 ; character's hurt box (character pendingHits |= 1/2/4 for object slot 3/4/5) and guard box (sound
@@ -807,7 +807,7 @@ Field_QueueActorSoundIfIdleFar:
 
 ; Strikes the map cell at one corner of character X's weapon box (weaponBoxOffset x/y bytes, +-8):
 ; the corner follows fieldFramePhase & $0F (0: -8,-8; 1: +8,-8; 2: -8,+8; 3: no test, returns;
-; 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data 7F:B800 / 7F:BC00,
+; 4+: +8,+8). Layer from layerFlags bit 7 (map 7F:0000 / 7F:4000, tile data layer1TileProps / layer2TileProps,
 ; pendingRowFlags = 1 / $80). Tile data byte 2 high nibble $C: breakable when its low nibble matches
 ; the character's attackWeaponKind (0-7 exact, 8: 1-2, 9: 3-4, A: 5+, B: 0-2); the cell becomes tile data
 ; byte 3, pendingRowOffset = row y minus the layer's camera y, and sound $D8 + low nibble unless the

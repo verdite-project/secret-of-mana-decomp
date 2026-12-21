@@ -350,7 +350,7 @@ Door_ReplaceTilesAbove:
 
 ; An actor stepped on a tile with attribute bit 4 (returnTileFlag, set by Party_MoveWithCollision):
 ; stops the three party actors, clears zSpeed of X, eventTriggerActor = X (when no event runs),
-; Camera_RestoreBackup (mapId and camera from the backup at 7E:CE00), doorMode = $A0,
+; Camera_RestoreBackup (mapId and camera from cameraSaveBackup), doorMode = $A0,
 ; mapChangeState = MAP_STATE_DOOR, mapChangeFlags = MAP_CHANGE_KEEP_CAMERA: the saved map is loaded
 ; again with the saved camera. In: X = actor offset, 16-bit index. Out: 8-bit A; rts.
 Field_ReturnToSavedMap:

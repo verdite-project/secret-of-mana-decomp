@@ -359,11 +359,10 @@ Map_UpdateScrollRequests:
     jmp Map_BuildRequestedColumns
 
 ; NMI: DMA of the built strips, two tile lines each: columns (VMAIN $81, $40 bytes at column VRAM and
-; +1) from 7F:D200 (columnDrawRequest bit 7, column1Vram) / 7F:D280 (bit 6, column2Vram); rows
-; (VMAIN $80, split at the 32-tile wrap into row lengths A / B) from 7F:D000 (rowDrawRequest bit 7,
-; row1Vram) / 7F:D100 (bit 6, row2Vram; the row VRAM address is moved to the second line). Clears
-; both requests.
-; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+; +1) from layer1ColumnTiles (columnDrawRequest bit 7, column1Vram) / layer2ColumnTiles (bit 6,
+; column2Vram); rows (VMAIN $80, split at the 32-tile wrap into row lengths A / B) from layer1RowTiles
+; (rowDrawRequest bit 7, row1Vram) / layer2RowTiles (bit 6, row2Vram; the row VRAM address is moved to
+; the second line). Clears both requests. Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Map_UploadTilemapStrips:
     sep #$20
     .a8

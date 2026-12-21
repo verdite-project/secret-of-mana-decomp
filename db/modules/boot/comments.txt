@@ -498,8 +498,8 @@
 7E:A4D7 head Clears the receiver of tap-status messages.
 7E:ABAD head Waits for a message with the current task's timer running (resume, yield, stop). A
 7E:ABAD head timer message (type $FF) is freed and X = 0 returned; else X = the message.
-7E:AD4B head Out: X = the current task's private block (+8). Unreferenced.
-7E:AD60 head Out: X = the current task's timer (+$C). Unreferenced.
+7E:AD4B head Out: X = the current task's private block (TaskBlock::privateBlock). Unreferenced.
+7E:AD60 head Out: X = the current task's timer (TaskBlock::timer). Unreferenced.
 7E:AE28 head Sets and restores the data bank: no net effect. Called after the scheduler returns.
 7E:AEC4 head In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
 7E:AEC4 head A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other

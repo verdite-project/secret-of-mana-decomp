@@ -377,7 +377,7 @@ Setup_UpdateObjects:
     plp
     rtl
 
-; Draws one object (SetupObj_Draw). In: X = record offset from 7E:E000 (A = slot - 3 from Object_Draw is not
+; Draws one object (SetupObj_Draw). In: X = record offset from actors (A = slot - 3 from Object_Draw is not
 ; read). D = $0200,
 ; DB = $7E inside; preserves P, D, DB. RTL.
 Setup_DrawObject:
@@ -423,11 +423,12 @@ Setup_DrawAll:
     rtl
 
 ; DMA uploads for the set-up objects, DB = $00, X 8-bit: the queued frame cells (cellUploadQueue: per
-; cell $40 bytes from 7F:src to the VRAM word address and $40 from src + $200 to address + $100), the BG
-; frame (setupBgUploadMode bit 1: Setup_UploadMode7; else Setup_UploadBgMapRows when setupBgScreenX is
-; in -$120..$9F), the BG map high bytes ($800 bytes, setupMapUploadSource -> setupMapUploadDest, when
-; setupMapUploadPending) and the $800-byte graphics block 7F:6000 -> VRAM $6200 (setupGfxUploadPending,
-; held while dialogueRequests bit 6). Then SetupRng_Range. Preserves P, D, DB. RTL.
+; cell $40 bytes from 7F:src to the VRAM word address and $40 from src + $200 to address + $100), the
+; BG frame (setupBgUploadMode bit 1: Setup_UploadMode7; else Setup_UploadBgMapRows when setupBgScreenX
+; is in -$120..$9F), the BG map high bytes ($800 bytes, setupMapUploadSource -> setupMapUploadDest,
+; when setupMapUploadPending) and the $800-byte graphics block setupGfxBuffer -> VRAM $6200
+; (setupGfxUploadPending, held while dialogueRequests bit 6). Then SetupRng_Range. Preserves P, D, DB.
+; RTL.
 Setup_UploadVram:
     php
     phd
@@ -586,7 +587,7 @@ Setup_UpdateContacts:
     plp
     rtl
 
-; Sets weaponTrailActive (+$61) to 1 in every record of slots 3-5 whose effectState is $40 and whose
+; Sets weaponTrailActive to 1 in every record of slots 3-5 whose effectState is $40 and whose
 ; typeId is a set-up object ($57-$7F); Sprite_StreamAltObject5 takes +$61 as a request to call
 ; Setup_UploadVramFar. D = $0200, DB = $7E inside; preserves P, D, DB. RTL.
 Setup_FlagNumberObjects:

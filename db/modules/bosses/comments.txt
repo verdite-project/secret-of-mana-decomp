@@ -104,7 +104,7 @@ C2:4596 head State 3: Tropicallo (spawnParam 0) that has spawned two already: pa
 C2:4596 head   actor slot 4 is not active, allocates a Brambler (Brambler_Update, flags $1811, spot 0 of
 C2:4596 head   Tropicallo_BramblerSpots, targetSlot 0, hp 1, params+0 = self) and the same for slot 5 (flags $1911,
 C2:4596 head   spot 4, targetSlot 1); params+0 counts them. Then state 2, params+2 = 1. Original slip: after the
-C2:4596 head   first spawn X = 1, so the second spot is looked up with the byte at 7E:0043 as spawnParam.
+C2:4596 head   first spawn X = 1, so the second spot is looked up with the byte at 7E:0043 (joypadHeld+1) as spawnParam.
 C2:4628 head Brambler spot: bramblerSpotX / bramblerSpotY = x, y at Tropicallo_BramblerSpots + spawnParam * 8 + A.
 C2:4628 head   In: A = 0 or 4, X = Tropicallo record (spawnParam). Out: X = setupCurObject.
 C2:4653 head State 4: when the sprite script ends: y offsets of pieces 4 and 3 = $A0 / $D0 (also kept as 8.8 in
@@ -1024,7 +1024,7 @@ C2:85CB head Step per direction 0-7: x, y words (read as two interleaved word co
 C2:85EB head State 2: new thinkDelay, targetSlot = farthest. Lime Slime: 1 in 4 casts one of LimeSlime_LimeSpells,
 C2:85EB head   else throws a blob (blobsThrown + 1). Dread Slime: casts back counterSpell if it is set
 C2:85EB head   (LimeSlime_TakeCounterSpell), else 50% one of LimeSlime_DreadSpells. Back to state 1.
-C2:867A head If byte +$0A (counterSpell) is one of the 10 ids of LimeSlime_CounterSpells: sets it to $FF and
+C2:867A head If counterSpell is one of the 10 ids of LimeSlime_CounterSpells: sets it to $FF and
 C2:867A head   returns it in A with carry clear; else carry set. M = X = 8 inside (X = 16 on return).
 C2:86A5 head Spell ids the Dread Slime casts back (LimeSlime_TakeCounterSpell).
 C2:86B3 head Casts a random one of LimeSlime_LimeSpells (7 bytes, random 0-6) at the target.

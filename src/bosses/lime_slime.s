@@ -285,7 +285,7 @@ LimeSlime_Attack:
     clc
     rts
 
-; If byte +$0A (counterSpell) is one of the 10 ids of LimeSlime_CounterSpells: sets it to $FF and
+; If counterSpell is one of the 10 ids of LimeSlime_CounterSpells: sets it to $FF and
 ; returns it in A with carry clear; else carry set. M = X = 8 inside (X = 16 on return).
 LimeSlime_TakeCounterSpell:
     lda a:LimeSlime::counterSpell,x

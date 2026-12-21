@@ -1,12 +1,14 @@
 # RAM of cutscene. Mode7Scene_Run saves direct page $20-$4F to 7E:1040 and restores it at the
 # end, so the scene's own variables there hold only inside this module (scope=mode7Scene).
 7E:0020 1 sceneSpriteX           scope=mode7Scene note=Mode7Scene_AddSprite input: x
+7E:0020 1 sceneMapTile           in=Mode7Scene_LoadGraphics note=next tile number written to the mode 7 tilemap (1-16)
+7E:0021 1 sceneZeroByte          in=Mode7Scene_LoadGraphics note=0: the source byte of the fixed-address DMA that fills the rest of the tilemap (A1T0 = $0021)
 7E:0021 1 sceneSpriteHigh        scope=mode7Scene note=Mode7Scene_AddSprite input: OAM high-table bits (bit 0 x bit 8, bit 1 size)
 7E:0022 1 sceneSpriteY           scope=mode7Scene note=Mode7Scene_AddSprite input: y
 7E:0024 2 sceneSpriteTile        scope=mode7Scene note=Mode7Scene_AddSprite input: tile and attributes
 7E:0026 2 sceneCameraY           scope=mode7Scene note=$320 - sceneScroll: subtracted from the y of the sprite tables
-7E:0040 2 sceneScaleA            scope=mode7Scene note=mode 7 scale used for M7A and M7B (8.8)
-7E:0042 2 sceneScaleD            scope=mode7Scene note=mode 7 scale used for M7D and M7C (8.8)
+7E:0040 2 sceneScaleA            scope=mode7Scene note=divisor of the sine and cosine for M7A and M7B (Mode7Scene_SetMatrix; larger = smaller picture)
+7E:0042 2 sceneScaleD            scope=mode7Scene note=divisor of the sine and cosine for M7D and M7C
 7E:0044 1 sceneAngle             scope=mode7Scene note=rotation step 0-$47 (5 degrees each) into the sine table C6:46EA
 7E:0045 1 sceneZoomPhase         scope=mode7Scene note=0-3; the zoom step doubles every 4 frames
 7E:0046 2 sceneZoomStep          scope=mode7Scene note=1, 2, 4 ...; the scene ends when it overflows to 0
@@ -21,14 +23,14 @@
 7E:15E0 $220 sceneOam            scope=mode7Scene of=OamBuffer note=OAM image (512 + 32 bytes), DMAed by Mode7Scene_UploadOam
 # Scratch bytes that showed the engine's unscoped names (hdmaenShadow, rowDrawRequest, displaySettingByte)
 7E:002C 1 sceneStepFrames        scope=mode7Scene note=phase 2: frames left at the current scroll speed (3 per speed)
-7E:002E 2 sceneScrollSpeed       scope=mode7Scene note=phase 2: added to sceneScroll each frame, 16 down to 1
-7E:0030 2 sceneMathValue         scope=mode7Scene note=scratch of Mode7Scene_Multiply (16-bit multiplicand, product low word) and Mode7Scene_DivideSine (sine value)
+7E:002E 2 sceneScrollSpeed       scope=mode7Scene note=phase 2: added to sceneScroll each frame, 16 down to 2
+7E:0030 2 sceneMathValue         scope=mode7Scene note=scratch of Mode7Scene_Multiply (16-bit multiplicand, product low word), Mode7Scene_DivideSine (sine value) and Mode7Scene_BuildOam (records left)
 # --- Mode 7 scene
-7E:0028 1 sceneStripCount        scope=mode7Scene note=strip sprites left to place (8 per strip, Mode7Scene_BuildSprites)
+7E:0028 2 sceneEntriesLeft       scope=mode7Scene note=table entries left in Mode7Scene_BuildSprites: the 8 of Mode7Scene_StripSprites, then the 8 of Mode7Scene_Sprites
 7E:0032 2 sceneHighTablePtr      scope=mode7Scene note=Mode7Scene_BuildOam: OAM high-table byte being filled (sceneOam + $200 on)
 7E:0034 1 sceneHighSlot          scope=mode7Scene note=Mode7Scene_BuildOam: 2-bit pair of that byte that comes next (0-3)
 7E:0032 2 sdDivisor              scope=sceneDivide note=input (A): the divisor
-7E:0034 2 sdQuotient             scope=sceneDivide note=output: |value| * $80 / divisor, clamped to $7FFF
+7E:0034 2 sdQuotient             scope=sceneDivide note=|value| * $80 / divisor; Mode7Scene_DivideSine returns it with the sign of the value, a positive result capped at $7FFF
 7E:0036 2 sdDividend             scope=sceneDivide note=|value|, shifted out into the remainder
 7E:0038 2 sdRemainder            scope=sceneDivide
 7E:0032 1 smProductHigh          scope=sceneMultiply note=out: bits 16-23 of the product

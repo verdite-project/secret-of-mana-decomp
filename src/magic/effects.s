@@ -44,7 +44,7 @@ Stub_Map_DrawScreenFarResetDP:
 
 ; Starts a damage/heal number pop-up over actor X (Effect_StartNumberPopup), unless
 ; partyScriptControl bit 7. In: A low byte = colour set (-> effectColorSet), X = actor, Y = number
-; (-> popupNumber). Also sets weaponTrailActive (+$61) = 1. Sets D = $0000 and DB = $7E;
+; (-> popupNumber). Also sets weaponTrailActive = 1. Sets D = $0000 and DB = $7E;
 ; restores P, D and DB. RTL.
 Actor_ShowNumberFar:
     jmp @start

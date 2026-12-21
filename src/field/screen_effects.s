@@ -955,8 +955,8 @@ IrisEffect_Init:
 ; Loads the sparkle graphics: effectActor = $0200 (character 1's slot) with effectColorSet = $83 for
 ; Effect_LoadCommonTilesFar; copies sprite colours 70-74 (spritePaletteShadow +$8C..+$95) to the same
 ; place in tintedPalette; then with DB = $00, after one NMI wait, DMAs to VRAM word $7200 four tiles
-; from 7E:39E0 on, each followed by the 32 bytes at 7E:CB00 (channels 7 / 6), and to $7300 eight
-; copies of 7E:CB00. In: 16-bit X/Y. DB restored. RTS.
+; from 7E:39E0 on, each followed by the first 32 bytes of blankTileBlock (channels 7 / 6), and to $7300 eight
+; copies of blankTileBlock. In: 16-bit X/Y. DB restored. RTS.
 IrisEffect_LoadSparkleGraphics:
     .i16
     ldy #$0200

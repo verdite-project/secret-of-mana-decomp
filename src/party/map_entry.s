@@ -414,7 +414,7 @@ Party_ReadGroundTiles:
 
 ; Reads the map tile under the actor: tile number from the layer tilemap at 7F:0000 (7F:4000 when
 ; layerFlags bit 7) at (xPos / 16, yPos / 16) in a 128-tile-wide map, then its 4-byte attribute entry
-; at 7F:B800 (7F:BC00): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
+; in layer1TileProps (layer2TileProps): ORs attribute bits 0-1 into layerFlags, stores attribute byte 1 & 7 in
 ; groundAttr and the tile number in groundTile. In: X = actor. Y clobbered. RTS.
 Actor_ReadGroundTile:
     rep #$30

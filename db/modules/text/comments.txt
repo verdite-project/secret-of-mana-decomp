@@ -337,5 +337,5 @@ C0:1CDE head   dialogueTileVram and dialogueTileVram + dialogueTileRowStep.
 C0:1D24 head Other BG modes: uploads dialogueTileSize bytes from uiTileStaging to dialogueTileVram.
 C0:1D52 head Uploads the staff-roll tiles staged by Credits_LoadTiles (dialogueDmaFlags bit 2, cleared
 C0:1D52 head   here): $100 bytes of uiTileStaging to VRAM $7440, then a fixed-source fill of $100 bytes
-C0:1D52 head   from 7E:9500 to $7540; falls through into Ui_StartVramDma256 for the second DMA. DB = 0.
+C0:1D52 head   from uiTileStaging+$100 to $7540; falls through into Ui_StartVramDma256 for the second DMA. DB = 0.
 C0:1D81 head Starts DMA channel 7 of $100 bytes from bank $7E to VMDATA.
