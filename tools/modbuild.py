@@ -7,7 +7,7 @@ area in order), and every reference that the database knows as symbolic follows 
 
 What this module adds to the normal build:
 
-* `resolve()`: runs the codec build steps with SOM_MOD=1 and SOM_ASSETS=<asset tree>, accepts
+* `resolve()`: runs the codec build steps with <NAME>_MOD=1 and <NAME>_ASSETS=<asset tree>, accepts
   every built file, and records which ranges differ from the ROM (`ModAsset`).
 * `ModPlan.plan()` (called by the generator once the layout is known): for each changed range
   works out where the bytes the database points at ended up in the new binary (the offset map),
@@ -39,7 +39,8 @@ from gen import long_form                      # noqa: E402
 LZ_FILL = 0xFF              # bytes after a recompressed LZ stream that came out shorter than its slot
 COMPLEMENT = 0x1C           # checksum complement and checksum in the header ($00:FFDC, $00:FFDE)
 
-ROOT = gameprofile.current().root
+P = gameprofile.current()
+ROOT = P.root
 
 
 class ModError(Exception):
@@ -55,8 +56,8 @@ def snes(off):
 
 def codec_env(assets_dir):
     env = dict(os.environ)
-    env["SOM_MOD"] = "1"
-    env["SOM_ASSETS"] = assets_dir
+    env[P.var("MOD")] = "1"
+    env[P.var("ASSETS")] = assets_dir
     return env
 
 
@@ -64,10 +65,10 @@ def default_env(assets_dir=None):
     """Environment of the codec steps of a normal build: never a modified one; the asset tree
     is assets/ unless build.py --assets names another."""
     env = dict(os.environ)
-    env.pop("SOM_MOD", None)
-    env.pop("SOM_ASSETS", None)
+    env.pop(P.var("MOD"), None)
+    env.pop(P.var("ASSETS"), None)
     if assets_dir:
-        env["SOM_ASSETS"] = assets_dir
+        env[P.var("ASSETS")] = assets_dir
     return env
 
 
@@ -257,7 +258,7 @@ class ModAsset:
             # the address the codec meant, read the way the original value is read
             a24n = v if size == 3 else ((a24 & 0xFF0000) | v)
             tn = to_off(a24n)
-            if tn is None and size == 3 and gameprofile.current().bank_without_base:
+            if tn is None and size == 3 and P.bank_without_base:
                 tn = to_off(M.with_base(a24n))
             if newv == oldv and own is None:
                 self.fields.append((np_, x, "ext", None))
@@ -705,8 +706,8 @@ def report(plan, g, build_dir, built):
     p = plan.p
     lines = []
     errors = []
-    labels = read_labels(os.path.join(build_dir, "som.labels"))
-    segs = read_segments(os.path.join(build_dir, "som.map"))
+    labels = read_labels(os.path.join(build_dir, P.output("labels")))
+    segs = read_segments(os.path.join(build_dir, P.output("map")))
     errors += ["align: %s" % e for e in g.align_check(labels)]
     pads = getattr(g, "align_pads", {})
     if p.db.aligns:

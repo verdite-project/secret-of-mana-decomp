@@ -28,7 +28,7 @@ FILE = "game.toml"
 KEYS = {
     "rom": {"name": (str, ...), "title": (str, ""), "file": (str, "baserom.sfc"), "sha1": (str, ...),
             "size": (int, ...), "map": (str, ...), "canonical": (int, None), "header_check": (bool, True)},
-    "names": {"env": (str, None)},
+    "names": {"env": (str, None), "data_module": (str, "data")},
     "run": {"mirrors": (list, [])},
     "sram": {"size": (int, 0), "bank": (int, None)},
     "trace": {"trap": (list, []), "max_drop": (float, 1.0)},
@@ -76,6 +76,7 @@ class Profile:
         self.canonical = val["rom", "canonical"]
         self.header_check = val["rom", "header_check"]
         self.env_prefix = val["names", "env"] or self.name.upper()
+        self.data_module = val["names", "data_module"]
         self.mirrors = val["run", "mirrors"]
         self.sram_size, self.sram_bank = val["sram", "size"], val["sram", "bank"]
         self.traps = []

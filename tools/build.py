@@ -17,7 +17,7 @@
     --no-assets       ignore db/assets/*.txt: every data range comes from the ROM
     --jobs N          parallel assembler processes (default: number of CPUs)
     --clean           delete the build directory first
-    --map             also write som.map and som.labels (ld65 map file, VICE label file)
+    --map             also write <name>.map and <name>.labels (ld65 map file, VICE label file)
     -q                print only the result line
     --shift SPEC      build a shifted test ROM instead (not compared with baserom.sfc): SPEC is a
                       comma list of pad=N (N bytes of padding before the first routine of every
@@ -49,7 +49,7 @@ files are re-extracted; an edited file the codecs now extract differently is nev
 stops every build with a message naming it and the command that migrates it.
 
 Steps: load db/ -> analyse -> generate ca65 source under DIR/src -> cut the data slices from
-baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/som.sfc -> compare
+baserom.sfc into DIR/rom -> assemble the files that changed -> link DIR/<name>.sfc -> compare
 SHA-1 with baserom.sfc. Exit status 0 only on MATCH.
 """
 import argparse
@@ -82,6 +82,10 @@ import modbuild                    # noqa: E402
 import assettree                   # noqa: E402
 
 ROOT = gameprofile.current().root
+
+
+def output(ext):
+    return gameprofile.current().output(ext)
 INCBIN_RE = re.compile(r'^\s*\.incbin\s+"([^"]+)"', re.M)
 
 
@@ -197,13 +201,13 @@ def resolve_assets(prog, build_dir, args, quiet):
 # MAX_OBJECTS source files, consecutive files (in the order of db/modules.txt, which is the order
 # of the segments' contents) are assembled together as one object through a generated wrapper
 # that .includes them (<build>/groups/gNNN.s); the bytes are the same.
-MAX_OBJECTS = int(os.environ.get("SOM_MAX_OBJECTS", "240"))
+MAX_OBJECTS = 240                   # environment variable <NAME>_MAX_OBJECTS
 
 
 def object_groups(regions, limit=None):
     """-> [[region, ...], ...]: one list per object file, in link order. One file per object
     while the count fits, else runs of consecutive files of (nearly) equal length."""
-    limit = limit or MAX_OBJECTS
+    limit = limit or int(gameprofile.current().env("MAX_OBJECTS", MAX_OBJECTS))
     n = len(regions)
     if n <= limit:
         return [[r] for r in regions]
@@ -345,7 +349,7 @@ def build(args):
             inc_digest.update(files[rel].encode("utf-8"))
     inc_digest.update((toolchain.installed_version() or "").encode())
     inc_digest = inc_digest.hexdigest()
-    out_rom = os.path.join(build_dir, "som.sfc")
+    out_rom = os.path.join(build_dir, output("sfc"))
     st_ = {"jobs": 0, "t3": None}
 
     def assemble_and_link():
@@ -405,9 +409,9 @@ def build(args):
             return 2
 
         # link (one run: the ROM and the RAM-resident programs)
-        cmd = [ld65, "-C", os.path.join("src", "som.cfg"), "-o", "som.sfc"]
+        cmd = [ld65, "-C", os.path.join("src", output("cfg")), "-o", output("sfc")]
         if args.map or shift or mod is not None:
-            cmd += ["-m", "som.map", "-Ln", "som.labels"]
+            cmd += ["-m", output("map"), "-Ln", output("labels")]
         cmd += [os.path.relpath(o, build_dir) for (_r, o) in objs]
         r = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True)
         if r.returncode != 0:
@@ -644,7 +648,7 @@ def mod_failed(plan):
 
 def mod_finish(prog, g, plan, built, build_dir, boot_note, quiet):
     lines, errors = modbuild.report(plan, g, build_dir, built)
-    out_rom = os.path.join(build_dir, "som.sfc")
+    out_rom = os.path.join(build_dir, output("sfc"))
     if errors or plan.errors:
         plan.errors += errors
         os.remove(out_rom)
@@ -709,13 +713,13 @@ def shift_report(prog, g, built, build_dir, quiet):
         slot = [(o, oe) for (o, oe, _a) in prog.assets if canon(o) == BOOT_LZ]
         if slot:
             overlays.append((slot[0][0], slot[0][1], vo, linked))
-    labels = modbuild.read_labels(os.path.join(build_dir, "som.labels"))
+    labels = modbuild.read_labels(os.path.join(build_dir, output("labels")))
     res = shiftcheck.verify(prog, g, built, overlays, labels)
     shiftcheck.write_fields(os.path.join(build_dir, "shift-fields.tsv"), res)
     scan = shiftcheck.raw_scan(prog, g)
     align_bad = g.align_check(labels)
     lines = []
-    lines.append("shifted build %s" % os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"))
+    lines.append("shifted build %s" % os.path.relpath(os.path.join(build_dir, output("sfc")), ROOT).replace("\\", "/"))
     for (area, what, n, need, room) in g.shift_report:
         if what in ("padded", "no room"):
             lines.append("  %-10s %-11s %d insertion(s), %d byte(s), room %d" % (area, what, n, need, room))
@@ -756,7 +760,7 @@ def shift_report(prog, g, built, build_dir, quiet):
     for l in lines if not quiet or not ok else lines[first_check:first_check + 1]:
         print(l)
     print("SHIFTED BUILD %s: %s (%d bytes moved; details in %s)" % (
-        "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, "som.sfc"), ROOT).replace("\\", "/"),
+        "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, output("sfc")), ROOT).replace("\\", "/"),
         res.count["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))
     return 0 if ok else 1
 

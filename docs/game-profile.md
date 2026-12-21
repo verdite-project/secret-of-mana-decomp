@@ -10,17 +10,23 @@ The tools need Python 3.11 or newer (`tomllib`).
 
 | section | key | meaning |
 |---|---|---|
-| `[rom]` | `name` | short name; letters, digits and `_` |
-| | `title` | title for messages (default: the name) |
+| `[rom]` | `name` | short name (letters, digits, `_`): the outputs are `<name>.sfc`, `.map`, `.labels` and `src/<name>.cfg` |
+| | `title` | full title (default: the name) |
 | | `file` | the ROM image, relative to the game root (default `baserom.sfc`) |
 | | `sha1`, `size` | the image must have this size, and a build must give this SHA-1 |
 | | `map` | `hirom`, `lorom` or `exhirom` |
 | | `canonical` | first canonical bank: `0xC0` (or `0x40`) for `hirom`, `0x80` (or `0x00`) for `lorom` |
 | | `header_check` | `false` accepts a header whose map mode is wrong (default `true`) |
+| `[names]` | `env` | prefix of the environment variables below (default: the name in capitals) |
+| | `data_module` | the module that holds data only (default `data`) |
 | `[run]` | `mirrors` | first banks of other views in which code may run (`0x00`, `0x80`), tried in this order |
 | `[sram]` | `size`, `bank` | save RAM in bytes, and its first bank when it is not `$30` (`$70` for `lorom`) |
 | `[pointers]` | `ffff_is_end` | a `$FFFF` word in a pointer table is an end marker, not a pointer (default `false`) |
 | | `bank_without_base` | tables may hold a bank byte without the bits of the first canonical bank, which the code adds (default `false`) |
+
+Environment variables, with the prefix of the profile (`SOM_DB` for `env = "SOM"`): `_DB` another
+database, `_ROMREAD` another record of ROM reads, `_COV_MERGED_DIR` another place for merged coverage,
+`_MAX_OBJECTS` files per link, and `_ASSETS`, `_MOD`, which the build sets for the codec steps.
 
 ## Addresses
 

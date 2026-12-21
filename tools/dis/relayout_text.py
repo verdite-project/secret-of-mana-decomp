@@ -288,7 +288,7 @@ class Maps:
                 continue
             if any(s <= a < e for s, e in ranges):
                 inside[m] += 1
-            elif M.rom_off(a) is not None and m not in ("data",):
+            elif M.rom_off(a) is not None and m != gameprofile.current().data_module:
                 anywhere[m] += 1
         return inside, anywhere
 

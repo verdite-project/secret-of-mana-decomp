@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from c816 import fa                                 # noqa: E402
+import gameprofile                                  # noqa: E402
 from mapping import M                               # noqa: E402
 import relayout_text as rt                          # noqa: E402
 
@@ -40,7 +41,7 @@ stays at its address (`db/modules.txt` says why).
 | | |
 |---|---|
 | `src/include/` | generated includes (`ram.inc`, `structs.inc`, `constants.inc`) and the fixed `common.inc`, `macros.inc`, `hardware.inc` |
-%(extra)s| `src/som.cfg` | linker configuration (generated) |
+%(extra)s| `src/%(cfg)s` | linker configuration (generated) |
 """
 
 
@@ -107,8 +108,8 @@ def render(old_section):
     by = collections.OrderedDict()
     for a, e, m, p, fx in mm:
         by.setdefault(m, []).append((a, e, p, fx))
-    ncode = sum(1 for x in mm if x[2] != "data")
-    out = [INTRO.replace("%(extra)s", hand_rows())]
+    ncode = sum(1 for x in mm if x[2] != gameprofile.current().data_module)
+    out = [INTRO.replace("%(extra)s", hand_rows()).replace("%(cfg)s", gameprofile.current().output("cfg"))]
     out.append("%d directories, %d files (%d in `src/data/`, %d in the other directories).\n" % (
         len(by), len(mm), len(mm) - ncode, ncode))
     for m, lst in by.items():

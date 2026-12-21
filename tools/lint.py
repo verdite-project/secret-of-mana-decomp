@@ -210,7 +210,7 @@ def main():
     unref_notes = unrefcheck.check(prog, extra, Problem)
     problems = database.problems + prog.problems + extra + style
     if args.module:
-        # SOM_DB may give the database with forward slashes: compare normalised absolute paths
+        # <NAME>_DB may give the database with forward slashes: compare normalised absolute paths
         norm = lambda f: os.path.normcase(os.path.abspath(f))
         want = os.path.join(norm(database.dir), "modules", os.path.normcase(args.module)) + os.sep
         also = set(norm(x[0]) for x in database.extra.get(args.module, ()))

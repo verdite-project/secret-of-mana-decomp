@@ -73,7 +73,7 @@ import numpy as np
 
 from gameenv import M, P, ROOT          # noqa: E402
 COV_DIR = os.path.join(ROOT, "build", "emu", "coverage")
-# environment variable <NAME>_COV_MERGED_DIR (SOM_COV_MERGED_DIR for the profile name SOM): keep the merged sets somewhere else (new runs can be merged beside
+# environment variable <NAME>_COV_MERGED_DIR (docs/game-profile.md): keep the merged sets somewhere else (new runs can be merged beside
 # the published files and replaces them once at the end); per-run files stay in COV_DIR
 MERGED_DIR = P.env("COV_MERGED_DIR") or COV_DIR
 MERGED = os.path.join(MERGED_DIR, "merged.cov.tsv")

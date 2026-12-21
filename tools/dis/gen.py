@@ -1526,11 +1526,12 @@ class Generator:
     def includes(self):
         p = self.p
         files = {}
+        guard = gameprofile.current().var("COMMON_INC")
         files["include/common.inc"] = "\n".join([
             "; Included at the top of every source file. Read once per object file: tools/build.py may",
             "; assemble several consecutive source files as one object (ld65 takes at most 255 input files).",
-            ".ifndef SOM_COMMON_INC",
-            "SOM_COMMON_INC = 1",
+            ".ifndef %s" % guard,
+            "%s = 1" % guard,
             ".p816",
             ".autoimport +",
             '.include "macros.inc"',
@@ -1698,7 +1699,7 @@ class Generator:
                 del self._piece_starts
         for k, v in self.includes().items():
             files["src/" + k] = v
-        files["src/som.cfg"] = self.linker_config()
+        files["src/" + gameprofile.current().output("cfg")] = self.linker_config()
         return files
 
     def unused(self):

@@ -117,7 +117,7 @@ def rel(path):
 def fresh_tree(build_dir, stamp, codecs=CODECS, quiet=True):
     """Extract `codecs` from the ROM into <build>/fresh-assets/. -> path of that tree."""
     top = os.path.join(build_dir, "fresh-assets")
-    key = "%s %s\n" % (stamp, os.environ.get("SOM_DB", ""))
+    key = "%s %s\n" % (stamp, gameprofile.current().env("DB", ""))
     keyfile = os.path.join(top, ".stamp")
     try:
         with open(keyfile, encoding="utf-8") as f:
@@ -136,8 +136,8 @@ def fresh_tree(build_dir, stamp, codecs=CODECS, quiet=True):
     if not todo:
         return top
     env = dict(os.environ)
-    env.pop("SOM_MOD", None)
-    env["SOM_ASSETS"] = top
+    env.pop(gameprofile.current().var("MOD"), None)
+    env[gameprofile.current().var("ASSETS")] = top
 
     def run(c):
         shutil.rmtree(os.path.join(top, c), ignore_errors=True)
