@@ -351,7 +351,7 @@
 7E:0025 2 displaySettingBytes56  in=Map_ApplyDisplaySettings note=bytes 5-6 of the map's Map_DisplaySettings record; written here, no reader found
 7E:0009 1 irisStepWholeHigh      in=IrisEffect_BuildWindowTable note=cleared after irisStepWhole; never read (the ldy of irisStepWhole runs with 8-bit index, the row loop adds it in 8-bit A)
 7E:0002 1 bgTileBaseNibble       in=C1:FD78-C1:FD80 note=the BG tile base nibble (here the constant 0), placed in both halves of BG12NBA
-# --- RingMenu_ScrollCamera: $1F first holds the highest party member's screen y, then the
+# --- Field_ScrollCameraForRingMenu: $1F first holds the highest party member's screen y, then the
 # distance the camera moved; the carry-set call moves it back by that amount.
 7E:001F 1 ringPartyTopY        in=C0:BFA6-C0:BFFA,C0:C000-C0:C00B note=smallest screenY of the controllable party members
 7E:001F 1 ringCameraShift      in=C0:BFFA-C0:C000,C0:C00B-C0:C037 note=pixels the camera was moved for the ring menu (0-$1C) so that the party sits below it; moved back on close

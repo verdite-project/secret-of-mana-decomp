@@ -1,6 +1,6 @@
 C0:3F69 head Second half of Spell_BeginCast (entered by JML with the hardware product spell * 64
 C0:3F69 head ready): compares the caster's MP with the spell's cost (spell byte $3F); when it is
-C0:3F69 head enough queues the "<spell> Lv n" message. Returns through Combat_RestoreAndReturnFar.
+C0:3F69 head enough queues the "<spell> Lv n" message. Returns through Spell_RestoreAndReturnFar.
 C0:3F69 head   Out: A = $FF not enough MP, 0 otherwise.
 C0:3F94 head Called when a spell effect ends on its target (Effect_RestoreTargetState, through the jump
 C0:3F94 head   table). In: X = target, Y = caster (swapped by Combat_SetActorPair, so inside X = caster,

@@ -1,7 +1,7 @@
 C0:3F69 routine Spell_CheckMpCost
 C0:3F94 routine Spell_HandleOrbOrManaMagic
 C0:3FDB local  equipManaSword
-C0:4000 routine Combat_RestoreAndReturnFar
+C0:4000 routine Spell_RestoreAndReturnFar
 C0:3F8C local   enoughMp
 C0:3FBE local   checkManaMagic
 C0:3FCD local   checkTimerB

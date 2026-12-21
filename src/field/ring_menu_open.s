@@ -9,9 +9,9 @@
 .export Field_OpenRingMenu, Hud_DrawControllerMarks
 
 ; Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
-; eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
+; eventTriggerActor = Y, waits a frame, Field_ScrollCameraForRingMenu (carry clear),
 ; Oam_RedrawObjectsForMenu, Field_RunRingMenu (X / Y as on entry), Oam_Clear, then scrolls back
-; (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
+; (Field_ScrollCameraForRingMenu, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Field_OpenRingMenu:
     sep #$20
@@ -34,7 +34,7 @@ Field_OpenRingMenu:
     bit z:nmiRequest
     bne @waitNmi
     clc
-    jsr RingMenu_ScrollCamera
+    jsr Field_ScrollCameraForRingMenu
     jsr Oam_RedrawObjectsForMenu
     rep #$10
     .i16
@@ -47,7 +47,7 @@ Field_OpenRingMenu:
     bit z:mapChangeFlags
     bne @skipScrollBack
     sec
-    brl RingMenu_ScrollCamera
+    brl Field_ScrollCameraForRingMenu
 @skipScrollBack:
     rts
 
@@ -128,7 +128,7 @@ Hud_DrawControllerMark:
 ; (ringCameraShift; two steps when $0F or more) so the party sits below the ring; else
 ; ringCameraShift = 0, carry clear. Carry set: scrolls back down by ringCameraShift.
 ; Entered with A 8-bit, X/Y 16-bit (traced); falls through into Camera_StepAndRedraw.
-RingMenu_ScrollCamera:
+Field_ScrollCameraForRingMenu:
     sep #$20
     .a8
     bcs @scrollBack

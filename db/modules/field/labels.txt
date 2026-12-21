@@ -113,7 +113,7 @@ C0:BCCC routine Oam_BeginFrame
 C0:BEFC routine Field_OpenRingMenu
 C0:BF38 routine Hud_DrawControllerMarks
 C0:BF73 routine Hud_DrawControllerMark
-C0:BFA2 routine RingMenu_ScrollCamera
+C0:BFA2 routine Field_ScrollCameraForRingMenu
 C0:C037 routine Camera_StepAndRedraw
 C0:BF0F local   open
 C0:BF15 local   waitNmi

@@ -2,4 +2,4 @@
 7E:0002 1 remapPadHigh           scope=joyRemap note=high byte of the pad word being rearranged (A on entry; Y holds the low byte)
 7E:0003 1 remapSwapMask          scope=joyRemap note=bits that differ between the two buttons being swapped
 7E:0000 3 packedPads             in=Joypad_Poll note=this frame's buttons of pads 1-3, one byte each (joypadHeld high nibble moved down and or-ed with the low byte); compared with joypadPrevious for controllerNewButtons
-7E:001F 1 keptRingCameraShift    in=Screen_RestoreAfterMenu note=ringCameraShift (RingMenu_ScrollCamera), pushed before Screen_ReloadState and pulled after it because Map_ReloadTileGraphics writes mapHeaderPtr+2 here; RingMenu_ScrollCamera reads it again when Field_OpenRingMenu scrolls back after Field_RunRingMenu
+7E:001F 1 keptRingCameraShift    in=Screen_RestoreAfterMenu note=ringCameraShift (Field_ScrollCameraForRingMenu), pushed before Screen_ReloadState and pulled after it because Map_ReloadTileGraphics writes mapHeaderPtr+2 here; Field_ScrollCameraForRingMenu reads it again when Field_OpenRingMenu scrolls back after Field_RunRingMenu

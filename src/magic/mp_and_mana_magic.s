@@ -10,7 +10,7 @@
 
 ; Second half of Spell_BeginCast (entered by JML with the hardware product spell * 64
 ; ready): compares the caster's MP with the spell's cost (spell byte $3F); when it is
-; enough queues the "<spell> Lv n" message. Returns through Combat_RestoreAndReturnFar.
+; enough queues the "<spell> Lv n" message. Returns through Spell_RestoreAndReturnFar.
 ; Out: A = $FF not enough MP, 0 otherwise.
 Spell_CheckMpCost:
     nop
@@ -31,11 +31,11 @@ Spell_CheckMpCost:
     sbc z:<cmMpCost
     bpl @enoughMp
     lda #$FF
-    bra Combat_RestoreAndReturnFar
+    bra Spell_RestoreAndReturnFar
 @enoughMp:
     jsl BattleMsg_QueueSpellLevel
     lda #$00
-    bra Combat_RestoreAndReturnFar
+    bra Spell_RestoreAndReturnFar
 
 ; Called when a spell effect ends on its target (Effect_RestoreTargetState, through the jump
 ; table). In: X = target, Y = caster (swapped by Combat_SetActorPair, so inside X = caster,
@@ -63,7 +63,7 @@ Spell_HandleOrbOrManaMagic:
     lda a:.loword(actors+Actor::objectEvent),y
     and #$0FFF
     jsl Stub_Event_TriggerFarResetDP
-    bra Combat_RestoreAndReturnFar
+    bra Spell_RestoreAndReturnFar
 @checkManaMagic:
     ldx z:<subjectActor
     lda a:.loword(actors+Actor::spellId),x
@@ -72,15 +72,15 @@ Spell_HandleOrbOrManaMagic:
     beq @checkTimerB
     cmp #$23
     beq @checkTimerB
-    bra Combat_RestoreAndReturnFar
+    bra Spell_RestoreAndReturnFar
 @checkTimerB:
     lda a:.loword(manaMagicTimerB)
     bne @checkTimerA
-    bra Combat_RestoreAndReturnFar
+    bra Spell_RestoreAndReturnFar
 @checkTimerA:
     lda a:.loword(manaMagicTimerA)
     bne @equipManaSword
-    bra Combat_RestoreAndReturnFar
+    bra Spell_RestoreAndReturnFar
 @equipManaSword:
     .i16
     ldx #$0000
@@ -97,10 +97,10 @@ Spell_HandleOrbOrManaMagic:
     .a16
     lda #$0008
     jsl Stub_Event_TriggerFarResetDP
-    bra Combat_RestoreAndReturnFar
+    bra Spell_RestoreAndReturnFar
 
 ; Shared epilogue: PLP / PLB / PLD / RTL.
-Combat_RestoreAndReturnFar:
+Spell_RestoreAndReturnFar:
     plp
     plb
     pld
