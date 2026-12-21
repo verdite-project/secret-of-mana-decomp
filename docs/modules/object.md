@@ -103,10 +103,11 @@ through **action lists** (bytes, `$FF` end); each action number selects an **act
 [action-scripts.md](../formats/action-scripts.md). The lists are named `<Boss>_IdleListNN`,
 `<Boss>_AttackListNN`, `<Boss>_HitList...`; lists nothing reads are `Unused_<Boss>_ListNN`.
 
-In the coverage runs, `ScriptedObj_Update` (`JMP (ScriptedObj_States,X)` at `C2:3501`) once
-reached a state number beyond its table (states 0-6; `extraStates` covers higher ones only when
-set) and jumped into `C2:0007`; this happened only in forced emulator states (party kept alive,
-boss maps entered out of story order). Whether the retail game can reach it is open.
+In the coverage runs `ScriptedObj_Update` (`JMP (ScriptedObj_States,X)` at `C2:3501`) jumped
+into `C2:0007`. The state number was not set by any script: a level 8 cast of spell `$18` had
+made `SetupObj_RotateColorRange` (`C2:1187`) rotate all of 7E:0600-7F:05FF, which moved the
+object's record by two bytes ([original-bugs.md](../original-bugs.md)). The unmodified game can
+reach it.
 
 ## Tile-block upload (`DB:F900-F9A8`)
 

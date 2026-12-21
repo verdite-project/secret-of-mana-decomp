@@ -64,7 +64,7 @@ struct Actor size=$200
   $4D 1 lastGroundEffect     # last value latched into groundEffect; Actor_ApplyMove latches again only when the new value differs
   $4E 1 contactLatches       # map objects: per character n (bit n) its near contact event was recorded, bit n + 3 its touch event (Party_LatchContactBit); a character that moves away clears both (Party_TestObjectContactInRange)
   $4F 1 effectColorSet       # colour set (D1:F600 record) shown while an effect runs (Actor_LoadEffectColorSet)
-  $50 9 charOffsets          # map objects: per character 0-2, 3 bytes: x gap and y gap beyond the contact range (capped at $80), then the side bits (bit 7 x, bit 6 y) (Party_TestObjectContactInRange); the same layout as SetupObject::charOffsets
+  $50 9 charOffsets          # map objects: per character 0-2, 3 bytes: x gap and y gap beyond the contact range (capped at $80), then the side bits (bit 7 = the object is below the character, bit 6 = it is to the right of it; Party_TestObjectContactInRange, read by Field_TryTalk); the same byte layout as SetupObject::charOffsets, whose side bits differ
   $59 1 pendingHits           # bit n: opposing slot n (0-2 of the other side) landed a weapon hit this frame (Combat_ResolvePendingHits)
   $5A 1 struckMask            # low nibble, bit n: this actor's weapon box already hit opposing slot n, so the hit is counted once; high nibble, bit n + 4: it touched that slot's guard box (a clash) (Party_TestWeaponBoxes C1:D14A); set-up objects use one bit per character (C2:052E/058F); cleared by a new animation lookup (Actor_UpdateAnimation C0:F547) and SetupObj_SetAnimation
   $5B 2 pushedBy             # actor that last pushed this object (Party_TestObjectContact); it becomes eventTriggerActor when the object steps on an event tile (Actor_ApplyGroundEffects)
@@ -247,7 +247,7 @@ struct Actor size=$200
   $1FA 1 refreshFlags         # REFRESH_* bits
   $1FB 1 kindFlags            # ACTOR_KIND_* bits (Stats_ClassifyActor); bits 1-3 are not kinds but combat requests, set by Combat_DetectStatusChanges / Combat_ApplyStatus / Treasure_Open and cleared by Combat_UpdateActor / Combat_SendStatusReaction (Stats_ClassifyActor keeps them)
   $1FC 1 castPoseFrames       # frames effectState has been EFFECT_CASTING; at $40 Combat_UpdateActor clears effectState; reset to 0 in any other state, $FF by Stats_ClearCombatFields
-  $1FD 2 spellPower           # byte 0 for spells of the first three spirits, byte 1 for the rest
+  $1FD 2 spellPower           # byte 0 for the first three spells of each spirit's six (spellId mod 6 < 3; Spell_GetCasterMagicStats), byte 1 for the rest
 end
 
 # OAM low-table entry (4 bytes); Fx_WriteSpriteToOam builds them in fxOamBuffer.
@@ -270,7 +270,7 @@ end
 # layout of effectKind 4 (missiles in a chain, Spell_SetupSpreadMissiles / Spell_RotateMissiles /
 # Actor_DecodeWeaponPieces).
 struct MissileSlot size=$10
-  $00 1 kind          # spell kind byte (copied from effectKind); 0 = the missile is finished (Spell_UpdateMissile)
+  $00 1 kind          # spell kind byte: Spell_SetupMissiles stores Stats_Spells+1 of the caster's effect sub-record in all three slots (slot 0's kind is Actor::effectKind itself); 0 = the missile is finished (Spell_UpdateMissile)
   $02 1 heading       # bits 0-5 angle in the quadrant, bits 6-7 quadrant; start from facing, turned by Spell_SteerTowardTarget
   $02 1 trailBytesDelay view=trail  # effectKind 4: the previous slot's trailBytes, one frame on its way to this slot's trailBytes (Spell_RotateMissiles)
   $03 1 speed         # +2 a frame up to maxSpeed (Spell_UpdateMissile); below $20 the missile flies straight
@@ -281,7 +281,7 @@ struct MissileSlot size=$10
   $08 2 posX          # offset from the caster's screen position
   $0A 2 posY
   $0C 1 fracX         # step fraction carried between frames (low nibble; Spell_SteerTowardTarget)
-  $0C 2 trailOffset   view=trail  # effectKind 4: offset of this missile's pieces in the 64-byte ring at spritePieceBuffers+$60
+  $0C 2 trailOffset   view=trail  # effectKind 4: offset of this missile's pieces in the 64-byte ring at the start of the actor's block of spritePieceBuffers (spritePieceBuffers + actor / 2; Spell_GetMissileSprite); the stream words saved with them go to spritePieceBuffers+$60 + actor / 2 + 2 * offset
   $0D 1 fracY
 end
 # object structs. Format: docs/database.md.
@@ -308,7 +308,7 @@ struct SetupObject size=$200
   $42 2 spawnParam            # setupSpawnParam ($0304) at the time of Setup_InitMainObject: the variant of the boss (0 = first type; index of per-variant tables); copied to children (Tropicallo_SpawnBlink, WallFace_Start, WallFaceEye_Start*, LimeSlime_Start); Great Viper's segments hold 0, the last one 1 (GreatViper_Init)
   $4E 1 blockedDirs           # last map-blocked direction: 1 right, 2 down, 4 left, 8 up (SetupObj_SetBlockedDir)
   $50 9 charOffsets           # per character 0-2, 3 bytes: |dx| and |dy| to the object clamped to $80, then bit 7 = character right of it, bit 6 = below it (SetupObj_MeasureCharacterOffsets; the third triple's bit byte is not cleared first)
-  $5B 1 contactBits           # bits 0-3: map directions that blocked a move; bits 4-6: characters 0-2 touched (SetupObj_TestCharacterCollision)
+  $5B 1 contactBits           # bits 0-3: map directions that blocked a move; bits 4-5: index of a character touched, ORed in, so character 1 sets bit 4, character 2 bit 5 and character 0 nothing (SetupObj_TestCharacterOverlap)
   $62 2 centerYOffset         # signed y offset of the body centre from the ground point; set from the scripted-object record (C2:3438), Actor::height = -centerYOffset; the death burst (C2:3A9A) starts there
   $64 2 zSub
   $66 2 z                     # height above the ground in pixels; screen y and the boxes are raised by z / 2, Actor::height = z / 2
@@ -395,7 +395,7 @@ struct EntityRecord size=$10
   $07 1 flags                 # bit 7 = record tile y bit 7, bit 6 = record tile x bit 7 (Entity_CopyRecord); bit 6: spawn anywhere, the spawn-window test is skipped (Entity_TrySpawn); copied to Actor::entityFlags
   $08 1 flagIndex             # eventFlags byte tested by the spawn condition (Entity_CheckFlagCondition, Setup_RunMapObjects)
   $09 1 flagRange             # high nibble = lowest, low nibble = highest value of that flag byte for which the entity exists (inclusive)
-  $0A 1 tileX                 # map tile x (bits 0-6; bit 7 -> flags bit 6); spawn position * 16 + 8 (set-up objects: * 16); Entity_StorePosition writes the actor's cell back (word with tileY)
+  $0A 1 tileX                 # map tile x (bits 0-6; bit 7 -> flags bit 6); spawn position * 16 + 4 (set-up objects: * 16); Entity_StorePosition writes the actor's cell back (word with tileY)
   $0B 1 tileY                 # map tile y (bits 0-6; bit 7 -> flags bit 7)
   $0C 1 placement             # copied to Actor::spawnPlacement: bits 0-2 OAM priority select, bit 3 layer 2 (spawn window 2 in Entity_IsInWindow; written back by Entity_StorePosition), bits 6-7 facing
   $0D 1 typeId                # object type (Actor::spawnTypeId); $57-$7F = set-up object script (Setup_RunMapObjects); 0 ends Setup_RunMapObjects' scan

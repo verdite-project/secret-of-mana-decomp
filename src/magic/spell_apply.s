@@ -15,7 +15,8 @@
 ; already in spellHitSlots, or with no free slot left, is skipped; nothing for a dead caster;
 ; dead targets only for spell $21 (Revivifier), type $EA, orbs and chests. Then lastHitBy /
 ; weaponHitBy are set; orbs and chests then only flag the caster's controller (controllerCharMask bit 7). Otherwise a boss
-; gets moveTimer = spellId, character targets/casters have pendingDamage cleared, and (when
+; gets moveTimer = spellId, character targets/casters have pendingDamage cleared,
+; Spell_GetCasterMagicStats runs (a character caster's effectPower is then spell byte $3A), and (when
 ; spellTargetCount is nonzero) Spell_EffectHandlers[spellId] runs and newly set buffs are queued
 ; as messages. RTL.
 Spell_ApplyToTarget:
@@ -239,20 +240,20 @@ Spell_GetCasterMagicStats:
     nop
     lda f:RDMPYL
     cmp #$03
-    bcc @firstSpirits
+    bcc @firstThreeSpells
     lda a:.loword(actors+Actor::spellPower+1),y
     sta z:<effectPower
     lda a:.loword(actors+Actor::wisdom),y
     sta z:<casterMagicStat
     rts
-@firstSpirits:
+@firstThreeSpells:
     lda a:.loword(actors+Actor::intelligence),y
     sta z:<casterMagicStat
     lda a:.loword(actors+Actor::spellPower),y
     sta z:<effectPower
     rts
 
-; inflictStatus = spell byte $3D, then Combat_ApplyStatus.
+; inflictStatus = spell word $3D, then Combat_ApplyStatus.
 Spell_InflictStatusBits:
     rep #$20
     .a16
@@ -266,7 +267,8 @@ Spell_InflictStatusBits:
     jsl Combat_ApplyStatus
     rts
 
-; damageMultiplier from spell byte $3C against the target's resistMask (1) / weakMask (4).
+; damageMultiplier from spell byte $3C against the high bytes of the target's resistMask (1) /
+; weakMask (4); 2 when neither matches.
 Spell_CheckElement:
     .i16
     ldy #.loword(Stats_Spells+60)
@@ -968,7 +970,7 @@ Spell_MoonEnergy:
     sta a:.loword(actors+Actor::saberPower),x
     rts
 
-; Starts manaMagicTimerA (statusDuration) when character 0 holds a sword.
+; Starts manaMagicTimerA (statusDuration) when character 0 holds a sword, and clears its saberHits.
 Spell_ManaMagicTimerA:
     ldx z:<subjectActor
     lda a:.loword(actors+Actor::weaponType)
@@ -1047,7 +1049,7 @@ Spell_Wall:
     sta a:.loword(actors+Actor::wallCharges),x
     rts
 
-; Starts manaMagicTimerB (statusDuration) when character 0 holds a sword.
+; Starts manaMagicTimerB (statusDuration) when character 0 holds a sword, and clears its saberHits.
 Spell_ManaMagicTimerB:
     ldx z:<subjectActor
     lda a:.loword(actors+Actor::weaponType)

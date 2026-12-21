@@ -408,7 +408,7 @@ Effect_UpdateMotion:
 @unreachedRtl:
     rtl
 
-; Places the bouncing number: rise = hi(min(SineQuarterTable[|popupPhase| & $7F], $FF) *
+; Places the bouncing number: rise = hi(min(SineQuarterTable word 2 * (|popupPhase| & $7F), $FF) *
 ; popupAmplitude); effectY = (typeRecord+4 & $7F) - rise, effectPieces+1 = rise / 2, effectPieces+9 =
 ; rise / 4; then Effect_LoadNumberColors. Reached by branch from Effect_UpdateMotion; RTL.
 ; In: X = actor.
@@ -814,7 +814,7 @@ Actor_LoadBaseColorSetFar:
     jsr Actor_LoadColorSet
     rtl
 
-; Expands the 50 digit tiles (24 bytes each from Gfx_EffectDigitTiles-24: tile 0 is a dummy) into actor X's effectTileBuffer slot at
+; Expands the 50 digit tiles (24 bytes each from D1:F100 = Gfx_EffectDigitTiles-24; the label is on tile 1) into actor X's effectTileBuffer slot at
 ; offset $0800 (Gfx_ExpandTilesForActor). In: X = actor (-> effectActor).
 Effect_LoadDigitTiles:
     rep #$30

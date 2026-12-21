@@ -16,7 +16,7 @@ TileAnim_Entries:
     .res 329, $FF
 
 ; 65 words: start of each generated tile animation's frames in TileAnim2_Frames. TileAnim2_Setup
-; reads entry n and entry n + 1 (the second read names C8:0602 directly, hence data_C80602).
+; reads entry n and entry n + 1 (C1:B199 / C1:B19E; n = mapHeaderArg & $3F, so 65 words).
 TileAnim2_FramePtrs:
     .addr .loword(TileAnim2_Frames)
     .addr .loword(TileAnim2_Frames+6)
