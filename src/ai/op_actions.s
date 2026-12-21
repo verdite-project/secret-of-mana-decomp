@@ -1,5 +1,5 @@
 ; ai/op_actions.s
-; C1:19F1-C1:1FEB
+; C1:19F1-C1:1FD1
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
@@ -12,8 +12,7 @@
 .export Ai_OpJmonsterAndPartyNear, Ai_OpJnoMonsterOrPartyFar, Ai_OpStop, Ai_OpAttack
 .export Ai_OpAttackClearFlag, Ai_OpAttackAtLevel, Ai_OpAct03, Ai_OpAct07, Ai_OpAct06
 .export Ai_OpDeactivate, Ai_OpAct40, Ai_OpCastSpell, Ai_OpCastSpellOnGroup, Ai_OpAct43
-.export Ai_OpChangeType, Ai_OpPlaySound, Ai_OpAct82, Ai_OpTriggerTrapOnTargetA, Ai_OpSetTargetASlot
-.export Ai_OpSetTargetBSlot
+.export Ai_OpChangeType, Ai_OpPlaySound, Ai_OpAct82, Ai_OpTriggerTrapOnTargetA
 
 ; Opcode F9 set_19b $v: attackLevel = v. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = $FFFF (continue with the next instruction this frame).
@@ -956,19 +955,3 @@ Ai_OpTriggerTrapOnTargetA:
     jsr Ai_GetTargetA
     jsr Ai_ApplyTreasureTrap
     jmp Ai_Advance1
-
-; Opcode F0 seta $s: aiTargetA = s. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
-; Returns A = $FFFF (continue with the next instruction this frame).
-Ai_OpSetTargetASlot:
-    ldx a:Actor::aiScriptPos,y
-    lda f:Ai_Scripts+1,x
-    sta a:Actor::aiTargetA,y
-    jmp Ai_Advance2
-
-; Opcode F1 setb $s: aiTargetB = s. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
-; Returns A = $FFFF (continue with the next instruction this frame).
-Ai_OpSetTargetBSlot:
-    ldx a:Actor::aiScriptPos,y
-    lda f:Ai_Scripts+1,x
-    sta a:Actor::aiTargetB,y
-    jmp Ai_Advance2

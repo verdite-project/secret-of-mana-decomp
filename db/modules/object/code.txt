@@ -36,7 +36,8 @@ code C2:0E6A-C2:0E9B m8 x16 t1
 code C2:0E9B-C2:102B m16 x16 t1
 code C2:102B-C2:10D2 m16 x16 t1
 code C2:10D2-C2:11F4 m8 x16 t1
-code C2:11F4-C2:13E3 m16 x16 t1
+code C2:11F4-C2:1394 m16 x16 t1
+code C2:1394-C2:13E3 m16 x16 t1
 code C2:13E3-C2:13EB m16 x16 t1
 code C2:13EB-C2:140B m8 x16 t1
 code C2:140B-C2:1425 m16 x16 t1
@@ -62,8 +63,8 @@ code C2:21CF-C2:21DA m8 x8 t1
 jumptable C2:21DA-C2:2218 site=C2:21D7 bank=C2 m16 x16
 code C2:2218-C2:2389 m16 x16 t1
 code C2:2389-C2:238A m16 x16 t2
-code C2:238A-C2:272D m16 x16 t1
-code C2:272D-C2:274C m16 x16 t1
+code C2:238A-C2:26AC m16 x16 t1
+code C2:26AC-C2:274C m16 x16 t1
 immptr C2:2730 C2:274C slot=$008E
 code C2:274C-C2:27CE m16 x16 t2
 jumptable C2:27CE-C2:27DC site=C2:27CB bank=C2 m16 x16

@@ -65,7 +65,7 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | What | State |
 |---|---|
 | ROM rebuild | byte-identical, with every codec range rebuilt from `assets/` (`--strict-assets`) |
-| Code | 3,648 routines, 101,532 instructions, in 269 source files (225 with code, 44 data-only) |
+| Code | 3,648 routines, 101,532 instructions, in 280 source files (236 with code, 44 data-only) |
 | Labels | 14,013, all named except one data label that keeps its automatic name (`data_C80602`) |
 | Comments | every routine but 17 (11 in `menu`, 6 in `system`) has a header comment |
 | Symbols | 1,738 RAM symbols, 80 structs, 258 constants; `lint.py` reports 0 errors and 0 warnings |

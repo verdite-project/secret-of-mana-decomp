@@ -138,4 +138,4 @@ WorldMap_RoamerPieceData:
     .byte $F8, $00, $8F, $FF
 
 World_MarkerTiles:
-    .incbin "assets/gfx/sprites/unused_C2B8D6.bin"
+    .incbin "assets/gfx/world/marker_tiles_C2B8D6.bin"

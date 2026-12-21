@@ -15,7 +15,7 @@ stays at its address (`db/modules.txt` says why).
 | `src/sound/spc/` | the SPC700 sound driver, hand-maintained (not generated) |
 | `src/som.cfg` | linker configuration (generated) |
 
-20 directories, 269 files (225 with code, 44 data files).
+20 directories, 280 files (236 with code, 44 data files).
 
 ## `src/system/` (9 files)
 
@@ -48,7 +48,7 @@ The dialogue window engine: control codes, text printing and glyphs, window open
 | `choice.s` | `C0:1A46-C0:1BF7` | choice cursor, UI sounds, window tiles |
 | `upload.s` | `C0:1BF7-C0:1D97` | dialogue VRAM and tilemap uploads |
 
-## `src/menu/` (15 files)
+## `src/menu/` (18 files)
 
 The full-screen menus: menu driver and drawing (bank C0) and the screens themselves (bank C7: naming, file and save, SRAM, window edit, status, action grid, controller edit).
 
@@ -62,7 +62,10 @@ The full-screen menus: menu driver and drawing (bank C0) and the screens themsel
 | `input.s` | `C0:324A-C0:3800` | key repeat and pad decoding, handler tables |
 | `naming.s` | `C7:5000-C7:5229` | name entry screen |
 | `file.s` | `C7:5229-C7:557A` | file select and save screens: slot drawing, save confirm summary |
-| `sram.s` | `C7:557A-C7:5979` | SRAM slots: write, read, counters, packed flags |
+| `sram.s` | `C7:557A-C7:57D5` | SRAM slots: write, counters, packed flags |
+| `highlight.s` | `C7:57D5-C7:583C` | highlighting and unhighlighting the menu item under the cursor |
+| `sram_read.s` | `C7:583C-C7:595C` | SRAM slots: locating the cursor's slot, reading the blocks back |
+| `highlight_colours.s` | `C7:595C-C7:5979` | the three highlight colours (palette 6) |
 | `file_slots.s` | `C7:5979-C7:5FFD` | slot list, saved values, checksums, character sprites, start or continue |
 | `window_edit.s` | `C7:5FFD-C7:62FD` | window colour and pattern editor |
 | `status.s` | `C7:62FD-C7:6BE3` | status, magic and weapon level pages |
@@ -70,14 +73,16 @@ The full-screen menus: menu driver and drawing (bank C0) and the screens themsel
 | `controller_edit.s` | `C7:6DAB-C7:7001` | controller configuration screen |
 | `level_icons.s` | `C7:7001-C7:7129` | sprites and icons of the level pages |
 
-## `src/combat/` (9 files)
+## `src/combat/` (11 files)
 
 Combat state of actors: status timers, damage, experience and stats, reactions, item effects and item use, battle messages, treasure chests, status application.
 
 | File | Range | What it holds |
 |---|---|---|
 | `update.s` | `C0:3800-C0:3F69` | per-frame combat update of an actor, status timers, confusion controls |
-| `damage.s` | `C0:4004-C0:4358` | applying pending changes, killing monsters, defeat |
+| `damage.s` | `C0:4004-C0:419C` | applying pending changes, hit sound, killing a monster outright |
+| `skill_exp_percent.s` | `C0:419C-C0:4203` | skill experience as a percentage of the level (Stats_SkillExpPerLevel is in stats.s) |
+| `defeat.s` | `C0:4203-C0:4358` | HP reaching zero, monster defeat, removing a slot from the target lists |
 | `stats.s` | `C0:4358-C0:4E6B` | experience, stat recalculation, attack records, equipment pointers, combat reset and re-equip of the party, character init |
 | `reactions.s` | `C0:4E6B-C0:5437` | hit, miss, damage and MP-loss reactions |
 | `items.s` | `C0:5437-C0:57C9` | percent multiplication, item effects, actor init, new game |
@@ -123,7 +128,7 @@ Buying, selling and the forge: the shop session the ring menu runs, its handlers
 | `shop.s` | `C0:7AB5-C0:8000` | confirm, buy, sell, prices, giving items, shop messages, text redraw |
 | `captions.s` | `D0:D822-D0:DA60` | the shop's caption: forge level, price, who can wear an item; between them four small lookups that entries.s calls (item count and slot, recalculation, armour defence) |
 
-## `src/worldmap/` (16 files)
+## `src/worldmap/` (17 files)
 
 The world map: Flammie flight, mode 7 view, its NMI, shadow and sprites, the globe and flat maps and their markers, HDMA, roaming sprites, world-map graphics and OAM.
 
@@ -142,7 +147,8 @@ The world map: Flammie flight, mode 7 view, its NMI, shadow and sprites, the glo
 | `party_palettes.s` | `C1:FCF7-C1:FD37` | the world-map palettes of the three characters |
 | `oam.s` | `C1:FDB8-C1:FF3A` | compass tiles, OAM and object sprites of the world map |
 | `markers.s` | `C2:A801-C2:A943` | position markers on the globe and flat map, world-map music |
-| `hdma.s` | `C2:ADAA-C2:AFD0` | world map HDMA, marker sprites and tiles, OAM buffers, horizon HDMA |
+| `hdma.s` | `C2:ADAA-C2:AEF4` | world map HDMA, marker sprites and tiles, OAM buffers |
+| `horizon_hdma.s` | `C2:AF7D-C2:AFD0` | horizon HDMA table, the square / 144 helper |
 | `roaming.s` | `C2:B091-C2:B49C` | roaming sprites on the world map, piece lists, point projection |
 | `marker_graphics.s` | `C2:B75E-C2:BAD6` | marker graphics loader |
 
@@ -164,7 +170,7 @@ The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pi
 | `camera.s` | `C0:DA6E-C0:DCDC` | camera scrolling, layer auto-scroll |
 | `spawn.s` | `C0:DCDC-C0:E1A2` | entity lists, spawn windows, object init |
 | `tile_anim.s` | `C1:B033-C1:B729` | tile animation set-up (two kinds) |
-| `collision.s` | `C1:B729-C1:BFE0` | sidestepping, step tests against map tiles |
+| `collision.s` | `C1:B93E-C1:BFE0` | step tests against map tiles |
 | `tile_anim_update.s` | `C1:BFE0-C1:C583` | tile animation update and frame building |
 | `menu_call.s` | `C1:CB38-C1:CD4E` | opening a menu from the field (sprite palette remap), camera state save and restore |
 | `menu_result.s` | `C1:DB6B-C1:DC8F` | applying the result of the ring menu on the field: items, spells, equipment |
@@ -178,7 +184,7 @@ The field (map) mode: main loop, pad input, doors, NMI/IRQ, map scrolling and pi
 | `palette_anim.s` | `C2:BAD6-C2:BF1D` | palette animation and blend steps |
 | `screen_effects.s` | `C2:C757-C2:D077` | split screen, palette tint, iris effect, marker tiles and their graphics |
 
-## `src/actor/` (20 files)
+## `src/actor/` (21 files)
 
 Actors (records of 7E:E000): movement, drawing and OAM, animation and animation scripts, weapon pieces, sprite tile streaming, frame tiles and tile expansion, palette cycles, piece morphs, swing arcs, weapon trails.
 
@@ -203,9 +209,10 @@ Actors (records of 7E:E000): movement, drawing and OAM, animation and animation 
 | `frame_tiles.s` | `C1:FB79-C1:FCF7` | loading and DMAing the tiles of an actor's animation frame, frame pieces |
 | `piece_morph.s` | `C2:A2E8-C2:A6C5` | motion reset, slot cloning, piece morphs |
 | `swing_arc.s` | `C2:AB54-C2:ADAA` | mirrored piece lists, weapon swing arcs |
+| `anim_speed_table.s` | `C2:AEF4-C2:AF7D` | the speed table of the animation-script move commands, copied to RAM on map entry |
 | `weapon_trail.s` | `C2:BF1D-C2:C757` | weapon trails (thrown and whip weapons): movement, hits |
 
-## `src/party/` (10 files)
+## `src/party/` (11 files)
 
 The party: controllers and character switching, per-frame update, following the leader, entering a map, contacts with objects and map tiles, status resets, dashing.
 
@@ -216,13 +223,14 @@ The party: controllers and character switching, per-frame update, following the 
 | `screen_limits.s` | `C0:D962-C0:DA6E` | the scroll-margin tests of the characters' screen limits |
 | `frame.s` | `C0:EB06-C0:ED08` | per-frame party update, attack gauge and HUD digits |
 | `follow.s` | `C0:EE8C-C0:F1AE` | following the leader, gathering at triggers |
+| `follow_sidestep.s` | `C1:B729-C1:B93E` | a blocked follower sidestepping around map tiles (Party_FollowLeader) |
 | `contacts.s` | `C1:CD4E-C1:D42A` | party/object contacts, weapon hit boxes, striking map tiles |
 | `map_entry.s` | `C1:DC8F-C1:DFCF` | entering a map, entry walks, ground tiles, party palette rows |
 | `character_init.s` | `C1:E06F-C1:E0D7` | setting up a character for the new map |
 | `status_reset.s` | `C2:AFD0-C2:B091` | ending the Barrel status and attack charges, stopping an idle party |
 | `dash.s` | `C2:B59D-C2:B75E` | controller checks for taking a character, PPU register reset, dashing |
 
-## `src/ai/` (11 files)
+## `src/ai/` (14 files)
 
 The AI script interpreter and its opcode handlers, and the routine that carries out an AI action.
 
@@ -234,8 +242,11 @@ The AI script interpreter and its opcode handlers, and the routine that carries 
 | `op_find_dist.s` | `C1:0AEC-C1:0F71` | searches by monster and special distance, monster count |
 | `op_jnot.s` | `C1:0F71-C1:131F` | `jnot` target conditions |
 | `op_target.s` | `C1:131F-C1:1657` | target setters |
-| `op_counters.s` | `C1:1657-C1:19F1` | counters, compares, weapon toggle |
-| `op_actions.s` | `C1:19F1-C1:1FEB` | action opcodes: move, attack, cast, change type, sound |
+| `op_weapon.s` | `C1:1657-C1:16B8` | attack level from counter c0, weapon toggle and the monster stat recalculation |
+| `op_counters.s` | `C1:16B8-C1:1899` | counters: set, random, compares |
+| `op_jnot_slot_dist.s` | `C1:1899-C1:19F1` | `jnot` tests of a slot's distance |
+| `op_actions.s` | `C1:19F1-C1:1FD1` | action opcodes: move, attack, cast, change type, sound, traps |
+| `op_target_slot.s` | `C1:1FD1-C1:1FEB` | target setters with a slot operand (seta / setb $s) |
 | `op_record.s` | `C1:1FEB-C1:2257` | object operand, record-byte opcodes, on/off-screen tests |
 | `interpreter.s` | `C1:2257-C1:2800` | opcode table, step/run/start, reactions |
 | `actions.s` | `C1:D942-C1:DB6B` | carrying out an AI action |
@@ -335,11 +346,11 @@ The set-up object engine of bank C2: frame, hit boxes, records, behaviour, anima
 | `engine.s` | `C2:0000-C2:0501` | entry stubs and the per-frame object engine |
 | `hit_boxes.s` | `C2:0501-C2:0A47` | strikes, hurt and guard boxes, distances, damage level |
 | `records.s` | `C2:0A47-C2:102B` | stepping, death, spawning, allocation, update and draw of records |
-| `behaviour.s` | `C2:102B-C2:1462` | BG scroll, colour commands, gravity, character contacts |
-| `anim.s` | `C2:1462-C2:1A81` | object animation commands, nudges, map collision |
+| `behaviour.s` | `C2:102B-C2:1394` | BG scroll, colour commands, gravity, character contacts, self-drawn objects |
+| `anim.s` | `C2:1394-C2:1A81` | sprite-script animation (set, update, step) and its commands, nudges, map collision |
 | `sprites.s` | `C2:1A81-C2:21B7` | frame cells, BG blocks, piece lists, OAM |
-| `script.s` | `C2:21B7-C2:272D` | set-up script interpreter, unpacking to RAM/VRAM |
-| `palette.s` | `C2:272D-C2:2A59` | palette tasks and fades |
+| `script.s` | `C2:21B7-C2:26AC` | set-up script interpreter, unpacking to RAM/VRAM |
+| `palette.s` | `C2:26AC-C2:2A59` | palette rows of the set-up objects, palette tasks and fades |
 | `math.s` | `C2:2A59-C2:300B` | sine, cosine and other maths |
 | `tasks.s` | `C2:300B-C2:3372` | random numbers, sound, shadow/explosion/child tasks, target search |
 | `scripted.s` | `C2:3372-C2:3ADB` | scripted objects and action-script opcodes, spell targets |
