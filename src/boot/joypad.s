@@ -668,7 +668,7 @@ Joy_PollTapStatus:
 ; the 16-bit clear of the 4-byte frame's line2Word also zeroes the saved P byte.
 Joy_ReadPort1Auto:
 @padWord = $02
-@line2Word = $04                        ; always 0 here (stored to 00:0094)
+@line2Word = $04                        ; 0, stored to 00:0094; high byte is the saved P (clearing it makes PLP give P = 0)
     phd
     php
     rep #$30
@@ -807,7 +807,7 @@ Joy_Port1ReadHandlers:
 ; Joy_ReadPort1Auto.
 Joy_ReadPort2Auto:
 @padWord = $02
-@line2Word = $04                        ; always 0 here (stored to 00:0094)
+@line2Word = $04                        ; 0, stored to 00:0094; high byte is the saved P (clearing it makes PLP give P = 0)
     phd
     php
     rep #$30

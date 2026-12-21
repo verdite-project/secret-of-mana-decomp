@@ -88,7 +88,8 @@ Title_DrawTextPage:
     rts
 
 ; Title graphics: a BG2 4bpp tile area of $80 tiles with 7E:4000-4FFF uploaded at its
-; first tile (titleGraphicsVram), titlePalette (colours 1-14 from 7E:5120;
+; first tile (titleGraphicsVram), titlePalette (colours 1-14 from the 14 words at 7E:5120,
+; Pal_Load spec $1D;
 ; titleTextAttribute = its palette, priority), a 32x32 BG2 tilemap (titleTilemap, rows 29 on
 ; from Title_InitTilemapAndPalettes), TM |= BG2, BGMODE = 3, and the 9-byte zeroed
 ; titleBandHdmaTable.
@@ -409,7 +410,8 @@ Title_SetLayerBand:
 
 ; Picture task message (X, freed here): types 1, 2 and 4 (payload byte 0) are returned in
 ; A; any other type (3 = row request) is answered with a new message whose payload byte 0
-; is 1 when payload byte 1 was 4, else 0, and A = 0. X clobbered.
+; is 1 when payload byte 1 was 4, else 0 (Msg_Alloc clears the first payload word), and
+; A = 0. X clobbered.
 Title_OnPictureMessage:
 @messageType = $01                      ; payload byte 0
 @payloadParam = $02                     ; payload byte 1; the reply carries 1 when it is 4
@@ -953,9 +955,10 @@ Title_OpenBand:
     pld
     rts
 
-; Scrolls BG1 up one line every 8 frames until BG1VOFS = -16. Out: A = 0 when the exit
+; Moves the BG1 picture down the screen one line every 8 frames (BG1VOFS - 1) until
+; BG1VOFS = -16: from the $2F Title_OpenBand sets, 63 lines. Out: A = 0 when the exit
 ; task ended it.
-Title_ScrollBg1Up:
+Title_SlideBg1Down:
     phd
     php
     rep #$30
@@ -1157,7 +1160,7 @@ Title_CheckRegion:
     rts
 
 ; The title sequence: starts the sound task (descriptor 7E:649C), Title_CheckRegion, then
-; repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_ScrollBg1Up,
+; repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_SlideBg1Down,
 ; 198, Title_WidenBand, 2 waves of 3 x (Title_StartFlyers, 300 frames) + 300 frames,
 ; Title_EndRound) until a step returns 0 (the exit task reported). Then kills the sound task
 ; if ready, fades out, waits until the sound task is ready, kills it and, when
@@ -1196,7 +1199,7 @@ Title_RunSequence:
     jsr Title_WaitFrames
     cmp #$00
     beq @finish
-    jsr Title_ScrollBg1Up
+    jsr Title_SlideBg1Down
     cmp #$00
     beq @finish
     ldx #$00C6

@@ -173,7 +173,7 @@ C0:8C78 head when the timer underflows; while the timer is $100 or more it falls
 C0:8C78 head WorldMap_AutoFlightStep.
 C0:8C78 head Entered with A 8-bit, X/Y 8-bit (traced).
 C0:8DEE head One step of the straight scripted flight: adds the 8.8 steps autoFlightX / autoFlightY to the
-C0:8DEE head fraction bytes autoFlightRadius / autoFlightAngle; the whole parts (& 15) become velocityX /
+C0:8DEE head fraction bytes autoFlightRadius / autoFlightFracY; the whole parts (& 15) become velocityX /
 C0:8DEE head velocityY, negated by autoFlightSigns bit 7 / bit 6; then X = Y = 0 and jmp
 C0:8DEE head WorldMap_AddVelocity.
 C0:8DEE head Entered with A 8-bit, X/Y 8-bit (traced).
@@ -187,14 +187,14 @@ C0:8E92 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:8E9E head Distance from the position to the target cell flightTargetCellX/Y (x16 pixels) on the wrapping
 C0:8E9E head 4096-pixel world, the shortest way. Out: targetDistX/Y = |dx| / |dy|, autoFlightX/Y = half of
 C0:8E9E head each, autoFlightSigns bit 7 / 6 toggled when the target lies toward smaller x / y (the caller
-C0:8E9E head clears the signs first), autoFlightRadius = autoFlightAngle = 0, autoFlightTimer = $1FF.
+C0:8E9E head clears the signs first), autoFlightRadius = autoFlightFracY = 0, autoFlightTimer = $1FF.
 C0:8E9E head Entered with 8-bit index; A is set 16-bit.
 C0:8F24 head One orbit step: position = autoFlightX/Y + autoFlightRadius * (sin, cos) of flightHeading, signs
 C0:8F24 head from the quadrant; every 8 timer frames the altitude drops by 1 and the radius by 1, and when it
 C0:8F24 head reaches $10 the view fade starts (flightView = 1, viewFadeBrightness = 14). Then reveals one
 C0:8F24 head more byte of the arrival tiles (WorldMap_RevealArrivalByte, DB = $7E).
 C0:8F24 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
-C0:8FF3 head Arrival reveal: steps autoFlightAngle by $2D (mod $400, so every offset comes up once in 1024
+C0:8FF3 head Arrival reveal: steps autoFlightFracY by $2D (mod $400, so every offset comes up once in 1024
 C0:8FF3 head calls) and copies that byte of arrivalTiles to arrivalTilesShown, which the NMI uploads while
 C0:8FF3 head arriving (revealTileSource). Called once per orbit step.
 C0:8FF3 head In: DB = $7E (the absolute operands are bank $7E). Out: A 8-bit, X = offset.

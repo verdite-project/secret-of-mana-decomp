@@ -39,7 +39,7 @@ C0:0229 head   per frame: Window_OpenSteps, or in BG mode 7 SpriteWindow_OpenSte
 C0:0229 head   turned into the one-line window, spriteWindowClearing cleared, upload request $20).
 C0:0229 head   In: Y = stream offset of the code. DB = $7E.
 C0:0261 head Sprite window (BG mode 7) open, step 0: loads the geometry (Window_LoadGeometry), sets
-C0:0261 head   printTileCount = $100 and textVramAddr ($6480, or $6580 while clearing), the border-tile
+C0:0261 head   printVramStep = $100 and textVramAddr ($6480, or $6580 while clearing), the border-tile
 C0:0261 head   offset of windowStyle (swPatternRow = style * 30 into Window_EdgeTiles) and swPatternBase
 C0:0261 head   (windowPatterns[style] * $80), loads the colours and requests uploads $49. Advances
 C0:0261 head   windowOpenStep.
@@ -88,7 +88,7 @@ C0:06A8 head   dialogueFlags bit 4 was set, and clears all of dialogueFlags (the
 C0:06A8 head   bit-4 test left, so it stores 0), windowClearStep, windowOpenStep and spriteWindowClearing.
 C0:06DA head Sprite window close, step 0: removes the window object (byte 0 of the record at
 C0:06DA head   windowObjectPtr = 0) and advances windowCloseStep.
-C0:06EA head Close step 0: on the first call (swTileFlags = 0, then set to 1) reads the window rectangle
+C0:06EA head Close step 0: on the first call (collapseStarted = 0, then set to 1) reads the window rectangle
 C0:06EA head   (Window_LoadGeometry; the one-line window also sets dialogueDmaFlags bit 3 and requests
 C0:06EA head   bits 0 and 2). Every call moves the top and bottom rows one row towards the centre
 C0:06EA head   (Window_ClearTile / Window_PutTile move a cell). When the rows meet, stages a blank tile
@@ -223,11 +223,11 @@ C0:13CD head   textNextTile and resets the per-line state (Print_ResetLine).
 C0:13FD head Puts the two tiles of the next character cell (textNextTile, +1) at the text cursor,
 C0:13FD head   upper and lower row, and moves the cursor one column right.
 C0:1431 head Queues the 32 bytes of one character's tiles for upload to textVramAddr.
-C0:1450 head textTileSource += $20; dialogueTileSize = $20; printTileCount = $10.
+C0:1450 head textTileSource += $20; dialogueTileSize = $20; printVramStep = $10.
 C0:146A head Copies the next character's two 16-byte tiles from textTileSource to uiTileStaging.
 C0:1479 head Copies the whole row ($380 bytes of textGlyphRows) to uiTileStaging and queues it for VRAM
 C0:1479 head   $4910 ($4F00, $200 bytes, for the gold window); sets textVramAddr = $4AD0,
-C0:1479 head   printTileCount = 0, textTileSource = textGlyphRows and textPlaceIndex = 0.
+C0:1479 head   printVramStep = 0, textTileSource = textGlyphRows and textPlaceIndex = 0.
 C0:14C6 head Copies copyBlockCount blocks of 16 bytes from Y to X. DB = $7E. Out: X, Y advanced.
 C0:14DB head Zeroes 16 bytes at X (A 16-bit inside). Out: X += 16.
 C0:14EB head Print step 5: merges the row's tiles with the window background pattern. One-line
@@ -236,9 +236,9 @@ C0:151A head Merges the upper tiles of the 28 character cells with the pattern (
 C0:151A head   Text_BlendTilePair from Y = 0); branches into Text_BlendTileRow.
 C0:1521 head Merges the lower tiles of the 28 character cells with the pattern (from Y = $10).
 C0:1539 head Merges two text tiles (at uiTileStaging+Y and +Y+$20) with the pattern tile at
-C0:1539 head   Gfx_TextBlendMasks + swInteriorIndex into textGlyphRows: plane 0 = (pattern & ~text0) |
+C0:1539 head   Gfx_TextBlendMasks + textPatternOffset into textGlyphRows: plane 0 = (pattern & ~text0) |
 C0:1539 head   text0, plane 1 = (pattern & ~text0) | text1. Out: Y += $30, X clobbered.
-C0:159E head swInteriorIndex = windowPatterns[windowStyle] * $80 (offset of the pattern tiles); Y = $9400.
+C0:159E head textPatternOffset = windowPatterns[windowStyle] * $80 (offset of the pattern tiles); Y = $9400.
 C0:15B9 head Converts the 32 glyphs of textGlyphRows (12 rows of 1 bit) to 2bpp 8x16 cells in
 C0:15B9 head   uiTileStaging: glyph in both planes, plane 0 also one row above and below.
 C0:162C head Adds the glyph shifted one pixel left and right to plane 0 (with Text_ConvertGlyphsTo2bpp
@@ -294,7 +294,7 @@ C0:19C7 head   always printed, digits $B5+) and appends the zero-terminated suff
 C0:1A46 head Control code $5A in the dispatcher (after [choose]): runs one Choice_Steps step (choiceStep).
 C0:1A52 head Choice step 0: finds the controller that triggered the event (the highest of the three
 C0:1A52 head   controllerCharMask bytes with bit 7, controller 0 if none), stores its joypad offset
-C0:1A52 head   (2 * controller) in swInteriorIndex, highlights choice 0 and clears menuPollTimer.
+C0:1A52 head   (2 * controller) in choicePadOffset, highlights choice 0 and clears menuPollTimer.
 C0:1A76 head Choice step 1: reads the input.
 C0:1A7A head Choice step 2: sets dialogueRequests bit 7 (the stream continues at choiceSlotPtr), clears
 C0:1A7A head   the input latch (dialogueWindowFlags bit 1), ends the choice and closes the window

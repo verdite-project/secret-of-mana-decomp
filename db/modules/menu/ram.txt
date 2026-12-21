@@ -1,7 +1,7 @@
 7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and Window_PutTile add tileColumn as a word and rely on this byte being 0
 7E:CC70 1 newGameClearedByte     note=inside the saved block CC00-CC7F; cleared by NewGame_InitState, no other static reference (it is saved and loaded with the block)
 7E:19FE 1 menuCharacter           note=character 0-2 the menu screen shows
-7E:9000 $800 menuTilemap          scope=menu note=BG2 tilemap of the menu screen, uploaded to VRAM $5800
+7E:9000 $800 menuTilemap          scope=menu note=BG2 tilemap of the menu screen, uploaded to VRAM $5800; while a screen is set up also the staging buffer of tile graphics and colours (Menu_LoadGraphics, Menu_LoadPalette, Menu_WidenTiles, Menu_ConvertGlyphsTo2bpp, WindowEdit_CopyPreviewTiles)
 7E:9C00 $220 menuOam              scope=menu of=OamBuffer note=OAM copy of the menu screen
 7E:A136 1 actionGridCell          scope=menu note=cursor cell 0-15 of the 4x4 action grid
 7E:A159 1 menuSpriteX             note=pixel x of a menu sprite; the word menuSpriteX (x, then menuSpriteY) is read by NameEntry_DrawCursor and Status_PutSprite16x16: naming cursor x ($13-$DB, steps of 8), status flag sprites, action-grid level cursor ($E3)
@@ -17,7 +17,7 @@
 7E:A202 1 menuState               note=MENU_STATE_*
 7E:A203 6 menuPreviousPads        note=joypadHeld at the previous dispatch
 7E:A209 1 menuButtonIndex         note=button being dispatched (0 A ... 11 Right)
-7E:A20A 1 menuFlags               note=bit0 leave the state, bit1 upload tilemap, bit2 upload OAM and colour, bit6 item cursor shown, bit7 screen being set up
+7E:A20A 1 menuFlags               note=bit0 leave the state, bit1 upload tilemap, bit2 upload OAM and colour, bit3 frame without interior, bit4 help text in two columns, bit5 record the next frame in menuFrameList, bit6 item cursor shown, bit7 screen being set up
 7E:A20B 1 menuScroll              note=background scroll position (Menu_Nmi)
 7E:A20D 2 menuLayoutPtr           note=C7 layout record of the state (C7:780A + 6 * state)
 7E:A20F 1 menuHelpText            note=index into Menu_HelpTextPointers, $FF = none
@@ -38,7 +38,7 @@
 7E:A15A 1 menuSpriteY             note=pixel y of a menu sprite, the high byte of the word menuSpriteX (naming cursor, status flag sprites, action-grid level cursor)
 7E:A15A 1 menuSpriteColumn        in=C7:5EEB-C7:5F4A,ActionGrid_PlaceCharacterSprite,Menu_PutSprite16x16,Menu_PutSprite8x8,LevelsPage_InitSprites,LevelsPage_NextIconPosition,LevelsPage_PutIcon note=column (8-pixel units, OAM x = column * 8) of the 8x8-cell sprite helpers Menu_PutSprite8x8 and its callers
 7E:A15A 1 shownSkillNibble        in=WeaponLevels_PutLevel,ActionGrid_Init note=value of the last nibble Menu_PutSkillNibble appended as a digit; ActionGrid_Init reads it as the weapon level left by ActionGrid_DrawLevelBar
-7E:A177 1 uiLoopCount3            note=third loop counter: character 0-2 of the save list (SaveConfirm_*, Save_GetSaved*), value counter in Status_DrawAttributes
+7E:A177 1 uiLoopCount3            note=values left (5): attribute bytes to copy, then values of the row being built (Status_DrawAttributes)
 7E:A19F 1 menuBlinkTimer          scope=menu note=frames to the next sprite blink of the action grid (10)
 7E:A15B 1 levelsIconCount         scope=menu note=icons placed so far on the levels page (LevelsPage_PutIcon)
 7E:A184 1 levelsIconIndex         scope=menu note=icon number passed to the divide in LevelsPage_PutIcon
@@ -97,7 +97,7 @@
 7E:A171 2 savedSlotOffset         in=SaveConfirm_PutCharacterLine,MenuText_PutSavedName,Save_GetSavedLevel,Save_GetSavedHp,Save_GetSavedHpMax,Save_GetSavedMp,Save_GetSavedMpMax note=offset of the save slot (Save_GetListSlotOffset), added to the saved character's offset
 7E:A171 2 tileColumnsLeft         in=ActionGrid_DrawCaptionEdit,ControllerEdit_SwapOptionTiles note=tilemap words left to write in the row
 7E:A171 2 buttonListIndex         in=ControllerEdit_DrawButtons note=button 0-3 being drawn (menuFrameList and controllerButtonOrder index)
-7E:A171 2 mapRowsLeft             in=SaveConfirm_MapTextArea,Status_MapAilmentArea,Status_MapTextArea note=rows of the text area left to map into menuTilemap
+7E:A171 2 mapRowsLeft             in=SaveConfirm_MapTextArea,Status_MapTextArea note=rows of the text area left to map into menuTilemap
 7E:A171 2 checksumBytesLeft       in=Save_ComputeChecksum note=SAVE_CHECKSUM_BYTES counted down
 7E:A171 1 namesDiffer             in=NameEntry_CheckDuplicate,NameEntry_CompareNames note=0 before the compare, 1 when a byte of the two names differs
 7E:A171 2 charFieldOffset         in=Menu_GetCharacterFieldIndex,MagicLevels_PutLevel,WeaponLevels_PutLevel,MagicLevels_GetKnownSpells,WeaponLevels_PutExp,MagicLevels_PutExp note=offset of the Actor field from $180 ($40 weapon levels, $44 magic levels, $48 known spells, $50 weapon exp, $58 magic exp)
@@ -122,12 +122,12 @@
 7E:A173 2 colourComponentsLeft    in=WindowEdit_ApplyColour note=components left to pack (3)
 7E:A178 2 levelsIconListPtr       in=LevelsPage_FinishSprites,LevelsPage_InitSprites,WeaponLevels_PutIcons,MagicLevels_PutIcons note=next byte of the icon list (from RingMenu_EntrySpritesAddr); $FF ends it
 7E:A178 2 savedMenuCursor         in=Save_UpdateCounters note=menuCursor kept across Save_FindLatestCounter and Save_StoreLatestCounter
-7E:A178 2 listTextPos             in=MagicLevels_DrawList,WeaponLevels_DrawList note=menuTextBuffer position (X) at the start and end of a row; stored and read back unchanged
+7E:A178 2 listTextPos             in=MagicLevels_DrawList,WeaponLevels_DrawList note=menuTextBuffer position (X) at the start and end of a row; only MagicLevels_DrawList reads it, straight back after the store
 7E:A178 1 attrRowsLeft            in=Status_DrawAttributes note=rows of five values left (3)
 7E:A1C7 2 levelsIconTile          in=LevelsPage_InitSprites,LevelsPage_PutIcon note=OAM tile/attribute word of the next icon ($3030, +2 per icon)
 7E:A1C7 2 barVramAddr             in=Status_DrawAttributes,Status_WriteAttributeBar note=VRAM address of the next attribute bar ($5898, +$40 per bar)
 7E:A1C7 2 barRowPattern           in=Status_BuildBarTiles note=pixel rows of the bar tile being built, one more bit set from the left per tile (sec / ror over both bytes)
-7E:A1CB 1 swapMaskBits            in=ControllerEdit_FindConfig note=ControllerEdit_SwapMasks entry ORed into the option bits of controllerConfigEdit
+7E:A1CB 1 swapMaskBits            in=ControllerEdit_FindConfig note=ControllerEdit_SwapMasks entry, ORed onto controllerConfigEdit & 3 (bits 2-7 dropped)
 7E:A1CB 1 packedHighNibble        in=Save_WritePackedFlags note=first byte of the pair << 4; the low nibble of the second is ORed in
 7E:A1CB 1 itemPaletteBits         in=Menu_UnhighlightItem,Menu_HighlightItem note=palette bits written into the tiles of the item frame ($18 highlighted, 0 normal)
 7E:A198 1 configTriesLeft         in=ControllerEdit_FindConfig note=option masks still to try ($18 down to 0)

@@ -201,8 +201,6 @@ C7:51DA AI_TYPE_FIRST_CHARACTER
 # constants: MenuState
 C0:1E26 MENU_STATE_EXIT
 C0:28B5 MENU_STATE_EXIT
-# constants: WindowKind
-C7:5979 WINDOW_KIND_DIALOGUE
 # constants: Cgwsel
 C0:280A CGWSEL_MATH_NEVER
 # constants: DmaChannel

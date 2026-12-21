@@ -642,7 +642,7 @@ FlatMap_RenderBlockRow:
 FlatMap_WaitNmi:
     sep #$20
     .a8
-    lda #NMI_REQUEST_FRAME
+    lda #$01
     sta z:flatNmiWait
 @wait:
     bit z:flatNmiWait

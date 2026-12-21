@@ -44,13 +44,13 @@ Text_BlendTileRow:
     rts
 
 ; Merges two text tiles (at uiTileStaging+Y and +Y+$20) with the pattern tile at
-; Gfx_TextBlendMasks + swInteriorIndex into textGlyphRows: plane 0 = (pattern & ~text0) |
+; Gfx_TextBlendMasks + textPatternOffset into textGlyphRows: plane 0 = (pattern & ~text0) |
 ; text0, plane 1 = (pattern & ~text0) | text1. Out: Y += $30, X clobbered.
 Text_BlendTilePair:
     .a8
     lda #$08
     sta a:.loword(uiLoopCount)
-    ldx a:.loword(swInteriorIndex)
+    ldx a:.loword(textPatternOffset)
 @upperRows:
     lda #$FF
     sec
@@ -79,7 +79,7 @@ Text_BlendTilePair:
     tay
     sep #$20
     .a8
-    ldx a:.loword(swInteriorIndex)
+    ldx a:.loword(textPatternOffset)
 @lowerRows:
     lda #$FF
     sec
@@ -100,7 +100,7 @@ Text_BlendTilePair:
     bne @lowerRows
     rts
 
-; swInteriorIndex = windowPatterns[windowStyle] * $80 (offset of the pattern tiles); Y = $9400.
+; textPatternOffset = windowPatterns[windowStyle] * $80 (offset of the pattern tiles); Y = $9400.
 Text_GetPatternOffset:
     .i16
     ldy #$9400
@@ -115,7 +115,7 @@ Text_GetPatternOffset:
     rep #$20
     .a16
     lsr a
-    sta a:.loword(swInteriorIndex)
+    sta a:.loword(textPatternOffset)
     sep #$20
     .a8
     rts

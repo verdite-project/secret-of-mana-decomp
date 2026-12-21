@@ -129,5 +129,6 @@
 7E:6028 $12 altSceneSpritePos scope=boot note=9 (x, y) byte pairs: positions of the scene's sprite objects (AltScene_Create adds y + $86, x + $60)
 7E:603A 4 altSceneFrameTiles scope=boot note=first tile of each of the 4 scene frames; object n adds n (AltScene_Animate)
 7E:603E $34 ppuRegWriteKind scope=boot note=per PPU register $2100+n: 0 one byte, 1 two registers, else the shadow offset of the second write (Ppu_BeginWrite, Ppu_FlushQueue)
+7E:6072 $4C ppuDefaultWrites scope=boot note=38 (register, value) byte pairs: PPU register low byte ($21xx), value queued with high byte 0 (Ppu_LoadDefaults)
 7E:60C8 $3A0 altLayerTileNumbers scope=boot note=tile numbers of the first 29 rows of the alternative scene's BG1 tilemap (AltLayer_Load)
 7E:64A6 $740 titleTextPages scope=boot note=two text pages of 29 rows of 32 tile numbers, at +0 and +$3A0 (Title_DrawTextPage)

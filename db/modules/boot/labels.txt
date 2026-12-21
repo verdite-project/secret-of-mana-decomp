@@ -200,7 +200,7 @@
 7E:D14C routine Title_OnButtonPress
 7E:D23E routine Title_ShowPicture
 7E:D2FC routine Title_OpenBand
-7E:D348 routine Title_ScrollBg1Up
+7E:D348 routine Title_SlideBg1Down
 7E:D377 routine Title_WidenBand
 7E:D3AA routine Title_StopChildren
 7E:D40D routine Title_EndRound

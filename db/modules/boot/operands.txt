@@ -162,6 +162,9 @@
 7E:8DB2 .loword(titleGradientSlots+8)
 7E:8DB8 .loword(titleGradientSlots+4)
 7E:8DBE .loword(titleGradientSlots)
+# Ppu_LoadDefaults: long pointer to the default register writes
+7E:BFEC .loword(ppuDefaultWrites)
+7E:BFF1 ^ppuDefaultWrites
 # Rng_Seed (DB = $7F): X walks rngState
 7E:C2F5 .loword(rngState)
 7E:C32D .loword(rngState)

@@ -230,7 +230,7 @@ WorldMap_DrawRoamingSprite:
     inx
     sta z:pieceListLeft
     sta z:roamerPieceCountCopy
-    stz z:roamerPieceZero
+    stz z:pieceListLeftHigh
     jsr Oam_AddPieceList
     sep #$20
     lda z:flightFrozen

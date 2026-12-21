@@ -49,7 +49,8 @@ AltLayer_TaskExit:
     rtl
 
 ; Loads the alternative scene's BG1 layer: a 4bpp tile area of 17 tiles from 7E:57C0
-; ($220 bytes), colours 1-15 of a BG palette from 7E:51A0, and a 32x32 tilemap whose
+; ($220 bytes), colours 1-15 of a BG palette from the 15 words at 7E:51A0 (Pal_Load
+; spec $1E: first colour 1, count 15), and a 32x32 tilemap whose
 ; first 29 rows take their tile numbers from altLayerTileNumbers (attribute =
 ; palette, priority).
 AltLayer_Load:
