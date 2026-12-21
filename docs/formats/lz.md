@@ -113,8 +113,8 @@ valid streams (`tools/survey/lzscan.py`) finds the same 22 and no others.
 |---|---|---|---|---|---|---|
 | `C7:7C00` | 14,436 | 22,227 | 1 | greedy | `7E:8000` | `Boot_LoadProgram` at reset (and via `Boot_ResetFar` / `Boot_ResetToAlternateFar`); the boot/title program, code. See `docs/boot-program.md` |
 | `C7:B480` | 3,389 | 7,142 | 4 | greedy | `7E:5000` | `Boot_Init`; initialised data of that program (task descriptors, PPU defaults, palettes, two text pages) |
-| `C7:C1C0` | 821 | 1,024 | 3 | lazy | `7E:4C00`, `7E:9400` | `Boot_Init`, and `Credits_LoadFont` during the game; 64 2bpp tiles |
-| `DC:E800` | 2,095 | 3,072 | 3 | greedy | `7E:4000` | `Boot_Init`; 192 2bpp tiles (logo pieces and letters). `7E:CDBF` sends `7E:4000-4FFF` to VRAM in one transfer, so this blob and `C7:C1C0` form one 256-tile set |
+| `C7:C1C0` | 821 | 1,024 | 3 | lazy | `7E:4C00`, `7E:9400` | `Boot_Init`, and `Credits_LoadFont` during the game; 64 2bpp tiles for the staff roll (VRAM `$4800`); on the title screen tiles 96-127 of the 4bpp set below |
+| `DC:E800` | 2,095 | 3,072 | 3 | greedy | `7E:4000` | `Boot_Init`; 96 4bpp tiles (logo pieces and letters). `Title_LoadGraphics` sends `7E:4000-4FFF` to VRAM in one transfer into a BG2 area of 128 4bpp tiles (`BGMODE` = 3), so this blob and `C7:C1C0` form one 128-tile 4bpp set |
 | `DC:F240` | 1,466 | 8,192 | 5 | greedy | `7E:2000` | `Boot_Init`; 512 2bpp tiles of one picture 16 tiles wide, sent to VRAM by `AltScene_LoadBackground` |
 | `DA:E598` | 3,631 | 3,947 | 1 | lazy | `7F:6000` | table entry 0 |
 | `DA:C294` | 3,170 | 3,500 | 2 | lazy | `7F:6000` | entry 1 |

@@ -3,8 +3,8 @@
 Bank `$D1` from `D1:0000` to `D1:F101`, plus the frame-list addresses at `D0:FFD0`, holds
 the animation data of the actor engine: attack animation choice tables, weapon offsets,
 frame lists, animation tables, and the actor animation and effect scripts. The rest of the
-bank is graphics (`D1:F5B0` tiles, `D1:F600` colour sets, both in the graphics codec) and
-one stretch that is not understood (`D1:F101-F5AF`).
+bank is graphics: the rest of the digit tiles `Gfx_EffectDigitTiles` (`D1:F101-F5AF`), `D1:F5B0`
+tiles and `D1:F600` colour sets, in the graphics codec from `D1:F118` on.
 
 Codec: `tools/formats/anim/` (`cli.py extract | build | verify | manifest | report`),
 manifest `db/assets/anim.txt`, text under the gitignored `assets/anim/`. The same codec
@@ -54,7 +54,7 @@ Every way into the bank the code has; the codec follows all of them.
 | `D1:97C8-97FF` | 56 | `$FF` fill | (same range) |
 | `D1:9800-F05F` | 22,624 | actor animation scripts | (same range) |
 | `D1:F060-F100` | 161 | `$FF` fill | (same range) |
-| `D1:F101-F5AF` | 1,199 | not understood, no reader found | - |
+| `D1:F101-F5AF` | 1,199 | the rest of 50 3bpp digit tiles at `D1:F100` (`Effect_LoadDigitTiles` expands all 50; the byte at `D1:F100` is the first byte of tile 0, cut into this codec's range) | `Gfx_EffectDigitTiles` from `D1:F118` (graphics); `F101-F117` raw |
 | `D1:F5B0-F5FF` | 80 | 10 1bpp tiles | `Gfx_MirroredObjectTiles` (graphics) |
 | `D1:F600-FFFF` | 2,560 | 256 colour sets of 5 colours | `Anim_ColorSets` (graphics) |
 
@@ -271,7 +271,7 @@ Record:
 
 | Part | Bytes | Meaning |
 |---|---|---|
-| header | 1 | low nibble = piece count n (`effectPieceCount`; 11 or more = no pieces, the rest is not read); bit 4 = coordinates at full scale (else halved); bit 5 = morph (`Sprite_StartPieceMorph`) / swing-arc form when `effectState` is `$C0`; bit 6 = tail follows; bit 7 = with both piece lists drawn, these pieces go before the frame's own (`Object_DrawSprite`). With n = 0 only the tail |
+| header | 1 | low nibble = piece count n (`effectPieceCount`; 11 or more = no pieces, the rest is not read); bit 4 = coordinates doubled (else used as stored); bit 5 = morph (`Sprite_StartPieceMorph`) / swing-arc form when `effectState` is `$C0`; bit 6 = tail follows; bit 7 = with both piece lists drawn, these pieces go before the frame's own (`Object_DrawSprite`). With n = 0 only the tail |
 | tiles | var. | n * 4 tile numbers (four 8x8 tiles per piece, numbered from `$2000 + actor offset * 8`): byte `< $80` one tile (`$7F` = blank, `$CB00`); `$80 + k, t` = k + 1 copies of t; `$C0 + k, t` = tiles t, t + 1, ... (k + 1 of them). Reading stops as soon as n * 4 are made, even inside a run |
 | coordinates | 2n | per piece a y byte and an x byte: bit 7 = flip (v for y, h for x), bits 0-6 signed, doubled then halved unless header bit 4; plus the weapon offset (`+$25`) and mirrored with the frame flips (`Actor_DecodeWeaponPieces` for `effectState` `$E0`) |
 | swing arc | 1 + 2k | instead of the coordinates when header bit 5 is set and `Actor_BuildSwingArc` takes the record: a byte k, then k & `$3F` pairs; five records of bank `$D3` have this form |
@@ -306,7 +306,6 @@ decode (`D4:CFF1`, `D4:D000`, `D4:D00E`, 2 bytes each; `D4:FDB3-FDB5`), 24 bytes
 
 ## Open ends
 
-- `D1:F101-F5AF` (1,199 bytes): no reader found.
 - `D4:C000` word 0 (`* 24`, a tile offset): where it points was not followed.
 - What the parts of the attack choice index mean in play (`AttackAnim_GetTargetRange`'s bands, `combatFlags` bit 1).
 - Animation numbers have no names; the tables give structure, not meaning.

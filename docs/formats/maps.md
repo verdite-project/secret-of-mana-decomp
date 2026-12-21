@@ -60,7 +60,8 @@ header followed by 8-byte entity records; the entity count is
 `entityListPointer`). The table has 512 entries and then four words `$FFFF`.
 
 A map whose pointer equals the next map's pointer has no block of its own: the loader
-reads the next map's header (and a negative count, so no entities). 118 map numbers are
+reads the next map's header, and the count comes out as `$1FFF` (the shifts are unsigned), a
+value on which `Entity_LoadList` hangs (it loops for ever on 49 or more). 118 map numbers are
 like that, including the last four, which point at the end of the data.
 
 ### Header
@@ -77,10 +78,10 @@ like that, including the last four, which point at the end of the data.
 | 2 | 7 | `layer2_second_set` | layer 2 uses the second 192 metatiles |
 | 3 | 0-1 | `shared_trigger_tiles` | n = how many of the ordinary tiles `$C0-n..$BF` are trigger tiles (see Triggers) |
 | 3 | 2 | `entry_trigger` | the first trigger word runs when the map is entered (`Trigger_SetupForMap`) |
-| 3 | 3, 4-7 | `b3_bit3`, `b3_high` | stored with the rest in `$B8`; readers not traced |
+| 3 | 3, 4-7 | `b3_bit3`, `b3_high` | stored with the rest in `$B8`: bits 6-7 go to `dialogueBgMode` (`Event_OpText`), either of them set gives the HUD frame attribute `$24` (`Hud_DrawFrame`), and bits 3-7 all set switch the map to BG mode 7 (`Map_SetBgRegisters`) |
 | 4 | 0-4 | `scroll_preset` | layer scroll preset, record at `C8:0000 + 4 * n` (`Map_ApplyScrollPreset`) |
 | 4 | 5 | `remember_entry_door` | on entering such a map from one without the bit, the door number is kept in `$0108`; on leaving it is cleared (`Map_SetHeaderByte4`) |
-| 4 | 6, 7 | `b4_bit6`, `b4_bit7` | kept in `$011F`; readers not traced |
+| 4 | 6, 7 | `b4_bit6`, `b4_bit7` | kept in `$011F`: item 6 / item 7 may be used from the ring menu only on a map with bit 6 / bit 7 set (`RingMenu_UseFieldItem`) |
 | 5 | 0-5 | `display_settings` | record at `C8:0100 + 9 * n` (`Map_ApplyDisplaySettings`) |
 | 5 | 6-7 | `b5_high` | value 1 sets `$99 = 8` (`Map_LoadHeader`) |
 | 6 | | `b6` | stored in `$94`; always 0 in this ROM |
@@ -89,7 +90,7 @@ like that, including the last four, which point at the end of the data.
 Byte 7 detail (`Map_LoadNpcPalettes`): `$ED` bit 7 = (byte 7 == `$FF`). The four bytes of the NPC
 palette set are sprite palette numbers; palette `p` is 30 bytes at `C8:1000 + 30 * p` and is
 copied to CGRAM shadow `$0700 + $82`, `+$A2`, `+$C2`, `+$E2` and to `spritePaletteCopy +` the same
-offsets (`Map_CopySpritePalette`). With `$ED` bit 7 set (byte 7 = `$FF`, 276 of the 394 headers) the
+offsets (`Map_CopySpritePalette`). With `$ED` bit 7 set (byte 7 = `$FF`, 275 of the 394 headers) the
 entity spawner `Entity_SpawnInitial` fills three object slots instead of nine, and entity byte 4 bits
 4-5 are not used as a palette slot (`Entity_TrySpawn`). Public documentation describes `$FF` as
 "weapons allowed", that is a map with enemies rather than townspeople; that fits these two
@@ -107,8 +108,8 @@ whether to spawn it and fills the object slot.
 | 2 | 0-6 | `x` | position in metatiles |
 | 2 | 7 | `spawn_offscreen` | spawn whenever the flag test passes; without it the entity is spawned only while its position is inside the window the caller passes in `$04/$05` (origin; `$06/$07` for layer 2 entities) and `$08/$09` (size), with wrap at the layer size (`Entity_IsInWindow`) |
 | 3 | 0-6 | `y` | |
-| 3 | 7 | `y_bit7` | copied to bit 7 of the object's `+$44`; reader not traced |
-| 4 | 0-2 | `variant` | values 0-3 call `Actor_ReadGroundTileFar`; 4-7 put the low two bits into object `+$8B` bits 4-5 |
+| 3 | 7 | `y_bit7` | copied to bit 7 of the object's `+$44` (`entityFlags`); with it set the object's AI is not run (`Actor_RunAiIfIdle`) |
+| 4 | 0-2 | `variant` | values 0-3 set sprite priority 2 and call `Actor_ReadGroundTileFar`; 4-7 put the low two bits into object `+$8B` bits 4-5 (`Entity_SetSpritePriority`) |
 | 4 | 3 | `on_layer2` | the object moves with layer 2 (the window test uses layer 2's camera, object `+$0B` bit 7) |
 | 4 | 4-5 | `palette_slot` | which of the four NPC palettes (object `+$8B` bits 1-2), only when `$ED` bit 7 is clear |
 | 4 | 6-7 | `facing` | initial value of object `+$10`: 0, 1, 2 -> `$82`, 3 -> 2 |
@@ -277,8 +278,9 @@ clear both layers get the first set and the second is not even unpacked.
 A metatile is four BG tilemap words in the order top-left, top-right, bottom-left,
 bottom-right (`Map_BuildRowLayer2` copies words 0, 1 to the upper tilemap row and 2, 3 to the lower).
 
-Property record: bit 15 of the first word marks a trigger tile (see `Map_NumberTriggerTiles` above). The
-other bits (collision, layer priority, ...) were not traced.
+Property record: bit 15 of the first word marks a trigger tile (see `Map_NumberTriggerTiles` above).
+`Actor_ReadGroundTile` ORs bits 0-1 of byte 0 into the actor's `layerFlags` and keeps byte 1 & 7 as
+`groundAttr` (sprite priority, `Sprite_ParseFrame`). The other bits (collision, ...) are not described here.
 
 ### Metatile compression
 
@@ -307,8 +309,8 @@ A trigger word is 16 bits; the low 12 bits go to `Event_TriggerFar` / `Event_Tri
 |---|---|
 | `$000-$7FF` | run event script n (tables of `tools/formats/event`) |
 | `$800-$BFF` | door: record `C8:3000 + 4 * (id & $3FF)` |
-| `$C00-$CFF` | spot: 2-byte record `C6:7A80 + 2 * (id & $FF)`: x, y, stored times 16 in `$FA` / `$FC`; then `$E8 = 4` and `Camera_SaveState`. Skipped while bit 7 of `$FE` is set |
-| `$D00-$D7F` | spot 2: 4-byte record `C6:7C80 + 4 * (id & $7F)`: x, y as above, a word stored in `$0110`; then `Field_RequestWorldMapLanding` (which sets `$FF = $81`) |
+| `$C00-$CFF` | spot: 2-byte record `C6:7A80 + 2 * (id & $FF)`: x, y, stored times 16 in `$FA` / `$FC`; then `$E8 = 4` and `Camera_SaveState`. Skipped while bit 7 of `$FF` (`mapChangeState`) is set |
+| `$D00-$D7F` | spot 2: 4-byte record `C6:7C80 + 4 * (id & $7F)`: x, y as above, a word stored in `$0110`; then `Field_RequestWorldMapLanding` (which sets `$FF = $81`). Skipped under the same condition |
 | `$D80-$FFF` | nothing |
 
 The same ids are used by entity records (bytes 6-7) and by the event VM's trigger call.

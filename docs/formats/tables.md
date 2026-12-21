@@ -69,8 +69,9 @@ armour `n` is `$87A + n`, item `n` is `$8BA + n`.
 
 Readers: `Stats_SetEquipPointers` sets the long pointer `weaponRecordPtr` to the record of `$1E8` (or `$1E9` when
 `$1E4` bit 7 is set; not for bosses); `Stats_ApplyWeapon`, `Stats_ComputeCritical`, `Stats_ApplyWeaponBonuses`, `Stats_Recalculate`, `Stats_RecalculateMonster` read through it
-with `LDY #$10nn`; `Actor_LoadAttackRecord` (graphics) reads bytes 0, 3, 4 by `$1E3`; `Ai_OpToggleWeapon`, `Stats_ReequipPartyWeapons`,
-`Equip_ApplyWeaponType` read byte 0.
+with `LDY #$10nn`; `Actor_LoadAttackRecord` (graphics) reads bytes 0, 3, 4 by `$1E3`; `Ai_OpToggleWeapon`, `Stats_ReequipPartyWeapons`
+read byte 0. `Equip_ApplyWeaponType` builds item * 12 but reloads item * 4 over it, so it reads `Stats_Weapons + 4 * item`
+(byte 0 of the record only for items divisible by 3); both its callers then recalculate the stats, which rewrites `weaponType`.
 
 | Off | Column | Evidence |
 |---|---|---|
@@ -104,7 +105,7 @@ Readers: `Stats_InitActor` (object set-up, copies the record into the object), `
 | `0E` | `absorb_flags` | `$192` (`absorbFlags`) | bit 5 `reverse_hp_absorb` (`Combat_ComputeDamage`, `Spell_EnergyAbsorb`), bit 6 `reverse_mp_absorb`; other bits kept as numbers |
 | `0F` | `elements` | `$193` -> `$1A3`, `$1A1` | `Stats_ApplyMonsterElements`; the same masks armour byte 6 builds; spell byte `$3C` is tested against them (`Spell_CheckElement`) |
 | `10` | `exp` (word) | `$18D` | |
-| `12` `13` | `spell_power_lo`, `spell_power_hi` | `$1FD`, `$1FE` (`spellPower`) | byte 0 for the spells of the first three spirits, byte 1 for the rest (`db/global/structs.txt`) |
+| `12` `13` | `spell_power_lo`, `spell_power_hi` | `$1FD`, `$1FE` (`spellPower`) | byte 0 for the first three spells of each spirit's six (`spellId` mod 6 < 3), byte 1 for the rest (`Spell_GetCasterMagicStats`) |
 | `14` | `status_protect` (word) | `$1AA` | the mask `Combat_RollStatus` tests the inflicted status against (armour bytes 7-8 for characters) |
 | `16` | `unk_16` | - | not read by either copier; 0 in every record |
 | `17` | `weapon` | `$1E8`, `$1E3` | weapon-table record used for the monster's attack (`Stats_SetEquipPointers`) |
@@ -260,13 +261,13 @@ table differently, the text label is given in parentheses.
 
 | Range | Label | Layout | Reader |
 |---|---|---|---|
-| `C8:0340-037F` | `SplitScreen_Tables` (`SplitScreen_Lines`) | 64 bytes; the first is read as a count (`lda f:C8:0340` ... `asl` x 5) | `SplitScreen_Setup` |
+| `C8:0340-037F` | `SplitScreen_Tables` (`SplitScreen_Lines`) | 64 bytes; the first is read as a count (`lda f:C8:0340` ... `asl` x 5); `SplitScreen_Setup` copies `$80` bytes from here to `splitWindowValues`, so the first 64 bytes of `SplitScreen_Tiles` go along | `SplitScreen_Setup` |
 | `C8:0380-03DF` | `SplitScreen_Tiles` | 96 bytes DMA'd to VRAM (`A1T7 = C8:0380`, size `$60`) | `SplitScreen_Setup` |
 | `C8:0400-0440` | `TileAnim_Sets` (`TileAnim_SetOffsets`) | 65 bytes: map set n (header byte 0 & `$3F`) uses entries `2*[n]` to `2*[n+1]` (at least 2) | `TileAnim_Setup` |
 | `C8:0441-04B6` | `TileAnim_Entries` | one byte per entry, passed to `TileAnim_AddEntry` | `TileAnim_Setup`, `TileGfx_LoadAnimatedTiles` |
 | `C8:0682-06C1` | `TileAnim2_Frames` (`TileAnim2_FrameWords`) | words addressed by the pointer table at `TileAnim2_FramePtrs` (typed data of the `data` module) | `TileAnim2_Setup` |
 | `C8:0800-0801` | `PaletteAnim_Data` (`PaletteAnim_ColourBase`) | address of the colour rows; an entry's row = base + row * 30 | `PaletteAnim_SetupEntry` |
-| `C8:0802-087A` | `PaletteAnim_Offsets` | map n (header byte 0 & `$7F`) uses entries `[n]` to `[n+1]` | `PaletteAnim_Setup` |
+| `C8:0802-087A` | `PaletteAnim_Offsets` | map n (header byte 1 & `$7F`, the palette set; bit 7 enables) uses entries `[n]` to `[n+1]` | `PaletteAnim_Setup` |
 | `C8:087B-08E3` | `PaletteAnim_Entries` | entry byte: bits 0-2 colour row in the palette (`* 32`), bits 3-4 speed/step, bits 5-6 kind (0-2 colour range, 3 and 4 special); bit 7 set = a second byte follows, the row number (`* 30` via the multiplier) | `PaletteAnim_SetupEntry` |
 | `C8:08E4-0CFD` | `PaletteAnim_Colours` | colour rows of 15 words | `PaletteAnim_*` |
 | `C6:46EA-477F` | `Mode7Scene_Sine` (`Mode7Scene_SineWords`) | 75 signed words, sin * 256 in 5-degree steps (72 + 3; cosine = index + 18) | `Mode7Scene_SetMatrix` |
