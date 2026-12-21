@@ -1,0 +1,37 @@
+# status_screens.inp -- sword.inp, then the ring menu's settings ring: the status screen, and the
+# weapon-skill page with the detail of the sword. Not reactive: the same pad log on every ROM.
+# Y opens the ring menu, Down steps from the weapon ring to the settings ring, Left turns it one
+# entry (equip -> targeting -> status -> levels). The full-screen menus read the pad only every
+# few frames, so their presses are held for 8 frames.
+include sword.inp
+wait 60
+press Y              # ring menu, weapon ring
+wait 40
+press Down           # settings ring, equip entry
+wait 30
+press Left           # targeting
+wait 30
+press Left           # status
+wait 30
+press B              # open the status screen
+wait 150
+mark status
+shot status
+wait 150
+press Y 8            # leave it; the field and the ring come back
+wait 200
+press Y              # ring menu, on the status entry again
+wait 40
+press Left           # levels
+wait 30
+press B              # weapon-skill page
+wait 150
+press B 8            # show the item cursor (type 0, no weapon owned)
+wait 150
+press Right 8        # type 1, the sword
+wait 40
+press B 8            # the detail of the sword
+wait 150
+mark detail
+shot detail
+wait 150

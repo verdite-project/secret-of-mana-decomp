@@ -8,4 +8,3 @@ seed C0:6406 m8 x8 t2 n=16
 seed C0:641A m16 x16 t2 n=17
 seed C0:641D m16 x16 t2 n=18
 seed C0:6922 m16 x16 t2 n=19
-seed D0:CE53 m16 x16 t2 n=158

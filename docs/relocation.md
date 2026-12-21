@@ -115,9 +115,10 @@ On the current tree:
 
 **Rotate build** (`--shift rotate`): 848,591 bytes moved, static check OK, 0 unexpected bytes,
 `alignment ... 4 rule(s), 0 fix(es), 0 broken`. Compared with the original (the video, apu and
-spc columns of attract, play_blind and play_sword were run on the current rotate build; the
-newgame and sword inputs are the first 7,649 and 13,592 frames of play_sword; the WRAM column
-comes from an earlier rotate build):
+spc columns of attract, play_blind, play_sword, status_screens and status_party were run on the
+current rotate build; the newgame and sword inputs are the first 7,649 and 13,592 frames of
+play_sword; the WRAM column comes from an earlier rotate build; status_party starts from a
+battery file, `compare.py --sram build/emu/states/party3w.srm`):
 
 | Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
 |---|---|---|---|---|---|
@@ -126,6 +127,8 @@ comes from an earlier rotate build):
 | sword | 13,592 | identical | identical | the same 19 frames | 9 |
 | play_blind | 19,649 | identical | identical | the same 19 frames | 9 |
 | play_sword | 25,592 | identical | identical | the same 19 frames | 9 |
+| status_screens | 15,156 | identical | identical | the same 19 frames | not run |
+| status_party | 3,106 | identical | identical | identical | not run |
 
 The 9 frames are the same on every input: 1,872, 1,875, 1,889-1,890, 2,919, 2,923, 2,927,
 2,930-2,931; 7 bytes (7E:0000, 0001, 0002, 0004, 0008, 0014, 7F:D018). They are timing (below).
@@ -189,6 +192,20 @@ bank C8, by keeping the area `fixed`.
 - **Bank DC, Fx tables, and bank D9, shop texts.** `ptrarg`/`ptrimm` seeds for the
   `adc #base` / `sbc #$F800` arithmetic, plus `ptrimm C7:6E1F`.
 - **Misc codec ranges.** They now feed their label words as pointer fields (39 runs).
+- **Status screen and weapon-skill detail (bank C7).** The two screens are reached by
+  `tools/emu/inputs/status_screens.inp` (status screen, weapon-skill page, detail of the sword)
+  and `status_party.inp` (status screen of the second and third character, with their MP line).
+  The base ROM's instruction trace of the two runs executes all ten caption operands
+  (`ldy #.loword(Text_StatusScreen+$xxx)` at C7:6428, 6451, 646A in `WeaponLevels_ShowDetail`,
+  and C7:6933, 6962, 6978, 6997, 69BB, 69C7, 6A03 in the `Status_Put*` routines; 6A03 only for the
+  second and third character). With those operands symbolic, the first comparison of
+  status_screens still differed in video from frame 14,843 to the end (314 frames): the detail
+  showed its first caption but no type name and none of the text after it. Cause: the type name comes
+  from `WeaponLevels_TypeNamePtrs` (C7:7BB7, `lda f:WeaponLevels_TypeNamePtrs,x` at C7:643E, then
+  `MenuText_PutMenuString` in bank C7), 8 words into `Text_StatusScreen` that the misc codec
+  range held as numbers; `Text_StatusScreen` moves by -$E0 in the rotate. Fix: `ptrfield C7:7BB7
+  ptr16 bank=C7 count=8` (db/seeds.txt); the rotated ROM changed in exactly those 16 bytes, and
+  both inputs are now identical in video and apu.
 
 ### Timing differences (proven)
 
@@ -413,10 +430,8 @@ or no longer exists, is a **note** (remove the line). So the signal is the chang
 
 **Current state** (`python tools/unrefcheck.py --summary`): 5,593 referenced, 419 in `fixed`
 files, 45 interior labels of referenced codec ranges, 20 inside referenced units, 1 fall-through
-(`Controller_TakeCharacterFinish`, executed), 103 unreferenced, 4 unlabelled insertion points:
-the C1:0000 fill and the C1:000C stub bytes (never read), and C2:EFF8 and C2:F004, the third
-words of the two Wall Face eye tables, typed apart from the first two words because they point
-into another bank (see "Open"). All 103 are dead by both tests: no code label among them executes, no data
+(`Controller_TakeCharacterFinish`, executed), 103 unreferenced, 2 unlabelled insertion points:
+the C1:0000 fill and the C1:000C stub bytes (never read). All 103 are dead by both tests: no code label among them executes, no data
 label is read by an instruction in either coverage set. 79 are code (`Unused_*`, old AI copies,
 stubs, free-list helpers, maths helpers, unreached boss branches); 24 are data: the unused
 status names, sky columns, stat words, old ring entries, kanji glyphs, direction vectors, grey
@@ -439,6 +454,7 @@ never execute.
 | jml trampolines C0:835E, BC93, A646, AC22 | `jml` pairs a data pad could split | `unit` each |
 | D2:C900-E536 | out-of-bounds reads into `Unused_Glyphs12` (D0:CBA2 reads D2:E182-E198, C7:6117 reads D2:E380) | `unit D2:C900-D2:E536` |
 | `RingMenu_DisableRules` D9:FD10 | 2+2-byte rows a pad could split | `unit D9:FD10-D9:FD2C` |
+| `WallFaceOverlay_LeftEyeFrames` C2:EFF4, `_RightEyeFrames` C2:F000 | three words read as one table (`lda f:..EyeFrames,x`, X = 0, 2, 4, at C2:83BC / C2:8439); the third word is typed on its own (bank CA, the first two bank C7), so a data pad could insert bytes in front of it | `unit C2:EFF4-C2:EFFA`, `unit C2:F000-C2:F006`. A `--shift data=16` build now plans 8 insertions in `BANK_C2_2` instead of 10 (the two in front of C2:EFF8 and C2:F004 are gone), and `tools/unrefcheck.py` no longer lists them |
 | `BitingLizard_ExtraStates` C2:DD51 | state 5 = `BitingLizard_DeathWaitKill`, an `entry` label; the set-up codec named only `routine` labels and wrote `$5FF1` | `tools/formats/setup/actions.py` `code_symbols()` takes `entry` labels too; the word is a codec pointer field now |
 | `Ai_TypeTable` records $83, $F9-$FF | +2 frame-table words declared bank D2 (type >= $80); monsters keep frameBank $D3 when frozen ($83, Combat_UpdateStatusForm) and when defeated ($F9 + (deathInfo & $1E) / 2, Monster_HandleDefeat) | `ptrfield D0:0802` split: $80-$82 and $84-$F8 D2, $83 and $F9-$FF D3 |
 
@@ -617,9 +633,3 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   full rotate build only) included.
 - **Timing model.** The explanations of the SPC and WRAM frames rest on the emulator's model:
   when it advances the SPC700 and where it starts a DMA. Neither was checked on a console.
-- **Eye tables split by type**: the third word of `WallFaceOverlay_LeftEyeFrames` and
-  `_RightEyeFrames` (C2:EFF8, C2:F004) is a typed entry of its own (bank CA) after the two bank
-  C7 words. A `--shift data=N` build may insert bytes in front of a typed entry, which would
-  split the table that the code reads as three consecutive words. It has not happened because
-  their area (`BANK_C2_2`) has no room; `tools/unrefcheck.py` lists both as unlabelled insertion
-  points. A `unit` over each table would pin them.

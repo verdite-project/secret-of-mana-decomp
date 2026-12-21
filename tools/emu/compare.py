@@ -6,6 +6,7 @@
            [--strict]                             = --channels video,apu,spc,wram,wram_safe
            [--wram-exclude SPEC|FILE]             WRAM offsets left out of wram_safe
            [--learn FILE]                         write the WRAM pages that ever differed
+           [--sram FILE.srm]                      battery RAM for both runs (e.g. for load_slot1.inp)
            [--name NAME] [--keep] [--sequential]
 
 Exit status 0 = no difference in the chosen channels, 1 = difference, 2 = error.
@@ -136,6 +137,7 @@ def main(argv=None):
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--wram-exclude")
     ap.add_argument("--learn")
+    ap.add_argument("--sram")
     ap.add_argument("--name", default="compare")
     ap.add_argument("--sequential", action="store_true")
     ap.add_argument("--keep", action="store_true", help="keep both run directories (default: kept only on a difference)")
@@ -150,6 +152,8 @@ def main(argv=None):
         extra += ["--wram-exclude", args.wram_exclude]
     if args.learn:
         extra += ["--wram-pages"]
+    if args.sram:
+        extra += ["--sram", args.sram]
     na, nb = args.name + "_a", args.name + "_b"
     da = os.path.join(ROOT, "build", "emu", "runs", na)
     db = os.path.join(ROOT, "build", "emu", "runs", nb)

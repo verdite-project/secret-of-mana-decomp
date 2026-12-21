@@ -178,7 +178,14 @@ Text_StatusScreen:
     .incbin "assets/event/status_text.bin"
 
 WeaponLevels_TypeNamePtrs:
-    .incbin "assets/misc/weapon_type_ptrs.bin", $0, $10
+    .addr .loword(Text_StatusScreen+801)
+    .addr .loword(Text_StatusScreen+808)
+    .addr .loword(Text_StatusScreen+814)
+    .addr .loword(Text_StatusScreen+818)
+    .addr .loword(Text_StatusScreen+824)
+    .addr .loword(Text_StatusScreen+829)
+    .addr .loword(Text_StatusScreen+839)
+    .addr .loword(Text_StatusScreen+849)
 
 Unused_OldTypeNamePtrs:
     .incbin "assets/misc/weapon_type_ptrs.bin", $10, $D

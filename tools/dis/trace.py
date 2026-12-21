@@ -14,6 +14,12 @@ The trace is a pure function of the ROM and the seed files: tier 1 seeds (vector
 hand-verified entries) are traced to a fixed point first, then tier 2 and tier 3 seeds
 (heuristic: code that was accepted because it decodes cleanly, not because a path from a
 vector reaches it) in address order.
+
+A heuristic seed that starts in a `notcode` range, or inside the operand of an instruction
+traced from another seed, is not traced; it is listed, and the next discover.py run leaves
+it out. Exit status 1 means the trace did damage (a bad opcode, an overlap, a width
+conflict, a call into I/O, code in two banks, code running into `notcode`) or, with
+--check, that the code map would change.
 """
 import os
 import sys
@@ -96,14 +102,19 @@ def run_trace(img, database, verbose=False, immslots=True):
         bases = set(to_off(v[0]) for v in t.tables.values() if to_off(v[0]) is not None)
         if verbose:
             print("round %d: code bytes %d, tables %d" % (r, sum(1 for k in t.kind[:ROMSIZE] if k), len(t.tables)))
-    bad_seeds = []
+    bad_seeds = []          # (address, file, line, reason); reason "damage" is an error
     for (a, m, x, tier, func, mod, path, line, _seq) in later:
         off = to_off(a)
+        if off is not None and off in t.forbid:
+            # the seed starts in a `notcode` range: it has been rejected (the way the header
+            # of seeds.auto.txt describes), so it is not traced
+            bad_seeds.append((a, path, line, "notcode"))
+            continue
         if off is not None and (t.kind[off] == 2 or (t.kind[off] == 0 and any(
                 t.kind[off + q] for q in range(1, oplen(img[off], m, x))))):
             # the seed points into the operand of an instruction traced from a better seed: drop it
-            # (a discovered seed that runtime evidence has since disproved, e.g. C2:7F00)
-            bad_seeds.append((a, path, line))
+            # (a discovered seed that runtime evidence has since disproved)
+            bad_seeds.append((a, path, line, "operand"))
             continue
         d0 = len(t.badlog) + sum(len(t.diag[k]) for k in DAMAGE_KEYS)
         t.cur_tier = tier
@@ -111,7 +122,7 @@ def run_trace(img, database, verbose=False, immslots=True):
         t.run()
         d1 = len(t.badlog) + sum(len(t.diag[k]) for k in DAMAGE_KEYS)
         if d1 != d0:
-            bad_seeds.append((a, path, line))
+            bad_seeds.append((a, path, line, "damage"))
     if immslots:
         t.immptrs = apply_immslots(t, img, database)
     return t, bad_seeds
@@ -374,9 +385,11 @@ def main(argv):
     for (site, target) in sorted(t.immslot_rejected):
         if t.kind[to_off(target)] != 1:
             print("  immslot: value at %s (%s) does not decode as code; left as a number" % (fa(canon(site)), fa(target)))
-    for (a, path, line) in bad_seeds:
-        print("  seed %s (%s:%d) leads to a bad opcode, an overlap or a width conflict" % (
-            fa(a), os.path.relpath(path, dbmod.ROOT), line))
+    why = {"damage": "leads to a bad opcode, an overlap or a width conflict",
+           "notcode": "is not traced: it starts in a notcode range (rejected)",
+           "operand": "is not traced: it points into the operand of a traced instruction"}
+    for (a, path, line, reason) in bad_seeds:
+        print("  seed %s (%s:%d) %s" % (fa(a), os.path.relpath(path, dbmod.ROOT), line, why[reason]))
     for w in warns:
         print("  warning:", w)
     changed = []
@@ -417,7 +430,9 @@ def main(argv):
     else:
         print("code map unchanged")
     print("trace time %.1fs" % (time.time() - t0))
-    return 1 if (t.badlog or any(t.diag[k] for k in DAMAGE_KEYS)) else 0
+    if t.badlog or any(t.diag[k] for k in DAMAGE_KEYS):
+        return 1
+    return 1 if (check and changed) else 0
 
 
 def canon_or(v):

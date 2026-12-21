@@ -23,7 +23,6 @@ seed C2:0C33 m16 x16 t2 n=124
 seed C2:0CE0 m16 x16 t2 n=125
 seed C2:0E33 m16 x16 t3 n=320
 seed C2:0E42 m16 x16 t2 n=126
-seed C2:1EE9 m8 x8 t2 n=127
 seed C2:2389 m16 x16 t2 n=128
 seed C2:2476 m16 x16 t2 n=129
 seed C2:272D m16 x16 t2 n=130

@@ -897,6 +897,12 @@ reports any instruction that overlaps another.
 `discover.py` finds tier 2/3 code and writes it as `seed ... n=<order>` lines into
 `seeds.auto.txt`. To **reject** one of its finds, add `notcode <range>` to `trace.txt`; to
 **confirm** one, add a `t1` seed with the evidence. Do not edit `seeds.auto.txt`.
+A seed that starts in a `notcode` range, or inside the operand of an instruction traced from
+another seed, is not traced: `trace.py` lists it as "not traced" and the next `discover.py`
+run leaves it out. Neither counts as an error. `trace.py` exits with status 1 when the trace
+does damage (a bad opcode, an overlapping instruction, an operand-width conflict, a call
+into the I/O area, the same bytes running in two banks, code running into `notcode`) and,
+with `--check`, when the code map would change.
 
 ## Asset manifests: `db/assets/<codec>.txt`
 
