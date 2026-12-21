@@ -284,6 +284,9 @@ class Mesen:
         self._on_frame = None
         self._max_frames = 0
         self._done = threading.Event()
+        self._stopped = threading.Event()            # emulation thread is held in _hold()
+        self._go = threading.Event()                 # lets it leave _hold()
+        self._unloading = False
         self._finished = False
         self.error = None
         self._wram = (C.c_uint8 * 0x20000)()
@@ -319,38 +322,79 @@ class Mesen:
                 raise RuntimeError("emulator did not " + what)
             time.sleep(0.0005)
 
+    def _hold(self):
+        """On the emulation thread, at the core's CodeBreak notification: keep the thread here,
+        inside our own callback, for as long as the emulator is stopped.
+
+        The core marks itself stopped before the emulation thread has finished with the stop:
+        after the flags (IsExecutionStopped, IsPaused) are set, the thread sends this
+        notification and then walks the list of loaded Lua scripts, without a lock, to give each
+        one its codeBreak event. RemoveScript and LoadScript trust the flags and change that list
+        from the calling thread. Called in that moment they pulled a script from under the walk:
+        an access violation on the emulation thread. While the thread is held here it cannot be
+        in the walk, so between load() / run() returning and _release() any call is safe
+        (docs/emulator-harness.md, "Crashed workers")."""
+        if self._unloading:
+            return
+        self._stopped.set()
+        self._go.wait()
+        self._go.clear()
+
+    def _release(self):
+        """Let a held emulation thread go on. No script may be loaded or removed from another
+        thread after this until _stopped is set again."""
+        if self._stopped.is_set():
+            self._stopped.clear()
+            self._go.set()
+
+    def _unload(self):
+        """Stop the emulation thread and unload the ROM (the core writes its battery RAM and
+        code/data log to the home folder while doing so)."""
+        self._unloading = True          # nothing may be held any more: Stop() joins the thread
+        self._go.set()
+        self.dll.Stop()
+        self._unloading = self._loaded = False
+        self._stopped.clear()
+        self._go.clear()
+
     def load(self, rom_path, state=None, sram=None, debugger=True):
+        """Power on rom_path, stopped at its first instruction. The save RAM is `sram`, or all
+        zero: nothing is carried over from a ROM this instance ran before."""
         rom_path = os.path.abspath(rom_path)
         self.rom_path = rom_path
-        if sram:
-            os.makedirs(os.path.join(self.home, "Saves"), exist_ok=True)
-            base = os.path.splitext(os.path.basename(rom_path))[0]
-            shutil.copyfile(sram, os.path.join(self.home, "Saves", base + ".srm"))
         d = self.dll
+        if self._loaded:
+            # Unload first, so that LoadRom has no old ROM left to save: it writes the old ROM's
+            # battery RAM to Saves/<file name>.srm and then reads the new ROM's from there, and
+            # two ROMs with the same file name (or one ROM loaded twice) share that file. The new
+            # ROM would start with the old one's save RAM, even in place of `sram`.
+            self._unload()
+        base = os.path.splitext(os.path.basename(rom_path))[0]
+        srm = os.path.join(self.home, "Saves", base + ".srm")
+        if sram:
+            os.makedirs(os.path.dirname(srm), exist_ok=True)
+            shutil.copyfile(sram, srm)
+        for p in (os.path.join(self.home, "Debugger", base + ".cdl"),) + (() if sram else (srm,)):
+            if os.path.exists(p):
+                os.remove(p)
         # LoadRom brings the new ROM up stopped at its first instruction only if the core
-        # reports "paused" at that moment. On the first load that is the plain pause flag.
-        # On a later load the debugger of the previous ROM is stopped and already reports
-        # paused; Pause() must then NOT be called: with a debugger it is "step one
-        # instruction", which clears the paused report until the emulation thread has woken
-        # up (it polls every 1-10 ms), stepped and stopped again. LoadRom called inside that
-        # window started the new ROM running freely, so frames went by before run() counted
-        # them, a frame hash script loaded in between logged them, and writes and state loads
-        # landed at an arbitrary point (docs/emulator-harness.md, "Measured determinism").
-        if not d.IsPaused():
-            d.Pause()
-            self._wait_for(d.IsPaused, "pause before LoadRom")
+        # reports "paused" at that moment. No ROM is loaded here, so this is the plain pause
+        # flag. (With a debugger Pause() is "step one instruction", which clears the paused
+        # report for a moment; a LoadRom in that moment started the new ROM running freely:
+        # docs/emulator-harness.md, "Measured determinism".)
+        d.Pause()
+        self._wait_for(d.IsPaused, "pause before LoadRom")
         if not d.LoadRom(rom_path.encode("utf-8"), None):
             raise RuntimeError("LoadRom failed: " + rom_path)
+        self._loaded = True
         self.debugger = debugger
         if debugger:
             d.InitializeDebugger()
         d.SetEmulationFlag(FLAG_MAXSPEED, True)
         if debugger:
-            self._wait_for(lambda: d.IsPaused() and d.IsExecutionStopped(),
-                           "stop at the first instruction of the loaded ROM")
+            self._wait_for(self._stopped.is_set, "stop at the first instruction of the loaded ROM")
         if state:
             d.LoadStateFile(os.path.abspath(state).encode("utf-8"))
-        self._loaded = True
 
     def run(self, on_frame, max_frames, poll=0.005, timeout=None):
         """Run until on_frame returns True or max_frames more frames have completed.
@@ -358,7 +402,7 @@ class Mesen:
         On return the emulator is stopped at the first instruction boundary after the last
         frame's end-of-frame point (the debugger's pause), so save_state()/load_state() are
         valid and run() may be called again. self.frame restarts at 0 for each call."""
-        if self.debugger and not (self.dll.IsPaused() and self.dll.IsExecutionStopped()):
+        if self.debugger and not self._stopped.is_set():
             # frames are counted from a stopped emulator; one that is running here has
             # already executed an unknown number of them
             raise RuntimeError("emulator is not stopped at the start of run(): the run would not be reproducible")
@@ -369,13 +413,13 @@ class Mesen:
         self._finished = False
         t0 = time.time()
         self.dll.Resume()
+        self._release()
         while not self._done.wait(poll):
             if timeout and time.time() - t0 > timeout:
                 self.error = self.error or RuntimeError("timeout after %.0f s at frame %d" % (timeout, self.frame))
                 self._finished = True
                 break
-        while self.debugger and not self.error and not self.dll.IsExecutionStopped():
-            time.sleep(0.0005)
+        while self.debugger and not self.error and not self._stopped.wait(0.5):
             if time.time() - t0 > (timeout or 1e9) + 30:
                 self.error = RuntimeError("emulator did not pause")
         self.wall = time.time() - t0
@@ -400,7 +444,7 @@ class Mesen:
         try:
             if self._trace_on:
                 d.StopLogTraceToFile()
-            d.Stop()
+            self._unload()
             if self._listener:
                 d.UnregisterNotificationCallback(self._listener)
                 self._listener = None
@@ -409,6 +453,9 @@ class Mesen:
             self._loaded = False
 
     def _notify(self, ntype, param):
+        if ntype == N_CODE_BREAK:
+            self._hold()
+            return
         if ntype != N_PPU_FRAME_DONE or self._finished or self._on_frame is None:
             return
         try:
