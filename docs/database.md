@@ -292,11 +292,12 @@ address is inside an instruction, or in the middle of a data row).
 7E:0002 1 stepBlockShape   in=Map_TestVerticalStep,Map_TestTileShapeVertical
 7E:0004 2 stepTargetY      in=C1:BAE2-C1:BB4D
 7F:0064 2 dmaRequestPool   note=32 requests of 16 bytes
-30:6010 2 saveChecksum     note=save RAM, in the banks of [sram] in game.toml
 ```
 
 - The symbol is used for every operand whose address is known to fall inside
   `address ... address+size-1`: `lda a:textStreamPtr+2`, `sta f:dialogueState`.
+- Save RAM is named the same way, at its first bank (`30:6000` with HiROM, `70:0000` with LoROM; the size
+  is `[sram]` in `game.toml`).
 - Names are `lowerCamelCase` and unique in the whole database. The same address with the
   same name in two files is fine; the same address with two names is an error: use the
   name that is already there.
