@@ -1,5 +1,5 @@
 # Proposed labels, syntax of db/modules/*/labels.txt: <addr> <kind> [name]. Generated.
-# Only routines with a name backed by docs/boot-program.md are listed with one.
+# Names come from the `name` (and entry / dead) lines of seeds.txt, for routines, tables and data.
 7E:8F08 routine Dma_Init
 7E:8F44 routine Dma_Shutdown
 7E:8F8F routine Dma_AllocHdmaChannel
@@ -110,7 +110,7 @@
 7E:D445 routine Title_CheckRegion
 7E:D473 routine Title_RunSequence
 7E:D54C routine Title_SoundTaskMain
-7E:A60D table   Joy_Port1ReadHandlers
-7E:A6AF table   Joy_Port2ReadHandlers
-7E:BCE9 data    Pal_FixedColours
-7E:BE5A data    Unused_PalTrailingByte
+7E:A60D table Joy_Port1ReadHandlers
+7E:A6AF table Joy_Port2ReadHandlers
+7E:BCE9 data Pal_FixedColours
+7E:BE5A data Unused_PalTrailingByte
