@@ -405,12 +405,28 @@ writes) and SPC hashes compared:
 | Aegagropilon area, warp 644 (maps $06F, $076, `fight`) | 12,812 | 4 isolated frames (8,841, 8,846, 8,858, 8,876) | identical | identical |
 
 The shifted ROM is the rotate build minus `BANK_C7` (the parity hazard, now handled by `align`;
-see "Address bits with a meaning"). The 4 video
-frames: an instruction trace of frames 8,838-8,842 has no divergence (same path, same
-scanlines for every PPU and DMA write); CGRAM differs in 4 bytes (colours 38, 58, 220), and
-those bytes are bytes of the event VM's script pointers ($D1/$D6: C0 vs moved CA script
-addresses), high bit dropped as CGRAM does. The game copies that RAM into CGRAM; the pointer
-values differ legitimately. The jobs read (base ROM CDL): the set-up scripts and
+see "Address bits with a meaning"); the full rotate build with `align` gives the same 4 video
+frames. They are the original game's own behaviour, not a relocation gap. In exactly those
+frames the field NMI runs long (`Sprite_StreamCharacterTiles` DMAs up to scanline 260) and
+`Field_Nmi` writes `HDMAEN` from `hdmaenShadow` (C0:C15C) on scanline 0 (frame 8,841) or 1
+(8,846, 8,858, 8,876) instead of in vertical blank (lines 229-260 in the other 42 frames of
+8,835-8,880; the same lines in both ROMs). The frame's HDMA start has then passed with HDMA
+off (`stz HDMAEN`, C0:C0BF), so channels 0 and 1, which `Field_NmiDialogueWindow` sets up for
+the dialogue box (channel 0: `CGADD` from table 00:05DB; channel 1: `CGDATA` twice per line,
+indirect, table 00:05D0, data bank $7E), are not reloaded and run on from where the previous
+frame left them, past the tables' terminators. In the emulator (Mesen 2.1.1) they then have
+line counter 0 (decremented to $FF: repeat, 127 lines) and indirect address $0000, so line n
+(1-127) writes the byte at 00:05EF+n to `CGADD` and the two bytes at 7E:0000+2(n-1) to
+`CGDATA`: all of 7E:0000-00FD goes to CGRAM, a colour per line. Line 105 writes
+7E:00D0-00D1 to colour 220, line 106 7E:00D2-00D3 to colour 58, line 108 7E:00D6-00D7 to
+colour 38: bytes of `eventScriptPtr` ($D1) and `eventReturnPtr` ($D6), ROM addresses of event
+scripts, which differ legitimately. In the original ROM the CGRAM bytes at the end of frame
+8,841 are its own pointer bytes ($1B9 = $1B = $D1, $74 = $92 = $D2, $4C/$4D = $1A/$12 =
+$D6/$D7 with bit 7 dropped); in the shifted ROM $0F, $DC, $0E/$5C. Other page-0 bytes that
+differ at that moment (7E:0010-0011 on line 9, frame 8,841) land in colour 0 and are overwritten
+before the frame ends; the next NMI's palette DMA (C0:C0F2) restores CGRAM. Everything this path uses is RAM (tables 00:05D0/05DB, bank $7E,
+page 0); no ROM address of the source takes part. Found by logging every write to $2121/$2122
+(CPU, DMA and HDMA) with its scanline and the state of all eight DMA channels. The jobs read (base ROM CDL): the set-up scripts and
 `Setup_CellTables`, `Anim_WeaponOffsets`, `Pal_Maps`, `Stats_Spells`, `Spell_SpiritCasterTable`,
 the Fx definitions and `Fx_BurstBlocks`, trampoline C0:BC93, `RingMenu_DisableRules`,
 `BitingLizard_ExtraStates`, `SetupFrames_C7`.
