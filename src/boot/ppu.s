@@ -80,7 +80,7 @@ Ppu_InitQueue:
 ; ppuDefaultWrites (value high byte 0).
 Ppu_LoadDefaults:
 @writesLeft = $01                       ; of the 38 defaults
-@defaultPair = $02                      ; 7E:6072 + 2 per write: register, value
+@defaultPair = $02                      ; ppuDefaultWrites + 2 per write: register, value
     phd
     php
     rep #$30

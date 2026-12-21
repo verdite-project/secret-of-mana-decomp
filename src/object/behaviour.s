@@ -473,7 +473,7 @@ SetupObj_SetCharacterBlockBits:
     lda z:<bodyBoxX
     sec
     sbc z:<charBoxX
-    eor z:<(charBoxHalfWidth+1)
+    eor z:<(charSpeed-1)                ; 16-bit eor: bit 15 = sign of charSpeed's x byte
     bmi @testY
     lda #$0001
     ora z:<blockBits
