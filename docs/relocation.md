@@ -136,7 +136,8 @@ On the current tree:
 
 **Rotate build** (`--shift rotate`): 845,847 bytes moved, static check OK, 0 unexpected bytes,
 `alignment ... 6 rule(s), 0 fix(es), 0 broken`. Compared with the original on the rotate build
-of b7e0364 (SHA-1 `291838f1...`), with the `ppu` and `spcio` channels too (status_party starts from a battery file, `compare.py --sram build/emu/states/party3w.srm`):
+of b7e0364 (SHA-1 `291838f1...`; the current rotate build is byte-identical to it, and
+play_sword run again on it gives the row below), with the `ppu` and `spcio` channels too (status_party starts from a battery file, `compare.py --sram build/emu/states/party3w.srm`):
 
 | Input | Frames | video | apu | spc | ppu | spcio (port reads) |
 |---|---|---|---|---|---|---|
@@ -152,11 +153,15 @@ below: slot 6 streamed from `00:CB00` in the opening, the colour triple read pas
 
 **Pad build** (`--shift pad=16,data=16,cdl=merged.cdl`). An area that has room for some but not
 all of its insertions takes the ones that fit (address order), so every area with any room is
-shifted: C1, 02, C8, CA, D2, D3, DB and DC (48 insertions of 16 bytes), 259,114 bytes moved,
+shifted: C1, 02, C8, CA, D2, D3 and DB (46 insertions of 16 bytes), 258,412 bytes moved,
 static check OK, `alignment ... 6 rule(s), 1 fix(es)` (one fill byte left out at DB:F82E). The
-other areas have no free byte at all; D9 has room only in front of the pinned `D9:FFE0`. On the
-pad build of b7e0364 (SHA-1 `cbbb7f81...`) play_sword is identical in video, apu and spc, with
-spcio identical and ppu differing only in frames 25,044-25,151, the colour triple read below.
+other areas have no free byte that may be taken: D9 has room only in front of the pinned
+`D9:FFE0`, and the only fill run of `BANK_DC_3` lies in the burst-frame unit (gap "A fill run
+read as burst frames" below; until then the pad build also padded DC, 48 insertions, 259,114
+bytes moved). On the current pad build (SHA-1 `9cee4b4e...`) play_sword is identical in video,
+apu and spc, with spcio identical (10,143,570 reads) and ppu differing only in frames
+25,044-25,151, the colour triple read below; `wram_safe` differs in those 85 frames only. The
+pad build of b7e0364 (`cbbb7f81...`) gave the same.
 
 **Work RAM** (`wramptr.py classify`, b7e0364 rotate and pad builds against the original, with
 `--boot-a` and `--exclude 00100-001FF`): frames in which a differing byte is not a declared
@@ -190,7 +195,8 @@ WRAM channel"), and what those bytes are:
   by this pattern, not traced to an instruction.
 
 **Data-only pad build** (`--shift data=16,cdl=merged.cdl`, insertions only in front of data
-ranges, 40 insertions in the same 8 areas, 261,424 bytes moved, static check OK). An earlier
+ranges, 39 insertions in the same 7 areas, 261,424 bytes moved, static check OK; SHA-1
+`91d99fcc...`, the same ROM as before the burst unit, whose one insertion in DC changed nothing). An earlier
 build of this kind gave play_sword video, apu and spc identical and WRAM 0 frames with
 unexplained bytes; the current one was not run in the emulator.
 
@@ -366,6 +372,52 @@ bank C8, by keeping the area `fixed`.
   `magic_forced.inp` is then identical in video, apu and `ppu` for 6,341 frames, and spc
   differs in 144 frames from 5,079 (kind 4 of "Differences that are not gaps", 16 more idle
   passes).
+- **A fill run read as burst frames (bank DC, padded build only).** Found by a forced boss job
+  (type `$66` on map `$077`, from frame 6,541) and the spell job at level 8 on map `$169` (from
+  frame 3,192): OAM differed in runs of frames, and the picture with it.
+  - Cause: `Fx_DrawBurstFrame` (C1:2D63) draws a target burst's frame from `Fx_BurstFrames`
+    (DC:FB3D): 10 frames of 10 sprite words, read by `Fx_SetSpriteFromFrame` (C1:386F, `lda
+    f:Fx_EffectData,x`), where a low byte `$FF` hides the sprite. `Fx_StepTargetBurst` draws only
+    frames 0-9 (C1:2E33-2E37: `bmi` skips the start delay and the parked `$80`, `cmp #$0A / bcc`;
+    a frame of 10 or more restarts the burst), so the bytes read are DC:FB3D-FC04 and nothing past
+    them. The last 36 of those bytes, DC:FBE1-FC04 (words 2-9 of frame 8 and all of frame 9), are
+    `$FF`: the burst's last two frames are hidden sprites by design, not a read past the table.
+    The codec range `Fx_BurstData` ends at DC:FBE1, so those 36 bytes were emitted as a fill run
+    (`.res 36, $FF`) that ends an object and that no recorded input reads, and the padded build's
+    room rule (`cdl=`) took 16 bytes out of it: DC:F927-FBE1 moved by +16 while `Fx_EffectData2`
+    (DC:FC05) stays pinned, so frame 9 overlapped the start of `Fx_EffectData2`.
+  - Proof: instruction traces of both ROMs. In the boss job at frame 6,539 the original's
+    C1:3880 `LDA $DCF800,X` with X = `$03F5` reads DC:FBF5 = `$FFFF` (hidden); the padded ROM's
+    C1:3956 with X = `$0405` reads DC:FC05 = `$FF00`, and a sprite is drawn. In the spell job the
+    original reads up to DC:FC03 (inside the fill) where the padded ROM reads DC:FC0D-FC13.
+  - Fix: `unit DC:FA8B-DC:FC05` (was `DC:FA8B-DC:FBE1`): the unit's fill run is never shrunk.
+    `BANK_DC_3` then has no room left, so the padded build no longer pads it: 46 insertions in 7
+    areas instead of 48 in 8, 258,412 bytes moved instead of 259,114; the data-only pad build
+    plans 39 insertions instead of 40 (its insertion there was at DC:FC05, paid for by the same
+    fill run, so its ROM does not change); the rotate build is unchanged (it never rotated
+    `BANK_DC_3`). On the fixed padded ROM the boss job is identical in video, apu, spc, map,
+    `ppu` and `spcio` for 7,000 frames; the spell job is identical in every channel up to frame
+    14,764, then differs in `ppu` from 14,765 and video at 14,767, inside the original's own
+    runaway (both ROMs end at frame 14,768, PC 00:FFFF; the level 8 crash of original-bugs.md),
+    with apu, spc, map and `spcio` identical to the end. The spell job was run twice, with the
+    same frames. The rotated ROM gives what it gave before: the boss job identical in every channel,
+    the spell job 4 sound-snapshot frames from 4,952, then differences from 14,765 inside the
+    runaway, which ends later there (frame 14,852).
+  - The same shape elsewhere: every fill run that a padded, data-padded or `--mod` build can
+    take as room (the trailing free space of an area, a run that ends its file or is followed by
+    code, and with `cdl=` a run that ends an object and is unread), 13 in all, was checked
+    against what precedes it, against the CDL logs of every base-ROM run (the recorded inputs,
+    the forced runs and the job runs) and against the code that reads the object before it. Only
+    DC:FBE1 is read. Of the others, those that follow a table lie outside its reader's reach:
+    C8:0080-00FF after `Map_ScrollPresets` (`Map_ApplyScrollPreset` indexes it with (map header
+    byte 4 & `$1F`) * 4, at most C8:007F); C8:03E0-03FF after `SplitScreen_Tiles` (one DMA of
+    `$60` bytes, C8:0380-03DF); CA:FF70-FFFF after `SetupFrames_CA` (frames are read by their
+    own counts; no run reads past CA:FF6F); D2:839A-83FF after `Unused_OldRingEntries` (no
+    reader); DB:F82E-F8FF after the packed `SetupGfx_Block11` (unpacked to a fixed size, read up
+    to DB:F79D) and 144 bytes that nothing reads; DB:FFEF-FFFF after a raw byte run at
+    DB:FF8A-FFEE (rising `$C0`-`$FF`) that has no static reference and no read in any run. The
+    rest follow code (C1:27CC, C1:4B64, C1:4D44, C2:BEFD, D3:FFE0), and D2:DA80-DB80 lies in a
+    unit.
 
 ### Jobs run on both ROMs
 
@@ -474,6 +526,44 @@ In every one the writes to the sound CPU are identical in every frame. A job tha
 chest chance of the monsters on map `$023` was made to spawn type `$EA`; no monster died in
 4,000 frames, so the chest record's bank is proven from the code only.
 
+**The whole job list.** All 892 jobs of the selection (the 103 above and 789 more, about 1.88
+million frames per ROM) were run on the original and on the rotated ROM of f4f02b1, the tree
+before the five gaps "tile pages", "tile-stream words", "frame bank", "held frame" and "unit
+split" above were closed, with per-frame video, apu, spc, map, `ppu` and `spcio`; 58 jobs ran on
+a padded ROM (50 on that of f4f02b1, 8 on that of b7e0364). These runs found those gaps. Every
+job that differed or failed was then run again on the rotate and pad builds of b7e0364 (after
+the five fixes): 199 job runs on the rotated ROM (about 680,000 frames) and 29 on the padded ROM
+(167,267 frames). The current rotate build is byte-identical to that rotated ROM; the current pad
+build differs from that padded ROM only in `BANK_DC_3`, which it no longer pads (the burst gap
+above). Results of those 228 runs (a run that shows several kinds is counted in each of their
+rows; the kinds are those of "Differences that are not gaps"):
+
+| Result | Runs |
+|---|---|
+| identical in every channel, `ppu` and `spcio` included | 17 |
+| sound snapshot only (kind 1; `spcio` identical) | 66 |
+| tilesets read past bank DF (VRAM = each ROM's own C0:0000 bytes, dumps), alone or with other kinds | 44 |
+| late HDMA enable (kind 3: single CGRAM-only frames) | 35, and 1 with untraced frames |
+| a write on the other side of the frame end (kind 5), with sound snapshot frames | 20, and 7 with kinds 2 or a sound transfer |
+| the window editor's colour triple (CGRAM colours `$1D`/`$1F` only) | 9 |
+| the pinned tile page's pointer bytes, alone or with the DC tile streams | 9 |
+| Mode 7 split on the flight screens (kind 2) | 6 |
+| a sound transfer spread over other frames (apu equal again at the end) | 4, and 1 in which only the port reads part |
+| DC effect data streamed as tiles, relocated bytes only | 2 |
+| the guard box read | 1, and 1 with the tile page and DC streams |
+| the burst gap (padded ROM; closed above) | 2 |
+| the original crashes too | 2 (and `bosses2` type `$69`, which crashes on both after tileset frames) |
+| not traced | 2 (the monster job on map `$0FA`, rotated and padded ROM) |
+
+Every run whose class rests on a dump reproduced its difference at the same frame when dumped;
+26 differing runs were rerun in full and were identical to their first run frame for frame.
+Not traced: the monster job on map `$0FA` (six picture frames, 2,529 to 2,560, on both moved
+ROMs, with VRAM, CGRAM and OAM, the PPU and DMA register writes and the sound port reads
+identical; an instruction trace of frames 2,528-2,529 shows no data difference), three picture
+frames of boss `$78` map `$0F4` on the padded ROM (1,256, 1,548, 3,400; picture memory equal at
+the frame end), and the sound port reads of boss `$64` map `$064` on the rotated ROM (the log
+parts at block 2,184 while the writes to the sound CPU stay identical).
+
 ### Timing differences (proven)
 
 The 19 SPC frames come from bank CC alone: a CC-only rotate gives the same SPC frames, with
@@ -557,8 +647,9 @@ The 9 WRAM frames are the same mechanism, traced:
 
 ## Differences that are not gaps
 
-A shifted ROM differs from the original in single frames or short stretches in four ways, each
-traced. The opt-in channels of `compare.py` tell them apart: `spcio` (every value the sound CPU
+A shifted ROM differs from the original in single frames or short stretches in five ways; the
+first four were traced, the fifth is the mechanism traced for one byte under "Timing
+differences", found in the job runs by a dump check. The opt-in channels of `compare.py` tell them apart: `spcio` (every value the sound CPU
 reads from its ports) and `ppu` (VRAM, CGRAM and OAM at the frame end) separate "the same data
 at another moment" from "other data".
 
@@ -583,11 +674,18 @@ at another moment" from "other data".
    magic-level detail screen is complete about 2 frames later in the rotated build; the later
    differences of `magic_forced.inp` follow from the lost frames (held presses seen in another
    frame). Data is equal before and after (VRAM, CGRAM, OAM at frames 5,060-6,110).
+5. **A write on the other side of the frame end.** 1 to 19 VRAM bytes differ in one frame and
+   are equal before and after; in the dumps of the frame and the next one, one ROM already holds
+   the value the other reaches a frame later. The same data reaches picture memory one frame
+   apart because the instruction that writes it ends just before the frame-end snapshot in one
+   ROM and just after it in the other, as traced for 7F:D018 under "Timing differences" (27 job
+   runs on the rotated ROM, among them boss `$5C` map `$08F`, boss `$75` map `$0E7`, door `$243`
+   and five flight runs; classified by this lag check on dumps, not each traced).
 
 **Original stray reads that a moved ROM reproduces with other bytes.** The original reads bytes
 that are not meant for the reader; a moved ROM reads the same addresses, or the same objects, and
-gets the bytes that are there now. None of these is on screen in the runs made; the `ppu` channel
-shows them.
+gets the bytes that are there now. The `ppu` channel shows them; only the tile page's pointer
+bytes (below) were seen on screen, in 5 frames of three door jobs.
 
 - Tilesets past the end of bank DF read `C0:0000` (docs/formats/maps.md): map `$16C` (`DF`/`E0`
   DMA of $940 bytes at C1:F50F), map `$0E0` after the flight landing, and the map behind door
@@ -607,11 +705,33 @@ shows them.
   the original's D3:8D60-8D65 (bank D3 moved by `$20` there). The work RAM cells differ in frames 4,599-5,111 on both builds.
 - `RingMenu_BuildPalettes` (D0:CB1F) reads D2:E180-E1A9 for an empty ring entry; the bytes are in
   the same `unit` as the table and follow it.
-- Tile page `$3F` (DC:FE00-FE7F) holds the two pointer words of the Fx definition at DC:FE72
-  (`ptrfield` D1 and C8); they follow their targets, so 4 bytes of each 32-byte row of that page
-  differ in VRAM (`$6C7A`-`$6FFF`), picture identical (bosses2 type `$65` map `$13D`, door `$19F`).
-- Stale tile-stream words other than `$FFE0` (DC:F920-F9C0 in the item job on map `$0F9`) read
-  code of `fx/evil_gate.s` as tiles.
+- Tile page `$3F` (DC:FE00-FE7F, pinned) holds the two pointer words of the Fx definition at
+  DC:FE72: DC:FE7A (`ptrfield` bank D1) and DC:FE7E (bank C8). They rightly follow their
+  targets (original `30 FD` / `C2 20`, rotated `F0 FA` / `12 40`), so in each `$80`-byte copy of
+  the page in VRAM `$6C00`-`$6FFF` the bytes at `$7A`-`$7B` and `$7E`-`$7F` differ and nothing
+  else (dumps; boss type `$65` map `$13D` in three states, doors `$19F`, `$187`, `$182`, `$19D`,
+  `$1A1`, `$1A3`). In doors `$19D`, `$1A1` and `$1A3` these bytes are on screen in frames 82-86.
+  The padded build does not move them.
+- Effect data and code of bank DC streamed as sprite tiles by stale tile-stream words (other than
+  `$FFE0`): they differ only at the bytes the move changes. Boss `$65` map `$13D` streams
+  DC:F980 (code of `fx/evil_gate.s`) to VRAM `$F9E0`-`$F9FF`, differing at its relocated operand
+  bytes DC:F98F and DC:F995; the item job on map `$0F9` streams DC:F8DF, a pointer field of the
+  fixed Fx data, on the rotated ROM, and DC:F927-F93F, the start of `fx/evil_gate.s`, on the
+  padded ROM of b7e0364 (moved by +16 there; the 22 differing VRAM bytes are exactly the 22 ROM
+  bytes that differ). The current padded build no longer moves that file.
+- `SetupObj_TestGuardBox` (C2:062D) indexes the actor table with a height difference
+  (original-bugs.md): for a part in the air it reads and sets bits in bytes 7E:xx5A outside the
+  table. With a difference of `$1C` it reads 7E:185A, the high byte of `ncSourcePtr`, which holds
+  `$D5` in the original and the padded build and `$88` in the rotated build (the ring menu's
+  `RingMenu_NameSources` moved from D0:D564 to D0:88E2); bit 0 decides whether a strike counts as
+  blocked. In two forced boss fights (type `$65` on map `$13D` from frame 5,447, type `$70` on map
+  `$02E` from 5,681) the rotated ROM takes the other branch and the fight goes differently for a
+  while (video, apu, spc; in the second fight equal again later). It can also reach 7E:AE5A (the
+  operand of a `JSL` into bank C3 in the RAM code, `$04` against `$B8`) and 7E:8E5A (an Fx heap
+  word), which differ between the ROMs too. This is a known way in which a moved ROM can play
+  differently. It is not pinned: pinning the 14 bytes of `RingMenu_NameSources` (`align
+  D0:D564-D0:D572 $10000`) would stop the rotate build from moving its 19,586-byte block of bank
+  D0 and would not cover the other bytes. Whether unforced play reaches it is not determined.
 
 The `<tile bank>:FFE0` reads and the rest of page `$3F` keep their addresses (gaps above).
 
@@ -644,14 +764,19 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
   - The database knows 190,897 bytes of code in the ROM.
   - attract, newgame, sword and play_blind together execute 47,159 of them (24.7 %); with the
     two status-screen inputs 58,355 (30.6 %); with the 103 jobs run on both ROMs ("Jobs run on
-    both ROMs") 152,909 (80.1 %). The three forced jobs of "Unreferenced labels and
-    forced-state runs" are not in that figure.
+    both ROMs") 152,909 (80.1 %); with the whole job list (892 jobs, "The whole job list")
+    168,165 (88.1 %). The three forced jobs of "Unreferenced labels and forced-state runs" are
+    not in that figure.
+  - Which build: the 892 jobs were compared on the rotated ROM of f4f02b1 (the 103 first jobs
+    also on earlier builds), before the five fixes of b7e0364. The job runs repeated on the
+    b7e0364 rotate and pad builds (the jobs that differed) execute 152,166 code bytes (79.7 %);
+    the recorded inputs were compared on the b7e0364 builds too. A full run of the job list on
+    the current rotate and pad builds has not been made.
   - The same inputs read 303,963 of the 1,906,255 non-code bytes as data (15.9 %).
   - The figures come from the emulator CDL logs. play_sword extends sword and has no separate
     log.
-  - Code that no compared run executes is checked statically only. That is 19.9 % of the code,
-    among it most of the shop and ring menus, the full-screen menus other than the status and
-    weapon-skill screens, and the 11.3 % that no emulator run has reached at all.
+  - Code that no compared run executes is checked statically only. That is 11.9 % of the code,
+    among it the 11.3 % that no emulator run has reached at all.
 - **What the static check sees.** It sees every operand and every pointer field the database
   knows about. It cannot see a pointer that nobody marked:
   - a raw 16-bit immediate used as an address;
@@ -659,6 +784,13 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
   - an address computed by arithmetic from a bank start.
 
   Those are what the runtime check finds.
+- **Room taken from fill runs.** The padded builds' `cdl=` rule takes room from a fill run that
+  ends an object and that the coverage file shows unread. A run that the code reads only in
+  situations the coverage file lacks is then taken as room although it is data: the last two
+  burst frames (gap "A fill run read as burst frames"). Every fill run that a padded,
+  data-padded or `--mod` build can take was checked against the reads of all base-ROM runs and
+  against the reader of the object before it (same entry); a fill run that a reader can reach
+  belongs in a `unit` with its table.
 - **`Gfx_EffectDigitTiles` (D1:F100).** `Effect_LoadDigitTiles` (C1:85F1) has the expanders
   C1:C5D1/C731/C8A9 read 50 tiles of 24 bytes from D1:F100: the two halves of the digits 0-9 in
   two tall sizes (tiles 0-19 and 20-39) and the small digits (40-49). `Effect_BuildNumberTiles`
@@ -974,7 +1106,18 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   traced: door `$080` (10 picture frames with equal picture data and the same CPU instruction
   stream and timing in the frame traced), the sound frames of `$78` (whose port-read log parts
   from frame 221), and the spc frames of the other jobs (identical writes to the sound CPU, which
-  fits kind 1).
+  fits kind 1). From the whole job list ("The whole job list"), not traced: the monster job on
+  map `$0FA` (six picture frames 2,529-2,560 with identical picture memory, register writes and
+  sound port reads, on both moved ROMs), three picture frames of boss `$78` map `$0F4` on the
+  padded ROM, and the sound port reads of boss `$64` map `$064`; kind 5 is classified by a dump
+  check, not traced per run.
+- **The guard box read** ("Original stray reads"): a moved ROM can play differently where
+  `SetupObj_TestGuardBox` reads `ncSourcePtr` or other RAM bytes that hold addresses; seen in two
+  forced boss fights on the rotated ROM, not pinned. Whether unforced play reaches it is not
+  determined.
+- **Whole job list on the current builds**: the 892 jobs ran on the rotated ROM of f4f02b1; on
+  the current builds only the jobs that differed were run again (b7e0364 ROMs; the current
+  rotate is the same ROM). A full run on the current rotate and pad builds is still to come.
 - **Tileset runs past DF:FFFF**: five type 6 runs of the tile graphics lists 3, 7, 15 and 16 read
   their tail from E0:0000, which on this 2 MB HiROM cartridge is C0:0000 (up to `$AC0` bytes of the
   code at the start of bank C0, [formats/maps.md](formats/maps.md)). The rotate build moves that

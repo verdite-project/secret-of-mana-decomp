@@ -102,8 +102,8 @@ Start at [docs/README.md](docs/README.md). The main pages:
   with all 377 codec ranges rebuilt from the extracted assets, and each codec's `verify`
   command round-trips its ranges (ROM -> text or picture -> bytes).
 - **Shifted builds.** `--shift rotate` moves the first file of every movable area to its end
-  (845,847 bytes moved); `--shift pad=16,data=16,...` inserts 16-byte gaps in the 8 areas that
-  have room (48 insertions, 259,114 bytes moved). For both, every byte that differs from the
+  (845,847 bytes moved); `--shift pad=16,data=16,...` inserts 16-byte gaps in the 7 areas that
+  have room (46 insertions, 258,412 bytes moved). For both, every byte that differs from the
   original, mapped through the layout map, is the operand of a symbolic reference (0 unexpected
   bytes), and the 6 address-alignment rules hold. Tables that the code indexes as one block,
   such as the two Wall Face eye tables whose words point into two banks, are `unit` ranges:
@@ -149,9 +149,30 @@ Start at [docs/README.md](docs/README.md). The main pages:
   the timing kinds listed in [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps);
   eight of the short ones carry the late-HDMA signature in every differing frame, and one door
   job (10 picture frames) is not traced.
+- **The whole job list.** All 892 jobs of the selection (about 1.88 million frames per ROM)
+  were run on the original and on the rotated ROM of f4f02b1, and 58 jobs on a padded ROM (50 of
+  f4f02b1, 8 of b7e0364), comparing picture, sound writes, sound chip state, map number, picture
+  memory and sound port reads in every frame. These runs found most of the gaps closed in b7e0364. Every
+  job that differed was run again on the rotate and pad builds of b7e0364, after those fixes (199
+  and 29 runs); the current rotate build is the same ROM. There 17 runs are identical in every
+  channel and the others differ only in the kinds listed in
+  [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps) (sound snapshot, late
+  HDMA, writes landing on the other side of a frame end, original stray reads such as the
+  pinned tile page's two pointer fields or bank DC data streamed as tiles), or crash in the
+  original as well, with these exceptions: one more gap on the padded ROM, a fill run that the
+  code reads as the last two burst frames, now kept in a `unit` (both jobs that showed it are
+  identical on the fixed padded ROM up to the original's own crash); the guard box read below;
+  and three untraced results: the monster job on map `$0FA` (six picture frames with identical
+  picture memory, register writes and sound port reads, on both moved ROMs), three picture
+  frames of one boss job on the padded ROM, and one boss job's sound port reads. Door `$080`'s
+  ten picture frames (above) are not traced either.
 - **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
   inputs) execute 47,159 of the 190,897 code bytes (24.7 %); with the status-screen inputs and
-  the 103 jobs run on both ROMs, 152,909 (80.1 %). All emulator runs together (story-order play and actions started through the
+  the 103 jobs run on both ROMs, 152,909 (80.1 %); with the whole job list, 168,165 (88.1 %). Of
+  that, 152,166 bytes (79.7 % of the code) were executed by the job runs repeated on the
+  b7e0364 ROMs, after the five fixes; the rest was compared by job runs on earlier builds only
+  (f4f02b1 and older). A full run of the job list on the current rotate and pad builds is still
+  to come. All emulator runs together (story-order play and actions started through the
   game's own event script engine) executed 74.7 %; with the forced runs, 88.7 %. The other
   11.3 % has never been executed and is named and checked from reading the code only. Not
   reached: AI opcode handlers that no script uses (57.7 % of the `ai` code ran), spells cast on
@@ -281,11 +302,22 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   explanations of the frames in which a relocated ROM's sound-chip or work-RAM snapshot differs
   rest on that emulator's timing model (when it advances the sound CPU, where it starts a DMA).
   Checking them on a console was not possible.
-- **Code never executed.** 11.3 % of the code bytes never ran in any emulator run, and 19.9 %
+- **Code never executed.** 11.3 % of the code bytes never ran in any emulator run, and 11.9 %
   did not run in any input or job that was compared on the original and a relocated ROM. That
-  code is named, commented and relocation-checked from the source alone. The two gaps that the
-  job runs found were both in data that earlier static scans had passed, so more gaps of that
-  kind in the uncompared part are likely.
+  code is named, commented and
+  relocation-checked from the source alone. The gaps that the job runs found were all in data
+  that earlier static scans had passed, so more gaps of that kind in the uncompared part are
+  likely.
+- **A moved ROM can play differently through the guard box read.** `SetupObj_TestGuardBox`
+  indexes the actor table with a height difference, so for a part in the air it reads RAM bytes
+  outside the table as hit flags, among them the high byte of the ring menu's name source
+  pointer (`$D5` in the original, bit 0 set: the strike counts as blocked). In a relocated ROM
+  that pointer holds the moved address (`$88` in the rotated build), and in two forced boss
+  fights the rotated ROM takes the other branch and the fight goes differently for a while. It
+  is not pinned (pinning the 14-byte table would stop the rotate build from moving a 19,586-byte
+  block of bank D0 and would not cover the other bytes reached), and whether unforced play reaches
+  it is not determined ([docs/original-bugs.md](docs/original-bugs.md),
+  [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps)).
 - **The level 8 CHANGE FORM crash.** A level 8 cast of spell `$18` on a set-up boss makes
   `SetupObj_RotateColorRange` rotate 64 KB of work RAM, and the CPU runs away about 20 frames
   later. It is an original defect that normal play can reach
@@ -308,10 +340,23 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
     eight shorter ones were classified by the late-HDMA signature (when HDMA is enabled, which
     bytes differ and what they equal), not by tracing each colour word; door `$080` (10 picture
     frames with equal picture data) is not traced.
+  - Untraced results of the whole job list: the monster job on map `$0FA` (six picture frames,
+    2,529-2,560, with identical picture memory, register writes and sound port reads, on both
+    moved ROMs), three picture frames of one boss job on the padded ROM, and one boss job's
+    sound port reads. Writes landing on the other side of a frame end were classified by
+    dumps of the frames around them, not traced one by one.
+  - The whole job list ran on the rotated ROM of f4f02b1; on the b7e0364 builds (the current
+    rotate build is the same ROM) only the jobs that differed were run again. A full run of the
+    job list on the current rotate and pad builds is still to come.
+  - A fill run that ends a table is room for the padded and `--mod` builds unless it lies in a
+    `unit`; the coverage file decides what counts as unread. Every such run was checked against
+    all runs and its table's reader, and the one that is read (the burst frames in bank DC) is
+    now in a unit; a new table followed by fill needs the same check.
   - Some original code reads bytes it does not own (tile pages, stale tile words, a colour
     triple, a tile stream from bank 0); where those bytes are pointer words or moved data the
     picture memory differs while the picture does not. The reads that reach the screen are
-    pinned in place.
+    pinned in place; only the pinned tile page's two pointer fields, which rightly follow their
+    targets, were seen on screen (5 frames of three door jobs).
   - The magic level detail screen's delay depends on where its text sits: the original uses a
     pointer value as a count (`MagicLevels_ShowDetail`), so in a relocated ROM that screen
     waits a different number of frames ([docs/original-bugs.md](docs/original-bugs.md)).

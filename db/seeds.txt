@@ -423,8 +423,12 @@ ptrfield DC:FE7E ptr16 bank=C8
 # bytes lie before the codec range Fx_BurstData (DC:FA91) in the raw tail of fx/effect_data.s; the
 # codec writes `list=$FA8B`. Read through Fx_QueueVramBlocks (X - $F800 into Fx_EffectData,
 # forced coverage reads DC:FA8F-FAFC at C1:305F-30B9). The raw head and the codec range: one piece.
+# The unit runs on to the end of Fx_BurstFrames (DC:FB3D, 10 frames of 10 words): Fx_DrawBurstFrame
+# (C1:2D63) draws frames 0-9 (Fx_StepTargetBurst C1:2E35: `bmi / cmp #$0A / bcc`), bytes up to DC:FC04;
+# the last 36 bytes ($FF = hidden sprite: frame 8 words 2-9, all of frame 9) are emitted as a fill
+# run that ends an object, which a padded build would otherwise take as room.
 ptrfield DC:FB01 ptr16 bank=DC stride=16 count=4
-unit DC:FA8B-DC:FBE1
+unit DC:FA8B-DC:FC05
 # The two `jml` trampolines of each interrupt-vector installer are copied as one 8-byte block
 # (WorldMap_InstallInterruptVectors C0:8354, Map_InstallInterruptVectors C0:BC89: `lda NmiTrampoline,x`,
 # X = 7..0); the IRQ trampoline is reached only as the run-on of the NMI one.

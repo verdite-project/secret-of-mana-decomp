@@ -816,11 +816,42 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
 ### SetupObj_FindCharacterStrike passes a height difference as the character (C2:0575)
 
 - **What the code does.** `SetupObj_TestGuardBox` takes the character index in A. At the call A
-  still holds |`hurtBoxZ` - `weaponBoxZ`| (at most `$80`), left by `SetupObj_CheckHeightReach`, so
+  still holds |`hurtBoxZ` - `weaponBoxZ`| (at most `$80` unless the layer flags invert the reach
+  test), left by `SetupObj_CheckHeightReach`, so
   the `struckMask` record it tests and marks is `actors` + `$200` * that difference.
 - **Probably meant.** The character index loaded into A.
+- **Which bytes.** `SetupObj_TestGuardBox` (C2:062D) forms Y = `actors` (`$E000`) + dz * `$200`
+  (`xba / asl`, 16 bits, so the sum wraps), dz = |part z (`hurtBoxZ`) - character height * 2
+  (`weaponBoxZ`)|, then tests the object's bit (`SetupObj_BitMasks[setupCurIndex]`) with
+  `and a:Actor::struckMask,y` (C2:0638/063C, `struckMask` = +`$5A`) and, when the weapon box
+  touches the guard box, sets it there (`ora / sta`). With dz 0 to `$80` that is one of the 128
+  bytes 7E:xx5A with xx even; dz 0, 1 and 2 give the three characters' records and dz up to `$B`
+  another actor's (12 records from 7E:E000). So for a part in the air the routine reads and writes
+  outside the actor table. Seen in two forced boss fights (type `$65` on map `$13D`, type `$70` on
+  map `$02E`), all for part z `$20`: dz `$1C` (character height 2) reads 7E:185A, the high byte of
+  `ncSourcePtr` (7E:1859, the ring menu's name source pointer, `RingMenu_NameSources` + 2 * ring
+  index, stored by `RingMenu_SetNameCode`); a character on the ground (dz `$20`) reads 7E:205A,
+  height 7 (dz `$12`) 7E:045A, height 10 (dz `$0C`) 7E:F85A, and a part at z `$10` with a
+  character on the ground 7E:005A. Further bytes in reach: dz `$67` gives 7E:AE5A, the low byte of
+  the operand of a `JSL $C30004` in the RAM code, and dz `$57` 7E:8E5A, a word of the Fx heap.
+- **What the original does with them (for a port).** In the original `RingMenu_NameSources` is
+  at D0:D564, so after the ring menu has shown a name `ncSourcePtr` is `$D564`-`$D572` and the
+  byte read at 7E:185A is `$D5` (bits 0, 2, 4, 6, 7 set). In both fights above the object's bit
+  was bit 0: set, so that character's strike counts as blocked (carry set, no hurt box test, no
+  guard sound) and the next character is tested. Where the RAM holds other bytes the outcome
+  changes: in a relocated ROM `ncSourcePtr` holds the moved table's address (`$88E4` in the
+  rotated build: `$88`, bit 0 clear) and the strike goes on to the box tests. To play the same, the
+  read must return what the original's
+  RAM holds at `$E000` + dz * `$200` + `$5A` (with `$D5` for dz `$1C` once the ring menu was used),
+  and a touch must set that bit there. The ring menu itself is not disturbed by the write:
+  `RingMenu_SetNameCode` stores `ncSourcePtr` before each read of it.
 - **In normal play.** Yes, whenever a character's strike reaches the guard test. Which records get
-  tested and marked depends on the height difference; the effect is not determined.
+  tested and marked depends on the height difference. Reading outside the actor table is routine
+  whenever a part is in the air (7E:205A 52 times in one fight); dz `$1C` needs only a part at z
+  `$20` and a character at height 2. Both fights were forced (poked party, hit points), and the
+  forcing does not touch part z or character heights, but no unforced recording reaches these
+  bosses, so how often the 7E:185A case happens in normal play is not determined; neither is the
+  effect of a touch that sets a bit in the `JSL` operand at 7E:AE5A.
 
 ## Boot program and Fx engine
 

@@ -1,16 +1,16 @@
 # Pointer fields derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # Words/longs inside data or codec ranges that the generator writes as label references.
-DC:FB01 +$2 ptr16 bank=DC  # ptrfield, seeds.txt:426
+DC:FB01 +$2 ptr16 bank=DC  # ptrfield, seeds.txt:430
 DC:FB05 +$2 ptr16 bank=D1  # ptrfield, seeds.txt:411
 DC:FB09 +$2 ptr16 bank=C8  # ptrfield, seeds.txt:418
-DC:FB11 +$2 ptr16 bank=DC  # ptrfield, seeds.txt:426
+DC:FB11 +$2 ptr16 bank=DC  # ptrfield, seeds.txt:430
 DC:FB15 +$2 ptr16 bank=D1  # ptrfield, seeds.txt:411
 DC:FB19 +$2 ptr16 bank=C8  # ptrfield, seeds.txt:418
-DC:FB21 +$2 ptr16 bank=DC  # ptrfield, seeds.txt:426
+DC:FB21 +$2 ptr16 bank=DC  # ptrfield, seeds.txt:430
 DC:FB25 +$2 ptr16 bank=D1  # ptrfield, seeds.txt:411
-DC:FB31 +$2 ptr16 bank=DC  # ptrfield, seeds.txt:426
+DC:FB31 +$2 ptr16 bank=DC  # ptrfield, seeds.txt:430
 DC:FB35 +$2 ptr16 bank=D1  # ptrfield, seeds.txt:411
-DC:FB39 +$2 ptr16 bank=C8  # ptrfield, seeds.txt:476
+DC:FB39 +$2 ptr16 bank=C8  # ptrfield, seeds.txt:480
 DC:FC36 +$2 ptr16 bank=DC  # misc codec label words
 DC:FC3A +$2 ptr16 bank=D1  # ptrfield, seeds.txt:412
 DC:FC3E +$2 ptr16 bank=C8  # ptrfield, seeds.txt:419
