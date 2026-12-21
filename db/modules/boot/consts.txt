@@ -10,3 +10,8 @@ TASK_ENDING          $10 TaskState    # the next switch runs the exit routine (T
 TIMER_FREE           $00 TimerState
 TIMER_STOPPED        $01 TimerState   # stopped or expired
 TIMER_COUNTING       $02 TimerState
+# Picture decoder block (Pic_ReadCoefficients, Pic_InverseTransform): D = the page of an 8x8 block
+# of 16-bit coefficients, stored row by row
+PIC_COL              $02 PicBlock     # one column on: the next coefficient of a row
+PIC_ROW              $10 PicBlock     # one row down: 8 coefficients
+PIC_SCRATCH          $80 PicBlock     # the second block of the page: the column pass writes its results there, transposed
