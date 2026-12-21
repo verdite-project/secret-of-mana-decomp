@@ -46,7 +46,7 @@ SetupObj_SpawnShadow:
     ldx #.loword(SetupShadow_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
-    sta a:BossObject::actionList,x
+    sta a:SetupObject::params,x
     lda z:<newShadowSize
     sta a:SetupObject::shadowSize,x
     lda z:<shadowX
@@ -57,7 +57,8 @@ SetupObj_SpawnShadow:
     rts
 
 ; Spawns a projectile of kind A at self + (dx, dy) toward the character Y.
-; In: A = kind, Y = target slot (low 2 bits), X = self, shotX / shotY = dx, dy (dy is also raised
+; In: A = kind, Y = target slot in bits 0-1 (bit 2, kept in Projectile::targetSlot, makes the effect
+; go to every character in turn or to all three), X = self, shotX / shotY = dx, dy (dy is also raised
 ; by z / 2). Handler = word Projectile_HandlersByKind[kind], flags = self's flags & 3 | $AA20; Projectile::parent = self,
 ; target = target actor record, targetSlot = Y, kind = A, paletteId = word Projectile_PaletteIds[kind] (struct
 ; Projectile, object); loads the kind's graphics set (Setup_UnpackSetListToRam) and the palette into
@@ -86,7 +87,7 @@ SetupObj_SpawnProjectile:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     sta z:<shotTarget
     lda a:SetupObject::flags,x
     and #SETUPOBJ_CAMERA_MASK
@@ -989,7 +990,7 @@ Setup_RunAnimCommand:
 
 ; Prepares a spell cast by self: spellId = A low byte, clears spellSpirit and spellTargets, and sets
 ; spellTargets / spellTargetCount from the high byte: bit 1 clear = characters (bit 0 clear: targetSlot;
-; set: every active living one), bit 1 set = set-up objects (bit 0 clear: self; set: every active one in
+; set: every active living one), bit 1 set = set-up objects (bit 0 clear: self; set: every active living one in
 ; slots 3-5). Targets are stored as slot + 1. In: A = spell word, X = self. M = 8 inside.
 SetupObj_SetSpellTargets:
     sta z:<spellWord
@@ -1022,7 +1023,7 @@ SetupObj_SetSpellTargets:
     lda z:<spellSlotTried
     xba
     asl a
-    adc #$E000
+    adc #.loword(actors)
     tay
     lda a:Actor::slotState,y
     and #$00FF
@@ -1073,7 +1074,7 @@ SetupObj_SetSpellTargets:
     lda z:<spellSlotTried
     xba
     asl a
-    adc #$E600
+    adc #.loword(actors+3*.sizeof(Actor))
     tay
     lda a:Actor::slotState,y
     and #$00FF
@@ -1141,7 +1142,7 @@ SetupObj_TestAlignedWith:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::xPos,x
     sta z:<actorX

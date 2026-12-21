@@ -67,7 +67,7 @@ SetupObj_RecordCharacterStrike:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tay
     sep #$20
     .a8
@@ -87,7 +87,8 @@ SetupObj_RecordCharacterStrike:
     rts
 
 ; Out: carry set and hitCharacter = the first character (0-2) whose weapon box overlaps the current
-; object's hurt box at reach height, unless its guard box takes the blow.
+; object's hurt box at reach height, unless its guard box takes the blow. It calls SetupObj_TestGuardBox with A as
+; SetupObj_CheckHeightReach left it (the height difference, not the character index).
 SetupObj_FindCharacterStrike:
     ldx z:<setupCurObject
     jsr SetupObj_LoadHurtBoxes
@@ -129,7 +130,7 @@ SetupObj_RecordStrikeOnCharacter:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tay
     sep #$20
     .a8
@@ -223,13 +224,14 @@ SetupObj_TestHurtBox:
 ; Guard box test of the current object against character A (0-2). Out: carry set if the character's
 ; struckMask already has this object's bit (it struck the object before) or the weapon box touches the guard box
 ; (guardBoxX-guardBoxHalfHeight); a touch ORs the object's bit into the character's struckMask and plays sound 0 (Setup_PlaySfx),
-; so the blow is spent. Y = the character's record on return.
+; so the blow is spent. Y = the character's record on return. The one caller (SetupObj_FindCharacterStrike) passes
+; A = |hurtBoxZ - weaponBoxZ| instead: with equal heights the record used is character 0's whoever swings.
 SetupObj_TestGuardBox:
     xba
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tay
     sep #$20
     .a8
@@ -324,7 +326,8 @@ SetupObj_TestCharacterGuardBox:
     rts
 
 ; Out: carry set if the heights are out of reach (SetupObj_CompareHeights). When layerFlags bits 0-1 of the
-; object and the character ORed together give 3 the result is inverted. In: hitCharacter = character. Out: X = setupCurObject.
+; object and the character ORed together give 3 the result is inverted. In: hitCharacter = character (A is not read).
+; Out: X = setupCurObject, Y = the character's record, A = |hurtBoxZ - weaponBoxZ|.
 SetupObj_CheckHeightReach:
     ldx z:<setupCurObject
     lda z:<hitCharacter
@@ -332,7 +335,7 @@ SetupObj_CheckHeightReach:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tay
     sep #$20
     .a8
@@ -369,7 +372,7 @@ SetupObj_CompareHeights:
     rts
 
 ; Loads the object's hurt box to hurtBoxX-hurtBoxHalfHeight and guard box to guardBoxX-guardBoxHalfHeight (centre = mapX, mapY - z/2,
-; signed byte offsets) and its z to hurtBoxZ. Out: carry set if it has neither box. In: X = object.
+; signed byte offsets) and its z to hurtBoxZ. Out: carry set if it has neither box. In: X = object (not kept).
 SetupObj_LoadHurtBoxes:
     lda a:SetupObject::hurtBoxSize,x
     ora a:SetupObject::guardBoxSize,x
@@ -508,7 +511,7 @@ SetupObj_LoadCharacterHurtBoxes:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tay
     lda a:Actor::slotState,y
     and #$00FF
@@ -600,7 +603,7 @@ SetupObj_LoadCharacterWeaponBox:
     asl a
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     tay
     lda a:Actor::slotState,y
     and #$00FF
@@ -698,7 +701,7 @@ SetupObj_GetTargetDistance:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     jsr SetupObj_GetDistanceTo
     rts
@@ -738,7 +741,7 @@ SetupObj_GetDirection4ToTarget:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::xPos,x
     sta z:<mathOperandA
@@ -759,7 +762,7 @@ SetupObj_GetDirection8ToTarget:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::xPos,x
     sta z:<mathOperandA
@@ -773,14 +776,16 @@ SetupObj_GetDirection8ToTarget:
     jsr Math_Direction8
     rts
 
-; Out: A = the 256-step angle from the current object to actor slot A (Math_Angle256). X = setupCurObject.
+; Out: A = the 256-step angle from the current object to actor slot A (Math_Angle256). X is not the object
+; on return: the divide inside Math_Angle256 leaves X = 0 and clears Y's high byte (X = setupCurObject only
+; when dx or dy is 0).
 SetupObj_GetAngleToTarget:
     .a16
     and #$00FF
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::xPos,x
     sta z:<mathOperandA
@@ -796,13 +801,14 @@ SetupObj_GetAngleToTarget:
 
 ; Unreferenced. A = hpMax / hp of actor slot A (Math_Divide16), halved and capped at 4: 0 above half hp,
 ; 1 at half or less, 2 at a quarter, ... 4 at an eighth; 0 if dead (status bit 15). In: A = slot (low byte).
+; Out: X = 0 and Y's high byte cleared after the divide (X = the actor record on the dead return).
 SetupObj_GetSlotDamageLevelHalved:
     .a16
     and #$00FF
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::status,x
     bpl @alive
@@ -825,6 +831,8 @@ SetupObj_GetSlotDamageLevelHalved:
 ; Out: A = hpMax / hp of the current object (Math_Divide16 with mathOperandA = hpMax, mathOperandB = hp),
 ; capped at 4: 1 = more than half hp left, 2 = at most 1/2, 3 = at most 1/3, 4 = at most 1/4; 0 if dead (status bit 15).
 ; Bigger = more damaged. hp = 0 on a live object would leave mathResult unchanged (divide by zero).
+; Out: on the live path X = 0 and Y's high byte is cleared (Math_Divide16), so X is no longer the object;
+; X = setupCurObject only on the dead return.
 SetupObj_GetDamageLevel:
     ldx z:<setupCurObject
     lda a:Actor::status,x
@@ -847,7 +855,7 @@ SetupObj_GetDamageLevel:
 
 ; Unreferenced. Classifies the status word of actor slot A masked with Y: bit 15 -> 0, bit 9 -> 1,
 ; bits 0-6 -> 2, bits 7-8 -> 3, bits 10-12 -> 4, bits 13-14 -> 5 (first match), $FFFF if none or status = 0.
-; In: A = slot (low byte), Y = mask (kept in statusMask).
+; In: A = slot (low byte), Y = mask (statusMask is left holding status & mask).
 SetupObj_ClassifySlotStatus:
     sty z:<statusMask
     .a16
@@ -855,7 +863,7 @@ SetupObj_ClassifySlotStatus:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::status,x
     beq @none
@@ -866,27 +874,27 @@ SetupObj_ClassifySlotStatus:
     lda #$0000
     rts
 @notDead:
-    bit #$0200
+    bit #STATUS_PYGMY
     beq @notBit9
     lda #$0001
     rts
 @notBit9:
-    bit #$007F
+    bit #STATUS_FLINCH | STATUS_TANGLED | STATUS_IMMOBILE | STATUS_UNCONSCIOUS | STATUS_FROZEN | STATUS_PETRIFIED
     beq @notBits0To6
     lda #$0002
     rts
 @notBits0To6:
-    bit #$0180
+    bit #STATUS_CONFUSED | STATUS_SPACED_OUT
     beq @notBits7To8
     lda #$0003
     rts
 @notBits7To8:
-    bit #$1C00
+    bit #STATUS_BARREL | STATUS_TRANSFORMED | STATUS_MOOGLE
     beq @notBits10To12
     lda #$0004
     rts
 @notBits10To12:
-    bit #$6000
+    bit #STATUS_POISONED | STATUS_ENGULFED
     beq @none
     lda #$0005
     rts
@@ -901,7 +909,7 @@ SetupObj_TestSlotAttackLevel:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     tax
     lda a:Actor::attackLevel,x
     and #$00FF

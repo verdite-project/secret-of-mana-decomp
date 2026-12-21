@@ -501,10 +501,10 @@ Spell_SetupMissiles:
 @testDuplicate1:
     lda a:.loword(actors+Actor::spellTargets),x
     cmp a:.loword(actors+Actor::spellTargets+1),x
-    bne @straightMissiles
+    bne @directHit
     lda #$80
     sta a:.loword(actors+Actor::missileSlots+$10+MissileSlot::target+1),x
-@straightMissiles:
+@directHit:
     clc
     rts
 @testSpread:

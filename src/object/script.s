@@ -309,7 +309,7 @@ Setup_OpClearBgMap:
 ; record, and the cell tables after it), by fixed-source WRAM DMA of Setup_ZeroByte.
 Setup_OpClearUpperObjects:
     .a16
-    lda #$EC00
+    lda #.loword(actors+6*.sizeof(Actor))
     sta f:WMADDL
     lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
@@ -427,7 +427,7 @@ Setup_OpUnpackLzVramHigh:
 ; Unpacks graphics set A: SetupGfx_Sets[A] * 4 selects a list of up to 4 entry bytes at D0:BADF
 ; (ending at $FF); entry n gives a source word at D0:BB0C + 2n in bank DB, unpacked ($400 bytes) to
 ; setupGfxBuffer + $1000 + $400 * k for list position k (MaskHist_UnpackToRam). Called by
-; SetupObj_SpawnProjectile (object).
+; SetupObj_SpawnProjectile (object). X and Y are not kept.
 Setup_UnpackSetListToRam:
     tax
     lda f:SetupGfx_Sets,x
@@ -473,7 +473,7 @@ Setup_UnpackSetListToRam:
     rts
 
 ; Unpacks graphics entry A (8-byte records in SetupGfx_Entries: source bank, dest bank, source, dest, size)
-; to RAM with the mask-and-history scheme (MaskHist_UnpackToRam).
+; to RAM with the mask-and-history scheme (MaskHist_UnpackToRam). Out: X = 0, Y's high byte cleared.
 Setup_UnpackEntryToRam:
     asl a
     asl a
@@ -500,7 +500,8 @@ Setup_UnpackEntryToRam:
 
 ; Mask-and-history unpacker to RAM: per mask byte (MSB first) a set bit reads a literal, a
 ; clear bit repeats the byte two back. In: setupSrcPtr, setupDestPtr, unpackSize = size; skips
-; 7F:4000-5FFF. 16-bit A, uses 8-bit X/Y internally.
+; 7F:4000-5FFF. 16-bit A, uses 8-bit X/Y internally (X = 0 and Y's high byte cleared on return). The size is rounded up to whole groups of 8 bytes, and
+; every store is 16-bit, so one byte after the last one written is overwritten too.
 MaskHist_UnpackToRam:
     sep #$10
     .i8
@@ -710,7 +711,7 @@ Setup_UnpackLzEntryToVram:
     lda f:SetupGfx_Entries+6,x
     sta z:<gfxEntrySize
     .i16
-    ldy #$6000
+    ldy #.loword(setupGfxBuffer)
     ldx z:<gfxEntrySource
     .a16
     lda #$007F
@@ -723,7 +724,7 @@ Setup_UnpackLzEntryToVram:
     sta z:<(setupSrcPtr+2)
     rep #$20
     .a16
-    lda #$6000
+    lda #.loword(setupGfxBuffer)
     sta z:<setupSrcPtr
     lda z:<gfxEntryVramAddr
     sta f:VMADDL
@@ -749,7 +750,7 @@ Setup_UnpackLzEntryToVramHigh:
     lda f:SetupGfx_Entries+6,x
     sta z:<gfxEntrySize
     .i16
-    ldy #$6000
+    ldy #.loword(setupGfxBuffer)
     ldx z:<gfxEntrySource
     .a16
     lda #$007F
@@ -762,7 +763,7 @@ Setup_UnpackLzEntryToVramHigh:
     sta z:<(setupSrcPtr+2)
     rep #$20
     .a16
-    lda #$6000
+    lda #.loword(setupGfxBuffer)
     sta z:<setupSrcPtr
     lda z:<gfxEntryVramAddr
     sta f:VMADDL
@@ -788,7 +789,7 @@ Setup_LoadPaletteRow:
     lsr a
     lsr a
     clc
-    adc #$0600
+    adc #.loword(bgPaletteShadow)
     sta f:WMADDL
     tya
     asl a
@@ -832,7 +833,7 @@ Setup_CopyPaletteRow:
     lsr a
     lsr a
     clc
-    adc #$0600
+    adc #.loword(bgPaletteShadow)
     sta z:<setupSrcPtr
     lda #$C200
     sta z:<(paletteCopySource+1)

@@ -304,7 +304,7 @@ Projectile_NextTarget:
     xba
     asl a
     clc
-    adc #$E000
+    adc #.loword(actors)
     sta a:Projectile::target,x
     inc a:Projectile::targetSlot,x
     tax
@@ -559,15 +559,15 @@ Projectile_StartReactionAll:
     jsr Projectile_StartTargetReaction
     rts
 @allCharacters:
-    lda #$E000
+    lda #.loword(actors)
     sta a:Projectile::target,x
     jsr Projectile_StartTargetReaction
     ldx z:<setupCurObject
-    lda #$E200
+    lda #.loword(actors+.sizeof(Actor))
     sta a:Projectile::target,x
     jsr Projectile_StartTargetReaction
     ldx z:<setupCurObject
-    lda #$E400
+    lda #.loword(actors+2*.sizeof(Actor))
     sta a:Projectile::target,x
     jsr Projectile_StartTargetReaction
     rts
@@ -581,15 +581,15 @@ Projectile_HoldAll:
     jsr Projectile_HoldTarget
     rts
 @allCharacters:
-    lda #$E000
+    lda #.loword(actors)
     sta a:Projectile::target,x
     jsr Projectile_HoldTarget
     ldx z:<setupCurObject
-    lda #$E200
+    lda #.loword(actors+.sizeof(Actor))
     sta a:Projectile::target,x
     jsr Projectile_HoldTarget
     ldx z:<setupCurObject
-    lda #$E400
+    lda #.loword(actors+2*.sizeof(Actor))
     sta a:Projectile::target,x
     jsr Projectile_HoldTarget
     rts
@@ -616,15 +616,15 @@ Projectile_RegisterHitAll:
     jsr Projectile_RegisterHit
     rts
 @allCharacters:
-    lda #$E000
+    lda #.loword(actors)
     sta a:Projectile::target,x
     jsr Projectile_RegisterHit
     ldx z:<setupCurObject
-    lda #$E200
+    lda #.loword(actors+.sizeof(Actor))
     sta a:Projectile::target,x
     jsr Projectile_RegisterHit
     ldx z:<setupCurObject
-    lda #$E400
+    lda #.loword(actors+2*.sizeof(Actor))
     sta a:Projectile::target,x
     jsr Projectile_RegisterHit
     rts
@@ -963,7 +963,7 @@ Projectile_RegisterHit:
     lda a:Projectile::parent,x
     sec
     .a16
-    sbc #$E600
+    sbc #.loword(actors+3*.sizeof(Actor))
     lsr a
     xba
     tax
@@ -977,7 +977,7 @@ Projectile_RegisterHit:
     ldx z:<setupCurObject
     lda a:Projectile::target,x
     sec
-    sbc #$E000
+    sbc #.loword(actors)
     lsr a
     xba
     tax

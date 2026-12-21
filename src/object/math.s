@@ -58,7 +58,7 @@ Math_SinHalfTurn:
     jsr Math_SinQuarterTurn
     rts
 
-; Quarter-wave sine table lookup: A = angle 0-$FF; below $F6 the byte of Math_SineQuarterBytes at A,
+; Quarter-wave sine table lookup: A = angle 0-$101; below $F6 the byte of Math_SineQuarterBytes at A,
 ; else $100 (1.0). Out: A 16-bit, X = angle.
 Math_SinQuarterTurn:
     tax
@@ -151,7 +151,8 @@ Math_Multiply16:
     rts
 
 ; Unsigned 32 x 32 multiply by shift and add: mathResult (64 bits) = mathOperandA * mathOperandB;
-; mathOperandB is shifted out (0 afterwards). Saves P; 8-bit index for the loop counter.
+; mathOperandB is shifted out (0 afterwards). Saves P; 8-bit index for the loop counter, so X is 0 and
+; Y's high byte is cleared afterwards.
 Math_Multiply32:
     php
     sep #$10
@@ -253,6 +254,7 @@ Math_MultiplySigned16:
     rts
 
 ; Signed 32 x 32 multiply: |A| * |B| with Math_Multiply32, mathResult (64 bits) negated when the signs differ.
+; X = 0 and Y's high byte cleared on return (Math_Multiply32).
 Math_MultiplySigned32:
     lda z:<(mathOperandA+2)
     eor z:<(mathOperandB+2)
@@ -393,7 +395,8 @@ Math_Divide8:
     rts
 
 ; Unsigned 16 / 16 divide by shift and subtract: mathResult = mathOperandA / mathOperandB, mathRemainder =
-; remainder (mathOperandA is shifted out). Out: A = 0 (Z set), or A = $FFFF when the divisor is 0.
+; remainder (mathOperandA is shifted out). Out: A = 0 (Z set), X = 0 and Y's high byte cleared (8-bit index
+; inside), or A = $FFFF with X and Y untouched when the divisor is 0.
 Math_Divide16:
     lda z:<mathOperandB
     beq @divideByZero
@@ -424,7 +427,7 @@ Math_Divide16:
     rts
 
 ; Unsigned 32 / 32 divide: mathResult (32) = mathOperandA / mathOperandB, mathRemainder (32) = remainder.
-; Out: A = 0, or $FFFF when the divisor is 0.
+; Out: A = 0, X = 0 and Y's high byte cleared, or A = $FFFF with X and Y untouched when the divisor is 0.
 Math_Divide32:
     lda z:<mathOperandB
     ora z:<(mathOperandB+2)
@@ -472,7 +475,8 @@ Math_Divide32:
     rts
 
 ; Signed 8 / 8 divide (unreferenced): Math_Divide8 on the magnitudes, quotient negated when the signs
-; differ, remainder takes the dividend's sign. Out: A = 0, $FF on a zero divisor. M = 8.
+; differ, remainder takes the dividend's sign. Out: A = $FF on a zero divisor, else no status (the dividend,
+; or the negated remainder when the dividend was negative). M = 8.
 Math_DivideSigned8:
     lda z:<mathOperandA
     pha
@@ -517,7 +521,9 @@ Math_DivideSigned8:
     rts
 
 ; Signed 16 / 16 divide: Math_Divide16 on the magnitudes, quotient negated when the signs differ,
-; remainder takes the dividend's sign. Out: A = 0 (Z set), $FFFF on a zero divisor.
+; remainder takes the dividend's sign. Out: A = $FFFF on a zero divisor, else no status (the dividend,
+; or the negated remainder when the dividend was negative). X = 0 and Y's high byte cleared unless the
+; divisor was 0 (Math_Divide16).
 Math_DivideSigned16:
     lda z:<mathOperandA
     pha
@@ -561,7 +567,8 @@ Math_DivideSigned16:
     lda #$FFFF
     rts
 
-; Signed 32 / 32 divide (Math_Divide32 on the magnitudes, signs as in Math_DivideSigned16).
+; Signed 32 / 32 divide (Math_Divide32 on the magnitudes, signs as in Math_DivideSigned16). X = 0 and Y's
+; high byte cleared unless the divisor was 0.
 Math_DivideSigned32:
     lda z:<(mathOperandA+2)
     pha
@@ -618,7 +625,8 @@ Math_DivideSigned32:
     rts
 
 ; Integer square root: mathOperandB (word) = floor(sqrt(mathOperandA, 32 bits)), two bits per step;
-; sqrtRemainder holds the remainder. mathOperandA is consumed. Returns with 16-bit index.
+; sqrtRemainder holds the remainder. mathOperandA is consumed. Returns with 16-bit index, X = 0 and Y's
+; high byte cleared (8-bit index inside).
 Math_SquareRoot32:
     sep #$10
     .i8
@@ -703,7 +711,8 @@ Math_Direction8:
     rts
 
 ; Angle (0-$FF) from (mathResult, mathRemainder) to (mathOperandA, mathOperandB): quadrant * 64 plus a
-; 0-$3F angle inside it (Math_SplitQuadrant64). Out: A = angle.
+; 0-$3F angle inside it (Math_SplitQuadrant64). Out: A = angle; X = 0 and Y's high byte cleared, except
+; when dx or dy is 0 (no divide runs then).
 Math_Angle256:
     jsr Math_SubtractPoints
     jsr Math_GetQuadrant
@@ -826,6 +835,7 @@ Math_SplitQuadrant3:
 ; mathSector = an angle 0-$3E inside the quadrant: $1F - min(|dx| / |dy|, 31) when |dx| >= |dy|, else
 ; $1F + min(|dy| / |dx|, 31) (Math_Divide16; |dx| = 0 counts as 31). In: mathOperandA = |dx|,
 ; mathOperandB = |dy|. With |dy| = 0 the divide is refused and the stale mathResult (the origin x) is used.
+; When the divide runs (|dx| and |dy| both non-zero) it leaves X = 0 and Y's high byte cleared.
 Math_SplitQuadrant64:
     .a16
     lda #$001F
@@ -870,7 +880,8 @@ Math_SplitQuadrant64:
 ; Unit vector from (vecFromX, vecFromY) to (vecToX, vecToY): dx / distance into unitX (fraction word
 ; then integer word), dy / distance into unitY (16.16 fixed point, Math_DivideSigned32), distance into
 ; vecLength (Math_Distance). A vertical vector (dx = 0) gives 0 and +-1.0 directly. vecToX / vecToY are overwritten
-; with dx, dy.
+; with dx, dy. Except on the vertical path, X = 0 and Y's high byte is cleared on return (Math_SquareRoot32,
+; Math_Divide32).
 Math_UnitVector:
     sec
     lda z:<vecToY
@@ -932,7 +943,8 @@ Math_UnitVector:
     rts
 
 ; vecLength = sqrt(dx^2 + dy^2) for dx = vecToX, dy = vecToY (Math_MultiplySigned16,
-; Math_SquareRoot32); squareSum and dxSquared (over unitX / unitY) are used as scratch.
+; Math_SquareRoot32); squareSum and dxSquared (over unitX / unitY) are used as scratch. X = 0 and Y's
+; high byte cleared on return.
 Math_Distance:
     lda z:<vecToY
     sta z:<mathOperandA

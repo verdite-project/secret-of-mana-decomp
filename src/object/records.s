@@ -103,7 +103,8 @@ SetupObj_StepSubpixel:
 @done:
     rts
 
-; State routine: when effectState is 0 and groundTile is 0, advances state and starts the
+; State routine: when effectState is 0 and the word at +$4C is 0 (BossObject::extraStates in a scripted
+; object: one with its own table of states 4 and up is left to that table), advances state and starts the
 ; death (SetupObj_StartDeath). Out: carry clear (keep the record).
 SetupObj_CheckDefeated:
     ldx z:<setupCurObject
@@ -111,7 +112,7 @@ SetupObj_CheckDefeated:
     .a16
     and #$00FF
     bne @done
-    lda a:Actor::groundTile,x
+    lda a:BossObject::extraStates,x
     bne @done
     inc a:SetupObject::state,x
     jsr SetupObj_StartDeath
@@ -275,7 +276,7 @@ SetupObj_DeathFadeWithCall:
     clc
     rts
 
-; Marks the controller busy and triggers event A (Stub_Event_TriggerFarResetDP).
+; Marks the controller busy and triggers event A (Stub_Event_TriggerFarResetDP). X is not kept.
 SetupObj_TriggerEvent:
     pha
     jsr SetupObj_MarkControllerBusy
@@ -283,7 +284,7 @@ SetupObj_TriggerEvent:
     jsl Stub_Event_TriggerFarResetDP
     rts
 
-; Sets bit 7 of the first non-zero controllerCharMask byte. Returns with 16-bit A/X/Y.
+; Sets bit 7 of the first non-zero controllerCharMask byte. Returns with 16-bit A/X/Y; X is not kept.
 SetupObj_MarkControllerBusy:
     sep #$30
     .a8
@@ -314,7 +315,7 @@ SetupObj_SpawnAtRandomWithPalette:
     jsr Setup_SetPaletteRow
 
 ; Spawns an explosion (SetupExplosion_Update, object) at a random offset from the current object's
-; mapX/mapY (x -31..+32, y -64..-1), with the object's camera bits and flags $A920. Out: X = setupCurObject.
+; mapX/mapY (x -32..+32, y -64..0), with the object's camera bits and flags $A920. Out: X = setupCurObject.
 SetupObj_SpawnAtRandomOffset:
     .a16
     lda #$0040
@@ -354,7 +355,8 @@ SetupObj_SpawnAtRandomOffset:
     ldx z:<setupCurObject
     rts
 
-; Rotates each palette row of paletteRows by one colour (bgPaletteShadow, colours 2-15).
+; Rotates each palette row of paletteRows by one colour (bgPaletteShadow, colours 2-15). The list is read up
+; to its first 0 byte, with no limit of four. Out: X = setupCurObject.
 SetupObj_CyclePaletteRows:
     ldx z:<setupCurObject
 @nextRow:
@@ -370,12 +372,12 @@ SetupObj_CyclePaletteRows:
     sta z:<rowColourOffset
     clc
     adc #$001E
-    adc #$0600
+    adc #.loword(bgPaletteShadow)
     sta z:<setupCallVector
     lda z:<rowColourOffset
     clc
     adc #$0004
-    adc #$0600
+    adc #.loword(bgPaletteShadow)
     sta z:<setupPalettePtr
     lda (<setupCallVector)
     sta z:<wrappedColour
@@ -422,7 +424,7 @@ SetupObj_SelectFrameBankC7:
 ; DMA of Setup_ZeroByte.
 SetupObj_ClearAll:
     .a16
-    lda #$E600
+    lda #.loword(actors+3*.sizeof(Actor))
     sta f:WMADDL
     lda #.loword(Setup_ZeroByte)
     sta f:A1TL7
@@ -442,7 +444,7 @@ SetupObj_ClearAll:
     sta f:MDMAEN
     rep #$20
     .a16
-    lda #$0800
+    lda #.loword(oamBuffer)
     sta f:WMADDL
     lda #$0220
     sta f:DASL7
@@ -452,7 +454,7 @@ SetupObj_ClearAll:
     sta f:MDMAEN
     rep #$20
     .a16
-    lda #$0E60
+    lda #.loword(setupObjectBusy)
     sta f:WMADDL
     lda #$0200
     sta f:DASL7
@@ -502,7 +504,7 @@ SetupObj_Allocate:
     xba
     asl a
     clc
-    adc #$E600
+    adc #.loword(actors+3*.sizeof(Actor))
     tax
     lda z:<allocFlags
     sta a:SetupObject::flags,x
@@ -523,7 +525,8 @@ SetupObj_Allocate:
     clc
     rts
 
-; Runs one frame of every busy object: loads the cell table on phase 0, skips objects not in this frame's
+; Runs one frame of every busy object: copies fieldFramePhase to setupFramePhase, loads the cell table on
+; phase 0, clears cellUploadCount, skips objects not in this frame's
 ; phase (SETUPOBJ_EVERY_FRAME overrides). A SETUPOBJ_UPPER_SLOT object goes straight to its handler; the
 ; others, if their state is non-zero, are skipped during events (eventFlags+255 bit 0) or dialogue
 ; (dialogueRequests bit 6), and run character offsets and combat first. Carry set from the handler frees the
@@ -551,14 +554,14 @@ SetupObj_UpdateAll:
     xba
     asl a
     clc
-    adc #$E600
+    adc #.loword(actors+3*.sizeof(Actor))
     tax
     stx z:<setupCurObject
     lda z:<setupCurIndex
     xba
     lsr a
     clc
-    adc #$F800
+    adc #.loword(setupPieceLists)
     sta z:<setupCurPieces
     lda a:SetupObject::flags,x
     bit #SETUPOBJ_EVERY_FRAME
@@ -642,7 +645,7 @@ SetupObj_LoadCellTable:
     sta f:WMADDH
     rep #$20
     .a16
-    lda #$0F55
+    lda #.loword(cellSlotTiles)
     sta f:WMADDL
     lda z:<setupCellTableSource
     sta z:<cellTablePtr
@@ -744,7 +747,7 @@ SetupObj_MeasureCharacterOffsets:
     clc
     adc #.sizeof(Actor)
     tay
-    cmp #$0600
+    cmp #3*.sizeof(Actor)
     bcc @nextCharacter
     ldx z:<setupCurObject
     rts
@@ -824,15 +827,15 @@ SetupObj_Draw:
     sta z:<setupCurIndex
     clc
     .a16
-    adc #$E000
+    adc #.loword(actors)
     sta z:<setupCurObject
     tax
     sec
-    sbc #$E600
+    sbc #.loword(actors+3*.sizeof(Actor))
     lsr a
     lsr a
     clc
-    adc #$F800
+    adc #.loword(setupPieceLists)
     sta z:<setupCurPieces
     lda a:SetupObject::flags,x
     sta z:<setupCurFlags

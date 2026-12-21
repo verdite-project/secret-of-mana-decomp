@@ -9,7 +9,8 @@
 .export SetupObj_SpawnPaletteTask
 
 ; Spawns the palette task object (SetupObj_PaletteTaskHandler, flags $6000: upper slot, every frame).
-; In: A = mode (0 = one-shot), X = palette id, Y = row and options. Carry set if no record (A/X/Y popped).
+; In: A = number of fade steps (0 = one-shot copy), X = palette id, Y = row and options. Out: carry clear and
+; X = the task's record, or carry set if no record (A/X/Y popped).
 SetupObj_SpawnPaletteTask:
     pha
     phx
@@ -62,7 +63,7 @@ SetupObj_PaletteTaskHandler:
     lsr a
     lsr a
     clc
-    adc #$0600
+    adc #.loword(bgPaletteShadow)
     adc z:<taskColourOffset
     sta z:<setupSrcPtr
     sep #$20
@@ -82,7 +83,7 @@ SetupObj_PaletteTaskHandler:
     lsr a
     lsr a
     clc
-    adc #$0600
+    adc #.loword(bgPaletteShadow)
     sta z:<rowCopyDest
     lda a:SetupObject::animPos,x
     asl a
@@ -128,7 +129,7 @@ SetupObj_PaletteTaskRunAltState:
     tax
     jmp (.loword(SetupObj_PaletteTaskStatesAlt),x)
 
-; State routines of the palette task with option bit 15 (PaletteFade_StepsColors0To3 and up).
+; State routines of the palette task with option bit 15 (PaletteFade_StartColor, _StepsOneColor, _NextState three times, _StepColor, _Finish).
 SetupObj_PaletteTaskStatesAlt:
     .addr .loword(PaletteFade_StartColor)
     .addr .loword(PaletteFade_StepsOneColor)
@@ -218,7 +219,7 @@ PaletteFade_StartColor:
     lsr a
     lsr a
     clc
-    adc #$0600
+    adc #.loword(bgPaletteShadow)
     adc z:<fadeColourOffset
     sta z:<fadeColourPtr
     sta a:PaletteTask::rowAddress,x

@@ -104,7 +104,8 @@ SetupObj_AllocateCellsHigh:
     ldx z:<setupCurObject
     rts
 
-; Finds the cell's slot or registers it in a free low slot. In: A = tile number.
+; Finds the cell's slot or registers it in a free low slot. In: A = tile number (16-bit A, 8-bit X/Y).
+; Out: carry set if no slot is free or the upload queue is full; X is not kept, Y is.
 SetupObj_AllocateCellLow:
     jsr SetupObj_GetCellKey
     sep #$20
@@ -182,7 +183,7 @@ SetupObj_FindCellHigh:
     rts
 
 ; Out: A = the first low slot from cellLowNext that is free (bit 7 set, not $80/$FE), carry
-; clear; carry set if none.
+; clear; carry set if none. The scan runs on to slot $4C, through the high slots.
 SetupObj_FindFreeSlotLow:
     ldx a:cellLowNext
 @nextSlot:
@@ -225,7 +226,8 @@ SetupObj_FindFreeSlotHigh:
 
 ; Registers cell cellKey (tile cellTile) in low slot A (cellSlotOfTile, cellSlotTiles) and queues its upload: source 7F:2000 +
 ; tile * 32 (+$2000 more from tile $100), VRAM $6000 + SetupObj_CellVramTiles[slot] * 16; cellLowNext = slot + 1.
-; Out: carry set, nothing queued and cellLowNext unchanged, if 22 uploads are already queued this frame.
+; Out: carry set, nothing queued and cellLowNext unchanged, if 22 uploads are already queued this frame
+; (the two tables are written before that test).
 SetupObj_RegisterCellLow:
     ldx z:<cellKey
     sta a:cellSlotOfTile,x
@@ -795,8 +797,8 @@ SetupObj_SetPieceY:
     rts
 
 ; Piece attribute word: the frame's tile/attr, or for SETUPOBJ_CELL_TILES the tile of the cell's VRAM
-; slot (cellSlotOfTile -> SetupObj_CellVramTiles) with the attribute bits 9-15 kept; plus paletteBase * 2
-; in the palette bits; the object's flip flags are XORed into bits 14-15. Enters with 8-bit A/X/Y, returns
+; slot (cellSlotOfTile -> SetupObj_CellVramTiles) with the attribute bits 9-15 kept; plus paletteBase added
+; to the palette field (bits 9-11); the object's flip flags are XORed into bits 14-15. Enters with 8-bit A/X/Y, returns
 ; 8-bit A and index.
 SetupObj_SetPieceAttr:
     lda z:<(setupCurFlags+1)
@@ -863,11 +865,11 @@ SetupObj_DrawPieces:
     lda z:<setupCurObject
     sec
     .a16
-    sbc #$E600
+    sbc #.loword(actors+3*.sizeof(Actor))
     lsr a
     lsr a
     clc
-    adc #$F800
+    adc #.loword(setupPieceLists)
     sta z:<setupSrcPtr
     lda (<setupSrcPtr)
     and #$00FF
