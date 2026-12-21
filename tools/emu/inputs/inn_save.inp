@@ -1,0 +1,39 @@
+# inn_save.inp -- the inn of map $103 with gold: the price text and its Yes / No choice (Yes),
+# the night, the "save?" choice, the save screen (slot list, the cursor moved to the empty slot
+# 2 and back), the save confirmation with the summary of the saved game, saving over slot 1,
+# back to the field.
+# Needs a battery file whose slot 1 was saved in map $103 through door $05C with gold, made from
+# the end of shop_buy_sell.inp (run.py --save-at-end, 246 GP) with
+#   mkstate.py --from END.mss --out S.mss warp:05C script:1F0600 sram:FILE.srm
+# Use with run.py --sram FILE.srm or compare.py --sram FILE.srm. Not reactive.
+include load_slot1.inp
+wait 30
+hold Up 30           # to the counter
+wait 10
+press B 8 120        # talk: the price
+press B 8 120        # Yes / No
+mark choice
+shot choice
+press B 8 120        # Yes: the night
+wait 200
+press B 8 120
+wait 200
+press B 8 120
+wait 200
+mark save_choice
+shot save_choice
+press B 8 120        # Yes: the save screen
+wait 200
+mark save_screen
+shot save_screen
+press Down 8 80      # cursor to slot 2 (empty)
+shot slot2
+press Up 8 80        # back to slot 1 (the saved game)
+press B 8 200        # the confirmation with the summary of the saved game
+mark save_confirm
+shot save_confirm
+press B 8 200        # save over slot 1
+wait 200
+mark field
+shot field
+wait 60

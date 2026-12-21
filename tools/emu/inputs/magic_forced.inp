@@ -1,0 +1,112 @@
+# magic_forced.inp -- load_slot1.inp with a FORCED battery file: slot 1 saved from the poked
+# state partyF (every spell known, magic and weapon levels 8, MP 99), made with
+#   mkstate.py --from build/emu/states/partyF.mss --out S.mss script:1F0600 sram:FILE.srm
+# Then: the second character's spirit ring turned, a spirit's spell ring turned, a spell cast
+# on the first character; the third character's spirit and spell rings (its spells need an
+# enemy, there is none, so nothing is cast); the magic-level page of the second character with
+# the detail of two spirits, and the weapon-level page with the detail of a weapon at level 8.
+# Use with run.py --sram FILE.srm or compare.py --sram FILE.srm. Not reactive.
+include load_slot1.inp
+wait 60
+press Y              # ring menu
+wait 40
+press X              # second character
+wait 40
+press Up             # item ring
+wait 30
+press Up             # spirit ring
+wait 30
+press Left
+wait 30
+press Left
+wait 30
+press Right
+wait 30
+mark spirits
+shot spirits
+press B              # the spirit's spell ring
+wait 60
+press Left
+wait 30
+press Left
+wait 30
+press Right
+wait 30
+shot spells
+press B              # target cursor
+wait 60
+shot target
+press B              # cast
+wait 300
+mark cast
+shot cast
+press Y              # ring menu
+wait 40
+press X              # second character (spirit ring again)
+wait 60
+press X              # third character
+wait 60
+press Up             # item ring
+wait 30
+press Up             # spirit ring
+wait 30
+press Right
+wait 30
+shot spirits3
+press B
+wait 60
+press Right
+wait 30
+shot spells3
+press B              # no target: nothing happens
+wait 60
+press B
+wait 400
+press Y              # back out
+wait 40
+press X              # second character
+wait 60
+press Up             # settings ring
+wait 30
+press Left
+wait 30
+press Left
+wait 30
+press Left           # levels
+wait 30
+press B              # weapon-level page of the second character
+wait 150
+press R 8            # magic-level page
+wait 150
+mark magic_levels
+shot magic_levels
+press B 8            # cursor
+wait 150
+press Right 8
+wait 60
+press B 8            # detail of a spirit
+wait 150
+mark spell_detail
+shot spell_detail
+press Down 8         # the next spirit
+wait 60
+shot spell_detail2
+press L 8            # weapon-level page
+wait 150
+press B 8
+wait 150
+press Right 8
+wait 60
+press B 8            # detail of a weapon at level 8
+wait 150
+mark weapon_detail
+shot weapon_detail
+press Y 8
+wait 150
+press Y 8
+wait 150
+mark field
+shot field
+wait 60
+press Y
+wait 60

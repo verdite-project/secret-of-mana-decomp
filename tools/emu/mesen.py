@@ -298,6 +298,13 @@ class Mesen:
         k32.TerminateProcess(k32.GetCurrentProcess(), 3)
 
     # ---- lifecycle ---------------------------------------------------------------
+    def _wait_for(self, cond, what, timeout=20.0):
+        t0 = time.time()
+        while not cond():
+            if time.time() - t0 > timeout:
+                raise RuntimeError("emulator did not " + what)
+            time.sleep(0.0005)
+
     def load(self, rom_path, state=None, sram=None, debugger=True):
         rom_path = os.path.abspath(rom_path)
         self.rom_path = rom_path
@@ -306,13 +313,27 @@ class Mesen:
             base = os.path.splitext(os.path.basename(rom_path))[0]
             shutil.copyfile(sram, os.path.join(self.home, "Saves", base + ".srm"))
         d = self.dll
-        d.Pause()
+        # LoadRom brings the new ROM up stopped at its first instruction only if the core
+        # reports "paused" at that moment. On the first load that is the plain pause flag.
+        # On a later load the debugger of the previous ROM is stopped and already reports
+        # paused; Pause() must then NOT be called: with a debugger it is "step one
+        # instruction", which clears the paused report until the emulation thread has woken
+        # up (it polls every 1-10 ms), stepped and stopped again. LoadRom called inside that
+        # window started the new ROM running freely, so frames went by before run() counted
+        # them, a frame hash script loaded in between logged them, and writes and state loads
+        # landed at an arbitrary point (docs/emulator-harness.md, "Measured determinism").
+        if not d.IsPaused():
+            d.Pause()
+            self._wait_for(d.IsPaused, "pause before LoadRom")
         if not d.LoadRom(rom_path.encode("utf-8"), None):
             raise RuntimeError("LoadRom failed: " + rom_path)
         self.debugger = debugger
         if debugger:
             d.InitializeDebugger()
         d.SetEmulationFlag(FLAG_MAXSPEED, True)
+        if debugger:
+            self._wait_for(lambda: d.IsPaused() and d.IsExecutionStopped(),
+                           "stop at the first instruction of the loaded ROM")
         if state:
             d.LoadStateFile(os.path.abspath(state).encode("utf-8"))
         self._loaded = True
@@ -323,6 +344,10 @@ class Mesen:
         On return the emulator is stopped at the first instruction boundary after the last
         frame's end-of-frame point (the debugger's pause), so save_state()/load_state() are
         valid and run() may be called again. self.frame restarts at 0 for each call."""
+        if self.debugger and not (self.dll.IsPaused() and self.dll.IsExecutionStopped()):
+            # frames are counted from a stopped emulator; one that is running here has
+            # already executed an unknown number of them
+            raise RuntimeError("emulator is not stopped at the start of run(): the run would not be reproducible")
         self._on_frame = on_frame
         self._max_frames = max_frames
         self.frame = 0
