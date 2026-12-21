@@ -410,7 +410,7 @@ Setup_OpRun:
     sta z:<setupScriptArg
     jmp (setupScriptArg)
 
-; Opcode (word): LZ-decompresses graphics entry n to 7F:6000, then unpacks it to VRAM.
+; Opcode (word): LZ-decompresses graphics entry n to setupGfxBuffer, then unpacks it to VRAM.
 Setup_OpUnpackLzVram:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
@@ -424,9 +424,10 @@ Setup_OpUnpackLzVramHigh:
     inc z:<setupScriptPtr
     jmp Setup_UnpackLzEntryToVramHigh
 
-; Unpacks graphics set A: SetupGfx_Sets[A] * 4 selects a list of up to 4 entry bytes at D0:BADF (ending at
-; $FF); entry n gives a source word at D0:BB0C + 2n in bank DB, unpacked ($400 bytes) to 7F:7000 + $400 * k
-; for list position k (MaskHist_UnpackToRam). Called by SetupObj_SpawnProjectile (object).
+; Unpacks graphics set A: SetupGfx_Sets[A] * 4 selects a list of up to 4 entry bytes at D0:BADF
+; (ending at $FF); entry n gives a source word at D0:BB0C + 2n in bank DB, unpacked ($400 bytes) to
+; setupGfxBuffer + $1000 + $400 * k for list position k (MaskHist_UnpackToRam). Called by
+; SetupObj_SpawnProjectile (object).
 Setup_UnpackSetListToRam:
     tax
     lda f:SetupGfx_Sets,x
@@ -693,7 +694,7 @@ MaskHist_UnpackToVramHigh:
     .i16
     rts
 
-; LZ-decompresses entry A to 7F:6000 (Lz_DecompressFar), then MaskHist_UnpackToVram.
+; LZ-decompresses entry A to setupGfxBuffer (Lz_DecompressFar), then MaskHist_UnpackToVram.
 Setup_UnpackLzEntryToVram:
     asl a
     asl a
@@ -732,7 +733,7 @@ Setup_UnpackLzEntryToVram:
     stz z:<unpackPrevByte
     jmp MaskHist_UnpackToVram
 
-; LZ-decompresses entry A to 7F:6000, then MaskHist_UnpackToVramHigh.
+; LZ-decompresses entry A to setupGfxBuffer, then MaskHist_UnpackToVramHigh.
 Setup_UnpackLzEntryToVramHigh:
     asl a
     asl a

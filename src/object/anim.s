@@ -222,11 +222,11 @@ SetupObj_NudgeHorizontal:
 @doneLeft:
     rts
 
-; Out: carry set if the object is off the map, or, with SETUPOBJ_MAP_COLLISION, hits a wall tile at one of the
-; points (x + w, y), (x - w, y), (x, y + h), (x, y - h) around (mapX, mapY + groundOffset), w/h from
-; SetupObj_MapBoxSizes by sizeIndex (contact bits 1, 4, 2, 8). Also reads its ground layer. Collision map 7F:0000,
-; tile attributes 7F:B800, each +$4000/+$400 for flag bit 1 and again for bit 15 of actor 0's layerFlags word.
-; Out: X = setupCurObject (not on the off-map exit).
+; Out: carry set if the object is off the map, or, with SETUPOBJ_MAP_COLLISION, hits a wall tile at
+; one of the points (x + w, y), (x - w, y), (x, y + h), (x, y - h) around (mapX, mapY + groundOffset),
+; w/h from SetupObj_MapBoxSizes by sizeIndex (contact bits 1, 4, 2, 8). Also reads its ground layer.
+; Collision map 7F:0000, tile attributes layer1TileProps, each +$4000/+$400 for flag bit 1 and again
+; for bit 15 of actor 0's layerFlags word. Out: X = setupCurObject (not on the off-map exit).
 SetupObj_TestMapCollision:
     lda a:SetupObject::flags,x
     sta z:<setupCurFlags

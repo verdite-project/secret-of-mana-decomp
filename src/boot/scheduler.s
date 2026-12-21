@@ -959,7 +959,7 @@ Task_SetDirectPage:
     plp
     rts
 
-; Out: X = the current task's private block (+8). Unreferenced.
+; Out: X = the current task's private block (TaskBlock::privateBlock). Unreferenced.
 Task_GetPrivateBlock:
     phd
     php
@@ -979,7 +979,7 @@ Task_GetPrivateBlock:
     pld
     rts
 
-; Out: X = the current task's timer (+$C). Unreferenced.
+; Out: X = the current task's timer (TaskBlock::timer). Unreferenced.
 Task_GetTimer:
     phd
     php

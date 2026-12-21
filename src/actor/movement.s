@@ -159,7 +159,7 @@ Actor_ApplyZSpeed:
 
 ; Applies moveOverride and the ground tile to the move speeds of actor moveActor (X is reloaded
 ; from it). moveOverride bits 0/1 zero moveSpeedX/Y (and cancel bit 2/3 for that axis), bits 2/3 force them
-; from +$3A/+$3B; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
+; from pushSpeedX/pushSpeedY; only bit 7 is kept. Unless the actor is busy (effectState, actionKind), the party is scripted or it is the
 ; event's actor: a charge gauge of 2 or more slows both speeds to 1; groundEffect high nibble $D0
 ; triggers the tile's event (Event_TriggerFar; eventTriggerActor = +$5B, eventOtherActor = X) when
 ; typeRecord+1 bit 7 and no event runs; $20 deflects or stops the step by frame phase (sound $EF
@@ -855,13 +855,14 @@ Party_LimitToScreen:
     stz z:moveSpeedY
     rts
 
-; Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not
-; when eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7,
-; or an event while a character has displayFlags bit 7); for a character whose step was deflected
+; Collision test for the step of actor moveActor. Runs Map_TestActorStep (for a character not when
+; eventFlags+1 bit 0, a door walk below mode 5, partyScriptControl / eventGatherPending bit 7, or an
+; event while a character has displayFlags bit 7); for a character whose step was deflected
 ; (moveDeflectedX/Y) it re-runs Party_LimitToScreen on the single-axis step. Then reads the target
 ; cell from the layer map (7F:0000, or 7F:4000 for moveLayerFlags bit 7) and its 4 property bytes
-; (7F:B800 / 7F:BC00), and updates moveLayerFlags (props bit 3: layer switch, bits 0-2: level).
-; Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2) set.
+; (layer1TileProps / layer2TileProps), and updates moveLayerFlags (props bit 3: layer switch, bits
+; 0-2: level). Out: carry set = blocked; clear = targetCellIndex, targetTileNumber, targetTileProps(2)
+; set.
 Actor_CheckTargetTile:
     sep #$20
     .a8

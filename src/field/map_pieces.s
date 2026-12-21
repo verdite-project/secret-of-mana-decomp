@@ -49,7 +49,7 @@ Map_LoadFrames:
     plb
     rts
 
-; Zeroes the stamp table 7F:FF00-FFFF (256 bytes; needs DB = $7F).
+; Zeroes stampTable (256 bytes; needs DB = $7F).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (16-bit A).
 Map_ClearStampTable:
     rep #$20

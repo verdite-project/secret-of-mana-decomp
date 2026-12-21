@@ -177,9 +177,11 @@ Combat_ApplyStatus:
     rtl
 
 ; STATUS_DEAD was removed: clears status, newStatus and pendingDamage / pendingMpLoss; a character
-; no controller drives restarts its AI (Ai_StartFar, A = $80 + slot). The controller test uses
-; the immediates #$D9-#$DB & 7 (1, 2, 3) instead of the RAM bytes, so only character 2 ever
-; restarts (looks like an original bug: lda # for lda).
+; no controller drives restarts its AI (Ai_StartFar, A = $80 + slot). The test compares the
+; character's bit (1, 2, 4 for slots 0-2) with each controller's mask & 7, but loads the
+; immediates #<controllerCharMask .. +2 ($D9-$DB, & 7 = 1, 2, 3) instead of the three
+; controllerCharMask bytes, so slots 0 and 1 never restart and slot 2 always does (an
+; immediate load where the RAM bytes were meant).
 Combat_OnRevive:
     .a16
     lda #$0000
@@ -201,15 +203,15 @@ Combat_OnRevive:
     inc a
 @storeSlotNumber:
     sta z:<rvSlotNumber
-    lda #$D9
+    lda #<controllerCharMask
     and #$07
     cmp z:<rvSlotNumber
     beq @done
-    lda #$DA
+    lda #<(controllerCharMask+1)
     and #$07
     cmp z:<rvSlotNumber
     beq @done
-    lda #$DB
+    lda #<(controllerCharMask+2)
     and #$07
     cmp z:<rvSlotNumber
     beq @done

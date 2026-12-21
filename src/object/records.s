@@ -103,7 +103,7 @@ SetupObj_StepSubpixel:
 @done:
     rts
 
-; State routine: when effectState is 0 and groundTile (+$4C) is 0, advances state and starts the
+; State routine: when effectState is 0 and groundTile is 0, advances state and starts the
 ; death (SetupObj_StartDeath). Out: carry clear (keep the record).
 SetupObj_CheckDefeated:
     ldx z:<setupCurObject
@@ -418,7 +418,7 @@ SetupObj_SelectFrameBankC7:
     .a16
     rts
 
-; Clears the object records 7E:E600-F7FF, 7E:0800-0A1F and 7E:0E60-105F by fixed-source WRAM
+; Clears the object records 7E:E600-F7FF, oamBuffer and 7E:0E60-105F by fixed-source WRAM
 ; DMA of Setup_ZeroByte.
 SetupObj_ClearAll:
     .a16
@@ -815,7 +815,7 @@ SetupObj_CallHandler:
     sta z:<handlerVector
     jmp (handlerVector)
 
-; Draws one object. In: X = record offset from 7E:E000. Sets the current object, scrolls the BG
+; Draws one object. In: X = record offset from actors. Sets the current object, scrolls the BG
 ; for a SETUPOBJ_BG_FRAME object, skips objects without SETUPOBJ_LOW_CELLS while mapEntityMode bit 6, runs
 ; the colour commands and the action handler, handles flicker (SETUPOBJ_DRAW_FLICKER: every
 ; other frame hidden), then emits the sprite pieces at oamIndex and sets setupDrawnFlag.

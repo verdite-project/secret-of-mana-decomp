@@ -855,7 +855,7 @@ SetupObj_SetPieceAttr:
     .a8
     rts
 
-; Emits the current object's piece list (7E:F800 + $80 per object) into OAM from setupOamSlot
+; Emits the current object's piece list (setupPieceLists + $80 per object) into OAM from setupOamSlot
 ; and advances setupOamSlot by the pieces drawn.
 SetupObj_DrawPieces:
     ldx z:<setupCurObject

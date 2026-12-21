@@ -182,7 +182,7 @@ Menu_RenderTextLine:
     jsr Menu_ConvertGlyphsTo2bpp
     rts
 
-; Converts 64 12-byte glyphs from 7E:9000 into $800 bytes of 2bpp tiles at uiTileStaging, two
+; Converts 64 12-byte glyphs from menuTilemap into $800 bytes of 2bpp tiles at uiTileStaging, two
 ; glyphs per $40 bytes (top tiles +$00/+$10, bottom tiles +$20/+$30); only the first $400
 ; are uploaded by the callers.
 Menu_ConvertGlyphsTo2bpp:
@@ -207,8 +207,9 @@ Menu_ConvertGlyphsTo2bpp:
     bne @nextGlyph
     rts
 
-; Converts the 8x12 glyph at menuTilemap+Y into a tile pair at uiTileStaging+X, both planes
-; set: rows 0-5 into rows 2-7 of the top tile, rows 6-11 into rows 0-5 of the tile at +$20
+; Converts the 8x12 glyph at menuTilemap+Y into a tile pair at menuTilemap+1024+X (uploaded as
+; uiTileStaging), both planes set: rows 0-5 into rows 2-7 of the top tile, rows 6-11 into
+; rows 0-5 of the tile at +$20
 ; (Menu_ClearGlyphPadding zeroes the other rows). Out: X += $10, Y += 12.
 Menu_ConvertGlyphRows:
     jsr Menu_ClearGlyphPadding
@@ -236,7 +237,8 @@ Menu_ConvertGlyphRows:
     iny
     rts
 
-; Zeroes 4 bytes at uiTileStaging+X and +$2C+X (the blank rows of a glyph tile pair). Out: X += 4.
+; Zeroes 4 bytes at menuTilemap+1024+X and +1068+X (the blank rows of a glyph tile pair, in
+; the area uploaded as uiTileStaging). Out: X += 4.
 Menu_ClearGlyphPadding:
     .a8
     lda #$04

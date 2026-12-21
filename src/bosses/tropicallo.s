@@ -143,7 +143,7 @@ Tropicallo_Ready:
 ; actor slot 4 is not active, allocates a Brambler (Brambler_Update, flags $1811, spot 0 of
 ; Tropicallo_BramblerSpots, targetSlot 0, hp 1, params+0 = self) and the same for slot 5 (flags $1911,
 ; spot 4, targetSlot 1); params+0 counts them. Then state 2, params+2 = 1. Original slip: after the
-; first spawn X = 1, so the second spot is looked up with the byte at 7E:0043 as spawnParam.
+; first spawn X = 1, so the second spot is looked up with the byte at 7E:0043 (joypadHeld+1) as spawnParam.
 Tropicallo_SpawnBramblers:
     ldx z:<setupCurObject
     lda a:SetupObject::spawnParam,x

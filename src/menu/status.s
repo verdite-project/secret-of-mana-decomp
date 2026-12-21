@@ -535,7 +535,7 @@ WeaponLevels_PutLevel:
     ldx #$0040
     stx a:.loword(charFieldOffset)
 
-; Appends nibble uiLoopCount of the 4-byte nibble table at Actor offset $180 + charFieldOffset of
+; Appends nibble uiLoopCount of the 4-byte nibble table at Actor::statBlock + charFieldOffset of
 ; menuCharacter (even index = high nibble) as a digit; the value is also left in
 ; shownSkillNibble.
 Menu_PutSkillNibble:
@@ -1364,7 +1364,8 @@ Status_BuildBarTiles:
     jsl Menu_UploadTilesFar
     rts
 
-; Writes A to 8 bytes (4 rows of a 2 bpp tile) at uiTileStaging + X.
+; Writes A to 8 bytes (4 rows of a 2 bpp tile) at menuTilemap+1024+X (the area uploaded as
+; uiTileStaging).
 Status_FillTileRows:
     .i16
     ldy #$0004

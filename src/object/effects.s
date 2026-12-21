@@ -185,9 +185,9 @@ SetupBurst_InitParticles:
     bcc @nextParticle
     rts
 
-; Sets one pixel of the 128 x 64 canvas at 7F:6000 (8 x 8 4bpp tiles, 16 tiles per row): planes 1-3 always,
-; plane 0 for odd particles, so the pixel takes colour 14 (even particle) or 15 (odd).
-; In: A = x | y << 8 (whole pixels), particlePtr = particle address (bit 3 = odd), DB = $7F.
+; Sets one pixel of the 128 x 64 canvas at setupGfxBuffer (8 x 8 4bpp tiles, 16 tiles per row):
+; planes 1-3 always, plane 0 for odd particles, so the pixel takes colour 14 (even particle) or 15
+; (odd). In: A = x | y << 8 (whole pixels), particlePtr = particle address (bit 3 = odd), DB = $7F.
 ; Uses setupCallVector as the byte pointer. Returns with 16-bit A and index.
 SetupBurst_PlotParticle:
     sta z:<pixelXY

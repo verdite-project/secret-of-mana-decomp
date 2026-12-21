@@ -139,7 +139,7 @@ SetupObj_PaletteTaskStatesAlt:
     .addr .loword(PaletteFade_Finish)
 
 ; Palette task state 0 (SetupObj_PaletteTaskStates): prepares the fade of a whole palette row.
-; rowAddress = bgPaletteShadow row (7E:0600 + 32 * low byte of target); the row's 16 colours are split
+; rowAddress = bgPaletteShadow + 32 * low byte of target; the row's 16 colours are split
 ; into record + $100 (currentRgb), the 16 colours of paletteId (SetupGfx_PaletteAddrs, bank $C2, copied
 ; to fadeTargetColours first) into record + $160 (targetRgb). In: setupCurObject. Out: state = 1, carry clear.
 PaletteFade_StartRow:

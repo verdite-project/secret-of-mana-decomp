@@ -56,12 +56,12 @@ Field_ShiftPartyAndPanCamera:
     rts
 
 ; Field NMI (through nmiVector). INIDISP forced blank, HDMA off; BGMODE/TM from bgModeShadow/tmShadow
-; when bit 2 of bgModeShadow. CGRAM DMA of 512 bytes from 7E:0600 (7E:BE00 with paletteAltSource)
-; when dialogueRequests bit 5, when lastDoor is set and hdmaenShadow had bits 0-1 (cleared, after
-; Field_NmiRestoreBgPalette), or when nmiRequest & 5; OAM DMA ($220 bytes from oamBuffer) when
-; nmiRequest & 9; with bit 0: frameCounter++, Map_UploadTilemapStrips, Field_NmiUploadHudAndTiles,
-; Sprite_StreamTiles, Field_NmiSetScroll; then Field_NmiDialogueWindow, HDMAEN = hdmaenShadow,
-; INIDISP = brightness, nmiRequest = 0. Saves and restores A, X, Y, D, DB.
+; when bit 2 of bgModeShadow. CGRAM DMA of 512 bytes from bgPaletteShadow on (tintedPalette with
+; paletteAltSource) when dialogueRequests bit 5, when lastDoor is set and hdmaenShadow had bits 0-1
+; (cleared, after Field_NmiRestoreBgPalette), or when nmiRequest & 5; OAM DMA ($220 bytes from
+; oamBuffer) when nmiRequest & 9; with bit 0: frameCounter++, Map_UploadTilemapStrips,
+; Field_NmiUploadHudAndTiles, Sprite_StreamTiles, Field_NmiSetScroll; then Field_NmiDialogueWindow,
+; HDMAEN = hdmaenShadow, INIDISP = brightness, nmiRequest = 0. Saves and restores A, X, Y, D, DB.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 Field_Nmi:
     rep #$30
@@ -284,7 +284,7 @@ Field_NmiDialogueWindow:
     rts
 
 ; NMI uploads: for each HUD record with byte 5 set, seven tile bytes (record bytes 6, 7, 0-4) to the
-; VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from 7F:FF00, built
+; VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from stampTable, built
 ; by Field_DrawBg3SceneColumn) to bg3SceneVram; with tileAnimFlags bit 7 (cleared), $80 bytes from
 ; bank $DC tileAnimSource to tileAnimVram; with tileAnim2Count bit 7 (cleared), each pending record
 ; of tileAnim2Records (7F:8200, $10 bytes each): modes 2-3 two VRAM words, $0A/$0B/$0D four words

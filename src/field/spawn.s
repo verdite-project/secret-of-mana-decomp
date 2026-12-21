@@ -34,8 +34,8 @@ Entity_LoadList:
 
 ; Copies entityCount 8-byte entity records (entityRecordPtr, set by Object_ClearAll) into the
 ; 16-byte entityTable entries (Entity_CopyRecord). When mapChangeFlags bit 7 was set (it is
-; cleared here) the positions saved at cameraSaveState+$70 (3 bytes per entity, all 48) replace
-; entityTable +10/+11/+12.
+; cleared here) the positions saved in cameraSaveState's entityPositions (3 bytes per entity,
+; all 48) replace the entries' tileX / tileY / placement.
 Entity_CopyList:
     rep #$10
     .i16
@@ -94,8 +94,9 @@ Entity_CopyList:
     bcc @restoreLoop
     rts
 
-; Copies one 8-byte record from [entityRecordPtr] into entityTable+8..+15 at X, sets +7 = bit 7
-; of the record's y byte | (bit 7 of its x byte) >> 1, and +0 = 1 (present, not spawned).
+; Copies one 8-byte record from [entityRecordPtr] into EntityRecord flagIndex..event of the
+; entityTable entry at X, sets flags = bit 7 of the record's y byte | (bit 7 of its x byte) >> 1,
+; and state = 1 (present, not spawned).
 ; In: X = entityTable offset. A 16-bit inside.
 Entity_CopyRecord:
     .i16
@@ -172,7 +173,7 @@ Entity_SpawnInitial:
     rts
 
 ; Scans entityTable from entry Y for an entity that may spawn into actor slot X: stops at an empty
-; entry (+0 = 0), skips spawned ones (+0 bit 7), tries the rest (Entity_TrySpawn), at most
+; entry (state 0), skips spawned ones (state bit 7), tries the rest (Entity_TrySpawn), at most
 ; entityScanLeft entries and not past entry 48. In: X = actor slot, Y = entityTable offset.
 ; Out: carry set = spawned (Y = its entry), clear = none; running off entry 48 also returns set.
 Entity_FindSpawnable:
@@ -202,13 +203,14 @@ Entity_FindSpawnable:
     rts
 
 ; Tries to spawn entity Y into actor slot X. The entity's flag condition must hold
-; (Entity_CheckFlagCondition) and, unless entityTable+7 bit 6, it must be inside the spawn window
+; (Entity_CheckFlagCondition) and, unless its flags bit 6, it must be inside the spawn window
 ; (Entity_IsInWindow). Types $57-$7F are set-up objects: objectSetupMode = $80, setupSpawnX/Y =
 ; tile x/y * 16, Setup_RunMapObjectsFar runs the type's script. Other types fill actor X:
 ; slotState 1, a previous offscreen occupant's position saved (Entity_SavePosition), fields
-; +$02-$61 cleared, spawnPlacement, spawnTypeId, objectEvent (+$3C-$3F) = entityTable+12-15, typeId, frameBank ($D2 when type bit 7, else
-; $D3), type record, position tile * 16 + 8, facing and layer from +$3C, entity links (entityOffset,
-; entityTable+2, +0 = $81). Normally it then sets palette bits from +$3C, Entity_SetSpritePriority and
+; +$02-$61 cleared, spawnPlacement / spawnTypeId / objectEvent = the entry's placement / typeId /
+; event, then typeId, frameBank ($D2 when type bit 7, else $D3), type record, position tile * 16 + 8,
+; facing and layer from spawnPlacement, entity links (entityOffset, the entry's actorOffset,
+; state = $81). Normally it then sets palette bits from spawnPlacement, Entity_SetSpritePriority and
 ; Ai_StartFar; in mapEntityMode bit 7 it calls Entity_SetSpritePriority and falls through into
 ; Entity_InitPaletteAndMonster (palette, monster stats, AI). Out: carry set = spawned, clear = not.
 Entity_TrySpawn:
@@ -451,7 +453,7 @@ Entity_SetSpritePriority:
     rts
 
 ; Tests whether entity Y's tile position lies in the spawn window: spawnLeft1/spawnTop1, or
-; spawnLeft2/spawnTop2 when entityTable+12 bit 3, with size spawnWidth x spawnHeight. Both wrap
+; spawnLeft2/spawnTop2 when its placement bit 3, with size spawnWidth x spawnHeight. Both wrap
 ; with layer1Width/Height. Out: carry set = inside.
 Entity_IsInWindow:
     sep #$20
