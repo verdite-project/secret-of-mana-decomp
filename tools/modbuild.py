@@ -497,18 +497,8 @@ class ModPlan:
             taken = 0
             if need > trailing:
                 # padding runs inside the area, the ones after the first changed range first
-                fills = []
-                for r in area[5]:
-                    if getattr(r, "fixed", False):
-                        continue
-                    stop = g.stop.get(r.off, r.offend)
-                    for (fo, fe) in g._fill_runs(r):
-                        # a unit moves only as one piece: no fill byte inside one may be left out
-                        if g._in_unit(fo, fe):
-                            continue
-                        if fe == stop or p.kind[fe] != 0:
-                            fills.append((0 if fo >= first[name].o else 1, -(fe - fo), fo, fe))
-                for (_after, _neg, fo, fe) in sorted(fills):
+                fills = padding_runs(g, area, first[name].o)
+                for (_after, _neg, fo, fe) in fills:
                     if trailing + taken >= need:
                         break
                     k = min(fe - fo - 1, need - trailing - taken)
@@ -597,6 +587,60 @@ class ModPlan:
         if cur < ln:
             out.append((None, '    .incbin "%s", $%X, $%X' % (inc, cur, ln - cur)))
         g.stats["asset_bytes"] += ln
+
+
+def padding_runs(g, area, first):
+    """The fill runs of an area that a size change may take bytes from, in the order they are
+    taken: [(0 if after `first` else 1, -length, start, end)]. Not in a `fixed` file, not in a
+    unit (it moves only as one piece), and only padding: a run that ends its file or is followed
+    by code, typed or codec data (the runs the shifted build uses). Each run keeps one byte."""
+    p = g.p
+    fills = []
+    for r in area[5]:
+        if getattr(r, "fixed", False):
+            continue
+        stop = g.stop.get(r.off, r.offend)
+        for (fo, fe) in g._fill_runs(r):
+            if g._in_unit(fo, fe):
+                continue
+            if fe == stop or p.kind[fe] != 0:
+                fills.append((0 if fo >= first else 1, -(fe - fo), fo, fe))
+    return sorted(fills)
+
+
+def room(g):
+    """Room for growth of every memory area of the normal layout, as _check_room counts it:
+    -> [(area name, bytes free at the end of the area, bytes it may take from padding runs, all
+    files fixed)]."""
+    out = []
+    for area in g.areas:
+        last = area[5][-1]
+        trailing = last.offend - g.stop.get(last.off, last.offend)
+        pad = sum(fe - fo - 1 for (_a, _n, fo, fe) in padding_runs(g, area, area[5][0].off))
+        out.append((area[0], trailing, pad, all(getattr(r, "fixed", False) for r in area[5])))
+    return out
+
+
+def main():
+    """python tools/modbuild.py --room: print the room for growth of every memory area."""
+    import argparse
+    ap = argparse.ArgumentParser(description=main.__doc__)
+    ap.add_argument("--room", action="store_true", required=True,
+                    help="bytes free at the end of each area + bytes usable in its padding runs")
+    ap.parse_args()
+    import db as dbmod
+    import trace as tracemod
+    import analysis
+    import gen
+    database = dbmod.DB()
+    prog = analysis.Program(tracemod.load_image(database), database)
+    g = gen.Generator(prog)
+    g._prepare()
+    print("%-12s %8s %8s  %s" % ("area", "at end", "padding", ""))
+    for (name, trailing, pad, fixed) in room(g):
+        if trailing or pad:
+            print("%-12s %8d %8d  %s" % (name, trailing, pad, "fixed: no size change allowed" if fixed else ""))
+    print("every other area: 0 + 0")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -725,3 +769,7 @@ def report(plan, g, build_dir, built):
     lines.append("unchanged codec ranges that moved: %d%s" % (
         moved, (": " + ", ".join(moved_list[:12]) + (" ..." if len(moved_list) > 12 else "")) if moved else ""))
     return lines, errors
+
+
+if __name__ == "__main__":
+    main()

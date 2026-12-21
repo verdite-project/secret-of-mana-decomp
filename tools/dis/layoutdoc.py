@@ -95,7 +95,8 @@ def render(old_section):
         by.setdefault(m, []).append((a, e, p, fx))
     ncode = sum(1 for x in mm if x[2] != "data")
     out = [INTRO]
-    out.append("%d directories, %d files (%d with code, %d data files).\n" % (len(by), len(mm), ncode, len(mm) - ncode))
+    out.append("%d directories, %d files (%d in `src/data/`, %d in the other directories).\n" % (
+        len(by), len(mm), len(mm) - ncode, ncode))
     for m, lst in by.items():
         d = os.path.dirname(lst[0][2])
         out.append("## `src/%s/` (%d file%s)\n" % (d, len(lst), "" if len(lst) == 1 else "s"))

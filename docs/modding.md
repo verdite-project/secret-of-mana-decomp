@@ -164,12 +164,14 @@ this kind: stats, colours, tiles, a word replaced by one of the same encoded len
    - The area must have room: free space at its end, then `$00`/`$FF` padding runs inside it that
      end a file or are followed by code (the same runs the shifted build uses). Almost every bank
      is full. Free space today (bytes at the end of the area + usable padding): `BANK_CA` 144,
-     `BANK_DB` 17 + 209, `BANK_C1` 0 + 110, `BANK_02` 0 + 31, `BANK_D3` 32, `BANK_D9` 33,
-     `BANK_C8` 32 (the areas `BANK_D9` and `BANK_C8` hold no range whose codec accepts a size
-     change). Every other area has none, so growth there must be paid for by shrinking something
+     `BANK_DB` 17 + 209, `BANK_C1` 0 + 110, `BANK_02` 0 + 31, `BANK_D3` 32, `BANK_C8` 32 (the
+     area `BANK_C8` holds no range whose codec accepts a size change). The `fixed` areas `BANK_D8`
+     (52) and `BANK_DA` (94) end in free bytes too, but nothing in them may change size. Every
+     other area has none, so growth there must be paid for by shrinking something
      else in the same area (an edit may remove bytes too, for example an unreferenced script; the
      codec reports which ones are unreferenced). A `--mod` build that does not fit prints the
      room of the area (`free: N at the end of the area + M in padding runs`).
+     `python tools/modbuild.py --room` prints these figures for every area from the current tree.
 
 A size change that breaks one of these rules stops the build:
 

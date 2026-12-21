@@ -27,8 +27,11 @@ UTF-8; pictures are indexed PNG (pixel indices only; the PNG palette is ignored)
 ## Codecs
 
 Byte counts are the ROM bytes claimed by each manifest (sum of the ranges in
-`db/assets/<codec>.txt`). The build's "... from codecs" figure for the same 377 ranges is about 48,000 bytes
-smaller: its counter does not count every claimed byte as a codec byte.
+`db/assets/<codec>.txt`). The build's "... from codecs" figure for the same 377 ranges,
+1,840,154, counts only the bytes written as `.incbin`: the other 47,959 claimed bytes are the
+23,912 pointer fields inside the ranges, which the generator writes as lines of their own (label
+references, `.addr` / `.faraddr`, so that they follow a move; one, at `Stats_SpecialAttacks`,
+as `.byte`).
 
 | Codec (`tools/formats/`) | Manifest ranges / bytes | Covers (main ranges) | Assets (`assets/...`) | Format pages | Extra commands |
 |---|---|---|---|---|---|
