@@ -199,7 +199,7 @@ RingMenu_UploadIconsFar:
     jsr RingMenu_UploadIcons
     rtl
 
-; Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 3 at
+; Uploads the icons of the ring's entries from X (= ringEntryWords): 8 at VRAM $6E00 and 4 at
 ; $7000 (RingMenu_UploadEntryIcons); in a spell list (ringModeFlags bit 7) three spell icons at
 ; $6E00 through RingMenu_UploadSpiritIcon (called twice, then falls through into it).
 RingMenu_UploadIcons:
@@ -215,7 +215,7 @@ RingMenu_UploadIcons:
 ; Uploads one spell-list icon (RingMenu_UploadNextIcon) and, when its entry word is not $FFFF and
 ; its ringEntryFlags high byte is non-zero, icon + 1 at iconVramAddr + $1E0 (iconVramAddr restored).
 ; In/Out: X = entry word pointer, += 2.
-; RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 3 at $7000,
+; RingMenu_UploadEntryIcons (inside): the normal ring, 8 icons at VRAM $6E00 and 4 at $7000,
 ; ending with a bra into RingMenu_UploadNextIcon.
 RingMenu_UploadSpiritIcon:
     rep #$20

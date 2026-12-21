@@ -997,8 +997,9 @@ ControllerEdit_ToggleOption:
     rts
 
 ; Controller edit, high pad byte changed with a face button held: Right ControllerEdit_RotateNext,
-; Left ControllerEdit_RotatePrevious, each with cursor sound. When Left is not held X is pulled
-; twice, dropping the return into ControllerEdit_PickButton (harmless: its next instruction is rts).
+; Left ControllerEdit_RotatePrevious, each with cursor sound. On this path X is pulled twice
+; whether Left is held or not, dropping the return into ControllerEdit_PickButton (harmless:
+; its next instruction is rts).
 ControllerEdit_HandleDpad:
     jsr Menu_GetPadOffset
     phx

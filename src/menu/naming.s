@@ -295,7 +295,8 @@ NameEntry_CompareNames:
     rts
 
 ; New-game state: clears Actor bytes $180-$2FF of the three characters, sets their typeId and
-; baseType to $80-$82, clears gold and 7E:CC70, menuEntrance = $0075, actionGridCells = 15,
+; baseType to $80-$82, clears gold and newGameClearedByte, menuEntrance = $0075,
+; actionGridCells = 15,
 ; controllerConfig = 0. Sets DB = $7E itself.
 NewGame_InitState:
     phb

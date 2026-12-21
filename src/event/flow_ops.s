@@ -247,8 +247,8 @@ Event_AdvanceYield:
     rts
 
 ; Opcodes $10-$17: jump to script (opcode & 7) * $100 + operand: clears eventState so that Event_Trigger
-; starts it, and continues with it in the same frame when it started (eventState non-zero); otherwise
-; (a door or spot id) the script ends and the frame ends.
+; starts it, and continues with it in the same frame when it started (eventState non-zero), which is
+; always the case (every id up to $7FF is a script); otherwise the frame would end.
 Event_OpJump:
     stz z:eventState
     rep #$20
@@ -552,7 +552,7 @@ Event_StoreFlagNibble:
     brl Event_Update
 
 ; Opcode $2B: adds character (operand & $0F) to the party: slotState = 1 (word store: +1 cleared),
-; position of eventOtherActor, speeds 0, layerFlags / +$8E / groundTile of eventTriggerActor, facing opposite
+; position of eventOtherActor, speeds 0, layerFlags / groundAttr / groundTile of eventTriggerActor, facing opposite
 ; to eventTriggerActor's, animKey = $FF; starts its AI (Ai_StartFar) and tail-jumps to Hud_RebuildSynced.
 ; Steps 2 bytes.
 Event_OpPartyAdd:

@@ -68,7 +68,8 @@ ControllerEdit_BuildOrder:
     jsr ControllerEdit_DrawButtons
     rtl
 
-; Redraws the option picture (widget at C7:75D2) and mirrors it when the option is set. JSL.
+; Redraws the option picture (widget at Menu_ControllerWidgets+1) and mirrors it when the
+; option is set. JSL.
 ControllerEdit_RedrawOption:
     stz a:.loword(menuBlockAttr)
     phb

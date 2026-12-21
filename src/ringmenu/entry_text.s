@@ -273,7 +273,7 @@ Text_AppendDigit:
     rts
 
 ; Shop details at ringHelpText+4: in the forge an arrow and the weapon's next level (menuTargeting
-; of Shop_GetForgeWeapon + 1; blanks when the entry is disabled); then the price
+; of Shop_GetForgeWeapon + 1; three $BF characters when the entry is disabled); then the price
 ; (Text_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
 Shop_AppendPrice:
     rep #$30

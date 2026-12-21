@@ -210,7 +210,7 @@ Fx_AllocDmaDescriptor:
     rts
 
 ; Releases DMA descriptor X (0 = nothing): uncounts its group (a count that would drop to 1 or
-; below becomes 0); for FX_DMA_HDMA removes the channel mask (held in vmain) from fxHdmaChannels,
+; 0 becomes 0; a count of 0 wraps to $FF); for FX_DMA_HDMA removes the channel mask (held in vmain) from fxHdmaChannels,
 ; clears its fxHdmaChannelUse byte and, for mask $80, fxHdmaChannel7Desc; then kind = 0.
 ; Frees no memory.
 Fx_ReleaseDmaDescriptor:
@@ -446,8 +446,9 @@ Fx_RunDmaQueueNow:
 ; dmap / bbad / vmain / source / size stored in it and the destination register chosen by kind
 ; (1 VRAM address, 2 CGRAM, 3 WRAM 24-bit, others OAM address); D = $4300 / $2100 meanwhile.
 ; After each transfer it stops once the vertical blank is over (scanline below $E0, HVBJOY bit 7
-; clear or DASL7 not 0) and stores the number of loop steps run in fxDmaRunCount. HDMA descriptors
-; never reach this queue.
+; clear or DASL7 not 0) and stores in fxDmaRunCount the number run before that last transfer (the
+; last one stays counted as not run); when the whole queue ran but the blank is over (and
+; fxDmaImmediate is 0) fxDmaRunCount is lowered by 1 the same way. HDMA descriptors never reach this queue.
 Fx_ExecuteDmaQueue:
     phd
     php

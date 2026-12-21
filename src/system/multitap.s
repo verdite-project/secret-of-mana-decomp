@@ -74,8 +74,8 @@ Multitap_Signature0:
 
 ; Detects multitaps: waits for auto-read to end, then with the latch held high reads 8 bits of
 ; data line 2 of each port, then 8 more with it released. A port whose first byte is $FF and
-; second is not is a multitap. Uses the caller's frame (D unchanged; z:$11-$14 scratch).
-; Out: caller's z:$01 bit 7 = multitap on port 1, bit 6 = on port 2.
+; second is not is a multitap. Uses the caller's frame (D unchanged; port1/port2 Latched/ReleasedBits at z:$11-$14 scratch).
+; Out: caller's multitapFlags bit 7 = multitap on port 1, bit 6 = on port 2.
 Joy_DetectMultitap:
 @multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
 @port1ReleasedBits = $11                ; the next 8 bits with the latch released
@@ -147,8 +147,8 @@ Multitap_Signature1:
 ; Reads five pads through a multitap on port 2: pad 1 = JOY1, pads 2 and 3 = JOY2 and
 ; JOY4 (data lines 1 and 2 of port 2), then with WRIO bit 7 low it clocks 16 bits of
 ; pads 4 and 5 serially. Uses the caller's frame (D unchanged).
-; Out: caller's z:$0A pad 1, z:$08 pad 2, z:$06 pad 3, z:$04 pad 4, z:$02 pad 5;
-; z:$0C-$10 the signature nibbles plus one more bit per pad.
+; Out: caller's pad1Buttons-pad5Buttons (z:$0A, $08, $06, $04, $02); pad1Signature-pad5Signature
+; (z:$10-$0C) the signature nibbles plus one more bit per pad; multitapFlags cleared.
 Joy_ReadMultitapPort2:
 @multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
 @pad5Buttons = $02                      ; clocked serially with WRIO bit 7 low; not copied out

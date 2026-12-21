@@ -337,7 +337,8 @@ Fx_StepStreaksThunk:
     rts
 
 ; Starts the field effect (Fx_InitFieldEffectFar): heap with $238 engine bytes, sprite pool
-; (single sprites, group priority $0F) and Fx_InitFieldParticles, whose record goes to fxFieldEffect.
+; (mode 3: single sprites and no OAM high-table writes; group priority $0F) and
+; Fx_InitFieldParticles, whose record goes to fxFieldEffect.
 Fx_InitFieldEffect:
     phd
     php
@@ -365,7 +366,7 @@ Fx_InitFieldEffect:
     pld
     rts
 
-; Hides the first 24 OAM entries (oamBuffer bytes $0000-$0061 = $F0, 6 bytes of oamHighBuffer = 0)
+; Hides the first 24 OAM entries (oamBuffer bytes $0000-$005F = $F0, 6 bytes of oamHighBuffer = 0)
 ; and sets oamIndex = $60 / oamHighIndex = 6 so the game's own sprites come after them.
 Fx_ResetOamBuffer:
     phd
@@ -410,8 +411,8 @@ Fx_ResetOamBuffer:
     rts
 
 ; Updates the field effect each frame (Fx_UpdateFieldEffectFar) while eventFlags+$F7 bits 0-3 = n
-; is non-zero: interval (+$10E) = Fx_FieldSpawnIntervals[n - 1], the countdown (+$10C) is capped to
-; it, then Fx_ResetOamBuffer, Fx_UpdateFieldParticles and nmiRequest bit 3. n = 0: nothing.
+; is non-zero: spawnInterval = Fx_FieldSpawnIntervals[n - 1], spawnTimer is capped to it, then
+; Fx_ResetOamBuffer, Fx_UpdateFieldParticles and nmiRequest bit 3 (NMI_REQUEST_OAM). n = 0: nothing.
 Fx_UpdateFieldEffect:
     phd
     php

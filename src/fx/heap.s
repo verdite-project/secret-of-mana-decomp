@@ -9,7 +9,8 @@
 .export Fx_InitHeap, Fx_Alloc, Fx_AllocFilled, Fx_Free
 
 ; Initialises the heap: clears the first X bytes at 7E:8200 (engine variables and run
-; map) and reserves them, then reserves 7E:9000-A25F (blocks $38 on). In: X = byte count.
+; map) and reserves them, then reserves $125F bytes from block $38 (rounded up: 7E:9000-A27F),
+; keeping fxHeapFirstFree as the first reservation left it. In: X = byte count.
 Fx_InitHeap:
     phd
     php
@@ -173,8 +174,9 @@ Fx_AllocBlocks:
     pld
     rts
 
-; Frees the run of blocks at X: clears its run byte, shortens the run lengths of the
-; free blocks before it and lowers fxHeapFirstFree. X = 0 or not on a block boundary: nothing.
+; Frees the run of blocks at X: clears the run and owner bytes of every block from X to the run's
+; end, shortens by that length the run bytes of the blocks before X in the same run (X inside a
+; run) and lowers fxHeapFirstFree. X = 0, not on a block boundary or a free block: nothing.
 Fx_FreeBlocks:
 @blockIndex = $01
 @address = $02                          ; X at entry
@@ -255,7 +257,7 @@ Fx_FreeBlocks:
     rts
 
 ; Allocates memory. In: X = size in bytes (rounded up to 64-byte blocks).
-; Out: X = address.
+; Out: X = address, or 0 when no run is free (Fx_AllocBlocks).
 Fx_Alloc:
     phd
     php
