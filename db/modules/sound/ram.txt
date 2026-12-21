@@ -13,7 +13,7 @@
 7E:1E18 2 soundDirectoryPtr         scope=soundSampleTables
 7E:1E1A 2 soundAdsrPtr              scope=soundSampleTables
 7E:1E17 2 soundBytesNeeded          note=ARAM bytes needed by the instruments still to load
-7E:1E24 2 soundSlotIndex            note=index of the next free sample slot (x2)
+7E:1E24 2 soundSlotIndex            note=sample slot index (x2): the next free slot while samples are uploaded; while the kept samples are packed, the end of the slots that have a length
 7E:1E28 32 soundSlotInstrument      note=16 slots: instrument id resident in ARAM, 0 = free
 7E:1E48 34 soundSlotStart           note=17 words: ARAM start of each slot (entry 16 = end)
 7E:1E6A 32 soundSlotLength          note=16 words: sample length of each slot

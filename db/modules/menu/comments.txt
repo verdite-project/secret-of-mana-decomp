@@ -482,9 +482,10 @@ C7:5D00 head Out: X = offset of slot fileListSlot, + SAVE_BACKUP_OFFSET when sav
 C7:5D00 head   Entered with A 16-bit.
 C7:5D17 head Formats Y (0-65535) as decimal digit characters ($B5 + digit) into textNameCopy + 6-10,
 C7:5D17 head   leading positions 0; Y = 0 gives a single "0". Uses the hardware divider (DB = 0).
-C7:5D68 head Renders two text rows of the slot being listed (fileListSlot, named windowKind in this
-C7:5D68 head   code) at FileMenu_SlotVramAddresses[slot] + textRowVramStep; leaves textRowVramStep =
-C7:5D68 head   $1C0. In: X = end of the text.
+C7:5D68 head Renders two text rows of the slot being listed (listedFileSlot; the cell is fileListSlot in
+C7:5D68 head   the other file-screen code and windowKind outside the menus) at
+C7:5D68 head   FileMenu_SlotVramAddresses[slot] + textRowVramStep; leaves textRowVramStep = $1C0.
+C7:5D68 head   In: X = end of the text.
 C7:5D96 head Far wrapper of MenuText_Render (Menu_DrawCharacterName). JSL.
 C7:5D9A head Terminates the menu text at X with 0 and renders renderRowsLeft rows of it: points textStreamPtr
 C7:5D9A head   at menuTextBuffer, clears menuModeFlags bit 0 and dialogueFlags, and per row runs

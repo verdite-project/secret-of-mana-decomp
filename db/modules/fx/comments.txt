@@ -283,9 +283,9 @@ C1:45E0 head   list, into fxRegShadows (low byte at register; Fx_RegisterHighTar
 C1:45E0 head   above 1: the word at that entry), then returns the frame list's nodes to fxRegFreeList and
 C1:45E0 head   empties it.
 C1:46B0 head Returns a random byte (Stub_Random_Next with DB = $7E). Out: A low byte.
-C1:46C3 head Returns a random number below A (A = 0 means 256): masks random bytes to the next power of two
-C1:46C3 head   and retries until the value is below the limit. In: A low byte = limit. Out: A low byte (0 for
-C1:46C3 head   limit 1).
+C1:46C3 head Returns a random number below A (A = 0 means 256): masks random bytes with the smallest power of
+C1:46C3 head   two not below the limit, minus 1, and retries until the value is below the limit.
+C1:46C3 head   In: A low byte = limit. Out: A low byte (0 for limit 1).
 C1:4708 head Out: A = X = 1 << (A & 15).
 C1:4720 head Returns the index (0-15) of the highest set bit of X, or $FFFF if X = 0. Out: A.
 C1:4738 head Fills memory. In: X = address, Y = count, A = byte.

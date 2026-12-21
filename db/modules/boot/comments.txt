@@ -375,8 +375,9 @@
 7E:AF3C head (Mem_Alloc). In: X = size.
 7E:AF59 head Allocates a run of 128-byte heap blocks in bank 7F: the first run of free heapBlockRun
 7E:AF59 head entries from heapFirstFree, marked with the blocks left (n..1) and the current task in
-7E:AF59 head heapBlockOwner; updates heapPeakBlocks and, when the run starts at heapFirstFree, moves that
-7E:AF59 head past it. In: A low = number of blocks. Out: X = address, 0 when no run fits.
+7E:AF59 head heapBlockOwner; raises heapPeakBlocks to the run's last block index and, when the run starts
+7E:AF59 head at heapFirstFree, moves that past it.
+7E:AF59 head In: A low = number of blocks. Out: X = address, 0 when no run fits.
 7E:B00F head Frees the heap run that starts at address X (ignored when X is 0, not 128-byte aligned or
 7E:B00F head a free block; an address inside a run is not rejected and frees that run's tail): clears its
 7E:B00F head n heapBlockRun / heapBlockOwner entries, walks back over preceding entries whose count
@@ -512,8 +513,8 @@
 7E:BF6E head ppuWritePool (64 nodes of 4 bytes); nodes 1-63 go on the free list (offset 0 means end
 7E:BF6E head of list, so node 0 is never used). Both lists start empty, each tail pointing at its
 7E:BF6E head list head word, which acts as a pseudo node.
-7E:BFDA head Queues the 38 default register writes from the (register, value) byte pairs at
-7E:BFDA head 7E:6072 (value high byte 0).
+7E:BFDA head Queues the 38 default register writes from the (register, value) byte pairs of
+7E:BFDA head ppuDefaultWrites (value high byte 0).
 7E:C01E head Out: X = ppuShadow.
 7E:C030 head Takes a free write node. In: A low = register ($21xx low byte). Out: X = Y = node with
 7E:C030 head register set and value preloaded from the shadow (at the register, or at the shadow
@@ -596,7 +597,8 @@
 7E:CA41 head it in from black; does not return.
 7E:CA56 head Exit routine of task 7E:60BE: does nothing. RTL.
 7E:CA65 head Loads the alternative scene's BG1 layer: a 4bpp tile area of 17 tiles from 7E:57C0
-7E:CA65 head ($220 bytes), colours 1-15 of a BG palette from 7E:51A0, and a 32x32 tilemap whose
+7E:CA65 head ($220 bytes), colours 1-15 of a BG palette from the 15 words at 7E:51A0 (Pal_Load
+7E:CA65 head spec $1E: first colour 1, count 15), and a 32x32 tilemap whose
 7E:CA65 head first 29 rows take their tile numbers from altLayerTileNumbers (attribute =
 7E:CA65 head palette, priority).
 7E:CAF8 head Loads the layer and sets colour math: CGWSEL 0 (fixed colour), CGADSUB $81 (bit 7 =
@@ -631,7 +633,8 @@
 7E:CD82 head Writes a text page into titleTilemap and uploads it: 29 rows of 32 tile numbers from
 7E:CD82 head titleTextPages + X, attribute titleTextAttribute. In: X = offset of the page in that table.
 7E:CDBF head Title graphics: a BG2 4bpp tile area of $80 tiles with 7E:4000-4FFF uploaded at its
-7E:CDBF head first tile (titleGraphicsVram), titlePalette (colours 1-14 from 7E:5120;
+7E:CDBF head first tile (titleGraphicsVram), titlePalette (colours 1-14 from the 14 words at 7E:5120,
+7E:CDBF head Pal_Load spec $1D;
 7E:CDBF head titleTextAttribute = its palette, priority), a 32x32 BG2 tilemap (titleTilemap, rows 29 on
 7E:CDBF head from Title_InitTilemapAndPalettes), TM |= BG2, BGMODE = 3, and the 9-byte zeroed
 7E:CDBF head titleBandHdmaTable.
@@ -643,7 +646,8 @@
 7E:CE6B head HDMA channel (titleBandHdma) the first time. Out: X = top line, Y = bottom line.
 7E:CFE2 head Picture task message (X, freed here): types 1, 2 and 4 (payload byte 0) are returned in
 7E:CFE2 head A; any other type (3 = row request) is answered with a new message whose payload byte 0
-7E:CFE2 head is 1 when payload byte 1 was 4, else 0, and A = 0. X clobbered.
+7E:CFE2 head is 1 when payload byte 1 was 4, else 0 (Msg_Alloc clears the first payload word), and
+7E:CFE2 head A = 0. X clobbered.
 7E:D023 head A flyer task ended: frees message X and clears its sender's id in titleChildTasks.
 7E:D051 head Starts 10 flyer tasks (descriptor 7E:5F1C) and enters their ids in free slots of
 7E:D051 head titleChildTasks.
@@ -674,7 +678,8 @@
 7E:D2FC head Sets BG1VOFS to $2F, starts the crawl task (in titleCaptionTaskId), then opens the TM
 7E:D2FC head band (centre line $70) from 2 to $40 lines, 2 lines every 3 frames. Out: A = 0 when the
 7E:D2FC head exit task ended it.
-7E:D348 head Scrolls BG1 up one line every 8 frames until BG1VOFS = -16. Out: A = 0 when the exit
+7E:D348 head Moves the BG1 picture down the screen one line every 8 frames (BG1VOFS - 1) until
+7E:D348 head BG1VOFS = -16: from the $2F Title_OpenBand sets, 63 lines. Out: A = 0 when the exit
 7E:D348 head task ended it.
 7E:D377 head Makes the band one line taller every 3 frames until its top is line $10. Out: A = 1
 7E:D377 head when done, 0 when the exit task ended it.
@@ -688,7 +693,7 @@
 7E:D445 head On a PAL console (STAT78 bit 4): full brightness, Title_DrawRegionMessage into
 7E:D445 head titleTilemap, upload, and halts for ever. Otherwise returns.
 7E:D473 head The title sequence: starts the sound task (descriptor 7E:649C), Title_CheckRegion, then
-7E:D473 head repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_ScrollBg1Up,
+7E:D473 head repeats rounds (Title_ShowPicture, 1380 frames, Title_OpenBand, 240, Title_SlideBg1Down,
 7E:D473 head 198, Title_WidenBand, 2 waves of 3 x (Title_StartFlyers, 300 frames) + 300 frames,
 7E:D473 head Title_EndRound) until a step returns 0 (the exit task reported). Then kills the sound task
 7E:D473 head if ready, fades out, waits until the sound task is ready, kills it and, when

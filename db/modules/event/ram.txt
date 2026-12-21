@@ -2,6 +2,7 @@
 # docs/formats/event-script.md.
 # --- event script VM (direct page 0, DB = $7E)
 7E:0004 1 eventOpcode            scope=eventVm note=opcode being executed
+7E:0004 1 combineFlagIndex       in=Event_OpCombineFlag,Event_OpCombineFlags note=index into eventFlags of the flag combined (script byte 2, written over the opcode)
 7E:0005 1 eventOperand           scope=eventVm note=first operand byte (A on entry to a handler)
 7E:004F 1 eventWaitTimer         note=frames left in an event wait
 # --- Event_OpIfActorByte
@@ -16,7 +17,7 @@
 7E:0000 1 walkOperand            in=Event_OpWalk note=script byte 2: bits 6-7 direction (0 up, $40 down, $80 right, $C0 left), bits 0-5 frames to walk (moveTimer); 0 frames = turn only
 7E:0001 1 walkSpeedMask          in=Event_OpWalk note=$FF, or 0 when the frame count is 0: and-ed into the speeds and the walk animation
 # --- Event_CombineFlag
-7E:0002 1 combinedFlagValue      in=Event_OpCombineFlag note=the flag's low nibble, then combined with the operand (or / eor by operand bits 5-7); stored when operand bit 7, jump taken when nonzero
+7E:0002 1 combinedFlagValue      in=Event_OpCombineFlag note=the flag's low nibble, then combined with the operand (or when operand bit 4 or 5, eor when bit 6); stored when operand bit 7, jump taken when nonzero
 # --- Event_OpIfFlagInRange
 7E:0001 1 flagRangeByte          in=C1:F144-C1:F150 note=script byte 2: low nibble the highest, high nibble the lowest flag value of the range
 7E:0000 1 flagRangeMax           in=Event_OpIfFlagInRange note=highest flag value in the range (byte 2 low nibble)
@@ -28,7 +29,7 @@
 7E:0002 2 actorByteTarget        in=Event_OpSetActorByte note=offset of the actor written (trigger actor, other actor or character n by the operand)
 # --- Event_OpIfController
 7E:0002 1 testCharacterBits      in=Event_OpIfController note=operand low nibble (3 -> 4): character bits to test; 0 = test that the controller drives nobody
-7E:0003 1 controllerCharBits     in=Event_OpIfController note=controllerCharMask of the controller in the operand's high nibble (0 = the first with bit 7 set, else controller 2)
+7E:0003 1 controllerCharBits     in=Event_OpIfController note=controllerCharMask byte of the controller in the operand's high nibble (n-1; 0 = byte 2, reached only when neither byte 0 nor 1 has bit 7)
 # --- event flag ops
 7E:0000 1 flagNibble             in=Event_OpIncFlag,Event_OpDecFlag,Event_OpSetFlag note=new low-nibble value stored into eventFlags,x (Event_StoreFlagNibble keeps the high nibble)
 7E:0010 2 refreshActor           in=Event_OpRefreshObjects note=actor being refreshed: from the last object slot ($1600, or $0A00 in the small entity mode) down to $0600

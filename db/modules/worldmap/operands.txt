@@ -70,7 +70,6 @@ C0:AAE5 .loword(Globe_ArcsinSineIndex)
 C0:AB44 .loword(Globe_ArcsinTable)
 C0:AB51 .loword(Globe_ArcsinTable)
 C0:AC18 .loword(FlatMap_NmiTrampoline)
-C0:AFA5 NMI_REQUEST_FRAME
 C1:FB32 .loword(actors+1*.sizeof(Actor)+Actor::animStep)
 C1:FB42 .loword(actors+2*.sizeof(Actor)+Actor::animStep)
 C1:FD45 actors+1*.sizeof(Actor)+Actor::xPos

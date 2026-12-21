@@ -224,8 +224,9 @@ C0:4A75 head   of bytes 7-8 | STATUS_TRANSFORMED.
 C0:4AFF head Adds the 2-bit bonus codes of weapon bytes 1-2 (Stats_BonusValues) to the attributes.
 C0:4B7D head Stats_AddArmorBonusBits for each of the three armour records (byte 0).
 C0:4B90 head Armour byte 0 bits 4-1: +5 to strength, agility, constitution, intelligence; -2 instead when
-C0:4B90 head   the armour byte shares a set bit with the byte at $0040 (bg3ScrollY; the code is BIT abs, where
-C0:4B90 head   BIT #$40 = armour bit 6 was probably meant). In: A = armour byte 0, X = statsActor.
+C0:4B90 head   the armour byte shares a set bit with bg3ScrollY (BIT abs with DB = $7E from
+C0:4B90 head   Stats_SelectActor reads that RAM cell; the mask test BIT #$40, armour bit 6, is the likely
+C0:4B90 head   intent). In: A = armour byte 0, X = statsActor.
 C0:4BBE head Agility - 1/16 under STATUS_IMMOBILE, then the five attributes to 1-99.
 C0:4BF9 head Defence and magic defence to 999, evade and magic evade to 99.
 C0:4C28 head Resets the three characters: clears pendingDamage, pendingHeal, pendingMpLoss/MpGain,
