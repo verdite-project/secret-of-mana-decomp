@@ -166,9 +166,10 @@ Start at [docs/README.md](docs/README.md). The main pages:
   group spell, chest traps, walks onto map triggers, the boss `$62` fight on the rebuilt padded
   ROM) gave 8 identical on the rotated ROM and 17 on the padded ROM, the others differing only in
   the kinds above, in a sound command seen one poll earlier, and in one run that falls a frame
-  behind after a vertical-blank poll missed by a few dots; no new gap. The 65 later jobs are in
-  `tools/emu/joblists/unexecuted.jsonl` and can be run again from the ROM alone
-  ([docs/emulator-harness.md](docs/emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)).
+  behind after a vertical-blank poll missed by a few dots; no new gap. The 892 jobs are in
+  `tools/emu/joblists/selection.jsonl` (with their rotated-ROM results in `selection_rot.tsv`) and
+  the 65 later jobs in `tools/emu/joblists/unexecuted.jsonl`; both can be run again from the ROM
+  alone ([docs/emulator-harness.md](docs/emulator-harness.md#the-selection-892-jobs)).
   Timing differs at all
   because moved data changes cycle counts: no instruction costs a different number of cycles
   because of its own address, but a pointer into moved data carries into its high byte at a
