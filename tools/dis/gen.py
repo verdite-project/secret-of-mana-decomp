@@ -78,16 +78,24 @@ def _hex(v, digits):
     return "$%0*X" % (digits, v)
 
 
+class MoveError(Exception):
+    pass
+
+
 class Generator:
-    def __init__(self, prog, asset_files=None, shift=None, mod=None):
+    def __init__(self, prog, asset_files=None, shift=None, mod=None, out=None, moves=None):
         """asset_files: {(start off, end off): include path} for asset ranges whose built file
         is usable; ranges missing from it fall back to the ROM slice. None = trust every manifest.
         shift: layout changes for a shifted test build (see plan_layout), None for the real layout.
         mod: a tools/modbuild.py ModPlan for a modified build (codec ranges that differ from the
-        ROM in content or size), None for the normal build."""
+        ROM in content or size), None for the normal build.
+        out: the mapping of an output ROM larger than the original (gameprofile.Profile.expanded).
+        moves: {source file: bank} of files that go into the banks this adds."""
         self.p = prog
         self.shift_spec = shift
         self.mod = mod
+        self.out = out or M
+        self.moves = moves or {}
         self.db = prog.db
         self.asset_files = asset_files
         self.slices = {}
@@ -130,6 +138,44 @@ class Generator:
                 r.segment = name
                 self.areas.append([name, r.off + r.delta, r.offend - r.off, r.image, 0xFF, [r]])
             prev = (key, r.offend)
+        self.all_areas = list(self.areas)            # the linker configuration also holds the areas left empty
+        if self.out is not M:
+            self._expand()
+
+    def _expand(self):
+        """Areas for the banks the output has and the original has not, and the files that move there."""
+        size = self.out.bank_size
+        new = {}
+        for off in range(M.size, self.out.size, size):
+            a = self.out.canon(off)
+            new[a >> 16] = ["BANK_%02X" % (a >> 16), a, min(size, self.out.size - off), "rom", 0xFF, []]
+        by_path = {r.path: r for r in self.p.regions}
+        for path, bank in self.moves.items():
+            r = by_path.get(path)
+            if r is None:
+                raise MoveError("%s is not a file of db/modules.txt" % path)
+            if bank not in new:
+                raise MoveError("%s: bank $%02X is not one the larger ROM adds (%s)" % (
+                    path, bank, " ".join("%02X" % b for b in new)))
+            if getattr(r, "fixed", False) or r.image != "rom":
+                raise MoveError("%s cannot move: it is %s" % (path, "`fixed`" if r.image == "rom" else "no part of the ROM"))
+            if r.run != r.start >> 16:
+                raise MoveError("%s cannot move: it runs in bank $%02X, a mirror of its own; only files that are "
+                                "assembled at their canonical address can" % (path, r.run))
+            area = next(a for a in self.areas if r in a[5])
+            area[5].remove(r)
+            to = new[bank]
+            to[5].append(r)
+            r.segment = to[0]
+            if sum(x.offend - x.off for x in to[5]) > to[2]:
+                raise MoveError("%s does not fit into bank $%02X any more" % (path, bank))
+        self.all_areas += new.values()
+        self.areas = [a for a in self.all_areas if a[5]]
+
+    def end_room(self, area):
+        """Bytes free at the end of an area: its trailing filler, and what files that moved away left."""
+        last = area[5][-1]
+        return area[2] - sum(r.offend - r.off for r in area[5]) + last.offend - self.stop.get(last.off, last.offend)
 
     def _in_unit(self, fo, fe):
         """True when the fill run fo..fe overlaps a `unit` (db/seeds.txt): a unit moves only as one
@@ -180,8 +226,8 @@ class Generator:
             last = regs[-1]
             fs = self._trailing_free(last)
             self.stop[last.off] = fs
-            free = last.offend - fs
-            if free:
+            free = self.end_room(area)
+            if last.offend > fs:
                 area[4] = p.img[last.offend - 1]
             if area[3] != "rom":
                 continue
@@ -700,7 +746,7 @@ class Generator:
                "# starts at a fixed address, everything inside it follows in order. Free space at the",
                "# end of an area is the linker's fill (fillval), so code and data may grow into it.",
                *self._mirror_note(), "", "MEMORY {"]
-        for (name, start, size, image, fill, _regs) in self.areas:
+        for (name, start, size, image, fill, _regs) in self.all_areas:
             f = "%O" if image == "rom" else '"%s.bin"' % image
             out.append("    %-12s start = $%06X, size = $%05X, type = ro, file = %s, fill = yes, fillval = $%02X;" % (
                 name + ":", start, size, f, fill))
@@ -1216,16 +1262,20 @@ class Generator:
         for c in self._comment(canon(o), "pre"):
             out.append((o, "    ; " + c if c else ""))
 
+    def _inner_labels(self, o, size, out):
+        """Labels in the middle of the pointer at o, defined in front of it."""
+        for inner in range(o + 1, o + size):
+            lab = self.p.labels.get(inner)
+            if lab is not None:
+                out.append((inner, "%s = * + %d" % (lab.name, inner - o)))
+                self._emitted.add(inner)
+
     def _emit_table(self, s, e, ents, size, out, state, jump=False):
         p = self.p
         img = p.img
         for n, o in enumerate(range(s, e, size)):
             self._data_label(o, out, state)
-            for inner in range(o + 1, o + size):
-                lab = p.labels.get(inner)
-                if lab is not None:            # a label in the middle of a pointer
-                    out.append((inner, "%s = * + %d" % (lab.name, inner - o)))
-                    self._emitted.add(inner)
+            self._inner_labels(o, size, out)
             v = int.from_bytes(img[o:o + size], "little")
             t = ents[n] if ents else None
             text = None
@@ -1389,6 +1439,7 @@ class Generator:
         else:
             self.sym_data.add(o)
             self.sym_data_size[o] = size
+        self._inner_labels(o, size, out)
         out.append((o, text))
         return True
 

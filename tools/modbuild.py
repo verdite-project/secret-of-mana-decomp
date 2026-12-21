@@ -488,8 +488,7 @@ class ModPlan:
             if name not in growth:
                 continue
             need = growth[name]
-            last = area[5][-1]
-            trailing = last.offend - g.stop.get(last.off, last.offend)
+            trailing = g.end_room(area)
             taken = 0
             if need > trailing:
                 # padding runs inside the area, the ones after the first changed range first
@@ -642,6 +641,11 @@ def main():
 # ---------------------------------------------------------------------------------------------
 # after the link
 
+def fix_size(rom, mapping):
+    """The ROM size byte of the header ($00:FFD7: the power of two in KB that holds the ROM)."""
+    rom[mapping.header + 0x17] = (len(rom) - 1).bit_length() - 10
+
+
 def fix_checksum(rom, mapping=None):
     """Recompute the internal checksum in the header ($00:FFDC complement, $00:FFDE sum) in place:
     the 16-bit sum of the image as the cartridge shows it (mapping.Mapping.checksum: the last part of
@@ -698,6 +702,10 @@ def report(plan, g, build_dir, built):
     p = plan.p
     lines = []
     errors = []
+
+    def out_addr(a):                        # the canonical address in the output ROM
+        o = g.out.rom_off(a)
+        return fa(g.out.canon(o) if o is not None else a)
     labels = read_labels(os.path.join(build_dir, P.output("labels")))
     segs = read_segments(os.path.join(build_dir, P.output("map")))
     errors += ["align: %s" % e for e in g.align_check(labels)]
@@ -711,7 +719,7 @@ def report(plan, g, build_dir, built):
     lines.append("changed ranges: %d" % len(ch))
     for a in ch:
         new_at = labels.get(ModPlan.marker_name(a.o))
-        at = ("now at %s" % fa(canon(to_off(new_at)) if to_off(new_at) is not None else new_at)) if new_at is not None else "address unknown"
+        at = ("now at %s" % out_addr(new_at)) if new_at is not None else "address unknown"
         moved = new_at is not None and new_at != p.value(a.o)
         sz = "%d -> %d bytes (%+d)" % (len(a.old), len(a.new), a.delta) if a.delta else "%d bytes, same size" % len(a.old)
         ndiff = sum(1 for i in range(min(len(a.old), len(a.new))) if a.old[i] != a.new[i]) if not a.delta else None
@@ -742,8 +750,7 @@ def report(plan, g, build_dir, built):
     for (name, start, size, image, fill, regs) in g.areas:
         if name not in touched:
             continue
-        last = regs[-1]
-        before = last.offend - g.stop.get(last.off, last.offend)
+        before = g.end_room((name, start, size, image, fill, regs))
         after = size - used[name] if name in segs else None
         tr, taken = plan.area_room.get(name, (before, 0))
         note = (", %d taken from padding runs" % taken) if taken else ""
@@ -759,7 +766,7 @@ def report(plan, g, build_dir, built):
             continue
         if n != p.value(o):
             moved += 1
-            moved_list.append("%s -> %s (%+d)" % (snes(o), fa(canon(to_off(n))), n - p.value(o)))
+            moved_list.append("%s -> %s (%+d)" % (snes(o), out_addr(n), n - p.value(o)))
             if not any(o <= t < e for t in p.refs) and not any(o <= t < e for t in p.override_refs()):
                 unref.append(snes(o))
     if unref:

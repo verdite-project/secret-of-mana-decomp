@@ -225,6 +225,9 @@ class Tracer:
                 break
             if i > 0 and (eoff in self.table_bases or eoff in self.pending_bases):
                 break
+            if to_off(tgt) in self.table_bases or to_off(tgt) in self.pending_bases:
+                self.diag["table_entry_is_table"].append((site, tgt))
+                break                          # the start of another jump table is not code
             if not self.plausible(tgt, m, x):
                 self.noplaus += 1
                 self.diag["table_entry_implausible"].append((site, tgt, self.pl_fail[0], self.pl_fail[1]))

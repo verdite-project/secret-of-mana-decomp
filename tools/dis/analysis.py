@@ -652,15 +652,20 @@ class Program:
         # pointer fields (data.auto.txt): inside untyped data or codec ranges, not in code/typed data
         profile = gameprofile.current()
         self.ptr_fields = {}          # off -> (size, target off, run bank of the value)
+        covered = {}                  # byte -> start of the field that holds it
         for (s0, e0, size, bank, file, line) in self.db.ptrfields:
             o0 = to_off(s0)
             if o0 is None or o0 >= M.size or (e0 - s0) % size:
                 self.problem("error", "pointer field %s: bad range" % fa(s0), file, line)
                 continue
             reg = self.region_of(o0)
+            odd = 0
             for o in range(o0, o0 + (e0 - s0), size):
                 if reg is None or o + size > reg.offend or any(kind[i] for i in range(o, o + size)) or \
                         any(d.args["_off"] <= o < d.args["_end"] for d in self.datadefs) or o in self.table_at:
+                    continue
+                if any(covered.get(i, o) != o for i in range(o, o + size)):
+                    odd += 1                        # out of step with a table that was read before
                     continue
                 im = self.img
                 v = im[o] | (im[o + 1] << 8) | ((im[o + 2] << 16) if size == 3 else 0)
@@ -673,7 +678,12 @@ class Program:
                 if t is None or t >= self.n or self.region_of(t) is None:
                     continue
                 self.ptr_fields[o] = (size, t, a24)
+                for i in range(o, o + size):
+                    covered[i] = o
                 self._add_ref(t, o, "data")
+            if odd:
+                self.problem("warning", "pointer fields %s-%s: %d of them begin inside a field of another line; left "
+                             "out" % (fa(s0), fa(e0), odd), file, line)
         self.ptr_field_offs = sorted(self.ptr_fields)
         # typed ranges and codec ranges: a reference into the middle is written as start+offset
         self._ranges = sorted([(d.args["_off"], d.args["_end"]) for d in self.datadefs] +

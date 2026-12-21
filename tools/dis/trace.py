@@ -172,10 +172,10 @@ def immarg_scan(t, img, database):
     if not getattr(database, "immargs", None):
         return out
     want = {}
-    for (rt, reg, slot, m, x) in database.immargs:
+    for (rt, reg, slot, m, x, breg) in database.immargs:
         o = to_off(rt)
         if o is not None:
-            want[o] = (reg, slot, m, x)
+            want[o] = (reg, slot, m, x, breg)
     for o in sorted(k for k in t.iflags if k < M.size):
         op = img[o]
         if op not in (0x20, 0x22) or t.kind[o] != 1:
@@ -187,7 +187,8 @@ def immarg_scan(t, img, database):
             tg = to_off(img[o + 1] | (img[o + 2] << 8) | (img[o + 3] << 16))
         if tg not in want:
             continue
-        reg, slot, m, x = want[tg]
+        reg, slot, m, x, breg = want[tg]
+        found = {}                     # register -> (immediate, site, wide)
         # walk back over straight-line code that leaves the register alone
         j = o
         for _ in range(12):
@@ -205,13 +206,17 @@ def immarg_scan(t, img, database):
             if k + c816.oplen(img[k], st[0], st[1]) != j:
                 break
             mn = c816.OPS[img[k]][0]
-            if img[k] == REG_LOAD[reg]:
-                wide = all(not f[0 if reg == "A" else 1] for f in fl)
+            for r in (reg, breg):
+                if r is not None and r not in found and img[k] == REG_LOAD[r]:
+                    wide = all(not f[0 if r == "A" else 1] for f in fl)
+                    found[r] = (img[k + 1] | (img[k + 2] << 8 if wide else 0), k, wide)
+            if reg in found and (breg is None or breg in found):
+                val, site, wide = found[reg]
                 if wide:
-                    bank = t.ibank.get(k, M.bank_of(k))
-                    out.append((k, (bank << 16) | img[k + 1] | (img[k + 2] << 8), m, x, slot))
+                    bank = t.ibank.get(site, M.bank_of(site)) if breg is None else found[breg][0] & 0xFF
+                    out.append((site, (bank << 16) | val, m, x, slot))
                 break
-            if mn in REG_WRITERS[reg] or img[k] in c816.TERMINATORS or mn in ("JSR", "JSL", "MVN", "MVP") or \
+            if any(mn in REG_WRITERS[r] for r in (reg, breg) if r is not None and r not in found) or img[k] in c816.TERMINATORS or mn in ("JSR", "JSL", "MVN", "MVP") or \
                     img[k] in (0x10, 0x30, 0x50, 0x70, 0x90, 0xB0, 0xD0, 0xF0):
                 break
             j = k
@@ -220,7 +225,8 @@ def immarg_scan(t, img, database):
 
 def hook_scan(t, img, database):
     """24-bit code addresses that are stored to a declared cell (`hook` lines): the low word and the bank
-    byte come from immediates in one stretch of straight-line code.
+    byte come from immediates in one stretch of straight-line code. A low word that is stored alone
+    keeps the bank of the code that stores it.
     -> [(site offset of the low word, target address, m, x, None)]"""
     out = []
     if not database.hooks:
@@ -230,12 +236,20 @@ def hook_scan(t, img, database):
         c = cell & 0xFFFF if (cell >> 16) & 0x7F < 0x40 or cell < 0x7E2000 else cell
         want[c] = (cell, 0, m, x)
         want[c + 2] = (cell, 2, m, x)
+
+    def flush(cells):
+        for c in cells.values():
+            if c.get(0):
+                v, tm, tx = c[0]
+                out.append((v[2], t.ibank.get(v[2], M.bank_of(v[2])) << 16 | v[0], tm, tx, None))
+
     regs, cells, nxt = {}, {}, None        # register -> (immediate, bytes, site); cell -> {0: , 2: }
     for o in sorted(k for k in t.iflags if k < M.size):
         op = img[o]
         m, x = min(t.iflags[o])
         ln = oplen(op, m, x)
         if o != nxt:
+            flush(cells)
             regs, cells = {}, {}
         nxt = o + ln if op not in c816.TERMINATORS else None
         operand = int.from_bytes(img[o + 1:o + ln], "little")
@@ -248,13 +262,14 @@ def hook_scan(t, img, database):
                 cell, part, tm, tx = hit
                 v = regs.get(mn[2])
                 wide = not (m if mn == "STA" else x)
-                if v is None or (part == 0 and not (wide and v[1] == 2)):
-                    cells.pop(cell, None)
-                    continue
                 c = cells.setdefault(cell, {})
-                c[part] = v
+                if v is None or (part == 0 and not (wide and v[1] == 2)):
+                    c[part] = None                     # not an immediate: nothing is known of the cell
+                else:
+                    c[part] = (v, tm, tx)
                 if len(c) == 2:
-                    out.append((c[0][2], (c[2][0] & 0xFF) << 16 | c[0][0], tm, tx, None))
+                    if c[0] and c[2]:
+                        out.append((c[0][0][2], (c[2][0][0] & 0xFF) << 16 | c[0][0][0], tm, tx, None))
                     cells.pop(cell)
         else:
             for r, names in REG_WRITERS.items():
@@ -262,6 +277,7 @@ def hook_scan(t, img, database):
                     regs.pop(r, None)
             if mn in ("JSR", "JSL", "MVN", "MVP", "PLB"):
                 regs = {}
+    flush(cells)
     return out
 
 
@@ -430,6 +446,9 @@ def main(argv):
     outdir = argv[argv.index("--out") + 1] if "--out" in argv else None
     t0 = time.time()
     database = dbmod.DB(load_code=False)
+    errors = [p for p in database.problems if p.sev == "error"]
+    for p in errors:                        # a line that was not understood is a seed that is missing
+        print(p)
     img = load_image(database)
     t, bad_seeds = run_trace(img, database, verbose)
     per, warns = render(t, img, database)

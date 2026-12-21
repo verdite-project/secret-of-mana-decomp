@@ -57,9 +57,12 @@ from mapping import M
 from analysis import DP_MODES, ABS_MODES, LONG_MODES, AUTO_TOKEN_RE
 
 
+_out = None                     # the mapping of the build that is checked, when it is a larger ROM than the original
+
+
 def file_off(addr):
     """Run address in ROM -> file offset."""
-    return M.rom_off(addr)
+    return (_out or M).rom_off(addr)
 
 
 # ---------------------------------------------------------------------------------- fields
@@ -218,6 +221,9 @@ def _operand_fields(prog, ins, out, problems, pinned):
                 problems.append((off, "8-bit immediate is no part of the address of its label"))
                 return
             add(cands[0], label, a, {"imm-bank": "bank", "imm-lo": "lo", "imm-hi": "hi"}[cands[0]])
+        elif v == a & 0xFFFF and "^" not in ent_text(prog, off):
+            # at 80:8000 the address is also bank << 8: the database's operator decides
+            add("imm16", label, a, "addr", anchor=label)
         elif v == a >> 16:
             add("imm-bank", label, a, "bank")
         elif v == (a >> 8) & 0xFF00:
@@ -253,6 +259,11 @@ def _operand_fields(prog, ins, out, problems, pinned):
         add("abs-label", to_off(full), full, "addr", anchor=label)
     else:
         problems.append((off, "operand names a label but no ROM address follows from its bytes"))
+
+
+def ent_text(prog, off):
+    ent = prog.db.operands.get(canon(off))
+    return ent[0] if ent is not None else ""
 
 
 def symbolic_fields(prog, g):
@@ -333,6 +344,8 @@ class Result:
         self.rows = []                                  # [(site, off, kind, target moved?, changed?)]
         self.pinned = []
         self.notes = []
+        self.paired = set()                             # bank_pairs(), when files move to other banks
+        self.far_pairs = self.far_own = 0
 
     def bad(self, reason, off, text):
         self.fail.setdefault(reason, []).append((off, text))
@@ -340,6 +353,26 @@ class Result:
     @property
     def ok(self):
         return not self.fail
+
+
+PAIR_SPAN = 24
+
+
+def bank_pairs(fields, lay):
+    """Offsets of the 16-bit immediates that have the bank byte of their address in an immediate at most
+    PAIR_SPAN bytes away that names the same piece of the layout: when that piece moves to another
+    bank, the bank byte follows and the word is still right."""
+    banks = sorted((f.site, f.target) for f in fields if f.kind == "imm-bank" and f.target is not None)
+    sites = [b[0] for b in banks]
+    out = set()
+    for f in fields:
+        if f.kind not in ("imm16", "imm16-1") or f.target is None:
+            continue
+        for i in range(bisect.bisect_left(sites, f.site - PAIR_SPAN), bisect.bisect_right(sites, f.site + PAIR_SPAN)):
+            if canon(banks[i][1]) >> 16 == canon(f.target) >> 16 and lay.delta(banks[i][1]) == lay.delta(f.target):
+                out.add(f.off)
+                break
+    return out
 
 
 def expected(f, lay, res=None):
@@ -371,6 +404,13 @@ def expected(f, lay, res=None):
             return "branch target out of reach"
         return disp & mask
     if f.part == "addr" and f.n == 2 and (new >> 16) != (addr >> 16):
+        if res is not None and f.off in res.paired:
+            res.far_pairs += 1
+            return (new + bias) & mask
+        if lay.delta(f.off) == d and canon(f.off) >> 16 == canon(target) >> 16:
+            if res is not None:
+                res.far_own += 1
+            return (new + bias) & mask                  # the pointer moved to that bank too
         return "its target moved to another bank, which 16 bits cannot say"
     return (PARTS[f.part](new) + bias) & mask
 
@@ -456,9 +496,10 @@ def check_accounting(img, lay, areas, built, res):
     new.sort()
     pos = 0
     holes = []
-    for (a, b, o) in new + [(M.size, M.size, None)]:
+    out = _out or M
+    for (a, b, o) in new + [(out.size, out.size, None)]:
         if a < pos:
-            res.bad("overlap", o, "two pieces share bytes of the new ROM at %s" % fa(canon(a)))
+            res.bad("overlap", o, "two pieces share bytes of the new ROM at %s" % fa(out.canon(a)))
         if a > pos:
             holes.append((pos, a))
         pos = max(pos, b)
@@ -467,7 +508,7 @@ def check_accounting(img, lay, areas, built, res):
         for i in range(a, b):
             if built[i] != 0xFF and not any(s <= i < s + n and built[i] == fill for (s, n, fill) in areas):
                 res.bad("unexplained change", None, "new ROM %s: $%02X where the layout has only filler" % (
-                    fa(canon(i)), built[i]))
+                    fa(out.canon(i)), built[i]))
                 break
 
 
@@ -500,16 +541,21 @@ def verify(prog, g, built, overlays=(), labels=None):
         res.bad("cannot be checked", o, t)
     res.lone_banks = lone_banks(prog, fields)
     lay = Layout(g.pieces, prog.value)
-    if len(built) != M.size:
+    if getattr(g, "moves", None):
+        res.paired = bank_pairs(fields, lay)
+    global _out
+    _out = getattr(g, "out", None)
+    size = (_out or M).size
+    if len(built) != size:
         res.bad("unmapped", None, "the build has %d bytes" % len(built))
         return res
 
     def rom(addr, n):
         fo = file_off(addr)
-        return built[fo:fo + n] if fo is not None and fo + n <= M.size else None
+        return built[fo:fo + n] if fo is not None and fo + n <= size else None
 
     img = bytes(prog.img)
-    check_accounting(img, lay, [(file_off(a[1]), a[2], a[4]) for a in g.areas if a[3] == "rom"], built, res)
+    check_accounting(img, lay, [(file_off(a[1]), a[2], a[4]) for a in getattr(g, "all_areas", g.areas) if a[3] == "rom"], built, res)
 
     # a blob with a verifier: its bytes are explained by the image it decodes to, nothing else is
     masked = bytearray(img)
@@ -542,6 +588,32 @@ def verify(prog, g, built, overlays=(), labels=None):
     return res
 
 
+def raw_banks(prog, g):
+    """Instructions that load, as a plain number, the bank that a moved file left: perhaps the bank byte
+    of a pointer to it, which then still names the old bank.
+    Only the bank itself is looked for, not its number in a mirror or its place in a table. -> [(offset, bank)]"""
+    left = {r.start >> 16 for r in prog.regions if r.path in g.moves}
+    return [(o, prog.insn[o].val) for o in prog.insn_offs
+            if prog.insn[o].op in (0xA9, 0xA2, 0xA0) and prog.insn[o].val in left
+            and o not in g.sym_sites]
+
+
+def far_references(prog, g):
+    """For a modified build with files moved to other banks: the 16-bit references that cannot follow.
+    -> [(original offset, text)]"""
+    fields, _problems, _pinned, _banks = symbolic_fields(prog, g)
+    lay = Layout(g.pieces, prog.value)
+    res = Result()
+    res.paired = bank_pairs(fields, lay)
+    out = []
+    for f in fields:
+        if f.part == "addr" and f.n == 2 and f.kind != CONST:
+            want = expected(f, lay, res)
+            if isinstance(want, str):
+                out.append((f.off, "%s (%s): %s" % (f.kind, fa(f.addr), want)))
+    return out
+
+
 def report_lines(res, describe=None, limit=12):
     """Text lines for the build's report."""
     describe = describe or (lambda o: fa(canon(o)))
@@ -570,6 +642,12 @@ def report_lines(res, describe=None, limit=12):
     lines.append("  %d field(s) whose bank the database names (kinds marked `database`)" % dbk)
     lines.append("  %d of the 16-bit immediates have neither the program bank nor a bank immediate near by to "
                  "confirm it (listed below as `imm16-bank`)" % len(res.lone_banks))
+    if res.far_own:
+        lines.append("  %d 16-bit pointer(s) moved to another bank together with what they name (their reader must take "
+                     "the bank from a reference that follows)" % res.far_own)
+    if res.far_pairs:
+        lines.append("  %d 16-bit immediate(s) name something that moved to another bank; the bank byte next to them "
+                     "names the same thing" % res.far_pairs)
     for title, lst in (("base(s) below their table, checked against the label the database names", res.biased),
                        ("operand(s) pinned by a constant, not moved", res.pinned)):
         lines.append("  %d %s" % (len(lst), title))

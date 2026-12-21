@@ -40,6 +40,10 @@
                       references follow the link), fix the header checksum, print a report of what
                       changed. Not compared with baserom.sfc. Fails, naming the range and the area,
                       where a size change is not possible (`fixed` file, unit, no room).
+    --expand SIZE     with --shift or --mod: an output ROM of SIZE bytes; the banks it adds hold filler
+    --move FILE=BANK  with --shift or --mod: put this file of src/ into one of those banks (hexadecimal,
+                      canonical); what followed it in its old bank moves up, and the room it leaves is
+                      free there. The size is [output] expand of game.toml unless --expand gives one
     --assets DIR      the asset tree to build from (default assets/). A normal build still
                       compares every codec output with the ROM; use it to test another tree.
 
@@ -71,7 +75,7 @@ import setup as toolchain          # noqa: E402
 import gameprofile                 # noqa: E402
 import c816                        # noqa: E402
 from c816 import fa, canon  # noqa: E402
-from mapping import M   # noqa: E402
+from mapping import M, MapError   # noqa: E402
 import db as dbmod                 # noqa: E402
 import trace as tracemod           # noqa: E402
 import analysis                    # noqa: E402
@@ -310,7 +314,11 @@ def build(args):
                                    len(edited_ranges), "; ".join("%s: %s" % (c, ", ".join(v[:4]) + (
                                        " ..." if len(v) > 4 else "")) for c, v in sorted(files.items()))))
     shift = parse_shift(args.shift) if args.shift else None
-    g = gen.Generator(prog, asset_files, shift=shift, mod=mod)
+    try:
+        g = gen.Generator(prog, asset_files, shift=shift, mod=mod, out=args.out, moves=args.moves)
+    except gen.MoveError as e:
+        print("BUILD FAILED: --move: %s" % e)
+        return 1
     files = g.generate()
     g.unused()
     if mod is not None and getattr(g, "align_errors", None):
@@ -650,18 +658,32 @@ def mod_failed(plan):
     return 1
 
 
+def move_warnings(prog, g):
+    """--move: numbers that may be the bank a moved file left. The check of the addresses cannot tell."""
+    return ["%s loads #$%02X, the bank a moved file left, as a number: if it is the bank of a pointer into "
+            "that file, write it as ^Label (operands.txt)" % (describe_offset(prog, o), b)
+            for (o, b) in shiftcheck.raw_banks(prog, g)] if g.moves else []
+
+
 def mod_finish(prog, g, plan, built, build_dir, notes, quiet):
     lines, errors = modbuild.report(plan, g, build_dir, built)
+    if g.moves:
+        far = shiftcheck.far_references(prog, g)
+        errors += ["--move: %s %s" % (describe_offset(prog, o), t) for (o, t) in far[:20]]
+        if len(far) > 20:
+            errors.append("--move: %d more such references" % (len(far) - 20))
     out_rom = os.path.join(build_dir, output("sfc"))
     if errors or plan.errors:
         plan.errors += errors
         os.remove(out_rom)
         return mod_failed(plan)
     rom = bytearray(built)
-    old_sum, new_sum = modbuild.fix_checksum(rom)
+    if g.out is not M:
+        modbuild.fix_size(rom, g.out)
+    old_sum, new_sum = modbuild.fix_checksum(rom, g.out)
     with open(out_rom, "wb") as f:
         f.write(rom)
-    for w in plan.warns:
+    for w in plan.warns + move_warnings(prog, g):
         print("warning:", w)
     if not quiet:
         for l in lines:
@@ -680,6 +702,8 @@ def parse_shift(spec):
     out = {}
     for part in spec.split(","):
         part = part.strip()
+        if part == "none":                 # only --expand / --move
+            continue
         if part == "rotate":
             out["rotate"] = True
         elif part.startswith("at="):
@@ -696,7 +720,7 @@ def parse_shift(spec):
             k, v = part.split("=", 1)
             out[k] = int(v, 0)
         elif part:
-            raise SystemExit("--shift: unknown part %r (want pad=N, data=N, rotate, areas=A+B, at=ADDR+ADDR, cdl=FILE)" % part)
+            raise SystemExit("--shift: unknown part %r (want none, pad=N, data=N, rotate, areas=A+B, at=ADDR+ADDR, cdl=FILE)" % part)
     if "cdl_bytes" not in out and not out.pop("cdl_none", False):
         # the fill runs that end an object and the comparison runs never read (tools/dis/unreadfill.py)
         out["unread"] = unreadfill.unread_set()
@@ -760,11 +784,16 @@ def shift_report(prog, g, built, build_dir, quiet):
         for (a, b, cur) in sorted(g.pieces):
             f.write("%s\t%s\t%06X\n" % (fa(canon(a)), fa(canon(b - 1) + 1), cur))
     ok = res.ok and not align_bad
+    raw = move_warnings(prog, g)
+    for w in raw:
+        print("warning:", w)
     for l in lines if not quiet or not ok else lines[first_check:first_check + 1]:
         print(l)
     print("SHIFTED BUILD %s: %s (%d bytes moved; details in %s)" % (
         "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, output("sfc")), ROOT).replace("\\", "/"),
         res.count["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))
+    if raw:
+        print("NOT PROVED: %d number(s) above may still name the old bank of a moved file" % len(raw))
     return 0 if ok else 1
 
 
@@ -782,7 +811,27 @@ def main():
     ap.add_argument("--shift", metavar="SPEC")
     ap.add_argument("--mod", action="store_true")
     ap.add_argument("--assets", metavar="DIR")
+    ap.add_argument("--expand", metavar="SIZE", type=lambda v: int(v, 0))
+    ap.add_argument("--move", metavar="FILE=BANK", action="append", default=[])
     args = ap.parse_args()
+    args.moves, args.out = {}, None
+    for spec in args.move:
+        path, _, bank = spec.partition("=")
+        try:
+            args.moves[path] = int(bank, 16)
+        except ValueError:
+            ap.error("--move %s: want FILE=BANK (data/maps.s=E0)" % spec)
+    if (args.moves or args.expand) and args.shift is None and not args.mod:
+        ap.error("--expand and --move go with --shift or --mod: the original ROM has its own size")
+    if args.moves and not args.expand:
+        args.expand = gameprofile.current().expand or ap.error("--move needs --expand SIZE, or [output] expand in game.toml")
+    if args.expand:
+        if args.expand <= M.size:
+            ap.error("--expand: the original has $%X bytes already" % M.size)
+        try:
+            args.out = gameprofile.current().expanded(args.expand)
+        except MapError as e:
+            ap.error("--expand: %s" % e)
     if args.mod and (args.shift or args.write_src or args.no_assets):
         ap.error("--mod does not go with --shift, --write-src or --no-assets")
     if args.mod:

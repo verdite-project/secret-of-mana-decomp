@@ -165,6 +165,25 @@ def codec_pointer_fields(prog):
     return runs
 
 
+def trim_tables(tables):
+    """Tables found from the code are read as far as their entries are plausible, which can run into the
+    next table. A table ends where another one begins, unless both read the same entries (same bank,
+    in step). {offset: (entries, bank, why)}"""
+    starts = sorted(tables)
+    out = {}
+    for i, a in enumerate(starts):
+        n, bank, why = tables[a]
+        for b in starts[i + 1:]:
+            if b >= a + 2 * n:
+                break
+            if (b - a) % 2 or tables[b][1] != bank:
+                n = (b - a) // 2
+                break
+        if n:
+            out[a] = (n, bank, why)
+    return out
+
+
 def render_tables(database, prog, tables, tables24, extra=()):
     per = collections.defaultdict(list)
     rows = [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for to, (n, bank, why) in tables.items()]
@@ -239,7 +258,7 @@ def main(argv):
                 found[site] = (expr, why)
                 fnd.why[why.split()[0]] += 1
     opers = render_operands(database, prog, found)
-    tabs = render_tables(database, prog, fnd.tables, fnd.tables24, codec_pointer_fields(prog))
+    tabs = render_tables(database, prog, trim_tables(fnd.tables), fnd.tables24, codec_pointer_fields(prog))
     changed = []
     todo = [(mod, AUTO_CTX, text) for mod, text in per.items()] + [(mod, AUTO_OPS, text) for mod, text in opers.items()] + \
         [(mod, AUTO_DATA, text) for mod, text in tabs.items()]
