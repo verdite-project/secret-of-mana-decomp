@@ -1,6 +1,6 @@
 # object operand overrides: record fields indexed by X/Y = record base (7E:E600+$200*n or an
 # actor record), generated from SetupObject (db/modules/object/structs.txt) and Actor (db/global/structs.txt)
-# by build/name-m/genops.py and checked by hand. Fields shared with Actor use the Actor name.
+# by a script and checked by hand. Fields shared with Actor use the Actor name.
 # Table addresses used as DMA sources.
 C2:01C5 .loword(actors+7*.sizeof(Actor)+SetupObject::updateHandler)
 C2:01C8 .loword(DialogueAnchor_Update)
@@ -66,7 +66,7 @@ C2:2419 ^Setup_ZeroByte
 C2:242E .loword(Setup_ZeroByte)
 C2:244A ^Setup_ZeroByte
 # object operand overrides. Record fields: generated from SetupObject (object), BossObject /
-# PaletteTask (object/structs.txt) and Actor by build/name-n/scratch/genops.py, checked by hand;
+# PaletteTask (object/structs.txt) and Actor by a script, checked by hand;
 # then handler addresses passed to SetupObj_Allocate (ldx #handler).
 C2:3381 BossObject::thinkDelay
 C2:3548 ACTION_LIST_IDLE
@@ -86,7 +86,7 @@ DB:F941 <tileBlockRowOffset
 DB:F943 <tileBlockSourceCell
 DB:F94A <tileBlockRowOffset
 DB:F962 <tileBlockDestSlot
-# tail: the set-up object init writes the OAM tile/attribute word of the first frame piece (priority bits
+# The set-up object init writes the OAM tile/attribute word of the first frame piece (priority bits
 # $3000; the effect pieces and number digits take their priority from framePieces+2, Actor field comment)
 C2:22DC Actor::framePieces+2
 # PaletteFade_StartRow points setupWorkPtr at its copy of the target colours
@@ -97,7 +97,7 @@ C2:28A1 fadeTargetColourCopy
 C2:28AC fadeTargetColourCopy
 # SetupObj_LoadCellTable: bank of the cell tables setupCellTableSource points at
 C2:0E6A ^Setup_CellTables
-# constants pass: Status
+# constants: Status
 C2:176E STATUS_DEAD
 C2:184C STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
 C2:39B7 STATUS_DEAD
@@ -105,11 +105,11 @@ C2:3A11 STATUS_DEAD
 C2:98FC STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
 C2:9916 STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
 C2:9E5B STATUS_IMMOBILE|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD
-# constants pass: CombatFlag
+# constants: CombatFlag
 C2:5214 COMBAT_FLAG_WALL
-# constants pass: SetupObjDraw
+# constants: SetupObjDraw
 C2:9F65 SETUPOBJ_DRAW_GRAVITY
-# constants pass: SetupObjFlags
+# constants: SetupObjFlags
 C2:0DF3 .hibyte(SETUPOBJ_PHASE_MASK)
 C2:14B9 SETUPOBJ_HFLIP
 C2:14CC SETUPOBJ_VFLIP
@@ -132,18 +132,18 @@ C2:9B46 $FFFF ^ (SETUPOBJ_HFLIP|SETUPOBJ_VFLIP)
 C2:9DBB $FFFF ^ SETUPOBJ_CELL_TILES
 C2:9F02 $FFFF ^ SETUPOBJ_CELL_TILES
 C2:9F5F $FFFF ^ SETUPOBJ_CELL_TILES
-# constants pass: SoundCommand
+# constants: SoundCommand
 C2:30C5 SOUND_CMD_PLAY_SONG
 C2:30E6 SOUND_CMD_PLAY_SFX
 C2:3110 SOUND_CMD_MUSIC_VOLUME
-# constants pass: AiType
+# constants: AiType
 C2:03BC AI_TYPE_FIRST_CHARACTER
-# constants pass: EffectState
+# constants: EffectState
 C2:03B1 EFFECT_NUMBER
 C2:0B16 EFFECT_CASTING
 C2:1216 EFFECT_ON_TARGET
 C2:34CF EFFECT_NUMBER
-# constants pass: DmaChannel
+# constants: DmaChannel
 C2:02B5 DMA_CH6
 C2:02C1 DMA_CH7
 C2:0315 DMA_CH7
@@ -161,9 +161,9 @@ C2:2450 DMA_CH7
 C2:26F0 DMA_CH7
 DB:F994 DMA_CH6
 DB:F9A0 DMA_CH7
-# constants pass: Vmain
+# constants: Vmain
 C2:04BB VMAIN_INCREMENT_HIGH
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 C2:0279 DMAP_2REGS
 C2:0281 <VMDATAL
 C2:02F4 DMAP_1REG
@@ -190,7 +190,7 @@ C2:26DE DMAP_1REG
 C2:26E4 <WMDATA
 DB:F906 DMAP_2REGS
 DB:F90E <VMDATAL
-# constants pass: SlotState
+# constants: SlotState
 C2:07D5 SLOT_ACTIVE
 C2:0863 SLOT_ACTIVE
 C2:12AF SLOT_ACTIVE
@@ -208,26 +208,26 @@ C2:5368 SLOT_ACTIVE
 C2:98DA SLOT_ACTIVE
 C2:9A96 SLOT_ACTIVE
 C2:9F6B SLOT_ACTIVE
-# constants pass: FACING_UP
+# constants: FACING_UP
 C2:22ED FACING_DOWN
-# constants pass: AiType
+# constants: AiType
 C2:03B8 AI_TYPE_FIRST_BOSS
-# constants pass: SetupObject::state values
+# constants: SetupObject::state values
 C2:34DB SCRIPTEDOBJ_CHECK_DEFEATED
 C2:3536 SCRIPTEDOBJ_RUN_NEXT_ACTION
 C2:35D9 SCRIPTEDOBJ_CHECK_DEFEATED
 C2:3674 SCRIPTEDOBJ_CHECK_DEFEATED
-# constants pass: DialogueReq
+# constants: DialogueReq
 C2:0327 DIALOGUE_REQ_TILEMAP
 C2:0B78 DIALOGUE_REQ_WINDOW
 C2:0BFE DIALOGUE_REQ_WINDOW
 C2:0E11 DIALOGUE_REQ_TILEMAP
 C2:120B DIALOGUE_REQ_TILEMAP
-# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C2:0F1B .sizeof(Actor)
-# constants pass: Reaction
+# constants: Reaction
 C2:533F REACTION_RELEASED
-# constants pass: SetupObjFlags
+# constants: SetupObjFlags
 C2:2733 SETUPOBJ_UPPER_SLOT|SETUPOBJ_EVERY_FRAME
 C2:3AC1 SETUPOBJ_FIXED_SCREEN_Y|SETUPOBJ_ANIMATED|SETUPOBJ_UPPER_SLOT|$201
 C2:3AD4 SETUPOBJ_UPPER_SLOT|$100

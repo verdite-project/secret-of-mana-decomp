@@ -73,8 +73,8 @@ def old_table(rev):
         if o.module not in order:
             order.append(o.module)
     rows = ["", OLD_HEAD, "",
-            "Before the subsystem layout the code was split into placeholder modules; `docs/handoff/` and",
-            "older commits name them.",
+            "Before the subsystem layout the code was split into placeholder modules; older commits name",
+            "them.",
             "Where their ranges are now (*successor*: the module that received most of the old module's",
             "routines; old names in the text were pointed at the module that owns the thing named, else at",
             "the successor):", "",

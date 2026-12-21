@@ -1,4 +1,4 @@
-"""More small engine tables (data4): HUD and BG3 tables, world map tables and Flammie sprite
+"""More small engine tables: HUD and BG3 tables, world map tables and Flammie sprite
 blocks, set-up object shape tables, Fx tables, the world map sky layers, unused tables and the
 multitap strings.
 
@@ -24,7 +24,7 @@ HUD = TablePart("hud.txt", "HUD and BG3 tables (tools/formats/misc/screens.py). 
                (0xC67520, 0xC675B0, "b", 12, "Bg3Scene_PictureAttrs", "12 x 12 bytes, one nibble per tile")],
 })
 
-# worldmap_v2.txt (codecnames): the items of the runs carry names (itemnames.py) instead of <table>_XXXX labels
+# worldmap_v2.txt: the items of the runs carry names (itemnames.py) instead of <table>_XXXX labels
 WORLD = TablePart("worldmap_v2.txt", "World map tables and sprite blocks (tools/formats/misc/screens.py).  Format: docs/formats/tables.md.", [
     (0xC0907A, 0xC0908B, "world_arctan", "WorldMap_ArctanTable",
      "17 heading bytes for slopes 0-16/16 (WorldMap_ArctanTable, read at C0:9067)"),

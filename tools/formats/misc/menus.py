@@ -1,4 +1,4 @@
-"""Window and menu screen tables in bank C7 (data5): window geometry and styles, the letter-pair
+"""Window and menu screen tables in bank C7: window geometry and styles, the letter-pair
 table of the line builder, menu layouts (label text, widget lists, tile lists), menu tile blocks.
 
 Readers and formats: docs/formats/menus.md.  No game data here: addresses, kinds, names and the
@@ -7,7 +7,7 @@ routines that read them.
 
 from misc.layout import TablePart
 
-# menus_v2.txt (codecnames): the items of the runs carry names (itemnames.py) instead of <table>_XXXX labels
+# menus_v2.txt: the items of the runs carry names (itemnames.py) instead of <table>_XXXX labels
 WINDOWS = TablePart("menus_v2.txt", "Window and menu screen tables in bank C7 (tools/formats/misc/menus.py).  Format: docs/formats/menus.md.", [
     (0xC77129, 0xC77313, "window_tables", "Window_Tables",
      "window geometry by windowKind (Window_LoadGeometry C0:0D8B), colour sets and edge tiles by windowStyle (Window_LoadColours, Window_OpenDrawEdges, Window_OpenGrowHeight, SpriteWindow_DrawBorderTiles, WindowEdit_DrawPreview), letter pairs (Text_BuildLine C0:16B8)"),

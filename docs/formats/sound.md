@@ -15,7 +15,8 @@ and the SPC700 driver it uploads (`src/sound/spc/`). Outside sources are listed 
 
 `build` on a fresh checkout: if `assets/sound/` is missing or empty it is extracted from
 the ROM first (no `.wav` previews). An existing `assets/sound/` is never rewritten.
-The hand-off for the 65816 side is `docs/handoff/sound.md`.
+The 65816 side (loader, command queue, names) is described in
+[modules/sound.md](../modules/sound.md).
 
 ## 1. ROM layout
 
@@ -63,7 +64,8 @@ operands in `$1E01-$1E03`; the routine clears `$1E00` when it takes the command.
 | `$02-$6F`, `$80-$FF` | sent to the driver as they are (section 3.2) |
 | `$70-$7F` | replaced by the 4 bytes of command macro `n & 15` (`C3:06C8`) and processed again. All 16 macros in the ROM are "play song n, echo preset 8, volume 15" |
 
-Loader state in the direct page at `$1E00` (names are proposals for the `core` agent):
+Loader state in the direct page at `$1E00` (the symbols are in `db/global/ram.txt` and
+`db/modules/sound/ram.txt`):
 
 | Address | Size | Meaning |
 |---|---|---|

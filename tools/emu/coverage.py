@@ -31,7 +31,7 @@ Command line:
                                                             are listed and left out; runs whose
                                                             `set` header is `forced` go to
                                                             merged_forced.cov.tsv instead)
-    python tools/emu/coverage.py report [--handoff F]       compare with the database code map
+    python tools/emu/coverage.py report [--findings F]      compare with the database code map
                                                             (dbreport.py; --survey: the old
                                                             comparison with tools/survey/trace.pkl)
     python tools/emu/coverage.py sync                       add per-run files that the merged sets

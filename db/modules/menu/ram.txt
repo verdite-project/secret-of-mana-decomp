@@ -85,11 +85,11 @@
 # inside the controllerEdit context ranges).
 7E:A22F 3 controllerConfigEdit   scope=controllerEdit note=working copy of controllerConfig while the menu runs (option bits only, Menu_BackupControllerConfig); ControllerEdit_* edit it
 7E:A237 3 controllerConfigSaved  scope=controllerEdit note=controllerConfig as it was when the menu opened; Menu_RevertControllerConfig puts it back
-# sweep: routine-local names for the generic ui temporaries (ctx-c proposal), where the use is one thing
+# Routine-local names for the generic ui temporaries, where the use is one thing
 7E:A177 1 savedCharIndex          in=SaveConfirm_Init,SaveConfirm_PutCharacterLine,MenuText_PutSavedName,MenuText_PutSavedMpLine,FileMenu_DrawSlotList,FileMenu_PutLevelMark,Save_GetSavedLevel,Save_GetSavedHp,Save_GetSavedHpMax,Save_GetSavedMp,Save_GetSavedMpMax note=saved character 0-2 of the slot fileListSlot (Save_GetSaved* index SaveSlot::actorHead0-2 with it)
 7E:A1A0 2 pickedCharTopTile       in=NameEntry_GetCharUnderCursor,NameEntry_ErasePickedChar,NameEntry_PutPickedChar note=upper tile word of the character under the naming cursor, written to menuTilemap by NameEntry_PutPickedChar
 7E:A1A2 2 pickedCharBottomTile    in=NameEntry_GetCharUnderCursor,NameEntry_ErasePickedChar,NameEntry_PutPickedChar note=lower tile word (menuTilemap + 64)
-# --- tail: routine-local names for the generic uiTemp / uiTemp2 / uiTemp3 / uiScratch / uiOrBits
+# --- Routine-local names for the generic uiTemp / uiTemp2 / uiTemp3 / uiScratch / uiOrBits
 # uses of the menu code (each from the code of the routines named in in=).
 7E:A171 1 renderRowsLeft          in=MenuText_Render,Menu_DrawCharacterName,SaveConfirm_RenderCharacterLines,SaveConfirm_DrawSummary,FileMenu_RenderSlotRows,LevelsPage_RenderDetail,MagicLevels_DrawList,WeaponLevels_DrawList,Status_DrawAttributes,Status_DrawVitals note=text rows MenuText_Render still has to build and upload (set by its callers, counted down per row)
 7E:A171 2 savedSlotOffset         in=SaveConfirm_PutCharacterLine,MenuText_PutSavedName,Save_GetSavedLevel,Save_GetSavedHp,Save_GetSavedHpMax,Save_GetSavedMp,Save_GetSavedMpMax note=offset of the save slot (Save_GetListSlotOffset), added to the saved character's offset

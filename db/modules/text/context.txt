@@ -1,7 +1,7 @@
 C0:0113-C0:1D97 scope=dialogue
 C0:00BA-C0:0113 DB=? D=?
 C0:0113-C0:012C DB=?
-C0:012C-C0:0165 DB=$7E    # tail: Dialogue_Update is reached only from Dialogue_RunFrame (C2:C79A, DB=$7E by field context.txt) through Stub_Dialogue_Update / Jump_Dialogue_Update; nothing before C0:0165 changes DB
+C0:012C-C0:0165 DB=$7E    # Dialogue_Update is reached only from Dialogue_RunFrame (C2:C79A, DB=$7E by field context.txt) through Stub_Dialogue_Update / Jump_Dialogue_Update; nothing before C0:0165 changes DB
 C0:0165-C0:01CF DB=$00
 C0:01D7-C0:0229 DB=$00
 C0:0D8B-C0:0DEC DB=$C7

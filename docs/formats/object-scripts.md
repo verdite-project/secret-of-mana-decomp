@@ -78,8 +78,10 @@ Labels are generated (`setup_common`, `start_XX`, `phase2_XX`, `palettes_XX`, XX
 first type using it) and can be renamed. Numbers are `$hex` or decimal. `tables.txt`
 lists the three tables, one `$type label` line per entry.
 
-`code:C2xxxx` operands are code addresses; the main disassembler should substitute its
-label for them (they are listed as tracer seeds in [the hand-off](../handoff/vm.md)).
+`code:C2xxxx` operands are code addresses. The handlers they name are tracer seeds in
+`db/seeds.txt` (`seed` lines, and the `ijump` line of `C2:0F8E` that lists them as targets of
+`JMP ($0276)`); `python tools/formats/vm/cli.py seeds` prints the code operands of the scripts
+with their uses.
 
 ## Opcodes
 
@@ -94,7 +96,7 @@ entries) and do not occur.
 | `05`, `06` | `223C` | `nop_05`, `nop_06` | nothing |
 | `07` | `223D` | `clear_objects` | `C2:0CEA`: DMA-fills `7E:E600` (`$1200` bytes), `$0800` (`$220`) and `$0E60` (`$200`) with zero |
 | `08` | `2240` | `sound n` | `C2:30C2`: sound command 1 with the low byte of n (`$1E00-$1E03` = 1, n, 4, `$0F`; `JSL C3:0004`) |
-| `09-10`, `11` | `2249` | `unpack_ram.9` ... `unpack_ram.10`, `unpack_ram g` | `C2:24C3`: unpacks entry g of the graphics table `D0:BC52` with the mask-and-history unpacker to RAM (`C2:24F1`; table format in [the boot hand-off](../handoff/boot.md)) |
+| `09-10`, `11` | `2249` | `unpack_ram.9` ... `unpack_ram.10`, `unpack_ram g` | `C2:24C3`: unpacks entry g of the graphics table `D0:BC52` with the mask-and-history unpacker to RAM (`C2:24F1`; table format in [graphics.md](graphics.md#packed-graphics-tables)) |
 | `12` | `2252` | `unpack_vram g` | `C2:2534`: the same to VRAM (`$2118`/`$2119`) |
 | `13` | `225B` | `poke addr, value` | word at `7E:addr` = value |
 | `14`, `15` | `226C`, `2275` | `nop_14 n`, `nop_15 n` | nothing (the handler is an `RTS` at `C2:272C`) |

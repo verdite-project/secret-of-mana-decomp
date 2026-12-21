@@ -8,7 +8,7 @@ not in the table gets `objN_list_<address>` / `act_<address>`.  Texts written be
 names existed carry those address labels; tools/formats/codeclabels.py translates them through
 this table (the address in the label is the original one).
 
-How the names were derived (codecnames hand-off, docs/handoff/codecnames.md): the owner is
+How the names were derived: the owner is
 the boss whose block holds the list (prefix = the name of the record's init routine, as for
 `<Boss>_Record` and `<Boss>_ActionNN`); the role comes from the routines that hand the list
 to ScriptedObj_PickList, found from every reference in the generated source: an immediate
@@ -379,12 +379,12 @@ LIST_NAMES = {
     0xC2E85C: "DarkLich_IdleList08",               # DarkLich_ChooseIdleList
     0xC2E860: "DarkLich_IdleList09",               # DarkLich_ChooseIdleList
     0xC2E864: "DarkLich_IdleList10",               # DarkLich_ChooseIdleList
-    0xC2E866: "DarkLich_IdleList15",               # DarkLich_IdleListsMode1 (pool, pool agent)
+    0xC2E866: "DarkLich_IdleList15",               # DarkLich_IdleListsMode1 (constant pool)
     0xC2E868: "DarkLich_IdleList11",               # DarkLich_ChooseIdleList
     0xC2E86A: "DarkLich_IdleList12",               # DarkLich_ChooseIdleList
-    0xC2E86C: "DarkLich_IdleList16",               # DarkLich_IdleListsMode1Bit15 (pool, pool agent)
+    0xC2E86C: "DarkLich_IdleList16",               # DarkLich_IdleListsMode1Bit15 (constant pool)
     0xC2E86E: "DarkLich_IdleList13",               # DarkLich_ChooseIdleList
-    0xC2E870: "DarkLich_IdleList17",               # DarkLich_IdleListsMode1 (pool, pool agent)
+    0xC2E870: "DarkLich_IdleList17",               # DarkLich_IdleListsMode1 (constant pool)
     0xC2E872: "DarkLich_IdleList14",               # DarkLich_ChooseIdleList
     0xC2E874: "DarkLich_AttackList01",             # DarkLich_ChooseAttack
     0xC2E876: "DarkLich_AttackList02",             # DarkLich_ChooseAttack

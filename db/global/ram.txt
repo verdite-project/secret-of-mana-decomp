@@ -82,7 +82,7 @@
 7E:CC6A 3 gold
 7E:CC78 1 manaMagicTimerA       note=set by the first Mana Magic spell; the Mana Sword needs both timers running
 7E:CC79 1 manaMagicTimerB       note=set by the second Mana Magic spell
-# RAM used by ringmenu / ringmenu (ring menu, shops, inventory). Names by name-g.
+# RAM used by ringmenu / ringmenu (ring menu, shops, inventory).
 # The module runs with D = 0 and DB = 0 (RingMenu_ZeroDpAndBank), so absolute $18xx/$19xx
 # operands are 7E:18xx/19xx. Evidence: docs/modules/ringmenu.md, docs/modules/ringmenu.md.
 #
@@ -158,12 +158,12 @@
 7E:0056 1 fieldFramePhase        note=0-4, advanced once per field frame; picks the task in Field_RunPhaseTask
 7E:002A 1 paletteAltSource       note=nonzero: Field_Nmi uploads CGRAM from 7E:BE00 instead of bgPaletteShadow
 7E:0095 1 queuedSound            note=sound effect played by Field_UpdateMapChange, panned by $0119
-# --- added by name-k
+# --- BG3 scroll and picture overlay, door walk mode
 7E:003E 2 bg3ScrollX             note=BG3HOFS: Field_NmiSetScroll writes the low byte, then the high byte (+1); stepped by the BG3 picture overlay
 7E:0040 1 bg3ScrollY             note=BG3VOFS written by Field_NmiSetScroll
 7E:0052 1 bg3SceneState          note=BG3 picture overlay state 0-4 (Field_UpdateBg3Scene), from mapChangeFlags & 3 at Map_Load; nonzero holds pads and AI
 7E:00E1 1 doorWalkMode           note=doorMode & $1F of a door that walks the party (1-4, $0B-$1D); read by Party_StartEntryWalk; cleared by Door_FinishWalk
-# --- added by review-a
+# --- screen shake, sound panning
 7E:0049 1 screenShake            note=screen shake request: bit 7 vertical (else horizontal), bit 6 shake BG1, bit 5 shake BG2, bits 0-4 frames left (0 = until cleared); Field_UpdateMapChange turns it into shakeOffsetX/Y; set by Event_OpScreenEffect and animation commands $8A-$8C/$BC
 7E:0118 1 soundPanNibble         note=high nibble of the actor's screenX (Field_QueueActorSound, Actor_ScreenXToPan)
 7E:0119 1 soundPan               note=pan byte: that nibble in both halves; third operand of the sound command Field_UpdateMapChange sends
@@ -196,7 +196,6 @@
 7E:0023 1 cgadsubShadow          note=colour-math control written back to CGADSUB by Fx_EndPaletteLayer
 7E:0029 1 bgModeShadow           note=written to BGMODE by Fx_Nmi
 
-# --- ctx-b
 7E:0104 4 irqVector              note=JML trampoline the native IRQ vector ($FFEE = $0104) jumps through; Irq_Install writes JML 7E:A266, Boot_LoadProgram an RTI ($40)
 # RAM used by magic. Format: docs/database.md.
 7E:0C00 $380 tileStreamList     note=per-frame tile sources the NMI streams to VRAM (Sprite_Stream*): 4 words per 16x16 piece; actor effect entries at Actor::effectStreamPtr
@@ -288,10 +287,10 @@
 7E:A199 2 textRowVramStep        note=VRAM words between two rendered text rows (MenuText_Render)
 7E:A23C 2 loadedSaveChecksum     note=checksum of the save slot loaded last (Save_LoadSlot); passed to C2:000F by Title_RunFileSelect
 
-# --- tail: partial product of a multiply by shifts (lda n / asl / sta cell / asl ... / adc|sbc cell),
+# --- partial product of a multiply by shifts (lda n / asl / sta cell / asl ... / adc|sbc cell),
 # routine-local in the text and menu routines that use 7E:A173 only for that.
 7E:A173 2 mulPartial              in=Window_InitColourTable,SpriteWindow_OpenStart,SpriteWindow_LoadColours,Window_LoadColours,Window_OpenDrawEdges,Menu_DrawHelpText,Menu_EnterState,Menu_ButtonHandlerIndex,SaveConfirm_PutCharacterLine,MenuText_PutSavedName,NameEntry_StoreName,NameEntry_CompareNames,MagicLevels_ShowDetail,Status_PutName,WindowEdit_CopyColourTriple,WindowEdit_DrawPreview note=n * 2 (or * 4), added to or subtracted from a further shifted copy of n: menu state * 6, button * 12, style * 6 or * 30, name * 12, colour set * 6
-# scratch2-begin
+# Routine-local names (in=) of the set-up engine's scratch words setupTemp / setupScratch
 7E:021A 2 maxAxisSpeed             in=SetupObj_AccelerateInDirection,MechRiderShot_Home,VampireShot_Home,Dragon_MoveAccelerating,Gigas_ChaseTarget,HomingShot_Home,TropicalloShot_Chase note=maximum |speed| on each axis (set by the caller)
 7E:0295 2 parentX                  in=SpringBeakPart_FollowParent,SetupChild_FollowParent,HexasPart_FollowParent note=mapX of the parent (params)
 7E:0295 2 selfObject               in=SpringBeak_Init,Aegagropilon_Init,DarkLich_Init note=record of the object being set up, given to the spawned parts as params
@@ -299,4 +298,3 @@
 7E:0295 2 wrappedColour            in=SpringBeak_RotateColors,Projectile_RotateColors,SetupObj_RotateColorRange,SetupObj_CyclePaletteRows,ManaBeastGlow_RotateColors,ColorRotateTask_Rotate note=colour taken from one end of the range while the others move one place, then stored at the other end
 7E:0297 2 parentY                  in=SpringBeakPart_FollowParent,SetupChild_FollowParent,HexasPart_FollowParent note=mapY of the parent
 7E:0297 2 shotY                    in=SetupObj_SpawnProjectile,ActionOp_SpawnProjectile,Jabberwocky_FireAtTarget,DoomsWall_FireShot,WallFaceCaster_FireShot,WallFaceCaster_FireShot17,WallFaceCaster_FireShot0A,WallFaceCaster_FireShot10 note=In: y offset from self (signed); SetupObj_SpawnProjectile turns it into mapY + offset - z / 2
-# scratch2-end

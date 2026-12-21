@@ -203,8 +203,9 @@ Pic_ReadCoefficients:
     lda z:$00
     rts
 
-; Multiplies every word of the block at D by the quantisation byte at its position
-; (picQuantTable, up to its 0 terminator) with the PPU multiplier (M7A x M7B). DB = 0.
+; Multiplies every word of the block at D (only its low byte, signed) by the quantisation
+; byte at its position (picQuantTable, up to its 0 terminator) with the PPU multiplier
+; (M7A x M7B). DB = 0.
 Pic_Dequantise:
     phd
     tdc
@@ -821,8 +822,9 @@ Pic_ComputeColourOffsets:
     rts
 
 ; Converts a luminance block in place into 64 pixels of 4 bytes: luminance/4 plus the colour
-; offsets of its quadrant; when a sum leaves 0-$3F all three components are shifted by the
-; excess, then halved to 0-31. Then emits the 8x8 tile (Pic_EmitBlockTiles).
+; offsets of its quadrant; when a sum leaves 0-$3F, components past that limit move back by the
+; excess and the others move the opposite way by it (stopping at the limit); then all are
+; halved to 0-31. Then emits the 8x8 tile (Pic_EmitBlockTiles).
 ; In: X = luminance block, Y = its quadrant in picColourOffsets (only the low byte + $70 is used).
 Pic_ConvertBlockPixels:
 @bandsLeft = $01                        ; loop counters: 4 x 2 x 4 x 2 = 64 pixels
@@ -1076,7 +1078,7 @@ Pic_ConvertMacroblock:
 
 ; Asks the creator for the next block row: sends message type 3 with the row and waits for
 ; the reply; if its payload is non-zero, re-uploads the palette and restarts the output tiles
-; at tile row * $40 (Pic_StartRowTiles). In: A = block row, X = task to ask.
+; at block row * $40 (Pic_StartRowTiles). In: A = block row, X = task to ask.
 Pic_RequestRow:
 @creatorTaskId = $01                    ; X at entry
 @blockRow = $03                         ; A at entry

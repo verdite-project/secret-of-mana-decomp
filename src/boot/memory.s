@@ -143,9 +143,10 @@ Mem_AllocBlocks:
     pld
     rts
 
-; Frees the heap run that starts at address X (ignored when X is 0, not 128-byte aligned or not
-; the start of a run): clears its n heapBlockRun / heapBlockOwner entries, walks back over
-; preceding entries whose count exceeds n, lowering them by n, and lowers heapFirstFree.
+; Frees the heap run that starts at address X (ignored when X is 0, not 128-byte aligned or
+; a free block; an address inside a run is not rejected and frees that run's tail): clears its
+; n heapBlockRun / heapBlockOwner entries, walks back over preceding entries whose count
+; exceeds n, lowering them by n, and lowers heapFirstFree.
 Mem_FreeBlocks:
 @blockIndex = $01
 @address = $02                          ; X at entry

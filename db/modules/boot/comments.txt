@@ -1,4 +1,4 @@
-# Routine headers of the boot program added by name-l. Most routines use the frame prologue
+# Routine headers of the boot program. Most routines use the frame prologue
 # (PHD / PHP / REP / TSC / SEC / SBC #n / TCD / TCS): direct-page operands are stack locals.
 # DB = $7F throughout (context.txt) unless a header says otherwise.
 7E:8000 head Allocates the table of the 8 tile-memory areas (TileArea, 8 bytes each, zero-filled) and
@@ -182,15 +182,15 @@
 7E:9716 head palettes and loads the last one from 7E:5140. Called by Title_LoadGraphics.
 7E:9763 head In: X = address in bank $7F. Copies the $100 bytes at 7E:50C0 there (the bottom rows of
 7E:9763 head the picture's tilemap).
-7E:9793 head Positions the group's 9 sprite objects: frame (z:$01) selects a 9-entry list of 2-byte
-7E:9793 head pieces at 7E:5F26 (6-bit y/x offsets plus flip bits, XORed with z:$00) added to the
-7E:9793 head group's y (z:$07) and x (z:$0A). Runs on the Flyer task's direct page (Task_SetDirectPage).
+7E:9793 head Positions the group's 9 sprite objects: FlyerVars::frame selects a 9-entry list of 2-byte
+7E:9793 head pieces in flyerFrames (6-bit y/x offsets plus flip bits, XORed with pieceFlipBits) added to the
+7E:9793 head group's posY and posX. Runs on the Flyer task's direct page (Task_SetDirectPage).
 7E:97EF head Frees the group's 9 sprite objects (z:$0C-$1D of the Flyer task's direct page).
 7E:9808 head Creates the 9 sprite objects of a group (type 1, palette 7, tiles $F2-$F0 then $BF-$BA)
 7E:9808 head and starts it right of the screen (x $100, y $20-$5F) with a random velocity: y -0.5..0,
-7E:9808 head x -4..-2 pixels per frame (8.8 fixed point in z:$02-$03 and z:$04-$05). D = task page.
-7E:9875 head Places the group, then moves it by its velocity: y (24-bit at z:$06-$08) += z:$02-$03,
-7E:9875 head x (z:$09-$0B) += z:$04-$05, both sign-extended. D = the Flyer task's page.
+7E:9808 head x -4..-2 pixels per frame (8.8 fixed point in velocityY and velocityX). D = task page.
+7E:9875 head Places the group, then moves it by its velocity: y (24-bit posYFrac/posY) += velocityY,
+7E:9875 head x (posXFrac/posX) += velocityX, both sign-extended. D = the Flyer task's page.
 7E:98AF head Main of task record 7E:5F1C (ten at a time from Title_StartFlyers): on its own direct page,
 7E:98AF head waits a random 0-255 frames, creates a 9-piece sprite group and moves it every other
 7E:98AF head frame, stepping its frame 0-9 every 4 moves, until it is past the left edge (x < -$28);
@@ -202,8 +202,9 @@
 7E:995C head Reads 64 values with Huff_ReadValue in zigzag order into the block (16-bit words at D);
 7E:995C head the first is a DC delta added to A. In: A (16-bit) = previous DC value, X = bit stream,
 7E:995C head D = block. Out: A = this block's DC value. No frame of its own.
-7E:9AA4 head Multiplies every word of the block at D by the quantisation byte at its position
-7E:9AA4 head (picQuantTable, up to its 0 terminator) with the PPU multiplier (M7A x M7B). DB = 0.
+7E:9AA4 head Multiplies every word of the block at D (only its low byte, signed) by the quantisation
+7E:9AA4 head byte at its position (picQuantTable, up to its 0 terminator) with the PPU multiplier
+7E:9AA4 head (M7A x M7B). DB = 0.
 7E:9AD4 head 8x8 inverse Walsh-Hadamard transform of the block at D (page-aligned), in place: columns
 7E:9AD4 head into $80-$FF of the page as scratch, then rows back, rounded (+4) and divided by 8.
 7E:9D0E head In: X = previous DC value, D = block. Reads, dequantises and transforms one block.
@@ -216,15 +217,16 @@
 7E:9DF5 head Turns the two colour blocks into the 64 per-2x2-pixel offsets of picColourOffsets (4 bytes
 7E:9DF5 head each): red = Cr/2, green = -(Cr/4 + Cb/8), blue = Cb/2. DB = 0.
 7E:9E3D head Converts a luminance block in place into 64 pixels of 4 bytes: luminance/4 plus the colour
-7E:9E3D head offsets of its quadrant; when a sum leaves 0-$3F all three components are shifted by the
-7E:9E3D head excess, then halved to 0-31. Then emits the 8x8 tile (Pic_EmitBlockTiles).
+7E:9E3D head offsets of its quadrant; when a sum leaves 0-$3F, components past that limit move back by the
+7E:9E3D head excess and the others move the opposite way by it (stopping at the limit); then all are
+7E:9E3D head halved to 0-31. Then emits the 8x8 tile (Pic_EmitBlockTiles).
 7E:9E3D head In: X = luminance block, Y = its quadrant in picColourOffsets (only the low byte + $70 is used).
 7E:9F74 head Converts the decoded macroblock: colour offsets (Pic_ComputeColourOffsets), then each of the
 7E:9F74 head four luminance blocks with its quadrant of picColourOffsets into pixels and tiles
 7E:9F74 head (Pic_ConvertBlockPixels).
 7E:9FA4 head Asks the creator for the next block row: sends message type 3 with the row and waits for
 7E:9FA4 head the reply; if its payload is non-zero, re-uploads the palette and restarts the output tiles
-7E:9FA4 head at tile row * $40 (Pic_StartRowTiles). In: A = block row, X = task to ask.
+7E:9FA4 head at block row * $40 (Pic_StartRowTiles). In: A = block row, X = task to ask.
 7E:A009 head Decodes the picture: 12 rows of 16 macroblocks, asking the creator before each row
 7E:A009 head (Pic_RequestRow). In: A = creator task, X = bit stream (kept in picBitReader). The high byte
 7E:A009 head of A seeds picDcLuma; picDcCb and picDcCr start at 0. DB = 0 inside.
@@ -266,9 +268,11 @@
 7E:A4E9 head the latch ($4016) high, then low; D = $4000 inside. Port 1 gives bit 6, port 2 bit 7 of the
 7E:A4E9 head status. When it changed, stores it in joyTapStatus and, if joyNotifyTask is set, sends
 7E:A4E9 head that task message kind $FE with payload+1 = 3; payload+2 is read from the stack after the
-7E:A4E9 head status was pulled, so it gets the saved P byte, not the status. Out: A = new status.
+7E:A4E9 head status was pulled, so it gets the saved P byte, not the status. Out: A = new status,
+7E:A4E9 head but 0 when it changed while joyNotifyTask is 0.
 7E:A573 head Port-1 reader for a plain pad: Out: A = JOY1 (auto-read). Also stores 0 to 00:0094 (DB = 0),
-7E:A573 head not to joyForcedBits (7F:0094). Entry 0 of Joy_Port1ReadHandlers.
+7E:A573 head not to joyForcedBits (7F:0094). Entry 0 of Joy_Port1ReadHandlers. Returns with P = 0:
+7E:A573 head the 16-bit clear of the 4-byte frame's line2Word also zeroes the saved P byte.
 7E:A5A4 head Port-1 reader for the second pad of a multitap: Out: A = JOY3 | joyForcedBits. Entry 1 of
 7E:A5A4 head Joy_Port1ReadHandlers.
 7E:A5B2 head Port-1 reader for the multitap's other pads: with WRIO bit 6 low clocks 16 bits from
@@ -276,7 +280,8 @@
 7E:A5B2 head Out: A = the line-1 pad word. Entry 2 of Joy_Port1ReadHandlers.
 7E:A603 head Port-1 reader for no pad: Out: A = joyForcedBits. Entry 3 of Joy_Port1ReadHandlers.
 7E:A615 head Port-2 reader for a plain pad: Out: A = JOY2 (auto-read). Also stores 0 to 00:0094 (DB = 0),
-7E:A615 head not to joyForcedBits. Entry 0 of Joy_Port2ReadHandlers.
+7E:A615 head not to joyForcedBits. Entry 0 of Joy_Port2ReadHandlers. Returns with P = 0, as
+7E:A615 head Joy_ReadPort1Auto.
 7E:A646 head Port-2 reader for the second pad of a multitap: Out: A = JOY4 | joyForcedBits. Entry 1 of
 7E:A646 head Joy_Port2ReadHandlers.
 7E:A654 head Port-2 reader for the multitap's other pads: with WRIO bit 7 low clocks 16 bits from
@@ -372,9 +377,10 @@
 7E:AF59 head entries from heapFirstFree, marked with the blocks left (n..1) and the current task in
 7E:AF59 head heapBlockOwner; updates heapPeakBlocks and, when the run starts at heapFirstFree, moves that
 7E:AF59 head past it. In: A low = number of blocks. Out: X = address, 0 when no run fits.
-7E:B00F head Frees the heap run that starts at address X (ignored when X is 0, not 128-byte aligned or not
-7E:B00F head the start of a run): clears its n heapBlockRun / heapBlockOwner entries, walks back over
-7E:B00F head preceding entries whose count exceeds n, lowering them by n, and lowers heapFirstFree.
+7E:B00F head Frees the heap run that starts at address X (ignored when X is 0, not 128-byte aligned or
+7E:B00F head a free block; an address inside a run is not rejected and frees that run's tail): clears its
+7E:B00F head n heapBlockRun / heapBlockOwner entries, walks back over preceding entries whose count
+7E:B00F head exceeds n, lowering them by n, and lowers heapFirstFree.
 7E:B081 head Allocates X bytes on the bank-7F heap, rounded up to 128-byte blocks (Mem_AllocBlocks).
 7E:B081 head Out: X = address, 0 when no run fits.
 7E:B0A1 head Mem_Alloc then fill. In: A (low byte) = fill value, X = size. Out: X = address
@@ -413,6 +419,9 @@
 7E:B53D head updates the entry's two bits in the high table (flags bit 1 size, x bit 8).
 7E:B6D0 head In: A low = type. Allocates a sprite object (when sprSingleObjects) or a group of four
 7E:B6D0 head objects and marks it (and its objects) in use with that type. Out: X = object or group, 0 if none.
+7E:B6D0 head The group path ends with an unpaired plx (B72A): X gets the saved DB byte and the spent
+7E:B6D0 head counter, and the exit pulls 2 bytes too many, so it would crash; both Spr_Init callers
+7E:B6D0 head select single objects (A bit 0 set), so only the object path runs.
 7E:B75F head Hides a sprite object (y $FFF0, x 0, OAM y $F0) and marks it free; the 16-bit store to
 7E:B75F head inUse also clears SprObject::order.
 7E:B7CB head In: A = value, X = group. When A differs from SprGroup::kind: stores A there, A / 4 in
@@ -428,7 +437,7 @@
 7E:B8CF head objects, hands out SprObject::order values $7C, $78 ... 0 in table order, then calls
 7E:B8CF head Spr_RebuildOam. Unreferenced; the indexing looks unfinished.
 7E:BA21 head Steps the scene's frame 0-3; after the last it goes back to 0 and picks a wait of 8
-7E:BA21 head (one time in 4) or 16 frames. Object n gets tile (table at 7E:603A)[frame] + n.
+7E:BA21 head (one time in 4) or 16 frames. Object n gets tile altSceneFrameTiles[frame] + n.
 7E:BA7F head Background of the alternative scene: a BG3 2bpp tile area of $200 tiles filled from
 7E:BA7F head 7E:2000-3FFF, colours 1-3 of a BG palette from 7E:5150, and a 64x32 BG3 tilemap whose
 7E:BA7F head first 14 rows count up 16 tiles per row (left half; the right half the same tiles + $100),
@@ -474,8 +483,8 @@
 7E:B96B head Exit routine of task 7E:601E: does nothing. RTL.
 7E:B97A head Loads the background (AltScene_LoadBackground), allocates the 24-byte scene record
 7E:B97A head (+0 nine sprite objects, +$12 frame, +$14 frames to wait, +$16 palette) and creates
-7E:B97A head its 9 sprite objects with the palette from 7E:5180 at the positions of the table at
-7E:B97A head 7E:6028 (y + $86, x + $60). Out: X = record.
+7E:B97A head its 9 sprite objects with the palette from 7E:5180 at the positions in
+7E:B97A head altSceneSpritePos (y + $86, x + $60). Out: X = record.
 7E:BA01 head In: X = scene record. Endless: AltScene_Animate, then wait +$14 frames.
 7E:BBE7 head Marks a palette buffer free (first word $8000). Unreferenced.
 7E:BD4F head In: X = palette buffer, A = first | last << 8. Rotates the colours first..last down
@@ -493,7 +502,8 @@
 7E:AE28 head Sets and restores the data bank: no net effect. Called after the scheduler returns.
 7E:AEC4 head In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
 7E:AEC4 head A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other
-7E:AEC4 head controller messages are dropped and the wait repeats. Out: X = message, or 0 with
+7E:AEC4 head controller messages are dropped and the wait goes on with X = 0 (the task's timer, so
+7E:AEC4 head the rest of the time). Out: X = message, or 0 with
 7E:AEC4 head A = 1 on timeout.
 7E:BF2A head In: A low = bank, X = address of a 64-byte 8bpp tile. Copies it to a heap block,
 7E:BF2A head claims the next picture tile and queues its upload with request type 9 (the heap
@@ -507,18 +517,18 @@
 7E:C01E head Out: X = ppuShadow.
 7E:C030 head Takes a free write node. In: A low = register ($21xx low byte). Out: X = Y = node with
 7E:C030 head register set and value preloaded from the shadow (at the register, or at the shadow
-7E:C030 head offset in 7E:603E for registers written twice), A = that value; X = 0 if the pool is
+7E:C030 head offset in ppuRegWriteKind for registers written twice), A = that value; X = 0 if the pool is
 7E:C030 head empty. The caller changes value and passes X to Ppu_QueueWrite.
 7E:C077 head Returns a write node to the free list without queueing it. In: X = node (0 ignored).
 7E:C077 head Unreferenced.
 7E:C097 head Appends a write node to ppuQueuedList. In: X = node (0 ignored). Y clobbered.
 7E:C0C2 head Out: A = X = number of nodes on ppuFlushList and ppuQueuedList.
 7E:C0FD head Writes every node of ppuFlushList and then ppuQueuedList to $21xx: the low byte to the
-7E:C0FD head register, then per 7E:603E nothing, the high byte to the next register (1) or the high
+7E:C0FD head register, then per ppuRegWriteKind nothing, the high byte to the next register (1) or the high
 7E:C0FD head byte to the same register (write-twice registers). Lists are left as they are.
 7E:C0FD head ppuFlushList is never filled in this program.
 7E:C18B head After Ppu_FlushQueue: copies every queued value into ppuShadow (same layout rules,
-7E:C18B head write-twice registers keep the whole word at their 7E:603E shadow offset), frees the
+7E:C18B head write-twice registers keep the whole word at their ppuRegWriteKind shadow offset), frees the
 7E:C18B head nodes of ppuQueuedList and empties it. X clobbered.
 7E:C25B head Lagged subtractive step over the 15 bytes of rngState: rngIndex moves to the next
 7E:C25B head byte (wrapping at 15), which becomes previous - itself. Out: A = that byte (high 0),
@@ -526,7 +536,8 @@
 7E:C288 head Random number below n. In: A low = n (0 means 256). Draws Rng_Step bytes masked to the
 7E:C288 head bit length of n - 1 until one is below n. Out: A = 0..n-1 (high byte 0).
 7E:C2D9 head Seeds the generator. In: X = seed ($7524 when 0). Fills rngState's 15 bytes from a
-7E:C2D9 head 16-bit LFSR (bit 0 xor bit 14 shifted in at the top; each byte waits for a set bit 0),
+7E:C2D9 head 15-bit LFSR (bit 0 xor bit 14 enters at bit 14; each byte is the low byte of the state
+7E:C2D9 head shifted right once, taken when bit 0 is set),
 7E:C2D9 head repeating the fill until every bit is set in some byte; rngIndex = 0.
 7E:C34D head In: A = n (low nibble). Out: A = X = 1 << n.
 7E:C365 head In: X = value. Out: A = number of its highest set bit (0-15), $FF if X = 0. X clobbered.
@@ -544,7 +555,8 @@
 7E:C4DC head In: X = source, Y = destination, A = bytes, bank DB. Copies from the end backwards
 7E:C4DC head (safe for overlapping blocks with the destination higher); 21 bytes or more through an
 7E:C4DC head MVP built in the stack frame, entered and left with RTS (returns at
-7E:C4DC head Util_CopyBackwardResume). Out: X, Y at the block starts.
+7E:C4DC head Util_CopyBackwardResume). Out: X, Y at the block starts (one byte below them after
+7E:C4DC head the MVP).
 7E:C583 head In: X = sorted word array, A = count, Y = value. Binary search (unsigned). Out: X =
 7E:C583 head position of the value or where it would be inserted, Y = the value if found, else 0.
 7E:C5D1 head In: X = sorted word array, A = count, Y = value. Inserts the value in order, moving
@@ -566,16 +578,18 @@
 7E:C858 head Unreferenced.
 7E:C870 head In: X = buffer. Queues the VRAM DMA (type 1) of a tilemap buffer to its VRAM units
 7E:C870 head (record size byte * $100 bytes).
-7E:C8C8 head Allocates deferPool (32 nodes of 8 bytes; nodes 1-31 go on deferFreeHead, offset 0
-7E:C8C8 head means end of list) and empties the persistent (deferPersistentHead) and one-shot
-7E:C8C8 head (deferOnceHead) lists, each tail pointing at its head word. Links are byte offsets into
-7E:C8C8 head the node block. Nothing in this program adds to the persistent list.
+7E:C8C8 head Allocates deferPool (32 nodes of 8 bytes; nodes 1-31 go on deferFreeHead, linked by
+7E:C8C8 head address, 0 ending the list) and empties the persistent (deferPersistentHead) and one-shot
+7E:C8C8 head (deferOnceHead) lists, each tail pointing at its head word. Their links are byte offsets
+7E:C8C8 head into the node block. Nothing in this program adds to the persistent list.
 7E:C915 head Out: X = a free node, 0 if none (dest bank preset to $7F and count to 0 = 256).
 7E:C93A head In: X = node. Returns it to the free list.
 7E:C95A head In: X = node. Appends it to the one-shot list.
 7E:C985 head In: X = node: +1 24-bit destination, +4 count (0 = 256); counts 1-3 store the bytes
 7E:C985 head held in the node from +5, larger counts copy from the 24-bit source at +5
-7E:C985 head (Util_CopyFar). A, X, Y clobbered.
+7E:C985 head (Util_CopyFar), but it pushes each address before its bank, the reverse of Util_CopyFar's
+7E:C985 head order, so both pointers would come out scrambled; unused, as every node queued has count
+7E:C985 head 1-3. A, X, Y clobbered.
 7E:C9E5 head Applies every node of the persistent list, then every node of the one-shot list,
 7E:C9E5 head freeing those. Called from the interrupt.
 7E:CA41 head Main of task record 7E:60BE (started by AltSeq_Init): loads a BG1 layer and fades

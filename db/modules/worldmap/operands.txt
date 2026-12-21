@@ -109,16 +109,16 @@ C2:B1F9 $C00000 | (^WorldMap_RoamerPieceData << 16)
 C2:B249 $C00000 | (^WorldMap_RoamerPieceData << 16)
 C2:B25C 1 + ($C00000 | (^WorldMap_RoamerPieceData << 16))
 C2:B273 2 + ($C00000 | (^WorldMap_RoamerPieceData << 16))
-# constants pass: SoundCommand
+# constants: SoundCommand
 C0:8147 SOUND_CMD_PLAY_SFX
 C0:8CDE SOUND_CMD_PLAY_SONG
-# constants pass: Cgwsel
+# constants: Cgwsel
 C0:837B CGWSEL_SUBSCREEN
 C0:A864 CGWSEL_DIRECT_COLOUR
 C0:AD42 CGWSEL_DIRECT_COLOUR
-# constants pass: Coldata
+# constants: Coldata
 C0:8387 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass: DmaChannel
+# constants: DmaChannel
 C0:884C DMA_CH7
 C0:886F DMA_CH7
 C0:888B DMA_CH7
@@ -152,15 +152,15 @@ C2:A84C DMA_CH7
 C2:A8C2 DMA_CH7
 C2:AEC6 DMA_CH7
 C2:B78E DMA_CH7
-# constants pass: Inidisp
+# constants: Inidisp
 C0:87C6 INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
 C0:8930 INIDISP_BRIGHTNESS_MAX
-# constants pass: Interrupts
+# constants: Interrupts
 C0:87CB NMITIMEN_JOYPAD
 C0:8CF9 NMITIMEN_GAME
 C0:A73F NMITIMEN_JOYPAD|NMITIMEN_NMI
 C0:ABFA NMITIMEN_JOYPAD|NMITIMEN_NMI
-# constants pass: Joypad
+# constants: Joypad
 C0:83EB .hibyte(JOY_RIGHT|JOY_LEFT)
 C0:869F .hibyte(JOY_DOWN|JOY_UP)
 C0:95C9 .hibyte(JOY_RIGHT|JOY_LEFT)
@@ -174,16 +174,16 @@ C0:A807 .hibyte(JOY_DOWN|JOY_UP)
 C0:A818 .hibyte(JOY_DOWN)
 C0:ACB0 .hibyte(JOY_RIGHT|JOY_LEFT)
 C0:ACD0 .hibyte(JOY_DOWN|JOY_UP)
-# constants pass: Layer
+# constants: Layer
 C0:8380 LAYER_BG1|CGADSUB_BACKDROP
 C0:838C LAYER_BG2
 C0:890D LAYER_BG1|LAYER_BG2|LAYER_OBJ
 C0:8AD6 LAYER_BG1
 C0:A869 LAYER_BG1|LAYER_OBJ
 C0:AD47 LAYER_BG1|LAYER_OBJ
-# constants pass: M7sel
+# constants: M7sel
 C0:A85F M7SEL_OUTSIDE_TRANSPARENT
-# constants pass: Vmain
+# constants: Vmain
 C0:8890 VMAIN_STEP_32
 C0:A86E VMAIN_INCREMENT_HIGH
 C0:AD19 VMAIN_INCREMENT_HIGH
@@ -199,7 +199,7 @@ C1:FA12 VMAIN_INCREMENT_HIGH
 C1:FDBC VMAIN_INCREMENT_HIGH
 C2:ADF0 VMAIN_INCREMENT_HIGH
 C2:B76C VMAIN_INCREMENT_HIGH
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 C0:883B DMAP_1REG | (<OAMDATA << 8)
 C0:8854 DMAP_1REG | (<VMDATAH << 8)
 C0:889A DMAP_1REG | (<VMDATAL << 8)
@@ -223,7 +223,7 @@ C2:A83B DMAP_1REG | (<OAMDATA << 8)
 C2:A8B1 DMAP_1REG | (<OAMDATA << 8)
 C2:AEB3 DMAP_1REG | (<OAMDATA << 8)
 C2:B777 DMAP_2REGS | (<VMDATAL << 8)
-# constants pass: Joypad
+# constants: Joypad
 C0:83F5 .hibyte(JOY_DOWN)
 C0:8642 .hibyte(JOY_DOWN)
 C0:9640 .hibyte(JOY_DOWN)

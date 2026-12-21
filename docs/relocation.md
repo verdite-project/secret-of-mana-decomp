@@ -23,11 +23,11 @@ python tools/emu/compare.py --a baserom.sfc --b build/reloc-rot/som.sfc \
     --wram-exclude build/reloc/wram_exclude.txt --keep
 
 # 4. the WRAM channel: classify every differing WRAM byte of every frame
-python tools/emu/wramptr.py decl --out build/<agent>/wram_ptrs.tsv
-python tools/emu/wramptr.py record --rom baserom.sfc --inputs tools/emu/inputs/play_sword.inp --out build/<agent>/a.wd
-python tools/emu/wramptr.py record --rom build/reloc-rot/som.sfc --inputs tools/emu/inputs/play_sword.inp --out build/<agent>/b.wd
-python tools/emu/wramptr.py classify --a build/<agent>/a.wd --b build/<agent>/b.wd \
-    --map build/reloc-rot/shift-map.tsv --decl build/<agent>/wram_ptrs.tsv \
+python tools/emu/wramptr.py decl --out build/<name>/wram_ptrs.tsv
+python tools/emu/wramptr.py record --rom baserom.sfc --inputs tools/emu/inputs/play_sword.inp --out build/<name>/a.wd
+python tools/emu/wramptr.py record --rom build/reloc-rot/som.sfc --inputs tools/emu/inputs/play_sword.inp --out build/<name>/b.wd
+python tools/emu/wramptr.py classify --a build/<name>/a.wd --b build/<name>/b.wd \
+    --map build/reloc-rot/shift-map.tsv --decl build/<name>/wram_ptrs.tsv \
     --exclude build/reloc/wram_exclude.txt [--used]
 ```
 
@@ -186,7 +186,7 @@ unexplained bytes.
     (`tools/formats/gfx/ranges.txt`, stage 2d).
 - **Bank DC, Fx tables, and bank D9, shop texts.** `ptrarg`/`ptrimm` seeds for the
   `adc #base` / `sbc #$F800` arithmetic, plus `ptrimm C7:6E1F`.
-- **Misc codec ranges (PR #36).** They now feed their label words as pointer fields (39 runs).
+- **Misc codec ranges.** They now feed their label words as pointer fields (39 runs).
 
 ### Timing differences (proven)
 
@@ -281,7 +281,7 @@ by category:
 
 The unexecuted ones are unproven.
 
-Stage 2d classified the raw-ROM heuristics of the audit (docs/handoff/reloc4.md has the list):
+Stage 2d classified the remaining hits of the raw-ROM heuristics:
 - `imm-data` (12 sites): 6 were pointers and are now symbolic (C2:19D5/2391/23F7/242E by rule,
   DMA registers written with long addressing; C2:638A and 7E:BD27 by `ptrimm`). The rest are not:
   C2:927F/967C and C7:5E16 (fixed-area targets, C7:5E16 now symbolic anyway), C6:4593 (fixed
@@ -324,7 +324,7 @@ Stage 2d classified the raw-ROM heuristics of the audit (docs/handoff/reloc4.md 
 - **C1:00E9**: the old copy of `Ai_GetCounter1` is now traced from its start (`seed C1:00E9
   m8 x16 t2`, label `Unused_OldCopy_Ai_GetCounter1`), not from C1:00F0 inside `lda $0146,y`.
 
-## Unreferenced labels and forced-state runs (reloc5)
+## Unreferenced labels and forced-state runs
 
 A movable range that nothing references is either dead or reached through an address the
 database still writes as a number. `tools/unrefcheck.py` lists them for the whole tree:
@@ -359,7 +359,7 @@ multitap signatures, and six one-to-five-byte `rts`/filler typed entries. The tw
 `Stub_Combat_NoOp*` stubs carry 3 CDL data bytes each but no instruction reads them and they
 never execute.
 
-**Gaps closed (all in `db/seeds.txt`, `# (reloc5)` block, unless named):**
+**Gaps closed (all in `db/seeds.txt`, block "Relocation gaps found by tools/unrefcheck.py", unless named):**
 
 | Range | How its address was formed | Now |
 | --- | --- | --- |
@@ -380,8 +380,8 @@ The Aegagropilon list tables C2:DADA/DADE/DAE6 now have labels from their reader
 `Aegagropilon_HitListsByMode` C2:5272; `LIST_TABLE_SPLITS` in
 `tools/formats/setup/pooltables.py`).
 
-The audit's "16-bit immediate next to a bank immediate" heuristic (59 hits in
-build/audit2/checks.txt, 58 on the current tree) has no missed pointer left: all 58 are numbers
+The heuristic "16-bit immediate next to a bank immediate" (58 hits on the current tree) has no
+missed pointer left: all 58 are numbers
 (counts, VRAM addresses, DMA parameters, RAM destinations, offsets added to a symbolic base,
 field values). Some bank immediates beside them stay raw (`lda #$C2` in
 World_LoadMarkerGraphics, `ldx #$C6`, `lda #$C8`); they matter only for a move to another bank.

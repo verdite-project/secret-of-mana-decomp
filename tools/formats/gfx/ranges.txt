@@ -234,7 +234,7 @@ D2:C900 D2:D080 pal ui/icon_colours_D2C900 cols=5 label=RingMenu_IconColours not
 D2:D080 D2:D480 tiles ui/D2D080_2bpp label=Gfx_SpriteWindowTiles fmt=2 note=64-tiles,-expanded-to-4bpp-by-C0:04E2
 D2:D480 D2:D880 tiles ui/D2D480_2bpp label=Gfx_TextBlendMasks fmt=2 note=64-tiles,-used-as-masks-by-C0:1548
 # D2:D880: 29 tiles; C0:21BE copies the first 448 bytes, Menu_LoadSpriteTiles (C0:2010) uploads tiles 27-28
-# (D2:DA30-DA4F) as sprite tiles $20-$21.  (Was D2:D880-DA40 under the name ui/D2D880_2bpp, data3.)
+# (D2:DA30-DA4F) as sprite tiles $20-$21.  (Was D2:D880-DA40 under the name ui/D2D880_2bpp.)
 D2:D880 D2:DA50 tiles ui/menu_tiles_D2D880 label=Gfx_MenuFrameTiles fmt=2 note=29-tiles:-448-bytes-copied-by-C0:21BE,-tiles-27-28-by-C0:2010
 D2:DB80 D2:DBB0 pal ui/D2DB80 label=Pal_WindowColourSets cols=8
 D2:DBC0 D2:DBF6 pal ui/D2DBC0 label=Pal_MenuColourSets cols=3
@@ -266,7 +266,7 @@ D2:E536 D2:FDFE bin title/picture_stream label=Gfx_TitlePictureStream note=tree_
 C7:C1C0 C7:C4F5 lz1 packed/lz_C7C1C0 fmt=2 cols=16 note=title_text_font_64_tiles
 DC:E800 DC:F02F lz1 packed/lz_DCE800 fmt=4 cols=16 note=title_logo_96_tiles
 DC:F240 DC:F7FA lz1 packed/lz_DCF240 fmt=2 cols=16 note=title_foliage_512_tiles
-# --- data4 ---
+# --- HUD, BG3, menu and credits graphics ---
 # HUD / BG3 data in bank D2 after the sprite frames (D2:7D0C-7DFF stays raw, see graphics.md "Not identified").
 D2:7E00 D2:7E30 pal ui/hud_colours_D27E00 label=Pal_HudColours cols=8 note=24-colours:-BG-colours-2-3-(Map_LoadBgPalettes,-Field_UpdateBg3Scene,-Party_UpdateAttackGauge),-gauge-steps-(Character_ChargeAttack-reads-+4n/+4n+2/+4n+6,-full-gauge-7E28/7E2A)
 D2:7E70 D2:7F00 tiles ui/bg3_shift_tiles_D27E70 label=Gfx_Bg3ShiftTiles fmt=2 cols=9 note=8-tiles-read-by-Bg3_LoadTiles-(C1:F767,-expanded-by-Bg3_ExpandShiftedTiles);-tile-8-(D2:7EF0)-is-read-by-nothing
@@ -299,9 +299,9 @@ C9:FFDB C9:FFE1 pal ui/credits_colours_C9FFDB label=CreditsDup_Colours cols=3 no
 DC:FF80 DD:0000 tiles ui/credits_tiles_DCFF80 label=Gfx_CreditsTiles fmt=4 cols=4 note=4-tiles-copied-by-CC:0AA1-(and-its-copy-C9:FF21)
 # Second world map palette in bank C6, before the sky layers (misc codec): 210 colours, then 14 zero words.
 # World_LoadPalette (C1:F8E9) copies it instead of Pal_World (C6:7E00, same size) when flightMode bit 6 is set
-# (`bit z:$E2` with A 16-bit tests bit 14); found by data6 (earlier passes typed it unused).
+# (`bit z:$E2` with A 16-bit tests bit 14).
 C6:4840 C6:4A00 pal world/world_alt_colours_C64840 label=Pal_WorldAlt cols=16 note=world-map-palette-used-instead-of-Pal_World-when-flightMode-bit-6-is-set-(World_LoadPalette)
-# --- data5 ---
+# --- unused frame records, debug font ---
 # D2:7D38-7DFA: 13 frame records in the D2 sprite frame format (piece counts 1-6-1), reached by no pointer of
 # the D2 table and read by nothing (coverage); before them 44 bytes and after them 6 bytes kept as `raw`
 # blocks (piece-word-like fragments, see graphics.md "Not identified").

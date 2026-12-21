@@ -25,7 +25,7 @@ ROM = os.path.join(ROOT, "baserom.sfc")
 ASSETS = os.path.join(os.environ.get("SOM_ASSETS") or os.path.join(ROOT, "assets"), "lz")
 MANIFEST = os.path.join(ROOT, "db", "assets", "lz.txt")
 # Manifest labels by blob name (the manifest is generated, so the names live here). The SetupGfx_EntryNN
-# names use the lowest D0:BC52 entry index that loads the blob (datanames, PR #47).
+# names use the lowest D0:BC52 entry index that loads the blob.
 LABELS = {
     "boot_program": "BootProgram_Lz",
     "boot_data": "BootData_Lz",

@@ -3,7 +3,7 @@ messages, world map sprite blocks), address in the original layout -> name.
 
 The items of a run (kinds `mtiles`, `mwidgets`, `mblocks`, `blocks`, `tz` with columns 1)
 are labelled in the text with these names; an item without an entry gets `<table>_<address>`.
-Each name comes from the code or table that reaches the item (codecnames hand-off):
+Each name comes from the code or table that reaches the item:
 
 - shop messages: the ringmenu routine that loads the message address (`ldx #`) before
   Shop_ShowMessage / Shop_ShowMessageNear;

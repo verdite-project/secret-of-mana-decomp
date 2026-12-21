@@ -18,7 +18,8 @@ Entries: (offset in the pool, name, kind, reader).  Kinds:
 
 A few tables overlap their neighbour in the original (an index range that runs past the next
 label: Hexas_NearIdleLists is read for 8 directions, so its second half is Hexas_FarIdleLists);
-the label still marks where the second reader starts.  Evidence per table: docs/handoff/pool.md.
+the label still marks where the second reader starts.  Evidence per table: its reader, the
+last column of POOL_TABLES.
 """
 
 POOL = 0xDCE000

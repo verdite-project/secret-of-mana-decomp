@@ -28,6 +28,6 @@
 7E:1F00 64 soundTuningBuffer        note=sample tuning words staged for upload
 7E:1F40 128 soundDirectoryBuffer    note=BRR directory entries staged for upload
 7E:1FC0 64 soundAdsrBuffer          note=ADSR words staged for upload
-# --- ctx-c
+# --- loader work words
 7E:1EFA 2 soundPtrBias              note=$C300, set by Sound_InitBody; Unused_Sound_RebaseSrcPtr adds ((soundSrcPtr+1) and $FF80) minus this to soundSrcPtr+1
-7E:1EEA 2 songMulPartial          in=Sound_PlaySong note=tail: n * 2, added to n for n * 3 (three-byte table entries)
+7E:1EEA 2 songMulPartial          in=Sound_PlaySong note=n * 2, added to n for n * 3 (three-byte table entries)

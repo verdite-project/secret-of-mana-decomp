@@ -147,7 +147,7 @@ Ppu_GetShadow:
 
 ; Takes a free write node. In: A low = register ($21xx low byte). Out: X = Y = node with
 ; register set and value preloaded from the shadow (at the register, or at the shadow
-; offset in 7E:603E for registers written twice), A = that value; X = 0 if the pool is
+; offset in ppuRegWriteKind for registers written twice), A = that value; X = 0 if the pool is
 ; empty. The caller changes value and passes X to Ppu_QueueWrite.
 Ppu_BeginWrite:
     phd
@@ -309,7 +309,7 @@ Ppu_CountQueued:
     rts
 
 ; Writes every node of ppuFlushList and then ppuQueuedList to $21xx: the low byte to the
-; register, then per 7E:603E nothing, the high byte to the next register (1) or the high
+; register, then per ppuRegWriteKind nothing, the high byte to the next register (1) or the high
 ; byte to the same register (write-twice registers). Lists are left as they are.
 ; ppuFlushList is never filled in this program.
 Ppu_FlushQueue:
@@ -410,7 +410,7 @@ Ppu_FlushQueue:
     rts
 
 ; After Ppu_FlushQueue: copies every queued value into ppuShadow (same layout rules,
-; write-twice registers keep the whole word at their 7E:603E shadow offset), frees the
+; write-twice registers keep the whole word at their ppuRegWriteKind shadow offset), frees the
 ; nodes of ppuQueuedList and empties it. X clobbered.
 Ppu_CommitShadow:
 @shadow = $01                           ; ppuShadow
@@ -644,7 +644,8 @@ Rng_Below:
     rts
 
 ; Seeds the generator. In: X = seed ($7524 when 0). Fills rngState's 15 bytes from a
-; 16-bit LFSR (bit 0 xor bit 14 shifted in at the top; each byte waits for a set bit 0),
+; 15-bit LFSR (bit 0 xor bit 14 enters at bit 14; each byte is the low byte of the state
+; shifted right once, taken when bit 0 is set),
 ; repeating the fill until every bit is set in some byte; rngIndex = 0.
 Rng_Seed:
 @bytesLeft = $01                        ; of the 15 rngState bytes

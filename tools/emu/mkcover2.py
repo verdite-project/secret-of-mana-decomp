@@ -1,4 +1,4 @@
-"""mkcover2.py -- job lists of the second coverage round (`cover2`), see docs/emulator-harness.md.
+"""mkcover2.py -- job lists of the second coverage round, see docs/emulator-harness.md.
 
     python tools/emu/mkcover2.py bosses NAME [--frames 7000] [--seeds 1]
     python tools/emu/mkcover2.py spells NAME [--frames 20000] [--seeds 1] [--maps 169,198,...]

@@ -24,7 +24,7 @@
 # One scope for the whole program, so that its RAM names (bank 7F variables reused by
 # the game after the program has gone, and the decoder's low-RAM buffers) stay inside it.
 7E:8000-7E:D6D3 scope=boot
-# --- ctx-c record bindings. Each range starts after the instruction that loads the register
+# --- Record bindings. Each range starts after the instruction that loads the register
 # with the record address (a pool walk, Tile_GetArea, Dma_AllocRequest, Ppu_BeginWrite,
 # Msg_Alloc ...) and ends before the register is reused for something else.
 # Tile-memory areas

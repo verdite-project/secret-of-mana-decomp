@@ -35,7 +35,7 @@ C0:1A90 TEXT_CODE_CLOSE
 # Title_ClearPartyRam clears actors 0-2 and the saved block from its last byte down
 C0:0FBD .loword(actors-1)
 C0:0FC6 .loword(characterNames-1)
-C0:1A55 controllerCharMask-1   # review-b: X = 3..1 scans controllerCharMask
+C0:1A55 controllerCharMask-1   # X = 3..1 scans controllerCharMask
 # index registers hold full RAM addresses (record pointers, byte walks): raw offsets, not low-RAM names
 C0:01AD $0000
 C0:0232 $0000
@@ -70,19 +70,19 @@ C0:1C9B .loword(textGlyphRows)
 C0:1CE5 .loword(uiTileStaging)
 C0:1D41 .loword(uiTileStaging)
 C0:1D67 .loword(uiTileStaging)
-# constants pass: TextCode
+# constants: TextCode
 C0:019F TEXT_CODE_CREDITS
-# constants pass: UiSound
+# constants: UiSound
 C0:1BB0 UI_SFX_CANCEL
-# constants pass: WindowKind
+# constants: WindowKind
 C0:14AF WINDOW_KIND_GOLD
-# constants pass: DmaChannel
+# constants: DmaChannel
 C0:1C6F DMA_CH7
 C0:1CB8 DMA_CH7
 C0:1D0A DMA_CH7
 C0:1D4C DMA_CH7
 C0:1D91 DMA_CH7
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 C0:1C58 DMAP_2REGS
 C0:1C5D <VMDATAL
 C0:1CA9 DMAP_2REGS|DMAP_FIXED
@@ -94,13 +94,13 @@ C0:1D3C <VMDATAL
 C0:1D62 DMAP_2REGS
 C0:1D76 DMAP_2REGS|DMAP_FIXED
 C0:1D87 <VMDATAL
-# constants pass: DialogueDma
+# constants: DialogueDma
 C0:06FA DIALOGUE_DMA_CLEAR_TILEMAP
 C0:1C24 DIALOGUE_DMA_CLEAR_TILEMAP
 C0:1C38 DIALOGUE_DMA_STAGING_TILEMAP
 C0:1CC1 DIALOGUE_DMA_CREDITS_TILES
 C0:1D56 $FF ^ DIALOGUE_DMA_CREDITS_TILES
-# constants pass: DialogueFlag
+# constants: DialogueFlag
 C0:06B7 DIALOGUE_KEEP_POSITION
 C0:06CA $FF ^ (DIALOGUE_ROW_FULL|DIALOGUE_KEEP_POSITION)
 C0:08F9 DIALOGUE_PAGE_ENDED
@@ -124,7 +124,7 @@ C0:17E3 DIALOGUE_IN_SUBSTRING
 C0:17E7 DIALOGUE_ROW_FULL
 C0:17E9 $FF ^ DIALOGUE_IN_SUBSTRING
 C0:18C3 DIALOGUE_PAGE_ENDED
-# constants pass: DialogueReq
+# constants: DialogueReq
 C0:0187 DIALOGUE_REQ_TILES
 C0:01DE DIALOGUE_REQ_CHOICE
 C0:08E4 DIALOGUE_REQ_CHOICE
@@ -133,9 +133,9 @@ C0:1513 DIALOGUE_REQ_WINDOW
 C0:1C2E DIALOGUE_REQ_TILEMAP
 C0:1C6A $FF ^ (DIALOGUE_REQ_TILES|DIALOGUE_REQ_TILEMAP)
 C0:1CCB DIALOGUE_REQ_TILES
-# constants pass: MenuModeFlags
+# constants: MenuModeFlags
 C0:00DA MENU_SKIP_FADES
 C0:1735 MENU_TEXT_ENDED
-# constants pass: DialogueReq
+# constants: DialogueReq
 C0:025B DIALOGUE_REQ_WINDOW
 C0:0962 DIALOGUE_REQ_WINDOW

@@ -4,7 +4,7 @@
 7E:B8AE OamBuffer::highTable
 7E:B8B1 OamBuffer::highTable
 # Long references into the initialised data segment 7E:5000-6BE5 (LZ blob C7:B480) are named by
-# the scope=boot RAM symbols in db/boot/ram.txt (they replaced the raw overrides here).
+# the scope=boot RAM symbols in db/boot/ram.txt.
 # --- Index registers that point into a byte/word array rather than at a record:
 # the operand is the plain offset 0 (or a byte offset into a heap-built HDMA table).
 # tile owner-map bytes
@@ -166,27 +166,27 @@
 7E:C2F5 .loword(rngState)
 7E:C32D .loword(rngState)
 7E:D15C SOUND_CMD_MUSIC_VOLUME
-# constants pass: SoundCommand
+# constants: SoundCommand
 7E:AE53 SOUND_CMD_PAUSE
 7E:AEB3 SOUND_CMD_RESUME
 7E:D273 SOUND_CMD_PLAY_SONG
 7E:D2C6 SOUND_CMD_PLAY_SONG
 7E:D559 SOUND_CMD_STOP_ALL
-# constants pass: Cgwsel
+# constants: Cgwsel
 7E:BF91 CGWSEL_MATH_NEVER
-# constants pass: Coldata
+# constants: Coldata
 7E:BF96 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass: DmaChannel
+# constants: DmaChannel
 7E:9282 DMA_CH0
-# constants pass: Hvbjoy
+# constants: Hvbjoy
 7E:9299 HVBJOY_VBLANK
 7E:92B0 HVBJOY_VBLANK
 7E:A225 HVBJOY_VBLANK
 7E:A22D HVBJOY_VBLANK
-# constants pass: Inidisp
+# constants: Inidisp
 7E:AE4F INIDISP_BRIGHTNESS_MAX
 7E:BF8C INIDISP_BRIGHTNESS_MAX
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 7E:812C <BG34NBA
 7E:813D <BG34NBA
 7E:8156 <BG12NBA
@@ -225,7 +225,7 @@
 7E:D34C <BG1VOFS
 7E:D3BF <TM
 7E:D455 <INIDISP
-# constants pass: TaskState
+# constants: TaskState
 7E:A92E TASK_READY
 7E:A938 TASK_WAITING
 7E:A976 TASK_CREATED
@@ -239,7 +239,7 @@
 7E:AC77 TASK_WAITING
 7E:AC9F TASK_READY
 7E:ACC6 TASK_ENDING
-# constants pass: TimerState
+# constants: TimerState
 7E:CBBF TIMER_STOPPED
 7E:CC2F TIMER_COUNTING
 7E:CC39 TIMER_STOPPED

@@ -463,6 +463,9 @@ Spr_FindFreeGroup:
 
 ; In: A low = type. Allocates a sprite object (when sprSingleObjects) or a group of four
 ; objects and marks it (and its objects) in use with that type. Out: X = object or group, 0 if none.
+; The group path ends with an unpaired plx (B72A): X gets the saved DB byte and the spent
+; counter, and the exit pulls 2 bytes too many, so it would crash; both Spr_Init callers
+; select single objects (A bit 0 set), so only the object path runs.
 Spr_Alloc:
 @objectsLeft = $01                      ; of the group's 4
 @kind = $02                             ; A low at entry (the type)

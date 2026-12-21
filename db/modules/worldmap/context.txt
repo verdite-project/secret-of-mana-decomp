@@ -20,7 +20,7 @@ C0:9EF5-C0:9F02 scope=+pieceDraw
 # WorldMap_CalcVelocity, m7Cos / m7Sin, flightX / flightY), so they share scope worldMap.
 C0:A5CC-C0:B03F D=$0000 scope=worldMap
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
-# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides).
+# bank-$7F buffer), so the operands are plain offsets.
 C0:AF42-C0:AF61 X=ptr
 C1:F8B2-C1:F8B4 scope=+worldMap
 C1:F93A-C1:F93C scope=+worldMap

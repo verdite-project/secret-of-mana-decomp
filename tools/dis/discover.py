@@ -5,8 +5,8 @@ heuristic seeds.
     python tools/dis/discover.py            rewrite db/modules/*/seeds.auto.txt
     python tools/dis/discover.py --check    report only
 
-Run by the core agent / coordinator, not by naming agents (it rewrites files in every
-module). It starts from the trace of the tier 1 seeds plus every hand-written seed
+It rewrites a file in every module: run it on a tree nobody else is changing and commit the
+result on its own. It starts from the trace of the tier 1 seeds plus every hand-written seed
 (db/seeds.txt, db/modules/*/trace.txt) and adds:
 
   tier 2  code that directly follows traced code -- after a return/jump, after a jump

@@ -1,7 +1,7 @@
 C0:1E36 MENU_STATE_SAVE_CONFIRM
 C0:1E3E UI_SFX_CLOSE
 C0:1E71 WINDOW_KIND_DIALOGUE
-C0:1E8C MENU_LEAVE_HOOK    # tail: fixed address, not a label: C7:D000 holds sprite frame data in this build
+C0:1E8C MENU_LEAVE_HOOK    # fixed address, not a label: C7:D000 holds sprite frame data in this build
 C0:1E9E MENU_STATE_WINDOW_EDIT
 C0:1ED4 MENU_STATE_ACTION_GRID
 C0:21E4 MENU_STATE_NAMING
@@ -185,7 +185,7 @@ C7:6F2C .loword(controllerButtonOrder-1)
 # X = $100..1: the 256 eventFlags (FileMenu_StartOrContinue)
 C7:5F68 .loword(eventFlags-1)
 C7:6A34 .loword(Text_StatusScreen+$2D8)
-# tail: SRAM operands (save code)
+# SRAM operands (save code)
 C0:2A1A SRAM_SLOTS+SaveSlot::packedFlags+$48    # flags $90-$97 of the slot at X (two per byte)
 C0:2E8E SRAM_LAST_SLOT
 C0:2EAF SRAM_LAST_SLOT
@@ -194,37 +194,37 @@ C7:6D44 ^Menu_SpriteTiles << 16
 C7:6D4D ^Menu_SpriteTiles << 16
 # Menu_DrawWideCharacterSprite: the tile list at Menu_SpriteTiles+$20
 C7:5EF4 .loword(Menu_SpriteTiles+$20)
-# constants pass: Status
+# constants: Status
 C7:6AB3 $FFFF ^ STATUS_FLINCH
-# constants pass: AiType
+# constants: AiType
 C7:51DA AI_TYPE_FIRST_CHARACTER
-# constants pass: MenuState
+# constants: MenuState
 C0:1E26 MENU_STATE_EXIT
 C0:28B5 MENU_STATE_EXIT
-# constants pass: WindowKind
+# constants: WindowKind
 C7:5979 WINDOW_KIND_DIALOGUE
-# constants pass: Cgwsel
+# constants: Cgwsel
 C0:280A CGWSEL_MATH_NEVER
-# constants pass: DmaChannel
+# constants: DmaChannel
 C0:1F81 DMA_CH7
 C0:25F0 DMA_CH7
 C0:261F DMA_CH7
-# constants pass: Hvbjoy
+# constants: Hvbjoy
 C0:1DF3 HVBJOY_VBLANK
 C0:1DFB HVBJOY_VBLANK
 C0:2903 HVBJOY_VBLANK
 C0:290B HVBJOY_VBLANK
 C0:2BDD HVBJOY_JOYPAD_BUSY
-# constants pass: Inidisp
+# constants: Inidisp
 C0:2854 INIDISP_FORCE_BLANK
 C0:28AC INIDISP_FORCE_BLANK
 C0:294E INIDISP_BRIGHTNESS_MAX
-# constants pass: Interrupts
+# constants: Interrupts
 C0:1DE6 NMITIMEN_JOYPAD|NMITIMEN_NMI
 C0:1E53 NMITIMEN_JOYPAD
 C0:2823 NMITIMEN_JOYPAD
 C0:28A6 NMITIMEN_JOYPAD
-# constants pass: Joypad
+# constants: Joypad
 C0:2BC0 .hibyte(JOY_LEFT)
 C0:2BCB .hibyte(JOY_RIGHT)
 C0:2C41 JOY_X|JOY_A
@@ -258,23 +258,23 @@ C0:31C8 .hibyte(JOY_Y)
 C0:31E8 .hibyte(JOY_START)
 C0:323C .hibyte(JOY_DOWN|JOY_UP)
 C0:3250 .hibyte(JOY_RIGHT|JOY_LEFT|JOY_DOWN|JOY_UP)
-# constants pass: Layer
+# constants: Layer
 C0:280F LAYER_BG1|LAYER_BG2|LAYER_OBJ
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 C0:1F66 DMAP_1REG
 C0:1F6B <OAMDATA
 C0:25E4 DMAP_2REGS
 C0:25EA <VMDATAL
 C0:2613 DMAP_1REG
 C0:2619 <CGDATA
-# constants pass: MenuFlags
+# constants: MenuFlags
 C0:1E1F MENU_LEAVE_STATE
 C0:28BA MENU_SETTING_UP
 C0:2DB0 MENU_ITEM_CURSOR
 C0:2DE5 MENU_ITEM_CURSOR
 C0:2E17 MENU_ITEM_CURSOR
 C0:2E40 MENU_ITEM_CURSOR
-# constants pass: MenuModeFlags
+# constants: MenuModeFlags
 C0:1F1B MENU_EDITING
 C0:228E MENU_TEXT_ENDED
 C0:234D MENU_TEXT_ENDED

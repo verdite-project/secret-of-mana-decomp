@@ -54,7 +54,6 @@
 7F:0310 1   titleTextAttribute
 7F:0315 1   titleSoundTaskId
 7F:0316 1   titleSoundReady
-# Added by name-l
 7F:0016 2   tileAreas             note=8 tile-memory area records of 8 bytes (Tile_InitAreas)
 7F:0018 2   picSearchOffsets      note=$34-byte list of lookup search offsets (Pic_InitColours)
 7F:001A 2   picPalette            note=232 colours of 4 bytes (Pic_ReadPalette)
@@ -78,7 +77,7 @@
 7F:0317 1   titleShown            note=set when stage 1 has shown the title
 7F:0318 20  titleChildTasks       note=ids of flyer tasks, 0 = free
 7F:032C 2   vramOwners            note=32 owner bytes, one per 1K-word VRAM unit
-# Added by ctx-c (scope=boot: the whole program, context.txt of db/modules/boot; the game
+# Scoped to the boot program (scope=boot: the whole program, context.txt of db/modules/boot; the game
 # reuses these addresses for other things once the program has gone)
 7F:0010 1 dmaRunImmediately scope=boot note=non-zero during Boot_Init: Dma_Kick runs the queue at once instead of latching it for the IRQ
 7F:003A 2 crawlScrollHdma scope=boot note=DMA request: HDMA of BG2VOFS from crawlScrollTable

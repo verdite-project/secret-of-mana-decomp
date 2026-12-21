@@ -16,7 +16,7 @@ C1:9017-C1:918A scope=+pieceDraw
 
 # Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
 # selects the view (and the MissileSlot view trail) for the indexed operands in the range (the
-# fields and their evidence: struct Actor, db/global/structs.txt). Replaces the per-instruction overrides.
+# fields and their evidence: struct Actor, db/global/structs.txt).
 C1:8136-C1:8139 X=Actor:frame
 C1:8179-C1:817F X=Actor:numberPopup
 C1:81B6-C1:81B9 X=Actor:pieceAnim

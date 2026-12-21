@@ -161,7 +161,7 @@ encoded length of every string.
 Names of spells, weapons, armour, items and monsters, the weapon and spell
 descriptions and the place names are in the string table of script block `ca`.
 
-More text in this encoding, rebuilt by the misc codec (data5; statements `.text "..."` and
+More text in this encoding, rebuilt by the misc codec (statements `.text "..."` and
 `.textz "..."`, the same notation, `.textz` adds the `$00`; bytes that are not characters are
 written `[$XX]`, so every byte string round-trips):
 
@@ -169,7 +169,7 @@ written `[$XX]`, so every byte string round-trips):
 |---|---|---|---|
 | `$C7:7299-7312` | `menus_v2.txt` (`Text_PairTable`) | the 61 letter pairs, one `.text` each | `Text_BuildLine` `$C0:1719` |
 | `$C7:7805-7809` | `menus_v2.txt` | the empty-save-slot word, 5 characters, no terminator | `FileMenu_PutSlotName` `$C7:5AC0` |
-| `$D9:FE20-FEF3` | `ring_messages_v2.txt` | 9 shop messages (`$7F`, `[clear]`, text, `$00`) | `Shop_ShowMessage` `$C0:7E95` (X = address, loaded as `ldx #$FExx` immediates in `shop`); from data6 the text labels each message after the first so their addresses follow an edit; codecnames named them by the routine that loads them (`ShopMsg_NoGold` ... `ShopMsg_Confirm`, `tools/formats/misc/itemnames.py`) |
+| `$D9:FE20-FEF3` | `ring_messages_v2.txt` | 9 shop messages (`$7F`, `[clear]`, text, `$00`) | `Shop_ShowMessage` `$C0:7E95` (X = address, loaded as `ldx #$FExx` immediates in `shop`); the text labels each message after the first so their addresses follow an edit, named by the routine that loads them (`ShopMsg_NoGold` ... `ShopMsg_Confirm`, `tools/formats/misc/itemnames.py`) |
 | `$C0:637D-6380` | `leftovers.txt` | `[open]` `$00`, `[close]` `$00`: the codes the battle message window runs | `BattleMsg_OpenWindow` / `BattleMsg_CloseWindow` |
 | `$C0:36A2-37AC` | `leftovers.txt` | unused: 34 status names in the dialogue set using pair codes of an **older pair table** (they read correctly only if those codes stand for other pairs than `$C7:7299` gives, e.g. the code that the USA table expands to `ou` must be `on`), then copies of part of the list, one in inverted case | none (no reference, no coverage read) |
 | `$CC:0B79-0BF2` | `leftovers.txt` | unused: one help text (of the naming screen, by its words) in the dialogue set with the same older pair codes; it sits after the credits engine's character handler table but is **not** in the staff-roll encoding | none |

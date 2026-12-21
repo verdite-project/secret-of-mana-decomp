@@ -28,7 +28,7 @@ SAVE_HEAD_MARKER    $C5     Sram
 SAVE_TAIL_MARKER    $3A     Sram
 SAVE_CHECKSUM_BYTES $02B8   Sram
 SAVE_SLOT_COUNT     $04     Sram
-# tail: target of the jsl at C0:1E8C (Menu_RunScreen, only when eventFlags+246 is non-zero). C7:D000 is
+# Target of the jsl at C0:1E8C (Menu_RunScreen, only when eventFlags+246 is non-zero). C7:D000 is
 # not code in this build (it holds sprite frame data, SetupFrames_C7+2827), so the call is written as
 # this fixed number: it must not follow the data when the layout moves, and no label is made there.
 MENU_LEAVE_HOOK $C7D000

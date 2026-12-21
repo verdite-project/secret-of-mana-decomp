@@ -598,7 +598,7 @@ C2:8CFB-C2:8D29 scope=setupMath  # Dragon_Hover
 C2:979F-C2:97FD scope=setupMath  # ManaBeast_UpdateMatrix
 C2:97FD-C2:986D scope=setupMath  # ManaBeast_UpdateMatrixXY
 
-# Segment bindings added in the second pass. Each range runs between loads of the index
+# Segment bindings. Each range runs between loads of the index
 # register; the struct list says what the record holds there, as the hand-checked operand
 # overrides of the same instructions showed (they were then removed as redundant).
 C2:7807-C2:781D X=ViperSegment|SetupObject|Actor

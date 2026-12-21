@@ -1,4 +1,4 @@
-# Effect step / end handlers (name-l's proposal, applied by review-c): stored as 16-bit immediates into
+# Effect step / end handlers: stored as 16-bit immediates into
 # FxEffectSlot step/end handler words by the start routines, called through PEA/PHA/RTS by Fx_RunSpellEffect
 # (C1:3B97) and Fx_EndSpellEffectRound via the C1 JSL thunks (Fx_Step*Thunk / Fx_Free*Thunk). Each changes only tiers
 # and range splits in fx/fx (generated source identical, checked in a db copy).

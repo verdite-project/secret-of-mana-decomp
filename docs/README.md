@@ -33,7 +33,7 @@ the data formats it reads.
 | Page | Read it for |
 |---|---|
 | [formats/README.md](formats/README.md) | the ten codecs, which ROM ranges each one rebuilds, the commands, the bytes still raw |
-| [formats/](formats/) | one page per format: event scripts, text, AI and object scripts, set-up sprites, action scripts, animation, tables, graphics, LZ, menus, effects, maps, sound |
+| [formats/](formats/) | one page per format: [event scripts](formats/event-script.md), [text](formats/text.md), [AI scripts](formats/ai-scripts.md), [object scripts](formats/object-scripts.md), [set-up sprites](formats/setup-sprites.md), [action scripts](formats/action-scripts.md), [animation](formats/animation-scripts.md), [tables](formats/tables.md), [graphics](formats/graphics.md), [LZ](formats/lz.md), [menus](formats/menus.md), [effects](formats/effects.md), [maps](formats/maps.md), [sound](formats/sound.md) |
 
 ## 4. Changing the game
 

@@ -10,8 +10,7 @@ Codec: `tools/formats/anim/` (`cli.py extract | build | verify | manifest | repo
 manifest `db/assets/anim.txt`, text under the gitignored `assets/anim/`. The same codec
 holds the sprite piece lists of banks `$D0`, `$D3`, `$D4` that the effect scripts and the
 weapon frames select ([Piece lists](#piece-lists)). Own analysis
-from the code (name-j for the interpreter, data2 for the tables and the codec); no outside
-source. Field names are those of `struct Actor`.
+from the code; no outside source. Field names are those of `struct Actor`.
 
 ## Readers
 
@@ -223,7 +222,7 @@ current frame to actor `+$25` (slots 1 and 2; slot 0 gets 0), and `Actor_BuildWe
 ## Text form
 
 Five files under `assets/anim/`: `frame_lists.txt`, `attack_choice.txt`,
-`weapon_offsets.txt`, `tables.txt`, `scripts_v2.txt` (renamed from `scripts.txt` by data5 when `$F9` became three bytes, so older asset trees keep building). One assembler-like grammar:
+`weapon_offsets.txt`, `tables.txt`, `scripts_v2.txt` (renamed from `scripts.txt` when `$F9` became three bytes, so older asset trees keep building). One assembler-like grammar:
 
 ```
 .org D1:5C00                 segment start (ROM address); segments are the manifest ranges
@@ -292,7 +291,7 @@ decode (`D4:CFF1`, `D4:D000`, `D4:D00E`, 2 bytes each; `D4:FDB3-FDB5`), 24 bytes
 - **`$F9` is three bytes, but `AnimScript_SkipCommand` counts four.** The interpreters
   step over `sound` with `AnimScript_Cmd4Byte`, which adds 4 to the script pointer and
   then, for `$F9` only, takes one back (`C1:D4F9`); an emulator trace agrees (`$F9` at
-  `D1:5E92`, next command read at `D1:5E95`). Until data5 the codec decoded `$F9` as four
+  `D1:5E92`, next command read at `D1:5E95`). Earlier versions of the codec decoded `$F9` as four
   bytes: it read the following command's first byte as a third operand, so the scripts
   that start right after a `sound` (`D1:5C39`, `D1:8467`, `D1:85C9`, `D1:86E5`) looked as
   if they began inside it, and the `$F1` calls that follow a `sound` (68 places) were never

@@ -3,7 +3,7 @@
 One entry per use: URL, what was taken, how it was checked against the ROM (CLAUDE.md, "Own analysis").
 Append; do not rewrite other entries.
 
-## Sound (agent `sound`)
+## Sound
 
 - `https://raw.githubusercontent.com/SourMesen/Mesen2/master/Core/SNES/Debugger/SpcDisUtils.cpp`
   (Mesen2 SPC700 disassembler). Taken: nothing copied; its opcode template table was used
@@ -25,7 +25,7 @@ Append; do not rewrite other entries.
   disassembly. The sequence command set, the 65816 - SPC700 protocol and all table layouts
   in `docs/formats/sound.md` were read out of `C3:0000-06C7` and the driver itself.
 
-## Disassembly core (agent `core`)
+## Disassembly core
 
 - `https://github.com/cc65/cc65/archive/refs/tags/V2.19.tar.gz` (cc65 project, official
   release tag). Taken: the assembler and linker themselves; `tools/setup.py` downloads the
@@ -39,7 +39,7 @@ Append; do not rewrite other entries.
   from `tools/dis/trace.py` and `tools/dis/discover.py` run on the ROM; the starting point
   was the project's own scoping tracer in `tools/survey/`.
 
-## Record tables (agent `tables`)
+## Record tables
 
 - `https://wiki.superfamicom.org/seiken-densetsu-2` (struct notes for monsters, weapons,
   armour, items, magic, level tables, chest drops). Taken: the table start addresses as
@@ -54,7 +54,7 @@ Append; do not rewrite other entries.
   found at `D8:FB9C` from the shop code (`C0:7CA5`). Element and race bit orders on the
   page were not used; element bits were fixed from the spell records.
 
-## Maps (agent `maps`)
+## Maps
 
 - `https://hackofmana.com/maps` (map format notes of a hacking site). Taken: the fact
   that there are 512 maps; the bank-`C8` table addresses (trigger pointers `C8:4000`,
@@ -67,8 +67,8 @@ Append; do not rewrite other entries.
   `docs/formats/maps.md`), and all tables round-trip. Field names in
   `tools/formats/maps/maptables.py` follow what the code does with each bit; where the
   page names a bit that I did not trace (header byte 3 bits 3-7, byte 4 bits 6-7, entity
-  byte 3 bit 7) the field has a neutral name and `docs/handoff/maps.md` quotes the page's
-  reading as unverified. Differences found: entity byte 4 is facing (bits 6-7), palette
+  byte 3 bit 7) the field has a neutral name (`b3_bit3`, `b3_high`, `b4_bit6`, `b4_bit7`,
+  `y_bit7` in [formats/maps.md](formats/maps.md)) and the page's reading is not used. Differences found: entity byte 4 is facing (bits 6-7), palette
   slot (4-5), layer (3) and a 3-bit variant, not "orientation / layer type" nibbles; the
   trigger list order and the per-map renumbering of trigger tiles (`C0:D037`) are not on
   the page; the US ROM's second data areas (`C8:7408`, `C8:8A00`) are not on the page.
@@ -85,10 +85,10 @@ Append; do not rewrite other entries.
   from header byte 2 bits 6-7.
 - Not used: any Secret of Mana disassembly or the Data Crystal bank listings. The world
   map packing (`C0:99F3`), the tile graphics run lists and the scroll presets were read
-  from the code only (the run-list description in `docs/formats/graphics.md` is the
-  graphics agent's own).
+  from the code only (the run-list description in `docs/formats/graphics.md` comes from
+  the code too).
 
-## Emulator harness (agent `emu`)
+## Emulator harness
 
 - `https://github.com/SourMesen/Mesen2/releases/download/2.1.1/Mesen_2.1.1_Windows.zip`
   (Mesen 2.1.1, the emulator itself; fetched by `tools/emu/setup.py`, pinned by SHA-256,
@@ -113,7 +113,10 @@ Append; do not rewrite other entries.
 - Not used: any Secret of Mana disassembly, RAM map or TAS input file. The RAM addresses
   in `docs/emulator-harness.md` were found by experiment or are quoted from this
   project's own format documents.
-- review-c, 2026-12-20: one web search ("Secret of Mana Tropicallo boss arms Brambler vine
+
+## Boss names
+
+- 2026-12-20: one web search ("Secret of Mana Tropicallo boss arms Brambler vine
   attack"; result snippets from wikiofmana.com/wiki/Brambler and a strategy guide). Taken:
   nothing used for a name. The snippets say the Tropicallo fight has pumpkin attacks and
   Bramblers that grow; they do not say what the moving pieces 3-4 of Tropicallo's frame

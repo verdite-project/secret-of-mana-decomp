@@ -29,7 +29,7 @@
 # --- Event_OpIfController
 7E:0002 1 testCharacterBits      in=Event_OpIfController note=operand low nibble (3 -> 4): character bits to test; 0 = test that the controller drives nobody
 7E:0003 1 controllerCharBits     in=Event_OpIfController note=controllerCharMask of the controller in the operand's high nibble (0 = the first with bit 7 set, else controller 2)
-# --- event flag ops (audit name flagNibble)
+# --- event flag ops
 7E:0000 1 flagNibble             in=Event_OpIncFlag,Event_OpDecFlag,Event_OpSetFlag note=new low-nibble value stored into eventFlags,x (Event_StoreFlagNibble keeps the high nibble)
 7E:0010 2 refreshActor           in=Event_OpRefreshObjects note=actor being refreshed: from the last object slot ($1600, or $0A00 in the small entity mode) down to $0600
 7E:0002 1 actionAnimId           in=Event_StartActorAction note=script byte 2: the animation the actor is given (animId)

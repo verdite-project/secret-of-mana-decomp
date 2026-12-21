@@ -18,7 +18,7 @@ C0:D229-C0:DA6E scope=actorMove
 C0:F90B-C0:F9F1 scope=animScript
 # Object_SortDrawLists keeps D at the draw list from the tcd at C0:E911 through the insert code at
 # C0:E936-E9F3 (reached from the compare loop with D unchanged, back to @loc_C0E927); only the
-# early exit restores it (pld at C0:E933). REPLACES the line "C0:E911-C0:E933 D=?".
+# early exit restores it (pld at C0:E933).
 C0:E911-C0:E9F4 D=DrawList
 # Actor animation and sprite building: Actor_UpdateAnimation / Actor_BuildWeaponPieces store the actor
 # in $14 and the parsers read the frame data through [$10] (bank in $12 from frameBank); scope
@@ -30,7 +30,7 @@ C0:FD07-C0:FD1F scope=spriteFrame
 # (animScriptPtr, scope animScript).
 C0:F589-C0:F5F1 scope=animScript
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
-# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides).
+# bank-$7F buffer), so the operands are plain offsets.
 # Oam_AddPieces: X = the SpritePiece list.
 C0:E64C-C0:E64F X=SpritePiece
 C0:E670-C0:E673 X=SpritePiece
@@ -53,7 +53,7 @@ C0:E88A-C0:E8D7 scope=+pieceDraw
 
 # Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
 # selects the view (and the MissileSlot view trail) for the indexed operands in the range (the
-# fields and their evidence: struct Actor, db/global/structs.txt). Replaces the per-instruction overrides.
+# fields and their evidence: struct Actor, db/global/structs.txt).
 C0:E518-C0:E51B X=Actor:pieceAnim
 C0:E6D5-C0:E6D8 X=Actor:pieceAnim
 C0:E704-C0:E707 X=Actor:pieceAnim
@@ -97,7 +97,7 @@ C1:D48D-C1:D8F3 scope=animScript
 # reads (scope partyContact, names in party/ram.txt).
 C1:D42A-C1:D48D scope=partyContact
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
-# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides).
+# bank-$7F buffer), so the operands are plain offsets.
 C1:FC50-C1:FC53 Y=ptr
 C1:FC56-C1:FC59 Y=ptr
 C1:FC5C-C1:FC5F Y=ptr
@@ -116,7 +116,7 @@ C1:FBDC-C1:FC49 scope=+spriteFrame
 # the actor in $14 and the weapon piece pointer in $10-$12 (scope spriteFrame, actor).
 C2:A480-C2:A631 scope=spriteFrame
 # The index register holds a pointer here (a piece buffer, a tile stream entry, a DMA list or a
-# bank-$7F buffer), so the operands are plain offsets (replaces ctx-a's numeric overrides).
+# bank-$7F buffer), so the operands are plain offsets.
 C2:ABB1-C2:ABB4 Y=ptr
 C2:ABB7-C2:ABBA Y=ptr
 C2:BFF3-C2:BFF6 Y=ptr
@@ -126,7 +126,7 @@ C2:ABCA-C2:ACAC scope=spriteFrame
 
 # Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
 # selects the view (and the MissileSlot view trail) for the indexed operands in the range (the
-# fields and their evidence: struct Actor, db/global/structs.txt). Replaces the per-instruction overrides.
+# fields and their evidence: struct Actor, db/global/structs.txt).
 C2:A494-C2:A497 X=Actor:pieceAnim
 C2:A4A1-C2:A4A4 X=Actor:pieceAnim
 C2:A5D7-C2:A5DA X=Actor:pieceAnim
