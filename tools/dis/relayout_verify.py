@@ -18,8 +18,8 @@ the current database and BUILD/src and checks:
      that moved into a file with code; the build's MATCH proves the bytes). Every such line is listed.
 
 It also counts the placeholder module names (`ui_1`, `engine_3`, `module_e_2`, `object_4`, ...) left
-in db/, docs/ (except docs/handoff/ and the old-name table of docs/layout.md), tools/ (except
-tools/survey/ and the relayout tools) and CLAUDE.md. Exit status 1 when check 1, 2 or 3 fails or old
+in db/, docs/ (except the old-name table of docs/layout.md), tools/ (except tools/survey/ and the
+relayout tools) and CLAUDE.md; files git ignores are not counted. Exit status 1 when check 1, 2 or 3 fails or old
 names are left.
 """
 import argparse
@@ -161,7 +161,7 @@ def main(argv):
     if other:
         ok = False
     left = old_names_left()
-    print("4. placeholder module names left outside docs/handoff/ and the old-name table: %d" % len(left))
+    print("4. placeholder module names left outside the old-name table: %d" % len(left))
     for x in left[:40]:
         print("   " + x)
     if left:

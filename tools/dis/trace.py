@@ -413,7 +413,7 @@ def main(argv):
         if only and not check:
             others = [m for m in changed if m != only]
             if others:
-                print("not written (other modules, ask the coordinator to retrace): %s" % ", ".join(others))
+                print("not written (other modules; run the full trace.py): %s" % ", ".join(others))
     else:
         print("code map unchanged")
     print("trace time %.1fs" % (time.time() - t0))

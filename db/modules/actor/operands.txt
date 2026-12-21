@@ -98,7 +98,7 @@ C2:C1AB 3 + (^layer1TileProps << 16)
 C2:C1B0 2 + (^layer1TileProps << 16)
 C2:C20B ^layer1TileProps << 16
 C2:C21A ^layer1TileProps << 16
-# constants pass: Status
+# constants: Status
 C0:D4A4 STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED
 C0:D4A9 STATUS_TANGLED|STATUS_BARREL|STATUS_DEAD
 C0:E4E4 .hibyte(STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD)
@@ -107,21 +107,21 @@ C0:F97D $FF ^ (STATUS_TANGLED|STATUS_CONFUSED)
 C0:F9A1 STATUS_FLINCH
 C1:9483 .hibyte(STATUS_SPACED_OUT|STATUS_ENGULFED)
 C1:948A STATUS_FROZEN|STATUS_PETRIFIED
-# constants pass: MapChangeFlags
+# constants: MapChangeFlags
 C0:F8BF MAP_CHANGE_MODE7_SCENE
-# constants pass: MapChangeState
+# constants: MapChangeState
 C0:D788 MAP_STATE_DOOR_WALK
-# constants pass: NmiRequest
+# constants: NmiRequest
 C1:CAF0 NMI_REQUEST_FRAME
 C1:CB09 NMI_REQUEST_WAIT
-# constants pass: EFFECT_STATE_MASK
+# constants: EFFECT_STATE_MASK
 C0:F1F9 EFFECT_STATE_MASK
-# constants pass: EffectState
+# constants: EffectState
 C0:E4F0 EFFECT_MISSILES
 C0:F412 EFFECT_ON_TARGET
 C0:F9B5 EFFECT_CASTING
 C1:D8C2 EFFECT_NUMBER
-# constants pass: DmaChannel
+# constants: DmaChannel
 C1:95F2 DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:961B DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:964A DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
@@ -266,33 +266,33 @@ C1:AFAB DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:AFD4 DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:B003 DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
 C1:B02C DMA_CH4|DMA_CH5|DMA_CH6|DMA_CH7
-# constants pass: Layer
+# constants: Layer
 C1:D59D $FF ^ (LAYER_BG1|LAYER_BG2|LAYER_BG3)
-# constants pass: Vmain
+# constants: Vmain
 C1:952B VMAIN_INCREMENT_HIGH
 C1:FC17 VMAIN_INCREMENT_HIGH
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 C1:9520 DMAP_2REGS | (<VMDATAL << 8)
 C1:FC1E DMAP_2REGS | (<VMDATAL << 8)
-# constants pass: FACING_LEFT_BIT
+# constants: FACING_LEFT_BIT
 C1:D4B3 FACING_LEFT_BIT
 C1:D553 FACING_LEFT_BIT
 C1:D696 FACING_LEFT_BIT
 C1:D843 FACING_LEFT_BIT
 C1:D8A4 FACING_LEFT_BIT
-# constants pass: FACING_UP
+# constants: FACING_UP
 C0:D4DB FACING_UP
 C0:D596 FACING_UP
 C2:BF97 FACING_RIGHT
 C2:BFAA FACING_RIGHT
-# constants pass: AnimKey
+# constants: AnimKey
 C0:F504 ANIM_KEY_RESTART
 C0:F8F0 ANIM_KEY_RESTART
 C1:CAA6 ANIM_KEY_RESTART
 C1:D8EB ANIM_KEY_RESTART
 C2:A359 ANIM_KEY_RESTART
 C2:A3E8 ANIM_KEY_RESTART
-# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C0:D213 .sizeof(Actor)
 C0:D21D 12*.sizeof(Actor)
 C0:D223 6*.sizeof(Actor)

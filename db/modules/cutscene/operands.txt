@@ -56,12 +56,12 @@ C9:FDDF .loword(creditsTilemap-1)
 CC:095F .loword(creditsTilemap-1)
 # Credits_LoadFont: Lz_DecompressFar destination (bank $7E from B)
 CC:0925 .loword(uiTileStaging)
-# constants pass: TextCode
+# constants: TextCode
 C9:FD85 TEXT_CODE_CREDITS
 CC:0905 TEXT_CODE_CREDITS
-# constants pass: Coldata
+# constants: Coldata
 C6:4091 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass: DmaChannel
+# constants: DmaChannel
 C6:40D9 DMA_CH6|DMA_CH7
 C6:43C7 DMA_CH0
 C6:43D5 DMA_CH0
@@ -72,22 +72,22 @@ C6:44B3 DMA_CH0
 C6:44C4 DMA_CH0
 C6:44D5 DMA_CH0
 C6:46E4 DMA_CH0
-# constants pass: Hvbjoy
+# constants: Hvbjoy
 C6:45AD HVBJOY_VBLANK
 C6:45B5 HVBJOY_VBLANK
-# constants pass: Inidisp
+# constants: Inidisp
 C6:4028 INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
 C6:40DE INIDISP_BRIGHTNESS_MAX
 C6:45C0 INIDISP_BRIGHTNESS_MAX
-# constants pass: Interrupts
+# constants: Interrupts
 C6:402D NMITIMEN_JOYPAD
-# constants pass: Layer
+# constants: Layer
 C6:407D LAYER_BG1|LAYER_OBJ
-# constants pass: M7sel
+# constants: M7sel
 C6:4052 M7SEL_OUTSIDE_TRANSPARENT
-# constants pass: Vmain
+# constants: Vmain
 C6:43DA VMAIN_INCREMENT_HIGH
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 C6:4099 DMAP_1REG
 C6:409E <CGADD
 C6:40AC DMAP_1REG_TWICE
@@ -98,7 +98,7 @@ C6:4465 DMAP_2REGS
 C6:446A <VMDATAL
 C6:46CB DMAP_1REG
 C6:46D0 <OAMDATA
-# constants pass: DialogueDma
+# constants: DialogueDma
 C9:FD8A DIALOGUE_DMA_STAGING_TILEMAP
 C9:FF59 DIALOGUE_DMA_STAGING_TILEMAP|DIALOGUE_DMA_CREDITS_TILES
 C9:FF79 DIALOGUE_DMA_CREDITS_TILES

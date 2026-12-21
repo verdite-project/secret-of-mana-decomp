@@ -1,4 +1,4 @@
-# Names of the boot program added by name-l (the first 105 are in db/boot/labels.txt).
+# Names of the boot program (the first 105 are in db/boot/labels.txt).
 # Tile-memory areas (8000-833D)
 7E:8000 routine Tile_InitAreas
 7E:801A routine Tile_FreeAreas

@@ -92,7 +92,6 @@
 7E:0001 1 chargeMaxLevel       in=Character_ChargeAttack note=highest level the character may charge to (weaponLevel or aiChargeLevel)
 7E:0002 1 chargeLevel          in=C0:B3BF-C0:B48B note=level part of the gauge (chargeGauge high byte), raised when the steps wrap
 7E:0004 1 chargeSteps          in=Character_ChargeAttack note=step part of the gauge (0-$2C), divided by 9 for the HUD gauge
-# --- ctx3-a
 7E:002B 1 debugComboCount        note=counted up each time the debug button combination is pressed (Field_HandleMenuButtons, only while eventFlags byte 0 is nonzero); at $27 Field_UpdateMapChange flashes the marker tiles (Field_FlashMarkerTiles) while button $10 is held, outside mapEntityMode bit 7 it is cleared
 7E:0120 2 oamUsedEnd             note=OAM buffer offset where the previous frame's sprites ended: Oam_HideUnused hides the entries from oamIndex up to it, then stores this frame's oamIndex; Map_Load sets $0200 (the whole table)
 7E:0000 2 triggerListOffset      in=C0:B64D-C0:B66E note=(tile - firstTriggerTile) * 2, + 1 with mapHeaderFlags bit 2: offset in the map's trigger list (Map_TriggerPointers)
@@ -151,7 +150,7 @@
 # --- camera scrolling
 7E:0000 1 layerStepIn            in=Camera_ScaleStepForLayer note=A on entry: the camera step, bit 7 = direction, bits 0-6 = pixels; scaled by the layer's follow mode (sign put back from bit 7)
 7E:0000 2 scrollBackDistance     in=Camera_ScrollLayer1X,Camera_ScrollLayer1Y,Camera_ScrollLayer2X,Camera_ScrollLayer2Y note=pixels to scroll left / up (step & $7F), subtracted from the BG scroll and the camera (wrapped by the layer size)
-# --- Entity_TrySpawn (audit name oamAttrBits checked)
+# --- Entity_TrySpawn
 7E:0000 1 oamAttrBits            in=Entity_TrySpawn,Object_SetSpritePriority note=bits merged into Actor::oamAttr: palette bits (entity +$3C bits 4-5 >> 3) in Entity_TrySpawn, priority bits in Object_SetSpritePriority
 7E:0300 2 setupSpawnX            in=Entity_TrySpawn note=pixel x of a set-up object's entity ((entity +10 & $7F) * 16), stored before Setup_RunMapObjectsFar; its reader in the set-up code is not traced
 7E:0302 2 setupSpawnY            in=Entity_TrySpawn note=pixel y ((entity +11 & $7F) * 16)
@@ -176,8 +175,8 @@
 7E:001E 1 moveSpeedX             scope=actorMove note=signed x step of this frame (from xSpeed; bit 7 = left); zeroed or redirected by the collision tests
 7E:001F 1 moveSpeedY             scope=actorMove note=signed y step of this frame (from ySpeed)
 # Step tests: names local to Map_TestVerticalStep / Map_TestHorizontalStep and their shape tests
-# Map_TestTileShapeVertical / Map_TestTileShapeHorizontal (in=; gen, extended to the horizontal pair
-# by ctx2-a: C1:BA16 / BA58 build the cell offset, BA65 / BA6B read property bytes 0 and 2, BA82 branches
+# Map_TestTileShapeVertical / Map_TestTileShapeHorizontal (in=; the horizontal pair
+# is the same: C1:BA16 / BA58 build the cell offset, BA65 / BA6B read property bytes 0 and 2, BA82 branches
 # on the shape the test returns, exactly as the vertical pair does).
 # C1:BB0F / BB59 build the cell offset, BB66 / BB6C read the tile's property bytes 0 and 2, the shape
 # test returns the blocking shape in $02 and Map_TestVerticalStep branches on it at C1:BB83-BBD6.
@@ -231,14 +230,14 @@
 # --- Menu_CallAndApply
 7E:0010 2 menuArgX               in=Menu_CallAndApply note=X on entry, passed on in X to the ring menu
 7E:0012 2 menuArgY               in=Menu_CallAndApply note=Y on entry, passed on in Y to the ring menu
-# --- TileAnim_Setup / TileAnim_AddEntry (audit names; "bytes left" read as entries left: one list byte per entry)
+# --- TileAnim_Setup / TileAnim_AddEntry ("bytes left" read as entries left: one list byte per entry)
 7E:0000 1 tileAnimEntryIndex     in=TileAnim_Setup,TileAnim_AddEntry note=index of the entry being added: VRAM $3600 + (index & 7) * $40
 7E:0001 1 tileAnimEntriesLeft    in=TileAnim_Setup note=entries still to add: 2 * (next set start - this set start), at least 2
 7E:0000 2 paletteShiftMask       in=Oam_RemapSpritePalettes note=the word at spritePaletteShift * 16, tested with bit: bit 15 set = sprites on palettes 0-3 move to palette 4, clear = sprites on palettes 4-7 move to palette 0
 7E:0004 1 tileAnimBankUnread     in=TileAnim2_Update note=set to $7F (the bank of the frames) before the record loop; TileAnim2_StepRecord reads frames with (tileAnimFramePtr),y and DB = $7F, so no reader found
 # --- AttackAnim_GetTargetRange (scope=attackRange)
 7E:0000 3 targetDistances        scope=attackRange note=distance byte to each opposing slot (larger of the two distance fields), $FD / $FE / $FF when the slot is absent
-# --- TileGfx_LoadRun. $03 is only the low half of the 16-bit rotates that build tileGfxSource: written tileGfxSource-1 (ctx4 overrides).
+# --- TileGfx_LoadRun. $03 is only the low half of the 16-bit rotates that build tileGfxSource: written tileGfxSource-1 (operand overrides).
 7E:0000 2 tileGfxPlaneFill     in=TileGfx_LoadRun note=2bpp / 3bpp runs: bytes written for the missing upper bitplanes ($FF or 0 from run bits 6 / 5)
 7E:0004 3 tileGfxSource        in=TileGfx_LoadRun note=offset of the run's first tile in its graphics set (tile * bytes per tile; added to the Map_TileGraphicsLists address), then the long pointer read through
 7E:0008 2 tileGfxTilesLeft     in=TileGfx_LoadRun note=tiles in the run (list byte + 1); counts down in the 2bpp / 3bpp loops
@@ -331,7 +330,7 @@
 7E:0000 1 sparkleRadius          in=IrisEffect_DrawSparkle note=the sparkle's radius scaled by its pulse (1 - sine of the pulse phase)
 7E:0002 2 sparkleX               in=IrisEffect_DrawSparkle note=cosine of the angle, then * sparkleRadius (sign by the quadrant), then the screen x (irisCenterX - 4 + it); the high byte gets the screen y for the OAM word
 7E:0004 2 sparkleY               in=IrisEffect_DrawSparkle note=sine of the angle, then * sparkleRadius (signed), then the screen y
-# sweep (ctx3-a item 7E:011E/011F): Map_SetHeaderByte4 keeps the last two header bytes 4 as one word
+# 7E:011E/011F: Map_SetHeaderByte4 keeps the last two header bytes 4 as one word
 7E:011E 1 prevMapHeaderByte4     note=header byte 4 of the previous map: Map_SetHeaderByte4 stores the old mapHeaderByte4 here (16-bit store of old/new); bit 5 of the two decides returnDoor
 # --- Tileset_Load: each tileset has two blocks of $C0 property indexes; the header byte 1 bits pick the order
 7E:0010 2 tilesetPropsFirst      in=Tileset_Load note=offset of the tileset's first block of $C0 property indexes (tileset * $180)

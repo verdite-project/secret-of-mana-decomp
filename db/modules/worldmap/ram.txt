@@ -66,7 +66,7 @@
 7E:0A40 6 flammieAnim            scope=worldMap note=animation counter per sprite block
 7E:0A46 6 flammieOffset          scope=worldMap note=current offset per sprite block
 7E:0A4C 6 flammieTarget          scope=worldMap note=pose offset per sprite block
-# --- added by name-k (world map, scope worldMap; the field names at these addresses mean
+# --- world map (scope worldMap; the field names at these addresses mean
 #     something else and must not show in the world-map code)
 7E:002D 1 shadowWindowState      scope=worldMap note=1 = new shadow shape (WorldMap_UpdateShadowWindow); the NMI turns window 1 on and makes it 2; even nonzero: the NMI turns it off and clears it
 7E:004D 1 matrixSigns2           scope=worldMap note=second sign byte written with matrixSigns by WorldMap_SetQuadrantSigns ($00/$40/$80/$C0)
@@ -158,7 +158,7 @@
 7E:1600 $100 perspM7CLines1     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
 7E:1700 $100 perspRowLines1     in=WorldMap_NmiSetPpu,WorldMap_FillPerspectiveTables0,WorldMap_FillPerspectiveTables1,WorldMap_InitDisplay,WorldMap_InitHdma,WorldMap_BuildHorizonHdma,WorldMap_ProjectPoint
 7E:0111 1 flightTargetCellY      note=target cell y
-# sweep (ctx3-a item 7E:009E bit 4): WorldMap_UpdateAltitude is the only world-map user of the byte
+# 7E:009E bit 4: WorldMap_UpdateAltitude is the only world-map user of the byte
 7E:009E 1 lowFlightViewSwitch    in=WorldMap_UpdateAltitude note=bit 4 set when descending below $2B in the perspective view starts the switch to the overhead view (WorldMap_StartViewFade); when a climb reaches $32 the bit is cleared and $10 (R, the view-toggle button of WorldMap_HandleButtons) is re-queued into controllerNewButtons, switching back
 # --- world map row unpacker in RAM: WorldMap_InstallUnpacker copies WorldMap_RowUnpacker (49 bytes of code,
 # 64 copied) to $0B00; WorldMap_UnpackRowAt patches its two source operands and runs it with D = $0B00
@@ -236,7 +236,7 @@
 7E:0003 1 m7TileIndex            in=World_ExpandMode7Tiles note=tile being expanded (every 32 bytes): index of its colour offset in bgPaletteShadow
 7E:0004 1 m7TileColourBase       in=World_ExpandMode7Tiles note=colour offset of the tile (bgPaletteShadow byte), or-ed into each pixel written to VMDATAH
 7E:001E 1 partyFramesLeft        in=World_LoadPartySpriteTilesBody note=animation frames still to load for the three characters (4)
-# --- World_BuildOam / World_AddObjectSprites (audit names adapted): the 8 entries of World_ObjectSpriteLists
+# --- World_BuildOam / World_AddObjectSprites: the 8 entries of World_ObjectSpriteLists
 7E:0000 2 objectBearing          in=World_BuildOam,World_AddObjectSprites note=first word of the object's sprite list: its angle on the horizon, compared with flightHeading (difference wraps at $400; drawn within +-$80); bit 7 also selects 4 sprites instead of 3
 7E:0002 2 objSpriteX             in=World_AddObjectSprites note=screen x of the next sprite: $80 - 1.5 * (angle difference), then -16 or -12 for the first and +8 per sprite
 7E:0004 2 objSpritesLeft         in=World_AddObjectSprites note=sprites left to add (4 or 3)

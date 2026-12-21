@@ -1,5 +1,5 @@
 # Thin wrapper around the Python tools (docs/database.md, "Build and check").
-# Each agent builds in its own directory: make BUILD=build/<agent>
+# Use a build directory of your own: make BUILD=build/<name>
 
 PYTHON ?= python
 BUILD  ?= build/default

@@ -1,7 +1,7 @@
 """probe.py -- run one job (jobs.py) untraced and say which routines it reached (code/data log).
 
     python tools/emu/probe.py JOB.json|'{"id":..}' [--shots N] [--routines NAME,NAME|PREFIX*]
-                              [--module M] [--out build/cover2/probe/ID]
+                              [--module M] [--out build/emu/probe/ID]
 
 Cheap check of a job recipe before it goes into a traced batch: the emulator's own code/data
 log (CDL, no trace) tells which ROM bytes executed. Prints, for each routine asked for (by
@@ -54,7 +54,7 @@ def main(argv=None):
     ap.add_argument("--watch", default="", help="WRAM addresses (hex, 2 bytes) printed every 600 frames")
     args = ap.parse_args(argv)
     job = json.load(open(args.job)) if os.path.exists(args.job) else json.loads(args.job)
-    out = args.out or os.path.join(ROOT, "build", "cover2", "probe", job["id"])
+    out = args.out or os.path.join(ROOT, "build", "emu", "probe", job["id"])
     os.makedirs(out, exist_ok=True)
     m = mesen.Mesen(os.path.join(out, "home"))
     m.load(os.path.abspath(args.rom))

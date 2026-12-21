@@ -1,4 +1,4 @@
-# combat (C0:3800-6400): combat, stats, battle messages. Names by name-c.
+# combat (C0:3800-6400): combat, stats, battle messages.
 # Evidence for every routine is in its header in comments.txt and in docs/modules/combat.md.
 #
 # --- public jump table (reached from the C0:0018-0072 stubs of system)
@@ -529,7 +529,7 @@ C0:4BF7 local   unreachedIndex16
 # --- items, trigger tiles, controllers, PPU reset, dash
 C2:B49C routine Item_BeginUseEffect
 # magic (C8:E0B0-EFF0, D0:4C82-4ED0): treasure chests, status application, spell effects.
-# Names by name-c; evidence in comments.txt and docs/modules/combat.md.
+# Evidence in comments.txt and docs/modules/combat.md.
 #
 # --- treasure chests
 C8:E0B0 routine Treasure_Open

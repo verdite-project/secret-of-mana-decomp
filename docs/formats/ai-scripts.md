@@ -29,7 +29,7 @@ the scripts, `D0:BA75-BABF` is an older copy of the list that starts at `D0:BAC0
 
 ## Running scripts
 
-Per object record (Y = record address, DBR = `$7E`, see the hand-off for every field):
+Per object record (Y = record address, DBR = `$7E`):
 
 | Field | Size | Meaning |
 |---|---|---|

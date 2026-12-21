@@ -19,7 +19,7 @@ C0:738B $7E0000+Actor::spellTargets-Actor::spellId
 C0:739C $7E0000+Actor::spellTargets-Actor::spellId
 C0:73A7 $7E0000+Actor::spellTargetCount-Actor::spellId
 C0:73CF actors+.sizeof(Actor)
-C0:73DD menuController    # tail: X = &menuController; z:$00/$01/$02,x store ringController, ringCharacter and ringFlags into menuController, menuCharacter and 7E:19FF
+C0:73DD menuController    # X = &menuController; z:$00/$01/$02,x store ringController, ringCharacter and ringFlags into menuController, menuCharacter and 7E:19FF
 C0:7466 $7E0000+Actor::aiTargetA-Actor::typeId
 C0:74A3 .loword(actors+Actor::typeId)
 C0:76AF $7E0000+Actor::weaponType-Actor::attackRecord
@@ -226,14 +226,14 @@ D0:D9AB ^Shop_Data << 16
 D0:CA28 Gfx_WeaponTiles
 D0:CA30 Gfx_WeaponTiles
 D0:CA38 Gfx_WeaponTiles
-# constants pass: Status
+# constants: Status
 C0:69C3 STATUS_DEAD
 C0:6A57 STATUS_DEAD
 C0:6B2B STATUS_DEAD
 C0:79F2 .hibyte($FFFF ^ (STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED))
 D0:DB17 $FFFF ^ (STATUS_FLINCH|STATUS_BARREL|STATUS_TRANSFORMED|STATUS_DEAD)
 D9:FCFE .hibyte(STATUS_BARREL)
-# constants pass: ShopMode
+# constants: ShopMode
 C0:667F SHOP_MODE_SELL
 C0:6F12 SHOP_MODE_SELL
 D0:CF55 SHOP_MODE_BUY
@@ -243,13 +243,13 @@ D0:D536 SHOP_MODE_SELL
 D0:D832 SHOP_MODE_FORGE
 D9:FC99 SHOP_MODE_SELL
 D9:FCC8 SHOP_MODE_FORGE
-# constants pass: SoundCommand
+# constants: SoundCommand
 D0:CEE4 SOUND_CMD_PLAY_SFX
-# constants pass: MenuResult
+# constants: MenuResult
 C0:7606 MENU_RESULT_EQUIPMENT
 C0:776A MENU_RESULT_EQUIPMENT
 D0:DCC6 MENU_RESULT_EQUIPMENT
-# constants pass: Ring
+# constants: Ring
 C0:6B71 RING_WEAPONS
 C0:6F26 RING_ITEMS
 C0:71CC RING_WEAPONS
@@ -270,18 +270,18 @@ D0:D794 RING_MAGIC
 D0:D7C3 RING_MAGIC
 D0:D91A RING_HEAD
 D9:FD62 RING_WEAPONS
-# constants pass: RingState
+# constants: RingState
 C0:6D7B RING_STATE_FLY_IN
 C0:6EAD RING_STATE_FLY_IN
 C0:6F63 RING_STATE_FLY_IN
 C0:6FA3 RING_STATE_GROW
-# constants pass: DmaChannel
+# constants: DmaChannel
 D0:C8F5 DMA_CH5
 D0:C9BD DMA_CH5
 D0:C9E7 DMA_CH5
 D0:CE3F DMA_CH5
 D0:DED7 DMA_CH5
-# constants pass: Joypad
+# constants: Joypad
 C0:66FF .hibyte(JOY_RIGHT)
 C0:6759 .hibyte(JOY_UP)
 C0:677F JOY_X
@@ -298,7 +298,7 @@ D0:DBC1 .hibyte(JOY_Y)
 D0:DBC5 .hibyte(JOY_B)
 D0:DBE8 .hibyte(JOY_LEFT|JOY_UP)
 D0:DC0E .hibyte($FFFF ^ (JOY_START|JOY_SELECT|JOY_Y))
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 D0:C8DA DMAP_1REG
 D0:C8DF <CGDATA
 D0:C9A2 DMAP_2REGS
@@ -343,9 +343,9 @@ C0:6C89 .loword(oamBuffer+$38)
 C0:6FBB .loword(oamBuffer+$2C)
 C0:6FE2 .loword(oamBuffer+$38)
 C0:701D .loword(ringEntrySprites)
-# constants pass: DialogueReq
+# constants: DialogueReq
 D0:D580 DIALOGUE_REQ_STREAM
-# constants pass: RingModeFlags
+# constants: RingModeFlags
 C0:674A RING_SPIRIT_SPELLS
 C0:67E9 RING_EQUIPMENT|RING_SPIRIT_SPELLS
 C0:67F6 RING_EQUIPMENT
@@ -373,7 +373,7 @@ D0:CCFC 4 + (^savedIconPalettes << 16)
 D0:CD00 8 + (^savedIconPalettes << 16)
 D0:CD04 6 + (^savedIconPalettes << 16)
 D0:CD09 8 + (^savedIconPalettes << 16)
-# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 D0:DB53 .sizeof(Actor)
 # X = an actor record (Shop_PlaceWearerMarker, the target filter; RingMenu_DisableSpellsByState
 # takes ringCharRecord - typeId)

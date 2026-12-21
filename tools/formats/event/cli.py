@@ -12,7 +12,7 @@ verify   decodes every range from the ROM, encodes it again in memory and compar
          any mismatch
 
 Nothing is written outside --out (extract) or --build-dir (build, verify), so the tool
-can run next to other agents' builds.
+can run next to other builds.
 """
 
 import argparse

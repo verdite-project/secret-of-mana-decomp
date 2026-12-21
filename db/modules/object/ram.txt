@@ -89,7 +89,7 @@
 7E:0268 1 tileBlockSourceCell    scope=tileBlocks note=cell number in the bank-7F sheet (a cellSlotTiles byte)
 7E:026A 2 tileBlockDestSlot      scope=tileBlocks note=cell slot index (destination, D9:7F35[slot])
 7E:026C 2 tileBlockRowOffset     scope=tileBlocks note=scratch: (cell & $F8) * 4
-# scratch2-begin
+# Routine-local names (in=) for the set-up object code's uses of the scratch words
 7E:021A 2 bestDistance             in=SetupObj_FindNearestCharacter,SetupObj_FindFarthestCharacter note=smallest (largest) |dx| + |dy| found so far; an output
 7E:021A 1 entityFlagValue          in=Setup_RunMapObjects note=eventFlags[entity byte 8] & 15
 7E:021A 2 particlePtr              in=SetupBurst_Step,SetupBurst_InitParticles,SetupBurst_PlotParticle note=address in bank 7F of the BurstParticle being handled (burstParticles + 8n); bit 3 = odd particle (SetupBurst_PlotParticle)
@@ -251,4 +251,3 @@
 7E:02A9 4 unitY                    scope=unitVector note=dy / length, 16.16 signed
 7E:02AD 4 dxSquared                in=C2:2FCC-C2:3006 note=dx^2 (32 bits); the low word is replaced by the length at the end
 7E:02AD 2 vecLength                scope=unitVector note=sqrt(dx^2 + dy^2) (Math_Distance); |dy| for a vertical vector
-# scratch2-end

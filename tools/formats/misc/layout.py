@@ -16,7 +16,7 @@ The tables of a range must cover it exactly, in order.  Kinds:
     a     ASCII text: hex bytes with the text in a comment
     blocks    world map sprite blocks and their frame lists (see sprite_blocks below)
 
-Kinds with statements of misc/statements.py (data5):
+Kinds with statements of misc/statements.py:
 
     tz        zero-terminated strings in the dialogue notation, one `.textz` a line (a last part
               without a terminator is a `.text`); columns = 1: every string after the first
@@ -159,7 +159,7 @@ def menu_items(rom, s, e, kind):
 
 
 def kind_lines(rom, s, e, kind, cols, labels):
-    """Lines of the data5 kinds (one table)."""
+    """Lines of the statement kinds (one table)."""
     data = rom[off(s):off(s) + (e - s)]
     L = []
     if kind == "tz":

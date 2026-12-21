@@ -248,7 +248,7 @@ the game run its own map changes and event scripts from a savestate in the field
 | `batch.py` | runs a list of jobs on up to 3 traced emulators, writes coverage chunks and merges them into the merged files as it goes, survives crashed workers, resumable |
 | `mkjobs.py` | writes a batch's job list: one job per door record, per event, per spot trigger, or plain play |
 | `mkstate.py` | builds a savestate by running events, raw VM scripts, warps and pokes in order (party members, weapons, items, spells), and dumps the battery RAM |
-| `reach.py` | what the batches reached (maps, doors, events, failures), as markdown for the hand-off |
+| `reach.py` | what the batches reached (maps, doors, events, failures), as markdown for the findings document |
 | `dbreport.py` | compares the coverage with the database code map (`coverage.py report`) |
 
 ### How an action is started: the event VM
@@ -402,7 +402,7 @@ per-run files a merged file does not list yet (its `# merged from:` header). All
 are written under temporary names and renamed into place. Per-flag-state counts are not
 kept in the text form: `count` is per address.
 
-`python tools/emu/coverage.py report [--handoff FILE --reach FRAGMENT]` (`dbreport.py`)
+`python tools/emu/coverage.py report [--findings FILE --reach FRAGMENT]` (`dbreport.py`)
 compares both sets with the **current database code map** (`db/modules/*/code.txt` read
 through `tools/dis/db.py`: ranges, tiers, M/X; instruction starts are decoded from each
 range's entry state, following `REP`/`SEP`) and writes to `build/emu/coverage/`:
@@ -411,8 +411,9 @@ forced, executed bytes that are not code, and summaries), `dbfindings.tsv` (`kin
 set  detail`; kinds `confirm` = tier 2/3 range with executed bytes, `notcode`, `misaligned`,
 `flags`, `dataread` = database code read as data and never executed, `ijmp`, `rjmp`) and
 `entries.tsv` (M/X, D, DB at every executed routine entry: call targets, indirect-jump
-targets, database routine labels). With `--handoff` it also writes the findings document
-(`docs/handoff/coverage.md`); `--reach` inserts the batch summary that `reach.py` writes.
+targets, database routine labels). With `--findings FILE` it also writes a findings document
+in markdown (per module and per finding; `build/emu/coverage/findings.md` is a good place);
+`--reach` inserts the batch summary that `reach.py` writes.
 The old comparison with the survey's `tools/survey/trace.pkl` is `report --survey`
 (`covreport.py`, `report.txt`, `findings.tsv`).
 
@@ -423,8 +424,8 @@ database: legit set (`merged.cov.tsv`) 74,009 executed addresses, 37,096 million
 forced set (`merged_forced.cov.tsv`) 47,229 addresses, 6,620 million rows. Of 190,890 database
 code bytes, **137,542 executed in the legit set (72.1%)**, 141,513 in legit+forced (74.1%).
 Tier 2: 6,177 of 13,570 bytes confirmed (6,219 with forced); tier 3: 2,394 of 6,620 (2,472).
-Per module and all findings: `docs/handoff/coverage.md`; what each batch reached:
-`build/emu/coverage/reach.md`.
+Per module and all findings: the findings document (`coverage.py report --findings FILE`);
+what each batch reached: `build/emu/coverage/reach.md`.
 
 | Batch | Set | Jobs | Results | What |
 |---|---|---|---|---|
@@ -434,10 +435,32 @@ Per module and all findings: `docs/handoff/coverage.md`; what each batch reached
 | `spells1`, `spells2` | forced | 384 | 116 | `partyF` (poked party, spells, MP) warped to maps, `cast` profile |
 | `t1`, `mtest` | legit, forced | 5 | 5 | tests |
 
-**After the second round (`cover2`, 2026-12-20).** Legit set 76,335 addresses, forced set
+**After the second round (2026-12-20).** Legit set 76,335 addresses, forced set
 66,103; of 190,890 database code bytes **142,505 executed in the legit set (74.7%), 169,300
-in legit+forced (88.7%)**; tier 2: 10,758 bytes confirmed, tier 3: 5,003. Details, findings
-and what is still missing: `docs/handoff/cover2.md`.
+in legit+forced (88.7%)**; tier 2: 10,758 bytes confirmed, tier 3: 5,003. Findings:
+
+- **Code-map errors: none.** 79,417 instruction starts executed; none is on a byte the
+  database does not mark as code, none starts inside a database instruction.
+- **Tier 2/3 code never executed: 102 ranges, 2,780 bytes**, none of it data-like: code
+  already named `Unused_*` and padding (about 1,000 bytes), far-entry stubs with no caller and
+  the routines behind them, Fx, AI and set-up helpers with no static reference, and routines
+  reached from object records and state tables whose trigger did not happen in the runs
+  (Mech Rider's shot, Dark Lich being hit, Tropicallo's blink, the Mana Beast's buff check).
+- **M/X:** 1,818 instructions ran with a flag state the database does not give them; for
+  none of them does the instruction length depend on that flag.
+- **Crashes:** three forced boss runs (Mech Rider in map `0ED`, type `$66` in map `077`) ran
+  away through a `SetupObject::state` beyond the end of `ScriptedObj_States`
+  ([modules/object.md](modules/object.md)); their chunks are left out of the merge.
+
+Still not reached after the second round: monster AI opcode handlers that no script uses
+(about 47% of the `ai` module; 147 of the 256 opcodes do not occur in the scripts), spells
+cast on all targets (`Spell_SetupSpreadMissiles`, `Spell_SteerMissilesStep`,
+`Spell_RotateMissiles`) and spell levels other than 4, 7 and 8, several boss attacks that
+need conditions the `fight` profile did not create (the Mana Beast's death sequence, Mech
+Rider's shot, Wall Face's push, Doom's Wall's shot, the pull and drop projectiles,
+Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
+`WorldMap_OrbitStep`, cannon travel, the ending beyond the staff roll, and some menu paths
+(treasure traps, shop refusals, name-entry deletes).
 
 | Batch | Set | Jobs | Results | What |
 |---|---|---|---|---|
@@ -448,7 +471,7 @@ and what is still missing: `docs/handoff/cover2.md`.
 | `flight2`, `flight3` | legit | 34 | 34 | Flammie Drum from `party3w`, free flight, globe / flat map, landing; spot-2 auto flights |
 | `misc2` | legit | 6 | 6 | save over an occupied slot, naming screens, game over |
 
-### Second-round tools and job fields (`cover2`)
+### Second-round tools and job fields
 
 - `mkcover2.py bosses|spells|monsters|weapons|flight|list-bosses NAME` writes these job
   lists (door records and map entities are read at generation time; see its docstring).
@@ -461,7 +484,7 @@ and what is still missing: `docs/handoff/cover2.md`.
   `late_pokes` (`[frame, addr, hex]`, once), `monster_hp` (`[frame, percent]`: hp of every live
   monster actor in slots 3-15 set to that share of hpMax). A job whose program counter is in
   `$00:FF00-FFFF` at a frame end stops and its result gets `"crash"`; leave its coverage chunk
-  out of the merge (`build/cover2/polluted.py` lists such chunks).
+  out of the merge.
 - `SOM_COV_MERGED_DIR=DIR` makes `coverage.py`, `batch.py` and `dbreport.py` read and write
   the merged sets in `DIR` (per-run files stay in `build/emu/coverage/`): a round can merge
   beside the published files and replace them once at the end. `batch.py` now allows up to
@@ -621,7 +644,7 @@ When a comparison fails, the two run directories are kept
 
 ## Measured speed
 
-Machine: 12 cores / 24 threads; other agents' builds were running at the same time. The
+Machine: 12 cores / 24 threads; other builds were running at the same time. The
 console itself runs at 60.1 frames per second.
 
 | Configuration | Speed |
@@ -701,7 +724,7 @@ trigger tile at (40, 54) on the right bank.
   `C0:C0A8`). That is real, not an error of the trace.
 - **Coverage is what play reached.** See the numbers above for how far that is. (The second
   round reached the spell effects, the boss fights, the flight and the overview screens; what
-  is still missing is listed in `docs/handoff/cover2.md`.) Before it, not
+  is still missing is listed under [Numbers](#numbers).) Before it, not
   exercised (or barely): spell effect playback (`Fx_RunSpellEffect` `C1:3B3C` never ran;
   fx 15%, fx 21%), the world map / flight / mode 7 scene (batch `spots1`,
   304 jobs from `mkjobs.py spots`, prepared in `build/emu/batch/spots1` but not run),

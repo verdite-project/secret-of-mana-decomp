@@ -18,9 +18,9 @@ A job is a dict (JSON in the batch files):
      "inputs": "x.inp",             input script / pad log played first (random input follows)
      "pad2": "blind",               random input on a second pad (batch.py --port2)
      "repoke": [["7EE182", "E703"], ...],   WRAM writes repeated every frame after the action
-                                    fired (cover2: keep the party alive in boss fights)
+                                    fired (keep the party alive in boss fights)
      "late_pokes": [[600, "7EE782", "0100"], ...]}   WRAM writes once, N frames after the action
-                                    fired (cover2: lower a boss's hp so it reaches its last
+                                    fired (lower a boss's hp so it reaches its last
                                     phases and its death); both make a job `forced`
      "monster_hp": [[1500, 50], ...]}   N frames after the action fired, set the hp of every
                                     live monster actor (slots 3-15, slotState set, hp > 0) to
@@ -136,7 +136,7 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None):
 
     def on_frame(m, f):
         if st.get("crash") is None:
-            # cover2: a run that went wild (program counter in the bank-0 header/vectors,
+            # A run that went wild (program counter in the bank-0 header/vectors,
             # where the crashed boss runs ended up spinning) ends here; its result says so and
             # its coverage chunk must be left out of the merge
             c = m.cpu()

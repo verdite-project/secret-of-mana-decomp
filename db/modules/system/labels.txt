@@ -127,7 +127,7 @@ C0:9527 local   noMultitap
 C0:FFFC data    Header_ResetVector
 # system (C1:0000-2257): far entry stubs of bank C1 and the AI script language:
 # the 217 opcode handlers of Ai_OpcodeHandlers (C1:2257, ai) and their helpers.
-# Format: docs/database.md. Written by name-f (the handler families from a script), edit by hand.
+# Format: docs/database.md. The handler families were written by a script; edit by hand.
 C1:0010 routine Boot_ResetFar
 C1:0014 routine Lz_DecompressFar
 C1:0018 routine Boot_ResetToAlternateFar

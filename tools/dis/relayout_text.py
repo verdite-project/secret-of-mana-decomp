@@ -8,7 +8,7 @@ docs/modules/ page of a new module).
     python tools/dis/relayout_text.py --from REV --new-docs also write docs/modules/<m>.md for a module
                                                             that has no page yet (step 1 below)
 
-The docs/modules/ pages are hand-written since PR #70: by default step 1 is not run and no page is
+The docs/modules/ pages are hand-written: by default step 1 is not run and no page is
 written or removed. --new-docs runs it only for modules without a page; an existing page is never
 overwritten and no old page is removed (step 2 still rewrites old module names in every page).
 
@@ -30,8 +30,8 @@ same REV gives the same result.
    description and file list from db/layout.txt, the moved paragraphs, then the moved sections in
    address order; sections with the same heading are merged. The docs of modules that existed
    before (boot, data, sound) keep their own text first. Old docs/modules/<old>.md files are removed.
-2. **Old names in the text.** In db/ (except the layout files), docs/ (except docs/handoff/ and the
-   old -> new table of docs/layout.md), tools/ (except tools/survey/ and the relayout tools) and
+2. **Old names in the text.** In db/ (except the layout files), docs/ (except the old -> new table
+   of docs/layout.md), tools/ (except tools/survey/ and the relayout tools) and
    CLAUDE.md, every mention of an old module (`engine_3`, `module_e`, `object_2-4`, the modules
    `header` and `misc` in paths) and of an old source file (`engine/engine_c0d1fe.s`, the stem
    `engine_c0d1fe`, `data/bank_c8_0000.s`) is replaced by the new module or file that holds the
@@ -60,7 +60,7 @@ SHORT_RE = re.compile(r"(?<![0-9A-Za-z_$#:+])([0-9A-F]{4})(?![0-9A-Za-z:])")
 WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 TICK_RE = re.compile(r"`[^`\n]*`")
 
-SKIP_DIRS = ("docs/handoff", "tools/survey", "tools/ext", "build", "assets", "src", ".git")
+SKIP_DIRS = ("tools/survey", "tools/ext", "build", "assets", "src", ".git")
 SKIP_FILES = ("tools/dis/relayout.py", "tools/dis/relayout_text.py", "tools/dis/relayout_docs.txt",
               "tools/dis/layoutdoc.py", "tools/dis/relayout_apply.md", "tools/dis/relayout_verify.py",
               "db/layout.txt", "db/modules.txt")
@@ -792,17 +792,29 @@ def rewrite_text(maps, path, text, report, listing):
     return "\n".join(out)
 
 
+def git_ignored(root):
+    """Paths git ignores (directories end without '/'): local files that are not part of the
+    tree, such as private notes under docs/, are never rewritten or counted."""
+    try:
+        out = subprocess.run(["git", "-C", root, "ls-files", "--others", "--ignored", "--exclude-standard",
+                              "--directory"], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return ()
+    return tuple(x.rstrip("/") for x in out.splitlines() if x)
+
+
 def text_targets(root):
     out = [os.path.join(root, "CLAUDE.md")]
+    skip = SKIP_DIRS + git_ignored(root)
     for top in ("db", "docs", "tools"):
         for dp, dn, fn in os.walk(os.path.join(root, top)):
             r = rel(dp)
-            if any(r == s or r.startswith(s + "/") for s in SKIP_DIRS) or "__pycache__" in r:
+            if any(r == s or r.startswith(s + "/") for s in skip) or "__pycache__" in r:
                 dn[:] = []
                 continue
             for f in fn:
                 p = os.path.join(dp, f)
-                if f.endswith(TEXT_EXT) and rel(p) not in SKIP_FILES:
+                if f.endswith(TEXT_EXT) and rel(p) not in SKIP_FILES and rel(p) not in skip:
                     out.append(p)
     return out
 

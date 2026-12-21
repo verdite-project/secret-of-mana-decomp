@@ -23,7 +23,7 @@
 7E:002C 1 sceneStepFrames        scope=mode7Scene note=phase 2: frames left at the current scroll speed (3 per speed)
 7E:002E 2 sceneScrollSpeed       scope=mode7Scene note=phase 2: added to sceneScroll each frame, 16 down to 1
 7E:0030 2 sceneMathValue         scope=mode7Scene note=scratch of Mode7Scene_Multiply (16-bit multiplicand, product low word) and Mode7Scene_DivideSine (sine value)
-# --- ctx-c
+# --- Mode 7 scene
 7E:0028 1 sceneStripCount        scope=mode7Scene note=strip sprites left to place (8 per strip, Mode7Scene_BuildSprites)
 7E:0032 2 sceneHighTablePtr      scope=mode7Scene note=Mode7Scene_BuildOam: OAM high-table byte being filled (sceneOam + $200 on)
 7E:0034 1 sceneHighSlot          scope=mode7Scene note=Mode7Scene_BuildOam: 2-bit pair of that byte that comes next (0-3)
@@ -39,7 +39,7 @@
 7E:A171 1 creditsScrollCount     scope=credits note=pixels scrolled; every 16 a row is done, 0 again = scrolled out
 7E:A18F 2 creditsRowOffset       scope=credits note=offset of the current row in the tilemap buffer 7E:9400 ($80 per row, wraps at $800 to 2)
 7E:A19B 2 creditsPutOffset       scope=credits note=offset in 7E:9400 where the next glyph goes
-# --- ctx-c
+# --- credits
 7E:9000 $400 creditsText          scope=credits note=text of the current credits block, copied from ROM by Credits_CopyBlock, zero-terminated
 7E:9400 $800 creditsTilemap       scope=credits note=BG tilemap of the credits screen, cleared by Credits_ClearScreen
 7E:A173 2 creditsTextPos         scope=credits note=offset in creditsText of the next character to print; 0 after Credits_CopyBlock

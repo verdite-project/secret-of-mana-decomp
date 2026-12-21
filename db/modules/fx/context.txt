@@ -179,7 +179,7 @@ C1:44DB-C1:44F7 X=ptr
 C1:4738-C1:4761 X=ptr
 C1:4761-C1:479D X=ptr
 C1:4761-C1:479D Y=ptr
-# Fx_UpdateFieldEffect: X = fxFieldEffect, the FxFieldParticles record (was X=ptr)
+# Fx_UpdateFieldEffect: X = fxFieldEffect, the FxFieldParticles record
 C1:48B1-C1:48D9 X=FxFieldParticles
 # Register contexts of fx. Format: docs/database.md.
 # Struct bindings: each range runs from one load of the index register to the next and names the
@@ -287,7 +287,7 @@ DC:F9C3-DC:F9C6 X=FxPaletteLayer
 D3:FCBE-D3:FCC3 X=FxRegWrite
 D3:FCE0-D3:FCE5 X=FxRegWrite
 
-# Segment bindings added in the second pass. Each range runs between loads of the index
+# Segment bindings. Each range runs between loads of the index
 # register; the struct list says what the record holds there, as the hand-checked operand
 # overrides of the same instructions showed (they were then removed as redundant).
 D3:ED84-D3:EDB4 X=FxFireball

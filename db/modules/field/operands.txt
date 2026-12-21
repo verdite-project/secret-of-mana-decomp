@@ -142,18 +142,18 @@ C1:B1D0 ^TileAnim2_FramePtrs << 16
 C2:BB66 ^PaletteAnim_Data << 16
 # Map_LoadBgPalettes: base of the 210-byte map palette sets, index (mapHeaderByte1 & $7F) >= 24 (db/seeds.txt)
 C1:F657 Pal_Maps-24*210
-# constants pass: Status
+# constants: Status
 C0:B2D0 .hibyte(STATUS_PYGMY)
 C0:B387 .hibyte(STATUS_PYGMY)
 C2:AA0C STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED|STATUS_DEAD
-# constants pass: Bg3Scene
+# constants: Bg3Scene
 C0:A502 BG3_SCENE_SCROLL_OUT
-# constants pass: MapChangeFlags
+# constants: MapChangeFlags
 C0:B6B2 MAP_CHANGE_MODE7_SCENE
 C0:DFDE MAP_CHANGE_MODE7_SCENE
 C1:E633 MAP_CHANGE_BG3_SCENE
 C2:AB0C MAP_CHANGE_BG3_SCENE|MAP_CHANGE_KEEP_CAMERA
-# constants pass: NmiRequest
+# constants: NmiRequest
 C1:CB44 NMI_REQUEST_FRAME
 C1:CB79 NMI_REQUEST_WAIT|NMI_REQUEST_PALETTE
 C1:E0FB NMI_REQUEST_WAIT
@@ -161,20 +161,20 @@ C1:E6AE NMI_REQUEST_WAIT
 C2:CAE2 NMI_REQUEST_PALETTE|NMI_REQUEST_OAM
 C2:CDB8 NMI_REQUEST_WAIT
 C2:CFD7 NMI_REQUEST_WAIT
-# constants pass: ScreenEffects
+# constants: ScreenEffects
 C0:B6AC SCREEN_FX_FADE
-# constants pass: SoundCommand
+# constants: SoundCommand
 C0:B578 SOUND_CMD_PLAY_SFX
-# constants pass: EffectState
+# constants: EffectState
 C0:B121 EFFECT_ON_TARGET
 C0:B228 EFFECT_NUMBER
-# constants pass: Cgwsel
+# constants: Cgwsel
 C2:AAD7 CGWSEL_SUBSCREEN
 C2:C9C4 CGWSEL_SUBSCREEN
 C2:CAF5 CGWSEL_MATH_OUTSIDE_WINDOW
-# constants pass: Coldata
+# constants: Coldata
 C2:C9D0 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass: DmaChannel
+# constants: DmaChannel
 C0:C113 DMA_CH7
 C0:C139 DMA_CH7
 C0:C200 DMA_CH0|DMA_CH1
@@ -214,18 +214,18 @@ C2:D00C DMA_CH7
 C2:D023 DMA_CH7
 C2:D040 DMA_CH7
 C2:D051 DMA_CH7
-# constants pass: Inidisp
+# constants: Inidisp
 C0:C0BA INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
-# constants pass: Joypad
+# constants: Joypad
 C0:B50C JOY_R
 C0:B715 .hibyte(JOY_RIGHT|JOY_LEFT)
 C0:B723 .hibyte(JOY_DOWN|JOY_UP)
-# constants pass: Layer
+# constants: Layer
 C0:C1DF LAYER_BG3|LAYER_OBJ
 C2:CAFB LAYER_BG1|LAYER_BG2|LAYER_OBJ
 C2:CB01 LAYER_BG1|LAYER_BG2|LAYER_OBJ|CGADSUB_BACKDROP
 C2:CFB2 LAYER_BG1
-# constants pass: Vmain
+# constants: Vmain
 C0:C2DF VMAIN_STEP_32|VMAIN_INCREMENT_HIGH
 C0:C310 VMAIN_INCREMENT_HIGH
 C0:C352 VMAIN_INCREMENT_HIGH
@@ -244,7 +244,7 @@ C1:F78D VMAIN_INCREMENT_HIGH
 C2:CDC6 VMAIN_INCREMENT_HIGH
 C2:CEE7 VMAIN_INCREMENT_HIGH
 C2:CFE4 VMAIN_INCREMENT_HIGH
-# constants pass: DMA parameters, B-bus and PPU register numbers
+# constants: DMA parameters, B-bus and PPU register numbers
 C0:C102 DMAP_1REG | (<CGDATA << 8)
 C0:C12A DMAP_1REG | (<OAMDATA << 8)
 C0:C21A DMAP_1REG_TWICE|DMAP_INDIRECT | (<CGDATA << 8)
@@ -267,27 +267,27 @@ C2:CB1C DMAP_2REGS|DMAP_INDIRECT | (<WH0 << 8)
 C2:CDA7 DMAP_2REGS | (<VMDATAL << 8)
 C2:CEDB DMAP_2REGS | (<VMDATAL << 8)
 C2:CFEB DMAP_2REGS | (<VMDATAL << 8)
-# constants pass: SlotState
+# constants: SlotState
 C0:DE3B SLOT_ACTIVE
-# constants pass: FACING_LEFT_BIT
+# constants: FACING_LEFT_BIT
 C0:B929 FACING_LEFT_BIT
 C0:B98C FACING_LEFT_BIT
-# constants pass: FACING_UP
+# constants: FACING_UP
 C0:B8BC FACING_RIGHT
 C0:B925 FACING_RIGHT
 C0:B93B FACING_DOWN
 C0:B988 FACING_RIGHT
 C0:DEEF FACING_LEFT
 C0:DEFB FACING_UP
-# constants pass: AnimKey
+# constants: AnimKey
 C0:B259 ANIM_KEY_RESTART
 C0:B2B2 ANIM_KEY_RESTART
 C0:DF05 ANIM_KEY_RESTART
-# constants pass: DialogueReq
+# constants: DialogueReq
 C0:B4DD DIALOGUE_REQ_WINDOW
 C0:C0D3 DIALOGUE_REQ_WINDOW
 C0:C1F9 DIALOGUE_REQ_WINDOW
-# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C0:B129 .sizeof(Actor)
 C0:B67C .sizeof(Actor)
 C0:B95D .sizeof(Actor)

@@ -2,8 +2,8 @@
 
 # Lz_Decompress: the frame holds the copy of Lz_CopyLoopTemplate at $08-$31; most of these
 # cells are operands inside that copy, patched before the loop is entered (docs/formats/lz.md).
-# Lz_FetchToken and the copied loop run on this frame too but are reached by RTL; struct2 gave
-# them hand-written D=frame-$36 contexts (context.txt), so the lines below list them as well.
+# Lz_FetchToken and the copied loop run on this frame too but are reached by RTL; they have
+# hand-written D=frame-$36 contexts (context.txt), so the lines below list them as well.
 C1:4C30,C1:4C06-C1:4C30 $01 2 copyLength  # length word of the current run; the copied loop stores its low byte
 C1:4C30,C1:4C06-C1:4C30,C1:4CC0-C1:4CE5 $03 2 backRefDistance  # Lz_FetchToken: back-reference distance + 1 (token bits under distanceHighMask : next byte); the copied loop subtracts it from Y for the source
 C1:4C30,C1:4CC0-C1:4CE5 $05 2 destinationEnd  # destination address + unpacked size; Lz_FetchToken stops at it

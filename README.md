@@ -241,7 +241,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
 - **Names and comments.**
   - One data label (`data_C80602`) keeps its automatic name.
   - 17 routines have no header.
-  - In the second audit sample, one header in twenty was wrong or incomplete, and one routine
+  - In the second sampled check of 160 routines, one header in twenty was wrong or incomplete, and one routine
     in ten had a raw operand. Expect about the same rates in the rest of the tree.
 - **Not checked in the game.** Some descriptions of what a screen or effect looks like come
   from reading the code alone. In the module pages they are marked as not understood or not

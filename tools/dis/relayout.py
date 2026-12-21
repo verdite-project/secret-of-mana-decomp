@@ -583,7 +583,7 @@ class Relayout:
                 shutil.copyfile(src, os.path.join(DB, "global", f))
         print("relayout: done. Next: python tools/dis/relayout_text.py --from HEAD (docs/modules and old "
               "names in the text); python tools/dis/trace.py; python tools/dis/reloc.py; "
-              "python tools/build.py --build-dir build/<agent> --write-src; python tools/lint.py; "
+              "python tools/build.py --build-dir build/<name> --write-src; python tools/lint.py; "
               "python tools/dis/layoutdoc.py --from HEAD (tools/dis/relayout_apply.md)")
         return 0
 
@@ -968,13 +968,15 @@ class Relayout:
 
         def fix(text):
             return DOC_RE.sub(lambda mo: "docs/modules/%s.md" % gone.get(mo.group(1), mo.group(1)), text)
+        import relayout_text
+        ignored = [os.path.normcase(os.path.join(ROOT, p)) for p in relayout_text.git_ignored(ROOT)]
         targets = [os.path.join(ROOT, "CLAUDE.md")]
         for top in (os.path.join(ROOT, "docs"), DB):
             for dp, dn, fn in os.walk(top):
-                if os.path.normcase(os.path.join(ROOT, "docs", "handoff")) in os.path.normcase(dp):
-                    continue
+                if any(os.path.normcase(dp) == p or os.path.normcase(dp).startswith(p + os.sep) for p in ignored):
+                    continue    # files git ignores (local notes) are not part of the tree
                 for f in fn:
-                    if f.endswith((".md", ".txt")):
+                    if f.endswith((".md", ".txt")) and os.path.normcase(os.path.join(dp, f)) not in ignored:
                         targets.append(os.path.join(dp, f))
         for p in targets:
             try:

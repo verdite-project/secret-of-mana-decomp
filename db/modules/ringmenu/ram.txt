@@ -74,7 +74,7 @@
 7E:184D 2 adSavedX scope=armorDefense note=X on entry, kept over Armor_GetDefense
 7E:1822 2 pbWritePtr scope=paletteBuild note=next colour to write (RingMenu_StoreColour)
 7E:1822 2 scPhase scope=spellColourCycle note=toggled between 0 and $20 every 12 frames; read only by RingMenu_CycleSpellColours itself
-# tail: RingMenu_CastSpell stores what RingMenu_CheckSpellCost leaves in A and X into the shop and
+# RingMenu_CastSpell stores what RingMenu_CheckSpellCost leaves in A and X into the shop and
 # inventory cells; nothing on the spell path reads them back (Target_*, RingMenu_WriteSpellCast).
 7E:182C 2 castMpFieldUnread       in=RingMenu_CastSpell note=X from RingMenu_CheckSpellCost: offset of the casting character's mp field ($0186 / $0386 from actors+$200); stored, never read on this path
 7E:185B 1 castMpLeftUnread        in=RingMenu_CastSpell note=A from RingMenu_CheckSpellCost: the caster's mp minus menuSpellCost; stored, never read on this path

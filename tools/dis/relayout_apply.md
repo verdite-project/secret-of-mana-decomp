@@ -3,23 +3,23 @@
 The tested sequence that turns a checkout with the placeholder modules (`ui_1`, `engine_3`,
 `module_e_2`, ...) into the subsystem tree of `db/layout.txt`. It is mechanical: every step either
 passes or stops with a message that says what to do (table at the end). It was rehearsed on main
-`ff89db3` (2026-12-20, `docs/handoff/layout2.md`).
+`ff89db3` (2026-12-20); the counts quoted below are from that rehearsal.
 
 The same tools change the layout later (split a file, move a boundary, rename one): edit
 `db/layout.txt`, commit, then steps 3-7 (`relayout_text.py` has nothing to do when no module was
 renamed or removed, `layoutdoc.py` runs without `--from`).
 
-Commands run from the repository root (`python` = the project's Python; on the coordinator's
-machine it is a wrapper that mangles `|` and newlines in arguments, none are used here). Use your
+Commands run from the repository root (`python` = the project's Python; if yours is a wrapper
+script that mangles `|` and newlines in arguments: none are used here). Use your
 own build directory (`build/<name>/`, below `build/final/`).
 
 ## 0. A fresh checkout of the current main
 
 ```
-git -C E:\code\som-decomp fetch origin
-git -C E:\code\som-decomp worktree add -b layout/final E:\code\som-final origin/main
-copy E:\code\som-decomp\baserom.sfc and E:\code\som-decomp\tools\ext\ into E:\code\som-final\
-cd E:\code\som-final
+git fetch origin
+git worktree add -b layout/final ../som-final origin/main
+copy baserom.sfc and tools/ext/ into ../som-final/
+cd ../som-final
 ```
 
 ## 1. The tools and the spec (commit A)
@@ -31,7 +31,7 @@ git cherry-pick <commit A of layout/apply>          # "Subsystem layout: tools, 
 Commit A holds only files that survive a newer main: `tools/dis/relayout.py`,
 `tools/dis/relayout_text.py`, `tools/dis/relayout_docs.txt`, `tools/dis/layoutdoc.py`,
 `tools/dis/relayout_verify.py`, this file, `db/layout.txt`, and hand edits to `docs/database.md`
-(section "The layout"), `CLAUDE.md` (two paragraphs) and `docs/handoff/README.md`. A conflict can
+(section "The layout") and `CLAUDE.md` (two paragraphs). A conflict can
 only be in `docs/database.md` or `CLAUDE.md` when main changed the same lines: keep main's text and
 put the layout paragraphs back.
 
@@ -75,7 +75,7 @@ git commit -m "Apply the subsystem layout: old names in the text (tools/dis/rela
 
 `HEAD~1` is commit A (the last commit with the placeholder modules). The tool reads the old module
 map from there and rewrites mentions of old modules and files in db/, docs/, tools/ and CLAUDE.md.
-The `docs/modules/*.md` pages are hand-written (since PR #70): the tool does not write or remove
+The `docs/modules/*.md` pages are hand-written: the tool does not write or remove
 them. Only when the layout creates a module that has no page yet, add `--new-docs`: it writes a
 first `docs/modules/<module>.md` for that module (cut from the old pages at `HEAD~1`) and never
 overwrites an existing page; then edit the new page by hand. `--list` prints every decision and
@@ -112,9 +112,9 @@ compare` checks the label list (identical), the label definitions of the generat
 multiset), the source text in address order (identical apart from comment lines and data written as
 `.incbin` before and `.byte` after: it lists them; on `ff89db3` 27 comment lines with old module
 names and the 7-byte tail `C9:FFF9`), and that no placeholder module name is left outside
-`docs/handoff/` and the table in `docs/layout.md`.
+the table in `docs/layout.md` (files git ignores are not counted).
 
-Then push the branch and open the PR (coordinator).
+Then push the branch and open a pull request.
 
 ## When a step stops
 
@@ -131,7 +131,7 @@ Then push the branch and open the PR (coordinator).
 | 5 | `warning: relayout_docs.txt: no section ...` | main renamed a section that an override names: fine, but check where that section went (`--list`) and fix the override line |
 | 5 | `db/modules.txt at REV has the same modules` | wrong `--from`: it must be the commit before step 4 |
 | 6 | build not MATCH, or lint errors | should not happen (the label list was proven); compare `lint` with step 2's tree; stop and report |
-| 7 | `SHIFTED BUILD` failure | a new file start exposed an address that is not relocatable: the report names it; move that layout line (or report to the relocation owner) |
+| 7 | `SHIFTED BUILD` failure | a new file start exposed an address that is not relocatable: the report names it; move that layout line (see `docs/relocation.md`) |
 | 7 | `relayout_verify: FAILED` with OTHER changes | the generated source differs in more than comments: stop and look at the listed lines |
 | 7 | placeholder names left | a new kind of mention (`relayout_text.py` did not recognise it): fix the text by hand in a separate commit, or extend `relayout_text.py` |
 

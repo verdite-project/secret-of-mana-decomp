@@ -1,7 +1,7 @@
 """Loader for the plain-text database under db/ (see docs/database.md).
 
 The loader never raises on bad content: a line it cannot use is skipped and recorded in
-`DB.problems`, so one agent's typo cannot break another agent's build. `tools/lint.py`
+`DB.problems`, so a typo in one module cannot break the build. `tools/lint.py`
 prints the problems.
 """
 import bisect
@@ -224,7 +224,7 @@ class DB:
         for mod in self.extra:
             if mod not in self.module_names():
                 self.problem("error", self.extra[mod][0][1], self.extra[mod][0][2], "extra: no module %r" % mod)
-        # database-wide symbol files (shared; coordinator-owned)
+        # database-wide symbol files (shared by every module)
         # generated pointer fields (tools/dis/reloc.py): words/longs inside data -- also inside codec
         # ranges -- that the generator writes as label references
         self.ptrfields = []         # (start, end, size 2|3, bank or None, file, line)

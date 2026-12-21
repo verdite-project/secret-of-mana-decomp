@@ -57,7 +57,7 @@ def sprite_sets():
     return sets
 
 
-# Labels (datanames, PR #47): a pool is named after the lowest object type whose type record
+# Labels: a pool is named after the lowest object type whose type record
 # (Ai_TypeTable D0:0000 +0) starts its tiles there, a packed stream after the lowest D0:BC52
 # entry that loads it, a D0:BB0C stream after its list index.  The LZ blobs (lz2 lines) get
 # their label from the lz codec (tools/formats/lz/cli.py LABELS), so none here.  LABELS
@@ -70,7 +70,7 @@ def pool_label(a, sets):
     return LABELS.get(a, "Gfx_ObjTiles_%s" % MONSTERS.get(t, "Type%02X" % t))
 
 
-# codecnames: a pool whose lowest type is a monster type with a unique name is named after the
+# A pool whose lowest type is a monster type with a unique name is named after the
 # monster (`Gfx_ObjTiles_Type2E` -> `Gfx_ObjTiles_ShadowX1`); the names come from the ROM's
 # string table (tables/names.py type_label_names), the other types keep their number
 sys.path.insert(0, os.path.join(HERE, ".."))

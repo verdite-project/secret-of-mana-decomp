@@ -9,8 +9,8 @@ identifier: not preceded or followed by a letter, digit or `_` (so `data_C2D0A2`
 touch `data_C2D0A20` or `Xdata_C2D0A2`).
 
 Each file is read again immediately before it is written and written only when something
-changed, so files that other agents edit at the same time lose nothing but a race of a few
-milliseconds; run it when they have finished if you can.  Line endings and encoding (UTF-8)
+changed, so files that are edited at the same time lose nothing but a race of a few
+milliseconds; better run it when nothing else is editing the tree.  Line endings and encoding (UTF-8)
 are kept.
 
 --check   write nothing; print the number of stale references per file and in total
@@ -18,8 +18,8 @@ are kept.
 --exclude GLOB   skip paths matching the glob (fnmatch on the path with `/` separators,
           e.g. `*/db/modules/bosses/*`); may be repeated.
 
-Written for the codecnames rename (build/codecnames/renames.tsv: codec interior labels and
-type-number labels); reusable for any later rename map.
+Written for the rename of the codec interior labels and type-number labels to project names;
+reusable for any later rename map.
 """
 
 import argparse
@@ -96,7 +96,7 @@ def main(argv):
         if args.check:
             print("%5d  %s" % (hits, path))
             continue
-        # re-read right before writing: another agent may have changed the file meanwhile
+        # re-read right before writing: something else may have changed the file meanwhile
         with open(path, encoding="utf-8", newline="") as f:
             text = f.read()
         new, n = pat.subn(lambda m: renames[m.group(1)], text)

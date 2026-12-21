@@ -346,7 +346,7 @@ All 1,024 door records are in use.
 | `C8:2E00` | 128 x 4 sprite palette numbers; 78 used | `C0:C524` | `npc_palette_sets.json` |
 | `CC:E270` | four 3-byte pool addresses, `$FFFF`, 65 list pointers (`CC:E27E`), run lists from `CC:E300`: run = word (bits 13-15 type, 0-12 tile index) + byte (count - 1); lists 0-36 hold data | `C1:F413`, `C1:F456` | `tile_graphics.json` |
 | `C6:7A80` | 256 x 2 | `C1:E77B` | `world_spots.json` |
-| `C6:7C80` | 48 x 4 here (the code allows 128). Records 48-63 (`C6:7D40-7D7F`) are in use too: the coverage logs show `C1:E849` reading record 62 (id `$D3E`); they are claimed by the misc codec as `Map_SpotsD00Tail` (data4; kept apart so existing `world_spots.json` files stay valid). `C6:7D80` is the world tile nibble table | `C1:E77B` | `world_spots.json` |
+| `C6:7C80` | 48 x 4 here (the code allows 128). Records 48-63 (`C6:7D40-7D7F`) are in use too: the coverage logs show `C1:E849` reading record 62 (id `$D3E`); they are claimed by the misc codec as `Map_SpotsD00Tail` (kept apart so existing `world_spots.json` files stay valid). `C6:7D80` is the world tile nibble table | `C1:E77B` | `world_spots.json` |
 
 The tile data the run lists refer to, and the meaning of the run types, are in
 `docs/formats/graphics.md` ("Map tileset graphics").

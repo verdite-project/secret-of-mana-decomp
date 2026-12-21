@@ -108,7 +108,7 @@ def code_symbols():
 
     `entry` labels count too (a second way into a routine): BitingLizard_ExtraStates state 5
     is BitingLizard_DeathWaitKill, the fall-through half of BitingLizard_DeathStart; written
-    as a number it did not follow a moved routine (reloc5: the spells job crashed in a
+    as a number it did not follow a moved routine (the spells job crashed in a
     rotated build). A routine name wins where both name one address."""
     dbdir = os.environ.get("SOM_DB", os.path.join(ROOT, "db"))
     by_name, by_addr = {}, {}
@@ -144,7 +144,7 @@ def code_symbols():
 def resolve_word(tok, symbols, labels, where):
     """A word operand.  `NAME@XXXX` names a routine of bank C2 and keeps its address as a
     fallback: the name wins while db/modules has it (so the word follows a renamed-in-place or
-    moved routine), the address is used once the name has gone (a rename by a code owner)."""
+    moved routine), the address is used once the name has gone (the routine was renamed)."""
     if "@" in tok:
         name, lit = tok.split("@", 1)
         if name in symbols:
@@ -238,10 +238,10 @@ RANGES = [
      "constant tables of the boss routines (bosses): action-list tables, speeds, ...", "pool"),
 ]
 FILES = [
-    # _v2 (codecnames): lists and script tails are labelled with names (listnames.py) instead of
+    # _v2: lists and script tails are labelled with names (listnames.py) instead of
     # objN_list_XXXX / act_XXXX, so a text of the older form is not picked up by name
     ("actions_v2.txt", [0xD0BC34, 0xC2D080, 0xC2D451, 0xC2F00C]),
-    # _v3 (pool): the pool is written table by table under the names of pooltables.py
+    # _v3: the pool is written table by table under the names of pooltables.py
     ("boss_pool_v3.txt", [0xDCE000]),
 ]
 

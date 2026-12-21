@@ -48,4 +48,4 @@ C7:6E1E-C7:6E26 DB=$C7
 # Menu_Divide: runtime DB $00 (both callers run in DB=$00 ranges: C7:67EA, C7:6851); hardware divider.
 C7:6BA5-C7:6BB7 DB=$00
 # The stats-block operands of Menu_GetCharacterFieldIndex callers, NewGame_InitState and Status_* are
-# written as actors+Actor::statBlock in operands.txt (they replaced X=/Y=offset ranges).
+# written as actors+Actor::statBlock in operands.txt.

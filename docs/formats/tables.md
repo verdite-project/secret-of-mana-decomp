@@ -18,8 +18,8 @@ string table at extract time and ignored by the build.
 
 Object record fields below are offsets into the `$200`-byte record at
 `7E:E000 + $200 * slot` (characters in slots 0-2); the combat code addresses them as
-`$E1xx,X` with X = record - `$E000` and DBR = `$7E`. See `docs/handoff/tables.md` for the
-field list.
+`$E1xx,X` with X = record - `$E000` and DBR = `$7E`. The fields are named in `struct Actor`
+(`db/global/structs.txt`).
 
 ## Value formats in the TSV
 
@@ -57,7 +57,8 @@ field list.
 Boundaries: the record size and index come from the readers listed below; ends are the
 start of the next table read by code (`D0:1C00`, `D0:2A80`, `D0:2AA0`, `D0:3A50`,
 `D0:3ED0`, `D0:4150`, `D0:4210`, `D0:4B58`, `D8:FD70`, `D8:FD7E`, `D8:FF18`), the code at
-`D0:4C82`, the pointer table at `D0:C0E6` (88 words pointing into `D0:C196-C68E`; weapon piece records, read by `Actor_BuildWeaponPieces` for `effectState` `$80-$BF`, see `docs/handoff/data2.md`), and the
+`D0:4C82`, the pointer table at `D0:C0E6` (88 words pointing into `D0:C196-C68E`; weapon piece records, read by `Actor_BuildWeaponPieces` for `effectState` `$80-$BF`, see
+[animation-scripts.md](animation-scripts.md#piece-lists)), and the
 zero fills core types at `D8:FD0D-FD5F` and `D8:FFCC-FFFF`. `D0:0000-0FFF` (object type table) belongs to the `vm` codec.
 
 Record order follows the string table of the `$CA` event block (`names.py`): weapon `n`
@@ -78,7 +79,7 @@ with `LDY #$10nn`; `C0:EA41` (graphics) reads bytes 0, 3, 4 by `$1E3`; `C1:16A5`
 | 2 | `str_bonus`, `unk_02_bits` | bits 0-1 added to `$188` (`C0:4AFF`); bits 2-7 not read there |
 | 3 | `gfx_set` | `Actor_LoadAttackRecord` (`C0:EA41`, `C0:EA6B`): below 4 the weapon type is used, else byte 3 + `$12`; the result picks the frame list `D0:FFD0[set]`, the weapon offsets `D1:1040 + set * $100` and the piece table `D4:C002[set * 4]` (`docs/formats/animation-scripts.md`) |
 | 4 | `color_set` | `C0:EA5C`: copied to object `$069` when that is 0; `$81` in an animation script loads colour set byte 4 of the attack record (`D1:F600 + 10 * n`) |
-| 5 | `species` | `$194`, one byte (`C0:49F1`); `$195` is the attack element that saber spells add (names-name-c). `C0:50CA` reads `$194` as a word against the target's `$1A2` (result 1) and `$1A0` (result 4), so it tests species and element together. Bit meanings not established |
+| 5 | `species` | `$194`, one byte (`C0:49F1`); `$195` is the attack element that saber spells add. `C0:50CA` reads `$194` as a word against the target's `$1A2` (result 1) and `$1A0` (result 4), so it tests species and element together. Bit meanings not established |
 | 6 | `critical` | `$196 = 3 * weapon level + byte 6`, halved for types 5-7 (`C0:4A0C`); `C0:5338`: a random number below `$196` doubles the damage (`ASL $89` at `C0:537C`) |
 | 7 | `hit_pct` | `$197 = byte 7 + agility / 4`, at most 99 (`C0:49AA`) |
 | 8 | `attack` | `$198 = byte 8 + strength` (`C0:49AA`) |
@@ -109,13 +110,13 @@ Readers: `C0:55EC` (object set-up, copies the record into the object), `C0:474F`
 | `17` | `weapon` | `$1E8`, `$1E3` | weapon-table record used for the monster's attack (`C0:4860`) |
 | `18` | `weapon_far` | `$1E9` | used instead of `$17` when `$1E4` bit 7 is set (`C0:48B6`, read at `C0:48BC`) |
 | `19` | `flag_0` `death_type` `unk_19_bit5` `flag_6` `flag_7` | `$1CA`, `$1B1` | bit 0 -> `$1B1` bit 0, bit 7 -> `$1B1` bit 1, bit 6 -> `$1B1` bit 2 (`C0:5697`); at death bits 1-4 give the object type `$F9 + n` the monster turns into (`C0:426F`) |
-| `1A` | `magic_level`, `weapon_level` | `$1C4`, `$1C0` | low / high nibble (`C0:56C3`). The high nibble goes to `$1C0`, which `Stats_GetWeaponLevel` (`C0:48E6`) reads for monsters; the low nibble goes to `$1C4`, read by `Spell_GetMagicLevel` (`D0:4E6E`). (The two columns were swapped before; correction from names-name-c) |
+| `1A` | `magic_level`, `weapon_level` | `$1C4`, `$1C0` | low / high nibble (`C0:56C3`). The high nibble goes to `$1C0`, which `Stats_GetWeaponLevel` (`C0:48E6`) reads for monsters; the low nibble goes to `$1C4`, read by `Spell_GetMagicLevel` (`D0:4E6E`). |
 | `1B` | `gold` (word) | `$1C8` | |
 
 The actor kind byte `$1FB` (`kindFlags`) is not in the record; `Stats_ClassifyActor`
 (`C0:4841`) sets it from the type: bit 7 playable character (types `$80-$82`), bit 6 types
-`$57`+ (bosses), bit 5 types `$83`+, bit 4 types `$55`/`$56`, bit 0 the three Shadow X
-(names-name-c). Readers that test bit 7 therefore pick out characters, not monsters.
+`$57`+ (bosses), bit 5 types `$83`+, bit 4 types `$55`/`$56`, bit 0 the three Shadow X.
+Readers that test bit 7 therefore pick out characters, not monsters.
 
 ## Spells `D0:2AA0` (64 bytes, index & `$7F`)
 
@@ -248,7 +249,7 @@ high byte = icon palette (5 colours at `D2:C900 + 10 * n`); columns `icon`, `ico
 words are regenerated. `D8:FF16` (the last entry word) is also compared with ring list
 entries as a constant by `C0:719D` and `C0:7965`.
 
-## Engine tables (`tools/formats/misc/`, agent data3)
+## Engine tables (`tools/formats/misc/`)
 
 Small fixed-layout tables of the engine, each written as rows of numbers under a label
 (`assets/misc/tables.txt`, manifest `db/assets/misc.txt`, same listing syntax and cli as the
@@ -275,7 +276,7 @@ The bit split of the palette entry byte is read from `PaletteAnim_SetupEntry` (`
 x 32 -> `+4`; `lsr x3`, `and #$03` -> `+2/+3`; `lsr x2` -> kind `+0`, compared with 3 and 4);
 what the kinds look like on screen was not checked.
 
-### More engine tables (agent data4)
+### More engine tables
 
 Same codec and syntax; one text file per group under `assets/misc/` (`hud.txt`,
 `worldmap_v2.txt`, `setup_shapes.txt`, `fx.txt`, `weapon_trail.txt`, `unused.txt`), defined in
@@ -315,15 +316,15 @@ the overhead parts index 3-word lists by `WorldMap_OverheadPart5Frames`). The te
 as `.word` of labels, so blocks can be resized and the lists follow; the external pointer
 tables at `C0:A082` / `C0:A2BE` belong to `worldmap` and address the items by their original
 offsets, so moving an item that one of them names needs those tables to follow (not automatic
-yet). The items are labelled by the pointer-table entry that names them (codecnames,
-`tools/formats/misc/itemnames.py`): entry = part * 4 + `flammiePose` / 2 (the part drawers read
+yet). The items are labelled by the pointer-table entry that names them
+(`tools/formats/misc/itemnames.py`): entry = part * 4 + `flammiePose` / 2 (the part drawers read
 the table at `+8 * part`, indexed by `flammiePose`: 0 straight, 2 turning left, 4 turning right,
 6 backwards), so `WorldMap_FlammiePart<k><Pose>` / `WorldMap_OverheadPart<k><Pose>` (pose
 `Straight`, `TurnLeft`, `TurnRight`, `Backward`), and word j of a frame list `...FrameJ`
 (`WorldMap_FlammiePart5TurnLeftFrame2`); the entry for part 0 straight is the range label.
 
-**World map sky layers** (`world_sky.txt`, data6; data4 had typed them as eight unused 16-column
-maps by shape). `WorldMap_ScrollSky` keeps one column index per layer and, when a new BG column
+**World map sky layers** (`world_sky.txt`; first typed as eight unused 16-column maps by
+shape). `WorldMap_ScrollSky` keeps one column index per layer and, when a new BG column
 comes into view, sets `skyColumnSource = C6:5700 + skyColumnIndex * 16` (index wraps at `$E0`)
 and `sky2ColumnSource = C6:4A00 + sky2ColumnIndex * 16` (wraps at `$A0`; `WorldMap_InitSkyColumns`
 starts both from the heading); `WorldMap_UploadSkyColumns` DMAs 16 bytes per column from bank
@@ -345,7 +346,7 @@ them; `unused_v2.txt`, renamed from `unused.txt` when the sky layers left it):
 | `C2:8A71-8A90` | `Unused_DirectionVectors` | 8 (dx, dy) signed word pairs: (1,0) (1,1) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1) (1,-1) (bosses's file; bosses found no reader either) |
 | `CF:FE53-FE6F`, `CF:FED1-FF29`, `CF:FFA0-FFD2` | `Multitap_Signature0-2` | ASCII signatures of the multitap (MULTI5) library in `system`; written as bytes with the text in a comment |
 
-### Engine tables and text added by data5
+### Engine tables and text, continued
 
 New misc parts, same listing syntax plus the statements of `tools/formats/misc/statements.py`
 (`.text` / `.textz` in the dialogue notation, `.tile` / `.run` / `.widget` / `.end` for menu

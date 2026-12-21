@@ -161,7 +161,7 @@ C2:1683-C2:16B6 scope=setupMath  # SetupObj_ReadGroundLayer
 C2:16B6-C2:1706 scope=setupMath  # SetupObj_TestTileAt
 C2:1CCF-C2:1E06 scope=setupMath  # SetupObj_DrawBgBlock
 
-# Segment bindings added in the second pass. Each range runs between loads of the index
+# Segment bindings. Each range runs between loads of the index
 # register; the struct list says what the record holds there, as the hand-checked operand
 # overrides of the same instructions showed (they were then removed as redundant).
 C2:2005-C2:206C X=SetupObject|Actor
@@ -317,7 +317,7 @@ C2:3B98-C2:3C0E scope=setupMath  # SetupBurst_InitParticles
 C2:3B59-C2:3B7C Y=BurstParticle
 C2:3BEF-C2:3BFF Y=BurstParticle
 
-# Segment bindings added in the second pass. Each range runs between loads of the index
+# Segment bindings. Each range runs between loads of the index
 # register; the struct list says what the record holds there, as the hand-checked operand
 # overrides of the same instructions showed (they were then removed as redundant).
 C2:32BC-C2:32EA X=BossObject|SetupObject|Actor
@@ -355,7 +355,7 @@ C2:53A2-C2:53BD Y=SetupObject
 C2:53BD-C2:53F0 X=SetupObject
 C2:53BD-C2:53F0 Y=BossObject
 
-# Segment bindings added in the second pass. Each range runs between loads of the index
+# Segment bindings. Each range runs between loads of the index
 # register; the struct list says what the record holds there, as the hand-checked operand
 # overrides of the same instructions showed (they were then removed as redundant).
 C2:521E-C2:5230 X=BossObject|SetupObject|Actor

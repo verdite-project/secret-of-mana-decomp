@@ -2,7 +2,7 @@
 
 Own analysis of the window engine (`menu`, bank `C0`) and the menu screens (`menu`, bank `C7`).
 Codec: the misc codec, part `tools/formats/misc/menus.py`, asset `assets/misc/menus_v2.txt`
-(data5). Two ranges: `C7:7129-7312` (490 bytes) and `C7:74EA-784B` (866 bytes). The text
+. Two ranges: `C7:7129-7312` (490 bytes) and `C7:74EA-784B` (866 bytes). The text
 tables in between (`C7:7313-74E9` `menu_labels`, `C7:784C-7BB6` `status_text`) belong to the
 event codec ([text.md](text.md)).
 
@@ -75,7 +75,7 @@ Text: `.byte W, H` and one `.word` row per tile row.
 **`C7:7805`**: the 5-character word for an empty save slot, no terminator
 (`FileMenu_PutSlotName` `C7:5AAB`); text `.text "....."`.
 
-The lists and blocks are labelled with names (codecnames, `tools/formats/misc/itemnames.py`):
+The lists and blocks are labelled with names (`tools/formats/misc/itemnames.py`):
 a list by the layout record that names it first (`menuState`, `MENU_STATE_*`):
 `Menu_<State>Tiles` / `Menu_<State>Widgets` (`Menu_SaveWidgets`, `Menu_ControllerTiles`; the
 first list of each run keeps the range label `Menu_TileLists` / `Menu_WidgetLists`), a tile block
@@ -90,7 +90,7 @@ immediates (`ldy #$7703`, `ldy #$75D2`, `adc #$780A`, the `ldy #.loword(Menu_Til
 those must become label expressions in the `menu` / `menu` operand files before the tables can
 move.
 
-## Edit tests (data5)
+## Edit tests
 
 On the extracted text, assembled with `parts.assemble`: one `.tile` moved down a row -> the
 position word `C7:7507` changes (`$00E2` -> `$0122`); a frame height `8 -> 9` -> one byte

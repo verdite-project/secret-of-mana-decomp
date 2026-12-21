@@ -47,10 +47,10 @@ struct SprObject size=$10
   $06 1 tile
   $07 1 tilePage           # bit 0
   $08 1 inUse
-  $09 1 order              # ctx-c: OAM order value written by Spr_ApplyOrder
+  $09 1 order              # OAM order value written by Spr_ApplyOrder
   $0A 1 oamSlot
   $0B 1 kind               # type given to Spr_Alloc; bits 0-1 OAM priority
-  $0C 2 group              # ctx-c: the SprGroup the object belongs to (Spr_Init)
+  $0C 2 group              # the SprGroup the object belongs to (Spr_Init)
 end
 
 # Deferred memory write node (32 of 8 bytes; Defer_Apply).
@@ -59,7 +59,7 @@ struct DeferNode size=8
   $01 3 dest               # 24-bit destination
   $04 1 count              # 0 = 256
   $05 3 data               # up to 3 bytes inline, else the 24-bit source address
-  $00 2 freeLink view=freeList  # ctx-c: while on the free list, the address of the next free node (16-bit)
+  $00 2 freeLink view=freeList  # while on the free list, the address of the next free node (16-bit)
 end
 
 # Tilemap record (8 bytes, one per BG; Tmap_Init; +4/+6 are only cleared).
@@ -67,8 +67,8 @@ struct TilemapRecord size=8
   $00 1 vramUnit
   $01 1 sizeCode           # buffer size / $100: $08 = 32x32, $10 = 64x32 or 32x64, $20 = 64x64
   $02 2 buffer
-  $04 2 clearedWord        # tail: written 0 by Tmap_Alloc; nothing reads it
-  $06 2 clearedWord2       # tail: written 0 by Tmap_Alloc; nothing reads it
+  $04 2 clearedWord        # written 0 by Tmap_Alloc; nothing reads it
+  $06 2 clearedWord2       # written 0 by Tmap_Alloc; nothing reads it
 end
 
 # --- Further boot records, each layout read from the routines that bind it in context.txt.
@@ -181,8 +181,8 @@ struct Rect size=8
   $06 2 bottom
 end
 
-# Variables of a flyer task at the bottom of its stack page (D from Task_SetDirectPage; Flyer_*,
-# struct2). Velocities are 8.8 fixed point, positions 16.8 (fraction byte first).
+# Variables of a flyer task at the bottom of its stack page (D from Task_SetDirectPage; Flyer_*).
+# Velocities are 8.8 fixed point, positions 16.8 (fraction byte first).
 struct FlyerVars size=$24
   $00 1 pieceFlipBits      # XORed into each piece's flip bits; Flyer_Init clears it and nothing sets it
   $01 1 frame              # animation frame 0-9 (Flyer_TaskMain); Flyer_FreeObjects reuses it as its loop count

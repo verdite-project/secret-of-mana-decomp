@@ -208,7 +208,7 @@ C1:2787-C1:2791 Y=Actor
 
 # Actor work-area views for the of=Actor array (actors+$110..$13F, $32, $90..$9F): the context
 # selects the view (and the MissileSlot view trail) for the indexed operands in the range (the
-# fields and their evidence: struct Actor, db/global/structs.txt). Replaces the per-instruction overrides.
+# fields and their evidence: struct Actor, db/global/structs.txt).
 C1:D9DA-C1:D9DD X=Actor:aiSpawn
 C1:DA6C-C1:DA6F X=Actor:aiSpawn
 C1:DA94-C1:DA97 X=Actor:aiSpawn

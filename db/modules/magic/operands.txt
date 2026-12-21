@@ -82,7 +82,7 @@ C8:EF6E BUFF_DEFENSE_DOWN | BUFF_EVADE_DOWN | BUFF_HIT_DOWN | BUFF_ATTACK_DOWN
 C8:EFC0 .hibyte(STATUS_TRANSFORMED)
 D0:4C9E COMBAT_FLAG_WALL
 D0:4CE3 $FF ^ COMBAT_FLAG_WALL
-# constants pass: Status
+# constants: Status
 C8:E9FF .hibyte($FFFF ^ STATUS_PYGMY)
 C8:EA20 STATUS_BARREL|STATUS_DEAD
 C8:ED1D .hibyte($FFFF ^ STATUS_DEAD)
@@ -90,7 +90,7 @@ C8:EF7E STATUS_CONFUSED
 C8:EF94 .hibyte(STATUS_MOOGLE)
 C8:EFAA .hibyte(STATUS_PYGMY)
 C8:EFDA STATUS_UNCONSCIOUS
-# constants pass: ActorKind
+# constants: ActorKind
 C8:E766 ACTOR_KIND_ORB_OR_CHEST
 C8:E78E ACTOR_KIND_ORB_OR_CHEST
 C8:E7AA ACTOR_KIND_BOSS
@@ -98,24 +98,24 @@ C8:ED09 ACTOR_KIND_BOSS|ACTOR_KIND_CHARACTER
 C8:EDB5 ACTOR_KIND_BOSS
 D0:4D33 ACTOR_KIND_ORB_OR_CHEST|ACTOR_KIND_NONCOMBAT
 D0:4EAF ACTOR_KIND_BOSS|ACTOR_KIND_CHARACTER
-# constants pass: Buff
+# constants: Buff
 C8:EB2C $FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
 C8:EB47 $FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
 C8:EBD8 $FF ^ (BUFF_ATTACK_UP|BUFF_ATTACK_DOWN)
 C8:ECC1 BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN|BUFF_HIT_UP|BUFF_HIT_DOWN
-# constants pass: MapChangeFlags
+# constants: MapChangeFlags
 C1:8097 MAP_CHANGE_MODE7_SCENE
-# constants pass: Refresh
+# constants: Refresh
 C8:EDD9 REFRESH_STATS
 C8:EEA2 REFRESH_STATS
-# constants pass: SlotState
+# constants: SlotState
 D0:4D27 SLOT_ACTIVE
-# constants pass: FACING_UP
+# constants: FACING_UP
 C1:8C61 FACING_DOWN
-# constants pass: AnimKey
+# constants: AnimKey
 C1:80ED ANIM_KEY_RESTART
 C1:892A ANIM_KEY_RESTART
-# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C1:809F 3*.sizeof(Actor)
 C1:80B2 3*.sizeof(Actor)
 C1:8182 3*.sizeof(Actor)
@@ -127,5 +127,5 @@ C1:8CF8 3*.sizeof(Actor)
 C1:8D18 3*.sizeof(Actor)
 C1:8DA2 3*.sizeof(Actor)
 C1:8DAD 3*.sizeof(Actor)
-# constants pass: Spell
+# constants: Spell
 C8:E76D SPELL_REVIVIFIER
