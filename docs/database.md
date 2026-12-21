@@ -1011,6 +1011,21 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 | `--mod` | modified build from the asset tree as it is, not compared with `baserom.sfc` ([Modified builds](#modified-builds---mod), [modding.md](modding.md)) |
 | `--assets DIR` | the asset tree to build from (default `assets/`); with `--mod` the tree to build the changed game from |
 
+**Many source files.** ld65 (cc65 V2.19) takes at most 255 input files: `src/ld65/main.c` keeps
+its command-line inputs in an array of `MAX_INPUTFILES` (256) entries and stops with "Too many input
+files" when the count reaches it (a hard array size; the object and debug formats have no such
+limit). The build therefore links one object per source file only while there are at most 240 files;
+above that it assembles runs of consecutive files (in the order of `db/modules.txt`, which is the
+order of every segment's contents) as one object, through a generated wrapper
+`<build>/groups/gNNN.s` that `.include`s them. The bytes do not change: `common.inc` has an include
+guard, a global label between the parts ends the cheap-local scope of the part before (as the end
+of a file does), every part sets its own `.segment`, the generator restates `.a8`/`.i16` before the
+first width-dependent immediate of each part, and the symbols of sibling parts resolve as they did
+through `.autoimport`. Tested with 260 files (eight test splits): MATCH, lint clean, `--shift rotate`
+OK; the same tree linked file by file fails with "Too many input files". `SOM_MAX_OBJECTS=N` sets
+the threshold (a low value exercises the grouped link on the normal tree). Adding a source file needs
+no merge elsewhere.
+
 A build takes about 2 s (incremental; only files whose source changed are reassembled) and
 about 3-4 s from clean. If the assembler or linker reports an error the build prints it
 with the file and line of the generated source: that is a generator bug, tell the core
