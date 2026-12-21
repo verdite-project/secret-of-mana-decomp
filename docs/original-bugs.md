@@ -6,8 +6,10 @@ normal play when the code shows that. Where the page says "not determined", the 
 not show whether normal play reaches the case. The routine headers in `db/modules/*/comments.txt`
 describe the same behaviour.
 
-Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field-actors-and-text),
-[world map](#world-map), [AI scripts](#ai-scripts), [set-up objects and bosses](#set-up-objects-and-bosses),
+Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu-and-shop),
+[field, actors and text](#field-actors-and-text), [world map](#world-map),
+[event scripts](#event-scripts), [sound](#sound), [AI scripts](#ai-scripts), [magic](#magic),
+[set-up objects and bosses](#set-up-objects-and-bosses),
 [boot program and Fx engine](#boot-program-and-fx-engine).
 
 ## Combat and menus
@@ -62,6 +64,155 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **In normal play.** Yes, whenever the file screen checks the slots (`FileMenu_Init`,
   `FileMenu_DrawSlotList`): the copy comparison has no effect.
 
+### Combat_RollHit adds the status byte to the hit chance (C0:5076)
+
+- **What the code does.** The hit-chance buff delta is taken as A / 4. Without `STATUS_TANGLED`
+  nothing reloads A after the status test, so A still holds the low byte of the status word and the
+  delta is status / 4. With `STATUS_TANGLED` A holds the adjusted hit chance, and the delta is that
+  value / 4.
+- **Probably meant.** `LDA hitChance` before the shifts on both paths.
+- **In normal play.** Yes, on every hit roll by an actor without `STATUS_TANGLED`.
+
+### Combat_CheckSpecies reads the target's attack word (C0:50CC)
+
+- **What the code does.** The routine takes X = target and Y = attacker. It loads the word
+  `attackSpecies` / `attackElement` with X and tests it against the target's `resistMask` and
+  `weakMask`, so the target's own attack bits are compared with its own resistances. The
+  attacker's word, at the same offset with Y, is never read; Y is used only for the saber count
+  that follows.
+- **Probably meant.** `LDA attackSpecies,y`, the attacker's word against the target's masks.
+- **In normal play.** Yes, on every hit that runs this routine: `damageMultiplier` comes out 1, 2
+  or 4 from the target's own fields, whatever the attacker's weapon or saber element.
+
+### Combat_ForgetSlot clears lastHitBy where weaponHitBy matched (C0:434C)
+
+- **What the code does.** For each of slots 0-5 it forgets the removed slot: a matching
+  `aiTargetA` / `aiTargetB` becomes `$FF` and a matching `lastHitBy` `$0F`. When `weaponHitBy`
+  matches, the `$FF` is stored into `lastHitBy` instead, so `weaponHitBy` keeps the removed slot.
+- **Probably meant.** `STA weaponHitBy,y`.
+- **In normal play.** Yes, whenever an actor whose slot is held in another record's `weaponHitBy`
+  reaches 0 HP (`Combat_OnHpZero`, the only caller). What a stale `weaponHitBy` changes later is not
+  determined.
+
+### Combat_ResetPartyState clears the Mana Magic timers through the character offset (C0:4C46)
+
+- **What the code does.** Inside the loop over the three characters (X = 0, `$200`, `$400`) a
+  16-bit `STA manaMagicTimerA,x` clears the timer pair for X = 0, and the words at 7E:CE78 and
+  7E:D078 for the other two characters.
+- **Probably meant.** The two timers cleared once, outside the per-character loop.
+- **In normal play.** Yes, on every load (`Save_LoadSlot`). No reference to 7E:CE78 or 7E:D078 is
+  known, so no effect was found.
+
+### The battle message queue does not handle twelve records (C0:5CD5, C0:5962)
+
+- **What the code does.** The queue has twelve 30-byte records.
+  - `BattleMsg_NewAtTail` loads `Y = $0186` when `battleMsgCount` is 12, and the next instruction
+    overwrites Y with the tail record's offset. A full queue therefore overwrites the record at
+    the tail, and the count goes on to 13.
+  - `BattleMsg_QueueMagicRepelled` scans for a waiting copy of its message with a count of `$0B`,
+    so record 11 is never checked.
+- **Probably meant.** A full queue refused or handled at the `$0186` load, and twelve records
+  scanned.
+- **In normal play.** Not determined: it needs twelve messages waiting at once, or the waiting
+  copy in record 11.
+
+### Treasure_GiveDrop adds gold with X not loaded (C8:E1E0)
+
+- **What the code does.** `Gold_AddOrSubtract` subtracts when X = `GOLD_SUBTRACT` (`$37`) and adds
+  otherwise. `Treasure_GiveDrop` calls it with X still holding monster type * 5, so a drop of
+  type 11 (11 * 5 = `$37`) would take the gold away.
+- **Probably meant.** X loaded with a value other than `$37` before the call.
+- **In normal play.** No: the drop record of type 11 has kind bits 6-7 = 1 (two items), so it never
+  reaches the gold path.
+
+### Save_StoreLatestCounter reseals a slot from the primary copy only (C7:5653)
+
+- **What the code does.** For each usable slot `Save_LocateCursorSlot` picks the copy that is good
+  (primary or backup), but `Save_GetCursorSlotOffset` then reloads X with the plain slot offset.
+  `Save_SealSlot` (C7:56A9) computes the checksum of the primary copy at that X and writes it into
+  both copies.
+- **Probably meant.** The checksum of the good copy, or a copy of the good copy over the bad one
+  first.
+- **In normal play.** Only with a damaged primary copy: after the next save the slot's backup gets
+  the bad primary's checksum, so the backup no longer passes the check either.
+
+### Status_PutAilments never counts its rows (C7:68E7)
+
+- **What the code does.** `ailmentRowCount` is cleared at the start and never incremented, so the
+  cap of four rows never applies and the padding loop always adds four empty rows. The clear is a
+  16-bit `STY`, which also zeroes the byte after it, `windowTextColumns` (7E:A16A), and the later
+  16-bit reads of `ailmentRowCount` take that byte as the high byte.
+- **Probably meant.** `ailmentRowCount` + 1 per row printed, in an 8-bit cell.
+- **In normal play.** Yes, every time the status screen lists ailments. `Menu_RenderTextLine` sets
+  `windowTextColumns` again; whether anything reads the cleared value first is not determined.
+
+### Menu_WidgetControllerBlock compares the controller mask with a slot number (C0:2650)
+
+- **What the code does.** It looks for the controller that drives the menu's character by comparing
+  each `controllerCharMask` byte with `menuCharacter` + 1 (1, 2 or 3). The masks hold the character
+  bit (1, 2 or 4), so character 2 never matches, and X runs on to 3, which reads
+  `controllerConfig`+3, the byte after the three controller entries.
+- **Probably meant.** The character bit (1 << `menuCharacter`).
+- **In normal play.** Yes, whenever this block is drawn for the third character.
+
+## Ring menu and shop
+
+### Shop_OpenSell tests the inventory before it sets the sell mode (C0:6644)
+
+- **What the code does.** `Shop_OpenSell` calls `Inventory_HasEntries` to find something to sell,
+  and only afterwards stores `shopMode` = `SHOP_SELL`. `Inventory_HasEntries` picks its rule from
+  `shopMode`: with the 0 that `RingMenu_Run` stores, it counts armour only; with the 1 or 3 left by
+  an earlier buy or forge screen it always reports entries.
+- **Probably meant.** `shopMode` = `SHOP_SELL` stored before the test.
+- **In normal play.** Yes, on every sell screen. When the sell screen is the first one opened since
+  the ring menu cleared `shopMode`, a party with items but no armour gets the screen closed at
+  once; after a buy or forge screen the test never closes it.
+
+### Equip_ApplyWeaponType indexes the weapon table by item * 4 (C0:76A5)
+
+- **What the code does.** It builds item * 12 for the 12-byte `Stats_Weapons` records, but a `PLA`
+  then reloads the item * 4 it had pushed, so the weapon type is read from the record at item * 4.
+- **Probably meant.** The item * 12 sum as the index.
+- **In normal play.** Yes, on every equip change, with no effect found: both callers
+  (`RingMenu_RecordEquipChange`, C0:75A9; `Equip_StoreForCharacter`, C0:7858) are followed by a
+  stats recalculation that writes `weaponType` again from the right record.
+
+### RingMenu_LoadShopkeeperPalette scales the palette index by $200 (D0:CDDF)
+
+- **What the code does.** `RingMenu_GetPaletteIndex` returns 0, or 4 when `ringFlags` bit 0 is
+  clear. The code turns it into an offset with `XBA / ASL` (* `$200`) where the 32-byte palette rows
+  need * 32, so index 4 writes to 7E:0F02-0F21, outside the palette shadow. It copies 16 colours
+  from records that are 30 bytes apart, and no palette upload is requested on that path.
+- **Probably meant.** Index * 32, 15-colour records, and an upload request.
+- **In normal play.** Index 0 lands on the intended row. Whether the index-4 case (`ringFlags`
+  bit 0 clear) reaches this routine is not determined.
+
+### RingMenu_SetNameCode puts the byte after typeId into the help text (D0:D43B)
+
+- **What the code does.** On the monster path it reloads `typeId` as a 16-bit word without the
+  `AND #$00FF` used a few instructions before, so the byte that follows `typeId` in the record is
+  stored into `ringHelpText`+4 with it. The `$EA` case stores 0 there with `STZ`.
+- **Probably meant.** The masked byte, so that +4 holds 0 as in the `$EA` case.
+- **In normal play.** Yes, whenever the ring help names a monster. Whether that byte is non-zero
+  and what the text code does with it is not determined.
+
+### RingMenu_AppendItemCount ends the string one byte late (D0:D66C)
+
+- **What the code does.** `RingMenu_AppendDigit` returns with X past the last digit (+8), and the
+  end marker is stored with `STA $01,x`, at +9. The byte at +8 keeps what the buffer held before.
+- **Probably meant.** The end marker at +8 (`STA $00,x`).
+- **In normal play.** Yes, whenever an item count is appended. What the stale byte at +8 shows is
+  not determined.
+
+### RingMenu_DisableUnusableWeapons tests Mana Magic timer A twice (D9:FD90)
+
+- **What the code does.** The Mana Sword needs both Mana Magic timers running
+  (`Stats_CheckManaSwordTimers`, C0:499A, tests B and A). This routine tests `manaMagicTimerA`
+  twice and never `manaMagicTimerB`.
+- **Probably meant.** The second test on `manaMagicTimerB`.
+- **In normal play.** It differs from the intended test only while timer A runs and timer B does
+  not. Whether that state occurs while the ring menu is open is not determined.
+
 ## Field, actors and text
 
 ### Ui_Init clears 256 bytes instead of $30 (C0:0E40)
@@ -104,6 +255,148 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **Probably meant.** The count masked with `$1F`, or capped at 15.
 - **In normal play.** No: no set in `TileAnim2_FramePtrs` has more than 6 records.
 
+### Controller_ReassignCharacter turns character bit 4 into slot 4 (C0:BDD4)
+
+- **What the code does.** To test whether the character a controller would take is busy, it turns
+  the character mask into a slot with `DEC / CMP #3 / BNE / LDA #4`. That is the slot-to-bit
+  conversion of `@takeFirstFree` (slot 2 -> bit 4) run in the wrong direction: mask 4 becomes 3 and
+  then 4, so character 2's test reads the record at `actors`+`$800`, monster slot 4.
+- **Probably meant.** Mask 4 -> slot 2.
+- **In normal play.** Whenever a controller is reassigned toward the third character. The result
+  then depends on monster slot 4's record; how often that changes the choice is not determined.
+
+### Party_TestObjectContactInRange branches into 8-bit code with a 16-bit A (C1:CFD6)
+
+- **What the code does.** When `contactEvent` is already recorded, the `BNE @blockMovement` at
+  C1:CFD6 is taken after the `REP #$20` at C1:CFD2, but the code at C1:D017 was assembled for an
+  8-bit A. The 16-bit loads and stores there take the next byte as well, and an immediate such as
+  the `AND #$80` at C1:D022 takes one more operand byte, so the bytes after it run as other
+  instructions.
+- **Probably meant.** `SEP #$20` before the branch.
+- **In normal play.** Not determined: the stores of A are harmless while the `xSpeed` / `ySpeed`
+  words are 0, and whether the immediate path is reached with A 16-bit was not traced to the end.
+
+### Party_StrikeMapTile and Entity_IsInWindow wrap with the other layer's size (C1:D40F, C0:DFBC)
+
+- **What the code does.**
+  - `Party_StrikeMapTile`: on the layer 1 path the wrap adds `layer2PixelHeight` (`z:$C6`) instead
+    of `layer1PixelHeight` (`z:$C2`).
+  - `Entity_IsInWindow`: the layer 2 window wraps with `layer1Width` / `layer1Height` (`$9C` /
+    `$9D`, C0:DFBC and C0:DFCC) instead of `layer2Width` / `layer2Height` (`$A0` / `$A1`).
+- **Probably meant.** Each layer wrapped with its own size.
+- **In normal play.** It matters only on maps whose two layers differ in size and only when the
+  position wraps. How often that happens is not determined.
+
+### AttackAnim_GetTargetRange reads the wrong records and keeps the wrong distance (C1:E4CC)
+
+- **What the code does.**
+  - On the monster branch the candidate positions are read from `actors`+`$200`+`charOffsets`+3,x
+    and `actors`+`$400`+`charOffsets`+6,x (C1:E5CC, C1:E5E8), which adds a record size to an offset
+    table that already holds the record offsets.
+  - On both nearest-target branches, when the third candidate wins (C1:E59B, C1:E60A), A still holds
+    the distance of the first or second candidate, and that value is returned.
+- **Probably meant.** `actors`+`charOffsets`+3 / +6,x, and the third candidate's own distance.
+- **In normal play.** Not determined: the range returned feeds the attack animation's reach.
+
+### TileGfx_LoadAnimatedTiles indexes the tile sets without the $3F mask (C1:F5D0)
+
+- **What the code does.** It indexes the `$41`-byte records of `TileAnim_Sets` (C8:0400) with the
+  map header byte as it is, flag bits 6-7 included. `TileAnim_Setup` and `TileGfx_LoadList` mask
+  the same byte with `$3F`. Most map headers have bit 6 or 7 set, so the first pages are loaded from
+  a record 64, 128 or 192 sets further on.
+- **Probably meant.** `AND #$3F` before the index.
+- **In normal play.** Yes, on every map whose header byte has bit 6 or 7 set. Whether the uploads of
+  `TileAnim` replace those pages before they are seen is not determined.
+
+### TileAnim2_BuildWideRight has no counter in its loop (C1:C195)
+
+- **What the code does.** The loop `JSR TileAnim2_WideShiftRight / BNE` has no `DEX`; it ends only
+  when the address it steps wraps, so it writes over bank `$7F`.
+- **Probably meant.** A counted loop.
+- **In normal play.** No: the routine serves mode 11, and no record of the TileAnim2 sets uses that
+  mode (the modes used are 1, 4, 6, 7, 9 and 12).
+
+### Layer_SetScrollMode mode 2 falls into the next case (C2:A788)
+
+- **What the code does.** Mode 1 stores `$55` at +6 and returns. Mode 2 stores `$80` at +6 but has
+  no `RTS`, so it falls through to the store at +7 with A still `$80`. `Layer_AutoScrollConstant`
+  then steps by the high byte of fraction + speed, `$80` or `$81`, which `Camera_ScrollLayer1X` and
+  its siblings read as sign and magnitude: a step of 1 pixel backward every other frame (mode 10
+  takes the same path after its store at +5).
+- **Probably meant.** `RTS` after the mode 2 store, as in mode 1.
+- **In normal play.** Yes, wherever a map selects a scroll preset with mode 2 on a layer that is
+  present: preset 7 (layer 2) is selected by 5 map headers and preset 8 (layer 1) by 10.
+
+### Layer_SetWaveFromTable stores its modes one record late (C2:A7CD)
+
+- **What the code does.** The two mode stores use Y after it has already been advanced, so they land
+  one record late; for layer 2 the second lands at `layerScrollState`+`$42`. The A * 2 computed
+  before them is not used.
+- **Probably meant.** The stores before Y is advanced.
+- **In normal play.** No: it runs only when byte 3 of the scroll preset has a non-zero nibble.
+  Presets 0-19 have 0 there; only the `$FF` filler presets 20-31 do, and no map header selects them.
+
+### Palette_BuildBlendSteps skips the index reset for a colour with bit 15 (C2:BDCB)
+
+- **What the code does.** A colour word with bit 15 set branches to `@storeStep` past the `LDY #$00`,
+  so Y keeps the low byte of the caller's colour offset (index registers 8-bit) and the copies of
+  that colour land past their slots.
+- **Probably meant.** Y reset on both paths.
+- **In normal play.** The caller is `PaletteAnim_SetupEntry`, kinds 3 and 4; kind 4 is used by 11
+  entries. Whether any colour they blend has bit 15 set is not determined.
+
+### PaletteAnim_SetupEntry kind 3 blends toward a table in the wrong bank (C2:BD3C)
+
+- **What the code does.** Kind 3 points the blend target at 01:BEFD, which reads C1:BEFD, code in
+  bank `$C1`. C2:BEFD holds 32 zero bytes, 16 black colours.
+- **Probably meant.** Bank `$C2`, a blend toward black.
+- **In normal play.** No: no palette animation entry has kind 3.
+
+### Oam_HideUnused writes the high table when OAM is full (C0:BCC3)
+
+- **What the code does.** Its closing store runs even when `oamIndex` is `$200` (all 128 sprites
+  used; `Oam_AddPieces` stops there), and writes `$E0FF` to `oamHighBuffer`+0/+1, the size and x
+  high bits of sprites 0-7.
+- **Probably meant.** The store skipped when no sprite is left to hide.
+- **In normal play.** Only on frames that fill all 128 sprites. How often that happens is not
+  determined.
+
+### Camera_StepAndRedraw clears the sprites it has just drawn (C0:C04A)
+
+- **What the code does.** After `Object_DrawAll` and `Oam_HideUnused` it calls `Oam_BeginFrame` a
+  second time before waiting for NMI. That clears the OAM high table (`oamBuffer`+`$200`-`$21F`),
+  resets `oamIndex`, and runs `Fx_UpdateFieldEffectFar` again when event flag `$F7` is set. The
+  sibling `Field_ShiftPartyAndPanCamera` (C0:C080-C09B) has no second call.
+- **Probably meant.** One `Oam_BeginFrame` before the drawing.
+- **In normal play.** Yes, on every step of `Field_ScrollCameraForRingMenu`, its caller. The effect
+  on screen is not determined.
+
+### Sprite_SetupPieceMorph overwrites the extra start pieces (C2:A5E9)
+
+- **What the code does.** When the start shape has more pieces than the target, the extra pieces are
+  copied into the buffer from entry 0 (X and Y are restored by `PLX` / `PLY`), and the step loop
+  that follows writes over those entries. Entries target..start-1 keep raw target offsets, while
+  +`$60` holds the actor's piece count.
+- **Probably meant.** The extra pieces copied after the target's entries.
+- **In normal play.** Not determined: it needs a morph whose start shape has more pieces than the
+  target.
+
+### WeaponTrail_Update's up step is one pixel too long (C2:C39D)
+
+- **What the code does.** The up step negates the advance with `EOR #$FFFF / ADC` while the carry is
+  clear (bit 0 shifted out by the `LSR` before it), so it computes posY - advance - 1. The left step
+  (C2:C371) runs with the carry set and is exact.
+- **Probably meant.** `SEC` before the add, as on the left step.
+- **In normal play.** Yes, on every trail segment that moves up: one pixel more than the other
+  directions.
+
+### Unused_Hud_ClearForAiAllies never advances its record (C1:E2BC)
+
+- **What the code does.** The loop adds `.sizeof(Actor)` to A but never moves the sum to X, so every
+  iteration works on the same record.
+- **Probably meant.** `TAX` after the add.
+- **In normal play.** No: the routine is unreferenced.
+
 ## World map
 
 ### WorldMap_NmiSetPpu never points channel 2's tail at buffer 1 (C0:890B)
@@ -121,6 +414,64 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
   frame before. The tail starts after the first count (76 + (altitude / 8 ^ $1F)) + 127 lines,
   so it reaches the 224 visible lines only when altitude / 8 is 11 or more. How visible the
   difference is on screen is not determined.
+
+### WorldMap_PushRoamingSprite pushes across Flammie when the gap wraps (C2:B091)
+
+- **What the code does.** The gap is flightX - roamerX on the 4096-wide map. When the sprite comes
+  within 128 on its own side, it is moved 128 further out on that side. In the two wrapped cases
+  (gap below -`$7FF`, or `$800` and above) the gap is unwrapped but the side is not swapped, so the
+  sprite is placed on the side opposite the one it came from: across Flammie.
+- **Probably meant.** The side taken from the unwrapped gap.
+- **In normal play.** Only near the x seam of the map. What it looks like is not determined.
+
+### World_LoadMarkerGraphics copies one colour too many (C2:B793)
+
+- **What the code does.** It copies 16 words (`LDX #$1E`) to `spritePaletteShadow`+`$E2`, colours
+  1-15 of sprite palette 7. The 16th word, read from just past `World_MarkerPalette`, lands on
+  `oamBuffer`+0, the x and y of sprite 0.
+- **Probably meant.** 15 words (`LDX #$1C`).
+- **In normal play.** Yes, whenever the marker graphics load. Whether sprite 0 is rewritten before
+  the next OAM upload is not determined.
+
+## Event scripts
+
+### Event_OpIfController loops for ever on a controller byte with bit 7 (C1:F085)
+
+- **What the code does.** With operand high nibble 0, opcode `$3B` checks whether
+  `controllerCharMask` byte 0 or 1 has bit 7 set, and in that case branches back to
+  `@storeTestMask` (C1:F085, C1:F089). That path stores the byte as the test mask, reloads the same
+  operand and comes to the same test again, so the script engine never returns.
+- **Probably meant.** A branch past the test, to a "busy" result.
+- **In normal play.** No: no event script uses opcode `$3B`.
+
+### Event_OpCombineFlags retries one byte into its instruction (C1:F1EA)
+
+- **What the code does.** Opcode `$48` steps the script pointer by 1 before it branches into
+  `Event_CombineFlag`, which steps 3 more on a non-zero result and none on a zero result. A zero
+  result is meant to retry the opcode next frame, but the 1-byte step stays, so the retry starts at
+  the operand byte.
+- **Probably meant.** The extra byte stepped only together with the other three.
+- **In normal play.** No: no event script uses opcode `$48`.
+
+### Event_OpWait has no test for a trigger actor without a controller (C1:EC26)
+
+- **What the code does.** For a wait for a button, it takes the controller index as the trigger
+  actor's `controllerMask` - 1. A mask of 0 gives index `$FF`, and the clear of
+  `controllerNewButtons,x` goes to 7E:01CB. `Event_WaitButton` (C1:F31C) has the test and uses
+  controller 0 in that case.
+- **Probably meant.** The same test as in `Event_WaitButton`.
+- **In normal play.** Not determined: it needs a `wait_button` in a script started by an actor that
+  no controller drives.
+
+## Sound
+
+### Sound_PlaySong never tests the last sample slot's keep word (C3:034E)
+
+- **What the code does.** To find the last kept sample slot, the loop starts at X = `$1E` and reads
+  `soundSlotKeep`-2,x, so the first word tested is slot 14's; slot 15's keep word is never read.
+- **Probably meant.** X = `$20` at the start.
+- **In normal play.** Not determined: it matters only when slot 15 holds a kept sample while a new
+  song does not fit.
 
 ## AI scripts
 
@@ -172,6 +523,42 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **Probably meant.** `screenX,y`, the caster's position.
 - **In normal play.** Yes, but with no visible effect beyond the pan always following the actor.
 
+### Ai_OpJchargeLevel and Ai_OpAct06 read the character charge levels for any slot (C1:2226, C1:1DCD)
+
+- **What the code does.** `aiChargeLevel` (7E:CC7D) holds one byte per character, slots 0-2. Opcode
+  F2 (`Ai_OpJchargeLevel`) indexes it with bits 9-10 of the running record's address: slot 3 reads
+  7E:CC80, the byte after the array, and slots 4 and 5 read the entries of characters 0 and 1.
+  Opcode F3 (`Ai_OpAct06`) indexes it with the whole slot number, so slots 3-5 read 7E:CC80-CC82.
+  The two opcodes agree only for slots 0-2.
+- **Probably meant.** Either the opcodes kept to character slots, or one index for both.
+- **In normal play.** Not determined. Types `$80-$82` share one script, run by the characters.
+  Types `$E0-$E2` share another, which holds F2 and F3 instructions in its subroutines; type `$E2`
+  is placed as a map entity on one map, and map entities spawn into slots 3-11
+  (`Entity_SpawnInitial`, C0:DD8B). Whether that entity reaches its F2 / F3 instructions is not
+  determined.
+
+### Signed tests after CMP read a stale overflow flag (C1:0CFB, C1:21A1, C1:21EA)
+
+- **What the code does.** `CMP` does not change V, but these routines branch on V (`BVS` / `BVC`)
+  after a compare, as if it had been a subtraction:
+  - `Ai_FindMonsterDistLt20`, after `Ai_GetDistanceClass` (C1:0CFB);
+  - `Ai_OpJoffscreen` (C1:21A1-21D2) and `Ai_OpJonscreen` (C1:21EA-221B).
+  V is whatever an earlier instruction left, so the tests act as meant only while V is clear.
+- **Probably meant.** `SEC / SBC`, or tests that do not need V.
+- **In normal play.** The AI scripts use `joffscreen` 89 times and `jonscreen` once; no script
+  uses the distance test. Where V is set when these opcodes run is not determined.
+
+## Magic
+
+### Spell_SetupSpreadMissiles loses the clear of a repeated target (C1:8A61)
+
+- **What the code does.** When the target of missile slot 1 or 2 equals slot 0's, the code zeroes
+  that slot's kind, but the copy of the kind word at C1:8A79 that follows writes it again, so the
+  clear has no effect.
+- **Probably meant.** The clear made after the copy, or the copy skipped for a repeated target.
+- **In normal play.** Not determined: it needs a spread spell with the same target in two slots,
+  and what a missile of kind 0 would have done instead was not followed.
+
 ## Set-up objects and bosses
 
 ### A level 8 CHANGE FORM on a set-up object rotates 64 KB of RAM (SetupObj_RotateColorRange, C2:1187)
@@ -209,7 +596,9 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
   `BossObject::targetSlot,x` at once, which writes into that actor record:
   - `Kilroy_ChooseIdleList` and `KettleKin_ChooseIdleList` (C2:3F96, C2:4216), which go on using X;
   - `Dragon_ChooseIdleSnow`, `Dragon_ChooseIdleRed` and `Dragon_ChooseIdleBlue` (C2:8B42, 8B88,
-    8BD0).
+    8BD0). `Dragon_ChooseIdleSnow` reads every later field through that X (the object's `mapY` and
+    `mapX`, and the fields read by `Dragon_TestTurn`), and `Dragon_ChooseIdleRed` its two distance
+    tests.
   The other callers reload X from `setupCurObject` first. `SetupObj_FindFarthestCharacter` (C2:325A)
   ends the same way, but its three callers all reload X.
 - **Probably meant.** X = `setupCurObject` on exit.
@@ -258,23 +647,123 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **Probably meant.** `Actor::xPos` of the target.
 - **In normal play.** Yes, whenever an hp threshold is reached and a head withers.
 
-### JabberHead_Wither clears the wrong word (C2:5A66)
+### JabberHead_Wither and JabberHead_WaitRegrow clear the wrong word (C2:5ACA, C2:5AF7)
 
-- **What the code does.** When a `JABBERHEAD_DIE` command is pending, it calls
-  `JabberHead_TakeCommand`, which leaves X = 2 * command (8), and then does `stz command,x` with that
-  X: the store clears 7E:0089 (`setupCurPieces`) instead.
-- **Probably meant.** The head's own `command` field cleared (`JabberHead_TakeCommand` has already
-  cleared it).
-- **In normal play.** Whenever the body dies while a head is withering.
+- **What the code does.** `JabberHead_TakeCommand` leaves X = 2 * command when it takes a command
+  (and has already cleared the head's own `command` field). The callers go on using that X:
+  - `JabberHead_Wither` (C2:5ACA) and `JabberHead_WaitRegrow` (C2:5AF7) take only
+    `JABBERHEAD_DIE` (4), so X = 8, and `STZ $0081,x`, an absolute store with DB = `$7E`, clears the
+    word at 7E:0089-008A: the high byte of `drawnX1` (7E:0088) and the byte after it.
+  - `JabberHead_Lunge` (C2:5C5D) does `STZ weaponBoxSize,x` with the same X, which clears the word at
+    7E:00C2 + 2 * command; the head's own box was already cleared by `JabberHead_TakeCommand`.
+  - On the frame `JabberHead_WaitRegrow` regrows the head, X is the body (`LDA body,x / TAX` before
+    `Jabberwocky_SetHpThreshold`), so its command test and clear use the body's byte `$81`.
+- **Probably meant.** The head's own fields, through X = `setupCurObject`.
+- **In normal play.** Whenever the body dies while a head is withering or waiting to regrow, and on
+  every lunge. Whether the cleared bytes are read before they are written again is not determined.
 
-### GreatViper_ReleaseTarget tests confusion instead of death (C2:7A29)
+### Three release routines test confusion instead of death (C2:7A29, C2:533A, C2:6259)
 
 - **What the code does.** The test is an 8-bit `LDA Actor::status,x / BMI`, which reads bit 7 of
-  the low byte: `STATUS_CONFUSED`.
+  the low byte: `STATUS_CONFUSED`. `GreatViper_ReleaseTarget` (C2:7A29), `Aegagropilon_ReleaseTarget`
+  (C2:533A) and `BitingLizard_SpitTarget` (C2:6259) have the same test.
 - **Probably meant.** `STATUS_DEAD` (bit 15).
-- **In normal play.** The test gives a different result only when the Great Viper is confused (the
+- **In normal play.** The test gives a different result only when the boss is confused (the
   release is skipped) or dead (it goes ahead). Whether either happens while it holds a character is
   not determined.
+
+### Routines that go on using X after a callee has changed it (C2:9140 and five more)
+
+- **What the code does.** Each of these calls a routine that leaves X at something other than the
+  object, and then reads or writes object fields through X:
+  - `ManaBeast_ShrinkAway` (`STA phase,x` at C2:9140) and `ManaBeast_ShrinkToRise` (`STZ phase,x`
+    at C2:948F): `Setup_UnpackEntryToRam` / `MaskHist_UnpackToRam` end with an 8-bit X loop that
+    leaves X = 0, so the store goes to 7E:00B6 (`bg2ScrollY`) and `phase` keeps its old value.
+  - `Tropicallo_CastSpell` (C2:481A): `SetupObj_GetDamageLevel` (through `Math_Divide16`) returns
+    X = 0, so the target slot is read from the word at 7E:00A9.
+  - `BitingLizard_AttackMode1` (C2:615F): X = 0 again, so `spawnParam` is read at 7E:0042
+    (`joypadHeld`, controller 1).
+  - `TropicalloShot_Burst` (C2:5053, C2:5058): on its "already struck" return,
+    `SetupObj_RegisterHitForParent` leaves X = `hitCharacter` (0-2), so `animDelay` and `params`
+    are read at 7E:009E / 7E:00B0 + X.
+  - `Jabberwocky_Update` (C2:5780): after a shot (`Jabberwocky_FireAtTarget` ->
+    `SetupObj_SpawnProjectile`, which ends in `Setup_CopyPaletteRow`) X is no longer the body, so
+    the second `Jabberwocky_TestHeadsBusy` reads `head0` / `head1` through it.
+  The other callers of `SetupObj_GetDamageLevel` and `SetupObj_GetAngleToTarget` reload X first.
+- **Probably meant.** X reloaded from `setupCurObject` after the call.
+- **In normal play.** Yes, on each of those paths; the values read come from the RAM named above.
+  What each one changes on screen is not determined.
+
+### 16-bit tests of one-byte fields (C2:612C, C2:1614)
+
+- **What the code does.**
+  - `BitingLizard_AttackMode1` (C2:612C-6141) tests `layerFlags`, `effectState`, `displayFlags`
+    and `reaction` with a 16-bit A, so each test also takes the byte after the field
+    (`frameChanged`, `weaponTrailActive`, the byte after `displayFlags`, `damageBonus`). A non-zero
+    `damageBonus` makes the "reaction is not `$24`" test pass whatever the reaction.
+    `BitingLizard_GrabTarget` (C2:61D0) makes the same tests with an 8-bit A.
+  - `SetupObj_TestMapCollision` (C2:1614) loads `actors`+`layerFlags` with a 16-bit A before `BPL`,
+    so it tests bit 7 of the next byte, `frameChanged`, instead of the layer bit that
+    `Party_StrikeMapTile` reads from `layerFlags` bit 7.
+- **Probably meant.** 8-bit tests, as in `BitingLizard_GrabTarget`.
+- **In normal play.** Yes, whenever those tests run. How often the extra byte changes the result is
+  not determined.
+
+### Vampire_SpawnShot indexes an 8-way table with a 4-way direction (C2:6BBF)
+
+- **What the code does.** `VampireShot_SpeedByDirection` (DC:E440) has eight entries (0 right,
+  1 down-right, 2 down, 3 down-left, ...). The index is `targetDir`, which
+  `SetupObj_TargetNearestDir4` sets to 0-3 (right, down, left, up), so down, left and up start the
+  shot down-right, down and down-left.
+- **Probably meant.** `targetDir` * 2.
+- **In normal play.** Yes, on every shot whose target is not to the right; `VampireShot_Home`
+  turns the shot toward the target afterwards.
+
+### HomingShot_Home and VampireShot_Home re-aim every frame (C2:3F1D, C2:6DB9)
+
+- **What the code does.** Both do `INC params+2 / CMP #3 / BCS skip`, then clear the counter and
+  re-aim. The counter is cleared every time it is below 3, so it never reaches 3: the shot re-aims
+  and speeds up on every frame.
+- **Probably meant.** `BCC skip`, a re-aim every third frame.
+- **In normal play.** Yes, on every frame of every such shot.
+
+### Setup_PlaySfx called with X not loaded (C2:90A2, C2:8562)
+
+- **What the code does.** `Setup_PlaySfx` passes X as operands 2 and 3 of the sound command
+  (restart rule and pan; the other callers load `$000F`, restart allowed, centre, no fade). These
+  callers do not load it:
+  - `ManaBeast` code at C2:90A2, C2:9377 and C2:9596 (X = the object), and at C2:92A3 and C2:96A0
+    (after `ManaBeast_UpdateMatrix`);
+  - `LimeSlime_ChangeElement` (C2:8562), where X is the palette task record.
+- **Probably meant.** `LDX #$000F` before the call.
+- **In normal play.** Yes, every time those sounds play: the low byte of X picks the restart rule
+  and pan fade, the high byte the pan. How they sound is not determined.
+
+### Palette row ids that do not match their fades (C2:4477, C2:6F2E)
+
+- **What the code does.**
+  - `Minotaur_FadeToNormalPalettes` sets row ids `$1E` / `$1F` for rows 13 / 14, but fades both rows
+    to `$1E`. The handler at C2:4437 sets the ids equal to its fade targets (`$1C` / `$1D`).
+  - `DarkLich_FadeRowsToGlow` sets the ids of rows 6 and 7 both to `$44`, but fades row 7 to `$3F`.
+- **Probably meant.** Ids equal to the fade targets.
+- **In normal play.** Yes, whenever those fades run. What the mismatched id changes later is not
+  determined.
+
+### Tropicallo_SwingPieces stores the same tile on both beats (C2:48D8, C2:48E9)
+
+- **What the code does.** The every-fourth-frame and every-eighth-frame branches both store tile
+  `$44`, the tile `Tropicallo_Idle` has already written, so the piece never changes.
+- **Probably meant.** A second tile on one of the branches.
+- **In normal play.** Yes, whenever the routine runs: the alternation it is built for never shows.
+
+### SetupObj_FindCharacterStrike passes a height difference as the character (C2:0575)
+
+- **What the code does.** `SetupObj_TestGuardBox` takes the character index in A. At the call A
+  still holds |`hurtBoxZ` - `weaponBoxZ`| (at most `$80`), left by `SetupObj_CheckHeightReach`, so
+  the `struckMask` record it tests and marks is `actors` + `$200` * that difference.
+- **Probably meant.** The character index loaded into A.
+- **In normal play.** Yes, whenever a character's strike reaches the guard test. Which records get
+  tested and marked depends on the height difference; the effect is not determined.
 
 ## Boot program and Fx engine
 
@@ -343,3 +832,30 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 - **In normal play.** Yes, on every streaks record, with no visible effect: `Fx_MoveStreaks` places
   each visible streak's sprite through `Fx_SetSpriteFromFrameFar`, which writes `posY` before the
   sprite is drawn.
+
+### AltSeq_FadeIn leaks a write node at full brightness (7E:95D6)
+
+- **What the code does.** As in the title entry above: when the brightness is already `$0F`,
+  `BCS @done` leaves the `Ppu_BeginWrite` node neither queued nor returned.
+- **Probably meant.** The node always queued or freed.
+- **In normal play.** Not determined: whether it is called once the brightness has reached `$0F`
+  was not traced.
+
+### Fx_AllocFireBouquet loses the sprite palette (D3:F2D2)
+
+- **What the code does.** `Fx_AllocSpriteList` takes A low = sprite count and A high = palette. The
+  code puts the palette in the high byte with `XBA`, then a 16-bit `LDA #$0004` replaces the whole of
+  A, so the palette passed is always 0. The other caller, `Fx_AllocTargetBurst` (C1:2D11), loads the
+  count with an 8-bit A and keeps the palette.
+- **Probably meant.** An 8-bit `LDA #$04`.
+- **In normal play.** Yes, on every fire bouquet effect: its sprite lists get palette 0. How that
+  looks on screen is not determined.
+
+### Pic_FindNearestColour sets only the low byte of its best distance (7E:8716)
+
+- **What the code does.** The best distance found so far is a word in the routine's frame, but only
+  its low byte is set (`LDA #$FF` with an 8-bit A at 7E:8716). It is compared as a word at 7E:8798,
+  so its high byte is whatever the stack held.
+- **Probably meant.** `$FFFF` stored as a word.
+- **In normal play.** Yes, on every call (`Pic_MapColour`). Whether the stale high byte ever makes the
+  first candidates lose is not determined.

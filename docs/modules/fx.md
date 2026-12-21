@@ -95,7 +95,7 @@ the missile kind of the spell's effect block must be `>= 8`.
 Spell names are those of the `spellId` rows of the spell table ([tables.md](../formats/tables.md)).
 
 A start routine gets Y = the `FxSpellEffect` (slots, caster position from
-`Fx_GetActorPosition`: screenX, screenY - height; `heading`, a 256-step angle of the caster's
+`Fx_GetActorPosition`: screenX, screenY - height - 8; `heading`, a 256-step angle of the caster's
 facing from `Fx_FacingToHeading`, `$00` = +x, `$40` = +y; targets; a repeat count). It loads its
 effect entry from the `Fx_EffectData` table (`DC:F800`, `Fx_LoadEffectFar`), puts the palette layer
 (`Fx_StepPaletteLayer` / `Fx_EndPaletteLayer`) into effect slot 3 with the loaded effect as its
@@ -107,15 +107,16 @@ entry offsets are written against labels (`.loword(Fx_StepDarkForceThunk)`,
 - **Dark Force**: per target five particles start at a random angle `$60` pixels out and converge
   in 20 frames (velocity added 1, 2, ... 20 times; 210 = `$D2` is the divisor), then respawn, 50
   times. A second round (`repeat`) starts the target bursts of kind 1.
-- **Fireball**: three homing fireballs (always three, slot targets reused) with a trail of 10
-  sprites that replay a 120-entry position history; steering in `Fx_StepFireball` /
-  `Fx_GetFireballTargetOffset`, motion in `Fx_MoveFireball`. It starts from `heading + $C0`.
+- **Fireball**: three homing fireballs (always three; a slot the cast did not fill keeps target
+  byte 0, so its fireball homes on actor slot 0) with a trail of 10 sprites that replay a 120-entry
+  position history; steering in `Fx_StepFireball` / `Fx_GetFireballTargetOffset`, motion in
+  `Fx_MoveFireball`. It starts from `heading + $C0`.
 - **Fire Bouquet**: on slot 0's target, eight groups of two flowers, launched every 5 frames at an
   advancing angle, mirrored through the centre; two rounds, the third reverses.
-- **Lucent Beam**: a beam head moves in 16-pixel steps (starting from `heading`, `+$40` per
-  target), turning 90 degrees toward the target after runs of 2-5 steps, laying a ring of 20
-  animated segments; at the target it ends, waits 120 frames, then flashes with colour math
-  (`CGADSUB` `$03`, then `$83`) through the four phase handlers `Fx_LucentBeamPhaseHandlers`.
+- **Lucent Beam**: a beam head moves in 16-pixel steps (target n, 1-3, starts at
+  `heading + n * $40`), turning 90 degrees toward the target after runs of 2-5 steps, laying a
+  ring of 20 animated segments; at the target it ends, waits 120 frames, then flashes with colour
+  math (`CGADSUB` `$03`, then `$83`) through the four phase handlers `Fx_LucentBeamPhaseHandlers`.
 - **Evil Gate**: a 16-sprite picture on each target with two frames alternating each frame; one
   time in 64 the streaks effect runs instead: 20 streaks fly right to left across the target's row
   (`fxStreakOffset`, `7E:8434`, staggers the last streak of each target).
@@ -155,7 +156,7 @@ addresses.
   `Unused_OldCopy_Ai_HighestSetBit`, `Unused_OldCopy_Ai_Random`, `Unused_OldCopy2_*`,
   `Unused_OldCopy3_*`, `Unused_OldCopy_Ai_CommitCallDepth`).
 - `Unused_Fx_FindFreeDmaGroup` (`C1:286C`; its loop never advances X), `Unused_Fx_CopyBytesLong`
-  (`C1:479D`; uses the caller's D frame), `Unused_Fx_DimRingMenuPalette` /
+  (`C1:479D`; own 6-byte frame, arguments on the stack), `Unused_Fx_DimRingMenuPalette` /
   `Unused_Fx_RestoreRingMenuPalette` (`C1:3312` / `331F`, `JSL C0:641A` / `C0:641D`).
 - Helpers with no static reference that never ran in the emulator: `Fx_FreeDmaQueue`,
   `Fx_FreeSprites`, `Fx_FreePalettePool`, `Fx_GetPaletteSlotIndex`, `Fx_WriteRegisterTable`,

@@ -62,7 +62,7 @@ list), drawn by the widget drawers of `draw.s`.
 | 3 | naming | `NameEntry_Init` | mode 0, from event op `$1F` `$00-$02`; up to 6 characters |
 | 4 | action grid | `ActionGrid_Init` | 4x4 cell cursor (`actionGridCell`), checkerboard widget `Menu_WidgetCheckerGrid` |
 | 5 | window edit | `WindowEdit_Init` | Up/Down change `windowStyle`, Left/Right its pattern, A/X/Y + Left/Right a colour component |
-| 6 | controller edit | `ControllerEdit_Init` | A/B/X/Y picks; the same button twice selects (`controllerEditPick`) |
+| 6 | controller edit | `ControllerEdit_Init` | a face button held alone picks its position (`controllerEditPick`; the first button of the hold stays in `controllerEditFirstPick`); Left/Right while it is held change the picture; releasing it commits (`ControllerEdit_Release`) |
 | 7 | status | `Status_Init` | B cycles `menuCharacter` |
 | 8 | magic-level page (not for character 0) | `MagicLevels_Init` | `MENU_STATE_MAGIC_LEVELS`; R/L switch with state 9 |
 | 9 | weapon-level page | `WeaponLevels_Init` | `MENU_STATE_WEAPON_LEVELS` |
@@ -110,7 +110,7 @@ accepted), 8 play song `$12`. The names of 4-6 follow their use in the choice co
 
 - `db/modules/menu/ram.txt`: `menuState` (`MENU_STATE_*`), `menuFlags`, `menuCursor`,
   `menuNextState`, `menuLayoutPtr`, `menuHelpText`, `menuButtonIndex`, `menuPollTimer`,
-  `menuArgument`, `menuCharacter`, `nameLength`, `actionGridCell`, `controllerEditPick`; the
+  `menuArgument`, `menuCharacter`, `nameLength`, `actionGridCell`, `controllerEditPick`, `controllerEditFirstPick`; the
   buffers `menuTilemap` (`7E:9000`) and `menuOam` (`7E:9C00`), which share their RAM with the
   dialogue buffers (scope `menu`).
 - Unscoped state used across modules: `controllerConfig` (`7E:00EE`), `controllerConfigCopy`,

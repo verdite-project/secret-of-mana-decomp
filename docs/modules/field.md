@@ -159,7 +159,7 @@ The data formats are in [maps.md](../formats/maps.md).
 and `Entity_SpawnScrolledIn` are held. `Field_UpdateBg3Scene` scrolls BG3 (`bg3ScrollX`) 8 pixels
 a frame and `Field_DrawBg3SceneColumn` draws the exposed column of a 24-column picture (tiles
 `Bg3Scene_PictureTiles` `C6:7400`, attribute nibbles `Bg3Scene_PictureAttrs` `C6:7520`) into
-`stampTable` for the NMI (`bg3SceneVram`). State 1 pans the camera once
+`bg3SceneColumn` (over `stampTable`) for the NMI (`bg3SceneVram`). State 1 pans the camera once
 (`Field_ShiftPartyAndPanCamera`, only on `lastDoor = $80FF`), state 2 ends with the palette set
 from `Pal_HudColours` (`D2:7E00`), states 3-4 scroll out and send the party to the world map.
 After the Mode 7 scene the loop restarts with `mapChangeFlags = $83` (state 3). Which scenes use it

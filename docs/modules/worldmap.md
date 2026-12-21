@@ -44,7 +44,7 @@ addresses and D = 0. The world map ranges have no `DB=` context, so their data i
   `doorTargetX/Y`, `doorMode`) and enters the field main loop (`Field_RunMainLoop`;
   `WorldMap_UpdateSpinAndSound` jumps to `Field_RestartMainLoop`). `WorldMap_TryLand` uses
   `flightMode` bits 7 / 6 as landing permission for the tile ranges `$A0-$AE` / `$AF` (`WorldMap_LandingBits`, `C6:7600`).
-- Other entry points: `WorldMap_OrbitRoamingSprite` (from `WorldMap_Run`),
+- Other entry points: `WorldMap_PlaceRoamingSprite` (`C2:B0D7`, once from `WorldMap_Run`),
   `WorldMap_PushRoamingSprite` (`WorldMap_HandleButtons`), `WorldMap_DrawRoamingSprite`
   (`World_BuildOam`), `World_LoadMarkerGraphics`, `WorldMap_PlayMusic`.
 
@@ -73,7 +73,7 @@ context is `D = 0`, `scope=worldMap`. Their position markers are drawn by `marke
 
 ## The world map rows
 
-The map is stored as rows of packed tile nibbles in the fixed area `C6:7D80-C7:5000`: pointer
+The map is stored as byte-RLE rows (the high tile nibbles come from `WorldMap_TileHighNibbles`) in the fixed area `C6:7D80-C7:5000`: pointer
 words at `C6:8000` with bank bits at `C6:7FC0` (format: [maps.md](../formats/maps.md)).
 `WorldMap_InstallUnpacker` copies `WorldMap_RowUnpacker` (`C0:9A60`, 64 bytes) to `$0B00`;
 `WorldMap_UnpackRow` patches its two operands and calls it with D = `$0B00` (the raw `jsr $0B00`
@@ -127,6 +127,7 @@ uploaded by `WorldMap_UploadCompassTiles`): [maps.md](../formats/maps.md),
 ## Notes
 
 - `Screen_ForceBlank` writes `WOBJSEL` twice (`C0:87D9` and `C0:87DC`; the second write wins).
-- What the roaming sprite is in the game is not settled from the code: it orbits Flammie while
+- What the roaming sprite is in the game is not settled from the code: it is placed once relative to
+  Flammie when the map starts (`WorldMap_PlaceRoamingSprite`), it is drawn and drifts only while
   `flightMode` bit 6 is set, and contact at low altitude enters destination `$0A`.
 - `WorldMap_ProjectPoint` and `WorldMap_OrbitStep` never ran in the emulator coverage runs.

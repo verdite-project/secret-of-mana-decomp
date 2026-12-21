@@ -27,8 +27,8 @@ between the two entry jumps.
 ## Flow
 
 - `Sound_InitBody`: waits for the IPL signature `$BBAA` (about `$800` polls). If it never comes,
-  the driver is already running: when `soundSampleBase` still matches slot 0 and the last command
-  was "stop all", it ends the open transfer, clears `$1E00-$1EEF` and sends "stop all" again
+  the driver is already running: when `soundSampleBase` still matches slot 0 and `soundCommand`
+  holds "stop all" at the call (the caller stores it), it ends the open transfer, clears `$1E00-$1EEF` and sends "stop all" again
   (warm start).
   Otherwise it sends the six blocks of `Sound_UploadSources` to the ARAM addresses in
   `Sound_UploadTargets` with the IPL protocol, starts the driver at `$0200`, clears
