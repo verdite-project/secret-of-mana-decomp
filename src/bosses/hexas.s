@@ -170,7 +170,7 @@ Hexas_SetPaletteRow15:
     jsr Setup_SetPaletteRow
     rts
 
-; Action step (op $03): SetupObj_StepWithSlide without speed (setupZero).
+; Action step (op $03): SetupObj_StepWithSlide with A = 0 (setupZero; slide allowed): steps by xSpeed / ySpeed.
 Hexas_StepWithSlide:
     lda z:<setupZero
     jsr SetupObj_StepWithSlide

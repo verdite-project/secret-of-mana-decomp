@@ -476,7 +476,7 @@ Brambler_AddVineSegment:
     rts
 
 ; Replaces the last segment's tile byte with its bent form (Brambler_BentVineTiles [direction nibble / 2])
-; when there is a segment. In: Y = address of that tile word.
+; when there is a segment. In: X = self, Y = address of that tile word.
 Brambler_BendLastSegment:
     lda a:SetupObject::params+2,x
     beq @done

@@ -112,7 +112,9 @@ TropicalloShot_Chase:
 ; TropicalloShot state 2: registers one hit for the parent (SetupObj_RegisterHitForParent, once:
 ; params+2 = done) while the burst animation plays; when animDelay reaches 0 it gives palette
 ; row 15 back to the parent's colours (3 * parent spawnParam + $22), sets the parent's
-; params+8 = 1 (shot finished) and frees itself (carry set).
+; params+8 = 1 (shot finished) and frees itself (carry set). X is not reloaded after
+; SetupObj_RegisterHitForParent, which returns X = hitCharacter when that character is already in the
+; parent's struckMask: animDelay and params+0 are then read at 7E:009E / 7E:00B0 + slot.
 TropicalloShot_Burst:
     ldx z:<setupCurObject
     lda a:SetupObject::params+2,x
@@ -146,9 +148,9 @@ TropicalloShot_Burst:
     clc
     rts
 
-; TropicalloShot action handler: z += zSpeed (8.8 with zSub); on reaching the ground it plays
-; sound $1C and reverses zSpeed (bounce); steps on the map without speed (SetupObj_StepWithSlide)
-; and pulls zSpeed down by 1 (gravity).
+; TropicalloShot action handler: z += zSpeed (16.16 with zSub / zSpeedSub); on reaching the ground it plays
+; sound $1C and reverses zSpeed (bounce); steps on the map by xSpeed / ySpeed (SetupObj_StepWithSlide, A = 0)
+; and pulls zSpeed down by 1 (gravity). In: X = self.
 TropicalloShot_Bounce:
     lda a:SetupObject::zSub,x
     clc

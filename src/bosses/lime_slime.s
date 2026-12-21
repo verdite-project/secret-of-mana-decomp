@@ -121,7 +121,8 @@ LimeSlime_Creep:
 
 ; Picks a new element 0-3 (SetupRng_Range 3; nothing when it equals the current one): Actor
 ; absorbFlags / baseElements word from LimeSlime_Elements, paletteRowIds+7 and colour row 13 = palette
-; $5B + element (with a 16-step fade task), sound $86. stateTimer = 0 first.
+; $5B + element (with a 16-step fade task), sound $86. stateTimer = 0 first. X is not loaded for
+; Setup_PlaySfx: its operand word is what SetupObj_SpawnPaletteTask left in X (the task record).
 LimeSlime_ChangeElement:
     stz a:SetupObject::stateTimer,x
     .a16

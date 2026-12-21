@@ -83,7 +83,8 @@ Jabberwocky_Start:
 
 ; Jabberwocky update handler: faces the target; when no head has a command pending, decides
 ; (Jabberwocky_Decide), and when still no head has one, checks damage (Jabberwocky_CheckDamage).
-; In: X = self. Carry clear.
+; In: X = self. Carry clear. After a shot Jabberwocky_Decide returns with X not self
+; (SetupObj_SpawnProjectile), and the second head test reads head0 / head1 through that X.
 Jabberwocky_Update:
     jsr Jabberwocky_FaceTarget
     jsr Jabberwocky_TestHeadsBusy
@@ -176,8 +177,9 @@ Jabberwocky_FacingAnims:
 ; (SetupObj_GetTargetDistance16) < 8 and 7 times in 8: cooldown 8, attack entry $60-$63 at random,
 ; the head on the target's side (head1 when the target's x >= own x, else head0) gets JABBERHEAD_LUNGE
 ; and the target slot. Else: cooldown $20, both heads JABBERHEAD_RETURN; then 2 times in 3 sets
-; targetSlot = 4 and fires (Jabberwocky_FireAtTarget: $09 for the Jabberwocky, $00 or $1B at random for
-; the Hydra); otherwise casts $0107 while hp > hpMax / 4, $020B when lower (Jabberwocky_CastSpell).
+; targetSlot = 4 (as a projectile slot: bit 2 = every character in turn, from slot 0; the body's own
+; targetSlot stays 4 until Jabberwocky_FaceTarget's next call) and fires (Jabberwocky_FireAtTarget: $09 for the Jabberwocky, $00 or $1B at random for
+; the Hydra); otherwise casts $0107 while hp > hpMax / 4, else $020B (Jabberwocky_CastSpell).
 Jabberwocky_Decide:
     ldx z:<setupCurObject
     lda a:BossObject::thinkDelay,x
@@ -275,7 +277,8 @@ Jabberwocky_Decide:
     rts
 
 ; Loads attack entry A and spawns projectile kind A (SetupObj_SpawnProjectile) at self, no offset
-; (shotX / shotY = 0), toward the character in targetSlot.
+; (shotX / shotY = 0), with Y = targetSlot (4 from Jabberwocky_Decide: target record of slot 0,
+; Projectile::targetSlot 4 = every character in turn). In: A = kind. Out: X is not self.
 Jabberwocky_FireAtTarget:
     sta z:<fireKind
     ldx z:<setupCurObject
@@ -480,7 +483,7 @@ JabberHead_RestOffsetX:
 JabberHead_RestOffsetY:
     .word $E800, $0400, $E800
 
-; Command 6 (head lost): lost = $FFFF, no action handler, step 0, update handler JabberHead_Wither; regrow timer
+; Command 6 (head lost): lost - 1 ($FFFF from 0), no action handler, step 0, update handler JabberHead_Wither; regrow timer
 ; $40 for the Hydra, $FFFF for the Jabberwocky (65535 frames). Falls through into JabberHead_Wither.
 JabberHead_StartWither:
     dec a:JabberHead::lost,x
@@ -502,7 +505,8 @@ JabberHead_StartWither:
 ; Withering head: each frame writes tile words of a sequence $1AA4 + step, capped at $1AAA, 2 lower per piece,
 ; into pieces 5 down to 0 (setupCurPieces + $14 backward) while the value stays >= $xA4; step + 2 per
 ; frame, sound $15; when all 6 are written the update handler becomes JabberHead_WaitRegrow. A pending
-; JABBERHEAD_DIE is obeyed, any other command dropped. Carry clear.
+; JABBERHEAD_DIE is obeyed, any other command dropped (after a DIE the clear of command goes through
+; JabberHead_TakeCommand's X = 8 to the word at 7E:0089). Carry clear.
 JabberHead_Wither:
     .a16
     lda #$1AA4
@@ -561,7 +565,8 @@ JabberHead_Wither:
 
 ; Lost head: piece count 0 (nothing drawn) and counts timer down; at 0 the head regrows (update handler
 ; JabberHead_Start, lost cleared, new body hp threshold; X is left on the body, so that frame's command
-; test and clear hit the body record's byte $81). Obeys JABBERHEAD_DIE, drops other commands.
+; test and clear hit the body record's byte $81). Obeys JABBERHEAD_DIE, drops other commands; after a
+; DIE is taken the clear goes through JabberHead_TakeCommand's X (8) and lands on the word at 7E:0089.
 JabberHead_WaitRegrow:
     ldy z:<setupCurPieces
     .a16
@@ -749,7 +754,8 @@ JabberHead_LungeUpdate:
 ; Lunge action handler: advances the neck history, places the head at the neck base, follows the neck,
 ; rebuilds the pieces, opens the mouth, arms the bite box and steers toward the lunge push (targetX/Y).
 ; When |offsetX| or |offsetY| reaches $3800: closes the mouth, clears target and velocity, update
-; handler JabberHead_StartReturn, takes a pending command and clears the weapon box; otherwise only
+; handler JabberHead_StartReturn, takes a pending command and clears the weapon box (through the X
+; JabberHead_TakeCommand leaves: when a command was taken, the word at 7E:00C2 + 2 * command); otherwise only
 ; takes a pending command (which can cut the lunge short).
 JabberHead_Lunge:
     lda a:JabberHead::historyIndex,x

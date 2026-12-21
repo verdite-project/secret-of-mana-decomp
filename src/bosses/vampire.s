@@ -106,6 +106,8 @@ Vampire_OnDeath:
 
 ; Action call (op $10): spawns a VampireShot (flags $A901) $20 above self (mapY - $20) with the speed for
 ; targetDir (VampireShot_SpeedByDirection, x and y words), the same target slot and params = self.
+; The table is the 8-way one VampireShot_Home steers by, read here with the Vampire's 4-way targetDir
+; (1 down, 2 left, 3 up get the entries for down-right, down, down-left).
 Vampire_SpawnShot:
     lda a:SetupObject::mapX,x
     sta z:<spawnX

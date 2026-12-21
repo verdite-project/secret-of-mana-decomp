@@ -13,7 +13,8 @@
 .export SetupObj_SteerTowardTarget, SpikeyTiger_LandBelowHeight32
 
 ; Spikey Tiger / Blue Spike initRoutine: frame bank $C7, mode 0, params+14 = 0 (Blue Spike's low-HP list
-; not given yet), z = $400 (starts in the air), shadowSize 5. In: X = self.
+; not given yet), z = $400 (starts in the air), shadowSize 5. In: X = self. params+14 is the cell of
+; BossObject::hitList, not read for this record because it has a hitRoutine.
 SpikeyTiger_Init:
     jsr SetupObj_SelectFrameBankC7
     stz a:BossObject::mode,x

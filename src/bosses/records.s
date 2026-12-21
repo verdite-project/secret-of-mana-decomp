@@ -3699,11 +3699,11 @@ WallFaceCaster_LeftAttacks:
     .addr .loword(WallFaceCaster_FireShot17)
     .addr .loword(WallFaceCaster_FireShot0A)
     .addr .loword(WallFaceCaster_CureWall)
-    .addr .loword(Setup_RunMapObjectsFar)
+    .addr .loword(Setup_RunMapObjectsFar) ; the word is 0, not a pointer (C2:0000 is Setup_RunMapObjectsFar)
     .addr .loword(WallFaceCaster_FireShot17)
     .addr .loword(WallFaceCaster_FireShot10)
     .addr .loword(WallFaceCaster_CureWall)
-    .addr .loword(Setup_RunMapObjectsFar)
+    .addr .loword(Setup_RunMapObjectsFar) ; 0 again
 
 ; Eye frame pointers (words) the left overlay looks for; WallFaceOverlay_LeftAnims holds the matching scripts.
 WallFaceOverlay_LeftEyeFrames:

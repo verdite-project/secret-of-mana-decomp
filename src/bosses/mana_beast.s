@@ -170,7 +170,9 @@ ManaBeast_WaitTurnAnim:
     clc
     rts
 
-; State 3: at frame 60 scale $300, script $116, rows 4-7 <- palettes $62-$65, sound $D6, state 4.
+; State 3: at frame 60 scale $300, script $116, rows 4-7 <- palettes $62-$65, sound $D6, state 4. Setup_PlaySfx
+; gets X = self as its operand word (so in ManaBeast_StartFall and ManaBeast_ShowFlyByForm), not the $000F of
+; ActionOp_PlaySfx.
 ManaBeast_StartDive:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -261,7 +263,9 @@ ManaBeast_HitAllCharacters:
     rts
 
 ; State 5: scale - $40 until negative, then script $117, scale $80, mapX 0, state 14, unpacks set $1F to
-; RAM, phase 1, attack $71, hits every character.
+; RAM, attack $71, hits every character. The 1 meant for phase is stored through the X = 0 that
+; Setup_UnpackEntryToRam returns: it lands on the word at 7E:00B6 (bg2ScrollY), and phase keeps its old value
+; until ManaBeast_ShowRisingForm sets it.
 ManaBeast_ShrinkAway:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
@@ -282,7 +286,7 @@ ManaBeast_ShrinkAway:
     lda #$001F
     jsr Setup_UnpackEntryToRam
     lda #$0001
-    sta a:ManaBeast::phase,x
+    sta a:ManaBeast::phase,x            ; X = 0 here (Setup_UnpackEntryToRam): the word at 7E:00B6
     lda #$0071
     ldx z:<setupCurObject
     jsl Stub_Stats_LoadAttackRecord
@@ -416,7 +420,8 @@ ManaBeast_Move:
 
 ; State 8: after 60 frames: at ($108, $160), angle, phase and scale 0, script $114, state 1, speeds
 ; x $0.3000 and y $0.8000 (ManaBeast_MoveDecelerating), Mode 7 centre ($30, $18), darkens rows 4-7
-; (ManaBeast_FadeBodyToDark), sound $D6.
+; (ManaBeast_FadeBodyToDark), sound $D6 (Setup_PlaySfx's operand word is the X ManaBeast_UpdateMatrix
+; leaves, $0100 for angle 0; so in ManaBeast_RestartFlyIn).
 ManaBeast_StartFlyIn:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x
@@ -707,7 +712,9 @@ ManaBeast_CastSpell:
 @done:
     rts
 
-; State 12: scale - 8 until negative, then script $117, scale $80, mapX 0, state 15, set $20 to RAM, phase 0.
+; State 12: scale - 8 until negative, then script $117, scale $80, mapX 0, state 15, set $20 to RAM. The clear
+; meant for phase goes through the X = 0 that Setup_UnpackEntryToRam returns (the word at 7E:00B6, bg2ScrollY);
+; ManaBeast_ShowFlyByForm clears phase.
 ManaBeast_ShrinkToRise:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
@@ -726,7 +733,7 @@ ManaBeast_ShrinkToRise:
     sta a:SetupObject::state,x
     lda #$0020
     jsr Setup_UnpackEntryToRam
-    stz a:ManaBeast::phase,x
+    stz a:ManaBeast::phase,x            ; X = 0 here (Setup_UnpackEntryToRam): the word at 7E:00B6
     ldx z:<setupCurObject
 @updateMatrix:
     jsr ManaBeast_UpdateMatrix
@@ -855,6 +862,7 @@ ManaBeast_ShowFlyByForm:
     rts
 
 ; setupMapUploadPending = 1, source = $4000 + (stateTimer - 1) * $800, destination (stateTimer - 1) * $800.
+; In: X = self.
 ManaBeast_QueueMapUpload:
     .a16
     lda #$0001
@@ -996,7 +1004,7 @@ ManaBeast_CheckDefeated:
     rts
 
 ; effectState = EFFECT_CASTING, stateTimer 0, colour rows of paletteRows <- palette $87, set $27 to
-; RAM, animation command $8B00, SetupObj_DoNothing.
+; RAM, animation command $8B00, SetupObj_DoNothing. In: X = self; out: X = setupCurObject.
 ManaBeast_StartDeath:
     sep #$20
     .a8
@@ -1088,7 +1096,8 @@ ManaBeast_DeathBurst:
     clc
     rts
 
-; State 20: as GreatViper_TriggerDefeatEvent but frees the record even without an event.
+; State 20: as GreatViper_TriggerDefeatEvent but frees the record even without an event. No state leads to
+; state 20.
 ManaBeast_TriggerDefeatEvent:
     lda a:controllerCharMask
     ora a:controllerCharMask+1
@@ -1111,7 +1120,8 @@ ManaBeast_TriggerDefeatEvent:
     rts
 
 ; Writes the Mode 7 matrix for scale and angle: A = scale * cos, B = scale * sin, C = -scale * sin,
-; D = A (setupMode7Matrix, 8.8 products). In: setupCurObject (X is reloaded from it).
+; D = A (setupMode7Matrix, 8.8 products). In: setupCurObject (X is reloaded from it). Out: X = the index
+; of the cosine lookup (Math_SinQuarterTurn, 0-$101), not self.
 ManaBeast_UpdateMatrix:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
@@ -1157,7 +1167,8 @@ ManaBeast_UpdateMatrix:
     rts
 
 ; Mode 7 matrix with x scale (scale), y scale (ManaBeast::angle) and rotation spin: A = sx cos, B = sx sin,
-; C = -sy sin, D = sy cos (setupMode7Matrix, 8.8 products). In: setupCurObject.
+; C = -sy sin, D = sy cos (setupMode7Matrix, 8.8 products). In: setupCurObject. Out: X is not self (as
+; ManaBeast_UpdateMatrix).
 ManaBeast_UpdateMatrixXY:
     ldx z:<setupCurObject
     lda a:ManaBeast::scale,x
