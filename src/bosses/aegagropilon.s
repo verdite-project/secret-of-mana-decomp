@@ -64,6 +64,7 @@ Aegagropilon_IdleListMode0:
     .a16
     bit #$8000
     beq @rollChance
+    ; Never runs: chosen only with mode $8000, which this object never gets: its mode writes store $0000, $0001 and $8000 (action $17, in none of its lists), and bit 15 only over low byte 1.
     lda #.loword(Aegagropilon_IdleList02)
     rts
 @rollChance:
@@ -111,6 +112,7 @@ Aegagropilon_AttackMode0:
     .a16
     bit #$8000
     beq @notLanding
+    ; Never runs: mode $8000 never arises for this object (see Aegagropilon_IdleListMode0), so Aegagropilon_AttackList04 is never chosen.
     lda a:BossObject::targetDir,x
     cmp #$0001
     bne @notLanding
@@ -235,6 +237,7 @@ Aegagropilon_TestHigh:
 ; Op $10 routine (Aegagropilon_Action14 / 15): holds the swallowed target (SetupObj_SwallowTarget, which
 ; leaves Y = target actor) at self's map position; when the target is free (status, effectState and
 ; displayFlags clear) puts it into reaction $24 (status bit 0, flinchTimer $20). In: X = self.
+; Never runs: only actions $14 and $15 of Aegagropilon_AttackList04 lead here, and that list is chosen only with mode $8000, which this object never gets.
 Aegagropilon_SwallowTarget:
     jsr SetupObj_SwallowTarget
     lda a:SetupObject::mapX,x
@@ -270,6 +273,7 @@ Aegagropilon_SwallowTarget:
 ; self's bit (record index from actors+$600) into the target actor's struckMask. The mirror of
 ; SetupObj_MarkHitOnTarget, which puts self's bit into the target's pendingHits. Called by op $10 of
 ; Aegagropilon_Action16. In: X = self. Out: X = setupCurObject.
+; Never runs: only action $16 of Aegagropilon_AttackList04 leads here, and that list is chosen only with mode $8000, which this object never gets.
 Aegagropilon_MarkHitOnTarget:
     lda a:BossObject::targetSlot,x
     txy
@@ -306,6 +310,7 @@ Aegagropilon_MarkHitOnTarget:
 
 ; Lets the target go: reaction REACTION_RELEASED (unless the target has an effect, or bit 7 of self's status low byte is
 ; set), flinchTimer 1, displayFlags bit 7 cleared. Op $10 of Aegagropilon_Action16. In: X = self.
+; Never runs: only action $16 of Aegagropilon_AttackList04 leads here, and that list is chosen only with mode $8000, which this object never gets.
 Aegagropilon_ReleaseTarget:
     lda a:BossObject::targetSlot,x
     xba

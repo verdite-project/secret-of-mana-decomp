@@ -206,6 +206,9 @@ Scripts in `tools/emu/inputs/`:
 | `inn_save.inp` | 4,802 | `load_slot1.inp` with a battery file saved in the inn of map `$103` with gold (the end of `shop_buy_sell.inp`, `run.py --save-at-end`, then `mkstate.py --from END.mss --out S.mss warp:05C script:1F0600 sram:FILE.srm`): the price and its Yes / No choice (`choice` 2,638), the night, the save choice (`save_choice` 3,622), the save screen (`save_screen` 3,950) with the cursor moved, the confirmation with the summary of the saved game, saving over slot 1. Needs `--sram` |
 | `inn_nogold.inp` | 3,134 | `load_slot1.inp` with a battery file saved in the inn of map `$103` by `party3w` (no gold; door `$05C` as above): Yes, the "not enough" text (`nogold` 2,826), back to the field. Needs `--sram` |
 | `settings_revert.inp` | 5,771 | for a job on the field with a party of three (job `menu_settings` of `joblists/unexecuted.jsonl`): `settings_body.inp` (the menus of `menu_settings.inp` without its load screen), then the cancel and Select-revert paths of the action grid, the window editor and the controller editor |
+| `settings_select_revert.inp` | 3,663 | for a job on the field with a party of three (job `menu_select_revert`): the weapon- and magic-level pages of the second character, the action grid, then Select inside the window editor and the controller editor before a changed configuration remaps the buttons |
+| `status_flags.inp` | 794 | the status screen of each of the three characters, for a job whose status words are poked (job `status_flags`) |
+| `buttons_all.inp` | 1,280 | every button alone and four pairs, 5 frames each, six times over, for a job that holds the button configuration at five values in turn (job `remap`) |
 | `ring_debug.inp` | 514 | the ring menu opened, turned and left a few times; with event flag `$F5` poked it shows the leader's position (job `debug_pos`) |
 | `debug_combo.inp` | 460 | R held alone, then A+L+R with R pressed twice: the marker-tile combination, for a job with the count poked to `$27` (job `debug_combo`) |
 | `name_entry.inp` | 2,250 | power-on, New Game, the name entry screen (`name_entry` 1,246): letters with the cursor moved in all four directions, the name filled past its limit of six (`full` 1,518), two letters deleted with Y, every other button, Start (`named` 1,950), the opening story |
@@ -346,8 +349,9 @@ build to the next and to the states the recorded job results were run from.
 ### jobcmp.py: a job list on the original and a moved ROM
 
 The jobs that were compared on the original and on moved ROMs ([relocation.md](relocation.md#jobs-run-on-both-roms))
-for code that no other comparison executed are in `tools/emu/joblists/unexecuted.jsonl` (65 jobs:
-RAM addresses, values, frame numbers, event numbers and input names). From a clean tree, with the
+for code that no other comparison executed are in `tools/emu/joblists/unexecuted.jsonl` (140 jobs:
+RAM addresses, values, frame numbers, event numbers and input names; the 45, 20 and 75 jobs of
+relocation.md in that order). From a clean tree, with the
 original ROM as `baserom.sfc`:
 
 ```
@@ -364,9 +368,12 @@ python tools/emu/jobcmp.py summary build/x/jobs
 identical jobs too. A job's `state` is looked up by file name in `DIR/<rom name>/` (`base` for
 ROM A). Jobs with `port2` run in workers whose emulator has a pad or a multitap in controller
 port 2; at most `--workers` (1-3) emulator processes run at once. The docstring lists the output
-files. 14 of the jobs (one or more for hooks, the second pad, the multitap, each profile and
-each input script below) were run this way from rebuilt states and gave, channel for channel,
-the frame counts and first frames of the original comparison.
+files. 14 of the first 65 jobs (one or more for hooks, the second pad, the multitap, each profile
+and each input script below) and 13 of the last 75 (the three input scripts they added, the
+multitap, jobs with 1 to 104 hooks, and nine that differ on the rotated ROM) were run this way
+from rebuilt states on the original and the rotated ROM and gave, channel for channel, the frame
+counts and first frames of the original comparison (`jobcmp.py summary OUT --expect FILE` checks
+that against a table of expected results).
 
 ### The selection: 892 jobs
 
@@ -625,8 +632,10 @@ Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
   (`write`), or sets a word to another word plus a constant under a mask (`copy`) or a byte to
   another byte plus a constant (`copy8`). Hooks run after the other writes of the frame and
   before its input is set. The jobs use them to keep the roaming fortress near Flammie, to open a
-  chest through the game's chest event when one is present, and to place the leader next to a
-  map trigger once the door transition has ended.
+  chest through the game's chest event when one is present, to place the leader next to a
+  map trigger once the door transition has ended, to hold a boss's think timer and place the
+  party around it, to hold monster, spell and random-generator state, and to hold the mode bytes
+  of tile animation records.
 - `port2` (`"pad"`, `"multitap"`): `mesen.Mesen(port2=...)` plugs a second SNES pad, or a
   multitap with four pads, into controller port 2 (`batch.py --port2` = `"pad"`).
 - Job fields (`jobs.py`): `repoke` (WRAM writes every frame after the action fired),

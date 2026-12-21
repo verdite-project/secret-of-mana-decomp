@@ -660,6 +660,7 @@ AttackAnim_GetTargetRange:
 @nearest:
     cpx #3*.sizeof(Actor)
     bcc @characterAttacker
+    ; Never runs: carry is clear only for a character attacker (Actor_StartSwing from Character_StartSwing or behind cpx #$600 in Ai_RunAndApplyAction, Actor_StartAttack from Character_ReleaseCharge), so X < $600 here.
     brl @monsterNearest
 @characterAttacker:
     ldy #$0050
@@ -728,6 +729,7 @@ AttackAnim_GetTargetRange:
     ldy #$0600
     bra @toBand
 @monsterNearest:
+    ; Never runs: the nearest-target search for a monster attacker; carry is clear only for a character attacker (see C1:E520).
     lda #$FD
     sta z:targetDistances
     lda a:.loword(actors+Actor::slotState)

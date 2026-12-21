@@ -89,6 +89,7 @@ Setup_OpLoadPalette:
     jmp Setup_LoadPaletteRow
 
 ; Opcode with no operands that does nothing.
+; Never runs: no set-up script uses opcode $02 or $03.
 Setup_OpNop:
     rts
 
@@ -105,14 +106,17 @@ Setup_OpSpawn:
     jmp SetupObj_Allocate
 
 ; A second do-nothing opcode.
+; Never runs: no set-up script uses opcode $05 or $06.
 Setup_OpNopAlt:
     rts
 
 ; Opcode: clears all object records (SetupObj_ClearAll).
+; Never runs: no set-up script uses opcode $07.
 Setup_OpClearObjects:
     jmp SetupObj_ClearAll
 
 ; Opcode (word): sound command (Setup_PlaySong).
+; Never runs: no set-up script uses opcode $08.
 Setup_OpSound:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
@@ -146,6 +150,7 @@ Setup_OpPoke:
     rts
 
 ; Opcode (word): reads and ignores the word.
+; Never runs: no set-up script uses opcode $14.
 Setup_OpSkipWord:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
@@ -153,6 +158,7 @@ Setup_OpSkipWord:
     jmp Setup_DoNothing
 
 ; A second opcode that reads and ignores a word.
+; Never runs: no set-up script uses opcode $15.
 Setup_OpSkipWordAlt:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr
@@ -352,6 +358,7 @@ Setup_OpSpawnMainRecord:
     rts
 
 ; Opcode (word): unpacks graphics entry n to the VRAM high bytes.
+; Never runs: no set-up script uses opcode $1A.
 Setup_OpUnpackVramHigh:
     lda [<setupScriptPtr]
     inc z:<setupScriptPtr

@@ -411,6 +411,7 @@ C1:D48D head [animScriptPtr] = script. $F8: zSpeed = operand 3, xSpeed = operand
 C1:D48D head sign-magnitude, mirrored by facing bit 7), ySpeed = operand 1 (same conversion). $F9: play sound
 C1:D48D head effect (operands: effect, volume) panned by the actor's screenX; it has only 2 operands, so the
 C1:D48D head pointer is stepped back by 1. $FA: nothing beyond the step. RTL.
+C1:D502 pre Never runs: no animation script uses command $FA, and no effect script uses $FB-$FE.
 C1:D503 head Sound pan for AnimScript $F9: both paths give Actor_ScreenXToPan's result (the non-zero path also
 C1:D503 head loads pendingSpellCaster into Y but restores Y at once). In: X = actor; Z flag from the caller's load
 C1:D503 head of the volume operand. Out: A = pan byte, soundPan / soundPanNibble set. Y preserved. RTS.
@@ -435,6 +436,8 @@ C1:D5CB head $89 clear slotState and offscreen (frees the slot), $8A-$8C screenS
 C1:D5CB head and command $C0 with baseColorSet (restarts colour cycle 2 on it), $8E nothing, $8F-$AA x/y/z speeds from
 C1:D5CB head animSpeedTable (entry $80 = keep; with diagonalMove set the x value also gives a diagonal ySpeed), $AB-$AF
 C1:D5CB head moveSkipDelay and moveSkipTimer = command - $AB. RTL; A may come back 16-bit after the palette paths.
+C1:D66D pre Never runs (command $8C): no animation script uses command $8C.
+C1:D681 pre Never runs (command $8E): no animation script uses command $8E.
 C1:D6DC head Animation-script command with 1 operand byte ($B0-$EF): steps animScriptPtr by 2, the operand goes
 C1:D6DC head to animCmdOperands, and falls through into AnimScript_ExecCmd2Byte. In: A = command, X = actor.
 C1:D6EF head Runs a 2-byte animation command (also from AnimScript_ExecCmdFar and ExecCmd1Byte $8D). In: A = command,
@@ -449,6 +452,12 @@ C1:D6EF head operand .. operand + (command & 3) + 1 (bit 2 of the command = mode
 C1:D6EF head for colorCycle with Actor_LoadPaletteById; $D0 x/y speeds from the nibbles; $D1 ySpeed, $D2 xSpeed
 C1:D6EF head (mirrored by facing), $D3 zSpeed = operand; $D4 the actor in animReturnPos (if its effectState is 0 or $40)
 C1:D6EF head is moved onto this one, stopped and given animation = operand. $B8, $BB, $BD-$BF, $D5-$EF: nothing. RTL.
+C1:D701 pre Never runs (commands $E0-$EF): no animation script uses command $E0-$EF.
+C1:D78D pre Never runs (commands $B6 and $B7): no animation script uses command $B6 or $B7.
+C1:D7A6 pre Never runs (command $B8): no animation script uses command $B8.
+C1:D7DE pre Never runs (commands $BD-$BF): no animation script uses command $BD, $BE or $BF.
+C1:D840 pre Never runs (command $D0): no animation script uses command $D0.
+C1:D8F2 pre Never runs (commands $E0-$EF): no animation script uses command $E0-$EF.
 C1:D8F3 head Copies the actor's 15 palette colours back from spritePaletteCopy to spritePaletteShadow
 C1:D8F3 head (row paletteOffset) and clears colorCycle (a 16-bit store: +1 too). In: X = actor. Y clobbered;
 C1:D8F3 head returns with 16-bit A. RTS.

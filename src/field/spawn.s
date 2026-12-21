@@ -576,6 +576,7 @@ Entity_RemoveObject:
     rtl
 
 ; Far entry of Entity_InitMonster. RTL.
+; Never runs: its only reference is C1:D9DD, in the action 5 branch of Ai_RunAndApplyAction, which never runs.
 Entity_InitMonsterFar:
     jsr Entity_InitMonster
     rtl

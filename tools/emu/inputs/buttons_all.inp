@@ -1,0 +1,172 @@
+# buttons_all.inp -- every button alone and four pairs, 5 frames each, six times over (job remap
+# of tools/emu/joblists/unexecuted.jsonl, which holds controllerConfig at five other values in
+# turn while it plays). Not reactive.
+wait 20
+hold A 5
+wait 10
+hold B 5
+wait 10
+hold X 5
+wait 10
+hold Y 5
+wait 10
+hold L 5
+wait 10
+hold R 5
+wait 10
+hold Up 5
+wait 10
+hold Down 5
+wait 10
+hold Left 5
+wait 10
+hold Right 5
+wait 10
+hold A+B 5
+wait 10
+hold X+Y 5
+wait 10
+hold B+Y 5
+wait 10
+hold A+X 5
+wait 10
+hold A 5
+wait 10
+hold B 5
+wait 10
+hold X 5
+wait 10
+hold Y 5
+wait 10
+hold L 5
+wait 10
+hold R 5
+wait 10
+hold Up 5
+wait 10
+hold Down 5
+wait 10
+hold Left 5
+wait 10
+hold Right 5
+wait 10
+hold A+B 5
+wait 10
+hold X+Y 5
+wait 10
+hold B+Y 5
+wait 10
+hold A+X 5
+wait 10
+hold A 5
+wait 10
+hold B 5
+wait 10
+hold X 5
+wait 10
+hold Y 5
+wait 10
+hold L 5
+wait 10
+hold R 5
+wait 10
+hold Up 5
+wait 10
+hold Down 5
+wait 10
+hold Left 5
+wait 10
+hold Right 5
+wait 10
+hold A+B 5
+wait 10
+hold X+Y 5
+wait 10
+hold B+Y 5
+wait 10
+hold A+X 5
+wait 10
+hold A 5
+wait 10
+hold B 5
+wait 10
+hold X 5
+wait 10
+hold Y 5
+wait 10
+hold L 5
+wait 10
+hold R 5
+wait 10
+hold Up 5
+wait 10
+hold Down 5
+wait 10
+hold Left 5
+wait 10
+hold Right 5
+wait 10
+hold A+B 5
+wait 10
+hold X+Y 5
+wait 10
+hold B+Y 5
+wait 10
+hold A+X 5
+wait 10
+hold A 5
+wait 10
+hold B 5
+wait 10
+hold X 5
+wait 10
+hold Y 5
+wait 10
+hold L 5
+wait 10
+hold R 5
+wait 10
+hold Up 5
+wait 10
+hold Down 5
+wait 10
+hold Left 5
+wait 10
+hold Right 5
+wait 10
+hold A+B 5
+wait 10
+hold X+Y 5
+wait 10
+hold B+Y 5
+wait 10
+hold A+X 5
+wait 10
+hold A 5
+wait 10
+hold B 5
+wait 10
+hold X 5
+wait 10
+hold Y 5
+wait 10
+hold L 5
+wait 10
+hold R 5
+wait 10
+hold Up 5
+wait 10
+hold Down 5
+wait 10
+hold Left 5
+wait 10
+hold Right 5
+wait 10
+hold A+B 5
+wait 10
+hold X+Y 5
+wait 10
+hold B+Y 5
+wait 10
+hold A+X 5
+wait 10

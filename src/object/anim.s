@@ -151,6 +151,7 @@ ObjAnim_ToggleHFlip:
     rts
 
 ; Script command: toggles SETUPOBJ_VFLIP.
+; Never runs: no object sprite script uses command $03.
 ObjAnim_ToggleVFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -160,6 +161,7 @@ ObjAnim_ToggleVFlip:
     rts
 
 ; Script command: clears SETUPOBJ_HFLIP.
+; Never runs: no object sprite script uses command $05.
 ObjAnim_ClearHFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -169,6 +171,7 @@ ObjAnim_ClearHFlip:
     rts
 
 ; Script command: clears SETUPOBJ_VFLIP.
+; Never runs: no object sprite script uses command $09.
 ObjAnim_ClearVFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -187,6 +190,7 @@ ObjAnim_SetHFlip:
     rts
 
 ; Script command: sets SETUPOBJ_VFLIP.
+; Never runs: no object sprite script uses command $0B.
 ObjAnim_SetVFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -675,6 +679,7 @@ SetupObj_TestCharacterOverlap:
     rts
 
 ; Script command: no operation.
+; Never runs: no object sprite script uses command $0F.
 ObjAnim_Nop:
     ldx z:<setupCurObject
     rts
@@ -688,6 +693,7 @@ ObjAnim_Jump:
     rts
 
 ; Script command (offset word, value word): params[offset] = value.
+; Never runs: no object sprite script uses command $13.
 ObjAnim_SetParam:
     lda [<spriteScriptPtr],y
     clc
@@ -845,6 +851,7 @@ ObjAnim_PlaceLinked:
 
 ; Script command (step, active bytes): sets the linked actor's animStep and animStepActive, moveTimer =
 ; 5 * active, and clears its xSpeed/ySpeed.
+; Never runs: no object sprite script uses command $21.
 ObjAnim_SetLinkedAnimStep:
     ldx z:<setupCurObject
     lda a:SetupObject::targetSlot,x
@@ -876,6 +883,7 @@ ObjAnim_SetLinkedAnimStep:
     rts
 
 ; Script command (x, y, n bytes): sets the linked actor's xSpeed, ySpeed and moveTimer = 5 * n.
+; Never runs: no object sprite script uses command $23.
 ObjAnim_SetLinkedSpeed:
     ldx z:<setupCurObject
     lda a:SetupObject::targetSlot,x
@@ -1000,6 +1008,7 @@ SetupObj_GetChildPosition:
 
 ; Script command: clears the frame map buffer 7F:BC00-BFFF by fixed-source DMA. Unlike the other commands it
 ; does not reload X (left at the command index $26).
+; Never runs: no object sprite script uses command $27.
 ObjAnim_ClearBgMap:
     .a16
     lda #$BC00

@@ -519,12 +519,13 @@ by the same steps from the same inputs. The field NMI trampoline that a job writ
 the layout map of the shifted build (`jml $00:C0A8` in the original, `$00:C070` in the rotate).
 The 892 jobs of the selection were picked from the existing job lists in the order in which
 their coverage logs add code that the recorded inputs do not execute; 45 more were made later
-for code that none of them executes ("Jobs aimed at code no comparison had executed", below), and
-20 more for code that those 45 still left unexecuted ("Jobs aimed at the code still not executed").
+for code that none of them executes ("Jobs aimed at code no comparison had executed", below),
+20 more for code that those 45 still left unexecuted ("Jobs aimed at the code still not
+executed"), and 75 more for code that all of these left ("Jobs aimed at the remaining code").
 The 892 jobs are in `tools/emu/joblists/selection.jsonl` and their results on the rotated ROM in
 `tools/emu/joblists/selection_rot.tsv`; [emulator-harness.md](emulator-harness.md#the-selection-892-jobs)
 describes the list and gives the commands that make the states, run it on the original and a moved
-ROM and compare the results with the recorded ones. The 65 later jobs are in
+ROM and compare the results with the recorded ones. The 140 later jobs are in
 `tools/emu/joblists/unexecuted.jsonl`; [emulator-harness.md](emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)
 gives the same for them.
 
@@ -828,6 +829,145 @@ runs the event's system opcode without the rest of the event, and the leader is 
 trigger by a position write before the last step. Type `$2D` and the traps themselves occur in
 play (dead-code.md, "AI opcodes no script uses"); the code they ran is the game's own.
 
+**Jobs aimed at the remaining code.** 75 further jobs (288,200 frames per ROM) were made for code
+that every run above left unexecuted, each after reading the condition that runs it. What they
+force:
+
+- spells cast from the ring menu on targets with poked state: Dispel Magic at levels 2 and 5 and
+  on a monster under Wall, Magic Absorb on a target with absorb flag bit 6, the Moon element
+  against absorb flag bit 5, the fireball on one and on two targets, Lunar Magic (60 casts, and
+  with the random generator held at zero), Mana Magic with both of its timers set, Analyzer on a
+  monster held at the chest type, and a spell on a monster that carries the orb flag;
+- chests opened through the game's chest event: the Doom trap (trap kind 6), survived and, with the
+  random generator held at zero, fatal; the drop records of four monster types, with and without
+  the generator held; the weapon orb drop from a safely opened chest, with the orb count below and
+  at its limit; and a monster of level 48 that leaves a chest;
+- the AI: script positions set to instructions that occur once each in the scripts of four types,
+  AI-controlled characters charging, and the group spell of type `$2D` with a monster as target;
+- event opcodes injected into a script: the re-equip operation (`1F 08`), the soft reset
+  (`1F 07`), and party removals and additions in an order that leaves the first character out;
+  and a shop sale with the gold just below its cap;
+- controllers: the button configuration held at five values while every button is pressed, a
+  third controller through a multitap in port 2 (`port2: multitap`), and the third controller's
+  mask without one;
+- menus and screen effects: Select inside the window and controller editors before the changed
+  configuration remaps the buttons (`settings_select_revert.inp`), the status screen of the three
+  characters with status flags set (`status_flags.inp`), and the mosaic bit of the screen effects;
+- boss fights with the think timer held and the party placed by hooks: Mech Rider in its three
+  forms, left and right of the boss, with buffs, Wall and low hp; Mantis Ant and Metal Mantis
+  (boss type `$63`) with the party 110-120 pixels away; Hexas with the party in a ring around it
+  (637 hooks), with its mode held at `$8004`, and with its projectiles aimed at all three
+  characters (649 hooks); and a javelin throw in a fight;
+- the world map: flying into the roaming Mana Fortress, the whole chain to the map change and the
+  shift of the party (`roam_contact`), and parts of it from other sides and distances; the
+  picture scene of layer 3 entered on two maps and written directly;
+- map `$1F0` (door `$0CB`), whose header selects an empty tile animation set: 900 and 6,000
+  frames, and with the mode bytes of the record slots held at 13 and 14.
+
+They ran on the original, the rotated ROM (`291838f1...`) and the current padded ROM
+(`cd9d5e32...`), from the same states as the 45 and the 20. Each of the 42 jobs that differed was
+run a second time on all three ROMs and gave the same counts and first frames in every channel.
+
+| Result (a job counts in every row whose kind it shows) | Rotated ROM | Padded ROM |
+|---|---|---|
+| identical in every channel, `ppu` and `spcio` included | 33 | 64 |
+| differ | 42 | 11 |
+| a write on the other side of the frame end (kind 5) | 26 | 0 |
+| sound snapshot (kind 1; `spcio` identical) | 4, and the spc frames of the jobs in other rows | 3 |
+| Mode 7 split on the flight screens (kind 2) | 4 | 0 |
+| a sound handshake one poll apart (kind 7) | 4 | 0 |
+| the window editor's colour triple (CGRAM colours `$1D`/`$1F` only) | 4 | 4 |
+| late HDMA enable (kind 3: single CGRAM-only frames) | 2 | 2 |
+| tilesets read past bank DF (VRAM = each ROM's own C0:0000 bytes) | 2 | 2 |
+| a pointer used as a count (kind 4) | 1 | 0 |
+| a colour-math write from main-line code landing on another dot (kind 6) | 1 | 1 |
+| the forced-blank write landing on another dot (kind 6, INIDISP) | 1 | 0 |
+| the build loop of an empty animation set reading bank C8 (map `$1F0`, below) | 1 | 0 |
+
+No new relocation gap was found. The checks behind the rows:
+
+- Kind 5: 23 of the jobs start with the warp to map `$0D3` and differ on the rotated ROM in the
+  `ppu` frames 72-73. In the dump of one of them (frames 71-75) the rotated ROM's frame 72 equals
+  the original's 73 in all 12 differing VRAM bytes and its 73 the original's 74 in all 62, and the
+  frames are equal from 74. The layer-3 scene jobs differ in one VRAM byte at frame 94 (the
+  original's 94 is the rotated ROM's 95), and the roaming-fortress contact job in 9 bytes at frames
+  1,434 and 2,505, each time the other ROM's value one frame later or earlier.
+- Kind 1: in every frame in which only the sound chip state differs, the SPC cycle count at the
+  snapshot differs and `spcio` is identical.
+- Kind 3: the Metal Mantis job (frames 1,446 and 2,469) and the second layer-3 scene job (9 single
+  frames from 1,346), on both moved ROMs: CGRAM only, in frames where 68 to 100 colours are
+  rewritten and restored in the next frame; VRAM and OAM equal.
+- The window editor's colour triple: the button configuration job, two chest jobs whose random
+  input opens the window editor, and the Select job, on both moved ROMs: CGRAM differs only in
+  bytes `$3A-$3B` and `$3E-$3F`, which equal 7E:A1AE / 7E:A1B2, each ROM's own bytes past
+  `Pal_WindowColourSets`.
+- Tilesets read past bank DF, **map `$154`**: the two Mech Rider jobs on that map differ in `ppu`
+  from frame 64 to the end on both moved ROMs. VRAM `$1D40-$27FF` (`$AC0` bytes, run `CC:E40E` of
+  list 3) holds each ROM's own C0:0000-0ABF: 2,659 bytes differ on the rotated ROM and 2 on the
+  padded ROM, exactly the bytes in which that range of each ROM differs from the original's. The
+  forced boss state has no part in it; it is the map's own tileset.
+- Kind 2: in the four flight jobs one or two pixels (x 254-255) of the row below the split differ,
+  `ppu` is identical, and `sta BGMODE` (C0:8A6C, rotated C0:8A34) lands at master clock 1,114
+  against 1,106 of line 86 in frame 457; probed in 7 frames.
+- Kind 7, the frame-end form: the four flight jobs differ in apu in frames 1,089 and 1,094, the song
+  upload, with write counts 230 / 229 and 2,021 / 2,020 that are equal the frame after.
+
+Five results have their own trace:
+
+- **The Select job: a pointer used as a count again.** In a trace of frames 915-928 of both ROMs
+  the only difference in control flow is the loop of `MagicLevels_ShowDetail` (C7:64CC-650C,
+  rotated C7:63EC-642C), with Y = `$0001` in the original and `$49F5` in the rotated ROM; the
+  rotated ROM's frame 927 equals the original's 926 (448 of 448 bytes). The apu writes then lie in
+  other frames (1,075-1,468) with the same count at the end, and the menu inputs land in other
+  frames. This is kind 4, as in the settings job of the 45.
+- **The forced blank a few dots apart.** In the roaming-fortress contact job video frame 2,597
+  differs on the rotated ROM in 3 pixels (x 229-231 of row 23). `Screen_ForceBlank` (C0:87CB,
+  rotated C0:8793) writes `$8F` to INIDISP on line 17 at master clock 998 in the original and
+  1,012 in the rotated ROM; the value and every other write of the frame are the same, and `ppu`
+  is identical. It is the mechanism of kind 6 on another register; no ROM byte is read
+  differently.
+- **The colour-math write.** In the Mana Sword job video frame 3,025 differs on both moved ROMs
+  in 6 pixels (x 0-5 of row 172): `AnimScript_Cmd3Byte` writes TS, CGADSUB and COLDATA on line
+  166 at master clocks 72, 166 and 228 in the original and 110, 204 and 266 in the rotated ROM, with
+  the same values; VRAM, CGRAM and OAM are equal (kind 6).
+- **The sound handshake one poll apart.** In the roaming-fortress contact job `spcio` differs on
+  the rotated ROM from frame 2,627. A log of the port reads and writes of frames 2,620-2,640 shows
+  the main CPU writing the same 1,583 (port, value) pairs in the same order; the sound CPU reads
+  port 0 = `$03` once more in the rotated ROM before it sees `$04` (5,999 reads against 5,998), and
+  with that read removed the two read sequences are identical. The sound state then stays one
+  poll apart for the remaining 866 frames, with apu identical (kind 7).
+- **Map `$1F0`.** The job of 6,000 frames runs the build loop of the empty animation set over bank
+  C8, whose bytes the rotate build rearranges: the original and the padded ROM crash at frame
+  1,541, the rotated ROM is still in the loop at frame 6,000 ("Original stray reads that a moved
+  ROM reproduces with other bytes" below, and
+  [original-bugs.md](original-bugs.md#tileanim2_setup-runs-its-build-loop-65536-times-for-an-empty-set-c1b1c8)).
+
+The forced states: play produces the low Dispel Magic level and a monster under Wall, one or two
+fireball targets, Lunar Magic's results 0 and 4 (one draw in eight each; the generator held at
+zero is forced), the Doom trap and the drop records (real types), the orb drop from a safely
+opened chest, chests from monsters of high level, gold above the cap from a sale, the AI
+instructions of the types' own scripts, AI-controlled characters charging, the soft reset, Select
+in the editors, status flags on the status screen, a third controller with a multitap, Mech
+Rider's choices by the party's side, the mantises' far attacks, Hexas modes 1 and 3, the javelin
+throw and the flight into the roaming fortress (the hooks only shorten the wait). Play cannot
+produce: the party without its first character (no `party_remove` in the event scripts names
+it), the third controller's mask without a multitap, and map `$1F0`: no door trigger and no
+event warp leads to maps `$1F0-$1FF` (door `$0CB`, the only door to them, is in none of the 845
+door triggers and none of the 182 warp operands of the event scripts). Not established: Analyzer
+on a chest, the absorb flags 5 and 6 on a target, both Mana Magic timers set at once, type `$2D`
+targeting a monster, the re-equip operation (no census of event opcode `1F` sub-operations 8-11),
+single-bit button configurations (the settings screen writes that byte), the mosaic bit, buffs and
+Wall on Mech Rider, Hexas mode `$8004`, and projectiles aimed at all three characters.
+
+Not checked one by one in this set (classified by the frames and channels of the dumped job):
+- the kind 5 frames of 22 of the 23 warp jobs to map `$0D3` and of the directly written layer-3
+  scene job;
+- 8 of the 9 kind 3 frames of the second layer-3 scene job;
+- the kind 2 frames of the flight jobs other than the seven probed;
+- roaming-fortress contact video frame 2,721 (in the stretch where the sound state is one poll
+  apart; `ppu` identical);
+- which write destroys the stack page in the original's crash on map `$1F0` (frame 1,532).
+
 ### Timing differences (proven)
 
 The 19 SPC frames come from bank CC alone: a CC-only rotate gives the same SPC frames, with
@@ -994,7 +1134,8 @@ at another moment" from "other data".
    in the rotated build (the descriptions move by `$49F4`), 16 more in the padded build. The
    magic-level detail screen is complete about 2 frames later in the rotated build; the later
    differences of `magic_forced.inp` follow from the lost frames (held presses seen in another
-   frame). Data is equal before and after (VRAM, CGRAM, OAM at frames 5,060-6,110).
+   frame). Data is equal before and after (VRAM, CGRAM, OAM at frames 5,060-6,110). The settings
+   jobs of "Jobs run on both ROMs" show the same loop in a trace (Y = `$0001` against `$49F5`).
 5. **A write on the other side of the frame end.** 1 to 19 VRAM bytes differ in one frame and
    are equal before and after; in the dumps of the frame and the next one, one ROM already holds
    the value the other reaches a frame later. The same data reaches picture memory one frame
@@ -1006,15 +1147,20 @@ at another moment" from "other data".
    `Screen_UpdateEffects` (C0:8B5E) write TS, CGADSUB and COLDATA during the display. With the
    main line a few dots apart the writes land a few dots apart, and the non-black pixels of that
    line between the two COLDATA write dots differ; VRAM, CGRAM and OAM are identical (the monster
-   job on map `$0FA`, the boss `$78` jobs and the spell job `cast_lv2_all5` on the padded ROM;
-   "Jobs run on both ROMs").
+   job on map `$0FA`, the boss `$78` jobs, the spell job `cast_lv2_all5` on the padded ROM and the
+   Mana Sword job on both moved ROMs; "Jobs run on both ROMs"). `Screen_ForceBlank` (C0:87CB)
+   writes INIDISP during the display in the same way: in the roaming-fortress contact job its
+   forced blank (`$8F`) lands 14 master clocks later on line 17 in the rotated ROM and 3 pixels of
+   one row differ, with the same value written and VRAM, CGRAM and OAM identical.
 7. **A sound handshake one poll apart.** While the main CPU waits for the sound CPU's replies,
    the same writes can fall into other frames (event `$420`, frames 160-170: the running hash of
    the writes and the write count are equal again from frame 171), or a command written a few
    master clocks later is seen one poll of the sound driver later, so the log of port reads parts
    while the reads are the same values in the same order (boss `$78` map `$0F4`, traced; boss
    `$64` map `$064` by the same signature; in `trap_k3_7714` a command is seen one poll earlier,
-   logged read by read). In the song upload at the start of a flight every differing frame ends
+   logged read by read; in the roaming-fortress contact job `roam_contact` one poll later, and the
+   sound state stays one poll apart for the 866 frames left of the job, with apu identical). In
+   the song upload at the start of a flight every differing frame ends
    inside the upload poll loop of `Sound_PlaySong`, and the write counts differ by 1 there.
 
 **Original stray reads that a moved ROM reproduces with other bytes.** The original reads bytes
@@ -1023,8 +1169,22 @@ gets the bytes that are there now. The `ppu` channel shows them; only the tile p
 bytes (below) were seen on screen, in 5 frames of three door jobs.
 
 - Tilesets past the end of bank DF read `C0:0000` (docs/formats/maps.md): map `$16C` (`DF`/`E0`
-  DMA of $940 bytes at C1:F50F), map `$0E0` after the flight landing, and the map behind door
-  `$118` (run `CC:E6DB`, list 15).
+  DMA of $940 bytes at C1:F50F), map `$0E0` after the flight landing, the map behind door
+  `$118` (run `CC:E6DB`, list 15), and map `$154` (run `CC:E40E`, list 3: VRAM `$1D40-$27FF`
+  holds each ROM's own C0:0000-0ABF, in two Mech Rider jobs).
+- The build loop of an empty tile animation set (original-bugs.md): maps `$1F0-$1FF` select set
+  63, which has no records, and `TileAnim2_Setup` then runs its build loop 65,536 times, reading
+  bank C8 as record words two bytes at a time from C8:06C0 through the whole bank and building
+  frames over bank `$7F`. The pointer table (C8:0600) and the records keep their addresses in all
+  builds; the rotate build rearranges the rest of bank C8 (60,936 bytes differ), so its work RAM
+  bank `$7F` differs in 64,096 bytes by frame 148, and where the original crashes (the job stops at
+  frame 1,541 with the program counter at `00:FFFF`) the rotated ROM is still in the loop at frame
+  6,000; the padded ROM moves 433 bytes of the bank and is identical to the original for the whole
+  run. No door trigger or event warp leads to those maps (door `$0CB`, the only door to them, is
+  used by none of the 845 door triggers and none of the 182 warp operands of the event scripts),
+  so it is a forced state play cannot reach. It is not a relocation gap: what differs is the rest
+  of a bank the loop was never meant to read, which no `seeds.txt` line short of pinning the whole
+  bank would hold.
 - `Sprite_StreamObjects6To8Tiles` (C1:ABC7) streams slot 6 from `00:CB00`, code, in the opening
   (`Trigger_SetupForMap`, original-bugs.md).
 - `WindowEdit_CopyColourTriple` (C7:6106) reads 6 bytes up to `$FFFF` past `Pal_WindowColourSets`
@@ -1101,11 +1261,11 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
   - attract, newgame, sword and play_blind together execute 47,159 of them (24.7 %); with the
     two status-screen inputs 58,355 (30.6 %).
   - Every run compared on the final ROMs (the rotated ROM `291838f1...` and the padded ROMs of
-    "Jobs run on both ROMs": the recorded inputs, the forced runs, the 892 jobs, the 45 and the 20
-    jobs aimed at code no comparison had executed, their second runs and dumps) executes 175,381
-    (91.87 %); without the 20 jobs it was 173,792 (91.04 %), without the 45 168,233 (88.1 %). That
-    is also every code byte that any comparison has executed, on older builds included, so nothing
-    rests on runs of older builds.
+    "Jobs run on both ROMs": the recorded inputs, the forced runs, the 892 jobs, the 45, 20 and 75
+    jobs aimed at code no comparison had executed, their second runs and dumps) executes 178,067
+    (93.28 %); without the 75 jobs it was 175,381 (91.87 %), without the 20 173,792 (91.04 %),
+    without the 45 168,233 (88.1 %). That is also every code byte that any comparison has
+    executed, on older builds included, so nothing rests on runs of older builds.
   - The recorded inputs and the 892 jobs read 303,963 of the 1,906,255 non-code bytes as data
     (15.9 %).
   - Before the 45 jobs, all emulator runs together, compared or not, had executed 88.7 % of the
@@ -1113,26 +1273,16 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
     74.7 %, the forced runs the rest).
   - The figures come from the emulator CDL logs of the original ROM's side. play_sword extends
     sword and has no separate log.
-  - Code that no compared run executes is checked statically only: 15,516 bytes (8.13 %).
-    - 8,298 of them cannot run on this cartridge: 7,189 in 269 routines that nothing can reach
-      (opcode handlers no script uses, routines with no reference, routines selected only by
-      values the data never holds) and 1,109 in branches of live routines that only such values
-      reach (missile kinds, tile animation modes and Fx engine paths). They are listed, with the
-      evidence, in [dead-code.md](dead-code.md).
-    - 7,218 can run but no input or job reached them. The largest groups by module: `bosses`
-      1,076 (Metal Mantis's homing shot, Mech Rider's other attack choices, Aegagropilon's
-      swallow attack), `field` 1,070 (the build cases of tile animation modes that only a map
-      with an empty animation set reaches, a target range branch of the attack animation,
-      wave-scrolled layers, `Hud_DrawFrames`), `actor` 852 (the weapon trail, animation commands
-      of scripts not loaded, tile streaming for object slots 3-5 with a flag not met, ground
-      effects), `object` 692 (`SetupObj_ClearAll`, object animation commands of maps not
-      loaded), `combat` 510 (`Stats_ReequipPartyWeapons`, other drop kinds, the Doom trap),
-      `magic` 499 (Dispel Magic at low levels, orb and mana magic, Analyzer on a chest), `menu`
-      417 (status sprites on the status screen, the Select-revert entries of the settings
-      editors), `worldmap` 378 (other cases of the roaming sprite), `fx` 374 (the fireball with
-      two or three targets, effects no job cast), `ai` 341 (script branches) and `party` 325
-      (breakable map tiles, contact tests). These bytes include the two routines that run only
-      from RAM (dead-code.md).
+  - Code that no compared run executes is checked statically only: 12,830 bytes (6.72 %).
+    - 9,452 of them cannot run on this cartridge: 7,991 in 301 routines that nothing can reach
+      (opcode and command handlers no script uses, routines with no reference, routines selected
+      only by values the data never holds) and 1,461 in parts of live routines that only such
+      values reach (missile kinds, tile animation modes, Fx engine paths, animation commands,
+      wave-scrolled layers, AI actions) or that follow their last return. They are listed, with
+      the evidence, in [dead-code.md](dead-code.md).
+    - 3,378 can run but no input or job reached them. They are listed exactly in
+      [Code that can run and no comparison executed](#code-that-can-run-and-no-comparison-executed)
+      below; they include the two routines that run only from RAM (dead-code.md).
 - **What the static check sees.** It sees every operand and every pointer field the database
   knows about. It cannot see a pointer that nobody marked:
   - a raw 16-bit immediate used as an address;
@@ -1165,6 +1315,80 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
 - **`SetupFrames_CA_Unused` (CA:B57C-BE00).** It has no static reference and no runtime read in
   the merged coverage, so it is unreferenced. The only reads near it are by C2:2314, which reads
   `Setup_PaletteLists` (CA:BE00 on).
+
+### Code that can run and no comparison executed
+
+This is the exact remainder of the coverage figures above: the 3,378 code bytes that are not on
+[dead-code.md](dead-code.md) and that no run compared on the original and a moved ROM executed. It
+is what the comparison does not prove at run time; those bytes are named, commented and
+relocation-checked from the source alone. `python tools/emu/unexec.py` lists routines by
+never-executed bytes.
+
+By module:
+
+| Module | Not executed | Cannot run | Can run |
+|---|---:|---:|---:|
+| `ai` | 3,877 | 3,804 | 73 |
+| `fx` | 1,338 | 1,051 | 287 |
+| `object` | 1,206 | 1,052 | 154 |
+| `magic` | 1,033 | 855 | 178 |
+| `actor` | 997 | 384 | 613 |
+| `field` | 970 | 686 | 284 |
+| `bosses` | 958 | 533 | 425 |
+| `cutscene` | 636 | 603 | 33 |
+| `system` | 292 | 172 | 120 |
+| `party` | 280 | 0 | 280 |
+| `worldmap` | 270 | 0 | 270 |
+| `ringmenu` | 228 | 155 | 73 |
+| `combat` | 218 | 25 | 193 |
+| `event` | 188 | 111 | 77 |
+| `menu` | 148 | 0 | 148 |
+| `text` | 73 | 0 | 73 |
+| `sound` | 70 | 21 | 49 |
+| `shop` | 48 | 0 | 48 |
+| **Total** | **12,830** | **9,452** | **3,378** |
+
+The 34 routines with 24 or more such bytes (1,324 bytes together), with what runs the bytes. No
+job was made for them:
+
+| Routine | Bytes | What runs them (from the code) |
+|---|---:|---|
+| `Sprite_ParseFrame` | 91 | a frame header with bit 4 and bit 6 (hurt box) or bit 5 (guard box): explicit offset bytes (C0:F7A9, C0:F83D); a piece count of 0 |
+| `Sprite_SetupPieceMorph`, `Actor_CopyFramePieces` | 54, 30 | a morph between frames whose piece counts differ; a frame of fewer than 3 pieces (C1:FCBA) |
+| `Party_StrikeMapTile` | 63 | tile strike nibble 9, 10 or 11 (C1:D3B5-D3EE); a strike position that wraps past the layer edge (C1:D32F, C1:D34B); a layer 2 row (C1:D401) |
+| `Actor_ApplyGroundEffects` | 61 | ground attribute high nibble `$D` under an actor whose type record byte 1 has bit 7, with no event running (C0:D364-D36F) |
+| `Object_DrawShadow` | 57 | shadow sizes 2 and 3 (C0:E7AD-E7B1, C0:E7D3-E806; dead-code.md, "Not decided") |
+| `Object_DrawPiecesAt` | 41 | `drawJitter` non-zero (C0:E616-E63E; dead-code.md, "Not decided") |
+| `PaletteAnim_StepEntry` | 49 | palette animation record kind 2 (C2:BB1D) and one more branch |
+| `Fx_PickActorPalettes` | 42 | an effect argument of `$C0` or more (C1:321F) |
+| `Fx_ScaleBySine`, `Fx_ScaleByCosine` | 40, 40 | a value of magnitude `$100` or more (C1:4A54, C1:4B10) |
+| `Object_DrawSprite` | 38 | the other placement, with bit 4 clear (`@placeAtScreenCentre`, C0:E57E) |
+| `Party_TestFacingContact`, `Party_TestObjectContact` | 37, 30 | an object with contact flags & `$70` = `$30`, which must be faced (C1:CFA7) |
+| `Menu_DrawHelpText` | 36 | `menuFlags` bit 4, two-column help (C0:22F1) |
+| `Fx_StepFadeInWhiteHalf` | 35 | entry 4 of `Fx_ColourStepHandlers` |
+| `WorldMap_PollLeaderPads`, `WorldMap_CalcTargetDistance`, `WorldMap_DrawPartyMembers` | 35, 33, 31 | a second or third pad on the flight screen; distances that wrap at the map edge (C2:B2A3, B2AD, B2BE, B2C8) |
+| `Joypad_ApplyButtonConfigs` | 34 | a non-default button configuration for controllers 2 and 3 (C0:944D, C0:9462) |
+| `Effect_MoveOnTarget`, `Spell_GetMissileSprite` | 34, 33 | `effectSpeedX` non-zero (C1:91F1); a missile kind of 4 or more (C1:915D) |
+| `WallFace_WallTurnDoomsWall`, `DarkLichPart_WaitParentDeath`, `Tropicallo_ReleaseShot`, `LimeSlime_Attack` | 34, 24, 30, 30 | boss states no forced fight held: the parent dying (state 4 or more, C2:6FCE), Dread Slime taking the counter spell (C2:8622), a Tropicallo throw with params+14 set (C2:46FC) |
+| `Map_DecodePieceTokens` | 33 | piece tokens of the count-down form (C0:CEE2) |
+| `Party_StartEntryWalk` | 31 | the entry walk branches at C1:DD83 and C1:DDC5 (door kinds) |
+| `Text_PutChar` | 28 | a line full inside a substring (`dialogueFlags` bit 3, C0:17E5) |
+| `Object_SortDrawLists` | 28 | 11 or more objects in one draw list (C0:E96F-E976) |
+| `Controller_ReassignCharacter` | 26 | the branches at C0:BDFA, BE08, BE1E, BE30 and BE8D/BE94 |
+| `Character_ChargeAttack` | 25 | the branches at C0:B365-B37A and C0:B438 |
+| `WorldMap_RowUnpacker`, `Lz_CopyLoopTemplate` | 49, 42 | they run only as copies in RAM, which a coverage file of the ROM cannot mark (dead-code.md, "Runs from RAM") |
+
+The other 322 routines have under 24 such bytes each, 2,054 bytes together, almost all single
+branches. For six conditions a job was made and the code still did not run that way:
+
+| Code | Bytes | Condition | What blocked it |
+|---|---:|---|---|
+| `WorldMap_DrawRoamingSprite` C2:B1F3-B1F6 | 4 | the roaming sprite on screen in the overhead view (`flightView` bit 7) | the test at C2:B1EF is reached only for a visible roamer; with the view held for 100 frames no frame reached it, and which earlier exit was taken was not traced |
+| `Treasure_GiveDrop` C8:E1D5-E1D8 | 4 | drop kind 0 taking the second drop | no drop record of types `$00`-`$7F` selects it (dead-code.md, "Not decided") |
+| `Ai_OpCastSpellOnGroup` C1:1ED4-1EDC | 9 | a monster of slots 3-5 accepted as target | the branch at C1:1ED2 skipped all three slots in the job; the validity test was not read |
+| `Hud_DrawFrames` C1:E15C-E15D | 2 | character 1 present, character 0 absent and character 2's slot state exactly 0 | a removed character's slot holds `$80`, never 0 |
+| `TileAnim2_MirrorWide`, `TileAnim2_WideShiftColumnsUp` without held mode bytes | - | the build loop of map `$1F0` reading modes 13 and 14 by itself | the frames it builds overwrite the record slots, and in the original neither mode came up before the crash; the code ran with the mode bytes held, so it is not in the remainder |
+| `Treasure_GiveWeaponOrb` through the trap kind | - | a chest with trap kind 8 | the chest script returns for kind 8 and a safe opening clears the reward byte; the routine ran after an orb drop instead, so it is not in the remainder |
 
 ## Remaining raw address-like operands
 

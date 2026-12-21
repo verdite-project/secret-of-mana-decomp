@@ -393,10 +393,13 @@ C0:DAEB head Out: carry set = locked (no step); clear = A = scaled step.
 C0:DB1E head Per-frame automatic layer scroll: for each of the 4 layerScrollState entries (layer 1 x/y,
 C0:DB1E head layer 2 x/y) mode byte +2: 0 none, 2 constant speed (Layer_AutoScrollConstant), any other
 C0:DB1E head value sine wave (Layer_AutoScrollWave).
+C0:DB2B pre Never runs: layerScrollState+2 is only ever 0 or 2 here; no map header selects a scroll preset with a wave nibble (8: presets 5 and 9) or a byte-3 nibble (20-31, the $FF fill).
+C0:DB39 pre Never runs: layerScrollState+2 is only ever 0 or 2 here; no map header selects a scroll preset with a wave nibble (8: presets 5 and 9) or a byte-3 nibble (20-31, the $FF fill).
 C0:DB48 head Sine-wave auto scroll of entry X: phase (+10) += speed (+14) mod $400; the quarter-wave sample
 C0:DB48 head (SineQuarterTable, mirrored by phase bit 8, negative for bit 9) times amplitude +12 through the
 C0:DB48 head M7A/M7B multiplier; the fraction accumulates in +6, the whole part (at most 8) becomes the step,
 C0:DB48 head applied by Layer_AddAutoScroll (bra). No step: plain rts. In: X = layerScrollState offset.
+C0:DB48 head Never runs: called only for wave modes; no map header selects a scroll preset with a wave nibble (8: presets 5 and 9) or a byte-3 nibble (20-31, the $FF fill).
 C0:DB9E head Constant-speed auto scroll of entry X: adds speed word +6 to the fraction byte +4; the high byte of the sum (the speed's high byte plus the carry)
 C0:DB9E head is the step, negative when +5 bit 7. Falls into Layer_AddAutoScroll.
 C0:DB9E head In: X = layerScrollState offset, A/X 8-bit.
@@ -455,6 +458,7 @@ C0:E00C head Removes object X (Event_RefreshObject): when its slot is active, fr
 C0:E00C head (Entity_SavePosition); clears offscreen; then rescans the whole entity list with a whole-map
 C0:E00C head window so a waiting entity can take slot X. RTL.
 C0:E034 head Far entry of Entity_InitMonster. RTL.
+C0:E034 head Never runs: its only reference is C1:D9DD, in the action 5 branch of Ai_RunAndApplyAction, which never runs.
 C0:E038 head Monster set-up of object X: Stub_Stats_InitActor with A = spawnTypeId, Actor_LoadWeaponGraphics,
 C0:E038 head then Ai_StartFar with A = spawnTypeId of the actor in effectActor. Out: X = effectActor.
 C0:E058 head Sets the spawn strip for scroll spawning on the side the leader (leaderActor) is moving to
@@ -713,6 +717,8 @@ C1:E4CC head the monster, by character). In the carry-clear monster branch the b
 C1:E4CC head at X + $200 / X + $400 (the records of the next two slots, not the monster's), and in both carry-clear
 C1:E4CC head branches A still holds the first or second candidate's distance when the third one wins.
 C1:E4CC head In: X = attacker, carry. Out: Y = target actor, A = distance / 16, capped at 3. RTS.
+C1:E520 pre Never runs: carry is clear only for a character attacker (Actor_StartSwing from Character_StartSwing or behind cpx #$600 in Ai_RunAndApplyAction, Actor_StartAttack from Character_ReleaseCharge), so X < $600 here.
+C1:E5A5 pre Never runs: the nearest-target search for a monster attacker; carry is clear only for a character attacker (see C1:E520).
 C1:E61D head Far entry of Hud_DrawIconSprites.
 C1:E621 head Adds the HUD icon sprites of the characters shown (hudCharacters x byte non-zero) to oamBuffer:
 C1:E621 head Hud_AddIconSprite with that x byte, the character's framePieces+3 byte and tile $1E8 / $1EA / $1EC.
@@ -816,16 +822,22 @@ C2:A6C9 head record Map_ScrollPresets + 4 * scrollPreset (low nibble cleared whe
 C2:A6C9 head layer2Width = 0) back into scrollPreset and its four 2-bit fields into layerScrollState +$00/+$10/
 C2:A6C9 head +$20/+$30. Per layer present: record byte 3 nibble non-zero = Layer_SetWaveFromTable, else byte 1
 C2:A6C9 head (layer 1) / byte 2 (layer 2) nibbles = Layer_SetScrollMode for its two axes. 8-bit A/X/Y. RTS.
+C2:A71E pre Never runs: no scroll preset that a map header selects has a non-zero byte-3 nibble (presets 20-31, the $FF fill, belong to no map).
+C2:A749 pre Never runs: no scroll preset that a map header selects has a non-zero byte-3 nibble (presets 20-31, the $FF fill, belong to no map).
 C2:A765 head Sets one axis's scroll mode from the low nibble of A (Y = axis offset in layerScrollState): 0 nothing;
 C2:A765 head 1-7 auto-scroll (+2 = 2) at speed +6/+7 = $0.55, $80.80, 1, 2, 3, 4, 8 pixels (mode 2 stores its $80 in +7 as well: half a pixel with the step's back bit set, the same way as mode 10); 9-15 the same with
 C2:A765 head +5 = $80; 8 wave (+2 = 1) with Layer_SetWaveParams from frameCounter & $13FF (frameCounter++).
 C2:A765 head In: 8-bit A/X/Y. RTS.
+C2:A794 pre Never runs: no scroll preset that a map header selects has a speed nibble of 7 or 15.
+C2:A79A pre Never runs: no scroll preset that a map header selects has a mode nibble of 8 (presets 5 and 9 do).
 C2:A7AD head Wave scroll for a layer: Layer_SetWaveParams for axis Y with the word at Map_ScrollPresets + X and for
 C2:A7AD head axis Y+$10 with the word at +X+2 (the preset record itself: the A * 2 it computes is never used), then
 C2:A7AD head mode 3 at +2 of axes Y+$10 and Y+$20 (Y is already advanced: the first axis keeps mode 0, and for layer 2 the second store lands at layerScrollState+$42, past the four records). In: X = record offset (kept), Y = axis offset.
 C2:A7AD head Out: Y = Y+$10. 8-bit A. RTS.
+C2:A7AD head Never runs: called only for a non-zero byte-3 nibble of the scroll preset, which no preset a map header selects has.
 C2:A7D5 head Stores wave parameters for axis Y from the word in A: layerScrollState +$0A = (A & $1F) << 5,
 C2:A7D5 head +$0C = bits 5-7 of A + 1, +$0E = high byte of A + 1 (word), +$06 = 0 (word). Leaves 8-bit A. RTS.
+C2:A7D5 head Never runs: called only for wave scrolling; no map header selects a scroll preset with a wave nibble (8: presets 5 and 9) or a byte-3 nibble (20-31, the $FF fill).
 C2:A943 head Picks the character controller X switches to (Field_HandleMenuButtons): of the two other characters
 C2:A943 head (current = controllerCharMask,X bits 1-2), the one Party_IsCharacterAvailable accepts, or when both
 C2:A943 head are, alternately the lower / higher one by characterSwitchToggle (flipped). In: X = controller (0-2).

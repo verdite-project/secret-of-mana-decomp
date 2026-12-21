@@ -860,6 +860,8 @@ C1:D942 head 7 Actor_ResetAttackCharge, $40 play animation args, $43 spawn a clo
 C1:D942 head $81 turn into type args+1, $C0 sound command from args, $C1 move in direction args (facing from
 C1:D942 head Ai_DirectionToFacing, animation args+1, aiMoveFrames = args+2, or aiWaitAnimEnd = $80 when args+2 is 0);
 C1:D942 head $41, $42 and all others nothing. Entered with jsl, but the $C0 path ends with rts (see the inline comment).
+C1:D9C4 pre Never runs (action 5, clone): no writer of aiAction stores 5.
+C1:DAC2 pre Never runs (action $C0): aiAction = $C0 is stored only by AI opcode $EB (Ai_OpPlaySound), which no AI script uses.
 C1:DADC eol  rts in a routine entered with jsl (retail bug or unreachable path)
 # --- party set-up on map entry
 C1:DB27 head Converts the direction bits in aiActionArgs to a facing in A: bit 0 -> 2, bit 1 -> $82, else

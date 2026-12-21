@@ -783,6 +783,7 @@ ActionOp_SetHFlip:
     rts
 
 ; Op $07: sets SETUPOBJ_VFLIP.
+; Never runs: no action script uses opcode $07.
 ActionOp_SetVFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -793,6 +794,7 @@ ActionOp_SetVFlip:
     rts
 
 ; Op $08: toggles SETUPOBJ_HFLIP.
+; Never runs: no action script uses opcode $08.
 ActionOp_ToggleHFlip:
     ldx z:<setupCurObject
     .a16
@@ -802,6 +804,7 @@ ActionOp_ToggleHFlip:
     rts
 
 ; Op $09: toggles SETUPOBJ_VFLIP.
+; Never runs: no action script uses opcode $09.
 ActionOp_ToggleVFlip:
     ldx z:<setupCurObject
     .a16
@@ -820,6 +823,7 @@ ActionOp_ClearHFlip:
     rts
 
 ; Op $0B: clears SETUPOBJ_VFLIP.
+; Never runs: no action script uses opcode $0B.
 ActionOp_ClearVFlip:
     ldx z:<setupCurObject
     lda a:SetupObject::flags,x
@@ -829,6 +833,7 @@ ActionOp_ClearVFlip:
     rts
 
 ; Op $0C w: word at Actor::attackRecord = w (attackRecord and weaponType).
+; Never runs: no action script uses opcode $0C.
 ActionOp_SetAttackRecord:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y
@@ -838,6 +843,7 @@ ActionOp_SetAttackRecord:
     rts
 
 ; Op $0D w: shadowSize = w (0 removes the shadow).
+; Never runs: no action script uses opcode $0D.
 ActionOp_SetShadow:
     ldx z:<setupCurObject
     lda [<setupScriptPtr],y

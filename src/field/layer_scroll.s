@@ -69,6 +69,7 @@ Map_ApplyScrollPreset:
     lda f:Map_ScrollPresets+3,x
     and #$0F
     beq @layer1Modes
+    ; Never runs: no scroll preset that a map header selects has a non-zero byte-3 nibble (presets 20-31, the $FF fill, belong to no map).
     jsr Layer_SetWaveFromTable
     bra @layer2
 @layer1Modes:
@@ -92,6 +93,7 @@ Map_ApplyScrollPreset:
     lsr a
     lsr a
     beq @layer2Modes
+    ; Never runs: no scroll preset that a map header selects has a non-zero byte-3 nibble (presets 20-31, the $FF fill, belong to no map).
     jsr Layer_SetWaveFromTable
     bra @done
 @layer2Modes:
@@ -142,12 +144,14 @@ Layer_SetScrollMode:
 @testSpeed5:
     cmp #$05
     bne @storeSpeed
+    ; Never runs: no scroll preset that a map header selects has a speed nibble of 7 or 15.
     lda #$08
 @storeSpeed:
     sta a:layerScrollState+7,y
 @done:
     rts
 @mode8Wave:
+    ; Never runs: no scroll preset that a map header selects has a mode nibble of 8 (presets 5 and 9 do).
     lda #$01
     sta a:layerScrollState+2,y
     sep #$10
@@ -163,6 +167,7 @@ Layer_SetScrollMode:
 ; axis Y+$10 with the word at +X+2 (the preset record itself: the A * 2 it computes is never used), then
 ; mode 3 at +2 of axes Y+$10 and Y+$20 (Y is already advanced: the first axis keeps mode 0, and for layer 2 the second store lands at layerScrollState+$42, past the four records). In: X = record offset (kept), Y = axis offset.
 ; Out: Y = Y+$10. 8-bit A. RTS.
+; Never runs: called only for a non-zero byte-3 nibble of the scroll preset, which no preset a map header selects has.
 Layer_SetWaveFromTable:
     .a8
     and #$0F
@@ -189,6 +194,7 @@ Layer_SetWaveFromTable:
 
 ; Stores wave parameters for axis Y from the word in A: layerScrollState +$0A = (A & $1F) << 5,
 ; +$0C = bits 5-7 of A + 1, +$0E = high byte of A + 1 (word), +$06 = 0 (word). Leaves 8-bit A. RTS.
+; Never runs: called only for wave scrolling; no map header selects a scroll preset with a wave nibble (8: presets 5 and 9) or a byte-3 nibble (20-31, the $FF fill).
 Layer_SetWaveParams:
     rep #$20
     .a16

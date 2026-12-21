@@ -90,6 +90,7 @@ Setup_CopyPaletteRow:
     rts
 
 ; Empty routine (RTS); target of the skip-word opcodes.
+; Never runs: reached only from Setup_OpSkipWord and Setup_OpSkipWordAlt (set-up opcodes $14 and $15), which no set-up script uses.
 Setup_DoNothing:
     rts
 
