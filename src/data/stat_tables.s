@@ -1654,15 +1654,27 @@ Ai_TypeTable:
     .addr .loword(SpriteFrames_D2+462)
     .incbin "assets/vm/ai_types.bin", $F64, $1
     .addr .loword(AnimTable_TypeE0)
-    .incbin "assets/vm/ai_types.bin", $F67, $B
+    .addr .loword(FrameList_Set5+336)
+    .incbin "assets/vm/ai_types.bin", $F69, $2
+    .addr .loword(AttackAnim_ByMonsterType+128)
+    .addr .loword(AttackAnim_ByMonsterType+128)
+    .incbin "assets/vm/ai_types.bin", $F6F, $3
     .addr .loword(SpriteFrames_D2+974)
     .incbin "assets/vm/ai_types.bin", $F74, $1
     .addr .loword(AnimTable_TypeE0)
-    .incbin "assets/vm/ai_types.bin", $F77, $B
+    .addr .loword(FrameList_Set5+336)
+    .incbin "assets/vm/ai_types.bin", $F79, $2
+    .addr .loword(AttackAnim_ByMonsterType+128)
+    .addr .loword(AttackAnim_ByMonsterType+128)
+    .incbin "assets/vm/ai_types.bin", $F7F, $3
     .addr .loword(SpriteFrames_D2+1486)
     .incbin "assets/vm/ai_types.bin", $F84, $1
     .addr .loword(AnimTable_TypeE0)
-    .incbin "assets/vm/ai_types.bin", $F87, $B
+    .addr .loword(FrameList_Set5+336)
+    .incbin "assets/vm/ai_types.bin", $F89, $2
+    .addr .loword(AttackAnim_ByMonsterType+128)
+    .addr .loword(AttackAnim_ByMonsterType+128)
+    .incbin "assets/vm/ai_types.bin", $F8F, $3
     .addr .loword(SpriteFrames_D3+1520)
     .incbin "assets/vm/ai_types.bin", $F94, $1
     .addr .loword(AnimTable_TypeF9)

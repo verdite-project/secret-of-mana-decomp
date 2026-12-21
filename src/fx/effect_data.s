@@ -34,9 +34,7 @@ Fx_BurstEffects:
     .addr .loword(Fx_BurstBlocks)
     .incbin "assets/misc/fx_effects_fa91.bin", $92, $2
     .addr .loword(Anim_ColorSets+1740)
-    .incbin "assets/misc/fx_effects_fa91.bin", $96, $2
-    .addr .loword(Map_ScrollPresets)
-    .incbin "assets/misc/fx_effects_fa91.bin", $9A, $6
+    .incbin "assets/misc/fx_effects_fa91.bin", $96, $A
     .addr .loword(Fx_BurstBlocks)
     .incbin "assets/misc/fx_effects_fa91.bin", $A2, $2
     .addr .loword(Anim_ColorSets+1740)

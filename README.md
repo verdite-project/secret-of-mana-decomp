@@ -124,10 +124,21 @@ Start at [docs/README.md](docs/README.md). The main pages:
   original and a rotated ROM: a boss fight (9,312 frames) identical in picture, sound writes and
   sound chip state; 30 spell casts (14,312 frames) identical except 6 sound-chip frames traced to
   timing; one boss area (12,812 frames) with 4 picture frames that are the original game's own
-  HDMA behaviour. These jobs, and the work-RAM comparison, were run on an earlier rotated build;
+  HDMA behaviour. The work-RAM comparison was run on an earlier rotated build;
   [docs/relocation.md](docs/relocation.md) has the details.
+- **Jobs on both ROMs.** 103 more jobs (doors, events, spell casts, weapons, landings, forced
+  boss fights; 242,100 frames) were run on the original and on a rotated ROM from save states
+  made separately for each. 80 are identical in picture, sound writes and sound chip state. Two
+  showed relocation gaps, each traced to the instruction that read the wrong word and closed: a
+  "no colours" zero word that had been typed as a pointer, and three object type records whose
+  animation pointers are stored with an offset. The other 21 differ in single frames of the
+  picture (9 jobs), of the sound chip state (11) or in the frames of one sound transfer (1), with
+  identical sound writes; that pattern fits timing, but those frames were not traced. These jobs
+  ran on the rotated builds before the two fixes; only the two that showed a gap were repeated on
+  the fixed builds.
 - **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
-  inputs) execute 47,159 of the 190,897 code bytes (24.7 %). All emulator runs together (story-order play and actions started through the
+  inputs) execute 47,159 of the 190,897 code bytes (24.7 %); with the status-screen inputs and
+  the 103 jobs run on both ROMs, 152,909 (80.1 %). All emulator runs together (story-order play and actions started through the
   game's own event script engine) executed 74.7 %; with the forced runs, 88.7 %. The other
   11.3 % has never been executed and is named and checked from reading the code only. Not
   reached: AI opcode handlers that no script uses (57.7 % of the `ai` code ran), spells cast on
@@ -257,9 +268,11 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   explanations of the frames in which a relocated ROM's sound-chip or work-RAM snapshot differs
   rest on that emulator's timing model (when it advances the sound CPU, where it starts a DMA).
   Checking them on a console was not possible.
-- **Code never executed.** 11.3 % of the code bytes never ran in any emulator run, and 75 % did
-  not run in the inputs used for the relocation comparison. That code is named, commented and
-  relocation-checked from the source alone.
+- **Code never executed.** 11.3 % of the code bytes never ran in any emulator run, and 19.9 %
+  did not run in any input or job that was compared on the original and a relocated ROM. That
+  code is named, commented and relocation-checked from the source alone. The two gaps that the
+  job runs found were both in data that earlier static scans had passed, so more gaps of that
+  kind in the uncompared part are likely.
 - **The level 8 CHANGE FORM crash.** A level 8 cast of spell `$18` on a set-up boss makes
   `SetupObj_RotateColorRange` rotate 64 KB of work RAM, and the CPU runs away about 20 frames
   later. It is an original defect that normal play can reach
@@ -274,7 +287,12 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
 - **Relocation, open points** (details in [docs/relocation.md](docs/relocation.md#open)):
   - `C7:6117` reads five addresses in bank D3 with an index whose high byte is left in B; they
     are not pinned by a `unit`.
-  - Out-of-range ids could make two tables read past their units; none was seen.
+  - Out-of-range ids could make one table read past its unit; none was seen.
+  - Nine jobs differ from the original in single picture frames and eleven in single sound-chip
+    frames on the rotated ROM; they look like timing and were not traced.
+  - 160 zero words of the spell table's missile-script column are typed as pointers and move in
+    a shifted build; the code reads them only for spell kinds that have a script (read from the
+    code, not run).
   - A monster record used in two sprite-frame banks would need its frame word valid in both;
     not checked against the AI scripts.
   - Five tileset runs read their last tiles from the start of bank C0 (code bytes), so a build
