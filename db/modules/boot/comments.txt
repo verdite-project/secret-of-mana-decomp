@@ -7,6 +7,7 @@
 7E:801A head Frees every area's owner map and VRAM units, then the area table. Unreferenced.
 7E:805F head Returns the area record for a layer code. In: A = layer code ($80 objects, $40/$44/
 7E:805F head $48/$4C BG1-BG4; bits 0-1 ignored). Out: A = record address. No locals (D = S+1).
+7E:805F head Reads tileAreas through DB, which it does not set: the caller's DB must be $7F.
 7E:809B head Allocates a tile area: an owner map of one byte per tile, enough VRAM units of
 7E:809B head 1K words (Vram_AllocUnits) for the tiles at that depth, and queues the matching
 7E:809B head base-address register (OBSEL name-base bits 0-2, BG12NBA or BG34NBA nibble).
@@ -34,8 +35,8 @@
 7E:8411 head Packs a colour (3 bytes, components 0-31) into a BGR555 word.
 7E:8411 head   In: X = colour. Out: A = colour word.
 7E:8444 head Marks the lookup entries at one offset from every palette colour: entries still
-7E:8444 head 0 get that palette colour's number ($0F + index). Components that leave 0-31 are
-7E:8444 head skipped. In: X = offset (3 signed bytes). Out: A = number of entries filled.
+7E:8444 head 0 get that palette colour's number ($0F + index). A colour with a component that leaves
+7E:8444 head 0-31 is skipped. In: X = offset (3 signed bytes). Out: A = number of entries filled.
 7E:84AE head Checks whether an offset is already in a list. In: X = offset, Y = list start
 7E:84AE head (scanned up to X, 4 bytes per entry). Out: A = 0 if found.
 7E:84EB head Spreads an offset with every combination of component signs (8 variants), skipping
@@ -52,7 +53,9 @@
 7E:8686 head CGRAM DMA (type $0A) of it to colours $0F-$F6.
 7E:86F1 head Finds the palette colour nearest to a colour (sum of squared component distances)
 7E:86F1 head and stores its number in picColourLookup. In: X = lookup index, Y = colour (read
-7E:86F1 head with the caller's DB). Out: A low = colour number ($0F-$F6).
+7E:86F1 head with the caller's DB). Out: A low = colour number ($0F-$F6). The best distance is compared
+7E:86F1 head as a word but starts with only its low byte set ($FF): its high byte is whatever the stack
+7E:86F1 head held, and when no colour is nearer than that start value the entry stays 0 and A = 0.
 7E:87C9 head Maps a decoded colour to a palette colour number through the lookup table,
 7E:87C9 head computing the nearest colour when the entry is still empty.
 7E:87C9 head   In: X = colour (3 bytes). Out: A = colour number.
@@ -96,7 +99,9 @@
 7E:8D1A head (message type 1), receives the tilemap buffer in its first message, sets up the
 7E:8D1A head raster effects and scrolls in line after line until the string list ends, then
 7E:8D1A head stops them and reports again (type 2). Ends with RTL.
-7E:8DA0 head Exit routine of the text crawl task: stops the HDMA.
+7E:8DA0 head Exit routine of the text crawl task: stops the HDMA. Ends with RTS although Task_Resume
+7E:8DA0 head enters exit routines with a far return address on the stack: the RTS still lands in
+7E:8DA0 head Task_ReturnTrampoline, which is in this bank, and leaves the bank byte on the task stack.
 7E:8DAC head Stops the captions' HDMA channels.
 7E:8DCD head Main routine of the caption task (descriptor 7E:5EAA). Like Crawl_TaskMain, but
 7E:8DCD head shows one line at a time from string $1BE on: fades it in over 31 steps, holds 240
@@ -116,13 +121,14 @@
 7E:8F8F head Claims a free HDMA channel for request X: scans hdmaChannelOwners from channel 7 down,
 7E:8F8F head records the current task as owner and stores the channel bit in DmaRequest::vmainOrChannel.
 7E:8F8F head Out: X = request, or X = 0 (and DmaRequest::type cleared) when all 8 are taken.
-7E:8FC7 head Takes a free request from dmaRequestPool (first with type 0). In: A low = type (1-5), A high
+7E:8FC7 head Takes a free request from dmaRequestPool (first with type 0). In: A low = type (1-5, + 8 to
+7E:8FC7 head have Dma_ReleaseDone free the source block; the tables are indexed by bits 0-2), A high
 7E:8FC7 head = group: 1-$20 also counts the request in dmaGroups, $FF means do not wait. When the pool is
 7E:8FC7 head full it kicks the queue (Dma_Kick) and waits a frame until one frees, unless group is $FF.
 7E:8FC7 head Sets type, group and dmap / vmainOrChannel / bbad from dmaTypeDmap / dmaTypeVmainOrChannel / dmaTypeBbad;
 7E:8FC7 head type 5 (HDMA) also claims a channel (Dma_AllocHdmaChannel). Out: X = request, 0 if none.
 7E:9066 head Frees DMA request X (0 = nothing): uncounts it from its dmaGroups counter (groups 1-$20;
-7E:9066 head note a counter that drops to 1 is stored as 0), for type 5 (HDMA) clears its channel bit in
+7E:9066 head note a counter that drops to 1 is stored as 0, and one that is 0 becomes $FF), for type 5 (HDMA) clears its channel bit in
 7E:9066 head hdmaEnableShadow, its hdmaChannelOwners entry and, for channel 0, hdmaChannel0Request;
 7E:9066 head then clears DmaRequest::type. HDMAEN itself is left to Dma_RunQueue.
 7E:90DA head Submits DMA request X (0 = nothing). Type 5 (HDMA): programs the channel in
@@ -179,7 +185,8 @@
 7E:968D head waits for the reply, decodes the picture (Pic_Decode), reports again (type 4), waits for
 7E:968D head the reply and cleans up. RTL.
 7E:9716 head In: X = tilemap. Copies $C0 bytes from 7E:5000 into the tilemap, allocates 8
-7E:9716 head palettes and loads the last one from 7E:5140. Called by Title_LoadGraphics.
+7E:9716 head palettes (Pal_Alloc from 8: the sprite palettes) and loads colours 8-15 of the last one
+7E:9716 head from the 8 words at 7E:5140, then uploads it. Called by Title_LoadGraphics.
 7E:9763 head In: X = address in bank $7F. Copies the $100 bytes at 7E:50C0 there (the bottom rows of
 7E:9763 head the picture's tilemap).
 7E:9793 head Positions the group's 9 sprite objects: FlyerVars::frame selects a 9-entry list of 2-byte
@@ -207,8 +214,9 @@
 7E:9AA4 head (M7A x M7B). DB = 0.
 7E:9AD4 head 8x8 inverse Walsh-Hadamard transform of the block at D (page-aligned), in place: columns
 7E:9AD4 head into $80-$FF of the page as scratch, then rows back, rounded (+4) and divided by 8.
+7E:9AD4 head Returns with D = block + $10 (not restored) and A 16-bit.
 7E:9D0E head In: X = previous DC value, D = block. Reads, dequantises and transforms one block.
-7E:9D0E head Out: X = the block's DC value (the next block's base).
+7E:9D0E head Out: X = the block's DC value (the next block's base); D = block + $10.
 7E:9D1E head Maps the 64 pixels (4 bytes each) of a converted block to palette numbers (Pic_MapColour),
 7E:9D1E head storing them over the start of the buffer, turns the 8x8 numbers into an 8bpp tile at
 7E:9D1E head buffer + $C0 and uploads it (Pic_UploadBlockTiles). In: X = buffer (a luminance block).
@@ -242,7 +250,7 @@
 7E:A14E head 16 bits at a time) until a leaf. Out: A = leaf value.
 7E:A1A7 head In: X = bit reader. Returns the next coefficient: a pending zero run (+7 of the reader,
 7E:A1A7 head bit 7 set) gives 0; otherwise decodes a symbol: bit 7 set = run of (n & $7F) + 1 zeros,
-7E:A1A7 head else a 7-bit signed value (sign in bit 6).
+7E:A1A7 head else a 7-bit signed value (sign in bit 6), sign-extended to 16 bits in A. X is kept, Y is not.
 7E:A1E2 head Installs the frame IRQ: V-IRQ at line $C0 (VTIME), irqVector = JML Irq_Handler, the NMI
 7E:A1E2 head vector's first byte = RTI; counts irqUseCount up, acknowledges TIMEUP/RDNMI, waits for
 7E:A1E2 head the start of a vblank and enables the V-IRQ (nmitimenShadow bit 5).
@@ -337,7 +345,8 @@
 7E:AAFF head Creates a task (not yet ready) from a 10-byte descriptor, copied to the frame: +0 entry,
 7E:AAFF head +2 bank, +3 priority, +4 exit routine, +8 private block size. Takes a block from taskFreeHead,
 7E:AAFF head sets creatorId (current task, or 1), stack slot, priority, state 8, a timer and the private
-7E:AAFF head block (Mem_AllocFilled, when the size is nonzero). In: A low = descriptor bank, X = address.
+7E:AAFF head block (Mem_AllocFilled, when the size is nonzero; A holds the timer's address then, so the
+7E:AAFF head block is filled with that address's low byte, not 0). In: A low = descriptor bank, X = address.
 7E:AAFF head Out: X = task block, 0 when none is free.
 7E:AB88 head Creates a task (Task_Create) and makes it ready, counting it in taskLiveCount; interrupts off
 7E:AB88 head meanwhile. In: A low = descriptor bank, X = descriptor. Out: X = task block (0 = failed),
@@ -366,7 +375,8 @@
 7E:AE37 head If tap-status bit 6 is set while the screen is at full brightness: sound command $F6, then
 7E:AE37 head toggles the pause marker every $30 frames (own timer), dropping pad messages and passing
 7E:AE37 head other messages back to itself, until the bit clears; removes the marker, sound command $F7.
-7E:AE37 head X preserved (Title_WaitForMessage's timeout).
+7E:AE37 head X preserved (Title_WaitForMessage's timeout). Bit 6 means a multitap in controller port 1
+7E:AE37 head (Joy_PollTapStatus); the marker is the adapter error notice, string $1A2.
 7E:AF0B head Boot entry (C1:4CF6): Boot_Init, runs the title task (descriptor 7E:6488) under the scheduler,
 7E:AF0B head then enters the game: Stub_Ui_Init, Stub_RingMenu_Init and JML Stub_Title_RunFileSelect.
 7E:AF28 head Alternative boot entry (C1:4D0B): Boot_Init and runs the second sequence (task 7E:5EC3)
@@ -404,8 +414,10 @@
 7E:B258 head Appends message X to a task's queue; when the queue was empty (0 or $FFFF) it becomes the
 7E:B258 head head and the task is woken (Task_MakeReady). Interrupts off meanwhile. In: A low = task id,
 7E:B258 head X = message. Out: A = $FFFF when delivered, 0 when there is no such task (message not freed).
+7E:B258 head X and Y are not kept.
 7E:B2AB head As Msg_Send but puts the message at the front of the queue (Irq_Handler, to give a
 7E:B2AB head preempted task its message back). In: A low = task id, X = message. Out: A = $FFFF / 0.
+7E:B2AB head X is not kept.
 7E:B2FB head Waits (Task_Yield, state 4) until a message arrives. Out: X = message (never 0).
 7E:B342 head Allocates the 6-byte star record (+0 sprite object, +2 phase, +4 hold counter) and a
 7E:B342 head sprite object of type $0B: palette byte 8 (Spr_WriteOam uses bits 0-2, so palette 0),
@@ -485,7 +497,8 @@
 7E:B97A head Loads the background (AltScene_LoadBackground), allocates the 24-byte scene record
 7E:B97A head (+0 nine sprite objects, +$12 frame, +$14 frames to wait, +$16 palette) and creates
 7E:B97A head its 9 sprite objects with the palette from 7E:5180 at the positions in
-7E:B97A head altSceneSpritePos (y + $86, x + $60). Out: X = record.
+7E:B97A head altSceneSpritePos (y + $86, x + $60). Out: X = record. A is not loaded for Spr_Alloc: the
+7E:B97A head type is 9 for the first object and the low byte of the previous object's address after.
 7E:BA01 head In: X = scene record. Endless: AltScene_Animate, then wait +$14 frames.
 7E:BBE7 head Marks a palette buffer free (first word $8000). Unreferenced.
 7E:BD4F head In: X = palette buffer, A = first | last << 8. Rotates the colours first..last down
@@ -504,7 +517,7 @@
 7E:AEC4 head In: X = frames (0 = use the task's timer). Waits for a message after pause handling.
 7E:AEC4 head A controller message ($FE) with payload 1 (button) returns A = 0, X = 0; other
 7E:AEC4 head controller messages are dropped and the wait goes on with X = 0 (the task's timer, so
-7E:AEC4 head the rest of the time). Out: X = message, or 0 with
+7E:AEC4 head the rest of the time). Out: X = message (A = its kind - $FE), or 0 with
 7E:AEC4 head A = 1 on timeout.
 7E:BF2A head In: A low = bank, X = address of a 64-byte 8bpp tile. Copies it to a heap block,
 7E:BF2A head claims the next picture tile and queues its upload with request type 9 (the heap
@@ -535,7 +548,7 @@
 7E:C25B head byte (wrapping at 15), which becomes previous - itself. Out: A = that byte (high 0),
 7E:C25B head X = new index, Y = old index.
 7E:C288 head Random number below n. In: A low = n (0 means 256). Draws Rng_Step bytes masked to the
-7E:C288 head bit length of n - 1 until one is below n. Out: A = 0..n-1 (high byte 0).
+7E:C288 head bit length of n - 1 until one is below n. Out: A = 0..n-1 (high byte 0). X, Y clobbered.
 7E:C2D9 head Seeds the generator. In: X = seed ($7524 when 0). Fills rngState's 15 bytes from a
 7E:C2D9 head 15-bit LFSR (bit 0 xor bit 14 enters at bit 14; each byte is the low byte of the state
 7E:C2D9 head shifted right once, taken when bit 0 is set),
@@ -572,7 +585,8 @@
 7E:C73B head In: X = buffer. Out: X = the tilemap record using it, 0 if none.
 7E:C76D head In: A = layer code | size (bits 0-1: 0 = 32x32, 1/2 = 64x32 or 32x64, 3 = 64x64).
 7E:C76D head Allocates a zeroed buffer ($800/$1000/$2000 bytes) and VRAM units, queues the BGnSC
-7E:C76D head register and zero scroll registers. Out: X = buffer.
+7E:C76D head register and zero scroll registers. Out: X = buffer. The layer code is $10 + 4 * (BG
+7E:C76D head number - 1): bits 2-3 pick the BG, and A & $FC is the Vram_AllocUnits owner.
 7E:C826 head In: X = buffer. Frees a tilemap buffer and its VRAM units.
 7E:C858 head Meant to return the BG's tilemap buffer, but reads the record at X, not the record
 7E:C858 head Tmap_GetRecord returns in A. In: A = layer code. Out: X = buffer of record X.
@@ -709,10 +723,11 @@
 7E:D5DE head Frees the owner bytes. Unreferenced.
 7E:D5F3 head In: A low = units, A high = owner (layer code; its high nibble is the alignment step in
 7E:D5F3 head units: 4 for BG tiles, 8 for OBJ, 1 for Tmap_Alloc's tilemaps). Finds that many free consecutive units at an aligned start and
-7E:D5F3 head marks them with the owner. Out: A low = first unit, $FF if none.
+7E:D5F3 head marks them with the owner. Out: A low = first unit, $FF if none. An owner with high
+7E:D5F3 head nibble 0 would never leave the alignment loop.
 7E:D678 head In: A low = unit. Frees every unit whose owner byte equals that unit's (all VRAM of the
 7E:D678 head same layer code). A, X clobbered.
-7E:D6B3 head In: X = VRAM word address. Out: A = the owner byte of its 1K-word unit.
+7E:D6B3 head In: X = VRAM word address. Out: A = the owner byte of its 1K-word unit. X clobbered.
 7E:C412 head Resumes Util_Copy after the MVN it built in its stack frame: that code ends with RTL to this
 7E:C412 head   address (pushed as Util_CopyResume-1), so no instruction branches here.
 7E:C4A6 head Resumes Util_CopyFar after the MVN built in its stack frame (return address pushed at 7E:C48C).

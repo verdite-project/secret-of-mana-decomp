@@ -14,6 +14,12 @@ C1:30AD .bankbyte(Fx_ZeroWord)
 C1:2F16 .lobyte(Fx_Nmi)
 C1:2F1C .hibyte(Fx_Nmi)
 C1:2F22 .bankbyte(Fx_Nmi)
+# Fx_Nmi: source of the CGRAM upload
+C1:2FC9 .loword(bgPaletteShadow)
+# Fx_BeginSpellEffect: the same upload queued once at the start
+C1:39F4 .loword(bgPaletteShadow)
+# Fx_InitSprites: the game's OAM buffer is the sprite pool's buffer
+C1:3DC3 .loword(oamBuffer)
 
 # DMA descriptor kinds
 C1:2919 FX_DMA_HDMA

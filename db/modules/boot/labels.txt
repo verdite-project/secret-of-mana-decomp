@@ -348,7 +348,7 @@
 7E:98A9 local   addXPosHigh
 7E:98CE local   moveLoop
 7E:98EC local   storeFrame
-7E:98F0 local   checkAbove
+7E:98F0 local   checkLeftEdge
 7E:9AB4 local   valueLoop
 7E:9AD2 local   tableEnd
 7E:9AD9 local   columnLoop
@@ -616,12 +616,12 @@
 7E:C17C local   nextQueued
 7E:C181 local   return
 7E:C1A3 local   flushListLoop
-7E:C1D0 local   secondShadowByte
+7E:C1D0 local   storeTwiceWord
 7E:C1E2 local   nextFlush
 7E:C1E7 local   queuedList
 7E:C1EA local   queuedListLoop
 7E:C206 local   storeShadow
-7E:C225 local   queuedSecondShadow
+7E:C225 local   storeQueuedTwiceWord
 7E:C237 local   nextQueued
 7E:C23C local   freeLast
 7E:C24A local   resetQueue
