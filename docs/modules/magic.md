@@ -80,7 +80,7 @@ reload).
 ## Spell model
 
 The 64-byte spell record is reached through `spellRecordPtr` with `Y = $2AA0 + byte` (`$3A`
-monster power, `$3B` hit, `$3C` element, `$3D` status, `$3F` MP cost). Damage:
+power for a character caster, `$3B` hit, `$3C` element, `$3D` status, `$3F` MP cost). Damage:
 `(effectPower + casterMagicStat) * (skillLevel + 2) / 2`, the weapon hit-rate roll, the element
 factor, divided by `spellTargetCount`. Status duration (`statusDuration`) = damage / 4 or
 effectPower / 4 - magicDefense / 2 (at least 20).

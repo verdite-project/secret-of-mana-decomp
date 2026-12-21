@@ -285,7 +285,7 @@ without doing anything on a sound-effect channel (the operands are still consume
 | `$F1` | `loop_end` | 0 | |
 | `$F2` | `end` | 0 | stop the channel |
 | `$F3` | `tempo n` | 1 | music only |
-| `$F4` | `tempo_fade t, n` | 2 | music only |
+| `$F4` | `tempo_fade t, n` | 2 | music only (on a sound-effect channel the handler still stores `t` in `tempoFadeTicks` before the test) |
 | `$F5` | `unused_f5 a` | 1 | handler is a bare `RET` |
 | `$F6` | `unused_f6 a, b` | 2 | handler only skips the operands |
 | `$F7` | `unused_f7 a, b` | 2 | handler only skips the operands |

@@ -122,7 +122,7 @@ lines for the filler.
 | `cN` | in the opcode | counter 0-3 (4 bits; `inc`/`dec` wrap) |
 | byte `$XX` | 1 | |
 | word `$XXXX` | 2 | little endian |
-| object `obj` | 1 | `self` (`$80`), `ta` (`$81`, the record in target A), `tb` (`$82`), `$00-$7F` slot number, `$83-$FF` the block `7E:CA80 + c` (the code adds c, not `$100 * c`), c = character index of the running record (bits 9-10 of its address) |
+| object `obj` | 1 | `self` (`$80`), `ta` (`$81`, the record in target A), `tb` (`$82`), `$00-$7F` slot number, `$83-$FF` the block `7E:CA80 + c` (the code adds c, not `$100 * c`), read through `statBlock` (`+$180`), so the byte is at `7E:CC00 + c + offset`, c = character index of the running record (bits 9-10 of its address) |
 | call target | 2 | **big endian** absolute script address |
 | branch | 1-2 | see above |
 
@@ -135,7 +135,10 @@ lines for the filler.
 y = `screenY - height`): `1` up to 16 pixels, `2` up to 32, `4` up to 48, `8` up to 64, `$10`
 up to 96, `$30` farther. An axis difference of 256 or more gives `8` (an original quirk).
 `d==N` tests one class, `d<=N` a class or nearer, `d>=10` the classes `$10` and `$30`
-(bit 4), `d<20` (signed compare) everything nearer than `$30`.
+(bit 4), `d<20` (meant as a signed compare) everything nearer than `$30`. The signed tests here and in
+`joffscreen` / `jonscreen` are `cmp` followed by `bmi` and `bvs` / `bvc`; CMP does not write V, so the
+overflow half uses whatever V the handler holds (clear on the usual paths, where the tests behave as
+intended).
 
 `Ai_GetDirection` classifies the position of the other object (X) relative to the running one
 (Y). Direction bits: 1 = right, 2 = left, 4 = down, 8 = up (screen directions, y grows
@@ -226,7 +229,7 @@ All 1 byte plus a branch where marked; *seta*/*setb* forms continue.
 | `64`, `6D` | `Ai_OpJnfindMonsterInColumn`, `Ai_OpJnfindMonsterInRow` | `op_64 L`, `op_6D L` | meant as `jnfind monster, vline/hline` (`Ai_IsValidMonster`), but the loop starts at `7E:E006` (not a record start), so it tests byte 6 of records 0-2: probably a typo for `$E600` (slot 3) |
 | `D6` | `Ai_OpJnfindSetTargetAMonsterDistLt20` | `jnfind_seta monster, d<20, L` | none found; when found also sets target A |
 | `F5` | `Ai_OpJmonstersGt` | `jmonsters_gt $n, L` (2+r) | more than n records in slots 3-5 are active and on screen |
-| `5F` / `60` | `Ai_OpJoffscreen` / `Ai_OpJonscreen` | `joffscreen obj, L` / `jonscreen obj, L` (2+r) | obj outside / inside x 8..248, y - height 8..216. (`Ai_GetObjectOperand` also reads the branch byte as an offset; it is discarded) |
+| `5F` / `60` | `Ai_OpJoffscreen` / `Ai_OpJonscreen` | `joffscreen obj, L` / `jonscreen obj, L` (2+r) | obj outside / inside x 8..248, y - height 8..216 (signed tests that rely on V being clear, see [Distances and directions](#distances-and-directions); with V set at entry `joffscreen` takes every object as outside). (`Ai_GetObjectOperand` also reads the branch byte as an offset; it is discarded) |
 | `9F` | `Ai_OpMark` | `mark` | remembers the position |
 | `9D` / `9E` | `Ai_OpJstill` / `Ai_OpJmoved` | `jstill L` / `jmoved L` | position equals / differs from the mark |
 | `A5-B9` | `Ai_OpSetTargetAPartyDist1` ... `Ai_OpSetTargetASpecialDistLe8` | `seta party/monster/special, d==1 ... d<=8` | target A = first match, else `$FF` (row order as in the table: party, monster, special per class) |
@@ -265,7 +268,7 @@ target continue (without acting) when the target is invalid.
 | `EA` | `Ai_OpCastSpellOnGroup` | `act_44_all $a, $b` | 3 | the same with target B's group as targets (slots 0-2 when target B < 3, else slots 3-5; slot + 1 in `spellTargets`, count in `spellTargetCount`), but target B need not be valid, the confusion and `effectState` tests run only when MP is short (and do not stop the cast then unless one fails), and the target loop never advances its record pointer: it tests the group's first record three times, so all three slots or none become targets |
 | `EF` | `Ai_OpChangeType` | `act_81 $a, $b` | 3 | `aiAction` = `$81`, `aiActionArgs` = a, b; yield |
 | `F7` | `Ai_OpAct82` | `act_82 $a, $b` | 3 | `aiAction` = `$82`, ...; yield |
-| `EB` | `Ai_OpPlaySound` | `act_c0 $a, $b` | 3 | `aiAction` = `$C0`, a, b, `aiActionArgs+2` = clamp((x / 2 + 4) / 8, 1, 15); yield |
+| `EB` | `Ai_OpPlaySound` | `act_c0 $a, $b` | 3 | `aiAction` = `$C0`, a, b, `aiActionArgs+2` = clamp((x / 2 + 4) / 8, 1, 15), x = the low byte of `screenX`; yield |
 
 ### Other
 
@@ -276,7 +279,7 @@ target continue (without acting) when the target is invalid.
 | `61` | `Ai_OpTriggerTrapOnTargetA` | `op_61` | 1 | `Stub_Treasure_TriggerTrap` with X = target A record (not checked for validity), Y = running record; cont |
 | `62` | `Ai_OpJmonsterAndPartyNear` | `op_62 L` | 1+r | branch when some monster (slots 3-5, `Ai_IsValidMonster`) is valid and no character is in distance class `$30` |
 | `F6` | `Ai_OpJnoMonsterOrPartyFar` | `op_F6 L` | 1+r | branch when no monster is valid or no character is nearer than class `$30` |
-| `F2` | `Ai_OpJchargeLevel` | `op_F2 $v, L` | 2+r | compares `aiChargeLevel + character` with `attackLevel`: v = 0 -> branch when it is > `attackLevel`, otherwise branch when it is <= `attackLevel` |
+| `F2` | `Ai_OpJchargeLevel` | `op_F2 $v, L` | 2+r | compares `aiChargeLevel + c` (c = bits 9-10 of the record address: right for slots 0-2; slot 3 reads the byte after the 3-byte array, slots 4 / 5 read entries 0 / 1) with `attackLevel`: v = 0 -> branch when it is > `attackLevel`, otherwise branch when it is <= `attackLevel` |
 | `FC` | `Ai_OpToggleWeapon` | `op_FC` | 1 | if `status` high byte `& $DF` = 0: toggles `weaponType` bit 7, `attackRecord` = `weaponAlt` (bit set) or `weapon`, `weaponType` = that bit 7 \| byte 0 of 12-byte `Stats_Weapons` record `attackRecord` (the old low 7 bits are dropped), `Stub_Stats_RecalculateMonster`; cont |
 
 Opcodes not listed are `end`. 147 of the 256 opcodes do not occur in the scripts.
