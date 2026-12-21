@@ -32,7 +32,7 @@ Screen_RestoreAfterMenu:
     sta z:fadeDelay
     sep #$20
     .a8
-    lda #$01
+    lda #SCREEN_FX_FADE
     tsb z:screenEffects
     lda #NMITIMEN_GAME
     sta a:NMITIMEN

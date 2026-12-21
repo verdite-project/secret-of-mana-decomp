@@ -108,7 +108,7 @@ Credits_ClearScreen:
 ; Step 2: clears the current row, then prints characters of the block from creditsTextPos in
 ; creditsText through Credits_CharHandlers ($7C-$7F by code, bytes below $7C as glyphs) until a
 ; handler returns carry set ($7E or $7F); saves the position, requests the tilemap upload
-; and sets menuNmiCount = 3 (frame toggle of the scroll steps). Next step (4 after $7E).
+; and sets creditsScrollPhase = 3 (frame toggle of the scroll steps). Next step (4 after $7E).
 Credits_PrintLine:
     jsr Credits_ClearRow
     ldx a:.loword(creditsRowOffset)
@@ -215,7 +215,7 @@ Credits_CharGlyph:
     clc
     rts
 
-; Step 3: on every second frame (menuNmiCount toggle) scrolls one pixel (bg3ScrollY += 1);
+; Step 3: on every second frame (creditsScrollPhase toggle) scrolls one pixel (bg3ScrollY += 1);
 ; after 16 pixels goes back to step 2 (PrintLine) for the next row.
 Credits_ScrollLine:
     lda a:.loword(creditsScrollPhase)

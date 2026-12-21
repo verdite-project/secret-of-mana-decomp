@@ -101,7 +101,7 @@ Shop_Data:
 RingMenu_EntryGroupOffsets:
     .incbin "assets/tables/ring_offsets.bin"
 
-; 7 words: address of the 6-entry spell group of each spirit in the ring entry words (RingMenu_CollectEntries).
+; 7 words: address of the 6-entry spell group of each spirit in the ring entry words (RingMenu_LoadSpellEntries).
 RingMenu_SpiritSpellGroups:
     .incbin "assets/tables/ring_groups.bin"
 
@@ -109,7 +109,7 @@ RingMenu_Entries:
     .incbin "assets/tables/ring_entries.bin"
 
 ; The discard entry's ring entry word, the word after RingMenu_Entries: appended to field armour
-; rings by RingMenu_RotateToCursor, compared by RingMenu_SetCentre and RingMenu_MarkSelectedEntry.
+; rings by RingMenu_RotateToCursor, compared by RingMenu_CountEntries and RingMenu_MarkSelectedEntry.
 RingMenu_DiscardEntryWord:
     .incbin "rom/D8FF16.bin"
 

@@ -36,7 +36,7 @@ CreditsDup_LoadFont:
     lda #^TitleFont_Lz
     .i16
     ldx #.loword(TitleFont_Lz)
-    ldy #$9400
+    ldy #.loword(uiTileStaging)
     jsl Lz_DecompressFar
     rep #$20
     .a16

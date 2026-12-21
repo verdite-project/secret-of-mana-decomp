@@ -399,8 +399,10 @@ Combat_RollHit:
     cmp z:<rhRoll
     rts
 
-; damageMultiplier from attackSpecies/attackElement against the target's resistMask (1)
+; damageMultiplier from the attackSpecies/attackElement word of the target itself (read with X,
+; the target, like the masks; the attacker's word in Y is never read) against the target's resistMask (1)
 ; and weakMask (4), else 2. Counts down the attacker's saberHits; at 0 removes the saber.
+; In: X = target, Y = attacker (both kept).
 Combat_CheckSpecies:
     rep #$20
     .a16
@@ -483,7 +485,8 @@ Combat_RollStatus:
 ; defence roll, critical, barrier; damage minus defenseRoll <= 0 gives a dodge reaction (and a
 ; "0" for non-characters with nothing pending). Otherwise the damage is added to the target's
 ; pendingDamage; with attackElement bit 6 (moon saber) also to the attacker's pendingHeal, and
-; with the target's absorbFlags bit 5 the other way round (attacker damaged, target healed).
+; with the target's absorbFlags bit 5 the other way round (attacker damaged, target healed,
+; and the attacker's lastHitBy = its own slot).
 Combat_ComputeDamage:
     lda a:.loword(actors+Actor::barrierReduction),x
     sta z:<barrierCut
@@ -614,7 +617,7 @@ Combat_ComputeAttackDamage:
     sta z:<damageAmount
     bra @saberBonus
 @checkAttackUp:
-    bit #$0040
+    bit #BUFF_ATTACK_UP
     beq @saberBonus
     lda z:<damageAmount
     clc

@@ -13,7 +13,7 @@
 ; autoFlightTimer runs out; then flightMode = $80 (bit 1 was set) or $40, eventFlags+2 =
 ; flightMode >> 6, autoFlightActive = 0, sound command 1 and (for $40) World_LoadPaletteFar.
 ; Flying to a target (bit 0): heading = autoFlightHeading plus a sine sway, altitude from the
-; timer, WorldMap_AutoFlightStep, fades in on the last $40 frames; at 0 flightView = $80 and
+; timer, WorldMap_AutoFlightStep, fades out over the last $40 frames (INIDISP = timer / 4); at 0 flightView = $80 and
 ; jmp WorldMap_LandAndEnterField. Neither: spins (heading - 4), sets autoFlightScale and lands
 ; when the timer underflows; while the timer is $100 or more it falls through into
 ; WorldMap_AutoFlightStep.
@@ -593,7 +593,8 @@ WorldMap_OrbitStep:
 
 ; Arrival reveal: steps autoFlightFracY by $2D (mod $400, so every offset comes up once in 1024
 ; calls) and copies that byte of arrivalTiles to arrivalTilesShown, which the NMI uploads while
-; arriving (revealTileSource). Called once per orbit step.
+; arriving (revealTileSource). Called once per orbit step: 1022 times in an arrival (timer $3FF),
+; so offsets 0 and $3D3 are not reached.
 ; In: DB = $7E (the absolute operands are bank $7E). Out: A 8-bit, X = offset.
 WorldMap_RevealArrivalByte:
     rep #$20

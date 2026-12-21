@@ -208,7 +208,7 @@ Event_OpWarpSavedMap:
     .a16
     inc z:eventScriptPtr
     lda a:returnDoor
-    ora #$0800
+    ora #EVENT_ID_DOOR
     brl Event_Trigger
 
 ; Opcode $0E: opens the sell menu: Event_BeginShopMenu (X = eventOtherActor), Stub_Shop_OpenSell with
@@ -275,7 +275,7 @@ Event_OpWarp:
     lda z:eventOpcode
     xba
     and #$03FF
-    ora #$0800
+    ora #EVENT_ID_DOOR
     brl Event_Trigger
 
 ; Opcode $1C: steps 2 bytes, triggers id $0C00 + operand (Event_Trigger: flight to the Map_SpotsC00 cell),
@@ -455,7 +455,8 @@ Event_OpCall:
 
 ; Opcode $28: operand 0 waits for a button (EVENT_WAIT_BUTTON; clears controllerNewButtons of
 ; eventTriggerActor's controller), otherwise waits operand frames (eventWaitTimer, EVENT_WAIT_TIMER).
-; Steps 2 bytes and ends the frame.
+; Steps 2 bytes and ends the frame. The controller index is controllerMask - 1 (3 -> 2) with no test for
+; a mask of 0, which gives index $FF (the 0 then goes to 7E:01CB; Event_WaitButton uses controller 0 there).
 Event_OpWait:
     lda z:eventOperand
     bne @timed
@@ -657,7 +658,7 @@ Event_OpScreenEffect:
     sta a:effectCounter
     lda z:brightness
     sta a:flashSavedBrightness
-    lda #$04
+    lda #SCREEN_FX_FLASH
     tsb z:screenEffects
     bra @continue
 @notFlash:
@@ -727,7 +728,7 @@ Event_OpScreenEffect:
     .a8
     cmp #$08
     bne @continue
-    lda #$08
+    lda #SCREEN_FX_RECENTRE
     tsb z:screenEffects
     lda #EVENT_WAIT_SCREEN
     sta z:eventState

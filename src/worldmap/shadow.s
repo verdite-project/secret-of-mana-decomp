@@ -10,9 +10,10 @@
 .export WorldMap_NmiUploadLines, WorldMap_InstallUnpacker, WorldMap_DrawInitialView
 .export WorldMap_UnpackRowAt
 
-; Shadow window set-up: shadowWindowState = 0, W12SEL = 0; builds the 16-line shape in
-; shadowWindowLines+2 (left = $80 - w, right = w | $80, w from WorldMap_ShadowScaleTables), the
-; two list headers (count 1) and DMA channel 7 from WorldMap_ShadowHdmaParams.
+; Shadow window set-up: shadowWindowState = 0, W12SEL = 0; builds 16 shape lines in
+; shadowWindowLines+2 (left = $80 - w, right = w | $80, w from WorldMap_ShadowScaleTables), then
+; the window-off pair (1, 0) at +0 and at +32 (over the 16th line), and DMA channel 7 from
+; WorldMap_ShadowHdmaParams.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_InitShadowWindow:
     sep #$30
@@ -60,7 +61,7 @@ WorldMap_UnusedBytes2:
     .byte $00, $00, $00, $00
 
 ; Shadow under Flammie in the perspective view: skipped in the overhead view, in scripted flight
-; and while shadowWindowState is nonzero, and above altitude $70. Picks shadowLine and a width
+; and while shadowWindowState is nonzero, and at altitude $70 or more. Picks shadowLine and a width
 ; table by altitude (WorldMap_ShadowLineByAltitude / WorldMap_ShadowWidthTables), a scale table
 ; (WorldMap_ShadowScaleTables; +$20 on alternate 8-frame spans while Up/Down is held without
 ; Left/Right, +$10 moving backward) and a centre table by Left/Right

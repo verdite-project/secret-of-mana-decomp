@@ -86,7 +86,7 @@ FlatMap_NmiTrampoline:
     .byte $5C
     .faraddr FlatMap_Nmi
 
-; Flat map NMI: frameCounter + 1; a fade step (FlatMap_NmiFade) when flatNmiWait & flatFadeEnable
+; Flat map NMI: frameCounter's low byte + 1 (8-bit inc); a fade step (FlatMap_NmiFade) when flatNmiWait & flatFadeEnable
 ; is nonzero with bit 7 clear; then flatNmiWait = 0. Saves A and DB; DB = 0 inside.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
 FlatMap_Nmi:

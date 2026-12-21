@@ -76,7 +76,7 @@ BattleMsg_Update:
     jmp @queueEmpty
 @checkWindow:
     lda a:dialogueRequestLog
-    bit #$20
+    bit #DIALOGUE_REQ_WINDOW
     bne @advance
     jsr BattleMsg_OpenWindow
 @waitWindow:
@@ -149,7 +149,7 @@ BattleMsg_Update:
     rtl
 @queueEmpty:
     lda a:dialogueRequestLog
-    bit #$20
+    bit #DIALOGUE_REQ_WINDOW
     beq @closed
     jsr BattleMsg_CloseWindow
 @closed:
@@ -633,7 +633,8 @@ BattleMsg_QueueMagicSkillUp:
     jsr BattleMsg_PutLevelNumber
     rtl
 
-; Queues Lunar Magic outcome message A (BattleMsg_EffectTexts).
+; Queues Lunar Magic outcome message A (BattleMsg_EffectTexts) at the head of the queue. A's high
+; byte must be 0 (the index is taken with a 16-bit TAX). Far.
 BattleMsg_QueueEffectText:
     asl a
     tax
@@ -663,7 +664,8 @@ BattleMsg_QueueStillAlive:
     jsr BattleMsg_PutString
     rtl
 
-; Queues monster attack name A (BattleMsg_AttackNameTexts) at the head of the queue.
+; Queues monster attack name A (BattleMsg_AttackNameTexts) at the head of the queue. A is taken
+; as 16 bits (REP #$30 before the ASL): the caller's high byte of A must be 0.
 ; Far, entry BattleMsg_QueueAttackNameEntry.
 BattleMsg_QueueAttackName:
     phd
@@ -917,7 +919,7 @@ BattleMsg_NewAtHead:
     inc z:<battleMsgCount
     rts
 
-; Zeroes the 30-byte record at battleMessages + Y.
+; Zeroes the 30-byte record at battleMessages + Y. A 16-bit on entry; A = 0 on return, X and Y kept.
 BattleMsg_ClearRecord:
     phx
     phy

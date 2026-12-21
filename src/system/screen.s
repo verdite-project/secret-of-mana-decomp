@@ -108,7 +108,7 @@ Screen_UnusedRts:
 ; frames and when effectCounter runs out normal colour math, and the routine returns there);
 ; bit 3 moves the camera 2 px per axis (Camera_Move) until eventTriggerActor's screen x/y are
 ; in $7F-$81, returning with carry set after a move; bit 4 decrements colourMathTimer every 4
-; frames and at 0 restores TS / CGADSUB from tsShadow / cgadsubShadow.
+; frames and at 0 restores TS / CGADSUB from tsShadow / cgadsubShadow (not reached while bit 3 is set).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Screen_UpdateEffects:
     sep #$30

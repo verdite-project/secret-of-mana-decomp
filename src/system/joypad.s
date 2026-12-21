@@ -50,21 +50,21 @@ Joypad_Poll:
     beq @checkReset1
     stz z:joypadHeld
 @checkReset1:
-    cmp #$3030
+    cmp #JOY_SELECT|JOY_START|JOY_L|JOY_R
     beq Joypad_SoftReset
     lda z:joypadHeld+2
     bit #$000F
     beq @checkReset2
     stz z:joypadHeld+2
 @checkReset2:
-    cmp #$3030
+    cmp #JOY_SELECT|JOY_START|JOY_L|JOY_R
     beq Joypad_SoftReset
     lda z:joypadHeld+4
     bit #$000F
     beq @checkReset3
     stz z:joypadHeld+4
 @checkReset3:
-    cmp #$3030
+    cmp #JOY_SELECT|JOY_START|JOY_L|JOY_R
     beq Joypad_SoftReset
     jsr Joypad_ApplyButtonConfigs
     lda z:joypadHeld+5
@@ -192,12 +192,12 @@ Joypad_RemapButtons:
     beq @bits2and3
 @exchangeLow67:
     tya
-    and #$C0
+    and #JOY_A|JOY_X
     beq @bits2and3
-    cmp #$C0
+    cmp #JOY_A|JOY_X
     beq @bits2and3
     tya
-    eor #$C0
+    eor #JOY_A|JOY_X
     tay
 @bits2and3:
     txa
@@ -206,7 +206,7 @@ Joypad_RemapButtons:
     bit #$08
     beq @compareHigh6Low7
     tya
-    bit #$40
+    bit #JOY_X
     beq @lowBit6Clear
     bit z:remapPadHigh
     bmi @testBit2
@@ -219,7 +219,7 @@ Joypad_RemapButtons:
     eor #.hibyte(JOY_B)
     sta z:remapPadHigh
     tya
-    eor #$40
+    eor #JOY_X
     tay
 @testBit2:
     txa
@@ -240,7 +240,7 @@ Joypad_RemapButtons:
     eor #.hibyte(JOY_Y)
     sta z:remapPadHigh
     tya
-    eor #$80
+    eor #JOY_A
     tay
 @bits0and1:
     txa
