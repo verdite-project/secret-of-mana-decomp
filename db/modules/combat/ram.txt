@@ -18,7 +18,7 @@
 # --- battle message queue
 7E:FE00 $168 battleMessages     note=12 records of 30 bytes: +0 duration ($60, $30 short, bit 7 re-check status), +1 text, +$10 actor, +$12 status
 7E:FF69 $1D battleMessageText   note=the copy loop writes 30 bytes, one into triggerPositions; copy of the message being shown (textStreamPtr points here)
-7E:FF86 12 triggerPositions     note=per controller 4 bytes: x, y where Party_SaveTriggerPosition marked its character
+7E:FF86 12 triggerPositions     note=per character slot 4 bytes: x, y where Party_SaveTriggerPosition marked the character
 # Scoped scratch / local variables (scope set in context.txt)
 7E:03D8 1 wlWeaponType scope=weaponLevelCalc note=weaponType of the actor, 1 for non-characters
 7E:03D0 2 wlTypeIndex scope=weaponLevelCalc note=X (the actor) with the low byte replaced by weapon type / 2: Y index of the actor's weaponLevels byte
@@ -81,9 +81,9 @@
 7E:03A8 1 mdChestRoll scope=monsterDefeat note=random 1-64 compared with the chest chance
 7E:03A4 1 mdChestChance scope=monsterDefeat note=chestChance byte (bit 7: take one HP), then the trap level band
 7E:03B4 2 rcActor scope=resetCombatState note=record offset of the character
-7E:03B2 1 rcCharsLeft scope=resetCombatState
+7E:03B2 2 rcCharsLeft scope=resetCombatState
 7E:03AC 1 drFlinchBits scope=damageReaction note=status bits 0-1 to set: 1, or 2 when the hit took more than a quarter of the HP
-7E:03A4 1 drReaction scope=damageReaction note=reaction code: $0D monsters, 8 characters, +1 for a heavy hit
+7E:03A4 1 drReaction scope=damageReaction note=reaction code: $0D characters and Shadow X, 8 other monsters, +1 for a heavy hit
 7E:03A8 2 drQuarterHp scope=damageReaction note=hpMax / 4
 7E:03AA 1 drFlinchFrames scope=damageReaction note=damage / 8, at least 6
 7E:03B4 3 scTextPtr scope=statusChangeMsgs note=long pointer to BattleMsg_StatusTexts
@@ -97,7 +97,7 @@
 7E:03A6 1 rhBuffDelta scope=rollHit note=A / 4, added or subtracted by the accuracy buffs: hitChance / 4 under STATUS_TANGLED, otherwise the status byte / 4 (A still holds it)
 7E:0392 1 phAttackerBits scope=pendingHitsResolve note=pendingHits: one bit per attacker slot
 7E:0393 1 phAttackerIndex scope=pendingHitsResolve note=2..0
-7E:03A4 1 phSlotBase scope=pendingHitsResolve note=5 for monsters, 2 for characters: slot = base - index
+7E:03A4 1 phSlotBase scope=pendingHitsResolve note=5 when the subject is a character (attackers are monsters), 2 otherwise: slot = base - index
 7E:03A4 2 sePairIndex scope=skillExpPercent note=input Y: weapon type / spirit; bit 0 selects the nibble
 7E:03A6 1 seLevelPair scope=skillExpPercent note=weaponLevels byte holding two 4-bit levels
 7E:03A4 2 taRight scope=triggerAreaCheck note=trigger x + 12
@@ -128,13 +128,13 @@
 7E:03A4 1 apTemp scope=applyWeapon note=generic name of the cell in Stats_ApplyWeapon; both uses now have routine-local names (agilityQuarter, returnedWeaponBits)
 7E:03B4 2 luActor scope=levelUpMsgs note=the actor (X at entry); BattleMsg_PutLevelNumber reloads X from it
 7E:03A6 1 imItem scope=itemMsgs note=input: item + $48, the argument written after control byte $55
-7E:03A4 1 mlReaction scope=mpLossReaction note=reaction code: 8 characters, $0D monsters, +1 when more than a quarter of the MP was lost
+7E:03A4 1 mlReaction scope=mpLossReaction note=reaction code: $0D characters and Shadow X, 8 other monsters, +1 when more than a quarter of the MP was lost
 7E:03B4 2 ciEquipEntry scope=characterInit note=address (bank $C0) of the character's StartingEquipment entry, read from Character_StartingEquipmentTable
 7E:03AC 2 dsNewBits scope=statusChangeDetect note=status bits that are set now and were not seen
 7E:03A4 1 buBytesLeft scope=battleMsgUpdate note=bytes of the message still to copy
 7E:03CC 1 rnByte scope=randomNext note=the current state byte, added to the lagged one
-7E:03A4 1 tpController scope=triggerPositionSave note=controller number 0-2 of the character
-7E:03AC 1 ieEffect scope=itemEffect note=effect index (low nibble of A), selects Item_EffectHandlers
+7E:03A4 1 tpCharSlot scope=triggerPositionSave note=slot 0-2 of the character whose bit is in the triggering controller's mask (1, 2, 4 -> 0, 1, 2)
+7E:03AC 2 ieEffect scope=itemEffect note=effect index (low nibble of A), selects Item_EffectHandlers
 7E:03A4 1 pcMpLoss scope=pendingChangesApply note=pendingMpLoss, at most 99
 7E:03A4 2 brCut scope=barrierApply note=barrierCut, zero-extended
 7E:03A6 1 aeResist scope=armorElements note=resistance bits of the three armour pieces
@@ -157,8 +157,8 @@
 7E:03A4 1 ttCount scope=trapTrigger note=actors still to visit
 7E:03B4 2 ttActor scope=trapTrigger note=actor offset being visited (+$200 each)
 7E:03A4 2 saProtectMask scope=statusApply note=inverted statusProtect
-7E:03A6 2 saApplied scope=statusApply note=statusApplied on entry
-7E:03B0 2 saNoReaction scope=statusApply note=zero when the actor died here: reaction is then set to $FF
+7E:03A6 2 saApplied scope=statusApply note=statusApplied on entry; written, never read
+7E:03B0 2 saNoReaction scope=statusApply note=zero when the actor died here or was revived (Combat_OnRevive): reaction is then set to $FF
 7E:03AE 2 saCleared scope=statusApply note=status bits that were applied and are now clear (bit 15 = revived)
 7E:03A4 2 sdResist scope=statusResist note=magicDefense / 2, subtracted from effectPower / 4
 7E:03B0 2 rvNoReaction scope=revive note=Combat_ApplyStatus's flag, cleared

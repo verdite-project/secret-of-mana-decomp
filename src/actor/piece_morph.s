@@ -302,7 +302,7 @@ Sprite_SetupPieceMorph:
     sta z:spriteFramePtr
     sep #$20
     .a8
-    stz z:morphOffsetSigns
+    stz z:morphPieceFlags
     lda [spriteFramePtr]
     sta z:morphListHeader
     asl a
@@ -392,10 +392,10 @@ Sprite_SetupPieceMorph:
     .a8
     xba
     asl a
-    ror z:morphOffsetSigns
+    ror z:morphPieceFlags
     xba
     asl a
-    ror z:morphOffsetSigns
+    ror z:morphPieceFlags
     cmp #$80
     bcc @positiveX
     bit z:morphListFlags
