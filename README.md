@@ -66,9 +66,9 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 |---|---|
 | ROM rebuild | byte-identical, with every codec range rebuilt from `assets/` (`--strict-assets`) |
 | Code | 3,648 routines, 101,532 instructions, in 280 source files (236 with code, 44 data-only) |
-| Labels | 14,013, all named except one data label that keeps its automatic name (`data_C80602`) |
-| Comments | every routine but 17 (11 in `menu`, 6 in `system`) has a header comment |
-| Symbols | 1,738 RAM symbols, 80 structs, 258 constants; `lint.py` reports 0 errors and 0 warnings |
+| Labels | 14,017, all named |
+| Comments | every one of the 3,648 routines has a header comment |
+| Symbols | 2,103 RAM symbols, 92 structs, 423 constants; `lint.py` reports 0 errors and 0 warnings |
 | Data | 377 codec ranges in ten codecs; 2,431 bytes in 24 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | proven in an emulator for the inputs run, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
@@ -225,7 +225,11 @@ Start at [docs/README.md](docs/README.md). The main pages:
   11 % of the code bytes were never executed in any run. That code is named and checked
   statically only.
 - **Relocation, open points:**
-  - The work-RAM byte `7F:D018` is put down to timing but not traced byte by byte.
+  - The frames in which the relocated ROM's sound-chip or work-RAM snapshot differs are traced to
+    instructions and are timing; the explanation rests on the emulator's timing model and was not
+    checked on a console.
+  - Five tileset runs read their last tiles from the start of bank C0 (code bytes), so a build
+    that moves that code changes those tiles ([docs/formats/maps.md](docs/formats/maps.md)).
 - **Fixed areas.** These cannot move because the code computes their addresses from a bank
   start: header and vectors, sound banks, world map, tilesets, map pieces, weapon tiles,
   sprite tile pools, map tiles. Making them movable needs code changes, which changes bytes.
@@ -238,16 +242,14 @@ Start at [docs/README.md](docs/README.md). The main pages:
 - **Raw bytes.** 2,431 bytes are still raw. Most are leftovers with no reader, padding, or an
   older copy of code. One is a 514-byte sine table typed in place.
 - **Names and comments.**
-  - One data label (`data_C80602`) keeps its automatic name.
-  - 17 routines have no header.
   - In the second sampled check of 160 routines, one header in twenty was wrong or incomplete, and one routine
     in ten had a raw operand. Expect about the same rates in the rest of the tree.
 - **Not checked in the game.** Some descriptions of what a screen or effect looks like come
   from reading the code alone. In the module pages they are marked as not understood or not
   checked.
-- **One crash under forced runs.** In three coverage runs that entered boss maps out of story
-  order, a boss object reached a state number past the end of `ScriptedObj_States` and the CPU
-  ran away. Whether the unmodified game can reach that state is open.
+- **One crash found by forced runs is an original bug.** A level 8 cast of spell `$18` on a set-up
+  boss makes `SetupObj_RotateColorRange` rotate 64 KB of work RAM, and the CPU runs away about 20
+  frames later. The unmodified game can reach it ([docs/original-bugs.md](docs/original-bugs.md)).
 
 ## Sources
 
