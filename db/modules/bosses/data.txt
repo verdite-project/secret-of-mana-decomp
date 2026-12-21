@@ -29,7 +29,9 @@ C2:8746 +4       bytes               # LimeSlime_BlobAttacks: attack per element
 C2:8AF6 +6       bytes               # LimeSlimeFlash_PaletteIds: palette ids cycled into colour row 14 (C2:8AD4)
 C2:8EB0 +56      words cols=7        # DragonLowPart_Anims: sprite script per dragon action number 0-27 (C2:8E07)
 C2:8EE8 +56      words cols=7        # DragonOverlay_Anims: sprite script per dragon action number 0-27 (C2:8E72)
-C2:EFF4 +6       ptr16 bank=C7       # WallFaceOverlay_LeftEyeFrames: eye frame pointers (C2:83BC), compared with framePtr low words of frames in bank C7 (the eye scripts select bank $C7); the third, C7:BE58, is the frame anim_281 shows by mistake (inside BootData_Lz)
+C2:EFF4 +4       ptr16 bank=C7       # WallFaceOverlay_LeftEyeFrames: three frame addresses compared with the low word of the eye's framePtr (C2:83BC). The first two are the eye frames of bank C7 that sprite scripts $118 and $11A show (they select bank $C7)
+C2:EFF8 +2       ptr16 bank=CA       # the third is the empty first frame of bank CA: sprite script 0 shows it in the default frame bank (SetupObj_SetAnimation stores $CA) while the eye waits for the intro and while it is dead. Sprite script $119 ends on the same word in bank $C7, but nothing in the code names that script
 C2:EFFA +6       words               # WallFaceOverlay_LeftAnims (C2:83CD)
-C2:F000 +6       ptr16 bank=C7       # WallFaceOverlay_RightEyeFrames (C2:8439), the same three bank C7 frame addresses
+C2:F000 +4       ptr16 bank=C7       # WallFaceOverlay_RightEyeFrames (C2:8439): the same two bank C7 frame addresses
+C2:F004 +2       ptr16 bank=CA       # and the empty first frame of bank CA
 C2:F006 +6       words               # WallFaceOverlay_RightAnims (C2:844A)

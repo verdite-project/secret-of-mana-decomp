@@ -449,8 +449,9 @@ in legit+forced (88.7%)**; tier 2: 10,758 bytes confirmed, tier 3: 5,003. Findin
 - **M/X:** 1,818 instructions ran with a flag state the database does not give them; for
   none of them does the instruction length depend on that flag.
 - **Crashes:** three forced boss runs (Mech Rider in map `0ED`, type `$66` in map `077`) ran
-  away through a `SetupObject::state` beyond the end of `ScriptedObj_States`
-  ([modules/object.md](modules/object.md)); their chunks are left out of the merge.
+  away after a level 8 cast of spell `$18` on the boss: an original defect of
+  `SetupObj_RotateColorRange` ([original-bugs.md](original-bugs.md)), reachable in normal play.
+  Two of the three were reproduced; their chunks are left out of the merge.
 
 Still not reached after the second round: monster AI opcode handlers that no script uses
 (about 47% of the `ai` module; 147 of the 256 opcodes do not occur in the scripts), spells

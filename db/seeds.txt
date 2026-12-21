@@ -310,8 +310,8 @@ seed C1:00E9 m8 x16 t2
 
 # The 50 tiles read from D1:F100 by the expanders C1:C5D1/C731/C8A9 (base loaded at C1:85FF, written
 # as Gfx_EffectDigitTiles-24): the bytes D1:F101-F117 and the tiles at F118 move only as one piece.
-# Tile 0 begins on the last byte of Anim_Scripts ($FF at D1:F100), so that byte must stay $FF and
-# stay in front of D1:F101 (docs/relocation.md).
+# The codec ranges cut the block one byte in: tile 0's first byte ($FF at D1:F100) is emitted as the
+# last fill byte of Anim_Scripts; it must stay $FF and in front of D1:F101 (docs/relocation.md).
 unit D1:F101-D1:F5B0
 
 # Relocation gaps found by tools/unrefcheck.py (labels in movable files with no reference).
@@ -426,9 +426,9 @@ unit D9:FD10-D9:FD2C
 align C7:C4F5-C7:FA22 2
 align CA:BE58-CA:FF70 2
 align DB:FCA0-DB:FF8A 2
-# Sprite script anim_281 (a Wall Face eye) selects bank $C7 and then shows the frame at $BE58, the
-# address of the first frame of the default bank CA: in bank C7 that is inside BootData_Lz, whose
-# bytes are drawn as a frame (a retail slip). WallFaceOverlay_LeftEyeFrames / _RightEyeFrames hold
-# the same $BE58 (C2:EFF8, C2:F004). The script word follows the blob, and so its parity must too.
+# Sprite script anim_281 ($119, named by no code) selects bank $C7 and then shows the frame at $BE58,
+# the address of the empty first frame of the default bank CA: in bank C7 that is inside BootData_Lz
+# (a retail slip). The script word follows the blob, and so its parity must too. The eye tables hold
+# the same number (C2:EFF8, C2:F004) for the frame CA:BE58 itself: db/modules/bosses/data.txt.
 ptrfield C1:7800 ptr16 bank=C7
 align C7:B480-C7:C1BD 2

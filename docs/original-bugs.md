@@ -174,17 +174,33 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
 
 ## Set-up objects and bosses
 
-### Scripted objects can jump past their state table (ScriptedObj_Update, C2:34D8)
+### A level 8 CHANGE FORM on a set-up object rotates 64 KB of RAM (SetupObj_RotateColorRange, C2:1187)
 
-- **What the code does.** States 0-3 run the action list and 4-6 are the death states, through
-  `JMP (ScriptedObj_States,X)` at C2:3501. A state of 4 or higher goes through
-  `BossObject::extraStates` only when that field is set. With the field clear, a state of 7 or
-  higher reads past the seven-entry table. In the case seen, the CPU jumped to C2:0007, inside an
-  instruction, and ran away.
-- **Probably meant.** States beyond 6 only for objects with `extraStates`.
-- **In normal play.** Not determined. The crash has been seen only with forced states: the party
-  kept alive and boss maps entered out of story order (Mech Rider on map `0ED`, set-up type `$66`
-  on map `077`).
+- **What the code does.** The effect command `cycle_range` (`$B4 nn`) names two colours of a
+  row as nibbles. For an ordinary actor `AnimScript_ExecCmd2Byte` (C1:D6EF) takes them in either
+  order. For a set-up object it only stores the command in `Actor::colorCycle`, and
+  `SetupObj_DoColorCommand` (C2:10D2) passes it through `SetupObj_RotateRowColors` (C2:1171) to
+  `SetupObj_RotateColorRange` with first = high nibble, last = low nibble. The loop at
+  C2:11B2-11BD copies words downwards from `last` and ends only when the index equals `first`
+  (`cpy rotateFirstOffset / bne`). With first above last it never gets there on the way down:
+  the index runs through 0 and `$FFFE`, and every word of 7E:0600-7F:05FF moves up two bytes
+  (about 32,760 iterations, some 20 frames). The object's record is then two bytes out of place;
+  its `state` holds another field (`$3000` in the runs seen), `ScriptedObj_Update` jumps through
+  `ScriptedObj_States` with it (C2:3501, the word at C2:9504 = `$0007`) and the CPU runs away.
+  One script has such an operand: the target script of spell `$18` (CHANGE FORM in the spell
+  table) for spell level 8, at D1:916B, `cycle_range $B2`. `$B2` is also the sound id of the
+  `sound` command that follows it. The other 93 `cycle_range` commands have first below last
+  (`$2F` 90 times, `$05`, `$15`, `$1E`); the same spell's script for the lower levels has `$2F`.
+- **Probably meant.** `cycle_range $2F`, as in the lower-level script.
+- **In normal play.** Yes. It needs the spell's element at level 8 (the level cap,
+  `eventFlags+252`, reaches 8 when event `$594` has run eight times), a cast that comes out at
+  level 8 (`Spell_SetCastLevel`: chance (skill exp - 1) / 128, otherwise level 7), and a set-up
+  object with a colour row as the target. Seen in the emulator with set-up types `$72` (map
+  `0ED`) and `$66` (map `077`), cast from the ring menu; the crash comes about 20 frames after
+  the effect starts. An ordinary monster hit by the same script is not affected. With the one
+  byte D1:916E changed to `$2F` the same run does not crash. The state numbers themselves stay
+  in range: the routines that write `SetupObject::state` of a scripted object count 0-6, and the
+  three `extraStates` tables cover the states their own handlers reach.
 
 ### SetupObj_FindNearestCharacter leaves X at a character (C2:3224)
 

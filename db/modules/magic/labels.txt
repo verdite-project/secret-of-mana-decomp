@@ -368,7 +368,7 @@ C8:E7BF local   checkCasterCharacter
 C8:E7CC local   magicStats
 C8:E7DD local   runEffect
 C8:E800 local   noEffect
-C8:E883 local   firstSpirits
+C8:E883 local   firstThreeSpells
 C8:E8B1 local   checkWeak
 C8:E8BB local   normalDamage
 C8:E8D9 local   storeHitChance
@@ -445,4 +445,4 @@ D0:4E7E local   character
 D0:4EA3 local   lowNibble
 D0:4EB3 local   storeLevel
 D0:4EB9 local   characterOrBoss
-D0:4ECC local   storeReduced
+D0:4ECC local   storeCastLevel

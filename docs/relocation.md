@@ -205,6 +205,34 @@ The mechanism comes from instruction traces of both ROMs around frame 1,867:
 
 Data alignment changes cycle counts; a moved build cannot avoid it.
 
+What differs in the SPC state in those frames, from dumps of both ROMs at three of them:
+
+| Frame | Bytes that differ at the frame end (original / rotated) |
+|---|---|
+| 1,875 | DSP register `$49` (voice 4 `OUTX`): `$EF` / `$F1` |
+| 1,881 | SPC RAM `$0035`: `$00` / `$03` |
+| 2,935 | SPC RAM `$BD2C-$BD2F`, one stereo sample of the echo buffer |
+
+Nothing else differs in those dumps, and the dumps of 1,874 and 1,876 are equal.
+
+The SPC700 itself runs identically. A log of every SPC-side event of frames 1,860-1,924 (23,278
+reads of the ports `$F4-$F7` and 4,649 writes to `$F0-$FF`, of them 1,963 DSP register writes
+through `$F2`/`$F3`) is the same in both ROMs entry for entry, with the same SPC cycle count and
+SPC program counter at each event. The main CPU writes no APU port in either window: the count of
+port writes stands at 104,524 from frame 1,859 to frame 2,947. So the DSP gets the same writes at
+the same SPC cycles and the sound is the same.
+
+What differs is the moment of the snapshot. The emulator (Mesen 2.1.1) advances the SPC700 when
+the main CPU touches a port and at the end of a frame, and then up to the master clock the main
+CPU has reached, which at a frame end is the end of the instruction that was executing. The two
+main CPUs are some master clocks apart there (the carry pairs above), that instruction ends at a
+different master clock, and the SPC is stopped 1-4 of its cycles earlier or later: at the end of
+frame 1,875 its cycle counter reads 63,935,712 against 63,935,710 and the DSP is at step 16
+against 15, with the same main CPU master clock; the SPC position differs like that in 31 of the
+frames 1,873-1,919. The hash differs in those of them where something visible falls into the gap
+(an `OUTX` update, a driver RAM write, an echo sample). One frame later both sides have passed it
+and the states are equal again.
+
 The 9 WRAM frames (stage 2d) are the same mechanism, now traced:
 - 1,872-1,890 come from bank CC alone (a rotate of every area but CC has none of them; a CC-only
   rotate has them). An instruction trace of frames 1,866-1,890 in both ROMs differs only in the
@@ -215,8 +243,31 @@ The 9 WRAM frames (stage 2d) are the same mechanism, now traced:
 - 2,918-2,931 come from `BANK_C8_2` alone (a rotate of only that area reproduces them). The trace
   of frames 2,917-2,918 differs in one `inc $11 / bne` pair at C2:A0B3/A0B5 (the tileset stream
   pointer crossing C8:F0FF -> F100 in one ROM only) and one extra instruction at the frame end.
-- 7F:D018 at 2,927 appears only in the full rotate build, inside the same window; it was not
-  traced byte by byte.
+- 7F:D018 at 2,927 is the same mechanism with one more step, traced write by write. The cell
+  is a word of `layer1RowTiles`. Its writer is `Map_BuildRowLayer1`
+  (`sta a:.loword(layer1RowTiles),x` at C0:C8D0, value from `lda layer1Metatiles,y`): RAM copied
+  to RAM, with no ROM address in it. Over frames 2,900-2,935 the 1,024 byte writes to
+  7F:D000-D03F are the same in both ROMs in address, value, registers and order. One of them, the
+  word `$0D98` to 7F:D018, falls on the other side of a frame end: scanline 225 dot 108 in the
+  original (after the snapshot of frame 2,927), scanline 224 dot 323 in the rotated ROM (before
+  it). The dump of 2,927 therefore holds the old `$0D90` in the original and `$0D98` in the
+  rotated ROM; from 2,928 on they are equal. The 126 dots have two sources:
+  1. Carry pairs. In frames 2,914-2,925 the instruction streams differ only in 13
+     `inc / bne / inc +1` pairs: 8 of the tileset stream reader (C2:A0AF, A126, A23A, A25A;
+     pointer `$10` into bank C8) and 5 of the map piece reader (C0:CD9D, C0:CE2C; pointer `$1D`
+     into bank CC), 7 extra in the original and 6 in the rotated ROM. From frame 2,925 on the
+     original is 54 master clocks behind. Both banks take part, which is why only the full
+     rotate shows this byte.
+  2. The start of a DMA. The map rows are then built with NMI off, one row in 26.3 scanlines,
+     with 8 DMAs per row (`sta MDMAEN` at C0:C71B, C739, C795, C7A4, C7BD and on). A DMA starts on
+     a multiple of 8 master clocks, so the instruction that starts one takes up to 8 clocks
+     longer depending on where its write to `$420B` falls. Measured by master clock: for 4 of
+     the 8 DMAs of a row the write falls on a multiple of 8 in the original and 2 past one in the
+     rotated ROM, and the original's instruction is 8 clocks longer; for the other 4 (4 and 6
+     past) both take the same time. The gap grows by 32 clocks per row: 54, 86, 118, ... 502 at
+     the row built at the end of frame 2,926, which is the 126 dots (4 master clocks to a dot).
+  The DMA alignment is the emulator's model of the hardware, measured in the emulator; it was
+  not checked on a console.
 
 ## Areas that stay fixed
 
@@ -256,15 +307,26 @@ symbol). That changes bytes, so it is a stage-3 decision.
   - an address computed by arithmetic from a bank start.
 
   Those are what the runtime check finds.
-- **`Gfx_EffectDigitTiles` (D1:F118).** The expanders C1:C5D1/C731/C8A9 read 50 tiles of 24
-  bytes from D1:F100. Tile 0 begins on the last byte of the animation scripts (`$FF` at D1:F100);
-  tiles 1-49 are `Gfx_EffectDigitTiles`. The base (C1:85FF/8602) is written as
+- **`Gfx_EffectDigitTiles` (D1:F118).** `Effect_LoadDigitTiles` (C1:85F1) has the expanders
+  C1:C5D1/C731/C8A9 read 50 tiles of 24 bytes from D1:F100: the two halves of the digits 0-9 in
+  two tall sizes (tiles 0-19 and 20-39) and the small digits (40-49). `Effect_BuildNumberTiles`
+  takes tiles 2 x digit and 2 x digit + 1, so tile 0 is the top of the tall 0, drawn in any
+  number of 200 or more that has a zero in it. The block is D1:F100-F5AF and belongs to the tiles
+  alone: the animation scripts end at D1:F05F, D1:F060-F0FF is `$FF` fill that no run reads, and
+  the only readers of D1:F100 in the coverage are the three expanders. No byte is shared. What
+  looked like sharing is the place where the codec ranges are cut: the anim codec's range
+  `Anim_Scripts` runs to D1:F100 inclusive and takes the tile's first byte (`$FF`) as the last
+  of 161 fill bytes, D1:F101-F117 is a ROM slice, and the graphics range starts with tile 1 at
+  D1:F118. The build works with that cut. The base (C1:85FF/8602) is written as
   `Gfx_EffectDigitTiles-24` (magic operand override), so it follows the tiles, and
-  `unit D1:F101-D1:F5B0` keeps the gap and the tiles in one piece (no padding inside, a size
+  `unit D1:F101-D1:F5B0` keeps the slice and the tiles in one piece (no padding inside, a size
   change there is refused). A `--mod` edit of the animation scripts moves the tiles with them.
-  Still true: tile 0's first byte is the scripts' last byte, so an edit must keep it `$FF`, and
-  padding in front of D1:F101 (none of the current shift modes puts any there: D1 has no room)
-  would change that byte.
+  The cut has a cost: the tile's first byte is the scripts' last fill byte, so an edit that uses
+  up all of the fill would put a script byte there, and padding in front of D1:F101 (none of
+  the current shift modes puts any there: D1 has no room) would change it. Ending the anim range
+  at D1:F100 (160 fill bytes) and starting the graphics range there (50 tiles) would remove the
+  unit, the slice and the `-24`; it is a change to the two codecs' range lists
+  (`tools/formats/anim/bank.py`, `tools/formats/gfx/ranges.txt`) and has not been made.
 - **`SetupFrames_CA_Unused` (CA:B57C-BE00).** It has no static reference and no runtime read in
   the merged coverage, so it is unreferenced. The only reads near it are by C2:2314, which reads
   `Setup_PaletteLists` (CA:BE00 on).
@@ -400,13 +462,43 @@ writes) and SPC hashes compared:
 
 | Job | Frames | video | apu | spc |
 | --- | --- | --- | --- | --- |
-| boss, warp 50 (map $0A6, set-up boss, `fight` profile, hp cuts) | 9,312 | identical | identical | 56 isolated frames 1,862-2,265 (timing) |
-| spells, warp 706 (map $169, `cast2`, 30 casts) | 14,312 | identical | identical | 6 isolated frames (5,939, 7,178, 7,836-7,838, 14,220) |
+| boss, warp 50 (map $0A6, set-up boss, `fight` profile, hp cuts) | 9,312 | identical | identical | identical (56 isolated frames 1,862-2,265 before the eye-table fix, below) |
+| spells, warp 706 (map $169, `cast2`, 30 casts) | 14,312 | identical | identical | 6 isolated frames (5,939, 7,178, 7,836-7,838, 14,220): timing, below |
 | Aegagropilon area, warp 644 (maps $06F, $076, `fight`) | 12,812 | 4 isolated frames (8,841, 8,846, 8,858, 8,876) | identical | identical |
 
-The shifted ROM is the rotate build minus `BANK_C7` (the parity hazard, now handled by `align`;
-see "Address bits with a meaning"); the full rotate build with `align` gives the same 4 video
-frames. They are the original game's own behaviour, not a relocation gap. In exactly those
+The boss and spells rows are from the full rotate build. The two SPC results have different
+causes:
+
+- **Boss job: a relocation gap, fixed.** The 56 SPC frames had video and apu identical and were
+  taken for timing. An instruction trace of frames 1,855-1,866 of both ROMs showed otherwise: the
+  streams first part at `WallFaceOverlay_MatchEyeLeft` (`cmp z:<eyeFramePtr` at C2:83C0), where
+  the original finds the eye's frame in `WallFaceOverlay_LeftEyeFrames` and the shifted ROM did
+  not, twice a frame (left and right overlay, about 100 dots each). The eye runs sprite script 0
+  while it waits for the intro, which shows the empty first frame of the default bank CA
+  (`framePtr` = CA:BE58; CA:08DC in the shifted ROM). The table's third word `$BE58` had been
+  typed as an address in bank C7 (sprite script `$119` ends on that number with bank `$C7`
+  selected), so it had moved to `$BD78`. No code names script `$119` and no run has read its
+  bytes (C1:77F8-7802); the word that is compared in play is the bank CA one. The third word of
+  both tables (C2:EFF8, C2:F004) is now `ptr16 bank=CA`. With that the job is identical in all
+  three channels for 9,312 frames and the traces of 1,855-1,866 are equal instruction for
+  instruction. The old typing changed more than timing. During the intro the overlays ran
+  sprite script `$12C` / `$132` where the original runs `$12A` / `$130`, with no effect on the
+  picture (VRAM dumps at frames 1,900 and 1,990 equal). A dead eye also runs script 0, and there
+  it showed: in a variant of the job that sends the left eye through its own death branch
+  (`WallFaceEye_HitPauseLeft` with the status bit poked, 1,000 frames after the warp) the old
+  words kept the overlay on `$12C`, and video differed in 934 of 4,000 frames, from 3,067 on
+  (15 bytes of VRAM). With the fix the same variant is identical in video, apu and spc for
+  4,000 frames.
+- **Spells job: timing.** Traces of all four windows (5,932-5,940, 7,170-7,179, 7,828-7,839,
+  14,212-14,221) differ only in one carry pair, `inc spriteFramePtr / bne / inc spriteFramePtr+1`
+  in `Actor_BuildWeaponPieces` (C0:F249): the frame header it reads is at D3:981F in the original
+  and at D3:ADFF in the shifted ROM, so the high byte is incremented in the shifted ROM only, and
+  in the position of the NMI in the wait loop that follows from it. The effect on the SPC
+  snapshot is the one described under "Timing differences".
+
+The Aegagropilon row was first run on the rotate build minus `BANK_C7` (the parity hazard, now
+handled by `align`; see "Address bits with a meaning"); the full rotate build gives the same 4
+video frames. They are the original game's own behaviour, not a relocation gap. In exactly those
 frames the field NMI runs long (`Sprite_StreamCharacterTiles` DMAs up to scanline 260) and
 `Field_Nmi` writes `HDMAEN` from `hdmaenShadow` (C0:C15C) on scanline 0 (frame 8,841) or 1
 (8,846, 8,858, 8,876) instead of in vertical blank (lines 229-260 in the other 42 frames of
@@ -467,7 +559,7 @@ against the layout map and the linked marker symbols). The current lines:
 | `C7:C4F5-C7:FA22` | 2 | `SetupFrames_C7` |
 | `CA:BE58-CA:FF70` | 2 | `SetupFrames_CA` |
 | `DB:FCA0-DB:FF8A` | 2 | `SetupFrames_DB` |
-| `C7:B480-C7:C1BD` | 2 | `BootData_Lz`: sprite script `anim_281` (a Wall Face eye) selects bank `$C7` and shows `$BE58`, the address of the first frame of the default bank CA; in bank C7 that is a byte of the compressed blob, drawn as a frame (a slip in the original). The script word (C1:7800, a `ptrfield`) and the eye tables `WallFaceOverlay_LeftEyeFrames` / `_RightEyeFrames` (C2:EFF4, C2:F000: `ptr16 bank=C7`, compared with `framePtr`) now follow the blob |
+| `C7:B480-C7:C1BD` | 2 | `BootData_Lz`: sprite script `anim_281` (a Wall Face eye) selects bank `$C7` and shows `$BE58`, the address of the first frame of the default bank CA; in bank C7 that is a byte of the compressed blob, drawn as a frame (a slip in the original). The script word (C1:7800, a `ptrfield`) follows the blob. Nothing in the code names that script (`$119`). The eye tables `WallFaceOverlay_LeftEyeFrames` / `_RightEyeFrames` (C2:EFF4, C2:F000, compared with `framePtr`) hold the same number as their third word, but there it stands for the empty frame CA:BE58 that sprite script 0 shows, and it follows bank CA (their first two words are `ptr16 bank=C7`) |
 
 `SetupFrames_CA_Unused` has no reader and no rule.
 
@@ -493,11 +585,12 @@ page aligned (DMA source addresses wrap only at a bank end, and an area never cr
 **Proof** (rotate build with the rules, `BANK_C7` cut after 224 bytes of `menu/naming.s` instead of
 the whole 553-byte file): `SHIFTED BUILD OK`, `alignment ... 4 rule(s), 0 fix(es), 0 broken`;
 `play_sword` 25,592 frames: video and apu identical, spc the same 19 timing frames as before; the
-forced boss job (warp 50): video, apu and apu writes identical for 9,312 frames, spc the same 56
-isolated frames 1,862-2,265 as on the rotate build without `BANK_C7` (a rotate of `BANK_C7` alone
-gives the same 56); spells job: video/apu identical, spc 6 frames; Aegagropilon job: the same 4 video
-frames. Before the eye fix the `BANK_C7`-only rotate diverged at frame 2,214 (the eye took
-another script: `animScript` $2B / $2A, video from 2,903). Tests of the machinery: `--shift
+forced boss job (warp 50): video, apu, apu writes and spc identical for 9,312 frames; spells job:
+video/apu identical, spc 6 frames; Aegagropilon job: the same 4 video frames. The eye tables took
+two fixes. With raw words the `BANK_C7`-only rotate diverged at frame 2,214 (the eye took another
+script: `animScript` $2B / $2A, video from 2,903). With all three words typed as bank C7 the
+boss job had 56 isolated spc frames 1,862-2,265, also with a rotate of `BANK_C7` alone; they went
+when the third word was typed as bank CA ("Forced-state runs" above). Tests of the machinery: `--shift
 pad=3,data=3` (odd insertions) keeps `SetupFrames_DB` even by leaving 1 byte out of the fill run at
 DB:F82E; a test rule on C8:0340 with n=4 got 3 bytes of padding; a `--mod` tree with a 3-byte
 shorter `Menu_Layouts` gets 1 byte of padding before `SetupFrames_C7`; forcing the old rotation
@@ -515,6 +608,9 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   be valid in both D2 and D3. Not checked against the AI scripts.
 - **WRAM: 7 bytes in 9 frames** (the same on newgame, sword, play_blind and play_sword; attract
   and the pad builds have none): timing of the CC piece reader and the C8 tileset stream (see
-  "Timing differences"). Proven by instruction traces for both windows; 7F:D018 (frame 2,927,
-  full rotate build only) not traced byte by byte.
-- **D1:F100**: tile 0 shares its first byte with the animation scripts (above).
+  "Timing differences"). Proven by instruction traces for both windows, 7F:D018 (frame 2,927,
+  full rotate build only) included.
+- **D1:F100**: the codec ranges cut the digit tile block one byte in (above). Nothing is shared;
+  moving the cut is a change to the range lists of two codecs.
+- **Timing model.** The explanations of the SPC and WRAM frames rest on the emulator's model:
+  when it advances the SPC700 and where it starts a DMA. Neither was checked on a console.

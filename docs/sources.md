@@ -102,6 +102,17 @@ Append; do not rewrite other entries.
   device or key manager when it is initialised without window handles. No emulator code
   was copied. Checked by `tools/emu/selftest.py` against the running core (version, RAM
   fill setting, pad input, trace rows) - this is about the emulator, not the ROM.
+- `https://github.com/SourMesen/Mesen2` at tag 2.1.1: `Core/SNES/Spc.cpp`,
+  `Core/SNES/Spc.Instructions.cpp`, `Core/SNES/SnesConsole.cpp`, `Core/SNES/SnesPpu.cpp`,
+  `Core/SNES/SnesMemoryManager.cpp` (read 2026-12-20). Taken: when the emulator advances the
+  SPC700 (`Spc::Run` runs it up to the main CPU's master clock; it is called on an APU port
+  access and by `ProcessEndFrame`, which runs after the main CPU instruction that was
+  executing when the frame ended), and that the frame-done event is sent before that call.
+  Used in `docs/relocation.md` ("Timing differences") to explain why a per-frame snapshot of
+  the SPC state can differ between two ROMs whose SPC700 executes identically. No emulator
+  code was copied; this is about the emulator, not the ROM. The 8-master-clock alignment of
+  a DMA start described on the same page was measured in the emulator (master clock at each
+  `$420B` write), not taken from a document.
 - `https://en.wikibooks.org/wiki/Secret_of_Mana/Walkthrough/Chapter_1` (player
   walkthrough, read once through a summarising fetch). Taken: that the sword at the start
   is pulled by standing "in front of it" and pressing B, and that the bushes are then cut
