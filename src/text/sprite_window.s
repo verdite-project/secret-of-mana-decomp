@@ -12,7 +12,7 @@
 .export Window_ClearFromOrigin, Window_ClearFromCursor, Window_FinishClear, SpriteWindow_Close
 
 ; Sprite window (BG mode 7) open, step 0: loads the geometry (Window_LoadGeometry), sets
-; printTileCount = $100 and textVramAddr ($6480, or $6580 while clearing), the border-tile
+; printVramStep = $100 and textVramAddr ($6480, or $6580 while clearing), the border-tile
 ; offset of windowStyle (swPatternRow = style * 30 into Window_EdgeTiles) and swPatternBase
 ; (windowPatterns[style] * $80), loads the colours and requests uploads $49. Advances
 ; windowOpenStep.
@@ -24,7 +24,7 @@ SpriteWindow_OpenStart:
     rep #$20
     .a16
     lda #$0100
-    sta a:.loword(printTileCount)
+    sta a:.loword(printVramStep)
     .i16
     ldx #$6480
     lda a:.loword(spriteWindowClearing)
@@ -178,7 +178,7 @@ SpriteWindow_DrawInnerRow:
     lsr a
     adc #$00
     sta a:.loword(loopColumns)
-    ldx a:.loword(swInteriorIndex)
+    ldx a:.loword(textPatternOffset)
     stx a:.loword(swPatternIndex)
     stz a:.loword(swTileFlags)
     stz a:.loword(swPlane1Mask)

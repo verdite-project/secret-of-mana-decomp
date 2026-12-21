@@ -245,7 +245,7 @@ WorldMap_RunAutoFlight:
     beq @return
 
 ; One step of the straight scripted flight: adds the 8.8 steps autoFlightX / autoFlightY to the
-; fraction bytes autoFlightRadius / autoFlightAngle; the whole parts (& 15) become velocityX /
+; fraction bytes autoFlightRadius / autoFlightFracY; the whole parts (& 15) become velocityX /
 ; velocityY, negated by autoFlightSigns bit 7 / bit 6; then X = Y = 0 and jmp
 ; WorldMap_AddVelocity.
 ; Entered with A 8-bit, X/Y 8-bit (traced).
@@ -259,10 +259,10 @@ WorldMap_AutoFlightStep:
     tax
     lda z:autoFlightY
     clc
-    adc z:autoFlightAngle
+    adc z:autoFlightFracY
     sep #$20
     .a8
-    sta z:autoFlightAngle
+    sta z:autoFlightFracY
     xba
     sta z:autoStepWholeY
     rep #$20
@@ -332,7 +332,7 @@ WorldMap_StartAutoFlight:
     sta z:autoFlightX
     lda z:flightY
     sta z:autoFlightY
-    stz z:autoFlightAngle
+    stz z:autoFlightFracY
     rts
 @notArriving:
     lsr a
@@ -379,7 +379,7 @@ WorldMap_StartDirectFlight:
 ; Distance from the position to the target cell flightTargetCellX/Y (x16 pixels) on the wrapping
 ; 4096-pixel world, the shortest way. Out: targetDistX/Y = |dx| / |dy|, autoFlightX/Y = half of
 ; each, autoFlightSigns bit 7 / 6 toggled when the target lies toward smaller x / y (the caller
-; clears the signs first), autoFlightRadius = autoFlightAngle = 0, autoFlightTimer = $1FF.
+; clears the signs first), autoFlightRadius = autoFlightFracY = 0, autoFlightTimer = $1FF.
 ; Entered with 8-bit index; A is set 16-bit.
 WorldMap_CalcTargetDistance:
     rep #$20
@@ -455,7 +455,7 @@ WorldMap_CalcTargetDistance:
     lsr a
     sta z:autoFlightY
     stz z:autoFlightRadius
-    stz z:autoFlightAngle
+    stz z:autoFlightFracY
     lda #$01FF
     sta z:autoFlightTimer
     rts
@@ -591,18 +591,18 @@ WorldMap_OrbitStep:
     plb
     rts
 
-; Arrival reveal: steps autoFlightAngle by $2D (mod $400, so every offset comes up once in 1024
+; Arrival reveal: steps autoFlightFracY by $2D (mod $400, so every offset comes up once in 1024
 ; calls) and copies that byte of arrivalTiles to arrivalTilesShown, which the NMI uploads while
 ; arriving (revealTileSource). Called once per orbit step.
 ; In: DB = $7E (the absolute operands are bank $7E). Out: A 8-bit, X = offset.
 WorldMap_RevealArrivalByte:
     rep #$20
     .a16
-    lda z:autoFlightAngle
+    lda z:autoFlightFracY
     clc
     adc #$002D
     and #$03FF
-    sta z:autoFlightAngle
+    sta z:autoFlightFracY
     tax
     sep #$20
     .a8

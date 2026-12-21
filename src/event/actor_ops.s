@@ -545,11 +545,11 @@ Event_OpCombineFlag:
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:eventOpcode
+    sta z:combineFlagIndex
 
 ; In: eventOpcode = flag index, eventOperand = operation and value.
 Event_CombineFlag:
-    ldx z:eventOpcode
+    ldx z:combineFlagIndex
     lda a:.loword(eventFlags),x
     .a8
     and #$0F
@@ -634,7 +634,7 @@ Event_OpCombineFlags:
     .i8
     ldy #$02
     lda [eventScriptPtr],y
-    sta z:eventOpcode
+    sta z:combineFlagIndex
     iny
     lda [eventScriptPtr],y
     tax

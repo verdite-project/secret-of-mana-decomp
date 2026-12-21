@@ -21,7 +21,7 @@
 ; count, as two rendered rows. JSL.
 FileMenu_DrawSlotList:
     .a8
-    lda #WINDOW_KIND_DIALOGUE
+    lda #$00
     sta a:.loword(listedFileSlot)
     jsr Save_CheckAllSlots
     lda a:.loword(saveSlotStatus)
@@ -705,9 +705,10 @@ Menu_FormatNumber:
     plx
     rts
 
-; Renders two text rows of the slot being listed (fileListSlot, named windowKind in this
-; code) at FileMenu_SlotVramAddresses[slot] + textRowVramStep; leaves textRowVramStep =
-; $1C0. In: X = end of the text.
+; Renders two text rows of the slot being listed (listedFileSlot; the cell is fileListSlot in
+; the other file-screen code and windowKind outside the menus) at
+; FileMenu_SlotVramAddresses[slot] + textRowVramStep; leaves textRowVramStep = $1C0.
+; In: X = end of the text.
 FileMenu_RenderSlotRows:
     rep #$20
     .a16

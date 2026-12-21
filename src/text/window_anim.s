@@ -11,14 +11,14 @@
 .export Window_OpenDrawSeed, Window_OpenWiden, Window_OpenDrawEdges, Window_OpenGrowHeight
 .export Window_OpenFinish, Window_SetRowUploadSize, Window_LoadGeometry, Window_LoadPaletteColours
 
-; Close step 0: on the first call (swTileFlags = 0, then set to 1) reads the window rectangle
+; Close step 0: on the first call (collapseStarted = 0, then set to 1) reads the window rectangle
 ; (Window_LoadGeometry; the one-line window also sets dialogueDmaFlags bit 3 and requests
 ; bits 0 and 2). Every call moves the top and bottom rows one row towards the centre
 ; (Window_ClearTile / Window_PutTile move a cell). When the rows meet, stages a blank tile
 ; whose last row is $00FF, uploads it to VRAM $4900 and advances windowCloseStep.
 ; In: Y = stream offset of the code.
 Window_CloseCollapseRows:
-    lda a:.loword(swTileFlags)
+    lda a:.loword(collapseStarted)
     bne @collapse
     lda a:.loword(windowKind)
     .a8
@@ -45,7 +45,7 @@ Window_CloseCollapseRows:
     jsr Window_LoadGeometry
     pha
     lda #$01
-    sta a:.loword(swTileFlags)
+    sta a:.loword(collapseStarted)
     pla
     sta a:.loword(windowLeft)
     clc
@@ -250,7 +250,7 @@ Window_CloseFinish:
     bne @clearTilemap
 @resetState:
     stz a:.loword(windowCloseStep)
-    stz a:.loword(swTileFlags)
+    stz a:.loword(collapseStarted)
     stz a:.loword(dialogueCode)
     lda f:dialogueRequests
     bit #DIALOGUE_REQ_CHOICE

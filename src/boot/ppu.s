@@ -76,8 +76,8 @@ Ppu_InitQueue:
     pld
     rts
 
-; Queues the 38 default register writes from the (register, value) byte pairs at
-; 7E:6072 (value high byte 0).
+; Queues the 38 default register writes from the (register, value) byte pairs of
+; ppuDefaultWrites (value high byte 0).
 Ppu_LoadDefaults:
 @writesLeft = $01                       ; of the 38 defaults
 @defaultPair = $02                      ; 7E:6072 + 2 per write: register, value
@@ -97,9 +97,9 @@ Ppu_LoadDefaults:
     lda #$7F
     pha
     plb
-    ldx #$6072
+    ldx #.loword(ppuDefaultWrites)
     stx z:@defaultPair
-    lda #$7E
+    lda #^ppuDefaultWrites
     sta z:@defaultPair+2
     lda #$26
     sta z:@writesLeft

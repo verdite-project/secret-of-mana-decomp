@@ -1221,8 +1221,9 @@ Stats_ApplyArmorBonuses:
     rts
 
 ; Armour byte 0 bits 4-1: +5 to strength, agility, constitution, intelligence; -2 instead when
-; the armour byte shares a set bit with the byte at $0040 (bg3ScrollY; the code is BIT abs, where
-; BIT #$40 = armour bit 6 was probably meant). In: A = armour byte 0, X = statsActor.
+; the armour byte shares a set bit with bg3ScrollY (BIT abs with DB = $7E from
+; Stats_SelectActor reads that RAM cell; the mask test BIT #$40, armour bit 6, is the likely
+; intent). In: A = armour byte 0, X = statsActor.
 Stats_AddArmorBonusBits:
     sta z:<abBits
     .a8

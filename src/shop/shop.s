@@ -96,7 +96,7 @@ Shop_Sell:
     ldx #$0048
 @storeList:
     stx a:ringArgY
-    sty a:irListOffset
+    sty a:irEquipSlot
     phx
     jsl RingMenu_GetSelectedIndex
     rep #$20
@@ -534,7 +534,7 @@ Shop_RemoveSoldItem:
     asl a
     asl a
     clc
-    adc a:irListOffset
+    adc a:irEquipSlot
     tax
     sep #$20
     .a8

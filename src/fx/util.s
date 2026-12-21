@@ -29,12 +29,12 @@ Fx_RandomByte:
     pld
     rts
 
-; Returns a random number below A (A = 0 means 256): masks random bytes to the next power of two
-; and retries until the value is below the limit. In: A low byte = limit. Out: A low byte (0 for
-; limit 1).
+; Returns a random number below A (A = 0 means 256): masks random bytes with the smallest power of
+; two not below the limit, minus 1, and retries until the value is below the limit.
+; In: A low byte = limit. Out: A low byte (0 for limit 1).
 Fx_RandomBelow:
 @limit = $01                            ; A low byte at entry (0 = 256)
-@mask = $03                             ; next power of two above the limit, minus 1
+@mask = $03                             ; smallest power of two not below the limit, minus 1 (limit 8: 7)
     phd
     php
     rep #$30

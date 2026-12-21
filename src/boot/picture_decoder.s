@@ -835,7 +835,7 @@ Pic_ConvertBlockPixels:
 @block = $06                            ; X at entry; pixels written through (block),y
 @offsetPointer = $08                    ; picColourOffsets entry (low byte stepped, Y low + $70)
 @lumaQuarter = $0A                      ; luminance / 4
-@extreme = $0B                          ; component furthest outside 0-$3F, then the excess to remove
+@extreme = $0B                          ; out-of-range component: a lower negative or higher over-$3F one replaces it (both kinds: the later wins); then the excess
     phd
     php
     rep #$30

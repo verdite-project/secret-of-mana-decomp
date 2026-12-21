@@ -469,7 +469,7 @@ Print_QueueCharUpload:
     .a16
     lda a:.loword(textVramAddr)
     sta f:dialogueTileVram
-    lda a:.loword(printTileCount)
+    lda a:.loword(printVramStep)
     and #$00FF
     clc
     adc a:.loword(textVramAddr)
@@ -478,7 +478,7 @@ Print_QueueCharUpload:
     .a8
     rts
 
-; textTileSource += $20; dialogueTileSize = $20; printTileCount = $10.
+; textTileSource += $20; dialogueTileSize = $20; printVramStep = $10.
 Print_AdvanceCharSource:
     rep #$20
     .a16
@@ -491,7 +491,7 @@ Print_AdvanceCharSource:
     .a8
     jsr Window_SetUploadSize
     lda #$10
-    sta a:.loword(printTileCount)
+    sta a:.loword(printVramStep)
     rts
 
 ; Copies the next character's two 16-byte tiles from textTileSource to uiTileStaging.
@@ -507,7 +507,7 @@ Print_CopyCharTiles:
 
 ; Copies the whole row ($380 bytes of textGlyphRows) to uiTileStaging and queues it for VRAM
 ; $4910 ($4F00, $200 bytes, for the gold window); sets textVramAddr = $4AD0,
-; printTileCount = 0, textTileSource = textGlyphRows and textPlaceIndex = 0.
+; printVramStep = 0, textTileSource = textGlyphRows and textPlaceIndex = 0.
 Print_QueueLineUpload:
     .a8
     lda #$38
@@ -524,7 +524,7 @@ Print_QueueLineUpload:
     adc #$01C0
     sta a:.loword(textVramAddr)
     lda #$0000
-    sta a:.loword(printTileCount)
+    sta a:.loword(printVramStep)
     lda #$0380
     jsr Window_SetUploadSize
     lda #.loword(textGlyphRows)
