@@ -389,10 +389,10 @@ Sprite_ParseFrame:
     .a8
     xba
     asl a
-    ror z:frameOffsetSigns
+    ror z:framePieceFlags
     xba
     asl a
-    ror z:frameOffsetSigns
+    ror z:framePieceFlags
     cmp #$80
     bcc @yPositive
     ror a
@@ -429,7 +429,7 @@ Sprite_ParseFrame:
     sta a:.loword(actors+Actor::framePieces),x
     sep #$20
     .a8
-    lda z:frameOffsetSigns
+    lda z:framePieceFlags
     bpl @plainAttr
     bit z:pieceRaisePriority
     bpl @plainAttr
@@ -881,10 +881,10 @@ Actor_DecodeWeaponPieces:
     .a8
     xba
     asl a
-    ror z:weaponOffsetSigns
+    ror z:weaponPieceFlips
     xba
     asl a
-    ror z:weaponOffsetSigns
+    ror z:weaponPieceFlips
     cmp #$80
     bcc @yPositive
     bit z:weaponHeaderFlags
@@ -941,7 +941,7 @@ Actor_DecodeWeaponPieces:
     sta a:.loword(spritePieceBuffers),x
     sep #$20
     .a8
-    lda z:weaponOffsetSigns
+    lda z:weaponPieceFlips
     eor z:frameFlipBits
     and #$C0
     ora z:framePieceTile+1

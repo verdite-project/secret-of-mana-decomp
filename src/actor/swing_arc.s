@@ -124,10 +124,10 @@ Actor_BuildSwingArc:
     .a8
     xba
     asl a
-    ror z:weaponOffsetSigns
+    ror z:weaponPieceFlips
     xba
     asl a
-    ror z:weaponOffsetSigns
+    ror z:weaponPieceFlips
     cmp #$80
     bcc @positiveY
     bit z:weaponHeaderFlags
@@ -184,7 +184,7 @@ Actor_BuildSwingArc:
     sta a:.loword(spritePieceBuffers),x
     sep #$20
     .a8
-    lda z:weaponOffsetSigns
+    lda z:weaponPieceFlips
     eor z:frameFlipBits
     and #$C0
     ora z:framePieceTile+1

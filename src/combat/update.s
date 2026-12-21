@@ -1123,7 +1123,7 @@ Party_SaveTriggerPosition:
     bne @storeController
     dec a
 @storeController:
-    sta z:<tpController
+    sta z:<tpCharSlot
     asl a
     xba
     tax
@@ -1131,7 +1131,7 @@ Party_SaveTriggerPosition:
     lda a:.loword(actors+Actor::combatFlags),x
     ora #COMBAT_FLAG_WATCH_POSITION
     sta a:.loword(actors+Actor::combatFlags),x
-    lda z:<tpController
+    lda z:<tpCharSlot
     asl a
     asl a
     tay
