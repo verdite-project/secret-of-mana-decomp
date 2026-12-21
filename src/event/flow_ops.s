@@ -560,7 +560,7 @@ Event_OpPartyAdd:
     .a16
     .i16
     ldy z:eventTriggerActor
-    lda z:eventOpcode
+    lda z:eventOperand-1                ; 16-bit lda: and #$0F00 keeps eventOperand bits 0-3
     and #$0F00
     asl a
     tax
@@ -607,7 +607,7 @@ Event_OpPartyRemove:
     rep #$30
     .a16
     .i16
-    lda z:eventOpcode
+    lda z:eventOperand-1                ; 16-bit lda: and #$0F00 keeps eventOperand bits 0-3
     and #$0F00
     asl a
     tax

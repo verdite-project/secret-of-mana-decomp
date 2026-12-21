@@ -108,7 +108,7 @@ MenuText_PutSavedHp:
 ; Appends the hundreds digit (space when 0) and then the last two digits of the number
 ; formatted by Menu_FormatNumber.
 MenuText_PutThreeDigits:
-    lda a:.loword(textNameCopy+8)
+    lda a:.loword(numberDigits+8)
     bne @putHundreds
     .a8
     lda #$80
@@ -283,7 +283,7 @@ MenuText_PutNumber:
 
 ; Appends the tens digit (space when 0) and the units digit formatted by Menu_FormatNumber.
 MenuText_PutTwoDigits:
-    lda a:.loword(textNameCopy+9)
+    lda a:.loword(numberDigits+9)
     bne @putTens
     .a8
     lda #$80
@@ -293,7 +293,7 @@ MenuText_PutTwoDigits:
     sta a:.loword(menuTextBuffer),x
 @putUnits:
     inx
-    lda a:.loword(textNameCopy+10)
+    lda a:.loword(numberDigits+10)
     sta a:.loword(menuTextBuffer),x
     inx
     rts
@@ -658,7 +658,7 @@ Menu_FormatNumber:
     .a8
     lda #$0D
 @clearDigits:
-    stz a:.loword(textNameCopy),x
+    stz a:.loword(numberDigits),x
     inx
     dec a
     bne @clearDigits
@@ -691,7 +691,7 @@ Menu_FormatNumber:
     nop
     clc
     adc a:RDMPYL
-    sta f:textNameCopy,x
+    sta f:numberDigits,x
     ldy a:RDDIVL
     xba
     dec a
@@ -699,7 +699,7 @@ Menu_FormatNumber:
     bra @done
 @zero:
     lda #$B5
-    sta f:textNameCopy+10
+    sta f:numberDigits+10
 @done:
     plb
     plx

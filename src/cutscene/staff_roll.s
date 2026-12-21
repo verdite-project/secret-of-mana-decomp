@@ -130,7 +130,7 @@ Credits_PrintLine:
     bcc @charLoop
     sty a:.loword(creditsTextPos)
     lda #$03
-    sta a:.loword(menuNmiCount)
+    sta a:.loword(creditsScrollPhase)
     lda f:dialogueRequests
     ora #DIALOGUE_REQ_TILEMAP|DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
@@ -218,11 +218,11 @@ Credits_CharGlyph:
 ; Step 3: on every second frame (menuNmiCount toggle) scrolls one pixel (bg3ScrollY += 1);
 ; after 16 pixels goes back to step 2 (PrintLine) for the next row.
 Credits_ScrollLine:
-    lda a:.loword(menuNmiCount)
+    lda a:.loword(creditsScrollPhase)
     dec a
     .a8
     and #$01
-    sta a:.loword(menuNmiCount)
+    sta a:.loword(creditsScrollPhase)
     bne Credits_Return
     lda f:bg3ScrollY
     inc a
@@ -240,11 +240,11 @@ Credits_Return:
 ; Step 4: after the end of a block, keeps scrolling one pixel every second frame, clearing
 ; a row every 16 pixels, until creditsScrollCount wraps to 0; then next step.
 Credits_ScrollOut:
-    lda a:.loword(menuNmiCount)
+    lda a:.loword(creditsScrollPhase)
     dec a
     .a8
     and #$01
-    sta a:.loword(menuNmiCount)
+    sta a:.loword(creditsScrollPhase)
     bne @return
     lda f:bg3ScrollY
     inc a

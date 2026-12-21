@@ -541,10 +541,10 @@ Text_CodeName:
     and #$00FF
     asl a
     asl a
-    sta a:.loword(textRowVramStep)
+    sta a:.loword(nameMulPartial)
     asl a
     clc
-    adc a:.loword(textRowVramStep)
+    adc a:.loword(nameMulPartial)
     tax
     lda #$A22F
     sta f:textStreamPtr

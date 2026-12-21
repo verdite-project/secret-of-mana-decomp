@@ -627,7 +627,7 @@ RingMenu_LoadArmorEntries:
     jsl RingMenu_GetInventoryList
     stx a:inventoryEntry
     sty a:equipSlotPtr
-    sta a:shopListPtr
+    sta a:armorRingFirstIndex
     ply
     lda #$000B
 @nextPiece:
@@ -639,7 +639,7 @@ RingMenu_LoadArmorEntries:
     and #$003F
     jsr RingMenu_SetEntryOwner
     sec
-    sbc a:shopListPtr
+    sbc a:armorRingFirstIndex
     jsr RingMenu_AddEntry
 @skipPiece:
     inx

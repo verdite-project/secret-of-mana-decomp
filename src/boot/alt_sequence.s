@@ -50,7 +50,7 @@ AltSeq_TaskExit:
 ; tile (bits 0-5) | flags (bits 6-7); shows each (Spr_Update).
 AltSeq_PlaceSceneSprites:
 @spritesLeft = $01
-@setIndex = $03                         ; Rng_Below(3) * 12, then 3 bytes per sprite
+@setOffset = $03                        ; into altSpriteSets: Rng_Below(3) * 12, then 3 bytes per sprite
 @listSlot = $05                         ; next altSceneSprites entry
     phd
     php
@@ -68,13 +68,13 @@ AltSeq_PlaceSceneSprites:
     sta z:@listSlot
     lda #$0003
     jsr Rng_Below
-    sta z:@setIndex
+    sta z:@setOffset
     asl a
     clc
-    adc z:@setIndex
+    adc z:@setOffset
     asl a
     asl a
-    sta z:@setIndex
+    sta z:@setOffset
 @spriteLoop:
     lda #$000B
     jsr Spr_Alloc
@@ -89,7 +89,7 @@ AltSeq_PlaceSceneSprites:
     stz a:SprObject::xPos,x
     stz a:SprObject::tile,x
     txy
-    ldx z:@setIndex
+    ldx z:@setOffset
     sep #$20
     .a8
     lda f:altSpriteSets,x
@@ -107,7 +107,7 @@ AltSeq_PlaceSceneSprites:
     and #$C0
     sta a:SprObject::flags,y
     inx
-    stx z:@setIndex
+    stx z:@setOffset
     tyx
     jsr Spr_Update
     rep #$20
