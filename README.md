@@ -87,14 +87,14 @@ Start at [docs/README.md](docs/README.md). The main pages:
 |---|---|
 | ROM rebuild | byte-identical, with every codec range rebuilt from `assets/` (`--strict-assets`) |
 | Code | 3,648 routines (288 of them in the boot program), 101,532 instructions |
-| Source files | 280 generated files in 20 subsystem directories (231 with code, 49 data only), plus 8 hand-maintained SPC700 driver files in `src/sound/spc/` |
+| Source files | 280 generated files in 20 subsystem directories (231 with code, 49 data only), plus 10 hand-maintained SPC700 driver files in `src/sound/spc/` (8 source, 2 include) |
 | Labels | 14,018, all named |
 | Comments | every one of the 3,648 routines has a header comment |
 | Symbols | 2,103 RAM symbols, 92 structs, 423 constants; `lint.py` reports 0 errors and 0 warnings |
-| Data | 377 codec ranges in ten codecs (1,888,113 bytes); 2,431 bytes in 24 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
+| Data | 377 codec ranges in ten codecs (1,888,113 bytes); 2,464 bytes in 26 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | shifted builds pass the static check; run-time behaviour compared in an emulator, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
-| Original defects | 87 entries in [docs/original-bugs.md](docs/original-bugs.md), kept byte for byte |
+| Original defects | 90 entries in [docs/original-bugs.md](docs/original-bugs.md), kept byte for byte |
 
 ### What has been proven, and how
 
@@ -132,51 +132,44 @@ Start at [docs/README.md](docs/README.md). The main pages:
   timing; one boss area (12,812 frames) with 4 picture frames that are the original game's own
   HDMA behaviour. All three were run again on the current rotated build with the same results.
   [docs/relocation.md](docs/relocation.md) has the details.
-- **Jobs on both ROMs.** 103 more jobs (doors, events, spell casts, weapons, landings, forced
-  boss fights; 242,100 frames) were run on the original and on a rotated ROM from save states
-  made separately for each. 80 are identical in picture, sound writes and sound chip state. Two
-  showed relocation gaps, each traced to the instruction that read the wrong word and closed: a
-  "no colours" zero word that had been typed as a pointer, and three object type records whose
-  animation pointers are stored with an offset. The other 21 differ in single frames of the
-  picture (9 jobs), of the sound chip state (11) or in the frames of one sound transfer (1), with
-  identical sound writes. More jobs found five more gaps, each traced and closed: the sprite
-  frame bank of the Shadow X and chest type records, a held frame in the set-up sprite scripts,
-  a tile page and stale tile-stream words read from the end of banks DC and D9 (now pinned),
-  and a tool bug that let the padded build split a `unit`. 19 jobs were run again on the
-  current rotated build with the picture data (VRAM, CGRAM, OAM) compared too: the three that
-  had shown gaps are identical; the others differ by original stray reads that the moved ROM
-  reproduces with other bytes, or in picture and sound-chip frames traced, for the longest, to
-  the timing kinds listed in [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps);
-  eight of the short ones carry the late-HDMA signature in every differing frame, and one door
-  job (10 picture frames) is not traced.
-- **The whole job list.** All 892 jobs of the selection (about 1.88 million frames per ROM)
-  were run on the original and on the rotated ROM of f4f02b1, and 58 jobs on a padded ROM (50 of
-  f4f02b1, 8 of b7e0364), comparing picture, sound writes, sound chip state, map number, picture
-  memory and sound port reads in every frame. These runs found most of the gaps closed in b7e0364. Every
-  job that differed was run again on the rotate and pad builds of b7e0364, after those fixes (199
-  and 29 runs); the current rotate build is the same ROM. There 17 runs are identical in every
-  channel and the others differ only in the kinds listed in
+- **Jobs on both ROMs.** To reach code the recorded play does not, 892 jobs (doors, events,
+  spell casts, weapons, landings, forced boss fights; about 1.88 million frames per ROM) were run
+  on the original and on moved ROMs from save states made separately for each, comparing picture,
+  sound writes, sound chip state, map number, picture memory (VRAM, CGRAM, OAM) and sound port
+  reads in every frame. Runs on earlier builds found eight relocation gaps, each traced to the
+  instruction that read the wrong word and closed: a "no colours" zero word that had been typed
+  as a pointer, three object type records whose animation pointers are stored with an offset,
+  the sprite frame bank of the Shadow X and chest type records, a held frame in the set-up sprite
+  scripts, a tile page and stale tile-stream words read from the end of banks DC and D9 (now
+  pinned), a tool bug that let the padded build split a `unit`, and a fill run that the code
+  reads as the last two burst frames (now kept in a `unit`).
+- **The whole job list on the final ROMs.** All 892 jobs ran on the original and the final
+  rotated ROM: 654 are identical in every channel and 238 differ, each only in kinds traced in
   [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps) (sound snapshot, late
-  HDMA, writes landing on the other side of a frame end, original stray reads such as the
-  pinned tile page's two pointer fields or bank DC data streamed as tiles), or crash in the
-  original as well, with these exceptions: one more gap on the padded ROM, a fill run that the
-  code reads as the last two burst frames, now kept in a `unit` (both jobs that showed it are
-  identical on the fixed padded ROM up to the original's own crash); the guard box read below;
-  and three untraced results: the monster job on map `$0FA` (six picture frames with identical
-  picture memory, register writes and sound port reads, on both moved ROMs), three picture
-  frames of one boss job on the padded ROM, and one boss job's sound port reads. Door `$080`'s
-  ten picture frames (above) are not traced either.
+  HDMA enable, Mode 7 split, writes landing on the other side of a frame end, a colour-math
+  register write from main-line code landing a few dots apart, a sound handshake one poll
+  apart), in original stray reads that the moved ROM reproduces with other bytes (tilesets read
+  past bank DF, the window editor's colour triple, the pinned tile page's two pointer fields,
+  bank DC data streamed as tiles, a tile stream from bank 0), in the guard box read below, or in
+  a crash of the original. All 892 also ran on the padded ROM: 778 identical, 114 differing in
+  the same kinds, except one job that showed one more gap: an unpacker stores the byte after its
+  packed stream, which the padded build had changed; the stream and that byte are now one
+  `unit`. On the rebuilt padded ROM that job is identical, the other 113 differing jobs give the
+  same result as before, and 60 of 60 sampled identical jobs stay identical; the other 718 jobs
+  were not run on the rebuilt padded ROM. No result is left untraced. Timing differs at all
+  because moved data changes cycle counts: no instruction costs a different number of cycles
+  because of its own address, but a pointer into moved data carries into its high byte at a
+  different read and an indexed read of a moved table can cross a page in one ROM only; the main
+  loop's wait for the NMI carries the offset from frame to frame
+  ([docs/relocation.md](docs/relocation.md#timing-differences-proven)).
 - **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
-  inputs) execute 47,159 of the 190,897 code bytes (24.7 %); with the status-screen inputs and
-  the 103 jobs run on both ROMs, 152,909 (80.1 %); with the whole job list, 168,165 (88.1 %). Of
-  that, 152,166 bytes (79.7 % of the code) were executed by the job runs repeated on the
-  b7e0364 ROMs, after the five fixes; the rest was compared by job runs on earlier builds only
-  (f4f02b1 and older). A full run of the job list on the current rotate and pad builds is still
-  to come. All emulator runs together (story-order play and actions started through the
-  game's own event script engine) executed 74.7 %; with the forced runs, 88.7 %. The other
-  11.3 % has never been executed and is named and checked from reading the code only. Not
-  reached: AI opcode handlers that no script uses (57.7 % of the `ai` code ran), spells cast on
-  all targets (`Spell_SetupSpreadMissiles`, `Spell_RotateMissiles`, `Spell_SteerMissilesStep`),
+  inputs) execute 47,159 of the 190,897 code bytes (24.7 %); every run compared on the final
+  ROMs together, 168,233 (88.1 %), and none of that rests on runs of older builds. All emulator
+  runs together (story-order play and actions started through the game's own event script
+  engine) executed 74.7 %; with the forced runs, 88.7 %. The other 11.3 % has never been
+  executed and is named and checked from reading the code only. Not reached: AI opcode handlers
+  that no script uses (57.7 % of the `ai` code ran), spells cast on all targets
+  (`Spell_SetupSpreadMissiles`, `Spell_RotateMissiles`, `Spell_SteerMissilesStep`),
   `WorldMap_ProjectPoint` and `WorldMap_OrbitStep`, the unused copy of the staff roll, and the
   ending beyond the staff roll (`python tools/emu/unexec.py` lists every routine by
   never-executed bytes).
@@ -333,21 +326,12 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   - `C7:6117` reads five addresses in bank D3 with an index whose high byte is left in B; they
     are not pinned by a `unit`.
   - Out-of-range ids could make one table read past its unit; none was seen.
-  - Of the jobs that still differ on the rotated ROM, the longest were traced to the
-    emulator's frame-end snapshot of the sound CPU, to a Mode 7 split register write landing a
-    few dots later, or to a late HDMA enable that shows table address bytes as colours for one
-    line (see "Differences that are not gaps" in [docs/relocation.md](docs/relocation.md));
-    eight shorter ones were classified by the late-HDMA signature (when HDMA is enabled, which
-    bytes differ and what they equal), not by tracing each colour word; door `$080` (10 picture
-    frames with equal picture data) is not traced.
-  - Untraced results of the whole job list: the monster job on map `$0FA` (six picture frames,
-    2,529-2,560, with identical picture memory, register writes and sound port reads, on both
-    moved ROMs), three picture frames of one boss job on the padded ROM, and one boss job's
-    sound port reads. Writes landing on the other side of a frame end were classified by
-    dumps of the frames around them, not traced one by one.
-  - The whole job list ran on the rotated ROM of f4f02b1; on the b7e0364 builds (the current
-    rotate build is the same ROM) only the jobs that differed were run again. A full run of the
-    job list on the current rotate and pad builds is still to come.
+  - Not every differing frame of the job runs was traced to an instruction. One job of each
+    timing kind was traced to where the two ROMs part; the others were classified by the
+    signature of their kind (for the late HDMA frames: CGRAM only, and the colours that differ
+    are bytes of work RAM cells that hold addresses; for writes landing on the other side of a
+    frame end: dumps of the frames around them). The traced instruction chains have gaps, listed
+    in [docs/relocation.md](docs/relocation.md#timing-differences-proven).
   - A fill run that ends a table is room for the padded and `--mod` builds unless it lies in a
     `unit`; the coverage file decides what counts as unread. Every such run was checked against
     all runs and its table's reader, and the one that is read (the burst frames in bank DC) is
@@ -375,7 +359,7 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   - The `vm`, `misc`, `sound` and `tables` codecs, and graphics tiles and palettes, keep their
     sizes.
   - `--mod` does not combine with `--shift`.
-- **Raw bytes.** 2,431 bytes are still raw. Most are leftovers with no reader, padding, or an
+- **Raw bytes.** 2,464 bytes are still raw. Most are leftovers with no reader, padding, or an
   older copy of code; one is a 514-byte sine table typed in place.
 - **Not checked.**
   - Whether each defect in [docs/original-bugs.md](docs/original-bugs.md) is reached in
