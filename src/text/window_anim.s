@@ -28,7 +28,7 @@ Window_CloseCollapseRows:
     ora #DIALOGUE_DMA_CLEAR_TILEMAP
     sta f:dialogueDmaFlags
     lda f:dialogueRequests
-    ora #$05
+    ora #DIALOGUE_REQ_STREAM|DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
     lda f:dialogueRequestLog
     and #$DF

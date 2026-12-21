@@ -61,7 +61,7 @@ WorldMap_Restart:
     jsr WorldMap_UpdateViewFade
     jsr WorldMap_UpdateSpinAndSound
     sep #$20
-    lda #$81
+    lda #NMI_REQUEST_MODE7_LINES|NMI_REQUEST_FRAME
     sta z:nmiRequest
     lda #NMI_REQUEST_FRAME
 @waitNmi:
@@ -406,12 +406,13 @@ WorldMap_StartAutoFlightIfPending:
 @return:
     rts
 
-; View-switch fade. With no fade running, stores a line count derived from flightAltitude in
-; byte 4 of horizonFadeHdma. Fading in (flightView bit 1): viewFadeBrightness += 1; at 16 the
+; View-switch fade. With no fade running, stores e + e / 2 + 8, e = ~(flightAltitude + $1F) / 8, in byte 4
+; of horizonFadeHdma, the low byte of the address its fade rows start from (where in
+; horizonFadeLevels they begin). Fading in (flightView bit 1): viewFadeBrightness += 1; at 16 the
 ; fade-in ends and MOSAIC = 0. Fading out (bit 0): viewFadeBrightness -= 2; when it would go
 ; below 0, flightView ^= $83 (view bit 7 toggles, fade-out ends, fade-in starts), clears
 ; flightNoViewSwitch bit 7 when the new view has bit 7 and reloads the Flammie pose.
-; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts, A and X/Y 8-bit (sep #$30).
 WorldMap_UpdateViewFade:
     sep #$30
     .a8
@@ -1175,7 +1176,7 @@ WorldMap_UpdateSpeed:
 @accelerate:
     sep #$30
     ldx z:speedLimitBack
-    and #$04
+    and #.hibyte(JOY_DOWN)
     bne @haveLimit
     ldx z:speedLimitForward
 @haveLimit:
@@ -1305,7 +1306,8 @@ WorldMap_HandleButtonsReturn:
     rts
 
 ; L/R: in the overhead view only above altitude $20; if a view fade is already
-; running re-queues the press (controllerNewButtons bit 4).
+; running re-queues the press (controllerNewButtons bit 4), else branches into
+; WorldMap_StartViewFade (the next routine), which starts the switch.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_RequestViewToggle:
     bit z:flightView

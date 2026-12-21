@@ -418,7 +418,7 @@ SetupObj_SelectFrameBankC7:
     .a16
     rts
 
-; Clears the object records 7E:E600-F7FF, oamBuffer and 7E:0E60-105F by fixed-source WRAM
+; Clears the object records 7E:E600-F7FF, oamBuffer + oamHighBuffer (7E:0800-0A1F) and 7E:0E60-105F by fixed-source WRAM
 ; DMA of Setup_ZeroByte.
 SetupObj_ClearAll:
     .a16

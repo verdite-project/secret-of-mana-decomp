@@ -49,7 +49,7 @@ CreditsDup_LoadFont:
     sep #$20
     .a8
     lda f:dialogueRequests
-    ora #$07
+    ora #DIALOGUE_REQ_STREAM|DIALOGUE_REQ_TILES|DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
     ldx #$0002
     stx a:.loword(creditsRowOffset)
@@ -70,7 +70,7 @@ CreditsDup_ClearScreen:
     lda #$00
     pha
     plb
-    lda #$44
+    lda #DIALOGUE_REQ_TILEMAP|DIALOGUE_REQ_UPLOAD
     tsb a:dialogueRequests
     rep #$20
     .a16
@@ -119,7 +119,7 @@ CreditsDup_PrintLine:
     lda #$03
     sta a:.loword(menuNmiCount)
     lda f:dialogueRequests
-    ora #$44
+    ora #DIALOGUE_REQ_TILEMAP|DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
     inc a:.loword(creditsStep)
     rts
@@ -237,7 +237,7 @@ CreditsDup_ScrollOut:
     jsr CreditsDup_ClearRow
     jsr CreditsDup_NextRow
     lda f:dialogueRequests
-    ora #$44
+    ora #DIALOGUE_REQ_TILEMAP|DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
 @checkWrapped:
     pla
@@ -299,7 +299,7 @@ CreditsDup_LoadTiles:
     lda #DIALOGUE_DMA_STAGING_TILEMAP|DIALOGUE_DMA_CREDITS_TILES
     sta a:dialogueDmaFlags
     lda f:dialogueRequests
-    ora #$04
+    ora #DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
     rep #$20
     .a16

@@ -138,7 +138,9 @@ WorldMap_Nmi:
 ; viewFadeBrightness during a view fade, else 15 - (flightSpin >> 2 & 15) during a spin;
 ; M7SEL = 0; overhead view (flightView bit 7): HDMAEN = hdmaenShadow & $C0, the Mode 7 matrix
 ; from m7Cos/m7Sin, the BG1 scroll, BGMODE 7; perspective view: the HDMA table pointers
-; (perspM7AdHdma .. perspRowHdma), the horizon line count (also into horizonFadeHdma),
+; (perspM7AdHdma .. perspRowHdma; perspM7CHdma's tail page, byte 8, is never set because
+; perspM7BHdma+8 is stored twice, so channel 2 always ends in perspM7CTail0), the horizon
+; line count (also into horizonFadeHdma),
 ; VTIMEL = line + 1 for the horizon IRQ, HDMAEN = hdmaenShadow | $3F, BGMODE 1, the sky layer
 ; scrolls and perspRowLines0/1. Then M7X/M7Y = flight position & $3FF and clears nmiRequest
 ; bit 0. Without new matrix data it returns at once and leaves nmiRequest alone.
@@ -214,7 +216,7 @@ WorldMap_NmiSetPpu:
     ora #$0C
     sta a:perspM7AdHdma+8
     sta a:perspM7BHdma+8
-    sta a:perspM7BHdma+8
+    sta a:perspM7BHdma+8                ; perspM7BHdma+8 again; perspM7CHdma+8 is never written (original slip)
     sta a:perspRowHdma+8
     and #$C0
     lda z:hdmaState
@@ -293,7 +295,7 @@ WorldMap_NmiSetPpu:
     lda z:flightY+1
     and #$03
     sta a:M7Y
-    lda #$01
+    lda #NMI_REQUEST_FRAME
     trb z:nmiRequest
     rts
 

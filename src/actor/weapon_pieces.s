@@ -63,7 +63,7 @@ Actor_BuildWeaponPieces:
     cpx #3*.sizeof(Actor)
     bcs @noRebuild
 @effectFrame:
-    cmp #$20
+    cmp #EFFECT_CASTING
     beq @checkFrameChanged
     jsl Effect_UpdateAnimation
     sep #$20
@@ -73,7 +73,7 @@ Actor_BuildWeaponPieces:
     and #EFFECT_STATE_MASK
     bpl @testChanged
     dec z:spriteFramePtr+2
-    cmp #$C0
+    cmp #EFFECT_ON_TARGET
     bcs @testChanged
     lda #$D0
     sta z:spriteFramePtr+2

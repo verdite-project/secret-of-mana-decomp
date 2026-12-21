@@ -87,7 +87,7 @@ World_ExpandMode7Tiles:
     bcc @pixelLoop
     jmp World_ReadBackVram
 
-; Loads the world-map sprite tiles: OBSEL = 3; when drawnX2 is non-zero and flightMode's low nibble is 0
+; Loads the world-map sprite tiles: OBSEL = 3; when autoFlightActive is non-zero and flightMode's low nibble is 0
 ; it tail-jumps to World_LoadPartySpriteTiles, otherwise one DMA set up from World_SpriteDmaParams (7 bytes
 ; into channel 7) to VRAM $6000. RTS.
 World_LoadSpriteTiles:
@@ -96,7 +96,7 @@ World_LoadSpriteTiles:
     .i8
     lda #$03
     sta a:OBSEL
-    lda z:drawnX2
+    lda z:autoFlightActive
     beq @loadFixed
     lda z:flightMode
     and #$0F
@@ -131,7 +131,7 @@ World_LoadPaletteFar:
 
 ; Loads the world-map palette: 15 colours a row for rows 0-14 from Pal_World (Pal_WorldAlt when
 ; flightMode bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
-; colour 0 of row 0 = 0 (the other rows' colour 0 is not written). Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
+; colour 0 of row 0 = 0 (the other rows' colour 0 is not written). Clears frameCounter bits 6-8; with autoFlightActive set and flightMode low nibble 0 also
 ; World_LoadPartyPalettes. Does not upload (Palette_Upload does). DB = $7E inside. RTS.
 World_LoadPalette:
     sep #$20
@@ -178,7 +178,7 @@ World_LoadPalette:
     lda #$C0
     trb z:frameCounter
     plb
-    lda z:drawnX2
+    lda z:autoFlightActive
     beq @done
     lda z:flightMode
     and #$0F

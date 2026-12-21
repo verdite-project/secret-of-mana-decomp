@@ -43,7 +43,8 @@ BitingLizard_DeathWaitKill:
     clc
     rts
 
-; Death state 6: after $18 frames sets drawFlags bit 2 and removes the shadow; state + 1.
+; Death state 6: after $18 frames sets drawFlags bit 2 and removes the shadow; state + 1. Carry clear
+; (keeps the record).
 BitingLizard_DeathFlicker:
     ldx z:<setupCurObject
     lda a:SetupObject::stateTimer,x

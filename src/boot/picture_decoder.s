@@ -47,7 +47,7 @@ Pic_CopyQuantTable:
     pld
     rts
 
-; Pushes the data bank, sets it to 0 and pulls the old one again: no net effect.
+; Pushes the data bank, sets it to 0 and pulls the old one again: no net effect except A low = 0.
 Pic_EndQuantTable:
     phd
     php

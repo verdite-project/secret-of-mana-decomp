@@ -119,6 +119,7 @@ DIALOGUE_PAGE_ENDED          = $80
 ; DialogueReq
 DIALOGUE_REQ_STREAM          = $01
 DIALOGUE_REQ_TILES           = $02
+DIALOGUE_REQ_UPLOAD          = $04
 DIALOGUE_REQ_WINDOW          = $20
 DIALOGUE_REQ_TILEMAP         = $40
 DIALOGUE_REQ_CHOICE          = $80
@@ -344,6 +345,7 @@ NMI_REQUEST_FRAME            = $01
 NMI_REQUEST_WAIT             = $02
 NMI_REQUEST_PALETTE          = $04
 NMI_REQUEST_OAM              = $08
+NMI_REQUEST_MODE7_LINES      = $80
 
 ; PicBlock
 PIC_COL                      = $02

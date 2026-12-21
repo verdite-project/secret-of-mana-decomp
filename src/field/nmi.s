@@ -245,7 +245,7 @@ Field_Irq:
 Field_NmiDialogueWindow:
     sep #$20
     .a8
-    lda #$04
+    lda #DIALOGUE_REQ_UPLOAD
     bit a:dialogueRequests
     beq @checkWindow
     jsl Stub_Dialogue_UploadVram

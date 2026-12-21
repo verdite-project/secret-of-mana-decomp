@@ -338,7 +338,7 @@ Field_PadToActor:
     and #.hibyte(JOY_RIGHT|JOY_LEFT)
     beq @readVertical
     ldx #$02
-    and #$01
+    and #.hibyte(JOY_RIGHT)
     bne @readVertical
     ldx #$82
 @readVertical:
@@ -346,7 +346,7 @@ Field_PadToActor:
     and #.hibyte(JOY_DOWN|JOY_UP)
     beq @checkBHeld
     ldy #$02
-    and #$04
+    and #.hibyte(JOY_DOWN)
     bne @checkBHeld
     ldy #$82
 @checkBHeld:
@@ -659,7 +659,7 @@ Field_TryTalk:
     beq @facingUp
     cmp #FACING_DOWN
     beq @facingDown
-    cmp #$02
+    cmp #FACING_RIGHT
     beq @facingRight
     bit z:talkSideFlags
     bvs @nextObject

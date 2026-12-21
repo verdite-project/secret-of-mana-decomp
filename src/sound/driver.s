@@ -1056,6 +1056,8 @@ Sound_SendEchoPreset:
 
 ; Uploads Sound_SfxSequenceBlock again to SOUND_ARAM_SFX_TABLE (a long song
 ; overwrote it).
+; In: B (high byte of A) = next APUIO0 handshake value; X 16-bit. Out: A low byte = the next
+; handshake value, high byte 0 (so the caller's xba sends 0 next); X changed; P restored.
 Sound_ReuploadSfxSequences:
     php
     sep #$20

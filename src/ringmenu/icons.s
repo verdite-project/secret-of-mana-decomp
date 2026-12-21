@@ -22,7 +22,7 @@ RingMenu_GetInventoryList:
     lda a:ringIndex
     and #$00FF
     sec
-    sbc #$0004
+    sbc #RING_HEAD
     beq @headRing
     dec a
     beq @bodyRing

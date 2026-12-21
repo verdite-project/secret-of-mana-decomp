@@ -888,7 +888,7 @@ JabberHead_ApplyVelocity:
     and #$00FF
     cmp #EFFECT_NUMBER
     beq @apply
-    bit #$00E0
+    bit #EFFECT_STATE_MASK
     beq @apply
     rts
 @apply:

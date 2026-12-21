@@ -195,7 +195,7 @@ Mode7Scene_Main:
     .a8
     stz z:sceneZoomPhase
 @zoomLoop:
-    ; Phase 3: rotate and shrink.
+    ; Phase 3: rotate and grow (the matrix shrinks).
     jsr Mode7Scene_BuildSprites
     jsr Mode7Scene_WaitVblank
     jsl Mode7Scene_UploadOam

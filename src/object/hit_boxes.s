@@ -861,7 +861,7 @@ SetupObj_ClassifySlotStatus:
     beq @none
     and z:<statusMask
     sta z:<statusMask
-    bit #$8000
+    bit #STATUS_DEAD
     beq @notDead
     lda #$0000
     rts

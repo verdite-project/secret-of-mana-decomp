@@ -680,7 +680,7 @@ SetupObj_LoadFrameBoxes:
     .a16
     rts
 
-; Converts setupPieceCount frame pieces to the piece list (x, y, tile, attr); piece size 8 or 16
+; Converts setupPieceCount frame pieces to the piece list (x, y, tile, attr); piece size 16 or 32
 ; (SetupObj_PieceSizes) from bit 13 of the attribute word, or always 16 for SETUPOBJ_CELL_TILES.
 SetupObj_BuildPieceList:
     lda z:<setupCurFlags
@@ -758,7 +758,7 @@ SetupObj_SetPieceX:
     sta z:<pieceCoord
     lda z:<setupCurFlags
     .a8
-    bit #$40
+    bit #SETUPOBJ_HFLIP
     beq @store
     lda z:<pieceSize
     clc
@@ -781,7 +781,7 @@ SetupObj_SetPieceY:
     sta z:<pieceCoord
     lda z:<setupCurFlags
     .a8
-    bit #$80
+    bit #SETUPOBJ_VFLIP
     beq @store
     lda z:<pieceSize
     clc

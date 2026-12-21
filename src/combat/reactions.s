@@ -20,7 +20,7 @@ Combat_QueueMissReaction:
     rep #$20
     .a16
     lda a:.loword(actors+Actor::status),x
-    bit #$C57D
+    bit #STATUS_TANGLED|STATUS_IMMOBILE|STATUS_UNCONSCIOUS|STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_BARREL|STATUS_ENGULFED|STATUS_DEAD|$01
     sep #$20
     .a8
     bne @done
@@ -277,7 +277,7 @@ Combat_GetDefense:
     sta z:<hitEvade
     bra @clampEvade
 @checkEvadeDown:
-    bit #$08
+    bit #BUFF_EVADE_DOWN
     beq @clampEvade
     lda z:<hitEvade
     sec
@@ -305,7 +305,7 @@ Combat_GetDefense:
     sta z:<hitDefense
     bra @checkPygmy
 @checkDefenseDown:
-    bit #$0002
+    bit #BUFF_DEFENSE_DOWN
     beq @checkPygmy
     lda z:<hitDefense
     sec
@@ -329,8 +329,9 @@ Combat_GetDefense:
     .a8
     rts
 
-; Hit roll. hitChance = attacker's hitRate (- 1/16 under STATUS_TANGLED, +/- 1/4 by BUFF_HIT_*,
-; 99 at most, halved while attackRecoveryTimer runs). Y = attacker, hitEvade from
+; Hit roll. hitChance = attacker's hitRate (- 1/16 under STATUS_TANGLED; +/- a delta by BUFF_HIT_UP /
+; BUFF_HIT_DOWN: hitChance / 4 under STATUS_TANGLED, otherwise the status low byte / 4, because A still
+; holds that byte at C0:5076; 99 at most, halved while attackRecoveryTimer runs). Y = attacker, hitEvade from
 ; Combat_GetDefense. Out: carry set (hit) when hitChance >= evade / 2 + random(evade / 2).
 Combat_RollHit:
     lda a:.loword(actors+Actor::hitRate),y
@@ -362,7 +363,7 @@ Combat_RollHit:
     sta z:<hitChance
     bra @clampHit
 @checkHitDown:
-    bit #$20
+    bit #BUFF_HIT_DOWN
     beq @clampHit
     lda z:<hitChance
     sec

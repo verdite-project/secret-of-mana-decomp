@@ -129,7 +129,7 @@ RingMenu_HandleSwitchInput:
     bne @startSwitch
     ldx #$FFFF
     ldy #$0004
-    bit #$04
+    bit #.hibyte(JOY_DOWN)
     beq @done
 @startSwitch:
     tya
@@ -512,7 +512,7 @@ RingMenu_NextCharacter:
     tax
     lda f:$7E0000+Actor::slotState,x
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @nextSlot
     lda f:$7E0000+Actor::status,x
     and #STATUS_DEAD

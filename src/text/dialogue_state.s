@@ -398,7 +398,7 @@ Dialogue_Reset:
     dex
     bne @clearTilemap
     lda f:dialogueRequests
-    ora #$44
+    ora #DIALOGUE_REQ_TILEMAP|DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
     stz a:.loword(dialogueWindowFlags)
     jsl Dialogue_ResetState

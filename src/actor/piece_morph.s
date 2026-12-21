@@ -60,7 +60,8 @@ Actor_ClearMotionState:
 ; Finds a slot for a cloned object (only when mapEntityMode bit 7): from slot 5 down to 3, the first
 ; that is free, or (not X itself) has screenX outside -32..287 or screenY outside -32..255.
 ; In: X = source actor, 8-bit A, 16-bit X/Y. Out: carry set = found, Y = slot; cloneSourceActor = X
-; once an occupied slot has been tested (not set when slot 5 is free or the mode bit is clear). RTL.
+; once an occupied slot has been tested (not set when slot 5 is free or the mode bit is clear). A is 8-bit
+; on return, except 16-bit when an occupied off-screen slot is taken. RTL.
 Object_FindFreeOrOffscreenSlot:
     clc
     bit z:mapEntityMode
@@ -397,39 +398,15 @@ Sprite_SetupPieceMorph:
     asl a
     ror z:morphPieceFlags
     cmp #$80
-    bcc @positiveX
-    bit z:morphListFlags
-    bvs @negativeXScaled
-    ror a
-@negativeXScaled:
-    clc
-    bit z:morphFlipFlags
-    bmi @mirrorX
-    bpl @decodeY
-@positiveX:
-    bit z:morphListFlags
-    bvs @positiveXScaled
-    lsr a
-@positiveXScaled:
-    clc
-    bit z:morphFlipFlags
-    bpl @decodeY
-@mirrorX:
-    clc
-    adc #$0F
-    eor #$FF
-@decodeY:
-    xba
-    bpl @positiveY
+    bcc @positiveY
     bit z:morphListFlags
     bvs @negativeYScaled
-    sec
     ror a
 @negativeYScaled:
     clc
     bit z:morphFlipFlags
-    bvs @mirrorY
-    bvc @storePiece
+    bmi @mirrorY
+    bpl @decodeX
 @positiveY:
     bit z:morphListFlags
     bvs @positiveYScaled
@@ -437,8 +414,32 @@ Sprite_SetupPieceMorph:
 @positiveYScaled:
     clc
     bit z:morphFlipFlags
-    bvc @storePiece
+    bpl @decodeX
 @mirrorY:
+    clc
+    adc #$0F
+    eor #$FF
+@decodeX:
+    xba
+    bpl @positiveX
+    bit z:morphListFlags
+    bvs @negativeXScaled
+    sec
+    ror a
+@negativeXScaled:
+    clc
+    bit z:morphFlipFlags
+    bvs @mirrorX
+    bvc @storePiece
+@positiveX:
+    bit z:morphListFlags
+    bvs @positiveXScaled
+    lsr a
+@positiveXScaled:
+    clc
+    bit z:morphFlipFlags
+    bvc @storePiece
+@mirrorX:
     clc
     adc #$0F
     eor #$FF

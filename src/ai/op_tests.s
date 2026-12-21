@@ -353,7 +353,7 @@ Ai_FacingToDirection:
     beq @facingUp
     cmp #FACING_DOWN
     beq @facingDown
-    cmp #$02
+    cmp #FACING_RIGHT
     beq @facingRight
     lda #AI_DIR_LEFT
     bra @return
