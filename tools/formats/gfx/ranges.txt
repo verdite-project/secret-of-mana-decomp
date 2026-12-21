@@ -282,8 +282,8 @@ D2:DFE4 D2:E536 bits ui/unused_font12_D2DFE4 label=Unused_Glyphs12 width=12 rows
 D2:FDFE D3:0000 bits ui/unused_font12_D2FDFE label=Unused_Glyphs12Kanji width=12 rows=144 note=unused:-12-pixel-glyph-rows,-1bpp,-no-reader
 # Field_UploadMarkerTiles (C2:CFE0) with A = 1: 16 bytes to VRAM $40B8, the next 16 to $4140 (DMA continues).
 C2:D057 C2:D077 tiles ui/field_flash_tiles fmt=2 label=Field_FlashTileGraphics note=2-tiles,-Field_UploadMarkerTiles-(C2:CFE0)
-# Inside field's file between code; 16 4bpp tiles that form 16x16 shapes; no reader found.
-C2:B8D6 C2:BAD6 tiles sprites/unused_C2B8D6 fmt=4 cols=4 note=unused:-16-tiles,-no-reader
+# World_LoadMarkerGraphics (C2:B75E): 16 4bpp tiles (16x16 shapes), $200 bytes by DMA to VRAM word $7800.
+C2:B8D6 C2:BAD6 tiles world/marker_tiles_C2B8D6 label=World_MarkerTiles fmt=4 cols=4 note=16-tiles,-$200-bytes-to-VRAM-$7800-(World_LoadMarkerGraphics-C2:B75E)
 # After the set-up palettes (setup codec, C2:F19C-FFDB): 18 colours, a grey ramp up and down; no reader.
 C2:FFDC C3:0000 pal sprites/unused_colours_C2FFDC label=Unused_GreyRampColours cols=9 note=unused:-18-colours,-no-reader
 # Mode 7 / world map screens in bank C7.

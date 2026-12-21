@@ -4,7 +4,7 @@
 # `python tools/formats/gfx/cli.py extract`; the build step extracts what is missing.
 !build {python} tools/formats/gfx/cli.py build --build-dir {build}
 # start    length    path of the built binary
-C2:B8D6    +$200    {build}/assets/gfx/sprites/unused_C2B8D6.bin
+C2:B8D6    +$200    {build}/assets/gfx/world/marker_tiles_C2B8D6.bin  label=World_MarkerTiles
 C2:D057    +$20     {build}/assets/gfx/ui/field_flash_tiles.bin  label=Field_FlashTileGraphics
 C2:FFDC    +$24     {build}/assets/gfx/sprites/unused_colours_C2FFDC.bin  label=Unused_GreyRampColours
 C6:0000    +$2000   {build}/assets/gfx/world/mode7_tiles.bin  label=Gfx_WorldMode7Tiles
