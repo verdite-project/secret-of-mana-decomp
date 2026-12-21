@@ -1,4 +1,4 @@
-# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 # Event VM wait states
@@ -23,10 +23,10 @@ C1:EE54 .loword(actors+2*.sizeof(Actor)+Actor::mp)
 # Table references
 C1:F2DB .loword(data_C1F3C9)
 # Event_OpSetActorByte / Event_OpIfActorByte: X = actor offset + $100 + the operand byte, any byte
-# of the record's second half, so the operand is the plain table base (ctx-a).
+# of the record's second half, so the operand is the plain table base.
 C1:F047 .loword(actors)
 C1:F218 .loword(actors)
-# constants pass (consts): EventState
+# constants pass: EventState
 C1:E78C EVENT_STATE_IN_CALL
 C1:EBF6 EVENT_STATE_IN_CALL
 C1:F2EE EVENT_STATE_RUNNING
@@ -37,31 +37,31 @@ C1:F341 EVENT_STATE_RUNNING
 C1:F374 EVENT_STATE_RUNNING
 C1:F382 EVENT_STATE_RUNNING
 C1:F389 EVENT_STATE_RUNNING
-# constants pass (consts): MapChangeFlags
+# constants pass: MapChangeFlags
 C1:E82F MAP_CHANGE_MODE7_SCENE
 C1:E8E2 MAP_CHANGE_MODE7_SCENE
-# constants pass (consts): MapChangeState
+# constants pass: MapChangeState
 C1:E7FA MAP_STATE_DOOR
-# constants pass (consts): ScreenEffects
+# constants pass: ScreenEffects
 C1:E8D7 SCREEN_FX_FADE
 C1:F37D SCREEN_FX_RECENTRE
-# constants pass (consts): SlotState
+# constants pass: SlotState
 C1:ECAB SLOT_ACTIVE
 C1:ED0A SLOT_OFF
-# constants pass (consts): FACING_LEFT_BIT
+# constants pass: FACING_LEFT_BIT
 C1:ECE9 FACING_LEFT_BIT
-# constants pass (consts): FACING_UP
+# constants pass: FACING_UP
 C1:ECE5 FACING_RIGHT
 C1:EF45 FACING_LEFT
 C1:EF5D FACING_RIGHT
 C1:EF75 FACING_UP
 C1:EF8D FACING_DOWN
-# constants pass (consts): AnimKey
+# constants pass: AnimKey
 C1:ECF2 ANIM_KEY_RESTART
 C1:EEDF ANIM_KEY_RESTART
 C1:EF97 ANIM_KEY_RESTART
 C1:F3C0 ANIM_KEY_RESTART
-# constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
 C1:EA78 .sizeof(Actor)
 C1:EF4A 3*.sizeof(Actor)
 C1:EF62 3*.sizeof(Actor)

@@ -1,4 +1,4 @@
-# ctx-c: per-routine scopes for scratch variables (names in ram.txt)
+# Per-routine scopes for scratch variables (names in ram.txt)
 C0:48E6-C0:499A scope=weaponLevelCalc    # Stats_GetWeaponLevel
 C0:532C-C0:541B scope=critCharge    # Combat_ApplyCriticalOrCharge
 C0:43B7-C0:444A scope=weaponExpAdd    # Stats_AddWeaponExp
@@ -63,7 +63,7 @@ C2:B4E0-C2:B4E3 Y=Actor:onTarget
 C2:B4E6-C2:B4E9 Y=Actor:onTarget
 C2:B4EC-C2:B4EF Y=Actor:onTarget
 C2:B50C-C2:B512 Y=Actor:onTarget
-# Register context of combat (name-c). Every entry sets D = $0300 / DB = $7E itself
+# Register context of combat. Every entry sets D = $0300 / DB = $7E itself
 # (Treasure_Open, Treasure_TriggerTrap and Spell_HitTarget / Spell_BeginCast through
 # Combat_SetActorPair) or is called from combat code that has.
 C8:E0B0-C8:EFF0 D=$0300 DB=$7E

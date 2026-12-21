@@ -1,5 +1,5 @@
-# actor tables (name-j).
+# actor tables.
 C0:FD22-C0:FF24 words               # SineQuarterTable: 257 words, sin(n * 90 / 256) * 256 for n = 0-256 (514 bytes: stays an .incbin)
-# actor small tables next to code (name-j). Layout notes: docs/modules/actor.md.
+# actor small tables next to code. Layout notes: docs/modules/actor.md.
 C2:AD52-C2:AD7A bytes cols=8        # WorldMap_HdmaSetup: 40 bytes copied to 7E:0FD8 by WorldMap_InitHdma
 C2:AD7A-C2:ADAA bytes cols=8        # six 8-byte DMA channel set-ups read by WorldMap_InitHdma

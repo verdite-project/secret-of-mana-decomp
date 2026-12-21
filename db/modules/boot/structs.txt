@@ -1,4 +1,4 @@
-# Records of the boot/title program (review-b, from the routine headers and docs/boot-program.md;
+# Records of the boot/title program (from the routine headers and docs/boot-program.md;
 # each layout checked against the routines that bind it in context.txt).
 
 # Task description in the data section, copied by Task_Create (docs/boot-program.md, "Tasks").
@@ -71,7 +71,7 @@ struct TilemapRecord size=8
   $06 2 clearedWord2       # tail: written 0 by Tmap_Alloc; nothing reads it
 end
 
-# --- ctx-c: further boot records, each layout read from the routines that bind it in context.txt.
+# --- Further boot records, each layout read from the routines that bind it in context.txt.
 
 # DMA / HDMA request (32 of 16 bytes at dmaRequestPool; Dma_AllocRequest, Dma_Submit, Dma_RunQueue).
 struct DmaRequest size=$10
@@ -199,7 +199,7 @@ struct FlyerVars size=$24
 end
 
 # Top of a task's stack page (page = id * $100; Task_InitStack builds it, S = page + $F6 so the
-# first RTL enters the task; struct2). Each slot is an RTL address (target - 1, then bank).
+# first RTL enters the task). Each slot is an RTL address (target - 1, then bank).
 struct TaskStackPage size=$100
   $F7 3 entryReturn        # main routine - 1: Task_Yield / the scheduler RTL into it (Task_Yield copies exitReturn here to run the exit routine)
   $FA 3 trampolineReturn   # Task_ReturnTrampoline - 1, bank $7E: where the main routine's RTL goes

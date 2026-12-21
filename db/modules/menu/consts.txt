@@ -32,12 +32,12 @@ SAVE_SLOT_COUNT     $04     Sram
 # not code in this build (it holds sprite frame data, SetupFrames_C7+2827), so the call is written as
 # this fixed number: it must not follow the data when the layout moves, and no label is made there.
 MENU_LEAVE_HOOK $C7D000
-# menuModeFlags bits (consts)
+# menuModeFlags bits
 MENU_TEXT_ENDED          $01 MenuModeFlags
 MENU_SKIP_FADES          $10 MenuModeFlags
 MENU_EDITING             $20 MenuModeFlags
 MENU_VALUE_CHANGED       $80 MenuModeFlags
-# menuFlags bits (consts)
+# menuFlags bits
 MENU_LEAVE_STATE         $01 MenuFlags
 MENU_UPLOAD_TILEMAP      $02 MenuFlags
 MENU_UPLOAD_OAM          $04 MenuFlags     # OAM and colours

@@ -19,7 +19,7 @@
 7E:1040 $30 sceneSavedDirectPage scope=mode7Scene note=copy of 7E:0020-004F while the scene runs
 7E:1100 $280 sceneSprites        scope=mode7Scene note=5-byte sprite records: high bits, x, y, tile word
 7E:15E0 $220 sceneOam            scope=mode7Scene of=OamBuffer note=OAM image (512 + 32 bytes), DMAed by Mode7Scene_UploadOam
-# review-b: scratch bytes that showed the engine's unscoped names (hdmaenShadow, rowDrawRequest, displaySettingByte)
+# Scratch bytes that showed the engine's unscoped names (hdmaenShadow, rowDrawRequest, displaySettingByte)
 7E:002C 1 sceneStepFrames        scope=mode7Scene note=phase 2: frames left at the current scroll speed (3 per speed)
 7E:002E 2 sceneScrollSpeed       scope=mode7Scene note=phase 2: added to sceneScroll each frame, 16 down to 1
 7E:0030 2 sceneMathValue         scope=mode7Scene note=scratch of Mode7Scene_Multiply (16-bit multiplicand, product low word) and Mode7Scene_DivideSine (sine value)

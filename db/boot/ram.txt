@@ -116,7 +116,7 @@
 7F:0026 1 viewClearedByte scope=boot note=cleared (8-bit) by View_Init; never read
 7F:0034 1 viewClearedByte2 scope=boot note=cleared (8-bit) by View_Init; never read
 # Objects of the initialised data segment 7E:5000-6BE5 (LZ blob C7:B480, db/boot/dataseg.txt) that
-# the code reads with long indexed operands (struct2). scope=boot keeps them away from the game's
+# the code reads with long indexed operands. scope=boot keeps them away from the game's
 # names for the same addresses (effectTileBuffer). Sizes: from the reader where it walks a known
 # count, else up to the next known object (noted).
 7E:59E0 $18 picSeedOffsets scope=boot note=8 colour offsets of 3 bytes (red, green, blue) that Pic_BuildLookup spreads from every palette colour

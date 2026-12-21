@@ -1,4 +1,4 @@
-# actor comments (name-j). All routines run in mirror bank $00 with D = $0000 (context.txt).
+# actor comments. All routines run in mirror bank $00 with D = $0000 (context.txt).
 # --- object movement and ground effects
 # --- party movement, collision, camera
 C0:D1FE head Moves every map object for this frame (Object_Move on actor slots 3-11, or slots 3-5 when

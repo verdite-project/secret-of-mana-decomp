@@ -239,7 +239,7 @@ C2:4F69 local   decDirection
 C2:4F73 local   incDirection
 C2:3E26 local   unreachedRts
 C2:4411 local   unreachedRts
-# bosses labels (name-o). Format: docs/database.md.
+# bosses labels. Format: docs/database.md.
 # Creature names come from the object type of the map entity that runs the set-up script
 # spawning the handler (docs/modules/bosses.md, "Who is who"): the monster name string of
 # the type (event $8CF + type in block ca). A handler shared by several types is named after
@@ -521,7 +521,7 @@ C2:77AF table   GreatViperSegment_States
 C2:77BF routine GreatViperTail_Update
 C2:77C7 table   GreatViperTail_States
 C2:77D7 routine GreatViperSegment_Start
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C2:5002 local   chase
 C2:5021 local   land
 C2:5053 local   waitBurst
@@ -763,7 +763,7 @@ C2:6BAC local   unreachedRts
 C2:7271 local   unreachedRts
 C2:65D9 local   unreachedClearCarry
 C2:60AD routine Unused_BitingLizard_IdleListByDir
-# bosses: C2:7802-A000, C2:D3F9-FFFF (name-p). See docs/modules/bosses.md.
+# bosses: C2:7802-A000, C2:D3F9-FFFF. See docs/modules/bosses.md.
 # Bosses identified by the set-up type that installs them (assets/vm/setup/scripts.oss, the type
 # = monster id of assets/tables/monsters.tsv) or the D0:BC34 record they belong to.
 # --- Great Viper / Dragon Worm (record 10, bosses): states of its segments and tail ends
@@ -1007,7 +1007,7 @@ C2:9875 table   ManaBeastGlow_States
 C2:9879 routine ManaBeastGlow_Start
 C2:989C routine ManaBeastGlow_Cycle
 C2:98A1 routine ManaBeastGlow_RotateColors
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C2:7850 local   fromLeader
 C2:7853 local   done
 C2:7879 local   tailEnd1

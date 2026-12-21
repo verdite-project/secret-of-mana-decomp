@@ -1,4 +1,4 @@
-# Structs of the ring menu (name-g).
+# Structs of the ring menu.
 
 # One ring entry on screen, 16 bytes, 12 records at ringEntrySprites (7E:18C0).
 struct RingEntrySprite size=$10

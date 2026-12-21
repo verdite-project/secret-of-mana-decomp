@@ -735,7 +735,7 @@ C1:2226 routine Ai_OpJchargeLevel
 C1:2246 local   skipBranch
 C1:2253 local   takeBranch
 C1:2256 local   return
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C1:0206 local   oneByte
 C1:0325 local   return
 C1:036E local   negateDx
@@ -899,7 +899,7 @@ C1:2725 local   return        # Ai_HighestSetBit
 C1:2800 routine Fx_StartDarkForceThunk
 C1:2805 routine Fx_StepDarkForceThunk
 C1:280A routine Fx_FreeDarkForceThunk
-# --- local labels: branch targets inside routines (loc-b)
+# --- local labels: branch targets inside routines
 C1:2499 local   nextController
 C1:24C1 local   notHeld
 C1:24C3 local   setAction
@@ -917,7 +917,7 @@ C1:2795 local   return
 C1:27BC local   shift
 C1:27C7 local   found
 C1:27C9 local   return
-# --- end of local labels (loc-b)
+# --- end of local labels
 C1:2728 local   unreachedRts
 C1:2729 routine Unused_OldCopy_Ai_HighestSetBit
 C1:275A routine Unused_OldCopy_Ai_Random

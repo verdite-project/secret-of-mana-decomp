@@ -1,10 +1,10 @@
-# worldmap operand overrides (name-k). Format: docs/database.md.
+# worldmap operand overrides. Format: docs/database.md.
 # - ROM tables read with absolute operands (no DB context here, so the generator leaves them
 #   raw): .loword(Label).
 # - Field direct-page names that do not apply in the world map ($2A, $9D): written raw.
 # - Constants (SCREEN_FX_*, NMI_REQUEST_*, NMITIMEN_GAME) and the shadow window RAM addresses
 #   loaded as immediates.
-# (ctx-a) actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
+# actors is declared of=Actor (db/global/ram.txt), so a:$E0xx,x and fixed-slot operands get
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C0:805E NMITIMEN_GAME
@@ -46,7 +46,7 @@ C0:A006 .loword(WorldMap_OverheadSwayTable)
 C0:A030 .loword(WorldMap_OverheadFramePtrs+$28)
 C0:A038 .loword(WorldMap_OverheadPart5Frames)
 # bit z:$4B with a 16-bit A reads matrixSigns (7E:004C) as the high byte: N = its bit 7, V = its bit 6
-# (WorldMap_SetRotationMatrix, WorldMap_FillPerspectiveTables0/1; nothing writes 7E:004B) (ctx3-a)
+# (WorldMap_SetRotationMatrix, WorldMap_FillPerspectiveTables0/1; nothing writes 7E:004B)
 C0:9129 matrixSigns-1
 C0:9141 matrixSigns-1
 C0:918B matrixSigns-1
@@ -57,7 +57,7 @@ C0:9260 matrixSigns-1
 C0:9278 matrixSigns-1
 C0:9306 matrixSigns-1
 C0:9322 matrixSigns-1
-# ctx4: world map column buffer and RAM unpacker
+# World map column buffer and RAM unpacker
 C0:986A .loword(columnTileBuffer)
 C0:9A53 .loword(rowUnpackerRam)
 C0:A63C .loword(Globe_NmiTrampoline)
@@ -84,7 +84,7 @@ C1:FAEF arrivalTiles+$3C0
 C1:FAF3 arrivalTilesShown+$3C0
 C1:FAF8 arrivalTiles+$3C0
 
-# --- Actor effect work area $110-$13F (ctx3-a): the of=Actor array cannot select a view, so the
+# --- Actor effect work area $110-$13F: the of=Actor array cannot select a view, so the
 # view fields (missiles / MissileSlot, missileChain, onTarget, numberPopup, pieceAnim; db/global/structs.txt)
 # are written here per instruction. Plain fields (effectKind, castFlags, effectX/Y) need no line.
 # Sprite_StartPieceMorph
@@ -93,32 +93,32 @@ C1:FAF8 arrivalTiles+$3C0
 # Actor_StepSwingArc
 # Item_BeginUseEffect
 
-# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame) (ctx3-a)
+# --- Actor view fields removeWhenOffscreen (view aiSpawn) and framePieces (view frame)
 # WeaponTrail_SetPosition
 
-# World_LoadPalette: X = .loword(Pal_World / Pal_WorldAlt); bank $C6 is the fixed area C6:7D80-C7:5000 (struct2)
+# World_LoadPalette: X = .loword(Pal_World / Pal_WorldAlt); bank $C6 is the fixed area C6:7D80-C7:5000
 C1:F90A ^Pal_World << 16
 # World_BuildOam / World_AddObjectSprites: X = a sprite list from World_ObjectSpriteLists, read through
-# the bank-$01 mirror of $C1 the code runs in (struct2)
+# the bank-$01 mirror of $C1 the code runs in
 C1:FE04 $3FFFFF & (^World_ObjectSpriteLists << 16)
 C1:FECD $3FFFFF & (^World_ObjectSpriteLists << 16)
 # WorldMap_DrawRoamingSprite / Oam_AddPieceList: X = a list in WorldMap_RoamerPieceData (from
 # WorldMap_RoamerPieceLists / WorldMap_RoamerBlinkLists): count byte, then pieces of y offset,
-# x offset, tile word (struct2)
+# x offset, tile word
 C2:B1F9 $C00000 | (^WorldMap_RoamerPieceData << 16)
 C2:B249 $C00000 | (^WorldMap_RoamerPieceData << 16)
 C2:B25C 1 + ($C00000 | (^WorldMap_RoamerPieceData << 16))
 C2:B273 2 + ($C00000 | (^WorldMap_RoamerPieceData << 16))
-# constants pass (consts): SoundCommand
+# constants pass: SoundCommand
 C0:8147 SOUND_CMD_PLAY_SFX
 C0:8CDE SOUND_CMD_PLAY_SONG
-# constants pass (consts): Cgwsel
+# constants pass: Cgwsel
 C0:837B CGWSEL_SUBSCREEN
 C0:A864 CGWSEL_DIRECT_COLOUR
 C0:AD42 CGWSEL_DIRECT_COLOUR
-# constants pass (consts): Coldata
+# constants pass: Coldata
 C0:8387 COLDATA_RED|COLDATA_GREEN|COLDATA_BLUE
-# constants pass (consts): DmaChannel
+# constants pass: DmaChannel
 C0:884C DMA_CH7
 C0:886F DMA_CH7
 C0:888B DMA_CH7
@@ -152,15 +152,15 @@ C2:A84C DMA_CH7
 C2:A8C2 DMA_CH7
 C2:AEC6 DMA_CH7
 C2:B78E DMA_CH7
-# constants pass (consts): Inidisp
+# constants pass: Inidisp
 C0:87C6 INIDISP_BRIGHTNESS_MAX|INIDISP_FORCE_BLANK
 C0:8930 INIDISP_BRIGHTNESS_MAX
-# constants pass (consts): Interrupts
+# constants pass: Interrupts
 C0:87CB NMITIMEN_JOYPAD
 C0:8CF9 NMITIMEN_GAME
 C0:A73F NMITIMEN_JOYPAD|NMITIMEN_NMI
 C0:ABFA NMITIMEN_JOYPAD|NMITIMEN_NMI
-# constants pass (consts): Joypad
+# constants pass: Joypad
 C0:83EB .hibyte(JOY_RIGHT|JOY_LEFT)
 C0:869F .hibyte(JOY_DOWN|JOY_UP)
 C0:95C9 .hibyte(JOY_RIGHT|JOY_LEFT)
@@ -174,16 +174,16 @@ C0:A807 .hibyte(JOY_DOWN|JOY_UP)
 C0:A818 .hibyte(JOY_DOWN)
 C0:ACB0 .hibyte(JOY_RIGHT|JOY_LEFT)
 C0:ACD0 .hibyte(JOY_DOWN|JOY_UP)
-# constants pass (consts): Layer
+# constants pass: Layer
 C0:8380 LAYER_BG1|CGADSUB_BACKDROP
 C0:838C LAYER_BG2
 C0:890D LAYER_BG1|LAYER_BG2|LAYER_OBJ
 C0:8AD6 LAYER_BG1
 C0:A869 LAYER_BG1|LAYER_OBJ
 C0:AD47 LAYER_BG1|LAYER_OBJ
-# constants pass (consts): M7sel
+# constants pass: M7sel
 C0:A85F M7SEL_OUTSIDE_TRANSPARENT
-# constants pass (consts): Vmain
+# constants pass: Vmain
 C0:8890 VMAIN_STEP_32
 C0:A86E VMAIN_INCREMENT_HIGH
 C0:AD19 VMAIN_INCREMENT_HIGH
@@ -199,7 +199,7 @@ C1:FA12 VMAIN_INCREMENT_HIGH
 C1:FDBC VMAIN_INCREMENT_HIGH
 C2:ADF0 VMAIN_INCREMENT_HIGH
 C2:B76C VMAIN_INCREMENT_HIGH
-# constants pass (consts): DMA parameters, B-bus and PPU register numbers
+# constants pass: DMA parameters, B-bus and PPU register numbers
 C0:883B DMAP_1REG | (<OAMDATA << 8)
 C0:8854 DMAP_1REG | (<VMDATAH << 8)
 C0:889A DMAP_1REG | (<VMDATAL << 8)
@@ -223,7 +223,7 @@ C2:A83B DMAP_1REG | (<OAMDATA << 8)
 C2:A8B1 DMAP_1REG | (<OAMDATA << 8)
 C2:AEB3 DMAP_1REG | (<OAMDATA << 8)
 C2:B777 DMAP_2REGS | (<VMDATAL << 8)
-# constants pass (consts): Joypad
+# constants pass: Joypad
 C0:83F5 .hibyte(JOY_DOWN)
 C0:8642 .hibyte(JOY_DOWN)
 C0:9640 .hibyte(JOY_DOWN)

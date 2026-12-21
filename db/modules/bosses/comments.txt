@@ -204,7 +204,7 @@ C2:4411 head Lone RTS after the routine's last return; nothing branches, jumps o
 C2:4F91 head State 0: z = $80, slotState 1, screenY = mapY, sprite script $75, actionHandler TropicalloShot_Bounce
 C2:4F91 head   (bosses), speeds cleared, zSpeed $10, shadow size 1 (SetupObj_SpawnShadow), colour row 15 =
 C2:4F91 head   palette $22 + 3 * the parent's spawnParam (Setup_SetPaletteRow). Carry clear.
-# bosses comments (name-o). Format: docs/database.md.
+# bosses comments. Format: docs/database.md.
 # All routines run with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise;
 # "self" = the record in setupCurObject (X = setupCurObject on entry of handlers, state routines and
 # scripted-object hooks). Hook roles (Init / ChooseIdleList / ChooseAttack / ChooseHitList / OnDeath) are
@@ -735,7 +735,7 @@ C2:77C7 head States of GreatViperTail_Update: GreatViperTail_Start, GreatViperTa
 C2:77C7 head   GreatViperSegment_StartBurst, GreatViperSegment_WaitBurstEnd (all in bosses).
 C2:77D7 head Segment state 0: frame bank C7, at the position of the piece before it, animation $13C, slotState 1,
 C2:77D7 head   state + 1, action handler GreatViperSegment_FollowPath. Carry clear.
-# bosses comments (name-p). Format: docs/database.md.
+# bosses comments. Format: docs/database.md.
 # Every routine runs with D = $0200, DB = $7E, M = X = 16 bits unless a header says otherwise.
 # State routines (entries of a handler's state table) return carry set to free the record
 # (SetupObj_CallHandler / C2:0E21), carry clear to keep it. "self" = the record in X

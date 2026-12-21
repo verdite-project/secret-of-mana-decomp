@@ -1,4 +1,4 @@
-# ringmenu operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
+# ringmenu operand overrides. Long operands $7E0000+n,x with X = an actor address
 # (7E:E000 + ...) are written as $7E0000 + field offset relative to what X points at.
 C0:69BF $7E0000+Actor::status
 C0:6A4C .loword(actors+Actor::typeId)
@@ -54,7 +54,7 @@ C0:742F RING_HEAD
 C0:7437 MENU_RESULT_NONE
 C0:7485 MENU_RESULT_EQUIPMENT
 # table columns
-# review-b: inventory offsets (inventoryEntry, ringArgX, ...) count from 7E:CC00, the start of the saved block;
+# Inventory offsets (inventoryEntry, ringArgX, ...) count from 7E:CC00, the start of the saved block;
 # written relative to inventoryHead (7E:CC24) so they do not read as characterNames
 C0:6496 inventoryHead-$24
 C0:6516 inventoryHead-$24
@@ -72,7 +72,7 @@ C0:770E inventoryHead-$24
 C0:7801 inventoryHead-$24
 C0:7817 inventoryHead-$24
 C0:799A inventoryHead-$24
-# ctx-c: index registers hold full RAM addresses (OAM entries, entry lists, colour buffers, target candidates): raw offsets
+# Index registers hold full RAM addresses (OAM entries, entry lists, colour buffers, target candidates): raw offsets
 C0:6A3C $00
 C0:6B68 $00
 C0:6BD0 $00
@@ -82,7 +82,7 @@ C0:73E3 $00
 C0:73E8 $01
 C0:73ED $02
 C0:7883 $00
-# ringmenu operand overrides (name-g). Long operands $7E0000+n,x with X = an actor address
+# ringmenu operand overrides. Long operands $7E0000+n,x with X = an actor address
 # (7E:E000 + ...) are written as $7E0000 + field offset relative to what X points at.
 D0:D086 .loword(ringEntryFlags-ringEntryWords+1)
 D0:D09A .loword(ringEntryFlags-ringEntryWords)
@@ -122,7 +122,7 @@ D0:C98F MENU_RESULT_SCREEN
 # table columns
 D0:CECD Stats_Spells+$3F
 D0:CED4 Stats_Spells+$38
-# review-b: inventory offsets count from 7E:CC00 (start of the saved block); written relative to inventoryHead
+# Inventory offsets count from 7E:CC00 (start of the saved block); written relative to inventoryHead
 D0:D1DF inventoryHead-$24
 D0:D244 inventoryHead-$24
 D0:D288 inventoryHead-$24
@@ -134,12 +134,12 @@ D0:D75A inventoryHead-$24
 D0:D76E inventoryHead-$24
 D0:D947 inventoryHead-$24
 D9:FCA8 inventoryHead-$24
-# review-b: X = tile row address in the icon tile buffer; $20/$21/$30/$31 are byte offsets (planes 2/3), not RAM
+# X = tile row address in the icon tile buffer; $20/$21/$30/$31 are byte offsets (planes 2/3), not RAM
 D0:CAFB $20
 D0:CAFE $21
 D0:CB01 $30
 D0:CB04 $31
-# ctx-c: index registers hold full RAM addresses (icon tiles, colour buffers, text buffers, target candidates): raw offsets
+# Index registers hold full RAM addresses (icon tiles, colour buffers, text buffers, target candidates): raw offsets
 # RingMenu_SetFlightVelocity: X = swapFlightA or swapFlightA+4 (x or y velocity), so no struct names
 D0:C848 $00
 D0:C878 $0000
@@ -201,7 +201,7 @@ D0:DD7E $04
 D0:DD84 $14
 D0:DD89 $06
 D0:DD8B $16
-# hdr-d: RAM block addresses as immediates; swap owners read under their own names
+# RAM block addresses as immediates; swap owners read under their own names
 D0:C86E .loword(ringEntrySprites)
 D0:C871 .loword(ringEntryWords)
 D0:C8AA .loword(ringEntryWords)
@@ -212,7 +212,7 @@ D0:DCF7 esPickedOwner
 D0:DD00 esCursorOwner
 D0:CBD8 spColour
 # Long reads of the bank-$D8 ring and shop tables with X = a full address inside them; bank $D8 is
-# in the fixed area D5:0000-D9:FC00 (docs/relocation.md) (struct2)
+# in the fixed area D5:0000-D9:FC00 (docs/relocation.md)
 C0:6AD6 ^Shop_Data << 16
 C0:7080 ^RingMenu_Angles << 16
 D0:CF76 ^Shop_Data << 16
@@ -222,18 +222,18 @@ D0:D457 ^Shop_Data << 16
 D0:D90A ^Shop_Data << 16
 D0:D970 ^Shop_Data << 16
 D0:D9AB ^Shop_Data << 16
-# Icons_ExpandTile: X = offset of a 3bpp tile in Gfx_WeaponTiles, which starts the bank (D4:0000, fixed area D4:0000-D5:0000) (struct2)
+# Icons_ExpandTile: X = offset of a 3bpp tile in Gfx_WeaponTiles, which starts the bank (D4:0000, fixed area D4:0000-D5:0000)
 D0:CA28 Gfx_WeaponTiles
 D0:CA30 Gfx_WeaponTiles
 D0:CA38 Gfx_WeaponTiles
-# constants pass (consts): Status
+# constants pass: Status
 C0:69C3 STATUS_DEAD
 C0:6A57 STATUS_DEAD
 C0:6B2B STATUS_DEAD
 C0:79F2 .hibyte($FFFF ^ (STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED))
 D0:DB17 $FFFF ^ (STATUS_FLINCH|STATUS_BARREL|STATUS_TRANSFORMED|STATUS_DEAD)
 D9:FCFE .hibyte(STATUS_BARREL)
-# constants pass (consts): ShopMode
+# constants pass: ShopMode
 C0:667F SHOP_MODE_SELL
 C0:6F12 SHOP_MODE_SELL
 D0:CF55 SHOP_MODE_BUY
@@ -243,13 +243,13 @@ D0:D536 SHOP_MODE_SELL
 D0:D832 SHOP_MODE_FORGE
 D9:FC99 SHOP_MODE_SELL
 D9:FCC8 SHOP_MODE_FORGE
-# constants pass (consts): SoundCommand
+# constants pass: SoundCommand
 D0:CEE4 SOUND_CMD_PLAY_SFX
-# constants pass (consts): MenuResult
+# constants pass: MenuResult
 C0:7606 MENU_RESULT_EQUIPMENT
 C0:776A MENU_RESULT_EQUIPMENT
 D0:DCC6 MENU_RESULT_EQUIPMENT
-# constants pass (consts): Ring
+# constants pass: Ring
 C0:6B71 RING_WEAPONS
 C0:6F26 RING_ITEMS
 C0:71CC RING_WEAPONS
@@ -270,18 +270,18 @@ D0:D794 RING_MAGIC
 D0:D7C3 RING_MAGIC
 D0:D91A RING_HEAD
 D9:FD62 RING_WEAPONS
-# constants pass (consts): RingState
+# constants pass: RingState
 C0:6D7B RING_STATE_FLY_IN
 C0:6EAD RING_STATE_FLY_IN
 C0:6F63 RING_STATE_FLY_IN
 C0:6FA3 RING_STATE_GROW
-# constants pass (consts): DmaChannel
+# constants pass: DmaChannel
 D0:C8F5 DMA_CH5
 D0:C9BD DMA_CH5
 D0:C9E7 DMA_CH5
 D0:CE3F DMA_CH5
 D0:DED7 DMA_CH5
-# constants pass (consts): Joypad
+# constants pass: Joypad
 C0:66FF .hibyte(JOY_RIGHT)
 C0:6759 .hibyte(JOY_UP)
 C0:677F JOY_X
@@ -298,7 +298,7 @@ D0:DBC1 .hibyte(JOY_Y)
 D0:DBC5 .hibyte(JOY_B)
 D0:DBE8 .hibyte(JOY_LEFT|JOY_UP)
 D0:DC0E .hibyte($FFFF ^ (JOY_START|JOY_SELECT|JOY_Y))
-# constants pass (consts): DMA parameters, B-bus and PPU register numbers
+# constants pass: DMA parameters, B-bus and PPU register numbers
 D0:C8DA DMAP_1REG
 D0:C8DF <CGDATA
 D0:C9A2 DMAP_2REGS
@@ -310,7 +310,7 @@ D0:CE34 <VMDATAL
 D0:DEBC DMAP_2REGS
 D0:DEC1 <VMDATAL
 
-# --- struct2: index registers that hold full RAM addresses, written as fields where the record
+# --- Index registers that hold full RAM addresses, written as fields where the record
 # is known (the file's convention: $7E0000 + field - what X points at), and the immediates
 # that load those addresses.
 # X = actors + slot * $200 (RingMenu_NextCharacter, RingMenu_TestFreeCharacter)
@@ -343,9 +343,9 @@ C0:6C89 .loword(oamBuffer+$38)
 C0:6FBB .loword(oamBuffer+$2C)
 C0:6FE2 .loword(oamBuffer+$38)
 C0:701D .loword(ringEntrySprites)
-# constants pass (consts): DialogueReq
+# constants pass: DialogueReq
 D0:D580 DIALOGUE_REQ_STREAM
-# constants pass (consts): RingModeFlags
+# constants pass: RingModeFlags
 C0:674A RING_SPIRIT_SPELLS
 C0:67E9 RING_EQUIPMENT|RING_SPIRIT_SPELLS
 C0:67F6 RING_EQUIPMENT
@@ -356,7 +356,7 @@ D0:CFDC RING_SPIRIT_SPELLS
 D0:D3F5 RING_CHOOSING_TARGET
 D0:D4EA RING_SPIRIT_SPELLS
 D0:D67D RING_SPIRIT_SPELLS
-# Icon colour animation (struct2): X = an address inside savedIconPalettes (7E:8100; the loops
+# Icon colour animation: X = an address inside savedIconPalettes (7E:8100; the loops
 # start at #.loword(savedIconPalettes) + 2, colour 1). Only the bank is a symbol: X walks the table.
 D0:CC3C .loword(savedIconPalettes)
 D0:CC48 ^savedIconPalettes << 16
@@ -373,9 +373,9 @@ D0:CCFC 4 + (^savedIconPalettes << 16)
 D0:CD00 8 + (^savedIconPalettes << 16)
 D0:CD04 6 + (^savedIconPalettes << 16)
 D0:CD09 8 + (^savedIconPalettes << 16)
-# constants pass (consts): actor record steps and slot bounds (X/Y = offset of an Actor record)
+# constants pass: actor record steps and slot bounds (X/Y = offset of an Actor record)
 D0:DB53 .sizeof(Actor)
-# struct2: X = an actor record (Shop_PlaceWearerMarker, the target filter; RingMenu_DisableSpellsByState
+# X = an actor record (Shop_PlaceWearerMarker, the target filter; RingMenu_DisableSpellsByState
 # takes ringCharRecord - typeId)
 D0:DA3F $7E0000+Actor::slotState
 D0:DAC3 $7E0000+Actor::slotState

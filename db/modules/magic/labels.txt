@@ -90,7 +90,7 @@ C1:90B7 routine Spell_OffsetTriplePiece
 C1:9106 routine Spell_GetMissileSprite
 C1:918A routine Spell_GetMissileFrameOffset
 C1:91E1 routine Effect_MoveOnTarget
-# --- local labels: branch targets inside routines (loc-a2)
+# --- local labels: branch targets inside routines
 C1:8018 local   start
 C1:8039 local   done
 C1:80AA local   testTriggerActor
@@ -282,7 +282,7 @@ C1:922C local   testMorph
 C1:9238 local   testSwing
 C1:9246 local   done
 C1:9247 local   swingArc
-# --- end of local labels (loc-a2)
+# --- end of local labels
 C1:8380 local   unreachedRtl
 # --- spells
 C8:E6D4 routine Spell_ApplyToTarget

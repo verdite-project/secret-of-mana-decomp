@@ -23,5 +23,5 @@ C0:0232-C0:0235 DB=?
 C0:071C-C0:071F DB=?
 C0:17BA-C0:17C7 DB=$7E
 C0:1AFD-C0:1B03 DB=?
-# Dialogue_BindWindowObject: X = setupCurObject, the set-up object record it initialises (struct2)
+# Dialogue_BindWindowObject: X = setupCurObject, the set-up object record it initialises
 C0:1026-C0:1063 X=SetupObject|Actor

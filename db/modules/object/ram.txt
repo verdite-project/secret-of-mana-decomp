@@ -1,11 +1,11 @@
-# object RAM (name-m). Format: docs/database.md.
+# object RAM. Format: docs/database.md.
 # The set-up engine runs with D = $0200 and DB = $7E (every far entry of C2:0000 sets
 # both), so its direct-page variables are $02xx.
 7E:0018 2 setupAllocClearedWord  in=SetupObj_Allocate note=cleared by SetupObj_Allocate with absolute (not ,x) addressing, so not a record field; no reader found
 7E:001A 2 setupAllocClearedWord2 in=SetupObj_Allocate note=cleared by SetupObj_Allocate next to setupAllocClearedWord, also absolute; no reader found
 7E:0230 3 setupScriptPtr        note=position of the set-up script interpreter, bank $C1
 7E:0233 3 setupScriptArg        note=operand of poke (address) and run (routine, JMP ($0233)); Setup_LoadPaletteList uses it as a long pointer into bank $C1
-7E:0276 3 setupWorkPtr          note=SetupObj_CallHandler jumps through the low word (JMP ($0276)); otherwise a long pointer (sprite scripts, colour sets, the cell table copy); every use has a routine-local name (scratch2)
+7E:0276 3 setupWorkPtr          note=SetupObj_CallHandler jumps through the low word (JMP ($0276)); otherwise a long pointer (sprite scripts, colour sets, the cell table copy); every use has a routine-local name
 7E:0279 3 setupSrcPtr           note=long pointer: frame data, unpacker source, piece list
 7E:027C 3 setupDestPtr          note=long pointer: piece list being written, unpacker destination
 7E:027F 2 setupOamSlot          note=next free OAM entry (oamIndex / 4) while set-up objects are drawn
@@ -34,7 +34,7 @@
 7E:0FBA 2 setupBgBlockRow       note=row byte of the block being drawn by SetupObj_DrawBgBlock
 7E:0FBC 2 setupBgScreenY        note=screen y of the BG layer; Setup_UploadBgMapRows steps it by 8 per row
 7E:0FBE 2 setupBgScreenX        note=screen x of the BG layer (negated BG scroll)
-# --- ctx-b: the strike tests (SetupObj_RecordCharacterStrike ... SetupObj_LoadCharacterWeaponBox)
+# --- The strike tests (SetupObj_RecordCharacterStrike ... SetupObj_LoadCharacterWeaponBox)
 #     keep the boxes in the maths work area; scope setupHitBox (context.txt).
 7E:0224 2 hitCharacter         scope=setupHitBox note=character 0-2 being tested; the result of SetupObj_FindStruckCharacter / FindCharacterStrike
 7E:0246 2 hurtBoxX             scope=setupHitBox note=centre of the hurt box (SetupObj_LoadHurtBoxes, LoadCharacterHurtBoxes)
@@ -52,7 +52,7 @@
 7E:025E 4 boxScratch           scope=setupHitBox note=(every use now has a routine-local name: boxOriginX/Y, boxAxisDistance) x, y origin while a box is loaded (position, y - z / 2); |delta| on the axis being tested
 7E:0262 2 hurtBoxZ             scope=setupHitBox note=z of the record whose hurt box is loaded (SetupObj_CompareHeights)
 7E:0264 2 weaponBoxZ           scope=setupHitBox note=z of the record whose weapon box is loaded
-# --- ctx-b: the body collision of solid objects with the characters (SetupObj_MarkCharacterContacts,
+# --- The body collision of solid objects with the characters (SetupObj_MarkCharacterContacts,
 #     TestCharacterContact, SetCharacterBlockBits, TestCharacterCollision, TestCharacterOverlap);
 #     scope setupBodyBox.
 7E:0246 2 bodyBoxX             scope=setupBodyBox note=object: mapX
@@ -67,8 +67,8 @@
 7E:025E 2 charBoxY             scope=setupBodyBox note=character: yPos
 7E:0260 2 charBoxHalfHeight    scope=setupBodyBox
 7E:0295 2 bodyContactActor     scope=setupBodyBox note=record (7E:E000 + $200 * n) of the character being tested
-# object RAM (name-n). Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
-# --- maths scratch of the set-up engine (Math_*): operands, results. Scope setupMath (ctx-b): the
+# object RAM. Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
+# --- maths scratch of the set-up engine (Math_*): operands, results. Scope setupMath: the
 #     Math_* routines and the routines that call them; other code uses the same words for its own
 #     values (setupWorkArea, the box scopes of object).
 7E:0246 4 mathOperandA   scope=setupMath note=first operand (dividend, multiplicand, x of the target point); 32-bit routines use all four bytes
@@ -84,7 +84,7 @@
 # --- bank $7F work areas of the death burst
 7F:2000 $800 burstParticles note=256 particles of 8 bytes: x, y (8.8 pixels in the burst canvas), x speed, y speed (SetupBurst_InitParticles / SetupBurst_Step)
 7F:6000 $2000 setupGfxBuffer note=graphics staging of the set-up engine: LZ output of Setup_UnpackLzEntryToVram, the burst canvas (4bpp tiles, SetupBurst_PlotParticle, cleared by SetupCanvas_Clear); Setup_UploadVram copies $800 bytes of it to VRAM $6200 when setupGfxUploadPending is set
-# review-b: direct-page scratch of Vram_UploadTileBlock(s) (D = $0200, set-up engine); used through
+# Direct-page scratch of Vram_UploadTileBlock(s) (D = $0200, set-up engine); used through
 # operand overrides because the range runs in scope setupObj, where object names $026A/$026C.
 7E:0268 1 tileBlockSourceCell    scope=tileBlocks note=cell number in the bank-7F sheet (a cellSlotTiles byte)
 7E:026A 2 tileBlockDestSlot      scope=tileBlocks note=cell slot index (destination, D9:7F35[slot])
@@ -101,8 +101,8 @@
 7E:021C 2 particleEnd              in=SetupBurst_Step note=address after the last particle moved this frame: $2800 - 24 * stateTimer (fewer each frame)
 7E:021E 1 entityObjectType         in=Setup_RunMapObjects note=entity byte 13: object type $57-$7F, copied to setupObjectType
 7E:0224 2 paletteRowBase           in=Setup_LoadPaletteList note=setupPaletteBase, added to each row of the list
-7E:0224 1 spellTargetsFound        in=SetupObj_SetSpellTargets note=targets written so far: index into spellTargets, then spellTargetCount
-7E:0226 1 spellSlotTried           in=SetupObj_SetSpellTargets note=slot 0-2 being looked at (character, or object 3-5)
+7E:0224 2 spellTargetsFound        in=SetupObj_SetSpellTargets note=targets written so far: index into spellTargets, then spellTargetCount
+7E:0226 2 spellSlotTried           in=SetupObj_SetSpellTargets note=slot 0-2 being looked at (character, or object 3-5)
 7E:023C 2 aimSpeed                 in=SetupObj_AimVelocityAtTarget note=A on entry: speed the unit vector is multiplied by
 7E:023C 2 footX                    in=SetupObj_TestMapCollision,SetupObj_ReadGroundLayer note=mapX of the object (rejected when >= layer1PixelWidth): the x the map tests are centred on
 7E:023E 2 footY                    in=SetupObj_TestMapCollision,SetupObj_ReadGroundLayer note=mapY + groundOffset (rejected when >= layer1PixelHeight): the y the map tests are centred on
@@ -131,7 +131,7 @@
 7E:0266 2 fadeByteCount            in=PaletteFade_StartRow,PaletteFade_StartColor,PaletteFade_SplitColors,PaletteFade_StepsColors0To3,PaletteFade_StepsColors4To7,PaletteFade_StepsColors8To11,PaletteFade_StepsColors12To15,PaletteFade_StepsOneColor,PaletteFade_ComputeSteps,PaletteFade_StepRow,PaletteFade_StepColor,PaletteFade_AddSteps,PaletteFade_JoinColors note=bytes of colour words the fade helper handles (Y runs up to it): 2 or $20 source bytes for PaletteFade_SplitColors, 6 or $18 per step pass, $60 or 6 for PaletteFade_AddSteps / PaletteFade_JoinColors
 7E:0266 1 framePieceCount          in=SetupObj_AllocateCellsLow,SetupObj_AllocateCellsHigh note=pieces in the frame (its first byte); the loop ends when X reaches it
 7E:0266 2 mirroredAngle            in=Math_SinHalfTurn note=the angle ($FF-$1FF); $200 - it goes to Math_SinQuarterTurn
-7E:0266 1 pieceIndex               in=SetupObj_BuildPieceList,C2:1C37-C2:1C6F note=pieces converted so far (0 from SetupObj_BuildFrame); the list ends at setupPieceCount
+7E:0266 2 pieceIndex               in=SetupObj_BuildPieceList,C2:1C37-C2:1C6F note=pieces converted so far (0 from SetupObj_BuildFrame); the list ends at setupPieceCount
 7E:0266 2 piecesEmitted            in=SetupObj_DrawPieces,SetupObj_EmitPieces note=pieces of the list looked at so far (the loop ends at setupPieceCount)
 7E:0266 2 taskColourOffset         in=SetupObj_PaletteTaskHandler note=byte offset of the one colour (animDelay bits 8-11, * 2) within the palette row and SetupGfx_PaletteAddrs entry
 7E:0268 2 allocFlags               in=SetupObj_Allocate note=Y on entry: the flags stored in the new record; bit 5 of the high byte (SETUPOBJ_UPPER_SLOT) limits the search to records 3-8

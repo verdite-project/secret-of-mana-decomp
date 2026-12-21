@@ -711,7 +711,7 @@ C1:27B4 head Byte-identical copy of Ai_HighestSetBit; unreferenced.
 C1:2800 head JSL Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
 C1:2805 head JSL Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce.
 C1:280A head JSL Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce.
-# --- boot hand-over (docs/handoff/boot.md)
+# --- unreferenced code: a lone RTS and an older copy of Ai_CommitCallDepth
 C1:2728 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C1:2787 head Older copy of Ai_CommitCallDepth from its bcs on, byte for byte except that its jsr goes to
 C1:2787 head   Ai_CommitCallDepth instead of Ai_Restart; unreferenced. C1:2741-2759 holds another copy (jsr to

@@ -1,4 +1,4 @@
-# object constants (name-m). Format: docs/database.md.
+# object constants. Format: docs/database.md.
 # SetupObject::flags (the spawn operand)
 SETUPOBJ_CAMERA_MASK      $0003 SetupObjFlags   # 0 = screen = map position; 1-3 = subtract camera n-1 (cameraX1 + 4 * (n - 1)) (SetupObj_UpdateScreenPos)
 SETUPOBJ_MODE7            $0004 SetupObjFlags   # BG frames are a Mode 7 map: 1-byte cells, BG1 scroll registers, Setup_UploadMode7; clear = BG2, 2-byte cells, Setup_UploadBgMapRows
@@ -21,7 +21,7 @@ SETUPOBJ_DRAW_FLICKER     $0004 SetupObjDraw    # drawn every other frame (ObjAn
 SETUPOBJ_DRAW_LOW_PRIORITY $0008 SetupObjDraw   # OAM attribute bit 13 (priority bit 0) cleared instead of set (SetupObj_EmitPieces)
 # number of allocatable set-up object records
 SETUPOBJ_COUNT            9     SetupObj
-# object constants (name-n). Format: docs/database.md.
+# object constants. Format: docs/database.md.
 # BossObject::listKind
 ACTION_LIST_ATTACK   0   ActionList   # list from decideRoutine; only death interrupts it; thinkDelay restarts when it ends
 ACTION_LIST_IDLE     1   ActionList   # list from idleRoutine (or startList); a hit or the end of thinkDelay cuts it short
@@ -33,6 +33,6 @@ SPELL_TARGETS_OBJECTS $02 SpellTargets # clear: characters (one = targetSlot); s
 # random number generator
 SETUP_RNG_SIZE       55  SetupRng     # entries of setupRngTable
 SETUP_RNG_LAG        31  SetupRng     # setupRngIndexB - setupRngIndexA (mod 55)
-# SetupObject::state values: index of the handler in the object's state table (consts)
+# SetupObject::state values: index of the handler in the object's state table
 SCRIPTEDOBJ_RUN_NEXT_ACTION              2   ScriptedObjState       # ScriptedObj_States[2] = ScriptedObj_RunNextAction
 SCRIPTEDOBJ_CHECK_DEFEATED               4   ScriptedObjState       # ScriptedObj_States[4] = SetupObj_CheckDefeated

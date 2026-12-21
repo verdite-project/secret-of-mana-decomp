@@ -766,7 +766,7 @@ C1:F817 head Shifts bytes right by one bit, keeping the sign, from stampTable+X 
 C1:F817 head multiple of 16. In: X, Y, DB = $7F, 8-bit A/index. Out: X/Y advanced (repeated calls chain the blocks). RTS.
 C1:E2BC head No caller found (tier 2): runs Hud_ClearTilemap once for each present character that no controller
 C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores).
-# field comments (name-j). Routines run in mirror bank $02 with D = $0000 (context.txt).
+# field comments. Routines run in mirror bank $02 with D = $0000 (context.txt).
 # --- tileset unpacking (stream format: docs/formats/maps.md)
 # --- actor slots and piece morphing
 # --- scroll presets, world-map markers, start-up state

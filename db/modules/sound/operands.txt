@@ -1,4 +1,4 @@
-# Long references into the audio data (docs/handoff/sound.md 2.1)
+# Long references into the audio data (docs/formats/sound.md, ROM layout)
 C3:00A4 Sound_UploadSources
 C3:00AA Sound_UploadSources+1
 C3:00B0 ^Sound_DriverBlock
@@ -33,5 +33,5 @@ C3:003C .loword(soundCommand)
 C3:0170 .loword(soundCommand)
 C3:006A soundCommand-1
 C3:0122 soundCommand-1
-# ctx-c: 16-bit read for the song number in the high byte
+# 16-bit read for the song number in the high byte
 C3:029D <(soundCurrentSong-1)
