@@ -1,0 +1,38 @@
+# name_entry.inp -- power-on, New Game, the name entry screen: letters entered with the cursor
+# moved in all four directions, the name filled to its limit of six letters and pressed on past
+# it, letters deleted (Y), every other button pressed once, a letter added, Start: the opening
+# story begins. No battery file. Not reactive.
+# Presses on the name screen are held 8 frames once the name is being edited.
+wait 1000            # logo, title
+press Start 3 120    # title -> Game Select
+press Start 3 120    # New Game -> name entry
+mark name_entry
+shot name_entry
+press B 3 12
+press Down 3 12
+press B 3 12
+press Right 3 12
+press B 3 12
+press Up 3 12
+press B 3 12
+press Left 3 12
+press B 8 30
+press B 8 30
+press B 8 30         # six letters: the limit
+press B 8 30         # past the limit
+mark full
+shot full
+press Y 8 30         # delete
+press Y 8 30         # delete
+shot deleted
+press A 8 30
+press X 8 30
+press L 8 30
+press R 8 30
+press Select 8 30
+shot buttons
+press B 8 30
+press Start 8 120    # accept: the opening story
+mark named
+wait 300
+shot story

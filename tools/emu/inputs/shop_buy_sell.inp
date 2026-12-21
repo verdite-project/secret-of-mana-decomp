@@ -1,0 +1,121 @@
+# shop_buy_sell.inp -- the item shop of map $101: the shop's dialogue choice, the buy ring with
+# too little gold, the sell ring (an item sold, an item refused, the second sell ring), then
+# buying with the gold: an item several times and a piece of armour; leave the shop.
+# Needs a battery file whose slot 1 was saved in map $101 through door $059 (the hero stands
+# in front of the counter), made from party3w with
+#   mkstate.py --from build/emu/states/party3w.mss --out S.mss warp:059 script:1F0600 sram:FILE.srm
+# Use with run.py --sram FILE.srm or compare.py --sram FILE.srm. Not reactive.
+# Ring presses are 3 frames; dialogue choices and the confirm step take 8.
+include load_slot1.inp
+wait 30
+hold Up 40           # up to the counter
+wait 10
+press B 8 160        # talk: first text box
+press B 8 160
+press B 8 160        # the Buy / Sell choice
+wait 60
+mark choice
+shot choice
+press Right 3 30     # (too short: the choice does not move)
+press Right 3 30
+press B 3 60         # Buy: the shop ring
+wait 60
+mark buy
+shot buy
+press B 8 60         # confirm prompt on the first item
+press Y 3 60         # back out of the prompt
+wait 60
+press Right 8 30     # next item
+press B 8 120        # confirm prompt
+press B 3 60         # buy: not enough gold
+wait 60
+shot nogold
+press B 8 60
+wait 60
+press B 8 60
+wait 60
+press B 8 60
+wait 60
+press Y 3 90
+press Right 8 40     # next item
+press B 8 120
+press B 3 60
+press B 8 60
+wait 60
+press Right 3 30
+press B 3 60
+press B 8 60
+wait 60
+press Right 3 30
+press B 3 60
+press B 8 60
+wait 60
+press Y 3 90
+press B 8 120
+press B 3 60
+press B 8 120
+press B 3 60
+press B 8 120
+press B 3 60
+press B 8 120
+press B 3 60
+press B 8 120
+press B 3 60
+press B 8 120
+press Y 3 90
+press Y 8 90         # leave the buy ring: the second choice
+wait 60
+press Right 8 40     # Sell
+press B 8 120        # the sell ring
+mark sell
+shot sell
+press B 3 60         # confirm prompt
+press B 8 90         # sold
+wait 60
+press B 3 60
+press B 8 90
+wait 60
+press Right 3 30
+press B 3 60
+press B 8 90
+wait 60
+press Right 3 30
+press B 3 60
+press B 8 90         # an item the shop refuses
+wait 60
+shot refused
+press Down 3 40      # the next sell ring
+press Right 3 30
+press B 3 60
+press B 8 90         # sold
+wait 60
+shot sold
+press Y 3 60
+press Y 8 120        # leave the sell ring
+press B 8 120        # Buy again, with gold
+press B 3 60
+press B 8 120        # bought
+wait 60
+repeat 5             # the same item again (its count does not fill up: no refusal seen)
+press B 3 60
+press B 8 200
+end
+mark rebuy
+shot rebuy
+press Right 3 60     # a piece of armour
+press B 3 60
+press B 8 200
+press Right 3 60
+press B 3 60
+press B 8 200
+shot armour
+wait 60
+press Y 3 60         # clear the message
+press Y 8 120        # leave the ring
+shot choice2
+press Y 8 120        # cancel the choice
+press B 8 120        # last text box
+wait 120
+mark field
+shot field
+wait 60

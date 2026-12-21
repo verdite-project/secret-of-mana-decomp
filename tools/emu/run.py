@@ -3,7 +3,7 @@
     python tools/emu/run.py --rom baserom.sfc --inputs tools/emu/inputs/newgame.inp --frames 6000
            [--name NAME] [--out DIR] [--load-state FILE.mss] [--sram FILE.srm]
            [--trace]
-           [--no-video] [--no-apu] [--no-wram] [--no-spc]
+           [--no-video] [--no-apu] [--no-wram] [--no-spc] [--ppu] [--spcio]
            [--wram-exclude SPEC] [--wram-pages] [--dump-wram-at N]
            [--watch ADDR[:BYTES],...] [--shot-every N] [--save-at-end] [--quiet]
 
@@ -13,7 +13,10 @@ nothing in port 2. No window, no sound device, no host input devices (see mesen.
 Outputs, in --out (default build/emu/runs/NAME, NAME defaults to the input script's name):
 
     frames.tsv     one line per frame: frame, pad state, video hash, APU-write hash and count,
-                   SPC hash, full WRAM hash, "safe" WRAM hash (see docs/emulator-harness.md)
+                   SPC hash, full WRAM hash, "safe" WRAM hash (see docs/emulator-harness.md);
+                   with --ppu one more column, the hash of VRAM, CGRAM and OAM
+    spcio.txt      with --spcio: checkpoints of a running hash over every value the sound CPU
+                   reads from its ports (lua/spcio.lua)
     inputs.inlog   the pad state actually sent on every frame; feed it back with --inputs to
                    replay the run exactly
     summary.json   frame count, wall time, speed, marks, files written
@@ -121,6 +124,11 @@ def run(args):
         head = "OUT_PATH = %r\nVIDEO = %s\nAPU = %s\n" % (
             lua_out, "false" if args.no_video else "true", "false" if args.no_apu else "true")
         lua_sid = m.load_script("framehash", head + body)
+    spcio_out = os.path.join(home, "spcio.txt").replace("\\", "/")
+    spcio_sid = None
+    if args.spcio:
+        with open(os.path.join(HERE, "lua", "spcio.lua"), encoding="utf-8") as f:
+            spcio_sid = m.load_script("spcio", "OUT_PATH = %r\n" % spcio_out + f.read())
 
     exclude = parse_ranges(args.wram_exclude if args.wram_exclude is not None else
                            (DEFAULT_WRAM_EXCLUDE if os.path.exists(DEFAULT_WRAM_EXCLUDE) else None))
@@ -143,7 +151,7 @@ def run(args):
             watch.append((a.upper(), v & 0x1FFFF, int(n or 1)))
     watch_rows = []
 
-    rec = []                 # per frame: (field, spc, wram, wsafe)
+    rec = []                 # per frame: (field, spc, wram, wsafe, ppu)
     log_lines = []           # inputs.inlog
     marks, shots, states = {}, [], []
     oneshot = []             # (script id, frame to remove at)
@@ -177,7 +185,7 @@ def run(args):
     def on_frame(m, frame):
         ctx.frame = frame
         # 1. state at the end of this frame
-        spc = wram = wsafe = "-"
+        spc = wram = wsafe = ppu = "-"
         if not args.no_wram or pages_f or watch or frame in dump_at:
             w = m.wram()
             if watch:
@@ -193,7 +201,9 @@ def run(args):
                     df.write(w)
         if not args.no_spc:
             spc = _h(m.mem(mesen.MEM_SPCRAM), m.mem(mesen.MEM_DSPREG))
-        rec.append((state["mask"], spc, wram, wsafe))
+        if args.ppu:
+            ppu = _h(m.mem(mesen.MEM_VRAM), m.mem(mesen.MEM_CGRAM), m.mem(mesen.MEM_OAM))
+        rec.append((state["mask"], spc, wram, wsafe, ppu))
         while oneshot and oneshot[0][1] <= frame:
             m.remove_script(oneshot.pop(0)[0])
         # 2. input for the next frame, and script events at this point
@@ -245,6 +255,8 @@ def run(args):
             states.append(p)
         if lua_sid is not None:
             m.remove_script(lua_sid)          # closes the Lua output file
+        if spcio_sid is not None:
+            m.remove_script(spcio_sid)        # writes the `end` line
         acc = cdl = None
         if tracer:
             tracer.end(m)
@@ -264,15 +276,23 @@ def run(args):
                 t = line.split()
                 if len(t) == 4:
                     lua[int(t[0])] = t[1:]
+        if len(lua) != n:
+            # the script counts every frame end from the moment it is loaded; a count other
+            # than the frames run() saw means the emulator ran outside run(), and then the
+            # video and apu columns would sit on the wrong lines
+            raise SystemExit("run.py: the frame hash log has %d lines for %d frames; run rejected" % (len(lua), n))
+    if spcio_sid is not None:
+        shutil.copyfile(spcio_out, os.path.join(out, "spcio.txt"))
     with open(os.path.join(out, "frames.tsv"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("#frame\tpad\tvideo\tapu\tapu_writes\tspc\twram\twram_safe\n")
-        for i, (mask, spc, wram, wsafe) in enumerate(rec, 1):
+        f.write("#frame\tpad\tvideo\tapu\tapu_writes\tspc\twram\twram_safe%s\n" % ("\tppu" if args.ppu else ""))
+        for i, (mask, spc, wram, wsafe, ppu) in enumerate(rec, 1):
             v, a, an = lua.get(i, ("-", "-", "-"))
             if args.no_video:
                 v = "-"
             if args.no_apu:
                 a = an = "-"
-            f.write("%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" % (i, inp.mask_to_field(mask), v, a, an, spc, wram, wsafe))
+            f.write("%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s%s\n" % (i, inp.mask_to_field(mask), v, a, an, spc, wram, wsafe,
+                                                              "\t" + ppu if args.ppu else ""))
     with open(os.path.join(out, "inputs.inlog"), "w", encoding="utf-8", newline="\n") as f:
         f.write("# pad state per frame, order BYsSUDLRAXlr; line N is read by the game during frame N\n")
         f.write("\n".join(log_lines[:n]) + "\n")
@@ -327,6 +347,8 @@ def build_parser():
     ap.add_argument("--no-apu", action="store_true")
     ap.add_argument("--no-wram", action="store_true")
     ap.add_argument("--no-spc", action="store_true")
+    ap.add_argument("--ppu", action="store_true", help="add a column to frames.tsv: hash of VRAM, CGRAM and OAM at the end of every frame")
+    ap.add_argument("--spcio", action="store_true", help="write spcio.txt: checkpoints of a hash over every value the sound CPU reads from its ports")
     ap.add_argument("--wram-exclude", help="ranges of WRAM offsets left out of the wram_safe hash, or a file")
     ap.add_argument("--wram-pages", action="store_true", help="also write wram_pages.bin: a checksum per 256-byte WRAM page per frame")
     ap.add_argument("--dump-wram-at", type=int, action="append", default=[], help="write wram_fN.bin at the end of frame N (repeatable)")

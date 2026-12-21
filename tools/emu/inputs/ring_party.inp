@@ -1,0 +1,139 @@
+# ring_party.inp -- load_slot1.inp with a party of three (build/emu/states/party3w.srm), then the
+# ring menu of each character: the weapon ring turned both ways and a weapon chosen, the item
+# ring turned and an item used on a character, the next character (X) with its own rings and a
+# weapon chosen, the settings ring turned all the way round, the armour rings (head, body,
+# accessory) with a piece taken off and put back, and the targeting setting.
+# Use with run.py --sram FILE.srm or compare.py --sram FILE.srm. Not reactive.
+# Ring presses are 3 frames with 30-60 frames between them (the ring animates in between).
+include load_slot1.inp
+wait 60
+press Y              # ring menu, weapon ring of the first character
+wait 40
+press Left
+wait 30
+press Left
+wait 30
+press Left
+wait 30
+press Right
+wait 30
+mark weapons
+shot weapons
+press B              # choose the weapon under the cursor: equipped, the ring closes
+wait 120
+press Y              # ring menu again
+wait 40
+press Up             # item ring
+wait 30
+press Left
+wait 20
+press Right
+wait 30
+mark items
+shot items
+press B              # use the item: target cursor
+wait 40
+shot target
+press B              # on the first character; the ring closes
+wait 180
+mark used
+shot used
+press Y              # ring menu
+wait 40
+press X              # next character
+wait 40
+shot char2
+press Left
+wait 30
+press B              # choose a weapon for that character; the ring closes
+wait 120
+press Y
+wait 40
+press X
+wait 40
+press X              # (during the turn: not taken)
+wait 40
+shot char3
+press Up
+wait 30
+shot char3up
+press Up
+wait 30
+press Up
+wait 30
+press Y              # back to the first character's ring
+wait 60
+press Y              # close
+wait 150
+shot closed
+press Y              # first character's ring
+wait 40
+press Up             # settings ring (the ring opens on the item ring, used last)
+wait 30
+repeat 7             # turn it once round
+press Left
+wait 30
+end
+shot round
+repeat 7
+press Right
+wait 30
+end
+mark settings
+shot settings
+press B              # armour: head ring
+wait 60
+shot head
+press Left
+wait 30
+press Right
+wait 30
+press B              # pick the piece
+wait 40
+press B              # take it off
+wait 60
+shot unequip
+press B
+wait 40
+press B              # put it back
+wait 60
+press Down           # body ring
+wait 40
+shot body
+press Left
+wait 30
+press B
+wait 40
+press B
+wait 60
+press Down           # accessory ring
+wait 40
+shot accessory
+press Down
+wait 40
+press Up
+wait 40
+press Y              # back to the settings ring
+wait 60
+press Left           # targeting
+wait 30
+press B
+wait 60
+mark targeting
+shot targeting
+press Left
+wait 30
+press Right
+wait 30
+press B
+wait 60
+shot targeting2
+press Y
+wait 60
+press Y
+wait 60
+press Y
+wait 60
+mark field
+shot field
+wait 60

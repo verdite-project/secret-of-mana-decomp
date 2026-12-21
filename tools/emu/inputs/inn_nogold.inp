@@ -1,0 +1,20 @@
+# inn_nogold.inp -- the inn of map $103 with no gold: the price text, Yes, the "not enough
+# money" text, back to the field.
+# Needs a battery file whose slot 1 was saved in map $103 through door $05C by party3w (0 GP):
+#   mkstate.py --from build/emu/states/party3w.mss --out S.mss warp:05C script:1F0600 sram:FILE.srm
+# Use with run.py --sram FILE.srm or compare.py --sram FILE.srm. Not reactive.
+include load_slot1.inp
+wait 30
+hold Up 30           # to the counter
+wait 10
+press B 8 120        # talk: the price
+press B 8 120        # Yes / No
+press B 8 120        # Yes
+wait 60
+mark nogold
+shot nogold
+press B 8 120        # close the text
+wait 120
+mark field
+shot field
+wait 60

@@ -7,6 +7,7 @@
            [--wram-exclude SPEC|FILE]             WRAM offsets left out of wram_safe
            [--learn FILE]                         write the WRAM pages that ever differed
            [--sram FILE.srm]                      battery RAM for both runs (e.g. for load_slot1.inp)
+           [--list]                               also print every differing frame per channel
            [--name NAME] [--keep] [--sequential]
 
 Exit status 0 = no difference in the chosen channels, 1 = difference, 2 = error.
@@ -24,6 +25,13 @@ Channels:
     spc        hash of the sound CPU's 64 KB RAM and the DSP registers at each frame end
     wram       hash of all 128 KB of work RAM at each frame end
     wram_safe  the same without the excluded ranges (default list: tools/emu/wram_exclude.txt)
+    ppu        (on request) hash of VRAM, CGRAM and OAM at each frame end: the data the picture
+               is drawn from, whether or not it is on screen, and not when in the frame a
+               register was written
+    spcio      (on request) every value the sound CPU reads from its four ports, in order,
+               hashed in blocks of 1,024 reads (lua/spcio.lua). Equal means the sound CPU ran
+               the same instructions cycle for cycle; it does not depend on where a video
+               frame ends, which the per-frame `spc` hash does
 
 A ROM whose code has moved (padding inserted, routines relocated) legitimately differs in
 `wram`: return addresses on the stack and stored code pointers change. Use the default
@@ -45,7 +53,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
-COLS = {"video": (2,), "apu": (3, 4), "spc": (5,), "wram": (6,), "wram_safe": (7,)}
+COLS = {"video": (2,), "apu": (3, 4), "spc": (5,), "wram": (6,), "wram_safe": (7,), "ppu": (8,)}
+OPTIONAL = ("ppu", "spcio")          # recorded only when asked for (run.py --ppu / --spcio)
 DEFAULT = "video,apu,spc,wram_safe"
 
 
@@ -112,6 +121,56 @@ def compare_frames(fa, fb, channels):
     return first, n, len(a), len(b), pad_diff
 
 
+def differing_frames(fa, fb, channels):
+    """dict channel -> list of every frame that differs."""
+    a, b = load_frames(fa), load_frames(fb)
+    out = {c: [] for c in channels}
+    for i in range(min(len(a), len(b))):
+        for c in channels:
+            if any(a[i][k] != b[i][k] for k in COLS[c]):
+                out[c].append(i + 1)
+    return out
+
+
+def frame_ranges(frames, limit=400):
+    out, s, p = [], None, None
+    for f in frames:
+        if s is None:
+            s = p = f
+        elif f == p + 1:
+            p = f
+        else:
+            out.append((s, p))
+            s = p = f
+    if s is not None:
+        out.append((s, p))
+    text = " ".join("%d" % a if a == b else "%d-%d" % (a, b) for a, b in out[:limit])
+    return text + (" ..." if len(out) > limit else "")
+
+
+def compare_spcio(dir_a, dir_b):
+    """Compare the checkpoints of two spcio.txt files. Returns (blocks compared, index of the
+    first differing block or None, frame hint, total reads a, total reads b). The reads after
+    the last common full block are not compared: the two runs end at slightly different
+    points of the sound program."""
+    def load(d):
+        rows, end = [], 0
+        with open(os.path.join(d, "spcio.txt"), encoding="utf-8") as f:
+            for line in f:
+                t = line.split()
+                if t and t[0] == "end":
+                    end = int(t[1])
+                elif len(t) == 3:
+                    rows.append((int(t[0]), t[1], int(t[2])))
+        return rows, end
+    (a, ea), (b, eb) = load(dir_a), load(dir_b)
+    n = min(len(a), len(b))
+    for i in range(n):
+        if a[i][:2] != b[i][:2]:
+            return n, i, a[i][2], ea, eb
+    return n, None, None, ea, eb
+
+
 def learn_pages(dir_a, dir_b, out):
     import numpy as np
     pa = np.fromfile(os.path.join(dir_a, "wram_pages.bin"), dtype=np.uint32).reshape(-1, 512)
@@ -141,13 +200,20 @@ def main(argv=None):
     ap.add_argument("--name", default="compare")
     ap.add_argument("--sequential", action="store_true")
     ap.add_argument("--keep", action="store_true", help="keep both run directories (default: kept only on a difference)")
+    ap.add_argument("--list", action="store_true", help="print every differing frame of each channel, not only the first")
     args = ap.parse_args(argv)
     channels = ["video", "apu", "spc", "wram", "wram_safe"] if args.strict else [c.strip() for c in args.channels.split(",") if c.strip()]
     for c in channels:
-        if c not in COLS:
+        if c not in COLS and c != "spcio":
             print("unknown channel", c)
             return 2
+    spcio = "spcio" in channels
+    channels = [c for c in channels if c != "spcio"]
     extra = []
+    if "ppu" in channels:
+        extra += ["--ppu"]
+    if spcio:
+        extra += ["--spcio"]
     if args.wram_exclude is not None:
         extra += ["--wram-exclude", args.wram_exclude]
     if args.learn:
@@ -181,8 +247,19 @@ def main(argv=None):
     differs = {c: f for c, f in first.items() if f is not None}
     for c in channels:
         print("  %-9s %s" % (c, "identical for %d frames" % n if first[c] is None else "FIRST DIFFERENCE at frame %d" % first[c]))
+    if spcio:
+        blocks, bad, hint, ea, eb = compare_spcio(da, db)
+        if bad is None:
+            print("  %-9s identical for %d blocks of 1024 port reads (%d / %d reads in all)" % ("spcio", blocks, ea, eb))
+        else:
+            print("  %-9s FIRST DIFFERENCE in block %d (reads %d-%d), about frame %d" % ("spcio", bad + 1, bad * 1024 + 1, (bad + 1) * 1024, hint))
+            differs["spcio"] = hint
+            first["spcio"] = hint
+    if args.list:
+        for c, fl in differing_frames(os.path.join(da, "frames.tsv"), os.path.join(db, "frames.tsv"), channels).items():
+            print("  %-9s %d differing frame(s)%s" % (c, len(fl), ": " + frame_ranges(fl) if fl else ""))
     # informational: the channels not selected
-    others = [c for c in COLS if c not in channels]
+    others = [c for c in COLS if c not in channels and c not in OPTIONAL]
     if others:
         f2 = compare_frames(os.path.join(da, "frames.tsv"), os.path.join(db, "frames.tsv"), others)[0]
         for c in others:
@@ -192,10 +269,10 @@ def main(argv=None):
         print("WRAM pages that ever differed: %d -> %s" % (len(pages), args.learn))
     if differs:
         f = min(differs.values())
-        print("RESULT: behaviour differs, first at frame %d (%s)" % (f, ", ".join(c for c in channels if first[c] == f)))
+        print("RESULT: behaviour differs, first at frame %d (%s)" % (f, ", ".join(c for c in list(channels) + ["spcio"] * spcio if first.get(c) == f)))
         print("  run directories kept: %s , %s" % (da, db))
         return 1
-    print("RESULT: no difference in %s over %d frames" % (",".join(channels), n))
+    print("RESULT: no difference in %s over %d frames" % (",".join(list(channels) + ["spcio"] * spcio), n))
     return 0
 
 

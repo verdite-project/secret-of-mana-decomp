@@ -105,6 +105,15 @@ Two things to know when writing code against `mesen.py`:
 - Savestates are only valid at instruction boundaries. `run()` therefore ends by asking
   the debugger to pause, and `save_state()` / `load_state()` are legal between `run()`
   calls. Inside the frame callback use `request_savestate(path)`.
+- **A second `load()` in one process** (another ROM, or the same ROM again) has to hand the
+  core a debugger that reports "paused", or the new ROM starts running from power-on on
+  the emulation thread while Python is still loading the Lua helper and the savestate.
+  The core's `Pause()` is a one-instruction step, which clears that report for a
+  millisecond or two; `LoadRom` samples it and only stops the new ROM at its first
+  instruction if it was set. `load()` therefore waits for the pause to land before
+  `LoadRom` and for the stop at the first instruction after it, and `run()` refuses to
+  start (`RuntimeError`) if the emulator is not stopped. See
+  [Measured determinism](#measured-determinism) for what the race looked like.
 
 ## run.py: one scripted run
 
@@ -112,7 +121,7 @@ Two things to know when writing code against `mesen.py`:
 python tools/emu/run.py --rom ROM [--inputs SCRIPT] [--frames N] [--name NAME] [--out DIR]
        [--load-state FILE.mss] [--sram FILE.srm] [--trace]
        [--shot-every N] [--save-at-end] [--watch 7EE002:2,7EE004:2]
-       [--no-video] [--no-apu] [--no-wram] [--no-spc]
+       [--no-video] [--no-apu] [--no-wram] [--no-spc] [--ppu] [--spcio]
        [--wram-exclude SPEC|FILE] [--wram-pages] [--dump-wram-at N] [--timeout S] [--quiet]
 ```
 
@@ -121,7 +130,8 @@ python tools/emu/run.py --rom ROM [--inputs SCRIPT] [--frames N] [--name NAME] [
 
 | File | Contents |
 |---|---|
-| `frames.tsv` | one line per frame: frame, pad (12 characters, order `BYsSUDLRAXlr`), video hash, APU-write hash, APU write count, SPC hash, WRAM hash, safe-WRAM hash (see compare.py for what each covers) |
+| `frames.tsv` | one line per frame: frame, pad (12 characters, order `BYsSUDLRAXlr`), video hash, APU-write hash, APU write count, SPC hash, WRAM hash, safe-WRAM hash (see compare.py for what each covers); with `--ppu` one more column, the hash of video RAM, palette RAM and sprite RAM |
+| `spcio.txt` | `--spcio`: one line per 1,024 reads of the sound CPU from its ports `$F4-$F7`: read count, running hash of (port, value), and the frame it fell in (a hint, not compared); last line `end COUNT HASH FRAME` |
 | `inputs.inlog` | the pad state of every frame; feed it back with `--inputs` to replay the run exactly |
 | `summary.json` | frames, wall time, speed, marks (`mark NAME` -> frame), files written |
 | `shots/*.png` | screenshots (`shot NAME` in the script, `--shot-every N`) |
@@ -130,6 +140,11 @@ python tools/emu/run.py --rom ROM [--inputs SCRIPT] [--frames N] [--name NAME] [
 | `wram_fNNNNNN.bin` | `--dump-wram-at N`: all 128 KB of work RAM at the end of frame N |
 | `wram_pages.bin` | `--wram-pages`: one 32-bit checksum per 256-byte page per frame (512 per frame) |
 | `home/` | the emulator's scratch folder; `native_stdout.log` holds what the core printed |
+
+The video and APU-write columns come from the Lua helper, which writes one line per
+frame; `run.py` rejects the run if the number of lines is not the number of frames (a
+helper that saw frames the frame callback did not, or the reverse, would put its hashes
+on the wrong lines).
 
 With `--trace`, also `build/emu/coverage/NAME.cov.tsv`, `NAME.romread.tsv`, `NAME.cdl`
 (see [Coverage](#coverage-and-register-ground-truth)).
@@ -184,6 +199,13 @@ Scripts in `tools/emu/inputs/`:
 | `status_party.inp` | 3,106 | `load_slot1.inp` with a battery file whose slot 1 holds a party of three (`build/emu/states/party3w.srm`), then the status screen of the second and third character, which also draws their MP (`mark status2` at 2,879, `status3` at 3,046). Needs `--sram` |
 | `load_slot1.inp` | 2,312 | power-on with a battery file (`run.py --sram`): title, Game Select, Game File, slot 1, the saved game under control |
 | `save_slot1.inp` | 388 | on the save screen: save into slot 1, back to the field |
+| `ring_party.inp` | 6,008 | `load_slot1.inp` with `party3w.srm`, then the ring menu: the weapon ring turned and a weapon equipped (`mark weapons` at 2,592), the item ring and an item used on a character (`items` 2,892, `used` 3,136), the second character's rings and a weapon equipped for it, the third character's rings, the settings ring turned once round (`settings` 4,612), the armour rings with a piece taken off and put back, the targeting entry (`targeting` 5,576). Needs `--sram` |
+| `menu_settings.inp` | 6,020 | `load_slot1.inp` with `party3w.srm`, then the settings ring's full-screen menus: the weapon-level page of the second character (`weapon_levels` 2,806) and its magic-level page (`magic_levels` 2,973), the action grid with a cell and a gauge level set (`action_grid` 4,066), the window editor (`window_edit` 4,736), the controller editor with two assignments and the controller type changed, set with Start (`controller_edit` 5,319). Needs `--sram` |
+| `magic_forced.inp` | 6,341 | **forced**: `load_slot1.inp` with a battery file saved from `partyF` (`mkstate.py --from build/emu/states/partyF.mss --out S.mss script:1F0600 sram:FILE.srm`): the second character's spirit and spell rings and a spell cast on the first character (`spirits` 2,686, `cast` 3,268), the third character's spirit and spell rings, the magic-level page with the detail of two spirits (`magic_levels` 4,809, `spell_detail` 5,220), the detail of a weapon at level 8 (`weapon_detail` 5,875). Needs `--sram` |
+| `shop_buy_sell.inp` | 11,047 | `load_slot1.inp` with a battery file saved in the item shop of map `$101` (`mkstate.py --from build/emu/states/party3w.mss --out S.mss warp:059 script:1F0600 sram:FILE.srm`): the shop's Buy / Sell choice (`choice` 2,956), the buy ring with no gold (`buy` 3,145), the sell ring: items sold, one refused, the second sell ring (`sell` 6,520), buying with the gold: an item several times (`rebuy` 9,692) and two pieces of armour, leaving the shop (`field` 10,987). Needs `--sram` |
+| `inn_save.inp` | 4,802 | `load_slot1.inp` with a battery file saved in the inn of map `$103` with gold (the end of `shop_buy_sell.inp`, `run.py --save-at-end`, then `mkstate.py --from END.mss --out S.mss warp:05C script:1F0600 sram:FILE.srm`): the price and its Yes / No choice (`choice` 2,638), the night, the save choice (`save_choice` 3,622), the save screen (`save_screen` 3,950) with the cursor moved, the confirmation with the summary of the saved game, saving over slot 1. Needs `--sram` |
+| `inn_nogold.inp` | 3,134 | `load_slot1.inp` with a battery file saved in the inn of map `$103` by `party3w` (no gold; door `$05C` as above): Yes, the "not enough" text (`nogold` 2,826), back to the field. Needs `--sram` |
+| `name_entry.inp` | 2,250 | power-on, New Game, the name entry screen (`name_entry` 1,246): letters with the cursor moved in all four directions, the name filled past its limit of six (`full` 1,518), two letters deleted with Y, every other button, Start (`named` 1,950), the opening story |
 
 The name typed in `newgame.inp` is three key presses but only two letters are accepted
 by the game ("CB" appears in the dialogue).
@@ -583,13 +605,14 @@ instruction) pairs in `merged.romread.tsv`; the emulator's own log (`merged.cdl`
 
 ```
 python tools/emu/compare.py --a ROM_A --b ROM_B --inputs SCRIPT [--frames N]
-       [--channels video,apu,spc,wram_safe] [--strict]
+       [--channels video,apu,spc,wram_safe] [--strict] [--list]
        [--wram-exclude SPEC|FILE] [--learn FILE] [--sram FILE.srm] [--name NAME] [--keep] [--sequential]
 ```
 
 Runs both ROMs with the same pad log and reports, per channel, the first frame that
 differs. Exit status 0 = equal in the chosen channels, 1 = different, 2 = error. `--sram`
-gives both runs the same battery file (each run works on its own copy).
+gives both runs the same battery file (each run works on its own copy). `--list` also
+prints, per channel, how many frames differ and which (as ranges).
 
 | Channel | What is hashed every frame |
 |---|---|
@@ -598,8 +621,35 @@ gives both runs the same battery file (each run works on its own copy).
 | `spc` | the sound CPU's 64 KB of RAM and the DSP registers |
 | `wram` | all 128 KB of work RAM |
 | `wram_safe` | work RAM without the ranges in `tools/emu/wram_exclude.txt` |
+| `ppu` (on request) | video RAM (64 KB), palette RAM and sprite RAM at the end of the frame |
+| `spcio` (on request) | not per frame: every value the sound CPU reads from its ports `$F4-$F7`, in order, in blocks of 1,024 reads |
 
-Default channels: `video,apu,spc,wram_safe`. `--strict` adds `wram`.
+Default channels: `video,apu,spc,wram_safe`. `--strict` adds `wram`. `ppu` and `spcio`
+are only run when named in `--channels`.
+
+**What the two extra channels are for.** A ROM whose code has moved runs a few CPU cycles
+differently (a branch or an indexed read that now crosses a page, an interrupt that lands
+on a longer instruction). The game hides that by waiting for the next frame, but two of
+the default channels look at something that is cut at the frame boundary:
+
+- `spc` is a snapshot of the sound CPU's memory at the end of the frame. The sound
+  program reads a command a few cycles earlier or later, so its counters and the DSP
+  registers are a step ahead or behind at the snapshot in single frames, and equal again
+  afterwards. `spcio` takes the frame out of it: the sound CPU's only inputs are its four
+  ports, so if the sequence of values it reads is the same, it computed the same thing.
+  A real difference in what the game sends shows in `apu` and in `spcio`; a snapshot
+  difference shows in `spc` alone. `spcio` does differ when a command arrives on the other
+  side of one of the sound program's port reads, which changes what that read returns; that
+  is still timing, but timing the sound program can see, and it needs a look.
+- `video` is the rendered picture, so it shows a register written a few dots earlier or
+  later in a line. `ppu` is the memory the picture is drawn from. A frame that differs
+  in `video` but not in `ppu` differs only in when something was written during the
+  frame. `ppu` is also *more* sensitive than `video` in one way: it sees tiles and
+  colours that were loaded differently but are not on screen. It is still a snapshot, so
+  an upload that the frame boundary cuts at a different point shows as a single frame.
+
+Neither replaces a default channel: `ppu` cannot see a mid-frame register write that is
+wrong, and `spcio` does not look at the main CPU's side at all.
 
 **A ROM whose code has moved** differs in `wram` and must not differ in anything else:
 return addresses on the stack and stored code pointers change. The default exclusion list
@@ -678,6 +728,21 @@ function of the ROM and the pad log.
 | trace through the pipe against trace through a file (`newgame.inp`) | coverage files byte-identical |
 | `sword.inp` built piecewise from savestates with `nav.py`, then run from power-on, then again with `--trace` | same hero position at the marks all three times: (504, 926) at frame 12,749 and (712, 859) at 13,572 |
 | the trace does not disturb the run | `sword.inp` with `--trace` against the first 13,592 frames of an untraced `play_sword.inp` run: every column of `frames.tsv` identical |
+| two ROMs loaded one after the other in one process, each run from its own savestate for 40 frames, 40 times, the savestate file rewritten before every load (so that opening it is slow) | all 40 runs of each ROM identical to each other in every column; no helper line count off |
+
+The last row is the check for a fault that was in `mesen.py` before: on every `load()`
+after the first in a process, the new ROM was running from power-on while the Lua helper
+and the savestate were being loaded (see "A second `load()`" under
+[The emulator and how it is hosted](#the-emulator-and-how-it-is-hosted)). Measured on the
+old code: the cycle counter was at about 300,000 twenty milliseconds after such a load,
+and with a freshly written savestate file 66 of 80 runs had completed a black power-on
+frame before the state went in. The Lua helper logged that frame, so its video and
+APU-write hashes were one line late for the whole run, while the SPC and WRAM hashes,
+which Python takes itself, were on the right lines. Compared with a good run this looks
+like differences in most frames that repeat with the period of whatever animates on
+screen, with equal memory wherever one looks. With the savestate file in the file cache
+the window was missed in 480 of 480 runs, which is why it showed only now and then. A run
+that starts from power-on in a fresh process (`run.py`, `compare.py`) never had it.
 
 ## Facts about the game found on the way
 
