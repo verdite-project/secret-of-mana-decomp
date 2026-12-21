@@ -427,6 +427,7 @@ Task_AllocSlot:
 @creatorId = $01                        ; A low at entry
 @block = $02                            ; X at entry
 @descriptor = $04                       ; Y at entry
+@enteredA = $04                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -438,7 +439,7 @@ Task_AllocSlot:
     sbc #$0003
     tcd
     tcs
-    lda $04,s
+    lda @enteredA,s
     sep #$20
     .a8
     sty z:@descriptor
@@ -525,6 +526,7 @@ Task_FreeSlot:
 ; block (Mem_AllocFilled, when the size is nonzero). In: A low = descriptor bank, X = address.
 ; Out: X = task block, 0 when none is free.
 Task_Create:
+@enteredA = $0C                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -536,7 +538,7 @@ Task_Create:
     sbc #$000B
     tcd
     tcs
-    lda $0C,s
+    lda @enteredA,s
     sep #$20
     .a8
     ldy #$000A

@@ -20,6 +20,7 @@
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDist1:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -55,7 +56,7 @@ Ai_FindMonsterDist1:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -79,6 +80,7 @@ Ai_OpJnfindMonsterDist1:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDist2:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -114,7 +116,7 @@ Ai_FindMonsterDist2:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -138,6 +140,7 @@ Ai_OpJnfindMonsterDist2:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDist4:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -173,7 +176,7 @@ Ai_FindMonsterDist4:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -197,6 +200,7 @@ Ai_OpJnfindMonsterDist4:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDist8:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -232,7 +236,7 @@ Ai_FindMonsterDist8:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -256,6 +260,7 @@ Ai_OpJnfindMonsterDist8:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDistLe2:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -292,7 +297,7 @@ Ai_FindMonsterDistLe2:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -316,6 +321,7 @@ Ai_OpJnfindMonsterDistLe2:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDistLe4:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -352,7 +358,7 @@ Ai_FindMonsterDistLe4:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -376,6 +382,7 @@ Ai_OpJnfindMonsterDistLe4:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDistLe8:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -412,7 +419,7 @@ Ai_FindMonsterDistLe8:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -436,6 +443,7 @@ Ai_OpJnfindMonsterDistLe8:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindMonsterDistLt20:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -475,7 +483,7 @@ Ai_FindMonsterDistLt20:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -501,6 +509,7 @@ Ai_OpJnfindSetTargetAMonsterDistLt20:
 Ai_CountActiveMonsters:
 @recordsLeft = $01                      ; records left to test
 @activeCount = $02                      ; returned in A
+@returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A
     phd
     php
     rep #$20
@@ -531,7 +540,7 @@ Ai_CountActiveMonsters:
     dec z:@recordsLeft
     bne @loop
     lda z:@activeCount
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -558,6 +567,7 @@ Ai_OpJmonstersGt:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDist1:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -593,7 +603,7 @@ Ai_FindSpecialDist1:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -617,6 +627,7 @@ Ai_OpJnfindSpecialDist1:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDist2:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -652,7 +663,7 @@ Ai_FindSpecialDist2:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -676,6 +687,7 @@ Ai_OpJnfindSpecialDist2:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDist4:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -711,7 +723,7 @@ Ai_FindSpecialDist4:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -735,6 +747,7 @@ Ai_OpJnfindSpecialDist4:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDist8:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -770,7 +783,7 @@ Ai_FindSpecialDist8:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -794,6 +807,7 @@ Ai_OpJnfindSpecialDist8:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDistLe2:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -830,7 +844,7 @@ Ai_FindSpecialDistLe2:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -854,6 +868,7 @@ Ai_OpJnfindSpecialDistLe2:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDistLe4:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -890,7 +905,7 @@ Ai_FindSpecialDistLe4:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -914,6 +929,7 @@ Ai_OpJnfindSpecialDistLe4:
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
 Ai_FindSpecialDistLe8:
 @recordsLeft = $01                      ; records left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -950,7 +966,7 @@ Ai_FindSpecialDistLe8:
 @found:
     jsr Ai_RecordToSlot
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld

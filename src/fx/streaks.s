@@ -100,6 +100,7 @@ Fx_AllocStreaks:
 @streaksLeft = $01
 @target = $03                           ; A low byte at entry
 @streaks = $04
+@enteredA = $06                         ; stack: A at entry, the copy the prologue pushed
 @spritePalette = $06                    ; colourSelect bits 4-6; high byte cleared for the word store
     phd
     php
@@ -112,7 +113,7 @@ Fx_AllocStreaks:
     sbc #$0005
     tcd
     tcs
-    lda $06,s
+    lda @enteredA,s
     sep #$20
     .a8
     sta z:@target
@@ -223,6 +224,7 @@ Fx_FreeStreaks:
 Fx_MoveStreaks:
 @streaksLeft = $01
 @streaksDrawn = $03                     ; returned in A
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -296,7 +298,7 @@ Fx_MoveStreaks:
     lda z:@streaksDrawn
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla

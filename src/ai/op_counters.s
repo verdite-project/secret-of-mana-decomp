@@ -120,6 +120,7 @@ Ai_OpSetC3:
 ; (draws Ai_Random & 15 until it is <= n; 0 when n = 0). Y is preserved.
 Ai_RandomUpToOperand:
 @maximum = $01                          ; n: the operand's low nibble
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -143,7 +144,7 @@ Ai_RandomUpToOperand:
     bcs @retry
 @return:
     ply
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld

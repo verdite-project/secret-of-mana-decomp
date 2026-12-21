@@ -54,6 +54,8 @@ Lz_CopyLoopTemplate:
 ; destination address.
 Lz_Decompress:
 @copyLength = $01                       ; length word of the current run; the copied loop stores its low byte
+@sourceAddress = $01                    ; stack: X at entry
+@destAddress = $03                      ; stack: Y at entry
 @destinationEnd = $05                   ; destination address + unpacked size; Lz_FetchToken stops at it
 @distanceHighMask = $07                 ; Lz_TypeMasks entry for the stream type; Lz_FetchToken ands the token with it
 @backRefDestBank = $1D                  ; first MVN of the copy (back-reference): destination bank operand
@@ -61,6 +63,7 @@ Lz_Decompress:
 @lengthShiftBranch = $2A                ; displacement of the copied BNE; + type skips that many LSR A
 @literalDestBank = $2C                  ; second MVN of the copy (literal run): destination bank operand
 @literalSourceBank = $2D                ; second MVN: source bank operand
+@bankPair = $32                         ; stack: A at entry: source bank (low byte), destination bank (high byte)
     phd
     php
     rep #$30
@@ -72,7 +75,7 @@ Lz_Decompress:
     sbc #$0031
     tcd
     tcs
-    lda $32,s
+    lda @bankPair,s
     sep #$20
     .a8
     phb
@@ -106,12 +109,12 @@ Lz_Decompress:
     stz z:@copyLength+1
     rep #$20
     .a16
-    lda $01,s
+    lda @sourceAddress,s
     tax
     lda a:$0002,x
     xba
     clc
-    adc $03,s
+    adc @destAddress,s
     sta z:@destinationEnd
     sep #$20
     .a8

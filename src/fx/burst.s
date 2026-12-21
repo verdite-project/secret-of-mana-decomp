@@ -144,6 +144,7 @@ Fx_StartTargetBursts:
 Fx_AllocTargetBurst:
 @target = $01                           ; A at entry
 @burst = $02
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
 @spritePalette = $04                    ; colourSelect bits 4-6 of the layer
     phd
     php
@@ -156,7 +157,7 @@ Fx_AllocTargetBurst:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     sta z:@target
@@ -367,6 +368,7 @@ Fx_StepTargetBurstFar:
 Fx_StepTargetBurst:
 @burst = $01
 @burstHalf = $03
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -431,7 +433,7 @@ Fx_StepTargetBurst:
     beq @return
     lda #$FF
 @return:
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -478,6 +480,7 @@ Fx_LoadEffectFar:
 ; Far wrapper of Fx_SetSpriteFromFrame: pushes the two words the far caller left on the stack (read
 ; through D = S + 1 at $08 / $0A) as its stack arguments, calls it, drops them, restores P and D. RTL.
 Fx_SetSpriteFromFrameFar:
+@returnA = $01                          ; stack: the epilogue's PLA pulls it into A
 @argPosX = $08                          ; stack argument: posX the far caller pushed last
 @argPosY = $0A                          ; stack argument: posY the far caller pushed first
     phd
@@ -500,7 +503,7 @@ Fx_SetSpriteFromFrameFar:
     pla
     sep #$20
     .a8
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld

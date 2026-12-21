@@ -334,6 +334,7 @@ Ai_OpMoveFromTargetASigns:
 ; Returns A = 0 (the script yields until the next frame).
 Ai_OpMoveAlongVelocity:
 @direction = $01                        ; AI_DIR_* bits from the speed signs
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
 @staleStackByte = $80                   ; whatever lies 124 bytes above the entry S: read by bit z:$80, meant as bit #$80
     phd
     php
@@ -390,7 +391,7 @@ Ai_OpMoveAlongVelocity:
     lda #$0000
     sep #$20
     .a8
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -420,6 +421,7 @@ Ai_OpMove:
 Ai_OpJmonsterAndPartyNear:
 @controllersLeft = $01                  ; 3 - it = the controller to test
 @monstersLeft = $01                     ; monster slots left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -468,7 +470,7 @@ Ai_OpJmonsterAndPartyNear:
 @skipBranch:
     jsr Ai_SkipBranchAt1
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -480,6 +482,7 @@ Ai_OpJmonsterAndPartyNear:
 Ai_OpJnoMonsterOrPartyFar:
 @controllersLeft = $01                  ; 3 - it = the controller to test
 @monstersLeft = $01                     ; monster slots left to test
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -531,7 +534,7 @@ Ai_OpJnoMonsterOrPartyFar:
 @skipBranch:
     jsr Ai_SkipBranchAt1
 @exit:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -763,6 +766,7 @@ Ai_OpCastSpell:
 ; none). Needs no valid target B. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
 Ai_OpCastSpellOnGroup:
+@slotsLeft = $01                        ; stack: 3, counted down; the target slot is 7 (or 4) minus it
     jsr Ai_CheckSpellMp
     bcs @pickTargets
     lda a:Actor::effectState,y
@@ -796,7 +800,7 @@ Ai_OpCastSpellOnGroup:
     bcs @nextMonster
     lda #$07
     sec
-    sbc $01,s
+    sbc @slotsLeft,s
     sta a:Actor::spellTargets,y
     iny
 @nextMonster:
@@ -812,7 +816,7 @@ Ai_OpCastSpellOnGroup:
     bne @nextPartyMember
     lda #$04
     sec
-    sbc $01,s
+    sbc @slotsLeft,s
     sta a:Actor::spellTargets,y
     iny
 @nextPartyMember:

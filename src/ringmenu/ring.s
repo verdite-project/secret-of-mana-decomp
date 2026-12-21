@@ -95,6 +95,7 @@ RingMenu_CharacterMasks:
 ; (ringModeFlags bit 3). ringLastCharacter = ringCharacter unless it is the owner. Far
 ; (RTL), called with JSL from this bank.
 RingMenu_SaveCursor:
+@cursorBits = $01                       ; stack: ringSelectedIndex & 3, shifted into the spell slot's two bits of spellCursors
     rep #$30
     .a16
     .i16
@@ -158,7 +159,7 @@ RingMenu_SaveCursor:
     lda a:spellCursors,x
     and #$30
 @storeSpellCursor:
-    ora $01,s
+    ora @cursorBits,s
     sta a:spellCursors,x
     pla
     bra @checkOwner
@@ -458,6 +459,7 @@ RingMenu_DrawWithRepeatDelay:
 ; 5-9, count 9 resets it; tile + timer). Writes its OAM entry at ringOamPtr and, outside the
 ; buy shop, its owner marker 5 pixels down-right (hidden with the entry or at X >= $FB).
 RingMenu_DrawEntry:
+@angle = $01                            ; stack: RingEntrySprite::angle; + $0200 on the buy ring
     sep #$20
     .a8
     lda a:ringAnimState
@@ -532,10 +534,10 @@ RingMenu_DrawEntry:
     and #$00FF
     dec a
     bne @setAngle
-    lda $01,s
+    lda @angle,s
     clc
     adc #$0200
-    sta $01,s
+    sta @angle,s
 @setAngle:
     pla
     sta a:polarAngle
@@ -783,6 +785,7 @@ RingMenu_SwitchToNonEmptyRing:
 ; ringEntrySprites record per entry (tile, palette: three icons per palette row, angle
 ; from the angle table + ringRotation).
 RingMenu_Layout:
+@tileNumber = $01                       ; stack: icon tile number (+ $E0)
     sep #$20
     .a8
     stz a:ringRepeatDelay
@@ -876,7 +879,7 @@ RingMenu_Layout:
     lda #$0800
 @addPaletteBank:
     clc
-    adc $01,s
+    adc @tileNumber,s
     ora #$3000
     cpy #$0003
     jsr RingMenu_NextPaletteIfCarry
@@ -927,6 +930,7 @@ RingMenu_NextPaletteIfCarry:
 ; names a character whose actor slotState is 1, markerOam = that character's marker OAM
 ; entry (oamBuffer + $2C + 4 * (owner - 1)), else 0. In: X = RingEntrySprite record.
 RingMenu_SetOwnerMarker:
+@ownerTimes2 = $01                      ; stack: (owner - 1) * 2; its high byte is the owner's actor offset
     rep #$30
     .a16
     .i16
@@ -955,7 +959,7 @@ RingMenu_SetOwnerMarker:
     lda #$0000
     bra @storeMarker
 @ownerPresent:
-    lda $01,s
+    lda @ownerTimes2,s
     asl a
     clc
     adc #$082C
@@ -989,6 +993,7 @@ RingMenu_GetSpriteAttrDone:
 
 ; Out: A = A + 4, or A unchanged when ringFlags bit 0 is set; 0-7, A 16-bit.
 RingMenu_GetPaletteIndex:
+@paletteIndex = $01                     ; stack: A at entry; + 4 when ringFlags bit 0 is clear
     sep #$20
     .a8
     pha
@@ -1001,8 +1006,8 @@ RingMenu_GetPaletteIndex:
     lda #$04
 @addIndex:
     clc
-    adc $01,s
-    sta $01,s
+    adc @paletteIndex,s
+    sta @paletteIndex,s
     pla
     rep #$20
     .a16
@@ -1038,6 +1043,7 @@ RingMenu_MeasureRing:
 
 ; ringCentreX = screenX - 8 and ringCentreY = screenY + Y of the actor at X (actor offset).
 RingMenu_SetCentre:
+@offsetY = $01                          ; stack: Y at entry: added to the actor's screen Y
     lda f:actors+Actor::screenX,x
     sec
     .a16
@@ -1046,7 +1052,7 @@ RingMenu_SetCentre:
     phy
     lda f:actors+Actor::screenY,x
     clc
-    adc $01,s
+    adc @offsetY,s
     sta a:ringCentreY
     ply
     rts

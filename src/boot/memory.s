@@ -18,6 +18,7 @@ Mem_AllocBlocks:
 @blocksToScan = $01                     ; 256 - heapFirstFree, down; 0 - it = index past the run
 @blockCount = $02                       ; A low at entry (high byte cleared)
 @runStart = $04                         ; block index
+@enteredA = $06                         ; stack: A at entry, the copy the prologue pushed
 @runNeeded = $06                        ; free blocks still missing from the run
 @ownerId = $07                          ; Task_GetCurrentId
     phd
@@ -31,7 +32,7 @@ Mem_AllocBlocks:
     sbc #$0005
     tcd
     tcs
-    lda $06,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -264,6 +265,7 @@ Mem_Alloc:
 Mem_AllocFilled:
 @fillValue = $01                        ; A low at entry
 @block = $02                            ; Mem_Alloc
+@enteredA = $04                         ; stack: A at entry, the copy the prologue pushed
 @size = $04                             ; X at entry
     phd
     php
@@ -276,7 +278,7 @@ Mem_AllocFilled:
     sbc #$0003
     tcd
     tcs
-    lda $04,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -630,6 +632,7 @@ Msg_FreeQueue:
 ; X = message. Out: A = $FFFF when delivered, 0 when there is no such task (message not freed).
 Msg_Send:
 @message = $01                          ; X at entry
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -681,7 +684,7 @@ Msg_Send:
     plb
     sep #$20
     .a8
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -692,6 +695,7 @@ Msg_Send:
 ; preempted task its message back). In: A low = task id, X = message. Out: A = $FFFF / 0.
 Msg_SendFront:
 @message = $01                          ; X at entry
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -741,7 +745,7 @@ Msg_SendFront:
     plb
     sep #$20
     .a8
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp

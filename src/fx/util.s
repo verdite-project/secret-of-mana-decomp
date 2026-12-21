@@ -34,7 +34,9 @@ Fx_RandomByte:
 ; limit 1).
 Fx_RandomBelow:
 @limit = $01                            ; A low byte at entry (0 = 256)
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
 @mask = $03                             ; next power of two above the limit, minus 1
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -46,7 +48,7 @@ Fx_RandomBelow:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     and #$00FF
     bne @haveLimit
     lda #$0100
@@ -75,7 +77,7 @@ Fx_RandomBelow:
 @return:
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -132,6 +134,7 @@ Fx_HighestSetBit:
 
 ; Fills memory. In: X = address, Y = count, A = byte.
 Fx_FillBytes:
+@fillByte = $01                         ; stack: A at entry
     phd
     php
     rep #$30
@@ -148,9 +151,9 @@ Fx_FillBytes:
     dey
     beq @done
 @fillWords:
-    lda $01,s
+    lda @fillByte,s
     xba
-    lda $01,s
+    lda @fillByte,s
     rep #$20
     .a16
 @loop:
@@ -460,6 +463,7 @@ Fx_UpdateFieldEffect:
 ; In: A low byte = angle. Out: A. X is not kept.
 Fx_Sine:
 @negative = $01                         ; $FFFF for angles $81-$FF: shifted into the carry at the end
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -506,7 +510,7 @@ Fx_Sine:
     plb
     sep #$20
     .a8
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -540,6 +544,7 @@ Fx_Cosine:
 ; Out: A = value * sine as signed 8.8 (high byte = whole part).
 Fx_ScaleByteBySine:
 @sineSign = $01                         ; sine high byte: $FF negative
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
 @value = $02                            ; A high byte at entry
     phd
     php
@@ -602,7 +607,7 @@ Fx_ScaleByteBySine:
     xba
 @return:
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -613,6 +618,7 @@ Fx_ScaleByteBySine:
 ; Out: A = value * cosine as signed 8.8 (high byte = whole part).
 Fx_ScaleByteByCosine:
 @cosineSign = $01                       ; cosine high byte: $FF negative
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
 @value = $02                            ; A high byte at entry
     phd
     php
@@ -675,7 +681,7 @@ Fx_ScaleByteByCosine:
     xba
 @return:
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -690,6 +696,8 @@ Fx_ScaleBySine:
 @productSign = $02                      ; $FF when value and sine differ in sign
 @magnitude = $04                        ; |X| at entry
 @lowProduct = $06                       ; sine * low byte of magnitude, signed; +2 = its sign extension
+@enteredA = $08                         ; stack: A at entry, the copy the prologue pushed
+@returnA = $08                          ; stack: the epilogue's PLA pulls it into A
 @sineFraction = $09                     ; sine low byte
     phd
     php
@@ -702,7 +710,7 @@ Fx_ScaleBySine:
     sbc #$0007
     tcd
     tcs
-    lda $08,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -813,7 +821,7 @@ Fx_ScaleBySine:
     plb
     rep #$20
     .a16
-    sta $08,s
+    sta @returnA,s
     tsc
     clc
     adc #$0007
@@ -831,6 +839,8 @@ Fx_ScaleByCosine:
 @productSign = $02                      ; $FF when value and cosine differ in sign
 @magnitude = $04                        ; |X| at entry
 @lowProduct = $06                       ; cosine * low byte of magnitude, signed; +2 = its sign extension
+@enteredA = $08                         ; stack: A at entry, the copy the prologue pushed
+@returnA = $08                          ; stack: the epilogue's PLA pulls it into A
 @cosineFraction = $09                   ; cosine low byte
     phd
     php
@@ -843,7 +853,7 @@ Fx_ScaleByCosine:
     sbc #$0007
     tcd
     tcs
-    lda $08,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -954,7 +964,7 @@ Fx_ScaleByCosine:
     plb
     rep #$20
     .a16
-    sta $08,s
+    sta @returnA,s
     tsc
     clc
     adc #$0007

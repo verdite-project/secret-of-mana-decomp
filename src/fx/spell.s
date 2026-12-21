@@ -62,6 +62,7 @@ Fx_PlaySound:
 ; Plays the effect's sound: In: A low byte = sound id (0 = none), A high byte non-zero = pan by
 ; the screenX of slot 0's target, 0 = by the effect's posX; X = FxSpellEffect.
 Fx_PlayEffectSound:
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -73,7 +74,7 @@ Fx_PlayEffectSound:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     cmp #$00

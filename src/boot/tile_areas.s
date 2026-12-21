@@ -90,6 +90,7 @@ Tile_FreeAreas:
 ; $48/$4C BG1-BG4; bits 0-1 ignored). Out: A = record address. No locals (D = S+1).
 Tile_GetArea:
 @layerCodeDiv4 = $01                    ; ored with layer code >> 4 for the area index
+@returnA = $01                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -131,7 +132,7 @@ Tile_GetArea:
     adc a:.loword(tileAreas)
     sep #$20
     .a8
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -146,6 +147,8 @@ Tile_AllocArea:
 @sizeIn2bppTiles = $02                  ; tileCount doubled per depth step (16-byte units)
 @tileCount = $02                        ; X at entry
 @area = $04                             ; Tile_GetArea
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
+@returnA = $05                          ; stack: the epilogue's PLA pulls it into A
 @baseNibble = $06                       ; VRAM unit / 4, moved to the register's nibble (OBSEL: / 8)
     phd
     php
@@ -158,7 +161,7 @@ Tile_AllocArea:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -297,7 +300,7 @@ Tile_AllocArea:
     and #$FF00
     tax
     plb
-    sta $05,s
+    sta @returnA,s
     tsc
     clc
     adc #$0004
@@ -349,6 +352,7 @@ Tile_AllocTile:
 @tileWordOffset = $04                   ; (position - ownerMap) * 32 >> (3 - depth)
 @ownerMapEnd = $06
 @area = $08                             ; Tile_GetArea
+@enteredA = $08                         ; stack: A at entry, the copy the prologue pushed
     phd
     php
     rep #$30
@@ -360,7 +364,7 @@ Tile_AllocTile:
     sbc #$0007
     tcd
     tcs
-    lda $08,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -531,6 +535,7 @@ Tile_UploadTile:
 @sourceBank = $01                       ; A low at entry
 @vramAddress = $02
 @sourceAddress = $04
+@enteredA = $06                         ; stack: A at entry, the copy the prologue pushed
 @request = $06                          ; Dma_AllocRequest
     phd
     php
@@ -543,7 +548,7 @@ Tile_UploadTile:
     sbc #$0005
     tcd
     tcs
-    lda $06,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb

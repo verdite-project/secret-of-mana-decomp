@@ -168,6 +168,7 @@ Tmap_Alloc:
 @layerAndSize = $01                     ; A low at entry: bits 0-1 size, bits 2-3 layer
 @record = $02                           ; Tmap_GetRecord
 @layer = $04                            ; bits 2-3 of layerAndSize: picks BGnSC and the scroll registers
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
 @scValue = $06                          ; BGnSC: VRAM unit << 2 | size
     phd
     php
@@ -180,7 +181,7 @@ Tmap_Alloc:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb

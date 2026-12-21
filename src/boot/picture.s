@@ -183,6 +183,7 @@ Pic_GetLookupIndex:
 ; In: X = colour. Out: A = colour word.
 Pic_PackColour:
 @colourWord = $01                       ; built up red, green
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -212,7 +213,7 @@ Pic_PackColour:
     tax
     sep #$20
     .a8
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -228,6 +229,7 @@ Pic_SpreadOffset:
 @shiftedColour = $04                    ; picSearchOffsets: palette colour + offset
 @offset = $06                           ; X at entry
 @paletteColour = $08
+@returnA = $08                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -284,7 +286,7 @@ Pic_SpreadOffset:
     rep #$20
     .a16
     lda z:@filledCount
-    sta $08,s
+    sta @returnA,s
     tsc
     clc
     adc #$0007
@@ -298,6 +300,7 @@ Pic_SpreadOffset:
 ; (scanned up to X, 4 bytes per entry). Out: A = 0 if found.
 Pic_FindOffset:
 @listEnd = $01                          ; X at entry
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -335,7 +338,7 @@ Pic_FindOffset:
 @notFound:
     lda #$01
 @storeResult:
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -350,6 +353,7 @@ Pic_SpreadOffsetSigns:
 @variantSlot = $04                      ; next free entry of the variant list
 @offset = $06                           ; X at entry
 @listStart = $08                        ; picSearchOffsets + 4
+@returnA = $08                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -433,7 +437,7 @@ Pic_SpreadOffsetSigns:
     rep #$20
     .a16
     lda z:@filledCount
-    sta $08,s
+    sta @returnA,s
     tsc
     clc
     adc #$0007
@@ -451,6 +455,7 @@ Pic_SpreadOffsetRotations:
 @rotationSlot = $04                     ; list entry of the rotation being built
 @offset = $06                           ; X at entry
 @listStart = $08                        ; picSearchOffsets + $24
+@returnA = $08                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -525,7 +530,7 @@ Pic_SpreadOffsetRotations:
     rep #$20
     .a16
     lda z:@filledCount
-    sta $08,s
+    sta @returnA,s
     tsc
     clc
     adc #$0007
@@ -565,6 +570,7 @@ Pic_BuildLookup:
 @filledCount = $03                      ; done at $8000
 @offsetIndex = $05                      ; 3 bytes per offset
 @offsetSlot = $07                       ; picSearchOffsets + $30
+@returnA = $07                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -615,7 +621,7 @@ Pic_BuildLookup:
     lda #$0000
 @done:
     plb
-    sta $07,s
+    sta @returnA,s
     tsc
     clc
     adc #$0006
@@ -705,6 +711,7 @@ Pic_FindNearestColour:
 @targetGreen = $08
 @targetBlue = $09
 @distance = $0A                         ; sum of squares so far
+@returnA = $0A                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -837,7 +844,7 @@ Pic_FindNearestColour:
     plb
     rep #$20
     .a16
-    sta $0A,s
+    sta @returnA,s
     tsc
     clc
     adc #$0009

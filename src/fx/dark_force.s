@@ -262,6 +262,7 @@ Fx_AllocDarkForce:
 @darkForce = $02
 @particle = $04
 @spritePalette = $06                    ; colourSelect bits 4-6; never read
+@enteredA = $07                         ; stack: A at entry, the copy the prologue pushed
 @particlesLeft = $07
     phd
     php
@@ -274,7 +275,7 @@ Fx_AllocDarkForce:
     sbc #$0006
     tcd
     tcs
-    lda $07,s
+    lda @enteredA,s
     sep #$20
     .a8
     sta z:@target
@@ -394,6 +395,7 @@ Fx_StepDarkForceParticle:
 @addsLeft = $01                         ; age + 1 velocity additions
 @darkForce = $03                        ; X at entry
 @particle = $05                         ; Y at entry
+@returnA = $05                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -492,7 +494,7 @@ Fx_StepDarkForceParticle:
 @running:
     lda #$FFFF
 @return:
-    sta $05,s
+    sta @returnA,s
     tsc
     clc
     adc #$0004
@@ -515,6 +517,7 @@ Fx_StepDarkForce:
 @movedCount = $02                       ; particles that moved this frame
 @darkForce = $04                        ; X at entry
 @particle = $06
+@returnA = $06                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -563,7 +566,7 @@ Fx_StepDarkForce:
     plb
     rep #$20
     .a16
-    sta $06,s
+    sta @returnA,s
     tsc
     clc
     adc #$0005

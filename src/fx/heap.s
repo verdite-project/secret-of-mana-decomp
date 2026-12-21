@@ -49,6 +49,7 @@ Fx_AllocBlocks:
 @blocksLeft = $01                       ; blocks left to scan, then to mark
 @runLength = $02                        ; A low byte at entry; high byte cleared for the word add
 @runStart = $04                         ; block index of the run
+@enteredA = $06                         ; stack: A at entry, the copy the prologue pushed
 @freeNeeded = $06                       ; free blocks still needed for the run
 @owner = $07                            ; written to fxHeapOwners (always 1)
     phd
@@ -62,7 +63,7 @@ Fx_AllocBlocks:
     sbc #$0005
     tcd
     tcs
-    lda $06,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -289,6 +290,7 @@ Fx_Alloc:
 Fx_AllocFilled:
 @fillByte = $01                         ; A low byte at entry
 @address = $02
+@enteredA = $04                         ; stack: A at entry, the copy the prologue pushed
 @size = $04                             ; X at entry
     phd
     php
@@ -301,7 +303,7 @@ Fx_AllocFilled:
     sbc #$0003
     tcd
     tcs
-    lda $04,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb

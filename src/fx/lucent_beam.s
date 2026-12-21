@@ -115,6 +115,7 @@ Fx_AllocLucentBeam:
 @spritePalette = $04                    ; colourSelect bits 4-6
 @direction = $05                        ; heading / 64
 @startPos = $06                         ; Y at entry: low byte x, high byte y
+@enteredA = $08                         ; stack: A at entry, the copy the prologue pushed
 @segmentsLeft = $08
     phd
     php
@@ -127,7 +128,7 @@ Fx_AllocLucentBeam:
     sbc #$0007
     tcd
     tcs
-    lda $08,s
+    lda @enteredA,s
     sep #$20
     .a8
     sta z:@target
@@ -278,6 +279,7 @@ Fx_AnimateLucentBeam:
 @segmentsLeft = $01
 @segment = $03
 @framesDrawn = $05                      ; returned in A
+@returnA = $05                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -325,7 +327,7 @@ Fx_AnimateLucentBeam:
     dec z:@segmentsLeft
     bne @nextSegment
     lda z:@framesDrawn
-    sta $05,s
+    sta @returnA,s
     tsc
     clc
     adc #$0004
@@ -397,6 +399,8 @@ Fx_TurnLucentBeam:
 Fx_SetLucentBeamVelocity:
 @runPixels = $01                        ; segmentLength * 16; never read
 @velX = $03
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
+@returnA = $05                          ; stack: the epilogue's PLA pulls it into A
 @velY = $05
     phd
     php
@@ -409,7 +413,7 @@ Fx_SetLucentBeamVelocity:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     stz z:@velX
     stz z:@velY
     phx
@@ -502,7 +506,7 @@ Fx_SetLucentBeamVelocity:
     sta a:FxLucentBeam::velX,x
     lda z:@velY
     sta a:FxLucentBeam::velY,x
-    sta $05,s
+    sta @returnA,s
     tsc
     clc
     adc #$0004

@@ -15,6 +15,7 @@
 Spr_Init:
 @groupsLeft = $01
 @objectsLeft = $01                      ; 128 - objectsLeft = OAM slot
+@enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
 @kindByte = $03                         ; A high at entry: group kind; objects get it >> 2
     phd
     php
@@ -27,7 +28,7 @@ Spr_Init:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -187,6 +188,8 @@ Spr_Shutdown:
 ; priority); hidden (y $F0) if not in use or off screen. Unless sprKeepHighTable is set, also
 ; updates the entry's two bits in the high table (flags bit 1 size, x bit 8).
 Spr_WriteOam:
+@attrBits = $01                         ; stack: OAM attribute byte: priority, palette, tile page bit, then the flip bits
+@highBits = $01                         ; stack: the sprite's two bits of the OAM high table: size (flags bit 1), X bit 8; shifted into place
 @oamSlot = $01
 @shiftsLeft = $02                       ; (oamSlot & 3) + 1
 @highBitsMask = $03                     ; the entry's two high-table bits, then inverted to keep the rest
@@ -241,16 +244,16 @@ Spr_WriteOam:
     pha
     lda a:SprObject::palette,y
     and #$07
-    ora $01,s
+    ora @attrBits,s
     asl a
-    sta $01,s
+    sta @attrBits,s
     lda a:SprObject::tilePage,y
     and #$01
-    ora $01,s
-    sta $01,s
+    ora @attrBits,s
+    sta @attrBits,s
     lda a:SprObject::flags,y
     and #$C0
-    ora $01,s
+    ora @attrBits,s
     sta a:OamEntry::attr,x
     lda a:SprObject::tile,y
     sta a:OamEntry::tile,x
@@ -262,11 +265,11 @@ Spr_WriteOam:
     bne @dropAttr
     lda a:SprObject::flags,y
     and #$02
-    sta $01,s
+    sta @highBits,s
     lda a:SprObject::xPos+1,y
     and #$01
-    ora $01,s
-    sta $01,s
+    ora @highBits,s
+    sta @highBits,s
     lda z:@oamSlot
     and #$03
     inc a
@@ -300,7 +303,7 @@ Spr_WriteOam:
     .a8
     lda a:OamBuffer::highTable,x
     and z:@highBitsMask
-    ora $01,s
+    ora @highBits,s
     sta a:OamBuffer::highTable,x
 @dropAttr:
     pla

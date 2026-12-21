@@ -416,6 +416,7 @@ Icons_ExpandTile:
 ; Builds icon A (low byte) into iconBuffer: the four 24-byte tiles at Gfx_MenuIcons + A * 96
 ; (three calls, then falls through into Icons_ExpandIconTile).
 Icons_Build:
+@iconTimes32 = $01                      ; stack: icon * 32: + icon * 64 is the icon's offset (96 bytes each)
     rep #$30
     .a16
     .i16
@@ -428,7 +429,7 @@ Icons_Build:
     pha
     asl a
     clc
-    adc $01,s
+    adc @iconTimes32,s
     tax
     pla
     ldy #$1900
@@ -570,6 +571,8 @@ RingMenu_BuildPalettesAt:
     ldx #$0782
 
 RingMenu_BuildPalettesFrom:
+@colourOffset = $01                     ; stack: X: offset of the entry's colours; 0 (the greys) when disabled
+@paletteNumber = $01                    ; stack: high byte of the entry word; * 10 is its offset in RingMenu_IconColours
     txa
     sta a:pbWritePtr
     .i16
@@ -596,7 +599,7 @@ RingMenu_BuildPalettesFrom:
     asl a
     asl a
     clc
-    adc $01,s
+    adc @paletteNumber,s
     asl a
     tax
     pla
@@ -617,7 +620,7 @@ RingMenu_BuildPalettesFrom:
     and #$4000
     beq @copyColours
     lda #$0000
-    sta $01,s
+    sta @colourOffset,s
 @copyColours:
     plx
     jsr RingMenu_CopyIconColour
@@ -636,6 +639,8 @@ RingMenu_BuildPalettesFrom:
 ; Copies one icon colour (RingMenu_IconColours + X), or the grey at RingMenu_DisabledColours + X when
 ; the entry flags at entryFlagsPtr have bit 14; X += 2. Falls through into RingMenu_StoreColour.
 RingMenu_CopyIconColour:
+@colour = $01                           ; stack: RingMenu_IconColours,x; the disabled grey when entryFlags bit 14
+@colourOffset = $03                     ; stack: X at entry
     lda f:RingMenu_IconColours,x
     phx
     pha
@@ -644,10 +649,10 @@ RingMenu_CopyIconColour:
     .a16
     and #$4000
     beq @storeColour
-    lda $03,s
+    lda @colourOffset,s
     tax
     lda f:RingMenu_DisabledColours,x
-    sta $01,s
+    sta @colour,s
 @storeColour:
     pla
     plx
@@ -1081,6 +1086,7 @@ RingMenu_FrameTileSlots:
 ; less; even: Magic_FindSpiritOfSlot2, index = bits 0-1. ringSelectedId = menuResultId = spell,
 ; ringSubIndex = spirit. Then falls into Spell_GetMenuInfo.
 RingMenu_GetSelectedSpell:
+@spellId = $01                          ; stack: spirit * 2, then spirit * 6 (the spirit's first spell), + cursor
     rep #$30
     .a16
     .i16
@@ -1101,13 +1107,13 @@ RingMenu_GetSelectedSpell:
     pha
     asl a
     clc
-    adc $01,s
+    adc @spellId,s
     cmp #$2A
     bcc @storeSpellBase
     sec
     sbc #$06
 @storeSpellBase:
-    sta $01,s
+    sta @spellId,s
     lda a:spellCursors,x
     lsr a
     lsr a
@@ -1130,14 +1136,14 @@ RingMenu_GetSelectedSpell:
     pha
     asl a
     clc
-    adc $01,s
-    sta $01,s
+    adc @spellId,s
+    sta @spellId,s
     lda a:spellCursors,x
     and #$03
 @addIndex:
     clc
-    adc $01,s
-    sta $01,s
+    adc @spellId,s
+    sta @spellId,s
     pla
     sta a:ringSelectedId
     sta a:menuResultId

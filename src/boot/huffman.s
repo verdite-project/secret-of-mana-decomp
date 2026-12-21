@@ -62,6 +62,8 @@ Huff_BuildTree:
 @node = $08                             ; huffTree node being filled
 @leafArea = $0A                         ; huffTree + $3FC
 @childPair = $0C                        ; the node's two child bytes: zero child, one child
+@enteredA = $0C                         ; stack: A at entry, the copy the prologue pushed
+@returnA = $0C                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -73,7 +75,7 @@ Huff_BuildTree:
     sbc #$000B
     tcd
     tcs
-    lda $0C,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -158,7 +160,7 @@ Huff_BuildTree:
     bne @leafLoop
     lda [@description]
     plb
-    sta $0C,s
+    sta @returnA,s
     tsc
     clc
     adc #$000B
@@ -200,6 +202,7 @@ Huff_InitStream:
 ; 16 bits at a time) until a leaf. Out: A = leaf value.
 Huff_DecodeSymbol:
 @streamPointer = $01                    ; HuffReader::pointer
+@returnA = $04                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$30
@@ -245,7 +248,7 @@ Huff_DecodeSymbol:
     tya
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla

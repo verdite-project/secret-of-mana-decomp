@@ -85,6 +85,7 @@ Shop_RefuseNoRoom:
 ; shop id: armour + $7B, item + $BA; $FFFF = "not interested"), removes it, adds the
 ; gold, and closes the shop when nothing is left to sell.
 Shop_Sell:
+@listOffset = $01                       ; stack: X: offset of the inventory list (RingMenu_GetInventoryList)
     jsr Shop_AskConfirm
     bne Shop_PlayPaidSoundDone
     jsl RingMenu_GetInventoryList
@@ -102,7 +103,7 @@ Shop_Sell:
     rep #$20
     and #$00FF
     clc
-    adc $01,s
+    adc @listOffset,s
     plx
     tax
     stx a:ringArgX
@@ -305,6 +306,7 @@ Shop_CheckItemPrice:
 
 ; Out: X = 1 when the 24-bit gold is below the price on the stack (A), else 0.
 Shop_CheckGold:
+@price = $01                            ; stack: A at entry
     rep #$30
     .a16
     .i16
@@ -312,7 +314,7 @@ Shop_CheckGold:
     ldx #$0000
     lda f:gold
     sec
-    sbc $01,s
+    sbc @price,s
     bcs @done
     sep #$20
     .a8
@@ -331,6 +333,7 @@ Shop_CheckGold:
 ; first id <= A, then the word of its price table (pointer at group + 4); adjusted by
 ; Shop_AdjustPrice. Out: A.
 Shop_GetPrice:
+@entryOffset = $01                      ; stack: (shop id - first id of the group) * 2: offset into the group's price table
     rep #$30
     .a16
     .i16
@@ -353,7 +356,7 @@ Shop_GetPrice:
     pha
     lda f:ShopPriceGroup::priceTable + (^Shop_Data << 16),x
     clc
-    adc $01,s
+    adc @entryOffset,s
     tax
     pla
     lda f:^Shop_Data << 16,x
@@ -399,6 +402,7 @@ Shop_AdjustPrice:
 
 ; gold -= spPrice (24-bit, no check).
 Gold_SubtractPrice:
+@price = $01                            ; stack: spPrice
     rep #$30
     .a16
     .i16
@@ -407,7 +411,7 @@ Gold_SubtractPrice:
     ldx #$0000
     lda f:gold
     sec
-    sbc $01,s
+    sbc @price,s
     php
     sta f:gold
     plp
@@ -425,6 +429,7 @@ Gold_SubtractPrice:
 
 ; gold += spPrice, clamped to 9,999,999.
 Gold_AddPrice:
+@price = $01                            ; stack: spPrice
     rep #$30
     .a16
     .i16
@@ -433,7 +438,7 @@ Gold_AddPrice:
     ldx #$0000
     lda f:gold
     clc
-    adc $01,s
+    adc @price,s
     php
     sta f:gold
     plp

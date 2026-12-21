@@ -278,6 +278,7 @@ Ai_OpcodeHandlers:
 Ai_CheckPartyControl:
 @charactersLeft = $01                   ; characters left whose status to test
 @controllersLeft = $01                  ; 3 - it = the controller to test
+@returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A
     phd
     php
     rep #$20
@@ -348,7 +349,7 @@ Ai_CheckPartyControl:
     sta a:Actor::aiFlags,y
     lda #$00
 @return:
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -361,6 +362,7 @@ Ai_CheckPartyControl:
 ; byte is an animation number, not a direction. In: Y = actor.
 Ai_ReverseActionDirection:
 @flipMask = $01                         ; direction bits to flip: $0C vertical, | $03 horizontal
+@returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A
     phd
     php
     rep #$20
@@ -397,7 +399,7 @@ Ai_ReverseActionDirection:
     eor z:@flipMask
     sta a:Actor::aiActionArgs,y
 @done:
-    sta $01,s
+    sta @returnA,s
     pla
     plp
     pld
@@ -453,6 +455,7 @@ Ai_SetFacingMoveAction:
 ; Out: A = aiAction.
 Ai_Run:
 @stepsLeft = $01                        ; 0 = 256 steps
+@returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A
     phd
     php
     rep #$20
@@ -493,7 +496,7 @@ Ai_Run:
     lda a:Actor::aiAction,y
     sta a:Actor::aiLastAction,y
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -534,6 +537,8 @@ Ai_RecalculateCharacterStats:
 Ai_Start:
 @aiType = $01                           ; A at entry
 @actor = $03                            ; X at entry, as its $E000 record
+@enteredA = $03                         ; stack: A at entry, the pushed copy (copied to @aiType)
+@returnA = $04                          ; stack: high byte of the pushed A; the epilogue's last PLA pulls it into A
     phd
     php
     rep #$30
@@ -545,7 +550,7 @@ Ai_Start:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -605,7 +610,7 @@ Ai_Start:
     plb
     sep #$20
     .a8
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -619,6 +624,7 @@ Ai_Start:
 ; In: A = AI type, X = actor. Used by Ai_OpEnd, Ai_CheckPartyControl and on call-stack overflow.
 Ai_Restart:
 @aiType = $01                           ; A at entry
+@returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A
     phd
     php
     rep #$30
@@ -670,7 +676,7 @@ Ai_Restart:
     sta a:Actor::aiClearedByte,y
     sta a:Actor::aiCallDepth,y
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -682,6 +688,7 @@ Ai_Restart:
 ; reach 16. In: A = reaction, X = actor (any mirror).
 Ai_CallReaction:
 @reaction = $01                         ; A at entry
+@enteredA = $03                         ; stack: A at entry, the pushed copy (copied to @reaction)
 @stackSlot = $03                        ; $150 (Actor::aiCallStack) + 2 * aiCallDepth, with Y = the actor
     phd
     php
@@ -694,7 +701,7 @@ Ai_CallReaction:
     sbc #$0002
     tcd
     tcs
-    lda $03,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -731,6 +738,7 @@ Ai_CallReaction:
 ; Shared tail: A = old aiCallDepth; increments it, or restarts the script when
 ; it would reach 16. Needs the frame set up by Ai_CallReaction.
 Ai_CommitCallDepth:
+@returnA = $04                          ; stack: high byte of the pushed A; the epilogue's last PLA pulls it into A
     inc a
     .a8
     cmp #$10
@@ -743,7 +751,7 @@ Ai_CommitCallDepth:
     jsr Ai_Restart
 @return:
     plb
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla
@@ -874,6 +882,7 @@ Unused_OldCopy2_Ai_HighestSetBit:
 ; Ai_CommitCallDepth instead of Ai_Restart; unreferenced. C1:2741-2759 holds another copy (jsr to
 ; Ai_CallReaction + 3).
 Unused_OldCopy_Ai_CommitCallDepth:
+@returnA = $04                          ; stack: as in Ai_CommitCallDepth (positions counted from this fragment's start)
     bcs @commit
     sta a:Actor::aiCallDepth,y
     bra @return
@@ -883,7 +892,7 @@ Unused_OldCopy_Ai_CommitCallDepth:
     jsr Ai_CommitCallDepth
 @return:
     plb
-    sta $04,s
+    sta @returnA,s
     pla
     pla
     pla

@@ -137,6 +137,7 @@ Fx_FreePalette:
 ; sets colour0 = 0 first. In: X = slot. Out: A low byte = n.
 Fx_UploadPalette:
 @palette = $01                          ; X at entry: the slot
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -177,7 +178,7 @@ Fx_UploadPalette:
     lsr a
     lsr a
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -188,6 +189,7 @@ Fx_UploadPalette:
 ; colour0 = 0 at once (before the queued read runs). In: X = slot. Out: A low byte = slot number.
 Fx_ReadPaletteFromCgram:
 @palette = $01                          ; X at entry: the slot
+@returnA = $02                          ; stack: the epilogue's PLA pulls it into A
     phd
     php
     rep #$20
@@ -234,7 +236,7 @@ Fx_ReadPaletteFromCgram:
     lsr a
     lsr a
     plb
-    sta $02,s
+    sta @returnA,s
     pla
     pla
     plp
@@ -247,6 +249,7 @@ Fx_LoadColours:
 @colourSpec = $01                       ; A low byte at entry: first colour (bits 4-7), count - 1 (bits 0-3)
 @coloursLeft = $01
 @source = $03                           ; Y at entry, bank from A high byte
+@enteredA = $06                         ; stack: A at entry, the copy the prologue pushed
 @palette = $06                          ; X at entry: the slot
     phd
     php
@@ -259,7 +262,7 @@ Fx_LoadColours:
     sbc #$0005
     tcd
     tcs
-    lda $06,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -313,6 +316,7 @@ Fx_RotateColoursBackward:
 @firstOffset = $03                      ; first colour, doubled to a byte offset
 @savedColour = $03                      ; colour first, written back at last
 @coloursLeft = $05                      ; last - first
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
 @firstLast = $05                        ; A at entry: first (low byte), last (high byte)
     phd
     php
@@ -325,7 +329,7 @@ Fx_RotateColoursBackward:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb
@@ -380,6 +384,7 @@ Fx_RotateColoursForward:
 @palette = $01                          ; X at entry: the slot
 @coloursLeft = $03                      ; last - first
 @firstColour = $03
+@enteredA = $05                         ; stack: A at entry, the copy the prologue pushed
 @firstLast = $05                        ; A at entry: first (low byte), last (high byte)
 @lastOffset = $05                       ; last colour, doubled to a byte offset
 @savedColour = $05                      ; colour last, written back at first
@@ -394,7 +399,7 @@ Fx_RotateColoursForward:
     sbc #$0004
     tcd
     tcs
-    lda $05,s
+    lda @enteredA,s
     sep #$20
     .a8
     phb

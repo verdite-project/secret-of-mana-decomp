@@ -226,6 +226,7 @@ Inventory_AddItemForOwner:
 ; inventoryItems or take a new slot; weapons $80-$C7 set weaponGrades[id / 9] to the grade
 ; (id mod 9), keeping its owner bits. Out: event flag $0F as Inventory_AddItem.
 Inventory_StoreItem:
+@entryByte = $01                        ; stack: inventory byte: owner (bits 7-6) and item id; the new owner is ored in
     rep #$10
     .i16
     sep #$20
@@ -323,8 +324,8 @@ Inventory_StoreItem:
     asl a
     asl a
     asl a
-    ora $01,s
-    sta $01,s
+    ora @entryByte,s
+    sta @entryByte,s
     pla
     sta f:inventoryHead-$24,x
 @success:
@@ -981,6 +982,7 @@ RingMenu_UploadIconsAndPalettes:
 ; and that no controller drives (RingMenu_GetDrivenMask). Out: A = 1 and ringCharacter
 ; set when one was found, else A = 0 (16-bit, zero flag).
 RingMenu_NextCharacter:
+@characterBit = $01                     ; stack: 1, 2 or 4 for character Y
     sep #$30
     .a8
     .i8
@@ -1030,7 +1032,7 @@ RingMenu_NextCharacter:
 @checkDriven:
     pha
     jsr RingMenu_GetDrivenMask
-    and $01,s
+    and @characterBit,s
     tax
     pla
     txa
@@ -1147,6 +1149,8 @@ RingMenu_SetPaletteBank:
 ; read); sets ringFlags bits 5-7
 ; to the controller bit and ringController = 0-2.
 RingMenu_FindController:
+@characterBit = $01                     ; stack: A at entry: 1, 2 or 4
+@controllerBit = $01                    ; stack: controller bit << 5: ringFlags bits 5-7
     sep #$30
     .a8
     .i8
@@ -1154,12 +1158,12 @@ RingMenu_FindController:
     ldx #$01
     lda z:controllerCharMask
     and #$07
-    cmp $01,s
+    cmp @characterBit,s
     beq @setController
     ldx #$02
     lda z:controllerCharMask+1
     and #$07
-    cmp $01,s
+    cmp @characterBit,s
     beq @setController
     ldx #$04
 @setController:
@@ -1173,7 +1177,7 @@ RingMenu_FindController:
     pha
     lda a:ringFlags
     and #$1F
-    ora $01,s
+    ora @controllerBit,s
     sta a:ringFlags
     pla
     txa
