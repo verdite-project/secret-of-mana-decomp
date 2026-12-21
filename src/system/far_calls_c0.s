@@ -190,8 +190,8 @@ Stub_Boot_ReloadProgram:
     .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF
 
 ; Second stub table (C0:0080-00A4): JMPs to the bodies. Only the public table calls
-; Jump_Ui_Init...Jump_Menu_RunScreen; the entries from Jump_Dialogue_UpdateSingleLine on are
-; called directly from other banks.
+; Jump_Ui_Init...Jump_Menu_RunScreen and Jump_Boot_ReloadProgram; the other entries from Jump_Dialogue_UpdateSingleLine on are
+; called directly with JSL (from banks C0, C2 and D0).
 Jump_Ui_Init:
     jmp Ui_Init
 

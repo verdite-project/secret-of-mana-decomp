@@ -6,7 +6,7 @@
 
 .segment "BANK_02"
 
-.export WorldMap_PushRoamingSprite, WorldMap_OrbitRoamingSprite, WorldMap_DrawRoamingSprite
+.export WorldMap_PushRoamingSprite, WorldMap_PlaceRoamingSprite, WorldMap_DrawRoamingSprite
 
 ; Pushes the roaming sprite 128 units away when Flammie comes within 128 in x.
 WorldMap_PushRoamingSprite:
@@ -51,7 +51,7 @@ WorldMap_PushRoamingSprite:
 ; Places the roaming sprite relative to Flammie: roamerPhase += $37 (plus the carry on entry); with
 ; p = its low byte, roamerX = flightX + p (p < $80) or - (p - $80), roamerY = flightY - $101 - (p & $7F)
 ; + the carry of the x addition (both wrapped to $FFF). Leaves 16-bit A. RTL.
-WorldMap_OrbitRoamingSprite:
+WorldMap_PlaceRoamingSprite:
     rep #$20
     .a16
     lda a:roamerPhase
@@ -80,7 +80,7 @@ WorldMap_OrbitRoamingSprite:
 ; flightNoViewSwitch / flightFrozen and lowers roamerContact. On screen: piece list by distance
 ; (WorldMap_RoamerPieceLists, Oam_AddPieceList), flightNoViewSwitch bit 7, and in the overhead view
 ; controllerNewButtons bit 4. Within $40 of Flammie in x and y at flightAltitude >= $B8, roamerContact counts
-; to $5C, then flightFrozen counts up each frame (while non-zero a second 2-piece list is drawn, from $80
+; up to $5B, then flightFrozen counts up each frame (while non-zero a second 2-piece list is drawn, from $80
 ; on brightness fades); when it wraps to 0: mapChangeFlags = 1, flightView bit 7, stack reset to $01FF and
 ; jml WorldMap_EnterFieldAtDestination with A = $0A. In: Y = oamBuffer offset. Out: Y past the added
 ; sprites. RTL.

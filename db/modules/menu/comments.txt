@@ -263,12 +263,12 @@ C0:3078 head Controller edit, A as the only face button held: picks button 3 (Co
 C0:308D head Controller edit, B as the only face button held: picks button 2.
 C0:30A2 head Controller edit, X as the only face button held: picks button 1.
 C0:30B7 head Controller edit, Y as the only face button held: picks button 0.
-C0:30CA head Records the picked button A in controllerEditPick, and in controllerEditPick+1 when that is 4
+C0:30CA head Records the picked button A in controllerEditPick, and in controllerEditFirstPick when that is 4
 C0:30CA head   (none yet); while the two match: the first time sets menuModeFlags bit 6, cursor sound and
 C0:30CA head   menuCursor = A; Menu_HighlightItem, ControllerEdit_HandleDpad.
 C0:30FF head Controller edit, idle handler: when nothing is held and a face button was held the frame before:
 C0:30FF head   confirm sound, Menu_UnhighlightItem, ControllerEdit_FindConfig, ControllerEdit_BuildOrder,
-C0:30FF head   clears textLine, controllerEditPick+1 = 4, menuFlags bit 1, clears menuModeFlags bit 6.
+C0:30FF head   clears textLine, controllerEditFirstPick = 4, menuFlags bit 1, clears menuModeFlags bit 6.
 C0:3134 head Controller edit, L/R (low pad byte changed): confirm sound, ControllerEdit_FlipOption, change
 C0:3134 head   pending (menuModeFlags bit 7).
 C0:314B head Controller edit, high pad byte changed with a face button held: Right ControllerEdit_RotateNext,
@@ -720,7 +720,7 @@ C7:6D9B head aiGridCell value of each grid cell.
 C7:6DAB head Set-up of the controller-edit screen (state 6): help text 7, backs up controllerConfig,
 C7:6DAB head   draws the screen, builds the button order, mirrors the option picture when set;
 C7:6DAB head   menuCursor = 0, textLine = 0, menuPreviousPads cleared, no button picked
-C7:6DAB head   (controllerEditPick+1 = 4), menuModeFlags bit 7 cleared. JSL.
+C7:6DAB head   (controllerEditFirstPick = 4), menuModeFlags bit 7 cleared. JSL.
 C7:6DFC head Builds controllerButtonOrder from the config of menuCharacterController (identity order,
 C7:6DFC head   then the swaps of bits 2-7) and draws the buttons. JSL.
 C7:6E17 head Redraws the option picture (widget at Menu_ControllerWidgets+1) and mirrors it when the

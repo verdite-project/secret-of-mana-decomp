@@ -75,7 +75,7 @@ Ui_Init:
     ldx #$0008
     lda #$07
 @setPattern:
-    sta a:.loword(windowStyle),x
+    sta a:.loword(windowPatterns-1),x   ; X = 8 down to 1: windowPatterns 7 .. 0
     dec a
     dex
     bne @setPattern

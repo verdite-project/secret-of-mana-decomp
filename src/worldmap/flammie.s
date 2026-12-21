@@ -429,7 +429,7 @@ WorldMap_InitFlammieSprite:
     rts
 
 ; Moves the six sprite block offsets (flammieOffset) 2 px a step toward the pose's targets
-; (flammieTarget); when frameCounter is a multiple of 4 (Up/Down held) or 6 (not), advances the
+; (flammieTarget); when frameCounter's low byte is a multiple of 4 (Up/Down held) or 6 (not), advances the
 ; animation: flammieAnim[0] + 1, flammieAnim[1-5] - 1 (each mod 16).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 WorldMap_AnimateFlammie:

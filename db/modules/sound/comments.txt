@@ -10,13 +10,13 @@ C3:0014 pre  ARAM address of each block in Sound_UploadSources
 C3:0020 pre  addresses of the song tables; nothing reads this list
 C3:002C head Body of Sound_Init. Sets DB = $00 and D = $1E00 and waits up to $800 polls for the IPL
 C3:002C head signature $BBAA. Without it, when soundSampleBase is set and equals soundSlotStart and
-C3:002C head the last command was SOUND_CMD_STOP_ALL (driver still running), it clears the variables
+C3:002C head soundCommand holds SOUND_CMD_STOP_ALL (stored by the caller; driver still running), it clears $1E00-$1EEF
 C3:002C head and dispatches SOUND_CMD_STOP_ALL. Otherwise it sends the six blocks of
 C3:002C head Sound_UploadSources with the IPL protocol, starts the driver at SOUND_ARAM_DRIVER,
 C3:002C head clears soundCommand..$1EFF, sets the sample base and the default echo, and returns
 C3:002C head through Sound_Exit.
 C3:004F pre  no IPL signature: driver already running if the sample base is intact and
-C3:004F pre  the last command was SOUND_CMD_STOP_ALL; then close the transfer and stop everything
+C3:004F pre  soundCommand holds SOUND_CMD_STOP_ALL; then close the transfer and stop everything
 C3:007E pre  IPL handshake: wait for $BBAA, send the first block address and $CC
 C3:0106 pre  all blocks sent: jump to the driver
 C3:0122 eol  clear soundCommand..$1EFF

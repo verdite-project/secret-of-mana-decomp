@@ -14,7 +14,8 @@
 ; 20), a cleared confusion (Combat_ApplyConfusionControlsFar), stats, statusTickCounter = 5, form
 ; and attack record; queues the status messages while any character is present and alive.
 ; Returns at once when nothing changed. In: X = actor, D = $0300. Out: newStatus = bits that
-; took effect. RTL.
+; took effect; inflictStatus = 0; a new frozen, petrified, spaced-out, barrel or engulfed status
+; sets kindFlags bit 1. A 8-bit on return. RTL.
 Combat_ApplyStatus:
     rep #$20
     .a16
@@ -239,13 +240,13 @@ Combat_ResolveImmobileStatus:
     inc a:.loword(actors+Actor::hp),x
     rts
 @checkFrozen:
-    bit #$0020
+    bit #STATUS_FROZEN
     beq @checkUnconscious
     and #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
     rts
 @checkUnconscious:
-    bit #$0010
+    bit #STATUS_UNCONSCIOUS
     beq @checkImmobile
     and #$FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_IMMOBILE|STATUS_BARREL)
     sta a:.loword(actors+Actor::status),x
@@ -254,13 +255,13 @@ Combat_ResolveImmobileStatus:
     sta a:.loword(actors+Actor::combatFlags),x
     rts
 @checkImmobile:
-    bit #$0008
+    bit #STATUS_IMMOBILE
     beq @checkTangled
     and #$FFFF ^ (STATUS_FLINCH|STATUS_TANGLED|STATUS_IMMOBILE|STATUS_BARREL)
     sta a:.loword(actors+Actor::status),x
     rts
 @checkTangled:
-    bit #$0004
+    bit #STATUS_TANGLED
     beq @done
     and #$FFFF ^ STATUS_FLINCH
     sta a:.loword(actors+Actor::status),x
@@ -280,9 +281,9 @@ Combat_ResolveFormStatus:
     sta a:.loword(actors+Actor::status),x
     rts
 @checkTransformed:
-    bit #$0800
+    bit #STATUS_TRANSFORMED
     beq @checkBarrel
-    bit #$0260
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_PYGMY
     bne @dropTransformed
     and #STATUS_FLINCH|STATUS_UNCONSCIOUS|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_DEAD
     sta a:.loword(actors+Actor::status),x
@@ -292,7 +293,7 @@ Combat_ResolveFormStatus:
     sta a:.loword(actors+Actor::status),x
     rts
 @checkBarrel:
-    bit #$0400
+    bit #STATUS_BARREL
     beq @done
     bit #$617B
     beq @done
@@ -312,9 +313,9 @@ Combat_ResolvePoisonStatus:
     sta a:.loword(actors+Actor::status),x
     rts
 @checkPoisoned:
-    bit #$2000
+    bit #STATUS_POISONED
     beq @done
-    bit #$1860
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_TRANSFORMED|STATUS_MOOGLE
     beq @done
     and #$FFFF ^ STATUS_POISONED
     sta a:.loword(actors+Actor::status),x
@@ -346,7 +347,7 @@ Combat_UpdateStatusForm:
     adc z:<sfVariant
     bra @setType
 @checkFrozen:
-    bit #$20
+    bit #STATUS_FROZEN
     beq @checkDead
     lda #$EE
     clc
@@ -360,7 +361,7 @@ Combat_UpdateStatusForm:
     adc #$E4
     jmp @setType
 @checkMoogle:
-    bit #$10
+    bit #.hibyte(STATUS_MOOGLE)
     beq @checkPygmy
     lda a:.loword(actors+Actor::baseType),x
     clc
@@ -471,7 +472,7 @@ Combat_SelectAttackRecord:
     lda #$F1
     jmp @setRecord
 @monsterDead:
-    bit #$01
+    bit #ACTOR_KIND_SHADOW_X
     bne @keepRecord
     lda #$00
     jmp @setRecord
@@ -564,7 +565,7 @@ Combat_SelectAttackRecord:
     cmp a:.loword(actors+Actor::attackRecord),x
     beq @done
     sta a:.loword(actors+Actor::attackRecord),x
-    lda #$04
+    lda #REFRESH_STATS
     ora a:.loword(actors+Actor::refreshFlags),x
     sta a:.loword(actors+Actor::refreshFlags),x
 @done:

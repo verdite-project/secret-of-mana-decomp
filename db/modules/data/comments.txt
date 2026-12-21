@@ -1,7 +1,7 @@
 # data: comments
 D8:FF16 head The discard entry's ring entry word, the word after RingMenu_Entries: appended to field armour
-D8:FF16 head rings by RingMenu_RotateToCursor, compared by RingMenu_SetCentre and RingMenu_MarkSelectedEntry.
-C8:0600 head 65 words: start of each generated tile animation's frames in TileAnim2_Frames. TileAnim2_Setup
+D8:FF16 head rings by RingMenu_RotateToCursor, compared by RingMenu_CountEntries and RingMenu_MarkSelectedEntry.
+C8:0600 head 65 words: start of each set's record words (one per generated tile animation) in TileAnim2_Frames. TileAnim2_Setup
 C8:0600 head reads entry n and entry n + 1 (C1:B199 / C1:B19E; n = mapHeaderArg & $3F, so 65 words).
 CC:0B61 head Step handlers by creditsStep (Credits_Update): font, clear, print, scroll, scroll out, finish,
 CC:0B61 head Credits_LoadTiles.
@@ -11,7 +11,7 @@ C6:5700 head * 16 (index 0-223, so C6:5700-64FF), WorldMap_UploadSkyColumns DMAs
 C6:5700 head sky layer is WorldMap_Sky2Columns (sky2ColumnSource, index 0-159).
 D8:FD60 head 8 words: offsets from here into the ring entry words, the last $FFFF (Icons_LoadEntryWords,
 D8:FD60 head RingMenu_LoadRingEntries, RingMenu_LoadSpiritEntries, RingMenu_LoadSettingEntries, RingMenu_AddEntry).
-D8:FD70 head 7 words: address of the 6-entry spell group of each spirit in the ring entry words (RingMenu_CollectEntries).
+D8:FD70 head 7 words: address of the 6-entry spell group of each spirit in the ring entry words (RingMenu_LoadSpellEntries).
 D0:2A80 head 8 records of 4 bytes by spellSpirit: caster colour-set nibbles and piece table (Spell_StartEffect).
 D0:3A30 head 16 words, mostly 0 with single bits set, between the spell filler and Stats_MonsterDrops; no reader.
 D0:3CD0 head 256 words rising from 0 to $FFFF (0, 1, 2, ... up to steps of about 500); no reader.

@@ -48,7 +48,7 @@ Field_StartFromFileSelect:
     rep #$30
     .a16
     pla
-    ora #$0800
+    ora #EVENT_ID_DOOR
     jsl Event_TriggerFar
     sep #$20
     .a8

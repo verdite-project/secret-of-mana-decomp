@@ -136,7 +136,7 @@
 7E:0266 2 taskColourOffset         in=SetupObj_PaletteTaskHandler note=byte offset of the one colour (animDelay bits 8-11, * 2) within the palette row and SetupGfx_PaletteAddrs entry
 7E:0268 2 allocFlags               in=SetupObj_Allocate note=Y on entry: the flags stored in the new record; bit 5 of the high byte (SETUPOBJ_UPPER_SLOT) limits the search to records 3-8
 7E:0268 2 cellKey                  in=SetupObj_GetCellKey,SetupObj_FindCellLow,SetupObj_FindCellHigh,C2:1B93-C2:1BA9,C2:1BE5-C2:1BFB note=16x16 cell key of the tile ((tile & $1E0) / 4 | (tile & $0F) / 2): the value kept in cellSlotTiles and the index of cellSlotOfTile
-7E:0268 2 cellQueueOffset          in=C2:1BA9-C2:1BE5,C2:1BFB-C2:1C37 note=byte offset of the new cellUploadQueue entry (cellUploadCount * 4)
+7E:0268 1 cellQueueOffset          in=C2:1BA9-C2:1BE5,C2:1BFB-C2:1C37 note=byte offset of the new cellUploadQueue entry (cellUploadCount * 4)
 7E:0268 2 fadeColourOffset         in=PaletteFade_StartColor note=byte offset of the one colour (target bits 8-11, * 2) within the palette row and the paletteId palette
 7E:0268 2 fadeStepCount            in=PaletteFade_ComputeSteps note=stepsLeft: the (target - current) difference of each component is divided by it
 7E:0268 2 joinedColour             in=PaletteFade_JoinColors note=BGR555 colour being assembled from the blue, green and red 8.8 words

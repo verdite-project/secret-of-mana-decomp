@@ -61,7 +61,9 @@ Fx_UpdateFieldEffectFar:
 Fx_RunSpellEffectFar:
     jsr Fx_RunSpellEffect
     rtl
-; C1:003C-00FF: stale copies of the handler helpers at C1:0100-01F0 (for example C1:0091-00DA
+; C1:0040-0078 is the unreached routine the stub at C1:000C calls: with an RTI in nmiVector it repeats WAI
+; and a delay loop until JOY2L bit 4 (R of controller 2) reads set, then restores nmiVector (registers saved, RTS).
+; C1:0080-00FF: stale copies of the handler helpers at C1:0100-017F (for example C1:0091-00DA
 ; repeats C1:0111-015A), reached by nothing. The tier 2/3 routines the tracer found in it are named
 ; Unused_OldCopy_<original name> after the routine they copy.
     .incbin "rom/C1003C.bin"

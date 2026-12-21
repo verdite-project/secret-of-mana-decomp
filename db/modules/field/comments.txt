@@ -13,7 +13,7 @@ C0:A462 head 4 ends (state 0). Every other path ends in Field_DrawBg3SceneColumn
 C0:A462 head through into it after Fade_Out).
 C0:A462 head In: nothing (sets 8-bit A and index). D = 0, DB = 0. Out: A, X, Y changed.
 C0:A4EE head Draws the BG3 picture column that the scroll in bg3ScrollX has just exposed into the buffer
-C0:A4EE head stampTable and sets bg3SceneVram = $5D00 + VRAM column; Field_NmiUploadHudAndTiles uploads
+C0:A4EE head bg3SceneColumn (7F:FF00) and sets bg3SceneVram = $5D00 + VRAM column; Field_NmiUploadHudAndTiles uploads
 C0:A4EE head $18 bytes from there, 12 tilemap words (VMAIN $81, a vertical strip), while bg3SceneState is
 C0:A4EE head nonzero: it writes only DASL7, and DASH7 is 0 there (the OAM DMA on channel 7 earlier in
 C0:A4EE head Field_Nmi leaves the count at 0, Map_UploadTilemapStrips only clears DASH7), so tile rows
@@ -227,7 +227,7 @@ C0:C1E7 head writes CGADD from table 00:05DB, channel 1 writes CGDATA twice per 
 C0:C1E7 head data bank $7E) - per-line colour changes for the box - and sets hdmaenShadow bits 0-1.
 C0:C1E7 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:C238 head NMI uploads: for each HUD record with byte 5 set, seven tile bytes (record bytes 6, 7, 0-4) to the
-C0:C238 head VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from stampTable, built
+C0:C238 head VRAM low bytes at $5Bxx; with bg3SceneState, the BG3 picture column ($18 bytes from 7F:FF00, built
 C0:C238 head by Field_DrawBg3SceneColumn) to bg3SceneVram; with tileAnimFlags bit 7 (cleared), $80 bytes from
 C0:C238 head bank $DC tileAnimSource to tileAnimVram; with tileAnim2Count bit 7 (cleared), each pending record
 C0:C238 head of tileAnim2Records (7F:8200, $10 bytes each): modes 2-3 two VRAM words, $0A/$0B/$0D four words
@@ -777,15 +777,15 @@ C1:F702 head Loads 10 one-plane tiles from Gfx_MirroredObjectTiles to VRAM $6000
 C1:F702 head zero), each with an upside-down copy (rows reversed) $100 words higher. RTS.
 C1:F767 head Loads the BG3 tiles: first clears $40 words at VRAM $4000 (re-running channel 7 as Map_InitBg3 left it:
 C1:F767 head fixed source, so it must run right after that clear), then Gfx_Bg3Tiles ($300 bytes) from $4040, then expands
-C1:F767 head 8 blocks of 16 bytes of Gfx_Bg3ShiftTiles through stampTable+16 (7F:FF10) with Bg3_ExpandShiftedTiles;
+C1:F767 head 8 blocks of 16 bytes of Gfx_Bg3ShiftTiles through bg3ShiftedTiles+16 (7F:FF10) with Bg3_ExpandShiftedTiles;
 C1:F767 head DB = $7F during that. RTS.
-C1:F7CF head Expands one 16-byte BG3 block (at stampTable+$10) into 9 blocks and DMAs them ($90 bytes from stampTable)
+C1:F7CF head Expands one 16-byte BG3 block (at bg3ShiftedTiles+$10) into 9 blocks and DMAs them ($90 bytes from 7F:FF00)
 C1:F7CF head to VRAM at the current address: a copy shifted left by one bit (bit 0 kept) at +$00, the source
 C1:F7CF head at +$10, then 7 blocks each shifted right (arithmetic) one more bit at +$20..+$80. Needs DB = $7F and channel 7 as Bg3_LoadTiles
 C1:F7CF head leaves it (bank $7F, high byte $FF, VRAM target). RTS.
 C1:F804 head Shifts bytes left by one bit, keeping bit 0 (bit 7 is lost: (b << 1) | (b & 1)), from
-C1:F804 head stampTable+X to stampTable+Y, until Y reaches a multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
-C1:F817 head Shifts bytes right by one bit, keeping the sign, from stampTable+X to stampTable+Y, until Y reaches a
+C1:F804 head bg3ShiftedTiles+X to bg3ShiftedTiles+Y, until Y reaches a multiple of 16. In: X = source offset, Y = destination offset, DB = $7F, 8-bit A/index. RTS.
+C1:F817 head Shifts bytes right by one bit, keeping the sign, from bg3ShiftedTiles+X to bg3ShiftedTiles+Y, until Y reaches a
 C1:F817 head multiple of 16. In: X, Y, DB = $7F, 8-bit A/index. Out: X/Y advanced (repeated calls chain the blocks). RTS.
 C1:E2BC head No caller found (tier 2): meant to run Hud_ClearTilemap once for each present character that no controller
 C1:E2BC head drives (X = actor, which Hud_ClearTilemap ignores); but the loop adds .sizeof(Actor) to A and never

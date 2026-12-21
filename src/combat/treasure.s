@@ -14,7 +14,8 @@
 ; chest (hpMax 0) with Stats_MonsterDrops byte 1 (of the type in deathInfo) bits 4-7 * 8 >= the
 ; opener's agility, an even random byte leaves the trap armed (BattleMsg_QueueTrapName);
 ; otherwise the trap is disarmed (reward byte 0 = 0, HP high byte = $FF) and Treasure_GiveDrop
-; runs.
+; runs. Sets D = $0300; DB is saved but not set (the caller's must be $7E). A and X are used
+; as record offsets without masking.
 Treasure_Open:
     phd
     phb
@@ -88,8 +89,8 @@ Treasure_Return:
     rtl
 
 ; Gives the drop of the chest: random(64) < drop byte 2 bits 3-5 picks drop_b (byte 4), else
-; drop_a (byte 3); bits 6-7 say which kind they are (0 or 2: gold, 1: items, 3: a = item,
-; b = gold). Items < $80 go to the inventory (Inventory_AddItemEntry; "<item>!", or "won't fit"
+; drop_a (byte 3); bits 6-7 say which kind they are (0: gold, 1: items, 2: a = gold, b = item,
+; 3: a = item, b = gold). Items < $80 go to the inventory (Inventory_AddItemEntry; "<item>!", or "won't fit"
 ; when it sets eventFlags+15), $80+ are weapon orbs (reward byte 1 = orb; reward byte 0 = 8 for
 ; Treasure_GiveWeaponOrb, or item $40 instead once eventFlags+184[orb] + 1 >= eventFlags+192[orb]),
 ; gold goes to Gold_AddOrSubtract ("GP inside"). In: X = monster type * 5, subjectActor = chest.
@@ -108,13 +109,13 @@ Treasure_GiveDrop:
     php
     lda z:<gdDropByte
     and #$C0
-    bne @checkGoldFlags
+    bne @checkKind
     jmp @goldFirst
-@checkGoldFlags:
+@checkKind:
     cmp #$40
     beq @itemOrItem
     cmp #$80
-    beq @goldOrGold
+    beq @goldOrItem
     plp
     bcc @dropBGold
     lda f:Stats_MonsterDrops+3,x
@@ -130,12 +131,12 @@ Treasure_GiveDrop:
 @dropBItem:
     lda f:Stats_MonsterDrops+4,x
     bra @giveItem
-@goldOrGold:
+@goldOrItem:
     plp
-    bcc @dropBGoldOnly
+    bcc @goldOrItemDropB
     lda f:Stats_MonsterDrops+3,x
     bra @giveGold
-@dropBGoldOnly:
+@goldOrItemDropB:
     lda f:Stats_MonsterDrops+4,x
 @giveItem:
     sta z:<gdItem

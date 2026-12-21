@@ -149,6 +149,7 @@ C0:0E40 head   is overwritten, see the inline note), sets dialogueTilemapSize lo
 C0:0E40 head   7E:9000-A25F, builds windowColours, sets windowTilemapPtr, textLineFullEnds = 1,
 C0:0E40 head   creditsStep = 6 and the window styles' patterns to 0-7. JSL, returns RTL.
 C0:0E4C eol  original bug: overwrites the count, so 256 bytes from $1D00+X are cleared
+C0:0E83 eol  X = 8 down to 1: windowPatterns 7 .. 0
 C0:0E8D head Builds windowColours: for each of the 8 styles the colour at Pal_WindowColourSets + 2 +
 C0:0E8D head   6 * Window_StyleColoursA[style].
 C0:0EBF head Resets the print state: cursor to the window origin, first text tile $122, all step

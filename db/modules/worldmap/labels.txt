@@ -619,7 +619,7 @@ C2:AF7D routine WorldMap_BuildHorizonHdma
 C2:AFA9 routine Math_SquareDiv144
 # --- world map: the roaming sprite, projection, OAM lists
 C2:B091 routine WorldMap_PushRoamingSprite
-C2:B0D7 routine WorldMap_OrbitRoamingSprite
+C2:B0D7 routine WorldMap_PlaceRoamingSprite
 C2:B10A routine WorldMap_DrawRoamingSprite
 C2:B247 routine Oam_AddPieceList
 C2:B287 routine WorldMap_ProjectPoint

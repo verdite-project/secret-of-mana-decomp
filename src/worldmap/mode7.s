@@ -163,8 +163,8 @@ WorldMap_UpdateMode7:
 ; the Mode 7 matrix (cosScaled / sinScaled times 1 / distance from the hardware divider, signs
 ; from matrixSigns) into perspM7A/B/CLines0, then perspM7A/B/CTail0. In: 16-bit A, 8-bit X = 2,
 ; perspRowStep / perspLineRow / perspLineDivisor / perspLastLine set and a division running
-; (WorldMap_UpdateMode7). The first part runs until X wraps to 0, the tail until X =
-; perspLastLine. Carry is not cleared before the row adds.
+; (WorldMap_UpdateMode7). The first part runs until X wraps to 0, the tail at least once and
+; until X >= perspLastLine. Carry is not cleared before the row adds.
 WorldMap_FillPerspectiveTables0:
     lda z:perspLineRow+1
     sta a:perspRowLines0

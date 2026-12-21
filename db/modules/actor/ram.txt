@@ -59,7 +59,7 @@
 7E:2000 $6000 effectTileBuffer  note=4bpp effect tiles built by Gfx_ExpandTilesForActor: $1000 bytes per actor slot (offset slot * $1000 + caller's offset)
 7E:0000 1 regainControllerMask   in=C1:94BE-C1:94E0 note=the heldControllerMask just cleared: given back as controllerMask when that controller (1, 2, 4 -> 0-2) still drives someone
 # --- tile expanders (scope=tileExpand, C1:C583-C9F1)
-7E:0008 1 expandTileCount        scope=tileExpand,effectTiles note=tiles left to expand; A low byte at Gfx_ExpandTilesWithColorSet (dec per tile)
+7E:0008 1 expandTileCount        scope=tileExpand,effectTiles note=tiles left to expand; A low byte at Gfx_ExpandTilesWithColorSet (dec per tile); the callers store the count ($40, $7F ...) with a 16-bit A, which also zeroes 7E:0009 (not read by the expanders)
 7E:0000 1 expandPlaneMask        scope=tileExpand note=Gfx_ExpandTilesColorSet0: ~(plane 1 & plane 2) of the row; masks the planes written for colour set 0
 # --- Gfx_ExpandTilesForActor
 7E:0002 2 expandActor            in=Gfx_ExpandTilesForActor note=X on entry: the actor; its high byte / 2 is the slot number

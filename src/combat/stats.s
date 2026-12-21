@@ -13,6 +13,7 @@
 ; Weapon experience for a kill: (9 - killer's weaponLevel), halved when the monster's level is
 ; below the killer's, goes to the killer, half of that to the two characters other than the
 ; monster's weaponHitBy. Nothing when weaponHitBy is negative. In: X = monster, Y = killer.
+; X and Y are not preserved.
 Stats_AwardWeaponExp:
     .a8
     lda #$09
@@ -25,10 +26,10 @@ Stats_AwardWeaponExp:
     lsr z:<awGain
 @checkHitters:
     lda a:.loword(actors+Actor::weaponHitBy),x
-    bpl @checkKiller
+    bpl @checkHitterSlot
     rts
-@checkKiller:
-    bne @killerNotSlot0
+@checkHitterSlot:
+    bne @hitterNotSlot0
     jsr Stats_AddWeaponExp
     lsr z:<awGain
     .i16
@@ -37,9 +38,9 @@ Stats_AwardWeaponExp:
     ldy #$0400
     jsr Stats_AddWeaponExp
     rts
-@killerNotSlot0:
+@hitterNotSlot0:
     cmp #$02
-    beq @killerSlot2
+    beq @hitterSlot2
     jsr Stats_AddWeaponExp
     lsr z:<awGain
     ldy #$0000
@@ -47,7 +48,7 @@ Stats_AwardWeaponExp:
     ldy #$0400
     jsr Stats_AddWeaponExp
     rts
-@killerSlot2:
+@hitterSlot2:
     jsr Stats_AddWeaponExp
     lsr z:<awGain
     ldy #$0000
@@ -158,7 +159,8 @@ Stats_StoreWeaponExp:
 
 ; Adds the monster's (subjectActor) exp to every character with slotState 1 and HP > 0
 ; (clamped to 9,999,999) and raises the level while exp >= expNext, up to level byte $62:
-; stats, full HP, message "reaches Lv", sound $AF, combatEvents bit 6.
+; stats, full HP, message "reaches Lv", sound $AF, combatEvents bit 6. The walk uses the
+; high byte of sourceActor (4, 2, 0) and leaves it $FE: sourceActor is lost.
 Stats_AwardPartyExp:
     .a8
     lda #$04
@@ -294,6 +296,7 @@ Stats_SelectActor:
 ; Characters: level row, equipment pointers, weapon level, armour and weapon bonuses,
 ; clamp, weapon, critical, elements, armour, clamp, status chance. Non-combat objects:
 ; nothing. Others continue at Stats_RecalculateMonsterBody.
+; Out: X = the actor masked to $1FFF (not the caller's X); Y not preserved; D, DB, P restored.
 Stats_Recalculate:
     phd
     phb
@@ -394,7 +397,7 @@ Stats_RecalculateMonsterBody:
 
 ; Loads an attack record (Stats_SpecialAttacks, 7 bytes each) as the actor's attack: A is
 ; stored as attackRecord and weapon, then (Stats_ApplyAttackRecord) the monster record is
-; reloaded, attributes clamped, elements applied, statusProtect |= $1200, and from the record:
+; reloaded (its bytes 23-24 replace weapon / weaponAlt), attributes clamped, elements applied, statusProtect |= $1200, and from the record:
 ; species, hit, attack + strength, status, status chance; attackLevel and weaponLevel from
 ; weaponLevels. In: A = record, X = actor. RTL (jump-table slot).
 Stats_LoadAttackRecord:
@@ -1128,7 +1131,7 @@ Stats_ApplyArmor:
     lda [<(armorRecordPtrs+6)],y
     ora [<(armorRecordPtrs+3)],y
     ora [<armorRecordPtrs],y
-    ora #$0800
+    ora #STATUS_TRANSFORMED
     sta a:.loword(actors+Actor::statusProtect),x
     sep #$20
     .a8
@@ -1500,7 +1503,7 @@ Stats_ReequipPartyWeapons:
 
 ; Creates character slot X / $200: clears the stat fields, type $80 + slot, level row, full HP
 ; and MP, kindFlags = $80, refreshFlags = 7, starting equipment from the bank-C0 entry of
-; Character_StartingEquipmentTable (the three armours and the weapon, each also added to the
+; Character_StartingEquipmentTable (the three armours and the weapon; each armour that is not 0 and the weapon are also added to the
 ; inventory through Inventory_AddEquippedItemEntry, weapon as item + $80), then recalculates.
 ; In: X = record. RTL (jump-table slot; caller NameEntry_StoreName).
 Stats_InitCharacter:

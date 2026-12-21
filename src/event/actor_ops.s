@@ -53,7 +53,7 @@ Event_OpStartAction:
     brl Event_Update
 
 ; Starts a scripted action on the actor named by the operand (0 eventTriggerActor, bit 7 eventOtherActor,
-; else character n-1): Actor_StopMotion, actionKind = $40, animId = the byte after the operand,
+; else actor slot n-1): Actor_StopMotion, actionKind = $40, animId = the byte after the operand,
 ; animKey = $FF, scriptedActionPending = 1. Steps 3 bytes. Out: X = actor, 8-bit A. RTS.
 Event_StartActorAction:
     .i8
@@ -92,7 +92,7 @@ Event_StartActorAction:
     sta a:.loword(actors+Actor::scriptedActionPending),x
     rts
 
-; Opcode $32: walks an actor (operand 0 eventTriggerActor, negative eventOtherActor, else character n-1)
+; Opcode $32: walks an actor (operand 0 eventTriggerActor, negative eventOtherActor, else actor slot n-1)
 ; by the byte that follows: bits 6-7 direction (0 up, $40 down, $80 right, $C0 left; sets facing), bits 0-5
 ; moveTimer at speed 2 (0: one frame, speed 0 = turn only). Clears actionKind, diagonalMove, aiMoveActive; sets
 ; scriptedActionPending. Objects (slots 3+) also get animKey $FF and animId 1 (0 when turning, or when
@@ -111,10 +111,10 @@ Event_OpWalk:
     ldx z:eventTriggerActor
     lda z:eventOperand
     beq @haveActor
-    bpl @partyMember
+    bpl @slotGiven
     ldx z:eventOtherActor
     bra @haveActor
-@partyMember:
+@slotGiven:
     dec a
     asl a
     xba
@@ -277,7 +277,7 @@ Event_OpIfTrigger:
     brl Event_Update
 
 ; Opcode $39: writes the 4th byte into Actor field $100 + the 3rd byte of the actor named by the operand
-; (0 eventTriggerActor, bit 7 eventOtherActor, else character n-1). Steps 4 bytes and ends the frame.
+; (0 eventTriggerActor, bit 7 eventOtherActor, else actor slot n-1). Steps 4 bytes and ends the frame.
 Event_OpSetActorByte:
     rep #$30
     .a16
@@ -314,7 +314,7 @@ Event_OpSetActorByte:
     sta a:.loword(actors),x
     rts
 
-; Opcode $3A: sets animStep (word after the operand) of the trigger actor (operand 0) or character n-1.
+; Opcode $3A: sets animStep (word after the operand) of the trigger actor (operand 0) or actor slot n-1.
 ; Steps 4 bytes and ends the frame.
 Event_OpSetAnimStep:
     rep #$30
@@ -358,24 +358,24 @@ Event_OpIfController:
     lsr a
     lsr a
     lsr a
-    bne @characterGiven
+    bne @controllerGiven
     lda z:controllerCharMask
     bmi @storeTestMask
     lda z:controllerCharMask+1
     bmi @storeTestMask
     lda z:controllerCharMask+2
     bra @storeCharMask
-@characterGiven:
+@controllerGiven:
     dec a
-    bne @notChar1
+    bne @notController1
     lda z:controllerCharMask
     bra @storeCharMask
-@notChar1:
+@notController1:
     dec a
-    bne @char2Mask
+    bne @controller3Mask
     lda z:controllerCharMask+1
     bra @storeCharMask
-@char2Mask:
+@controller3Mask:
     lda z:controllerCharMask+2
 @storeCharMask:
     sta z:controllerCharBits
@@ -654,7 +654,7 @@ Event_OpCombineFlags:
     brl Event_CombineFlag
 
 ; Opcodes $49-$4E: run the 2-byte opcode that follows only when Actor field $100 + byte 2 of the actor named by
-; the operand (0 eventTriggerActor, $80+ eventOtherActor, else character n-1) passes the test against byte 3:
+; the operand (0 eventTriggerActor, $80+ eventOtherActor, else actor slot n-1) passes the test against byte 3:
 ; $49 >=, $4A <=, $4B AND non-zero, $4C OR non-zero, $4D not equal, $4E equal (unsigned). Steps 4 when true,
 ; 6 when false; continues.
 Event_OpIfActorByte:
@@ -779,7 +779,7 @@ Field_InitDialogueWindowHdma:
     lda #$7E
     pha
     plb
-    lda #$10
+    lda #SCREEN_FX_COLOUR_MATH_TIMER
     trb z:screenEffects
     jsr Field_CopyDialogueWindowHdma
     plb

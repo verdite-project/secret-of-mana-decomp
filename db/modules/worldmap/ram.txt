@@ -44,8 +44,8 @@
 7E:009C 2 partyFramePtr          scope=worldMap note=address (DB $7E) of the current frame's pieces in worldPartyFramePieces: low byte the frame offset 0 / $30 / $60 / $90 (+$30 every 4 frames, WorldMap_DrawPartyFlying), high byte $E7 (stored each call); + character * $10 = X for Oam_AddPieces
 7E:00A2 2 animTileSource         scope=worldMap note=address in bank $7E of the 128 bytes uploaded per frame: + $80 a frame or-ed with $F000, so it runs $F000-$FF80 and wraps; animTileVram = (it & $3FF) + $2C00
 7E:00A4 2 animTileVram           scope=worldMap
-7E:00A8 3 skyScrollX             scope=worldMap note=sky layer 1 (BG1 in BGMODE 1) H scroll, 16.8 fixed point: byte 0 the fraction, +1 the pixel scroll written to BG1HOFS
-7E:00AC 3 skyScroll2X            scope=worldMap note=sky layer 2 (BG2)
+7E:00A8 3 skyScrollX             scope=worldMap note=sky layer 1 (BG1 in BGMODE 1) H scroll, 16.8 fixed point: byte 0 the fraction, +1 the pixel scroll written to BG1HOFS. WorldMap_ScrollSky carries into +2 with a 16-bit inc / dec, which also changes 7E:00AB when +2 wraps (not used on the world map)
+7E:00AC 3 skyScroll2X            scope=worldMap note=sky layer 2 (BG2); the same 16-bit carry into +2 reaches 7E:00AF when +2 wraps
 7E:00B0 2 skyDrawnColumn         scope=worldMap
 7E:00B2 2 sky2DrawnColumn        scope=worldMap
 7E:00B4 2 skyColumnSource        scope=worldMap note=address in bank $C6 of the column to upload, 0 = none
@@ -86,7 +86,7 @@
 7E:000C 1 spriteBlockColumnsLeft in=WorldMap_PutSpriteBlock note=sprites still to write in this row
 7E:000D 1 spriteBlockRowX        in=WorldMap_PutSpriteBlock note=x of the first sprite of each row
 7E:000E 1 spriteBlockRowY        in=WorldMap_PutSpriteBlock note=y of the current row (+8 per row)
-7E:0010 2 flammiePose            in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=offset into the parts' frame pointer lists: 0 straight, 2 turning left, 4 turning right (turnDirection), 6 flying backwards (moveDirection bit 2)
+7E:0010 1 flammiePose            in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=offset into the parts' frame pointer lists: 0 straight, 2 turning left, 4 turning right (turnDirection), 6 flying backwards (moveDirection bit 2)
 7E:0012 1 spriteBlockSkew        in=C0:9AB8-C0:9CAB,C0:9F02-C0:A062 note=signed y step per sprite column for a 4-wide block (overhead view: -1 / +1 while turning); 0 = none
 7E:0013 1 spriteBlockSkewStep    in=WorldMap_PutSpriteBlock note=spriteBlockSkew when the block is 4 wide, else 0; added to the y after each sprite
 # Perspective scale tables: WorldMap_UpdateMode7 sets up the per-line values that
@@ -162,11 +162,11 @@
 7E:009E 1 lowFlightViewSwitch    in=WorldMap_UpdateAltitude note=bit 4 set when descending below $2B in the perspective view starts the switch to the overhead view (WorldMap_StartViewFade); when a climb reaches $32 the bit is cleared and $10 (R, the view-toggle button of WorldMap_HandleButtons) is re-queued into controllerNewButtons, switching back
 # --- world map row unpacker in RAM: WorldMap_InstallUnpacker copies WorldMap_RowUnpacker (49 bytes of code,
 # 64 copied) to $0B00; WorldMap_UnpackRowAt patches its two source operands and runs it with D = $0B00
-7E:0B00 $31 rowUnpackerRam       note=RAM copy of WorldMap_RowUnpacker (jsr $0B00 from WorldMap_UnpackRowAt)
+7E:0B00 $31 rowUnpackerRam       note=RAM copy of WorldMap_RowUnpacker (jsr $0B00 from WorldMap_UnpackRowAt); WorldMap_InstallUnpacker copies $40 bytes, so the ROM bytes after the routine also land on 7E:0B31-0B3F (the unpacker's work cells, set before each use)
 7E:0B01 2 unpackLiteralSrc       note=operand of the unpacker's first lda abs,y (each packed byte: a literal or a run header): the row's source pointer & $FF00 (Y = low byte)
 7E:0B17 2 unpackRunSrc           note=operand of the unpacker's second lda abs,y (byte of a run): the same page
 7E:0B3A 2 unpackRowStart         in=WorldMap_UnpackRowAt note=low byte of the row's source pointer (high byte cleared): Y for the unpacker
-7E:0B3A 1 unpackRunLength        in=WorldMap_RowUnpacker note=run byte & $3F: bytes after the first in the run (also subtracted from the byte count in X)
+7E:0B3A 2 unpackRunLength        in=WorldMap_RowUnpacker note=run byte & $3F: bytes after the first in the run (also subtracted from the byte count in X); stored as a byte, read as a word (ldy, sbc) whose high byte WorldMap_UnpackRowAt clears
 7E:0B3C 1 unpackRowBankBits      in=WorldMap_UnpackRowAt note=WorldMap_RowBanks byte for row / 8: bit (row & 7) selects bank $C7 over $C6
 7E:0B3E 1 unpackRowBank          in=WorldMap_UnpackRowAt note=$C6 or $C7: bank of the row's packed data (DB while the unpacker runs)
 7E:0B80 $80 columnTileBuffer     note=the 128 tiles of the world map column being uploaded: WorldMap_PrepareColumn gathers them from the bank-$7F ring (stride $200), WorldMap_UploadColumn DMAs them (VRAM increment 128)
@@ -202,7 +202,7 @@
 7E:000E 1 flatNmiWait          in=FlatMap_Show,FlatMap_Run,FlatMap_Nmi,FlatMap_ClearVram,FlatMap_SaveVram,FlatMap_WaitNmi,FlatMap_ShowUpperHalf note=set by the main code, cleared by FlatMap_Nmi: wait for the next NMI
 7E:0015 1 flatLowerHalf        in=FlatMap_HandleInput,FlatMap_ShowUpperHalf,FlatMap_ShowLowerHalf,FlatMap_GetMarkerPosition note=0 = upper half of the flat map shown, 1 = lower half (sets BG1VOFS)
 7E:001E 1 globeRedrawing       in=Globe_Show,Globe_ClearMap,Globe_DrawMap,Globe_NmiSetMatrix,FlatMap_Show note=nonzero from Globe_ClearMap until Globe_DrawMap finishes; Globe_NmiSetMatrix waits meanwhile
-7E:001F 1 globeTurnPending     in=Globe_HandleInput,Globe_NmiSetMatrix note=set after a turn, cleared when Globe_NmiSetMatrix loads the new matrix: one turn step per matrix update
+7E:001F 1 globeTurnPending     in=Globe_HandleInput,Globe_NmiSetMatrix note=set after a turn, cleared when Globe_NmiSetMatrix loads the new matrix: one turn step per matrix update; 0 at the start (Globe_Show clears it with globeRedrawing, one 16-bit stz)
 # --- globe row tables: Globe_BuildRowTables writes, per screen row pair, the address of a column
 # table (from 7F:5100 on) and the row's half width; Globe_DrawMap reads them back
 7E:0005 1 globeRow             in=Globe_BuildRowTables note=row of the globe (0, 2 .. $7E; wraps negative to stop)
@@ -226,7 +226,7 @@
 7E:000C 1 globeFadeCounter       in=Globe_Show,Globe_Run,Globe_Nmi,Globe_NmiFade note=fade step: 1-$3F counts up (fade in, INIDISP = counter / 4), a negative value would count up to 0 (fade out; nothing sets one); 0 = no fade; Globe_Run waits for 0; Globe_Show stores 1 as a word, clearing globeMapUploaded
 7E:000D 1 globeMapUploaded       in=Globe_Nmi,Globe_NmiSetMatrix,Globe_NmiUploadMap note=set to 1 by Globe_NmiUploadMap with the third (last) part of the map upload; until then the NMI neither fades nor loads the matrix
 7E:000C 1 flatBrightness         in=FlatMap_Show,FlatMap_NmiFade note=INIDISP brightness of the flat map, stepped by 1 per NMI toward flatFadeTarget (0 at the start)
-7E:000D 1 flatFadeTarget         in=FlatMap_NmiFade note=brightness the flat map fades to ($0F at the start)
+7E:000D 1 flatFadeTarget         in=FlatMap_NmiFade note=brightness the flat map fades to ($0F at the start: FlatMap_Show stores $0F00 to flatBrightness as one word)
 7E:000F 1 flatFadeEnable         in=FlatMap_Nmi,FlatMap_ClearVram note=and-ed with flatNmiWait: FlatMap_Nmi steps the fade only when the result is nonzero and positive; $FF after the VRAM clear
 7E:0012 2 globeDrawClearedWord in=Globe_DrawMap note=cleared (16-bit) at the start of Globe_DrawMap next to globeDrawRow; no reader found
 7E:0004 1 globeRowClearedByte in=Globe_BuildRowTables note=cleared by the 16-bit stz that zeroes globeRow; no reader found
@@ -242,7 +242,7 @@
 7E:0004 2 objSpritesLeft         in=World_AddObjectSprites note=sprites left to add (4 or 3)
 7E:0012 2 objectListOffset       in=World_BuildOam note=word offset of the object in World_ObjectSpriteLists (0-$E)
 7E:0010 2 worldOamClearedWord    in=World_BuildOam note=cleared each frame by World_BuildOam before the object sprites; no reader found
-7E:0126 2 roamerPhase         scope=worldMap note=orbit phase of the roaming world-map sprite (WorldMap_OrbitRoamingSprite)
+7E:0126 2 roamerPhase         scope=worldMap note=placement phase of the roaming world-map sprite: + $37 at each world map entry, its low byte gives the offset from Flammie (WorldMap_PlaceRoamingSprite)
 7E:0128 2 roamerX             scope=worldMap note=world x of the roaming sprite (0-$FFF)
 7E:012A 2 roamerY             scope=worldMap note=world y of the roaming sprite
 7E:00C6 1 roamerDriftTimer    scope=worldMap note=frames of drift left (WorldMap_DrawRoamingSprite); its 16-bit bit tests read roamerDriftSeed bits 6 (x way) / 7 (y way)

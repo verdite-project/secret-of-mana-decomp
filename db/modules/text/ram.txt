@@ -10,7 +10,7 @@
 7E:A15E 1 windowCloseStep
 7E:A15F 1 windowClearStep
 7E:A160 1 choiceStep
-7E:A165 1 windowTop
+7E:A165 1 windowTop               note=top row of the dialogue window; Menu_DrawFrameMiddle's 16-bit copy of windowWidth into loopColumns overwrites it with the byte at 7E:A16D
 7E:A166 1 windowLeft
 7E:A168 1 windowRight
 7E:A16F 1 spriteWindowClearing    note=1 while the sprite window is being cleared

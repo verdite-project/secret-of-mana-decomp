@@ -11,15 +11,15 @@
 .export WorldMap_PollLeaderPads
 
 ; World map (Mode 7 flight) main loop; entered with jmp from Field_UpdateMapChange. Calls
-; WorldMap_OrbitRoamingSprite, then WorldMap_Restart: blanks the screen, runs WorldMap_Init,
+; WorldMap_PlaceRoamingSprite, then WorldMap_Restart: blanks the screen, runs WorldMap_Init,
 ; BGMODE 7, waits two vblanks, NMITIMEN = NMITIMEN_GAME, then once per frame: screen effects,
 ; flight input, line uploads, Mode 7 matrix, shadow window, Flammie sprite, party OAM
 ; (World_BuildOam), pads, view fade, spin/sound; sets nmiRequest = $81 and waits for the NMI to
 ; clear bit 0. Never returns: the field is entered by WorldMap_UpdateSpinAndSound (jmp
-; Field_RestartMainLoop) or WorldMap_LandAndEnterField.
+; Field_RestartMainLoop), WorldMap_LandAndEnterField or WorldMap_EnterFieldAtDestination.
 ; Entered with A 8-bit, X/Y 16-bit (traced); ends with bra @frameLoop.
 WorldMap_Run:
-    jsl WorldMap_OrbitRoamingSprite
+    jsl WorldMap_PlaceRoamingSprite
 
 ; Restart of the world map after the Start overview (jmp from WorldMap_HandleButtons; WorldMap_Run
 ; falls in here too): S = $01FF, Screen_ForceBlank, WorldMap_Init, BGMODE 7, then the frame
@@ -74,7 +74,8 @@ WorldMap_Restart:
 ; steps the landing or take-off spin (flightSpin: bit 7 = landing, flightHeading += $10 per
 ; frame; after 64 frames sets flightAltitude = $44, clears shadowWindowState and screenEffects
 ; and enters the field by jmp Field_RestartMainLoop; bit 6 = take-off, flightHeading -= $10,
-; after 64 frames sets controllerNewButtons bit 5 to switch the view). With neither and
+; from $7F: after 63 frames (64 steps, the last frame steps twice) sets controllerNewButtons
+; bit 5 to switch the view). With neither and
 ; flightMode bit 6, sends sound command 2 (effect $16) once every 512 frames.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts (except the jmp above).
 WorldMap_UpdateSpinAndSound:
@@ -1196,7 +1197,8 @@ WorldMap_UpdateSpeed:
 ; Velocity on the hardware divider: velocityY = (cosValue + velRemainderY) / speedDivisor,
 ; velocityX = (sinValue + velRemainderX) / speedDivisor, the remainders kept for the next frame;
 ; signs from the heading quadrant (flightHeading bits 8-9). In: 8-bit X (speedDivisor is
-; written with stx). Out: velocityX, velocityY; returns with 16-bit index.
+; written with stx). Out: velocityX, velocityY; returns with 16-bit index. The Y quotient is read
+; with the 8-bit Y (its low byte only), the X quotient as 16 bits.
 WorldMap_CalcVelocity:
     rep #$20
     .a16
@@ -1305,7 +1307,7 @@ WorldMap_UnusedRts1:
 WorldMap_HandleButtonsReturn:
     rts
 
-; L/R: in the overhead view only above altitude $20; if a view fade is already
+; L/R: in the overhead view only at altitude $20 or more; if a view fade is already
 ; running re-queues the press (controllerNewButtons bit 4), else branches into
 ; WorldMap_StartViewFade (the next routine), which starts the switch.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.

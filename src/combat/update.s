@@ -18,7 +18,7 @@
 .export Combat_SetActorPairFar, Combat_SetActorPair, Combat_PlaySoundFar, Combat_PlaySound
 .export Gold_ClampWork, Gold_AddOrSubtract, Combat_ApplyConfusionControlsFar
 
-; Public jump table of the combat module: one 3-byte JMP per slot, reached from menu's
+; Public jump table of the combat module: one 3-byte JMP per slot, reached from system's
 ; Stub_* JMPs at C0:0018-C0:0072 (Stub_Random_Next -> here, ...); callers JSL the stub, so
 ; every target returns with RTL. Slots with no body go to Combat_NoOp (Combat_NoOpEntry...G).
 Random_NextEntry:
@@ -212,7 +212,7 @@ Random_NextLong:
 
 ; Next byte of a lagged-Fibonacci generator: adds randomState[i] to randomState[i-1]
 ; (15 bytes, wrapping) and advances randomIndex. Uses z:$CC (D = $0300); DB must map low RAM.
-; In: A 8-bit. Out: A = the new randomState[i-1]. Preserves X, Y and P.
+; In: A 8-bit. Out: A = the new randomState[i-1], A high byte = $0F. Preserves X, Y and P.
 Random_Next:
     phx
     phy
@@ -246,7 +246,7 @@ Random_Next:
 
 ; Clears the combat work area $0380-$03FF and the first $C6 bytes of battleMessages
 ; (records 0-5 and part of 6; DB is not set, so it relies on DB = $7E), then seeds randomState
-; with a 16-bit LFSR, retrying until every bit appears in some state byte; randomIndex = 0.
+; with a 15-bit LFSR (bit 14 xor bit 0 fed back into bit 14), retrying until every bit appears in some state byte; randomIndex = 0.
 ; In: A (16-bit) = seed, 0 = use $7524. RTL (jump-table slot Combat_InitWorkAreaEntry).
 Combat_InitWorkArea:
     phd
@@ -495,7 +495,7 @@ Gold_AddOrSubtract:
     rtl
 
 ; Entered from Combat_UpdateActor when A = $FF: if no controller drives a character,
-; gives character 0 to controller 0; then applies pending status (Combat_ApplyStatus)
+; gives character 0 to controller 0 (controllerCharMask byte 0 = $81); then applies pending status (Combat_ApplyStatus)
 ; and Combat_DetectStatusChanges, and returns code 4 if refreshFlags were set.
 Combat_UpdateActorStatusOnly:
     .a16
@@ -533,15 +533,18 @@ Combat_UpdateActorStatusOnly:
 
 ; Per-frame combat update of one actor; returns one event for the caller to act on.
 ; In: X = actor (masked to $1FFF), A low byte = $FF for the status-only path
-; (Combat_UpdateActorStatusOnly). RTL (jump-table slot Combat_UpdateActorEntry); D = $0300 inside.
+; (Combat_UpdateActorStatusOnly). RTL (jump-table slot Combat_UpdateActorEntry); D = $0300 inside;
+; DB is saved but not set: the caller's must be $7E.
 ; While effectState = EFFECT_CASTING it counts castPoseFrames to $40 and then clears effectState. Does nothing
-; while hitCooldown runs (clears pendingHits when it ends). kindFlags & $36 set: only the
+; while hitCooldown runs (clears pendingHits when it ends). kindFlags & $36 set (request bit 1
+; or 2, an orb or chest, a non-combat actor): only the
 ; bit 1 / bit 2 checks of Combat_UpdateActorCheckKind (code 2 or 0). Otherwise
 ; (Combat_UpdateActorFull) checks the trigger area, confusion, applies status, resolves
 ; weapon hits, ticks status timers, applies pending HP/MP changes and reactions.
 ; Out: A = 0 nothing; 1 show an HP/MP change (X = hpChangeKind, Y = hpChangeValue);
 ; 2 start a reaction (A high byte = reaction, or a fixed $xx02 code); 3 the party
-; display changed (characters only); 4 refresh (X = old refreshFlags).
+; display changed (characters only); 4 refresh (X low byte = old refreshFlags, now cleared;
+; X high byte = A's high byte at that point, not flags). On codes 0, 2 and 3 X = the masked actor.
 Combat_UpdateActor:
     phd
     phb
@@ -585,7 +588,7 @@ Combat_UpdateActor:
     bra Combat_UpdateActorReturn
 @noCooldown:
     lda a:.loword(actors+Actor::kindFlags),x
-    bit #$36
+    bit #$06|ACTOR_KIND_ORB_OR_CHEST|ACTOR_KIND_NONCOMBAT
     beq Combat_UpdateActorFull
 
 ; kindFlags bit 1: once effectState is $40 or has no bit of $E0 set, clears it and returns code 2.
@@ -766,7 +769,7 @@ Combat_UpdateActorFull:
 @checkPartyChange:
     lda a:.loword(actors+Actor::kindFlags),x
     bpl @noPartyChange
-    lda #$40
+    lda #COMBAT_EVENT_REFRESH_PARTY
     trb z:<combatEvents
     beq @noPartyChange
     lda #$03
@@ -790,7 +793,7 @@ Combat_TickStatusTimers:
     lda a:.loword(actors+Actor::kindFlags),x
     bpl @tickFlinch
     .a8
-    lda #$04
+    lda #REFRESH_STATS
     ora a:.loword(actors+Actor::refreshFlags),x
     sta a:.loword(actors+Actor::refreshFlags),x
     lda #$F1
@@ -1009,21 +1012,21 @@ Combat_TickBuffTimers:
     and #$FF ^ (BUFF_DEFENSE_UP|BUFF_DEFENSE_DOWN)
     sta a:.loword(actors+Actor::buffs),x
 @tickEvade:
-    bit #$0C
+    bit #BUFF_EVADE_UP|BUFF_EVADE_DOWN
     beq @tickHit
     dec a:.loword(actors+Actor::evadeBuffTimer),x
     bne @tickHit
     and #$FF ^ (BUFF_EVADE_UP|BUFF_EVADE_DOWN)
     sta a:.loword(actors+Actor::buffs),x
 @tickHit:
-    bit #$30
+    bit #BUFF_HIT_UP|BUFF_HIT_DOWN
     beq @tickAttack
     dec a:.loword(actors+Actor::hitBuffTimer),x
     bne @tickAttack
     and #$FF ^ (BUFF_HIT_UP|BUFF_HIT_DOWN)
     sta a:.loword(actors+Actor::buffs),x
 @tickAttack:
-    bit #$C0
+    bit #BUFF_ATTACK_UP|BUFF_ATTACK_DOWN
     beq @checkAllFaded
     dec a:.loword(actors+Actor::attackBuffTimer),x
     bne @checkAllFaded
@@ -1097,6 +1100,7 @@ Party_CheckLeftTriggerArea:
 ; turns the character bit in the mask's low nibble into a character index, sets
 ; COMBAT_FLAG_WATCH_POSITION on that character and stores its position in triggerPositions.
 ; Does nothing when no controller has bit 7. RTL (jump-table slot; caller Event_OpSystem).
+; D = $0300 inside; DB is saved but not set: the caller's must be $7E.
 Party_SaveTriggerPosition:
     phd
     phb
@@ -1184,7 +1188,7 @@ Combat_DetectStatusChanges:
     tya
     and a:.loword(actors+Actor::status),x
     sta z:<dsNewBits
-    bit #$4160
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED
     beq @checkController
     lda a:.loword(actors+Actor::kindFlags),x
     ora #$0002
@@ -1194,7 +1198,7 @@ Combat_DetectStatusChanges:
     bit #$000F
     bne @controlled
     lda z:<dsNewBits
-    bit #$5760
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_PYGMY|STATUS_BARREL|STATUS_MOOGLE|STATUS_ENGULFED
     beq @saveStatusSeen
     sep #$20
     .a8
@@ -1205,7 +1209,7 @@ Combat_DetectStatusChanges:
 @controlled:
     lda z:<dsNewBits
     .a16
-    bit #$4160
+    bit #STATUS_FROZEN|STATUS_PETRIFIED|STATUS_SPACED_OUT|STATUS_ENGULFED
     beq @saveStatusSeen
     sep #$20
     .a8

@@ -1327,8 +1327,8 @@ RingMenu_AppendItemCount:
 
 ; Magic ring details: in a spell list first the cost (menuSpellCost); then the MP mark and the
 ; caster's mp '/' mpMax (actor 1 when ringCharacter is odd, else actor 2) and the end. Falls through
-; into RingMenu_AppendNothing (rts). In a spell list the line fills ringHelpText and the second
-; byte of the closing word is written to 7E:19E0, one past it.
+; into RingMenu_AppendNothing (rts). In a spell list the line runs to ringHelpText+16 (the second
+; byte of the closing word).
 RingMenu_AppendSpellCost:
     rep #$30
     .a16
