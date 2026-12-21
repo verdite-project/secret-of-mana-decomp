@@ -55,7 +55,7 @@ RingMenu_HideSprites:
     rep #$30
     .a16
     .i16
-    ldx #$082D
+    ldx #.loword(oamBuffer+11*4+1)
     sep #$20
     .a8
     lda #$E8
@@ -65,7 +65,7 @@ RingMenu_HideSprites:
     inx
     inx
     inx
-    cpx #$0878
+    cpx #.loword(oamBuffer+30*4)
     bcc @hideLoop
     rep #$30
     .a16
@@ -553,22 +553,23 @@ Icons_BuildPalettes:
 ; Builds the icon palettes of the ring: for each of ringEntryCount entries the 5 colours of its
 ; palette (RingMenu_IconColours + 10 * high byte of the entry word), the first 5 greys of
 ; RingMenu_DisabledColours when ringEntryFlags bit 14 (disabled); colour 0 of the palette row before
-; entries 3, 6, 9. Written through pbWritePtr from spritePaletteShadow+2 (or +$82 with ringFlags
-; bit 0; RingMenu_BuildPalettesAt always +$82), then requests the upload and saves the result
+; entries 3, 6, 9 (not stored when that entry is empty). Written through pbWritePtr from
+; spritePaletteShadow+2 (or +$82 with ringFlags bit 0; RingMenu_BuildPalettesAt always +$82),
+; then requests the upload and saves the result
 ; (RingMenu_SaveIconPalettes). An empty entry ($FFFF) leaves X at its RAM address, so 5 unrelated
 ; words are copied for it. Far (RTL).
 RingMenu_BuildPalettes:
     rep #$30
     .a16
     .i16
-    ldx #$0702
+    ldx #.loword(spritePaletteShadow+2)
     lda a:ringFlags
     and #$0001
     beq RingMenu_BuildPalettesFrom
 
 RingMenu_BuildPalettesAt:
     .i16
-    ldx #$0782
+    ldx #.loword(spritePaletteShadow+$82)
 
 RingMenu_BuildPalettesFrom:
 @colourOffset = $01                     ; stack: X: offset of the entry's colours; 0 (the greys) when disabled
@@ -585,7 +586,7 @@ RingMenu_BuildPalettesFrom:
     tya
     asl a
     clc
-    adc #$1880
+    adc #.loword(ringEntryWords)
     tax
     clc
     adc #$0020
@@ -902,7 +903,7 @@ Palette_SaveAndDim:
     .a16
     .i16
     ldx #$0000
-    lda #$0001
+    lda #RING_TEXT_OFF
     bit a:ringModeFlags
     bne @dimLoop
     jsr Palette_SaveAndDimColour
@@ -955,7 +956,9 @@ RingMenu_RestorePalette:
 ; colours 1-15 (row 0), then falls through into Palette_RequestUpload. In a shop (shopMode)
 ; RingMenu_LoadShopkeeperPalette: shopkeeperType = typeId of actor ringArgX and 16 colours from
 ; Pal_Sprites + typeId * 30 to spritePaletteShadow+2 + index * $200, index =
-; RingMenu_GetPaletteIndex(0) (0 when ringFlags bit 0); no upload request on that path.
+; RingMenu_GetPaletteIndex(0): 0 when ringFlags bit 0, else 4, which puts the copy at 7E:0F02,
+; outside the palette shadow (the index is shifted as for an OAM attribute, 9 places, not 5).
+; The 16th colour comes from the next 30-byte record. No upload request on that path.
 RingMenu_LoadSpritePalette:
     rep #$30
     .a16
@@ -977,7 +980,7 @@ RingMenu_LoadSpritePalette:
 Palette_RequestUpload:
     sep #$20
     .a8
-    lda #$04
+    lda #NMI_REQUEST_PALETTE
     tsb z:nmiRequest
     rep #$20
     .a16

@@ -15,7 +15,7 @@ C0:748A-C0:74B3  s-1  2  slotOffset       # Y at entry: offset of the equipment 
 C0:74B3-C0:74D2  s+0  1  pickedClass      # RingMenu_ClassifyOwner of pickedOwner
 C0:7527          s+0  1  ownerBits        # Inventory_ClearOwnedEntry: owner bits ored into the picked entry
 C0:7635          s-3  2  entryOffset      # X, then the owned entry's offset from inventoryListStart (pulled into X)
-C0:7699          s-1  2  itemTimes4       # item * 4: + item * 8 is the record offset (12 bytes each)
+C0:7699          s-1  2  itemTimes4       # item * 4: added to item * 8, then pulled back into A, which replaces the item * 12 sum (the offset of the 12-byte record)
 C0:76CC          s-1  1  ownerBits        # owner (bits 7-6) of the entry to clear
 C0:77E7          s+0  1  entryByte        # inventory byte; the owner bits are ored in
 C0:781E          s-3  2  itemId           # A at entry; $15 when the character cannot use it (not on the weapon ring)

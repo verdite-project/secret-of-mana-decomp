@@ -746,9 +746,9 @@ C1:03C1 local   test64
 C1:03C8 local   test48
 C1:03CF local   test32
 C1:03D6 local   test16
-C1:0425 local   clampDx
+C1:0425 local   wrapDx
 C1:043A local   storeDx
-C1:0456 local   clampDy
+C1:0456 local   wrapDy
 C1:046B local   compareAxes
 C1:0471 local   horizontalMajor
 C1:0519 local   facingUp
@@ -867,8 +867,8 @@ C1:214C local   unreachedRts
 # --- AI script interpreter (handlers themselves are in ai)
 C1:2257 table   Ai_OpcodeHandlers
 C1:2457 routine Ai_CheckPartyControl
-C1:2466 local   loop1         # Ai_CheckPartyControl
-C1:247E local   loop2         # Ai_CheckPartyControl
+C1:2466 local   statusLoop    # Ai_CheckPartyControl
+C1:247E local   controllerLoop  # Ai_CheckPartyControl
 C1:249D local   letScriptRun
 C1:24AB local   restartForLeader
 C1:24D0 local   return
@@ -940,7 +940,7 @@ C1:DA00 local   castSpell
 C1:DA22 local   action40To44
 C1:DA34 local   playAnim
 C1:DA53 local   ignoreAction
-C1:DA54 local   spawnObject
+C1:DA54 local   spawnTypedClone
 C1:DA84 local   transform
 C1:DABE local   actionC0OrC1
 C1:DADD local   moveInDirection

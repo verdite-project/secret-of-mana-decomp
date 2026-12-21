@@ -193,14 +193,14 @@ Ai_GetDirection:
     lda a:Actor::screenX,x
     sec
     sbc a:Actor::screenX,y
-    bcs @clampDx
+    bcs @wrapDx
     eor #$FFFF
     inc a
     pha
     lda #$0003
     sta z:@signBits
     pla
-@clampDx:
+@wrapDx:
     bit #$FF00
     beq @storeDx
     ora #$FF00
@@ -218,7 +218,7 @@ Ai_GetDirection:
     jsr Ai_GetOtherY
     sec
     sbc z:@selfY
-    bcs @clampDy
+    bcs @wrapDy
     eor #$FFFF
     inc a
     pha
@@ -226,7 +226,7 @@ Ai_GetDirection:
     ora #$000C
     sta z:@signBits
     pla
-@clampDy:
+@wrapDy:
     bit #$FF00
     beq @compareAxes
     ora #$FF00

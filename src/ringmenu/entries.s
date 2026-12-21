@@ -152,7 +152,7 @@ RingMenu_LoadShopEntries:
     .i16
     jsr RingMenu_ClearEntryFlags
     ldx a:shopListPtr
-    ldy #$1880
+    ldy #.loword(ringEntryWords)
 @nextId:
     txa
     sec
@@ -193,7 +193,7 @@ RingMenu_LoadRingEntries:
     .i16
     lda f:RingMenu_EntryGroupOffsets,x
     sta a:ringEntryGroup
-    ldy #$1880
+    ldy #.loword(ringEntryWords)
     jsr RingMenu_CollectEntries
     rep #$30
     lda #$FFFF
@@ -357,7 +357,7 @@ RingMenu_AddSpellEntry:
 
 ; Spirit at the magic cursor of character 1: the n-th spirit, n = min(ringCursors+1 + 1, 7), whose
 ; byte at actor 1 + $1C8 + spirit has bits 3-5 set (does not end if fewer). Out: X = spirit,
-; A = that byte >> 3 (16-bit). Far (RTL).
+; A = that byte >> 3 (returned 16-bit; the high byte is the caller's, not cleared). Far (RTL).
 Magic_FindSpiritOfSlot1:
     rep #$10
     .i16
@@ -389,7 +389,8 @@ Magic_FindSpiritOfSlot1:
     rtl
 
 ; As Magic_FindSpiritOfSlot1 for character 2: n = ringCursors+2 + 1 (not capped), bits 0-2 of the
-; byte at actor 2 + $1C8 + spirit. Out: X = spirit, A = the whole byte (16-bit). Far (RTL).
+; byte at actor 2 + $1C8 + spirit. Out: X = spirit, A = the whole byte (returned 16-bit; the
+; high byte is the caller's, not cleared). Far (RTL).
 Magic_FindSpiritOfSlot2:
     rep #$10
     .i16
@@ -525,7 +526,7 @@ RingMenu_LoadSpiritEntries:
     sta a:ringFirstEntry
     rts
 
-; Settings ring: the 7 fixed entries of the group; cursor from ringCursors.
+; Settings ring: the 7 fixed entries of the group; ringFirstEntry = ringCursors+3.
 RingMenu_LoadSettingEntries:
     lda a:ringEntryGroup
     tax
@@ -547,7 +548,8 @@ RingMenu_LoadSettingEntries:
     sta a:ringFirstEntry
     rts
 
-; Weapon ring: one entry per owned weapon type (weaponGrades), with its owner.
+; Weapon ring: one entry per owned weapon type (weaponGrades), with its owner. Sets
+; equipSlotPtr = $63 and inventoryEntry = $54 (read by RingMenu_SetEntryOwner).
 RingMenu_LoadWeaponEntries:
     .a16
     lda #$0063
@@ -618,7 +620,7 @@ RingMenu_GetEntryItemId:
 ; Armour rings: for each of the 11 bytes of the ring's inventory list (RingMenu_GetInventoryList;
 ; $FF = empty) an entry = armour index - first index of the ring, with its owner
 ; (RingMenu_SetEntryOwner). Keeps the list offset in inventoryEntry, the slot in equipSlotPtr and
-; the first index in shopListPtr (reused as scratch).
+; the first index in armorRingFirstIndex (the cell of shopListPtr).
 RingMenu_LoadArmorEntries:
     rep #$30
     .a16
@@ -734,7 +736,7 @@ RingMenu_SetEntryOwner:
     dec a
     cmp a:ringCharacter
     bne @checkRelative
-    lda #$02
+    lda #RING_SELECTION_DONE
     bit a:ringModeFlags
     bne @checkRelative
     rep #$30
@@ -746,7 +748,7 @@ RingMenu_SetEntryOwner:
 @checkRelative:
     sep #$20
     .a8
-    lda #$02
+    lda #RING_SELECTION_DONE
     bit a:ringModeFlags
     beq @storeFlags
     txa
@@ -898,7 +900,7 @@ RingMenu_UpdateHelpText:
 @checkDialogue:
     sep #$20
     .a8
-    lda #$01
+    lda #DIALOGUE_REQ_STREAM
     bit a:dialogueRequests
     beq @done
 @printLine:
@@ -915,7 +917,8 @@ RingMenu_UpdateHelpText:
 ; (ringModeFlags bit 5) $57 + character for a party member, $54 + typeId for a monster (code
 ; $54 $56 for typeId $EA), $55 $9C for "all"; in the buy shop the shop item; otherwise per ring
 ; the string of the item / spirit or spell / setting / weapon / armour (RingMenu_NameSources);
-; an empty slot gives $9B, or no name (code 0) in a shop.
+; an empty slot gives $9B, or no name (code 0) in a shop. The monster's typeId is stored as a
+; word, so its level byte lands in ringHelpText+4 (below $50 it ends the text).
 RingMenu_SetNameCode:
     sep #$20
     .a8
@@ -933,7 +936,7 @@ RingMenu_SetNameCode:
     sta a:ringHelpText+2
     rts
 @checkCharacter:
-    cmp #$E600
+    cmp #.loword(actors+3*.sizeof(Actor))
     bcs @monster
     ldx #$0057
     stx a:ringHelpText+2
@@ -1158,9 +1161,9 @@ RingMenu_OpenTextWindow:
     bit #DIALOGUE_REQ_STREAM
     bne RingMenu_WaitDialogueThenOpen
     lda a:dialogueRequestLog
-    bit #$20
+    bit #DIALOGUE_REQ_WINDOW
     beq @openWindow
-    lda #$01
+    lda #RING_TEXT_OFF
     tsb a:ringModeFlags
     bra RingMenu_TextReturn
 @openWindow:
@@ -1183,7 +1186,7 @@ RingMenu_ShowGold:
 RingMenu_CloseTextWindow:
     sep #$20
     .a8
-    lda #$01
+    lda #RING_TEXT_OFF
     bit a:ringModeFlags
     bne RingMenu_TextReturn
     rep #$30
@@ -1210,7 +1213,7 @@ RingMenu_WaitDialogue:
     jsl RingMenu_WaitFrameFar
     sep #$20
     .a8
-    lda #$01
+    lda #DIALOGUE_REQ_STREAM
     bit a:dialogueRequests
     bne RingMenu_WaitDialogue
 
@@ -1233,7 +1236,7 @@ RingMenu_SetTextStream:
     .a8
     pha
     phx
-    lda #$01
+    lda #DIALOGUE_REQ_STREAM
     bit a:dialogueRequests
     beq @setStream
     jsl Jump_Dialogue_ResetState
@@ -1257,7 +1260,7 @@ RingMenu_AppendDetails:
     beq @fieldDetails
     jmp Shop_AppendPrice
 @fieldDetails:
-    lda #$20
+    lda #RING_CHOOSING_TARGET
     bit a:ringModeFlags
     bne @done
     lda a:ringHelpText+3
@@ -1284,7 +1287,8 @@ RingMenu_DetailHandlers:
     .addr .loword(RingMenu_AppendArmorDefense)
 
 ; Item count after the name: code $59 $1A, the 'x' character and one digit (Inventory_GetItemCount),
-; then the end; not for items 6-9 (id low 5 bits).
+; then the end; not for items 6-9 (id low 5 bits). The end (0) is stored at ringHelpText+9;
+; +8, after the digit, keeps what the last help line left there.
 RingMenu_AppendItemCount:
     jsl RingMenu_GetSelectedIndex
     rep #$30
@@ -1300,7 +1304,7 @@ RingMenu_AppendItemCount:
 @appendCount:
     lda #$1A59
     sta a:ringHelpText+4
-    ldx #$19D6
+    ldx #.loword(ringHelpText+6)
     lda #$00CD
     sta z:$00,x
     jsl RingMenu_GetSelectedIndex
@@ -1314,7 +1318,7 @@ RingMenu_AppendItemCount:
     and #$000F
     sep #$20
     .a8
-    ldx #$19D7
+    ldx #.loword(ringHelpText+7)
     jsr RingMenu_AppendDigit
     lda #$00
     sta z:$01,x
@@ -1323,14 +1327,15 @@ RingMenu_AppendItemCount:
 
 ; Magic ring details: in a spell list first the cost (menuSpellCost); then the MP mark and the
 ; caster's mp '/' mpMax (actor 1 when ringCharacter is odd, else actor 2) and the end. Falls through
-; into RingMenu_AppendNothing (rts).
+; into RingMenu_AppendNothing (rts). In a spell list the line fills ringHelpText and the second
+; byte of the closing word is written to 7E:19E0, one past it.
 RingMenu_AppendSpellCost:
     rep #$30
     .a16
     .i16
     lda #$1559
     sta a:ringHelpText+4
-    ldx #$19D6
+    ldx #.loword(ringHelpText+6)
     lda a:ringModeFlags
     and #RING_SPIRIT_SPELLS
     beq @appendMp
@@ -1377,7 +1382,7 @@ RingMenu_AppendWeaponAttack:
     lda f:actors+Actor::weapon,x
     pha
     lda f:actors+Actor::attackPower,x
-    ldx #$19D6
+    ldx #.loword(ringHelpText+6)
     jsr RingMenu_AppendNumberAndSeparator
     phx
     jsl RingMenu_GetSelectedIndex
@@ -1432,7 +1437,7 @@ RingMenu_AppendArmorDefense:
     ldx a:adArmorIndex
     lda f:actors+Actor::armor-$60,x
     jsr Armor_GetDefense
-    ldx #$19D6
+    ldx #.loword(ringHelpText+6)
     jsr RingMenu_AppendNumberAndSeparator
     rep #$30
     phx

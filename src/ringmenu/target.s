@@ -11,7 +11,7 @@
 ; Collects up to three targets into targetCandidates: allies (7E:E000) or enemies (7E:E600,
 ; menuTargeting bit 7), each through Target_CheckCandidate; targetCandidates+6 = $FFFF
 ; ('all' allowed, menuTargeting bit 0) or $FFFE. Out: A = targetCount (one target: no
-; 'all'). Far (RTL).
+; 'all'), 16-bit, zero flag set when there is none (the callers branch on it). Far (RTL).
 Target_FindCandidates:
     rep #$10
     .i16
@@ -24,15 +24,15 @@ Target_FindCandidates:
     dex
 @storeAllFlag:
     stx a:targetCandidates+6
-    ldx #$E000
+    ldx #.loword(actors)
     lda a:menuTargeting
     bpl @collect
-    ldx #$E600
+    ldx #.loword(actors+3*.sizeof(Actor))
 @collect:
     rep #$20
     .a16
     stz a:targetCount
-    ldy #$1812
+    ldy #.loword(targetCandidates)
     jsr Target_CheckCandidate
     jsr Target_CheckCandidate
     jsr Target_CheckCandidate
@@ -73,7 +73,7 @@ Target_CheckCandidate:
     lda f:$7E0000+Actor::slotState,x
     dec a
     bne @toReject
-    cpx #$E600
+    cpx #.loword(actors+3*.sizeof(Actor))
     bcc @ally
     lda a:menuTargeting
     bpl @checkMagicLock
@@ -92,7 +92,7 @@ Target_CheckCandidate:
     lda #$40
     bit a:menuTargeting
     beq @checkUse
-    cpx #$E000
+    cpx #.loword(actors)
     bne @next
     lda f:weaponGrades+1
     and #$C0
@@ -173,18 +173,18 @@ Target_Choose:
     php
     txa
     clc
-    adc #$1812
+    adc #.loword(targetCandidates)
     plp
     bne @storeCursor
 @firstCandidate:
     rep #$30
-    lda #$1812
+    lda #.loword(targetCandidates)
     ldx a:targetCandidates
     bne @storeCursor
-    lda #$1814
+    lda #.loword(targetCandidates+2)
     ldx a:targetCandidates+2
     bne @storeCursor
-    lda #$1816
+    lda #.loword(targetCandidates+4)
 @storeCursor:
     sta a:targetCursor
     sta a:ringArgX
@@ -192,7 +192,7 @@ Target_Choose:
     jsr Target_MoveCursor
     sep #$20
     .a8
-    lda #$20
+    lda #RING_CHOOSING_TARGET
     tsb a:ringModeFlags
     lda #$04
     tsb a:ringFlags
@@ -217,7 +217,7 @@ Target_ChooseLoop:
     lda #$00
 @finish:
     pha
-    lda #$20
+    lda #RING_CHOOSING_TARGET
     trb a:ringModeFlags
     pla
     rep #$20
@@ -238,7 +238,7 @@ Target_ChooseLoop:
     bit #.hibyte(JOY_LEFT|JOY_UP)
     bne @move
     ldx #$0002
-    bit #$05
+    bit #.hibyte(JOY_RIGHT|JOY_DOWN)
     beq Target_WaitReleaseDone
 @move:
     jsl RingMenu_SoundCursor
@@ -262,7 +262,8 @@ Target_WaitReleaseDone:
 ; Moves targetCursor by ringArgY (+2 / -2) to the next non-empty slot, wrapping over the three
 ; candidates and the 'all' slot ($FFFE there is skipped), then falls through into Target_DrawCursors.
 ; When the search comes back to ringArgX it jumps into Target_WaitRelease (Target_Choose's loop)
-; instead of returning.
+; instead of returning, with its return address left on the stack (reached only when the slot
+; at ringArgX is empty, which needs a call with no candidate at all).
 Target_MoveCursor:
     rep #$30
     .a16
@@ -270,13 +271,13 @@ Target_MoveCursor:
     lda a:ringArgY
     clc
     adc a:targetCursor
-    ldx #$1812
-    cmp #$181A
+    ldx #.loword(targetCandidates)
+    cmp #.loword(targetCandidates+8)
     bcs @storeCursor
     tax
-    cmp #$1812
+    cmp #.loword(targetCandidates)
     bcs @storeCursor
-    ldx #$1818
+    ldx #.loword(targetCandidates+6)
 @storeCursor:
     stx a:targetCursor
     lda z:$00,x
@@ -292,7 +293,7 @@ Target_MoveCursor:
 ; Draws the target cursor: on the chosen actor, or blinking on every candidate for 'all'.
 Target_DrawCursors:
     .a16
-    lda #$082C
+    lda #.loword(oamBuffer+11*4)
     sta a:ringOamPtr
     jsl RingMenu_HideMarkerSprites
     ldx a:targetCursor
@@ -308,7 +309,7 @@ Target_DrawCursors:
     sta a:targetBlink
     beq @done
     .i16
-    ldx #$1812
+    ldx #.loword(targetCandidates)
     jsr Target_DrawCursor
     jsr Target_DrawCursor
 @drawOne:
@@ -316,7 +317,8 @@ Target_DrawCursors:
 @done:
     rts
 
-; Draws the cursor sprite over actor X (left of it near the right edge, flipped).
+; Draws the cursor sprite over the actor in candidate slot X (an empty slot draws nothing; left
+; of the actor near the right edge, flipped). Out: X += 2.
 Target_DrawCursor:
     phx
     lda z:$00,x
@@ -404,27 +406,27 @@ RingMenu_SetupSwapFlights:
     sep #$20
     .a8
     ldx a:esPickedOwner
-    ldy #$1832
+    ldy #.loword(swapFlightA)
     jsr RingMenu_SetFlightStart
     ldx a:esCursorOwner
-    ldy #$1842
+    ldy #.loword(swapFlightB)
     jsr RingMenu_SetFlightStart
-    ldx #$1832
+    ldx #.loword(swapFlightA)
     lda a:swapFlightB
     sta a:flightPartnerCoord
     lda a:swapFlightA
     jsr RingMenu_SetFlightVelocity
-    ldx #$1836
+    ldx #.loword(swapFlightA+4)
     lda a:swapFlightB+1
     sta a:flightPartnerCoord
     lda a:swapFlightA+1
     jsr RingMenu_SetFlightVelocity
     rep #$30
     .a16
-    ldx #$1832
+    ldx #.loword(swapFlightA)
     lda a:pickedCursor
     jsr RingMenu_SetFlightSprite
-    ldx #$1842
+    ldx #.loword(swapFlightB)
     lda a:ringCursor
 
 ; OAM entry of flight X: SwapFlight::oamEntry = $0848 + 4 * A (entry index, low byte).
@@ -434,7 +436,7 @@ RingMenu_SetFlightSprite:
     asl a
     asl a
     clc
-    adc #$0848
+    adc #.loword(oamBuffer+18*4)
     sta z:SwapFlight::oamEntry,x
     rts
 
@@ -511,10 +513,10 @@ RingMenu_StepSwapFlights:
     rep #$30
     .a16
     .i16
-    ldx #$1832
+    ldx #.loword(swapFlightA)
     jsr RingMenu_StepFlight
     rep #$30
-    ldx #$1842
+    ldx #.loword(swapFlightB)
 
 ; Moves flight X one frame: liftSpeed falls by 3, height += liftSpeed / 8 (signed); posX / posY
 ; step by velX / velY (8.8) and the OAM entry gets (posX, posY - height; y $E8 when $F0 or more).
@@ -542,7 +544,7 @@ RingMenu_StepFlight:
     adc z:SwapFlight::height,x
     sta z:SwapFlight::height,x
     cmp #$E8
-    bcs @offScreen
+    bcs @flightEnded
     eor #$FF
     inc a
     pha
@@ -588,7 +590,7 @@ RingMenu_StepFlight:
     sta a:OamEntry::posX,y
     pla
     rts
-@offScreen:
+@flightEnded:
     sep #$20
     .a8
     inc a:ringRunning
@@ -597,7 +599,7 @@ RingMenu_StepFlight:
     rts
 
 ; When event flag $F5 is set, shows the leader's (actor 0) xPos and yPos bits 4-11 as hex digits
-; (two per coordinate): one 16x16 sprite at OAM entry 127 (x $10, y $B0, tile $50) whose four tiles
+; (two per coordinate): one 16x16 sprite at OAM entry 127 (x $10, y $B0, tile $150) whose four tiles
 ; are drawn from Gfx_DebugHexFont into VRAM $7500/$7510/$7600/$7610; waits a frame. Far (RTL).
 Debug_ShowLeaderPosition:
     rep #$30
@@ -685,9 +687,9 @@ Debug_UploadHexDigit:
     stx a:DMAP5
     ldx #<VMDATAL
     stx a:BBAD5
-    lda #$8100
+    lda #.loword(savedIconPalettes)
     sta a:A1TL5
-    ldx #$7E
+    ldx #^savedIconPalettes
     stx a:A1B5
     lda #$0020
     sta a:DASL5

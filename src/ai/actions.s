@@ -14,8 +14,8 @@
 ; 3/6 swing (characters only, with mapEntityMode bit 7 and no charge), 4 free own slot, 5 clone self,
 ; 7 Actor_ResetAttackCharge, $40 play animation args, $43 spawn a clone of type args, $44 cast spell args,
 ; $81 turn into type args+1, $C0 sound command from args, $C1 move in direction args (facing from
-; Ai_DirectionToFacing, animation args+1, aiMoveFrames = args+2); others nothing. Entered with jsl, but the $C0 path
-; ends with rts (see the inline comment).
+; Ai_DirectionToFacing, animation args+1, aiMoveFrames = args+2, or aiWaitAnimEnd = $80 when args+2 is 0);
+; $41, $42 and all others nothing. Entered with jsl, but the $C0 path ends with rts (see the inline comment).
 Ai_RunAndApplyAction:
     sep #$20
     .a8
@@ -37,7 +37,7 @@ Ai_RunAndApplyAction:
 @action80Up:
     bit #$40
     bne @actionC0Up
-    cmp #$81
+    cmp #AI_ACTION_CHANGE_TYPE
     bne @return
     brl @transform
 @actionC0Up:
@@ -52,11 +52,11 @@ Ai_RunAndApplyAction:
 @return:
     rtl
 @actionBelow7:
-    cmp #$01
+    cmp #AI_ACTION_STOP
     beq @stopMoving
-    cmp #$02
+    cmp #AI_ACTION_ATTACK
     beq @startAttack
-    cmp #$04
+    cmp #AI_ACTION_DEACTIVATE
     beq @removeSelf
     cmp #$05
     beq @spawnClone
@@ -132,7 +132,7 @@ Ai_RunAndApplyAction:
     cmp #$42
     beq @ignoreAction
     cmp #$43
-    beq @spawnObject
+    beq @spawnTypedClone
     bra @castSpell
 @playAnim:
     lda a:.loword(actors+Actor::aiActionArgs),x
@@ -149,7 +149,7 @@ Ai_RunAndApplyAction:
     rtl
 @ignoreAction:
     rtl
-@spawnObject:
+@spawnTypedClone:
     jsl Object_FindFreeOrOffscreenSlot
     bcc @ignoreAction
     phx
@@ -191,7 +191,7 @@ Ai_RunAndApplyAction:
     stz a:.loword(actors+Actor::aiMoveFrames),x
     rtl
 @actionC0OrC1:
-    cmp #$C0
+    cmp #AI_ACTION_SOUND
     bne @moveInDirection
     lda a:.loword(actors+Actor::aiActionArgs),x
     sta a:soundCommand

@@ -52,7 +52,7 @@ C0:66B5 routine RingMenu_OpenScreen
 C0:66F3 routine RingMenu_HandleRotateInput
 C0:6720 local   directionPressed
 C0:6731 local   startRotation
-C0:673A local   noRotation
+C0:673A local   clearRedrawFlag
 C0:6740 routine RingMenu_HandleSwitchInput
 C0:6767 local   startSwitch
 C0:6775 routine RingMenu_HandleCharacterInput
@@ -678,7 +678,7 @@ D0:DD5D local   divide
 D0:DD7E local   storeVelocity
 D0:DDD2 local   addLift
 D0:DDFC local   clampY
-D0:DE1E local   offScreen
+D0:DE1E local   flightEnded
 D9:FC1F local   quadrant1
 D9:FC2D local   quadrant2
 D9:FC3B local   quadrant3

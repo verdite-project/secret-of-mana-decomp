@@ -206,6 +206,8 @@ C1:0CD3 head jnfind monster, L: branches when no monster has distance class AI_D
 C1:0CD3 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 C1:0CE3 head Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class nearer than AI_DIST_FAR
 C1:0CE3 head relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+C1:0CE3 head The test is cmp #$20 with bmi and bvs / bvc, and CMP leaves V alone: for slot 3 V is still the
+C1:0CE3 head opcode's entry value (V set inverts that test); for slots 4 and 5 the loop's 16-bit ADC has cleared it.
 C1:0D20 head Opcode D6 jnfind_seta monster, d<20, L: branches when no monster has distance class nearer than AI_DIST_FAR;
 C1:0D20 head otherwise aiTargetA = the slot found (Ai_FindMonsterDistLt20). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 C1:0D33 head Returns A = number of records in slots 3-5 that pass Ai_IsActiveOnScreen.
@@ -584,7 +586,7 @@ C1:1F4B head Opcode EF act_81 $a, $t: aiAction = AI_ACTION_CHANGE_TYPE, aiAction
 C1:1F4B head (Ai_RunAndApplyAction makes t the actor's typeId). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1F4B head Returns A = 0 (the script yields until the next frame).
 C1:1F66 head Opcode EB act_c0 $a, $b: aiAction = AI_ACTION_SOUND, aiActionArgs = a, b and a
-C1:1F66 head pan clamp((screenX / 2 + 4) / 8, 1, 15) (Ai_RunAndApplyAction sends them as
+C1:1F66 head pan clamp((screenX low byte / 2 + 4) / 8, 1, 15) (Ai_RunAndApplyAction sends them as
 C1:1F66 head soundCommand / soundOperands). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:1F66 head Returns A = 0 (the script yields until the next frame).
 C1:1F98 head Opcode F7 act_82 $a, $b: aiAction = $82, aiActionArgs = a, b (Ai_RunAndApplyAction has no case for $82
@@ -602,7 +604,8 @@ C1:1FDE head Returns A = $FFFF (continue with the next instruction this frame).
 C1:1FEB head Returns X = object + offset for the object selector (byte 1) and offset (byte 2) after the opcode:
 C1:1FEB head $80 = self, $81 / $82 = record of target A / B (not validated), $00-$7F = slot, $83-$FF = 7E:CA80 + c,
 C1:1FEB head c = bits 9-10 of the running record's address (0-3; the code adds c, not $100 * c). The byte is then
-C1:1FEB head read as statBlock,x. In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
+C1:1FEB head read as statBlock,x (for $83-$FF that is 7E:CC00 + c + offset, the saved game-state block).
+C1:1FEB head In: Y = running record; called with A 8- or 16-bit (saves P and D). Frame: $01 = offset.
 C1:2042 head Opcode 2D jvset obj, $off, $mask, L: branches when the byte & mask is not 0.
 C1:2042 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:2042 head Returns A = $FFFF (continue with the next instruction this frame).
@@ -644,13 +647,16 @@ C1:2183 head Returns A = $FFFF (continue with the next instruction this frame).
 C1:2194 head Opcode 5F joffscreen obj, L: branches when the object's record is outside
 C1:2194 head x 8..248 or y - height 8..216 (signed tests). The selector comes from
 C1:2194 head Ai_GetObjectOperand (whose offset, the branch byte, is discarded by & $FE00).
+C1:2194 head Each signed test is cmp with bmi and bvs / bvc, and CMP leaves V alone: V is still the opcode's
+C1:2194 head entry value, and with V set every object reads as outside.
 C1:2194 head In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:2194 head Returns A = $FFFF (continue with the next instruction this frame).
 C1:21DD head Opcode 60 jonscreen obj, L: branches when the object's record is inside x 8..248 and y - height 8..216
-C1:21DD head (signed tests; the selector as in Ai_OpJoffscreen). In: Y = running actor record, DB = $7E, A 8-bit,
+C1:21DD head (signed tests, V and selector as in Ai_OpJoffscreen). In: Y = running actor record, DB = $7E, A 8-bit,
 C1:21DD head index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
-C1:2226 head Opcode F2 op_F2 $v, L: compares aiChargeLevel indexed by bits 9-10 of the actor's record address
-C1:2226 head (the slot for slots 0-3; slots 4 and 5 read entries 0 and 1) with
+C1:2226 head Opcode F2 op_F2 $v, L: compares aiChargeLevel + c, c = bits 9-10 of the actor's record address
+C1:2226 head (the slot for the characters, slots 0-2, whose three bytes the array holds; slot 3 would read the
+C1:2226 head byte after it, 7E:CC80, and slots 4 and 5 entries 0 and 1) with
 C1:2226 head attackLevel: v = 0 branches when it is > attackLevel, v != 0 branches when it
 C1:2226 head is <= attackLevel. In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 C1:2226 head Returns A = $FFFF (continue with the next instruction this frame).
@@ -690,7 +696,7 @@ C1:2552 head Runs the AI of one actor for this frame (far entry Ai_RunFar), DB =
 C1:2552 head   In: X = actor (any mirror; Y = X & $1FFF | $E000). Actor slots 0-2 first pass
 C1:2552 head   Ai_CheckPartyControl. Steps the script until a handler returns 0 (at most 256 steps, then
 C1:2552 head   Ai_OpEnd restarts it), applies Ai_ReverseActionDirection and copies aiAction to aiLastAction.
-C1:2552 head   Out: A = aiAction.
+C1:2552 head   Out: A = aiAction, Y = the actor's $E000 record; X is not restored.
 C1:2599 head For character types $80-$82: Stub_Stats_Recalculate with X = actor. In: A = AI type, Y = actor.
 C1:25B6 head Starts an actor's AI script (far entry Ai_StartFar): aiScriptPos = word +9 of the 16-byte
 C1:25B6 head   Ai_TypeTable record A; aiTargetA word = $FFFF; clears aiCounters, aiFlags (word), aiClearedByte and
@@ -723,8 +729,8 @@ C1:D942 head (if aiMoveActive set), 2 attack (Actor_StartAttackFar),
 C1:D942 head 3/6 swing (characters only, with mapEntityMode bit 7 and no charge), 4 free own slot, 5 clone self,
 C1:D942 head 7 Actor_ResetAttackCharge, $40 play animation args, $43 spawn a clone of type args, $44 cast spell args,
 C1:D942 head $81 turn into type args+1, $C0 sound command from args, $C1 move in direction args (facing from
-C1:D942 head Ai_DirectionToFacing, animation args+1, aiMoveFrames = args+2); others nothing. Entered with jsl, but the $C0 path
-C1:D942 head ends with rts (see the inline comment).
+C1:D942 head Ai_DirectionToFacing, animation args+1, aiMoveFrames = args+2, or aiWaitAnimEnd = $80 when args+2 is 0);
+C1:D942 head $41, $42 and all others nothing. Entered with jsl, but the $C0 path ends with rts (see the inline comment).
 C1:DADC eol  rts in a routine entered with jsl (retail bug or unreachable path)
 # --- party set-up on map entry
 C1:DB27 head Converts the direction bits in aiActionArgs to a facing in A: bit 0 -> 2, bit 1 -> $82, else
