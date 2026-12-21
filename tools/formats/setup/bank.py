@@ -14,6 +14,7 @@ Every byte of a section is written out: what a reader reaches is decoded; bytes 
 reaches are decoded in the form of their area when they parse cleanly, else kept as .byte.
 """
 
+import bisect
 import collections
 
 from .listing import Assembler, ListingError, fa, hx, raw_lines
@@ -105,12 +106,20 @@ class Model:
         self.frames = {}                       # address -> ('sprite'|'bg', size w/o boxes)
         self.blocks = {}                       # C1 address -> set of (w, h)
         self.issues = []
+        self.held = []                         # delay-0 entries the script goes on after
         self._walk_scripts()
         self._parse_frames()
 
     # -- scripts ------------------------------------------------------------------------
     def _walk_scripts(self):
+        # A frame entry with delay 0 holds its frame: SetupObj_UpdateAnimation steps no further
+        # while animDelay is 0, but the script goes on with the next entry once something sets
+        # animDelay again (an action script `poke` of the object's +$9E, ActionOp at C2:3931).
+        # So the walk goes on after a delay-0 entry while the next byte is still inside the
+        # script, i.e. before the next script start of the table; a delay-0 entry right before
+        # another script (or after the last one) ends the script.
         r = self.r
+        starts = sorted((SCRIPT_BANK << 16) | t for t in set(self.table) if t)
         for t in sorted(set(self.table)):
             if not t:
                 continue
@@ -148,7 +157,11 @@ class Model:
                             self.foreign.append((a, fp))
                         pos += 3
                         if r.b(a + 2) == 0:
-                            break
+                            nxt = a + 3
+                            k = bisect.bisect_right(starts, a)
+                            if k >= len(starts) or nxt >= starts[k]:
+                                break
+                            self.held.append(a)
 
     # -- frames -------------------------------------------------------------------------
     def frame_size(self, a):

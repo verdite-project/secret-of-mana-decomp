@@ -4,33 +4,33 @@ C1:2C33 .loword(Fx_BurstEffects)  # ptrarg X of the call at C1:2C5D
 C1:2C3D .loword(Fx_BurstEffects+16)  # ptrarg X of the call at C1:2C5D
 C1:2C49 .loword(Fx_BurstEffects+48)  # ptrarg X of the call at C1:2C5D
 C1:2C5A .loword(Fx_BurstEffects+32)  # ptrarg X of the call at C1:2C5D
-C1:2D82 .loword(Fx_BurstFrames)  # ptrimm, seeds.txt:237
-C1:2D86 .loword(Fx_EffectData)  # ptrimm, seeds.txt:244
-C1:3050 .loword(Fx_EffectData)  # ptrimm, seeds.txt:245
-C1:380A .loword(Fx_EffectData)  # ptrimm, seeds.txt:246
+C1:2D82 .loword(Fx_BurstFrames)  # ptrimm, seeds.txt:253
+C1:2D86 .loword(Fx_EffectData)  # ptrimm, seeds.txt:260
+C1:3050 .loword(Fx_EffectData)  # ptrimm, seeds.txt:261
+C1:380A .loword(Fx_EffectData)  # ptrimm, seeds.txt:262
 C1:39AE .loword(Fx_VramSaveBlocks)  # ptrarg Y of the call at C1:39B4
 C1:39C1 .loword(Fx_VramRestoreBlocks)  # ptrarg Y of the call at C1:39C7
 C1:3AE9 .loword(loc_C13AF5-1)  # retaddr pushed for RTS/RTL, $3AF4+1 is a labelled instruction
 C1:3B97 .loword(loc_C13BA0-1)  # retaddr pushed for RTS/RTL, $3B9F+1 is a labelled instruction
-C1:446F .loword(Fx_RegisterInitTable)  # ptrimm, seeds.txt:260
+C1:446F .loword(Fx_RegisterInitTable)  # ptrimm, seeds.txt:276
 D3:EA2A .loword(Fx_DarkForceEffect)  # ptrarg X of the call at D3:EA2D
-D3:ECD9 .loword(Fx_DarkForceFrames)  # ptrimm, seeds.txt:238
-D3:ECDD .loword(Fx_EffectData)  # ptrimm, seeds.txt:247
+D3:ECD9 .loword(Fx_DarkForceFrames)  # ptrimm, seeds.txt:254
+D3:ECDD .loword(Fx_EffectData)  # ptrimm, seeds.txt:263
 D3:EE76 .loword(Fx_FireballEffect)  # ptrarg X of the call at D3:EE79
-D3:EF91 .loword(Fx_FireballTrailFrames)  # ptrimm, seeds.txt:239
-D3:EF95 .loword(Fx_EffectData)  # ptrimm, seeds.txt:248
+D3:EF91 .loword(Fx_FireballTrailFrames)  # ptrimm, seeds.txt:255
+D3:EF95 .loword(Fx_EffectData)  # ptrimm, seeds.txt:264
 D3:F242 .loword(Fx_FireBouquetEffect)  # ptrarg X of the call at D3:F245
-D3:F367 .loword(Fx_BouquetFlowerFrames)  # ptrimm, seeds.txt:240
-D3:F36B .loword(Fx_EffectData)  # ptrimm, seeds.txt:249
+D3:F367 .loword(Fx_BouquetFlowerFrames)  # ptrimm, seeds.txt:256
+D3:F36B .loword(Fx_EffectData)  # ptrimm, seeds.txt:265
 D3:F84B .loword(Fx_LucentBeamEffect)  # ptrarg X of the call at D3:F84E
-D3:FB99 .loword(Fx_BeamSegmentFrames)  # ptrimm, seeds.txt:241
-D3:FB9D .loword(Fx_EffectData)  # ptrimm, seeds.txt:250
-D3:FBC3 .loword(Fx_BeamEndFramesB)  # ptrimm, seeds.txt:256
-D3:FBED .loword(Fx_BeamEndFramesA)  # ptrimm, seeds.txt:257
-D3:FC20 .loword(Fx_EffectData)  # ptrimm, seeds.txt:251
+D3:FB99 .loword(Fx_BeamSegmentFrames)  # ptrimm, seeds.txt:257
+D3:FB9D .loword(Fx_EffectData)  # ptrimm, seeds.txt:266
+D3:FBC3 .loword(Fx_BeamEndFramesB)  # ptrimm, seeds.txt:272
+D3:FBED .loword(Fx_BeamEndFramesA)  # ptrimm, seeds.txt:273
+D3:FC20 .loword(Fx_EffectData)  # ptrimm, seeds.txt:267
 D3:FD5F .loword(Fx_StreakEffect)  # ptrarg X of the call at D3:FD62
-D3:FEA7 .loword(Fx_StreakFrames)  # ptrimm, seeds.txt:242
-D3:FEAB .loword(Fx_EffectData)  # ptrimm, seeds.txt:252
+D3:FEA7 .loword(Fx_StreakFrames)  # ptrimm, seeds.txt:258
+D3:FEAB .loword(Fx_EffectData)  # ptrimm, seeds.txt:268
 DC:F953 .loword(Fx_EvilGateEffect)  # ptrarg X of the call at DC:F956
-DC:FA3D .loword(Fx_EvilGateFrames)  # ptrimm, seeds.txt:243
-DC:FA41 .loword(Fx_EffectData)  # ptrimm, seeds.txt:253
+DC:FA3D .loword(Fx_EvilGateFrames)  # ptrimm, seeds.txt:259
+DC:FA41 .loword(Fx_EffectData)  # ptrimm, seeds.txt:269

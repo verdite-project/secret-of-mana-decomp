@@ -155,6 +155,35 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
 - **Probably meant.** The character bit (1 << `menuCharacter`).
 - **In normal play.** Yes, whenever this block is drawn for the third character.
 
+### WindowEdit_CopyColourTriple indexes with a stale high byte (C7:6106)
+
+- **What the code does.** `WindowEdit_LoadPreviewColours` (C7:60D7) calls it twice with the triple
+  number in A. It clears the high byte of A (`lda #$00 / xba`) only before the first call. The
+  routine does `REP #$20 / ASL`, so it uses all 16 bits of A, and its copy loop leaves the last
+  colour byte it copied in the high byte (`xba` around each `lda f:Pal_WindowColourSets,x`). The
+  second call therefore takes (last byte * 256 + triple) * 6 as the index, truncated to 16 bits,
+  and reads its 6 bytes up to $FFFF past `Pal_WindowColourSets` (D2:DB80), into bank D3: with a
+  last byte of $73 the index is $B200 and the read is D3:8D80, sprite frame data. The bytes go to
+  `windowEditColours`+8 and on, and from there four of them to the colours $1D and $1F of the
+  window preview.
+- **Probably meant.** The high byte cleared before the second call too, or an 8-bit index.
+- **In normal play.** Yes, on the window edit screen, whenever the first triple's last byte is not
+  0. Whether the wrong colours are visible there is not determined.
+
+### MagicLevels_ShowDetail counts its loop with the register it overwrites (C7:649E)
+
+- **What the code does.** The loop over the six spells of a spirit counts with Y (`ldy #$0006 ...
+  dey / bne @nextSpell`). Each known spell's row loads its description address into Y (`lda
+  f:EventScripts_High+2862,x / tay / jsr MenuText_PutScriptString`), and the print leaves Y at the
+  end of that string. After the last known spell the loop therefore runs on until Y reaches 0,
+  through the remaining bits of the known-spell byte (which are 0, so it only counts): about $8ECE
+  = 36,558 idle passes in the original (traced).
+- **Probably meant.** The counter saved around the row (`phy` / `ply`) or kept in memory.
+- **In normal play.** Yes, every time the detail is shown for a spirit with a known spell whose
+  bit is not the last one. The effect is a delay of a few frames before the screen is complete;
+  nothing is printed wrongly. The delay depends on where the description text lies in bank CA, so
+  a build that moves that text changes it (docs/relocation.md).
+
 ## Ring menu and shop
 
 ### Shop_OpenSell tests the inventory before it sets the sell mode (C0:6644)
@@ -213,7 +242,35 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
 - **In normal play.** It differs from the intended test only while timer A runs and timer B does
   not. Whether that state occurs while the ring menu is open is not determined.
 
+### RingMenu_BuildPalettes copies colours for an empty entry from past its table (D0:CB1F)
+
+- **What the code does.** For each ring entry it sets X to the colours of the entry's icon
+  (`RingMenu_IconColours` + 10 * the high byte of the entry word). For an empty entry (`$FFFF`) it
+  skips that, but still calls `RingMenu_CopyIconColour` five times, with X still holding the RAM
+  address of the entry word (`ringEntryWords` + 2 * entry, `$1880`-`$18A9`). D0:CBA2 `lda
+  f:RingMenu_IconColours,x` then reads D2:E180-E1A9, $1880 bytes past the table (inside
+  `Unused_Glyphs12`), into the empty entry's palette.
+- **Probably meant.** The colours skipped (or zeroed) for an empty entry.
+- **In normal play.** Yes, whenever a ring has an empty entry. The colours belong to a palette
+  slot whose entry draws no icon; in the run that showed it (the magic ring, frames 4,510-5,891
+  of `magic_forced.inp`) nothing on screen changed.
+
 ## Field, actors and text
+
+### Trigger_SetupForMap streams slot 6 from bank 0 (C0:BEAA)
+
+- **What the code does.** While event flag 0 is clear and `mapEntityMode` bit 7 is set (the
+  opening), it copies `tileBank` of actor slot 4 to slot 6 and sets slot 6's `framePieceCount` to
+  4. Slot 6's tile-stream words are still the `$CB00` that `Party_InitForMap` fills the whole
+  `tileStreamList` with (the address of a buffer in bank `$7E`), and `tileBank` is written only by
+  `Object_LoadTypeRecord`, so with slot 4 not set up it is 0. `Sprite_StreamObjects6To8Tiles`
+  (C1:ABC7) then DMAs four pieces from `00:CB00`, code of `Map_RefreshLayersFar`, into the sprite
+  tiles of slot 6.
+- **Probably meant.** Not determined: the copy looks like set-up for an object that slot 6 would
+  show; with no frame parsed for it the stream words are only the fill.
+- **In normal play.** Yes, in the opening (traced in `play_sword.inp` frames 1,895-4,637: 496 VRAM
+  bytes hold those code bytes until the slot is streamed again). Whether those tiles are drawn is
+  not determined; the picture of the run shows nothing of them.
 
 ### Ui_Init clears 256 bytes instead of $30 (C0:0E40)
 

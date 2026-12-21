@@ -21,5 +21,5 @@ C7:5E22 .loword(Gfx_ObjTiles_ShadowX3)  # ptrarg $A194 of the call at C7:5E2A
 C7:5E28 ^Gfx_ObjTiles_ShadowX3  # ptrarg bank of the call at C7:5E2A
 C7:5E3B .loword(Gfx_StatusFlagSprites)  # ptrarg $A194 of the call at C7:5E43
 C7:5E41 ^Gfx_StatusFlagSprites  # ptrarg bank of the call at C7:5E43
-C7:5F39 .loword(Menu_SpriteTiles)  # ptrimm, seeds.txt:170
-C7:6E1F .loword(Menu_ControllerWidgets+1)  # ptrimm, seeds.txt:277
+C7:5F39 .loword(Menu_SpriteTiles)  # ptrimm, seeds.txt:186
+C7:6E1F .loword(Menu_ControllerWidgets+1)  # ptrimm, seeds.txt:293

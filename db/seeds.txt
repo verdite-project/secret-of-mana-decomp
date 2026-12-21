@@ -80,15 +80,31 @@ unit DF:E7E0-DF:E800
 ptrfield D2:0000 ptr16 bank=D2 count=1341
 ptrfield D3:0000 ptr16 bank=D3 count=851
 # Object type records Ai_TypeTable (D0:0000, 16 bytes each): +2 = the type's part of the frame
-# pointer table, bank D3 below type $80, D2 from $80 (C0:DE83). Records $57-$7F are filler.
-ptrfield D0:0002 ptr16 bank=D3 stride=16 count=87
+# pointer table, read in the bank Actor::frameBank holds. Its writers: Entity_TrySpawn ($D2 when the
+# type has bit 7, else $D3; C0:DE83), Party_InitCharacter ($D2), Stats_InitActor ($D2 for
+# ACTOR_KIND_SHADOW_X, C0:5712). The other changes of typeId keep frameBank: status forms
+# (Combat_UpdateStatusForm), remains (Monster_HandleDefeat), AI clones and type changes (act_43,
+# act_81: all from monster types, D3). Records $57-$7F are filler.
+# Shadow X ($20, $2E, $3F; Stats_ClassifyActor) get $D2: their words index the characters' D2 frames.
+ptrfield D0:0002 ptr16 bank=D3 stride=16 count=32
+ptrfield D0:0202 ptr16 bank=D2
+ptrfield D0:0212 ptr16 bank=D3 stride=16 count=13
+ptrfield D0:02E2 ptr16 bank=D2
+ptrfield D0:02F2 ptr16 bank=D3 stride=16 count=16
+ptrfield D0:03F2 ptr16 bank=D2
+ptrfield D0:0402 ptr16 bank=D3 stride=16 count=23
 # Except the monster forms: a monster keeps frameBank $D3 when Combat_UpdateStatusForm
 # gives it $83 (frozen) and when Monster_HandleDefeat gives it $F9 + (deathInfo & $1E) / 2 (the
 # remains, $F9-$FF and $00-$07); their words index the end of the D3 table (watched: a defeated
 # monster as $FE read D3:067A at C0:F643; with bank D2 a rotated build drew the wrong frame).
+# The chest a defeated monster leaves is $EA: the remains' AI ($F9-$FF) changes their type to $EA
+# with act_81 when COMBAT_FLAG_CHEST is set (Monster_HandleDefeat), so $EA also keeps frameBank $D3 (its
+# word $0582 indexes the D3 table, like the remains'); $EA is never spawned from a map list.
 ptrfield D0:0802 ptr16 bank=D2 stride=16 count=3
 ptrfield D0:0832 ptr16 bank=D3
-ptrfield D0:0842 ptr16 bank=D2 stride=16 count=117
+ptrfield D0:0842 ptr16 bank=D2 stride=16 count=102
+ptrfield D0:0EA2 ptr16 bank=D3
+ptrfield D0:0EB2 ptr16 bank=D2 stride=16 count=14
 ptrfield D0:0F92 ptr16 bank=D3 stride=16 count=7
 # Object set-up scripts (C1:61BA, interpreter C2:21B7): handler addresses in bank C2
 # (python tools/formats/vm/cli.py seeds; the word follows the opcode and two bytes, `run` + 1).
@@ -458,3 +474,21 @@ ptrfield C7:7BB7 ptr16 bank=C7 count=8
 # `ptrfield` types every entry of a run, also a zero: bank C8 offset 0 is a ROM address, so the null
 # became `Map_ScrollPresets` and moved with it (a rotated build loaded colours for that burst).
 ptrfield DC:FB39 ptr16 bank=C8
+# Addresses computed as bank + a full 16-bit offset into a movable file. `align <range> $10000` keeps
+# such a range at its address in every shifted or modified build (a multiple of $10000 is no move).
+# TileGfx_LoadAnimatedTiles (C1:F5E3-F620) DMAs $80 bytes from DC:8000 + (n & $3F) * $200, n read
+# from TileAnim_Entries (fixed C8:0400-0800) with the unmasked map header byte as index. Of the pages
+# past the fixed file (DC:F927), only $3F is reachable: the $FF fill of the list-mode maps (headers
+# $25-$57 among others) gives page $3F, DC:FE00-FE7F, in the middle of the Fx tables (read as tiles
+# by the original too). Sprite_ParseFrame (C0:F676) makes a tile's stream address tileBase +
+# (word & $3FF0) * 2 in bank tileBank (D5-DC, Object_LoadTypeRecord); a stream word stays in
+# tileStreamList when the type, and with it tileBank, changes, so a word of the old bank is streamed
+# from the new one: $FFE0 (tile $3FF of a pool at $8000, the commonest such word) is read as DC:FFE0,
+# the last tile of Gfx_CreditsTiles, by a character in a bank-DC form. Both are pinned with the rest
+# of the bank from the start of the codec range in front of them (Fx_EffectData2; a label inside a
+# codec range is not an item start).
+align DC:FC05-DD:0000 $10000
+unit DC:FC05-DD:0000              # no insertion inside it either (the data pad would put one at DC:FF80)
+# The same tile $3FF in bank D9: types $0C and $11 have tileBase $8000, so D9:FFE0-FFFF is streamed
+# (the area's trailing $FF fill, which a padded build would fill with the moved ring menu data).
+align D9:FFE0-DA:0000 $10000

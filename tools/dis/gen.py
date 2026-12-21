@@ -106,6 +106,15 @@ class Generator:
                 self.areas.append([name, r.off + r.delta, r.offend - r.off, r.image, 0xFF, [r]])
             prev = (key, r.offend)
 
+    def _in_unit(self, fo, fe):
+        """True when the fill run fo..fe overlaps a `unit` (db/seeds.txt): a unit moves only as one
+        piece, so no byte inside it may be left out either."""
+        for (us, ue, _f, _l) in self.db.units:
+            uo = to_off(us)
+            if uo is not None and fo < uo + (ue - us) and fe > uo:
+                return True
+        return False
+
     def _trailing_free(self, reg):
         """Start of the free space at the end of a region: a run of one $00/$FF byte that is not
         code, not typed or codec data and carries no label. -> offset (reg.offend when none)."""
@@ -200,6 +209,8 @@ class Generator:
                             # Unread alone is not enough: C8:1CC7 is inside the table at C8:1000.
                             cdl = shift.get("cdl_bytes")
                             ends_object = fe in self.p.labels or any(a == fe for (a, _e) in self.p._ranges)
+                            if self._in_unit(fo, fe):
+                                continue
                             if fe == stop or self.p.kind[fe] != 0 or (
                                     cdl is not None and ends_object and fe <= len(cdl) and not any(cdl[fo:fe])):
                                 fills.append((fe - fo, fo))
@@ -497,7 +508,8 @@ class Generator:
                     for (fo, fe) in self._fill_runs(rr):
                         at = self.map_offset(fo)
                         left = fe - fo - 1 - self.shrink.get(fo, 0)
-                        if at is not None and prev < at < new and left >= r_ and (fe == stop or p.kind[fe] != 0):
+                        if at is not None and prev < at < new and left >= r_ and (fe == stop or p.kind[fe] != 0) \
+                                and not self._in_unit(fo, fe):
                             self.shrink[fo] = self.shrink.get(fo, 0) + r_
                             self.align_shrinks[fo] = self.align_shrinks.get(fo, 0) + r_
                             took = True
@@ -528,7 +540,8 @@ class Generator:
                 for (fo, fe) in self._fill_runs(r):
                     at = self.map_offset(fo)
                     left = fe - fo - 1 - self.shrink.get(fo, 0)
-                    if at is not None and at > last and left > 0 and (fe == stop or p.kind[fe] != 0):
+                    if at is not None and at > last and left > 0 and (fe == stop or p.kind[fe] != 0) \
+                            and not self._in_unit(fo, fe):
                         fills.append((-left, fo))
             for (neg, fo) in sorted(fills):
                 if need <= 0:

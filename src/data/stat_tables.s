@@ -267,7 +267,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_Werewolf)
     .addr .loword(FrameList_Werewolf)
     .incbin "assets/vm/ai_types.bin", $1FF, $3
-    .addr .loword(SpriteFrames_D3+1024)
+    .addr .loword(SpriteFrames_D2+1024)
     .incbin "assets/vm/ai_types.bin", $204, $1
     .addr .loword(AnimTable_ShadowX3)
     .addr .loword(AttackTable_Boomerang)
@@ -379,7 +379,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_MimicBox)
     .addr .loword(FrameList_MimicBox)
     .incbin "assets/vm/ai_types.bin", $2DF, $3
-    .addr .loword(SpriteFrames_D3)
+    .addr .loword(SpriteFrames_D2)
     .incbin "assets/vm/ai_types.bin", $2E4, $1
     .addr .loword(AnimTable_ShadowX3)
     .addr .loword(AttackTable_Sword)
@@ -515,7 +515,7 @@ Ai_TypeTable:
     .addr .loword(FrameList_ArmoredMan)
     .addr .loword(FrameList_ArmoredMan)
     .incbin "assets/vm/ai_types.bin", $3EF, $3
-    .addr .loword(SpriteFrames_D3+512)
+    .addr .loword(SpriteFrames_D2+512)
     .incbin "assets/vm/ai_types.bin", $3F4, $1
     .addr .loword(AnimTable_ShadowX3)
     .addr .loword(Anim_CharAttackTables)
@@ -1555,7 +1555,7 @@ Ai_TypeTable:
     .addr .loword(Anim_CharFrameLists)
     .addr .loword(Anim_CharFrameLists)
     .incbin "assets/vm/ai_types.bin", $E9F, $3
-    .addr .loword(SpriteFrames_D2+1410)
+    .addr .loword(SpriteFrames_D3+1410)
     .incbin "assets/vm/ai_types.bin", $EA4, $1
     .addr .loword(AnimTable_MagicLock)
     .addr .loword(AnimTable_MagicLock)

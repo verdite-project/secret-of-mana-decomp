@@ -113,10 +113,13 @@ On the current tree:
 - lint ends `lint: 0 error(s), 0 warning(s)`;
 - `--mod` without changes gives the base SHA-1 (`MOD BUILD OK ... (identical to baserom.sfc)`).
 
-**Rotate build** (`--shift rotate`): 848,591 bytes moved, static check OK, 0 unexpected bytes,
-`alignment ... 4 rule(s), 0 fix(es), 0 broken`. Compared with the original (the video, apu and
-spc columns of play_sword, status_screens and status_party were run on the current rotate
-build; those of attract and play_blind on the build before the two fixes that the job runs
+**Rotate build** (`--shift rotate`): 845,847 bytes moved, static check OK, 0 unexpected bytes,
+`alignment ... 6 rule(s), 0 fix(es), 0 broken`. Compared with the original (the video, apu and
+spc columns of play_sword were run on the current rotate build, with the `ppu` and `spcio`
+channels too: spcio identical, 10,143,570 port reads; ppu differs in frames 1,895-4,637 and
+25,044-25,151, picture identical, see "Original stray reads" below; those of status_screens and
+status_party on the rotate build before the frame-bank, frame-hold and pinned-tile fixes
+below; those of attract and play_blind on the build before the two fixes that the job runs
 below led to, which differs from the current one in 20 bytes, the fixed words; the newgame and
 sword inputs are the first 7,649 and 13,592 frames of play_sword; the WRAM column comes from an
 earlier rotate build; status_party starts from a battery file, `compare.py --sram
@@ -137,10 +140,11 @@ The 9 frames are the same on every input: 1,872, 1,875, 1,889-1,890, 2,919, 2,92
 
 **Pad build** (`--shift pad=16,data=16,cdl=merged.cdl`). An area that has room for some but not
 all of its insertions takes the ones that fit (address order), so every area with any room is
-shifted: C1, 02, C8, CA, D2, D3, D9, DB and DC (57 insertions of 16 bytes), 291,223 bytes moved,
-static check OK, `alignment ... 4 rule(s), 1 fix(es)` (one fill byte left out at DB:F82E). The
-other areas have no free byte at all. (The video, apu and spc columns of play_sword are from
-the current pad build; attract is from the build before the zero-word fix below, the WRAM
+shifted: C1, 02, C8, CA, D2, D3, DB and DC (48 insertions of 16 bytes), 259,114 bytes moved,
+static check OK, `alignment ... 6 rule(s), 1 fix(es)` (one fill byte left out at DB:F82E). The
+other areas have no free byte at all; D9 has room only in front of the pinned `D9:FFE0`. (The
+video, apu and spc columns of play_sword are from the current pad build, with spcio identical
+and ppu differing only in frames 25,044-25,151, the colour triple read below; attract is from the build before the zero-word fix below, the WRAM
 column from an earlier one.)
 
 | Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
@@ -149,7 +153,7 @@ column from an earlier one.)
 | play_sword | 25,592 | identical | identical | identical | 0 |
 
 **Data-only pad build** (`--shift data=16,cdl=merged.cdl`, insertions only in front of data
-ranges, 50 insertions in the same 9 areas, 293,648 bytes moved, static check OK). An earlier
+ranges, 40 insertions in the same 8 areas, 261,424 bytes moved, static check OK). An earlier
 build of this kind gave play_sword video, apu and spc identical and WRAM 0 frames with
 unexplained bytes; the current one was not run in the emulator.
 
@@ -243,6 +247,82 @@ bank C8, by keeping the area `fixed`.
   actor was a character, which takes its frame list from `Anim_FrameListPointers`. After the
   fix no word of the columns +2, +5, +7, +$B, +$D of the 256 records is a number other than
   `$FFFF`.
+- **The frame bank of the type records (`Ai_TypeTable` +2, D0:0000).** Found by a door job (door
+  `$304`, map `$048`) and a monster job on the same map: video from frame 167, apu from 243. The
+  traces first differ at C0:F657 (`lda [spriteFramePtr]`, `Sprite_ParseFrame`): the record copy at
+  C1:DFEC had taken the +2 word of type `$2E` (D0:02E2, `$0000`) as `$15E0` in the rotated ROM,
+  the image of D3:0000, but the actor reads it in bank D2. The word is read in the bank
+  `Actor::frameBank` holds, and the code that sets it decides the bank of every record:
+  `Entity_TrySpawn` gives `$D2` to a type with bit 7 and `$D3` to the others (C0:DE83),
+  `Party_InitCharacter` gives `$D2`, and `Stats_InitActor` gives `$D2` to an actor that
+  `Stats_ClassifyActor` marks `ACTOR_KIND_SHADOW_X`: types `$20`, `$2E` and `$3F` (C0:5712). Every
+  other change of `typeId` keeps the bank: the status forms of `Combat_UpdateStatusForm`
+  (characters: `$E4`-`$E6`, `$EC`-`$EF`, `$F0`-`$F5`, `$F6`-`$F8`; monsters: `$83` and the
+  `Combat_TransformTypes` `$00`-`$17`), the remains of `Monster_HandleDefeat` (`$F9`-`$FF`,
+  `$00`-`$07`), and the AI's clones (`act_43`) and type changes (`act_81`). The decoded AI scripts
+  were walked from every type's entry: all 31 `act_43` and 19 `act_81` are reached from monster
+  types (bank D3) or from the remains, whose script turns a remains object with
+  `COMBAT_FLAG_CHEST` into the chest, type `$EA` (`act_81 $05, $EA`). So `$EA` is read in bank
+  D3 too (its word `$0582` lies in the D3 table, next to the remains'), while it had been typed
+  D2 with the other records from `$84` on; no map list spawns `$EA`. Shadow X cannot become `$83`
+  or a transform type: their `statusProtect` is `$7FFF` and `Combat_ApplyStatus` strips protected
+  statuses. Type `$56` shares the Shadow X AI script but is not classified as Shadow X and no map
+  spawns it; it stays D3. Fix: the `D0:0002` run is split around `$20`, `$2E` and `$3F` (bank D2)
+  and the `D0:0842` run around `$EA` (bank D3). The rotated ROM changed in those 8 bytes. Both
+  jobs are then identical in video, apu, spc, map and the `ppu` channel. The pad build moves D2
+  and D3 by the same amount and cannot show this gap.
+- **A held frame in the set-up sprite scripts (bank C1).** Found by a forced boss job (type `$66`
+  on map `$077`): the rotated ROM crashed at frame 6,959; video differed from 5,896. Both ROMs read
+  C7:D86E at C2:1A9D (`SetupObj_BuildFrame`); the word came from the sprite script at C1:6AA8,
+  which the set-up codec had not reported as a pointer. A frame entry with delay 0 holds its frame
+  (`SetupObj_UpdateAnimation` steps no further while `animDelay` is 0), and the codec took it for
+  the end of the script; but an action script can set `animDelay` again (`poke $009E, $0003`,
+  C2:3931 in the trace), and the script goes on with the next entry. The codec now walks on after
+  a delay-0 entry while the next byte lies before the next script start of the table
+  (docs/formats/setup-sprites.md): of the 211 delay-0 entries, 207 stand right before another
+  script and one after the last script, three are holds inside a script, and the three words after
+  them (C1:6A38, C1:6AA8, C1:6B14, all bank C7) are now label words of the codec and pointer
+  fields. The rotated ROM changed in those 6 bytes.
+- **Tile pages read past the fixed part of bank DC.** Found by a forced boss job (type `$65` on map
+  `$13D`) and a door job (door `$19F`): VRAM `$6C00-$6FFF` differed (video in single frames
+  92-96). `TileGfx_LoadAnimatedTiles` DMAs page n from DC:8000 + (n & $3F) * $200, with n read from
+  the fixed `TileAnim_Entries` through the unmasked map header byte (original-bugs.md). Of the
+  pages past the fixed file (DC:F927), only `$3F` can be requested (all 256 header values checked
+  against C8:0400-0646): the `$FF` fill of the list-mode maps gives DC:FE00-FE7F, inside the Fx
+  tables of `fx/effect_data.s`, which the rotate moved. The original reads those bytes as tiles
+  too. Fix: the bank from the codec range `Fx_EffectData2` (DC:FC05) to its end keeps its address
+  in every shifted build (`align DC:FC05-DD:0000 $10000` with a `unit`, below).
+- **Tile-stream words of a previous type (`<tile bank>:FFE0`).** Found by an item job on map `$0F9`
+  with the `ppu` channel: 86 VRAM bytes differed from frame 3,126, picture identical.
+  `Sprite_StreamCharacterTiles` streamed actor 1 (tile bank `$DC`, tileBase `$4BC0`) from DC:FFE0,
+  the last tile of `Gfx_CreditsTiles`. `Sprite_ParseFrame` makes a stream address tileBase +
+  (word & `$3FF0`) * 2, at most tileBase + `$7FE0`, which cannot reach `$FFE0` from `$4BC0`; so the
+  word was left in `tileStreamList` by the actor's previous type, tile `$3FF` of a pool at `$8000`,
+  and streamed with the new bank. The banks `tileBank` can hold are D5-DA and DC
+  (`Object_LoadTypeRecord`: `$D5` + bits 2-4 of record byte 1; no record uses DB; in the opening
+  slot 6 copies slot 4's, which can be 0, below). D5-D8 and DA are fixed whole. D9:FFE0-FFFF is the
+  trailing fill of its area, which a padded build fills with the moved ring menu data, and types
+  `$0C` and `$11` (tileBase `$8000`) stream it as their tile `$3FF`; DC:FFE0 lies in the movable
+  `fx/effect_data.s`. Fix: `align D9:FFE0-DA:0000 $10000` (the 32 bytes typed, so they are no
+  longer free space) and the DC range above. The other bytes this job streamed (DC:F920-F9C0, the
+  code of `fx/evil_gate.s`) are stale words too, read as tiles in the original as well; they are not
+  pinned. It is not an "absent piece" marker: the `cmp #$FFE0` in `Object_DrawShadow` and
+  `Object_FindFreeOrOffscreenSlot` compare screen coordinates (-32).
+- **A `unit` split by the padded builds (tool bug).** Found with the `ppu` channel in
+  `magic_forced.inp` on the pad build: 10 CGRAM bytes differed in frames 4,510-5,891, picture
+  identical. `RingMenu_BuildPalettes` reads past `RingMenu_IconColours` for an empty ring entry
+  (D2:E180-E1A9, original-bugs.md); `unit D2:C900-D2:E536` should have kept the table and those
+  bytes together, but the pad build moved D2:C900-DAB0 by +$B0 and D2:DB80-E536 by -$20. The
+  insertions respected the unit; the room for them did not: `plan_layout` (tools/dis/gen.py) took
+  fill bytes from a run inside the unit (D2:DAB0-DB80). Fill runs that overlap a `unit` are now
+  never shrunk (also in the alignment step). Of the 15 units this was the only one split, in the
+  pad build and in the data-pad build of the previous tree; none is split in the current rotate,
+  pad and data-pad builds (checked byte by byte through each shift map). The same fill selection
+  in `tools/modbuild.py` (`--mod` growth) does not skip units yet. With the fix the pad build
+  puts 6 insertions into D2 instead of 13 and moves the whole unit by one amount;
+  `magic_forced.inp` is then identical in video, apu and `ppu` for 6,341 frames, and spc
+  differs in 144 frames from 5,079 (kind 4 of "Differences that are not gaps", 16 more idle
+  passes).
 
 ### Jobs run on both ROMs
 
@@ -296,6 +376,23 @@ code bytes (80.1 %; the recorded inputs alone 58,355, 30.6 %).
   every 24 frames, with equal instruction traces and equal VRAM, CGRAM and OAM where those were
   taken; the same jobs were identical in those frames when run again. The cause is in the
   comparison set-up, not in the ROM, and was not found. Such runs are not counted.
+
+**Run again on the current rotate build.** 19 jobs, those that had shown a gap and those
+that still differed, were run again on the current rotate build from states made for it, with
+the `ppu` channel (VRAM, CGRAM and OAM at each frame end) added:
+
+| Result | Jobs |
+|---|---|
+| identical in video, apu, spc, map and ppu | door `$304`, the monster job on map `$048`, boss `$66` map `$077` (the three that showed the gaps above) |
+| video, apu and spc identical, ppu differs: original stray reads ("Differences that are not gaps") | boss `$65` map `$13D` and door `$19F` (39 frames, tile page `$3F`), the spell job behind door `$182` (page `$3F` at the dumped frame), door `$187` (164 frames, not dumped), the item job on map `$0F9` (stale tile words into `fx/evil_gate.s`; also 3 spc frames) |
+| traced, kind 2 (Mode 7 split) | the flight with the drum: 96 video frames from 830 (BGMODE written at dot 269 against 272 on scanline 95) |
+| traced, kind 3 (late HDMA) | boss `$5C` map `$08F`: 53 video frames from 651, CGRAM only |
+| pattern of kind 3, not traced to the colour words | boss `$5C` in a second state (27 frames; HDMAEN written at the same dot in both ROMs, 10 CGRAM bytes differ), boss `$61` (17; CGRAM only, one colour equals the work RAM word at 7E:00D6, a pointer), boss `$5E` map `$16C` (17; its ppu differs from frame 64 by the tileset read past bank DF), `$78` (5), `$6B` (2), `$72` (1), the monster job `$193` (1), the spell job at level 8 (6) |
+| picture differs with equal picture data, spc frames | door `$080` (10 video frames, 130 spc) |
+
+In every one the writes to the sound CPU are identical in every frame. A job that forces the
+chest chance of the monsters on map `$023` was made to spawn type `$EA`; no monster died in
+4,000 frames, so the chest record's bank is proven from the code only.
 
 ### Timing differences (proven)
 
@@ -378,6 +475,60 @@ The 9 WRAM frames are the same mechanism, traced:
   The DMA alignment is the emulator's model of the hardware, measured in the emulator; it was
   not checked on a console.
 
+## Differences that are not gaps
+
+A shifted ROM differs from the original in single frames or short stretches in four ways, each
+traced. The opt-in channels of `compare.py` tell them apart: `spcio` (every value the sound CPU
+reads from its ports) and `ppu` (VRAM, CGRAM and OAM at the frame end) separate "the same data
+at another moment" from "other data".
+
+1. **Sound snapshot.** The `spc` channel hashes the sound CPU's memory at the frame end; the main
+   CPU reaches that point a few cycles earlier or later, so the snapshot catches the sound
+   program 2 to 8 of its cycles off. Every differing frame has a different SPC cycle count at the
+   snapshot, and `spcio` is identical: 10,143,570 reads in `play_sword.inp`. Mechanism: "Timing
+   differences" above.
+2. **Mode 7 split.** On the flight screens the IRQ handler at C0:8A4B writes BGMODE at the end of
+   scanline 103. It is entered up to 10 dots later depending on the instruction it interrupts, so
+   the write falls before or after the last pixel of the line: one pixel (row 102, x 255)
+   differs, VRAM, CGRAM and OAM are identical.
+3. **Late HDMA enable.** In frames where the original enables HDMA after the frame has begun
+   (`STA HDMAEN` at C0:C15C on scanline 0 or 1), its tables write work RAM bytes that hold
+   addresses (the event script pointers at 7E:00D0, the saved display state at 7E:05F0) into
+   CGRAM. The colours differ in that frame because the addresses do (the Aegagropilon frames under
+   "Forced-state runs" are this case).
+4. **A pointer used as a count.** `MagicLevels_ShowDetail` (C7:649E) counts its spell loop with
+   Y, which each printed row overwrites with the address where its description ended
+   (original-bugs.md). The loop then idles that many times: 36,558 passes in the original, 55,490
+   in the rotated build (the descriptions move by `$49F4`), 16 more in the padded build. The
+   magic-level detail screen is complete about 2 frames later in the rotated build; the later
+   differences of `magic_forced.inp` follow from the lost frames (held presses seen in another
+   frame). Data is equal before and after (VRAM, CGRAM, OAM at frames 5,060-6,110).
+
+**Original stray reads that a moved ROM reproduces with other bytes.** The original reads bytes
+that are not meant for the reader; a moved ROM reads the same addresses, or the same objects, and
+gets the bytes that are there now. None of these is on screen in the runs made; the `ppu` channel
+shows them.
+
+- Tilesets past the end of bank DF read `C0:0000` (docs/formats/maps.md): map `$16C` (`DF`/`E0`
+  DMA of $940 bytes at C1:F50F), map `$0E0` after the flight landing, and the map behind door
+  `$118` (run `CC:E6DB`, list 15).
+- `Sprite_StreamObjects6To8Tiles` (C1:ABC7) streams slot 6 from `00:CB00`, code, in the opening
+  (`Trigger_SetupForMap`, original-bugs.md).
+- `WindowEdit_CopyColourTriple` (C7:6106) reads 6 bytes up to `$FFFF` past `Pal_WindowColourSets`
+  with a stale high byte (D3:8D80 in `play_sword.inp`, frames 25,044-25,151); the padded build
+  differs there too (original-bugs.md). `menu_settings.inp`, which uses the window editor,
+  differs in the same way in frames 4,599-4,962 on the rotate and the pad build (ppu channel
+  only; not dumped).
+- `RingMenu_BuildPalettes` (D0:CB1F) reads D2:E180-E1A9 for an empty ring entry; the bytes are in
+  the same `unit` as the table and follow it.
+- Tile page `$3F` (DC:FE00-FE7F) holds the two pointer words of the Fx definition at DC:FE72
+  (`ptrfield` D1 and C8); they follow their targets, so 4 bytes of each 32-byte row of that page
+  differ in VRAM (`$6C7A`-`$6FFF`), picture identical (bosses2 type `$65` map `$13D`, door `$19F`).
+- Stale tile-stream words other than `$FFE0` (DC:F920-F9C0 in the item job on map `$0F9`) read
+  code of `fx/evil_gate.s` as tiles.
+
+The `<tile bank>:FFE0` reads and the rest of page `$3F` keep their addresses (gaps above).
+
 ## Areas that stay fixed
 
 These ranges are marked `fixed` in `db/modules.txt`; the reasons are also in the comment at
@@ -395,6 +546,8 @@ its top.
 | `D4:0000-D5:0000` | weapon / effect sprite tiles: `Gfx_ExpandTilesForActor` gets bank `$D4` and Y = tile number * 24 from the bank start (C1:86C6, C0:EA31) |
 | `D5:0000-D9:FC00`, `DA` | sprite tile pools: type records give the first tile as a 64-byte unit number and bank - `$D5` |
 | `DC:0000-DC:F927`, `DD-DF` | map tiles: type 6 run lists address DC:0000 + index * 32 through banks DC-DF; tile animation DMAs from bank `$DC` at `$8000 + n * $200` |
+| `DC:FC05-DD:0000` | not `fixed` but pinned (`align ... $10000` and a `unit`): tile animation page `$3F` (DC:FE00-FE7F) and tile `$3FF` of a pool at `$8000` (DC:FFE0) are read as bank + computed offset. The area `BANK_DC_3` is therefore not rotated |
+| `D9:FFE0-DA:0000` | pinned the same way: tile `$3FF` of the D9 pool for tileBase `$8000`. The 32 bytes are typed, so the area `BANK_D9` has no free space left and is neither rotated nor padded |
 
 Making any of these movable means changing the code that computes the address (adding a base
 symbol). That changes bytes, so it cannot be done in a byte-identical tree.
@@ -719,16 +872,26 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   `Spell_LaunchMissiles` (C1:87AF) takes the word only after `Spell_SetupMissiles` accepted the
   spell's kind; that no spell with a zero word gets there was read from the code, not run, and
   the records were not checked one by one.
-- **Single-frame differences in the job runs**: nine jobs differ in single video frames and
-  eleven in single spc frames ("Jobs run on both ROMs"); none of them was traced.
+- **Short differences in the job runs**: of the jobs run again on the current rotate build
+  ("Jobs run on both ROMs"), the longest were traced to kinds 1-3 of "Differences that are not
+  gaps" (the flight with the drum: kind 2; boss type `$5C` map `$08F`: kind 3); the others
+  (type `$5C` in a second state, `$61`, `$5E`, `$78`, `$6B`, `$72`, monster job `$193`, the
+  spell job at level 8, door `$080`; 1 to 27 picture frames) were classified by their pattern
+  only: video and the
+  picture data differ in exactly the same single frames, as in kind 3, or (door `$080`) the
+  picture differs while the picture data at each frame end is equal; their spc frames, with
+  identical writes to the sound CPU, fit kind 1.
 - **Tileset runs past DF:FFFF**: five type 6 runs of the tile graphics lists 3, 7, 15 and 16 read
   their tail from E0:0000, which on this 2 MB HiROM cartridge is C0:0000 (up to `$AC0` bytes of the
   code at the start of bank C0, [formats/maps.md](formats/maps.md)). The rotate build moves that
   code, so those VRAM tiles differ in the shifted ROM. The recorded inputs show identical video;
   whether a map displays those tiles was not checked.
-- **Records used in two frame banks**: an AI spawn or transform (`aiActionArgs`) can give a
-  cloned monster (frameBank $D3) a type of $80 or more; such a record's +2 word would need to
-  be valid in both D2 and D3. Not checked against the AI scripts.
+- **Records used in two frame banks**: checked against the AI scripts (gap entry "The frame bank
+  of the type records"): the clones and type changes of the scripts reach only `$00`-`$4F`
+  targets and the records `$EA`, `$FB`, `$FC`, `$FE`, all from bank-D3 actors, and no record
+  is read in both banks. Not run: a Shadow X entity spawned while `mapEntityMode` bit 7 is clear
+  would keep `$D3` until `Entity_InitMonster` runs; the only map that spawns them (`$048`) was
+  traced with `$D2`.
 - **WRAM: 7 bytes in 9 frames** (the same on newgame, sword, play_blind and play_sword; attract
   and the pad builds have none): timing of the CC piece reader and the C8 tileset stream (see
   "Timing differences"). Proven by instruction traces for both windows, 7F:D018 (frame 2,927,
