@@ -797,8 +797,8 @@ Menu_SelectActiveController:
     rts
 
 ; Loads the menu sprite graphics: the first $100 bytes of each of Gfx_ObjTiles_ShadowX1, ShadowX2 and ShadowX3 to VRAM
-; $4300 on; on the status screen also $200 bytes from CC:FE00 and the 128 bytes of
-; Pal_MenuCharacters to CGRAM $C0; then 3 palettes to CGRAM $90: colour 0 gets junk ($C8C8,
+; $4300 on; on the status screen also Gfx_StatusFlagSprites ($200 bytes, on at VRAM $4480 =
+; sprite tiles $48-$57) and the 64 colours of Pal_StatusFlagSprites to CGRAM $C0; then 3 palettes to CGRAM $90: colour 0 gets junk ($C8C8,
 ; then $0202 and $0101; transparent anyway), colours 1-15 come from Pal_Sprites+$F00 on
 ; (DB = $C8 for that copy).
 Menu_LoadCharacterSprites:
@@ -828,16 +828,16 @@ Menu_LoadCharacterSprites:
     bne @loadPalettes
     ldx #$0200
     stx a:.loword(uiDmaSize)
-    ldx #.loword(Pal_MenuCharacters+128)
+    ldx #.loword(Gfx_StatusFlagSprites)
     stx a:.loword(uiDmaSource)
-    lda #^(Pal_MenuCharacters+128)
+    lda #^Gfx_StatusFlagSprites
     jsl Menu_DmaVramFar
     lda #$C0
     sta f:CGADD
     ldy #$0080
     ldx #$0000
 @copyStatusColour:
-    lda f:Pal_MenuCharacters,x
+    lda f:Pal_StatusFlagSprites,x
     sta f:CGDATA
     inx
     dey

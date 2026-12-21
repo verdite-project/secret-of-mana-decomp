@@ -7,7 +7,7 @@
 .segment "BANK_CC"
 
 .export Credits_Colours, Credits_StepHandlers, Credits_CharHandlers, MapPieces_Data_CC, Pal_Maps
-.export Map_TileGraphicsLists, MapPieces_Data_CC_Added, Pal_MenuCharacters
+.export Map_TileGraphicsLists, MapPieces_Data_CC_Added, Pal_StatusFlagSprites, Gfx_StatusFlagSprites
 
 Credits_Colours:
     .incbin "assets/gfx/ui/credits_colours_CC0B5B.bin"
@@ -117,5 +117,8 @@ Map_TileGraphicsLists:
 MapPieces_Data_CC_Added:
     .incbin "assets/maps/pieces_CC_high.bin"
 
-Pal_MenuCharacters:
-    .incbin "assets/gfx/ui/menu_char_colours_CCFD80.bin"
+Pal_StatusFlagSprites:
+    .incbin "assets/gfx/ui/status_flag_colours_CCFD80.bin"
+
+Gfx_StatusFlagSprites:
+    .incbin "assets/gfx/ui/status_flag_sprites_CCFE00.bin"

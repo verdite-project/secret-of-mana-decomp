@@ -295,8 +295,13 @@ C2:FFDC C3:0000 pal sprites/unused_colours_C2FFDC label=Unused_GreyRampColours c
 C7:FB00 C7:FBA0 tiles world/compass_tiles_C7FB00 label=Gfx_WorldMapCompassTiles fmt=2 cols=10 note=10-tiles,-$A0-bytes-to-VRAM-$7000-(C1:FDB8,-from-WorldMap_Init)
 C7:FBE0 C7:FC00 pal ui/menu_colours_C7FBE0 label=Pal_Menu cols=16 note=16-colours-to-CGRAM-$20-(Menu_LoadGraphics-C0:1F97);-colour-0-also-by-C0:20E4
 C7:FC00 C8:0000 tiles ui/menu_bg_C7FC00 label=Gfx_MenuBgTiles fmt=4 note=32-tiles,-$400-bytes-to-VRAM-$4000-(Menu_LoadGraphics-C0:1F97)
-# Menu character colours: 20 rows of 16 colours; Menu_LoadCharacterSprites (C7:5E53) reads the first 8 rows (coverage).
-CC:FD80 CD:0000 pal ui/menu_char_colours_CCFD80 label=Pal_MenuCharacters cols=16 note=20-x-16-colours;-the-first-8-rows-read-by-Menu_LoadCharacterSprites-(C7:5E53)
+# Status screen flag sprites, both loaded by Menu_LoadCharacterSprites on the status screen: 4 rows of 16
+# colours copied to CGRAM $C0 (sprite palettes 4-7), then $200 bytes DMA'd to VRAM $4480, after the three
+# $100-byte blocks sent to $4300 (OBSEL 2: sprite tiles $48-$57, 4bpp).  Status_DrawFlagSprites draws them
+# as 16x16 sprites of four tiles in the order top-left, top-right, bottom-left, bottom-right (tile word
+# $1848 + 0/4/8/12, palette 4 + flag / 2).
+CC:FD80 CC:FE00 pal ui/status_flag_colours_CCFD80 label=Pal_StatusFlagSprites cols=16 note=4-x-16-colours-to-CGRAM-$C0-(Menu_LoadCharacterSprites)
+CC:FE00 CD:0000 tiles ui/status_flag_sprites_CCFE00 label=Gfx_StatusFlagSprites fmt=4 block=2 cols=8 note=16-sprite-tiles-$48-$57-(4-sprites-16x16)-to-VRAM-$4480-(Menu_LoadCharacterSprites)
 # Credits: 3 colours before each copy of the credits command table (CC:0B61 and its duplicate C9:FFE1).
 CC:0B5B CC:0B61 pal ui/credits_colours_CC0B5B label=Credits_Colours cols=3 note=3-colours-(credits-engine,-bank-CC)
 C9:FFDB C9:FFE1 pal ui/credits_colours_C9FFDB label=CreditsDup_Colours cols=3 note=3-colours-(the-duplicate-credits-engine-in-bank-C9)
