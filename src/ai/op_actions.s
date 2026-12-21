@@ -350,11 +350,11 @@ Ai_OpMoveAlongVelocity:
     beq @testY
     bit z:@staleStackByte               ; bit z:$80 tests a stack-frame byte, not the sign of the speed (original slip)
     beq @right
-    lda #$02
+    lda #AI_DIR_LEFT
     sta z:@direction
     bra @testY
 @right:
-    lda #$01
+    lda #AI_DIR_RIGHT
     sta z:@direction
 @testY:
     lda a:Actor::ySpeed,y
@@ -362,12 +362,12 @@ Ai_OpMoveAlongVelocity:
     bit z:@staleStackByte               ; same slip for ySpeed
     beq @down
     lda z:@direction
-    ora #$08
+    ora #AI_DIR_UP
     sta z:@direction
     bra @testNone
 @down:
     lda z:@direction
-    ora #$04
+    ora #AI_DIR_DOWN
     sta z:@direction
 @testNone:
     lda z:@direction
@@ -883,7 +883,7 @@ Ai_OpChangeType:
     jmp Ai_AdvanceAndYield
 
 ; Opcode EB act_c0 $a, $b: aiAction = AI_ACTION_SOUND, aiActionArgs = a, b and a
-; pan clamp((screenX / 2 + 4) / 8, 1, 15) (Ai_RunAndApplyAction sends them as
+; pan clamp((screenX low byte / 2 + 4) / 8, 1, 15) (Ai_RunAndApplyAction sends them as
 ; soundCommand / soundOperands). In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step).
 ; Returns A = 0 (the script yields until the next frame).
 Ai_OpPlaySound:

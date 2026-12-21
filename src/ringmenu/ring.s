@@ -44,7 +44,7 @@ RingMenu_OpenScreen:
     sep #$20
     .a8
     xba
-    bit #$40
+    bit #.hibyte(JOY_Y)
     beq @startOpening
     lda #$08
     tsb a:ringResultFlags
@@ -77,12 +77,12 @@ RingMenu_HandleRotateInput:
     bit #.hibyte(JOY_RIGHT)
     bne @directionPressed
     ldx #$01
-    bit #$02
+    bit #.hibyte(JOY_LEFT)
     bne @directionPressed
     lda a:ringStepActive
     bne @done
     lda a:ringRotateDir
-    beq @noRotation
+    beq @clearRedrawFlag
     lda #$04
     tsb a:ringFlags
     stz a:ringRotateDir
@@ -92,9 +92,9 @@ RingMenu_HandleRotateInput:
     lda a:ringRotateDir
     beq @startRotation
     cpx a:ringRotateDir
-    beq @noRotation
+    beq @clearRedrawFlag
     lda a:ringStepActive
-    bne @noRotation
+    bne @clearRedrawFlag
     bra @setDirection
 @startRotation:
     lda #$1E
@@ -102,7 +102,7 @@ RingMenu_HandleRotateInput:
 @setDirection:
     txa
     sta a:ringRotateDir
-@noRotation:
+@clearRedrawFlag:
     lda #$04
     trb a:ringFlags
 @done:
@@ -124,11 +124,11 @@ RingMenu_HandleSwitchInput:
     .i16
     lda a:ringPad+1
     ldx #$0001
-    ldy #$0002
+    ldy #RING_STATE_FLY_OUT
     bit #.hibyte(JOY_UP)
     bne @startSwitch
     ldx #$FFFF
-    ldy #$0004
+    ldy #RING_STATE_SHRINK
     bit #.hibyte(JOY_DOWN)
     beq @done
 @startSwitch:
@@ -136,13 +136,14 @@ RingMenu_HandleSwitchInput:
     sta a:ringAnimState
     txa
     sta a:ringAnimDir
-    lda #$40
+    lda #RING_ENTRY_PICKED
     trb a:ringModeFlags
 @done:
     rts
 
 ; X (ringPad bit 6), with the ring idle, shows the rings of the next character
-; (RingMenu_NextCharacter): reloads that character's ring, flies the ring in again and waits
+; (RingMenu_NextCharacter): reloads that character's ring, opens it again (state 1,
+; RingMenu_LeaveSpellListAndReopen; ringModeFlags bits 3, 6, 7 cleared) and waits
 ; for X to be released. Always falls through into RingMenu_HandleButtons.
 RingMenu_HandleCharacterInput:
     sep #$30
@@ -159,7 +160,7 @@ RingMenu_HandleCharacterInput:
     jsr RingMenu_LoadCharacterRing
     jsr RingMenu_LeaveSpellListAndReopen
     sep #$20
-    lda #$48
+    lda #RING_EQUIPMENT|RING_ENTRY_PICKED
     trb a:ringModeFlags
 @waitRelease:
     jsr RingMenu_NextFrame
@@ -195,7 +196,7 @@ RingMenu_HandleButtons:
     jsl RingMenu_SaveCursor
     sep #$20
     .a8
-    lda #$40
+    lda #RING_ENTRY_PICKED
     bit a:ringModeFlags
     beq @checkSubRing
     trb a:ringModeFlags
@@ -216,7 +217,7 @@ RingMenu_HandleButtons:
     lda a:ringModeFlags
     bit #RING_EQUIPMENT
     beq @leaveSubRing
-    lda #$C8
+    lda #RING_EQUIPMENT|RING_ENTRY_PICKED|RING_SPIRIT_SPELLS
     trb a:ringModeFlags
     lda #RING_SETTINGS
     sta a:ringIndex
@@ -238,7 +239,7 @@ RingMenu_HandleButtons:
     rep #$20
     .a16
     jsr RingMenu_NextFrame
-    and #$4000
+    and #JOY_Y
     bne @waitYRelease
     bra @checkB
 @closeRing:
@@ -268,7 +269,7 @@ RingMenu_HandleButtons:
     lda a:ringIndex
     dec a
     bne RingMenu_HandleSelect
-    lda #$80
+    lda #RING_SPIRIT_SPELLS
     bit a:ringModeFlags
     bne RingMenu_HandleSelect
     tsb a:ringModeFlags
@@ -283,7 +284,7 @@ RingMenu_LeaveEquipmentRings:
     .a8
     lda #RING_SETTINGS
     sta a:ringIndex
-    lda #$CA
+    lda #RING_SELECTION_DONE|RING_EQUIPMENT|RING_ENTRY_PICKED|RING_SPIRIT_SPELLS
     trb a:ringModeFlags
 
 ; Reopens the ring, sets ringFlags bit 2, waits for B and Y to be released.
@@ -346,7 +347,7 @@ RingMenu_HandleSelect:
 RingMenu_ClearSelectPending:
     sep #$20
     .a8
-    lda #$02
+    lda #RING_SELECTION_DONE
     trb a:ringModeFlags
     rep #$30
     .a16
@@ -374,7 +375,7 @@ RingMenu_AnimateUntilIdle:
 RingMenu_LeaveSpellListAndReopen:
     sep #$20
     .a8
-    lda #$80
+    lda #RING_SPIRIT_SPELLS
     trb a:ringModeFlags
 
 ; Starts the opening animation of the current ring (state 1, direction 1) and lays it out.
@@ -404,7 +405,7 @@ RingMenu_WaitYReleased:
     rep #$20
     .a16
     jsr RingMenu_NextFrame
-    and #$4000
+    and #JOY_Y
     bne RingMenu_WaitYReleased
     rts
 
@@ -435,7 +436,7 @@ RingMenu_WaitFrame:
 @waitVblankStart:
     lda a:HVBJOY
     bpl @waitVblankStart
-    lda #$08
+    lda #NMI_REQUEST_OAM
     tsb z:nmiRequest
     jsl RingMenu_UpdateHelpText
     rep #$20
@@ -723,7 +724,8 @@ Shop_Setup:
 
 ; When the shown character (X) is not the owner (Y), shows ringLastCharacter or the next
 ; one if free (RingMenu_TestFreeCharacter), else the mask at RingMenu_CharacterMasks +
-; ringLastCharacter + 2 unchecked. In: X, Y = characters 0-2. Out: ringCharacter.
+; ringLastCharacter + 2 unchecked. In: X, Y = high bytes of the two actor offsets (0, 2, 4),
+; only compared with each other. Out: ringCharacter.
 RingMenu_PickShownCharacter:
     sep #$30
     .a8
@@ -757,7 +759,7 @@ RingMenu_GetDrivenMask:
 
 ; Tests character RingMenu_CharacterMasks[X]: Out: A = its bit (non-zero) when no controller
 ; drives it, its actor byte 0 is 1 and it is not dead (status bit 15, read back through
-; charDeadBit+1); else A = 0.
+; charDeadBit+1); else A = 0. Preserves X, changes Y.
 RingMenu_TestFreeCharacter:
     jsr RingMenu_GetDrivenMask
     .a8
@@ -803,7 +805,7 @@ RingMenu_CharacterMasks:
 ; ringCursors[ring] = ringSelectedIndex (the magic ring per character; in a spell list
 ; the spell index goes into spellCursors[spirit]); both skipped on the equipment rings
 ; (ringModeFlags bit 3). ringLastCharacter = ringCharacter unless it is the owner. Far
-; (RTL), called with JSL from this bank.
+; (RTL), called with JSL from this bank; returns A 16-bit.
 RingMenu_SaveCursor:
 @cursorBits = $01                       ; stack: ringSelectedIndex & 3, shifted into the spell slot's two bits of spellCursors
     rep #$30
@@ -816,7 +818,7 @@ RingMenu_SaveCursor:
     tax
     sep #$20
     .a8
-    lda #$08
+    lda #RING_EQUIPMENT
     bit a:ringModeFlags
     beq @saveRing
     jmp @checkOwner
@@ -887,7 +889,8 @@ RingMenu_SaveCursor:
     .a16
     rtl
 
-; Out: A = ringSelectedIndex = (ringCursor + ringFirstEntry) mod ringEntryCount. Far (RTL).
+; Out: A = ringSelectedIndex = (ringCursor + ringFirstEntry) mod ringEntryCount. Far (RTL);
+; returns A 8-bit.
 RingMenu_GetSelectedIndex:
     sep #$20
     .a8
@@ -931,7 +934,7 @@ RingMenu_AnimationStates:
     .addr .loword(RingMenu_StateFlyIn)
     .addr .loword(RingMenu_StateFlyOut)
 
-; State 4: radius - 10 per frame down to $10, then RingMenu_EndAnimationState.
+; State 4: radius - 10 per frame while it is $10 or more, then RingMenu_EndAnimationState.
 RingMenu_StateShrink:
     .a16
     cmp #$0010
@@ -996,8 +999,8 @@ RingMenu_SettleRing:
 ; ringTurnSpeed $12, ringOamPtr = oamBuffer + $48; places the cursor sprites (oamBuffer +
 ; $38) above the ring centre (below it in the buy shop; hidden while animating), shortens
 ; the last rotation step so the turn stops on an entry, draws the entries and jumps to
-; RingMenu_EndAnimationState; while ringRepeatDelay runs it goes to
-; RingMenu_DrawWithRepeatDelay instead.
+; RingMenu_EndAnimationState; on such a shortened step with ringRepeatDelay non-zero it goes to
+; RingMenu_DrawWithRepeatDelay instead (no RingMenu_EndAnimationState that frame).
 RingMenu_StateIdle:
     rep #$30
     .a16
@@ -1060,7 +1063,7 @@ RingMenu_StateIdle:
     asl a
     asl a
     clc
-    adc #$18C0
+    adc #.loword(ringEntrySprites)
     tax
     sep #$20
     .a8
@@ -1100,7 +1103,7 @@ RingMenu_DrawEntries:
     rep #$30
     .a16
     .i16
-    ldx #$18C0
+    ldx #.loword(ringEntrySprites)
     lda a:ringEntryCount
     and #$00FF
 @nextEntry:
@@ -1166,7 +1169,8 @@ RingMenu_DrawWithRepeatDelay:
 ; position updates ringCursor and plays the rotate sound. Converts angle and radius to a
 ; screen position (RingMenu_PolarToScreen; the buy ring is drawn turned by $200), hides
 ; it when off screen; an entry with state bit 7 blinks (entryBlinkTimer: hidden on counts
-; 5-9, count 9 resets it; tile + timer). Writes its OAM entry at ringOamPtr and, outside the
+; 5-9, count 9 resets it); an entry with state bit 15 gets the timer added to its tile word
+; while the timer is non-zero. Writes its OAM entry at ringOamPtr and, outside the
 ; buy shop, its owner marker 5 pixels down-right (hidden with the entry or at X >= $FB).
 RingMenu_DrawEntry:
 @angle = $01                            ; stack: RingEntrySprite::angle; + $0200 on the buy ring
@@ -1371,13 +1375,13 @@ RingMenu_EndAnimationState:
     and #$00FF
     tax
     lda a:ringRadius
-    cpy #$0005
+    cpy #RING_STATE_ENTER
     bne @checkExit
     cmp #$0024
     beq @nextState
     bra @done
 @checkExit:
-    cpy #$0006
+    cpy #RING_STATE_EXIT
     bne @nextState
     jsl RingMenu_HideSprites
     stz a:ringAnimState
@@ -1400,7 +1404,7 @@ RingMenu_StepRingIndex:
     sep #$30
     .a8
     .i8
-    lda #$08
+    lda #RING_EQUIPMENT
     bit a:ringModeFlags
     beq @checkSellShop
     lda a:ringAnimDir
@@ -1448,7 +1452,7 @@ RingMenu_StepRingIndex:
 @checkCharacter0:
     lda a:ringCharacter
     bne @store
-    cpx #$01
+    cpx #RING_MAGIC
     bne @store
     lda a:ringAnimDir
     bpl @store
@@ -1672,7 +1676,7 @@ RingMenu_SetOwnerMarker:
     lda @ownerTimes2,s
     asl a
     clc
-    adc #$082C
+    adc #.loword(oamBuffer+$2C)
 @storeMarker:
     sta z:RingEntrySprite::markerOam,x
     pla
@@ -1833,7 +1837,7 @@ RingMenu_ConfirmSelection:
     sep #$30
     .a8
     .i8
-    lda #$02
+    lda #RING_SELECTION_DONE
     trb a:ringModeFlags
     lda #$F0
     trb a:ringResultFlags
@@ -1857,7 +1861,7 @@ RingMenu_ConfirmSelection:
     cmp #RING_WEAPONS
     bcc @dispatch
     jsl RingMenu_SoundConfirm
-    lda #$40
+    lda #RING_ENTRY_PICKED
     bit a:ringModeFlags
     bne @dispatch
     tsb a:ringModeFlags
@@ -2059,7 +2063,7 @@ RingMenu_WriteSpellCast:
     .i16
     lda a:ringCharRecord
     clc
-    adc #$FFF0
+    adc #.loword(Actor::spellId-Actor::typeId)
     tax
     sep #$20
     .a8
@@ -2124,7 +2128,8 @@ RingMenu_WriteSpellCast:
     rts
 
 ; Out: carry set when the caster may cast: its effectState is 0 or $40 and the mp of the
-; casting character (actor 1 for character 1, else actor 2) >= menuSpellCost. Far (RTL).
+; casting character (actor 1 for character 1, else actor 2) >= menuSpellCost. Also A = that mp
+; - menuSpellCost (8-bit), X = $0186 / $0386 (the mp field from actors + $200). Far (RTL).
 RingMenu_CheckSpellCost:
     rep #$30
     .a16
@@ -2137,14 +2142,14 @@ RingMenu_CheckSpellCost:
     .a8
     lda f:$7E0000+Actor::effectState-Actor::effectState,x
     beq @checkMp
-    cmp #$40
+    cmp #EFFECT_NUMBER
     bne @cannotCast
 @checkMp:
-    ldx #$0186
+    ldx #Actor::mp
     lda a:ringCharacter
     and #$01
     bne @compareMp
-    ldx #$0386
+    ldx #.sizeof(Actor)+Actor::mp
 @compareMp:
     lda f:actors+.sizeof(Actor),x
     sec

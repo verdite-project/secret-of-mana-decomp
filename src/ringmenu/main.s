@@ -124,7 +124,7 @@ RingMenu_DimPaletteFar:
     jsl RingMenu_ZeroDpAndBank
     sep #$20
     .a8
-    lda #$01
+    lda #RING_TEXT_OFF
     tsb a:ringModeFlags
     jsl RingMenu_DimPalette
     bra RingMenu_ReturnFar
@@ -414,7 +414,8 @@ RingMenu_EndLoop:
     jsl RingMenu_CloseTextWindow
     jsl RingMenu_RestorePalette
 
-; Clears controllerNewButtons (both bytes) so the field does not see the press; RTS.
+; Clears controllerNewButtons (all three bytes: two overlapping 16-bit stores) so the field does
+; not see the press; RTS with A 16-bit.
 RingMenu_ClearNewButtons:
     rep #$20
     .a16

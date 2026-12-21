@@ -289,7 +289,7 @@ Ai_CheckPartyControl:
     sta z:@charactersLeft
     .i16
     ldx #$E000
-@loop1:
+@statusLoop:
     lda a:Actor::status,x
     and #$FFFF ^ (STATUS_TANGLED|STATUS_CONFUSED|STATUS_PYGMY|STATUS_TRANSFORMED|STATUS_MOOGLE|STATUS_POISONED)
     bne @letScriptRun
@@ -298,12 +298,12 @@ Ai_CheckPartyControl:
     adc #.sizeof(Actor)
     tax
     dec z:@charactersLeft
-    bne @loop1
+    bne @statusLoop
     sep #$20
     .a8
     lda #$03
     sta z:@controllersLeft
-@loop2:
+@controllerLoop:
     lda #$03
     sec
     sbc z:@controllersLeft
@@ -318,7 +318,7 @@ Ai_CheckPartyControl:
     beq @restartForLeader
 @nextController:
     dec z:@controllersLeft
-    bne @loop2
+    bne @controllerLoop
 @letScriptRun:
     sep #$20
     lda a:Actor::aiFlags,y
@@ -337,7 +337,7 @@ Ai_CheckPartyControl:
     pla
     bit #$02
     beq @notHeld
-    lda #$01
+    lda #AI_ACTION_STOP
     bra @setAction
 @notHeld:
     lda #$07
@@ -451,7 +451,7 @@ Ai_SetFacingMoveAction:
 ; In: X = actor (any mirror; Y = X & $1FFF | $E000). Actor slots 0-2 first pass
 ; Ai_CheckPartyControl. Steps the script until a handler returns 0 (at most 256 steps, then
 ; Ai_OpEnd restarts it), applies Ai_ReverseActionDirection and copies aiAction to aiLastAction.
-; Out: A = aiAction.
+; Out: A = aiAction, Y = the actor's $E000 record; X is not restored.
 Ai_Run:
 @stepsLeft = $01                        ; 0 = 256 steps
 @returnA = $02                          ; stack: high byte of the pushed X; the second PLA of the epilogue pulls it into A

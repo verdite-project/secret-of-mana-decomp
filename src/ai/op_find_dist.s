@@ -441,6 +441,8 @@ Ai_OpJnfindMonsterDistLe8:
 
 ; Returns A = slot of the first of the slots 3-5 that pass Ai_IsValidMonster whose distance class nearer than AI_DIST_FAR
 ; relative to the actor; A = $FF when none. In: Y = actor. Frame: $01 = loop count.
+; The test is cmp #$20 with bmi and bvs / bvc, and CMP leaves V alone: for slot 3 V is still the
+; opcode's entry value (V set inverts that test); for slots 4 and 5 the loop's 16-bit ADC has cleared it.
 Ai_FindMonsterDistLt20:
 @recordsLeft = $01                      ; records left to test
 @returnA = $01                          ; stack: saved DB slot; the epilogue PLA pulls it into A

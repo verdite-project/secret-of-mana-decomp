@@ -107,7 +107,8 @@ RingMenu_SineTermAt:
     rts
 
 ; Out: A = 1 when there is something to show: field menu: any armour in the inventory;
-; sell shop: any armour or item; buy / forge: always. Far (RTL).
+; sell shop: any armour or item; buy / forge: always. A is 8-bit with the zero flag from it;
+; X and Y are changed. The rule follows shopMode as it is at the call. Far (RTL).
 Inventory_HasEntries:
     rep #$30
     .a16

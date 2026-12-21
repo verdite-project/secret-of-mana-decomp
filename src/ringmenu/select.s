@@ -55,7 +55,7 @@ RingMenu_SelectSetting:
     jsr RingMenu_ResetResult
     sep #$20
     .a8
-    lda #$08
+    lda #RING_EQUIPMENT
     tsb a:ringModeFlags
     lda #RING_HEAD
     sta a:ringIndex
@@ -93,7 +93,7 @@ RingMenu_SelectSetting:
     tax
     lda #$0000
     jsl Ai_CallReactionFar
-    lda #$01C0
+    lda #MENU_RESULT_SCREEN+$100
     sta a:menuResultKind
     rts
 
@@ -107,7 +107,9 @@ RingMenu_SelectWeapon:
 
 ; Second press on an equipment ring: equipSlotPtr = actor + $1E0-$1E3 of the character,
 ; then the action of RingMenu_EquipActions[class of this entry * 4 + class of the
-; picked entry] (classes from RingMenu_ClassifyOwner).
+; picked entry] (classes from RingMenu_ClassifyOwner). Keeps X / Y / A of
+; RingMenu_GetInventoryList in equipListEntry and inventoryListStart / equipListSlot / ringArgY
+; and sets inventoryEntry for the entry under the cursor before the action runs.
 RingMenu_SelectEquipment:
 @pickedClass = $01                      ; stack: RingMenu_ClassifyOwner of pickedOwner
 @slotOffset = $01                       ; stack: Y at entry: offset of the equipment slot in the actor record
@@ -273,7 +275,7 @@ RingMenu_FinishEquip:
     jsr RingMenu_ApplyEquipChange
     sep #$20
     .a8
-    lda #$42
+    lda #RING_SELECTION_DONE|RING_ENTRY_PICKED
     trb a:ringModeFlags
     rts
 
@@ -286,7 +288,8 @@ RingMenu_CancelEquip:
     jsr RingMenu_ClearHighlight
     jmp RingMenu_EndEquipAndReset
 
-; menuResultCharacters = ringCharacter (unless no result kind) and Equip_ApplyWeaponType.
+; menuResultCharacters = ringCharacter (unless no result kind) and Equip_ApplyWeaponType; then
+; RingMenu_ApplyEquipChange.
 RingMenu_RecordEquipChange:
     lda a:menuResultKind
     bmi RingMenu_ApplyEquipChange
@@ -295,8 +298,10 @@ RingMenu_RecordEquipChange:
     jsr Equip_ApplyWeaponType
     bra RingMenu_ApplyEquipChange
 
-; Discards the inventory entry (Inventory_RemoveEntry) unless the piece in equipSlotPtr
-; is unremovable.
+; Discards the inventory entry under the cursor, or the picked one when the cursor is on the
+; discard entry (Inventory_RemoveEntry), unless the piece the character wears in equipSlotPtr
+; is unremovable (the worn piece is tested, not the entry removed). Ends through
+; RingMenu_FinishEquip.
 ; M/X: @removeEntry is reached with 8-bit A/X from the bne at C0:75C8 and 16-bit A/X after RingMenu_GetInventoryEntry (C0:75CD; runtime: only this one), so X is loaded as a byte or a word.
 RingMenu_Discard:
     rep #$30
@@ -366,9 +371,9 @@ RingMenu_EndEquipAndReset:
 RingMenu_EndEquipClearPick:
     sep #$20
     .a8
-    lda #$40
+    lda #RING_ENTRY_PICKED
     trb a:ringModeFlags
-    lda #$02
+    lda #RING_SELECTION_DONE
     tsb a:ringModeFlags
     rts
 
@@ -379,7 +384,7 @@ RingMenu_RefreshAfterEquip:
     .a8
     lda #$04
     tsb a:ringFlags
-    lda #$02
+    lda #RING_SELECTION_DONE
     tsb a:ringModeFlags
     jsr RingMenu_ClearHighlight
     jsr RingMenu_ClearMarkers
@@ -388,7 +393,9 @@ RingMenu_RefreshAfterEquip:
     jmp RingMenu_Animate
 
 ; inventoryEntry = list offset of entry A (A + ringFirstEntry, wrapped; on the weapon ring
-; counts owned weapon types). In: inventoryListStart = list start.
+; counts owned weapon types; on the armour rings the wrap leaves out the last ring position,
+; the discard entry, which itself gives the list start). In: A 8-bit, inventoryListStart = list
+; start. Preserves X; returns A and index 16-bit.
 RingMenu_GetInventoryEntry:
 @entryOffset = $01                      ; stack: X, then the owned entry's offset from inventoryListStart (pulled into X)
     sep #$20
@@ -438,7 +445,7 @@ RingMenu_GetInventoryEntry:
     plx
     bra @storeEntry
 @checkEquipRing:
-    cmp #$04
+    cmp #RING_HEAD
     bcc @storeEntry
     txa
     inc a
@@ -456,10 +463,15 @@ RingMenu_GetInventoryEntry:
     plx
     rts
 
-; Copies byte 0 (weapon type) of the weapon record of the item in slot X to actor
+; Stores the byte Stats_Weapons + 4 * item (item = Equip_GetSlotItem of slot X) in the actor's
 ; weaponType and clears attackElement and saberHits (a saber ends when weapons change).
+; The code builds item * 12, the offset of the 12-byte weapon record, and then loses it: the
+; PLA that drops the pushed item * 4 reloads A with it, so the byte read is byte 0 of the
+; record only for items divisible by 3. Both callers go on to Equip_RecalculateStats, where
+; Stats_Recalculate writes weaponType again. In: X = address of the weapon slot
+; (Actor::attackRecord). Returns A 8-bit.
 Equip_ApplyWeaponType:
-@itemTimes4 = $01                       ; stack: item * 4: + item * 8 is the record offset (12 bytes each)
+@itemTimes4 = $01                       ; stack: item * 4: added to item * 8, then pulled back into A, which replaces the item * 12 sum (the offset of the 12-byte record)
     jsr Equip_GetSlotItem
     rep #$30
     .a16
@@ -676,8 +688,9 @@ RingMenu_SwapExchange:
     jsr RingMenu_RefreshAfterEquip
     jmp RingMenu_EndEquipAction
 
-; Writes owner bits (character of A + 1) into the inventory byte at Y unless the item is 21
-; on an armour ring (the weapon ring always writes them).
+; Writes owner bits (character of A + 1) into the inventory byte at Y unless the item now in
+; that character's slot (A + esSlotOffset) is 21 on an armour ring (the weapon ring always
+; writes them). In: A = owner's actor offset, Y = inventory entry offset.
 Inventory_SetOwner:
 @entryByte = $01                        ; stack: inventory byte; the owner bits are ored in
     rep #$30
@@ -931,7 +944,8 @@ RingMenu_HideMarkerSprites:
     rtl
 
 ; Highlights the entry at ringCursor (state bit 7). Out: A = owner - 1 from ringEntryFlags,
-; $FE for the discard entry (word equal to RingMenu_DiscardEntryWord).
+; $FE for the discard entry (low byte of the entry word equal to that of
+; RingMenu_DiscardEntryWord). A and index 8-bit on return.
 RingMenu_MarkSelectedEntry:
     sep #$30
     .a8
@@ -977,7 +991,7 @@ RingMenu_RefreshOwners:
     tay
     lda a:ringEntryCount
     and #$00FF
-    cpy #$0003
+    cpy #RING_WEAPONS
     beq @nextOwner
     dec a
 @nextOwner:
@@ -988,7 +1002,7 @@ RingMenu_RefreshOwners:
     pla
     dec a
     bne @nextOwner
-    ldx #$18C0
+    ldx #.loword(ringEntrySprites)
     ldy #$0000
     lda a:ringEntryCount
     and #$00FF
@@ -1008,7 +1022,8 @@ RingMenu_RefreshOwners:
     rts
 
 ; Out: A = 1 when character Y may use item A (armour: wearer bits of Armor_GetEquipFlags;
-; weapon ring: status bits $C700 of the character's actor clear), else 0. Far (RTL).
+; weapon ring: status bits $C700 clear in the actor equipSlotPtr points into, whatever A and Y
+; are), else 0. Far (RTL).
 Equip_CanCharacterUse:
     sep #$30
     .a8
