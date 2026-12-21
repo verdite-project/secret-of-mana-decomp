@@ -122,6 +122,13 @@ rounds the requested size up to whole groups: `ceil(size / 8)` groups, 8 output 
 For 16-bit bitplane data the two-back byte is the same plane of the previous row, which is
 what makes the scheme work on tiles.
 
+A stream's range ends after its last data byte, but the unpackers read one byte further (the
+high byte of their last 16-bit read). `MaskHist_UnpackToRam` also stores 16 bits each time, so
+the byte after its output gets the stream byte after the last literal: when the stream ends on
+a literal, that is the first byte of the next stream. Three streams the game unpacks to RAM end
+so (graphics entries 21 and 39, `SetupGfx_Block03`), and each is kept together with the byte
+after it (`unit` lines in `db/seeds.txt`; the values are in `docs/original-bugs.md`).
+
 The original packer is greedy: a byte equal to the byte two positions back is always coded
 as a 0 bit. `maskhist.pack` does the same and reproduces every stream in the ROM (47 streams
 including the ones inside LZ blobs, no exception).
