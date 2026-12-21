@@ -23,11 +23,12 @@ Kilroy_Init:
     ldx #.loword(KilroyTop_Update)
     jsr SetupObj_Allocate
     lda z:<setupCurObject
-    sta a:BossObject::actionList,x
+    sta a:SetupObject::params,x
     rts
 
 ; Kilroy idleRoutine: aims (dir 4); while mode is 0 checks for half HP (Kilroy_CheckHalfHp); list = word at
-; Kilroy_IdleListsByDirection + targetDir * 2 + mode. In: X = self. Out: A = list.
+; Kilroy_IdleListsByDirection + targetDir * 2 + mode. In: X = self. Out: A = list. targetSlot is stored through
+; the X SetupObj_FindNearestCharacter leaves (character 2's record when slot 2 was skipped).
 Kilroy_ChooseIdleList:
     jsr SetupObj_FindNearestCharacter
     sta a:BossObject::targetSlot,x
@@ -67,7 +68,7 @@ Kilroy_CheckHalfHp:
 @done:
     rts
 
-; Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list Kilroy_AttackList10
+; Kilroy decideRoutine: while mode is 0 checks for half HP first (Kilroy_CheckHalfHp); aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list Kilroy_AttackList10
 ; (Kilroy_AttackList20 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
 ; Kilroy_AttackLists1 / Kilroy_AttackLists2 / Kilroy_AttackLists3 (Kilroy_HalfHpAttackLists1 / Kilroy_HalfHpAttackLists2 / Kilroy_HalfHpAttackLists3 at half HP) at random, by targetDir.
 ; Out: carry clear, A = list.

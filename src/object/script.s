@@ -213,7 +213,7 @@ Setup_InitMainObject:
     stz a:Actor::effectState,x
     sep #$20
     .a8
-    stz a:Actor::initClearedByte,x
+    stz a:Actor::height+1,x
     stz a:Actor::colorCycle2Delay,x
     stz a:Actor::typeRecord+4,x
     lda #FACING_DOWN

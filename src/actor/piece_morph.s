@@ -38,7 +38,7 @@ Actor_ClearMotionState:
     sta a:.loword(actors+Actor::animStep),x
     sta a:.loword(actors+Actor::scriptedActionPending),x
     sta a:.loword(actors+Actor::entityFlags),x
-    sta a:.loword(actors+Actor::initClearedByte),x
+    sta a:.loword(actors+Actor::height+1),x
     sta a:.loword(actors+Actor::groundEffect),x
     sta a:.loword(actors+Actor::returnTileFlag),x
     sta a:.loword(actors+Actor::groundTile),x

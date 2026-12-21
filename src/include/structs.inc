@@ -33,7 +33,8 @@
     frameFlags           .res 1
     moveOverride         .res 1
     animListPtr          .res 2
-    controllerMask       .res 2
+    controllerMask       .res 1
+    blockedStepCount     .res 1
     trailHitMask         .res 1
     forcedAnimId         .res 1
     animKey              .res 2
@@ -58,8 +59,7 @@
     scriptedActionPending .res 1
     offscreen            .res 1
     entityFlags          .res 1
-    height               .res 1
-    initClearedByte      .res 1
+    height               .res 2
     colorCycle2Delay     .res 1
     groundEffect         .res 1
     groundEventHigh      .res 1
@@ -331,10 +331,9 @@
     castPending          .res 2
     listKind             .res 2
                          .res 37
-    targetSlot           .res 1
-                         .res 1
-    targetDir            .res 1
-                         .res 4
+    targetSlot           .res 2
+    targetDir            .res 2
+                         .res 3
     actionList           .res 2
     actionListPos        .res 2
     initRoutine          .res 2
@@ -1064,8 +1063,8 @@
     paletteBase          .res 2
     groundOffset         .res 2
     shadowSize           .res 2
-    targetSlot           .res 1
-                         .res 3
+    targetSlot           .res 2
+                         .res 2
     frameCounter         .res 2
                          .res 1
     params               .res 16
