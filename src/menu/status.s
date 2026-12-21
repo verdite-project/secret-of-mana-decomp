@@ -90,14 +90,14 @@ Status_DrawFlagSprites:
     beq @next
     dec a
     bne @checkTwo
-    stz a:.loword(textNextTile)
+    stz a:.loword(flagSpriteTileOffset)
     jsr Status_DrawFlagSprite
     bra @next
 @checkTwo:
     dec a
     bne @next
     lda #$08
-    sta a:.loword(textNextTile)
+    sta a:.loword(flagSpriteTileOffset)
     jsr Status_DrawFlagSprite
 @next:
     lda #$0C
@@ -117,15 +117,15 @@ Status_DrawFlagSprite:
     tya
     .a8
     and #$0E
-    sta a:.loword(textNextTile+1)
+    sta a:.loword(flagSpriteTileOffset+1)
     tya
     and #$01
     beq @addTile
     lda #$04
 @addTile:
     clc
-    adc a:.loword(textNextTile)
-    sta a:.loword(textNextTile)
+    adc a:.loword(flagSpriteTileOffset)
+    sta a:.loword(flagSpriteTileOffset)
     jsr Status_PutSprite16x16
     rts
 
@@ -134,7 +134,7 @@ Status_DrawFlagSprite:
 Status_PutSprite16x16:
     rep #$20
     .a16
-    lda a:.loword(textNextTile)
+    lda a:.loword(flagSpriteTileOffset)
     clc
     adc #$1848
     sta a:.loword(menuOam+OamBuffer::entries+OamEntry::tile),x
@@ -911,19 +911,19 @@ Status_DrawVitals:
     rts
 
 ; Appends the name (Menu_StatusTextPointers) of every ailment bit set in A, from bit 15 down,
-; then four empty rows (windowTextRows is never counted up, so the list is not capped).
+; then four empty rows (ailmentRowCount is never counted up, so the list is not capped).
 ; In: A (16-bit) = ailment bits (Status_GetAilments).
 Status_PutAilments:
     rep #$20
     .a16
-    sta a:.loword(windowBottom)
+    sta a:.loword(ailmentBitsLeft)
     lda #$0010
     .i16
     ldy #$0000
-    sty a:.loword(windowTextRows)
+    sty a:.loword(ailmentRowCount)
 @nextStatusBit:
     pha
-    asl a:.loword(windowBottom)
+    asl a:.loword(ailmentBitsLeft)
     bcc @checkRowCount
     phy
     phx
@@ -941,14 +941,14 @@ Status_PutAilments:
     .a16
     ply
 @checkRowCount:
-    lda a:.loword(windowTextRows)
+    lda a:.loword(ailmentRowCount)
     cmp #$0004
     beq @done
     pla
     iny
     dec a
     bne @nextStatusBit
-    ldy a:.loword(windowTextRows)
+    ldy a:.loword(ailmentRowCount)
 @padRows:
     sep #$20
     .a8

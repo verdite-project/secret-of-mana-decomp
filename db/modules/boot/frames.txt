@@ -156,7 +156,7 @@
 7E:90DA  $01  2  request                      # X at entry
 7E:92E9  $01  2  requestsLeft                 # dmaActiveCount
 7E:9373  $01  2  spritesLeft
-7E:9373  $03  2  setIndex                     # Rng_Below(3) * 12, then 3 bytes per sprite
+7E:9373  $03  2  setOffset                    # into altSpriteSets: Rng_Below(3) * 12, then 3 bytes per sprite
 7E:9373  $05  2  listSlot                     # next altSceneSprites entry
 7E:93F4  $03  2  tileVram                     # Tile_AllocArea
 7E:945D  $01  2  starsLeft                    # also the altStarList entry: starsLeft - 1

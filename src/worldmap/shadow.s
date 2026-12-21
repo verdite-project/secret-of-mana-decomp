@@ -77,7 +77,7 @@ WorldMap_UpdateShadowWindow:
 @return:
     rts
 @perspective:
-    lda z:autoFlightActive
+    lda z:autoFlightActive              ; 16-bit lda: autoFlightSigns (the next byte) counts too
     bne @return
     ldx z:shadowWindowState
     bne @return

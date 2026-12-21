@@ -183,7 +183,7 @@ WindowEdit_LoadPreviewColours:
     asl a
     tax
     lda a:.loword(windowColours),x
-    sta a:.loword(textLineBuffer+12)
+    sta a:.loword(windowEditColours+12)
     sta a:.loword(windowPreviewColour)
     sep #$20
     .a8
@@ -205,7 +205,7 @@ WindowEdit_CopyColourTriple:
 @copyByte:
     xba
     lda f:Pal_WindowColourSets,x
-    sta a:.loword(textLineBuffer+2),y
+    sta a:.loword(windowEditColours+2),y
     iny
     inx
     xba
@@ -474,13 +474,13 @@ WindowEdit_ApplyColour:
     sta a:.loword(colourComponentsLeft)
 @nextComponent:
     lda #$0005
-    sta a:.loword(textColumn)
+    sta a:.loword(colourBitsLeft)
     lda a:.loword(editColourRgb),y
     and #$001F
 @shiftBit:
     lsr a
     ror a:.loword(windowColours),x
-    dec a:.loword(textColumn)
+    dec a:.loword(colourBitsLeft)
     bne @shiftBit
     iny
     dec a:.loword(colourComponentsLeft)

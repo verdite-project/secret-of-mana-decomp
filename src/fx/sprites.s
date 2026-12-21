@@ -186,7 +186,7 @@ Fx_FreeSprites:
 ; palette, tileHigh), plus the size and x bit 8 in the high table unless fxNoOamHighWrites.
 ; In: X = FxSprite.
 Fx_WriteSpriteToOam:
-@attrBits = $01                         ; stack: OAM attribute byte: priority, palette, tile bit 8, then the flip bits
+@attrBits = $01                         ; stack: OAM attribute byte without the flip bits: priority, palette, tile bit 8 (flags bits 6-7 are ored in on the way to OamEntry::attr)
 @highBits = $01                         ; stack: the sprite's two bits of the OAM high table: size (flags bit 1), X bit 8; shifted into place
 @oamIndex = $01
 @shiftCount = $02                       ; oamIndex & 3, plus 1: 2-bit shifts to the entry's pair in the high table

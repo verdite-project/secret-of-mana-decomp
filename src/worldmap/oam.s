@@ -30,8 +30,8 @@ WorldMap_UploadCompassTiles:
     sta a:MDMAEN
     rtl
 
-; Builds the world-map object sprites from OAM entry 64 on: unless partyScriptControl bit 7 or
-; autoFlightActive, for each of the 8 World_ObjectSpriteLists entries (lists in bank $01) whose bearing is
+; Builds the world-map object sprites from OAM entry 64 on: unless flightView bit 7 (overhead view) or
+; the word autoFlightActive / autoFlightSigns is nonzero, for each of the 8 World_ObjectSpriteLists entries (lists in bank $01) whose bearing is
 ; within -$80..$7F of flightHeading (wrapped at $400) it calls World_AddObjectSprites, then
 ; WorldMap_DrawRoamingSprite; the rest of entries 64-83 are hidden (y = $E0). Clears oamHighBuffer bytes
 ; 16-19 and worldOamClearedWord only when the objects are drawn (not in the skip case). RTL.
@@ -40,9 +40,9 @@ World_BuildOam:
     .a16
     .i16
     ldy #$0100
-    lda z:partyScriptControl
+    lda z:flightView-1                  ; 16-bit lda: N = flightView bit 7
     bmi @hideRest
-    lda z:autoFlightActive
+    lda z:autoFlightActive              ; 16-bit lda: autoFlightSigns (the next byte) counts too
     bne @hideRest
     stz z:worldOamClearedWord
     stz z:objectListOffset

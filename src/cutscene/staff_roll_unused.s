@@ -117,7 +117,7 @@ CreditsDup_PrintLine:
     bcc @charLoop
     sty a:.loword(creditsTextPos)
     lda #$03
-    sta a:.loword(menuNmiCount)
+    sta a:.loword(creditsScrollPhase)
     lda f:dialogueRequests
     ora #DIALOGUE_REQ_TILEMAP|DIALOGUE_REQ_UPLOAD
     sta f:dialogueRequests
@@ -200,11 +200,11 @@ CreditsDup_CharGlyph:
 
 ; Dead duplicate of Credits_ScrollLine.
 CreditsDup_ScrollLine:
-    lda a:.loword(menuNmiCount)
+    lda a:.loword(creditsScrollPhase)
     dec a
     .a8
     and #$01
-    sta a:.loword(menuNmiCount)
+    sta a:.loword(creditsScrollPhase)
     bne CreditsDup_Return
     lda f:bg3ScrollY
     inc a
@@ -220,11 +220,11 @@ CreditsDup_Return:
 
 ; Dead duplicate of Credits_ScrollOut.
 CreditsDup_ScrollOut:
-    lda a:.loword(menuNmiCount)
+    lda a:.loword(creditsScrollPhase)
     dec a
     .a8
     and #$01
-    sta a:.loword(menuNmiCount)
+    sta a:.loword(creditsScrollPhase)
     bne @return
     lda f:bg3ScrollY
     inc a

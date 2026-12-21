@@ -78,6 +78,8 @@ C0:AC18 .loword(FlatMap_NmiTrampoline)
 # World_LoadPalette / World_ReadBackVram: the same 16-bit bit z:$E2, which tests flightMode bits 6 / 7
 C1:F8FA flightMode-1
 C1:FA51 flightMode-1
+# World_BuildOam: 16-bit lda z:$F1 then bmi, which tests flightView bit 7
+C1:FDE9 flightView-1
 C1:FA76 flightMode-1
 C1:FB32 .loword(actors+1*.sizeof(Actor)+Actor::animStep)
 C1:FB42 .loword(actors+2*.sizeof(Actor)+Actor::animStep)

@@ -257,6 +257,7 @@ C0:95A0 head Left/Right, +$10 moving backward) and a centre table by Left/Right
 C0:95A0 head (WorldMap_ShadowCentreTables), writes shadowHdmaTable and the 16 lines of shadowWindowLines,
 C0:95A0 head A1TL7 = $20, and sets shadowWindowState = 1 (the NMI turns the window on).
 C0:95A0 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
+C0:95A9 eol 16-bit lda: autoFlightSigns (the next byte) counts too
 C0:983A head Unpacks the world map row and column requested this frame (for the NMI).
 C0:983A head Entered with A 16-bit, X/Y 8-bit (traced); ends with jmp WorldMap_PrepareColumn.
 C0:9840 head NMI part: when the frame is finished (nmiRequest bit 7), uploads the prepared
@@ -551,11 +552,13 @@ C1:FCF7 head Loads the world-map palettes of the three characters: sprite palett
 C1:FCF7 head / 7 (offsets $A2 / $C2 / $E2); falls through into Palette_LoadSpriteRow for the last.
 C1:FD10 head Loads 15 colours of sprite palette A (Pal_Sprites + A * 30) into spritePaletteShadow from offset Y.
 C1:FD10 head In: A (8-bit) = palette id, Y = byte offset. X clobbered; returns with 8-bit A. RTS.
-C1:FDE4 head Builds the world-map object sprites from OAM entry 64 on: unless partyScriptControl bit 7 or
-C1:FDE4 head autoFlightActive, for each of the 8 World_ObjectSpriteLists entries (lists in bank $01) whose bearing is
+C1:FDE4 head Builds the world-map object sprites from OAM entry 64 on: unless flightView bit 7 (overhead view) or
+C1:FDE4 head the word autoFlightActive / autoFlightSigns is nonzero, for each of the 8 World_ObjectSpriteLists entries (lists in bank $01) whose bearing is
 C1:FDE4 head within -$80..$7F of flightHeading (wrapped at $400) it calls World_AddObjectSprites, then
 C1:FDE4 head WorldMap_DrawRoamingSprite; the rest of entries 64-83 are hidden (y = $E0). Clears oamHighBuffer bytes
 C1:FDE4 head 16-19 and worldOamClearedWord only when the objects are drawn (not in the skip case). RTL.
+C1:FDE9 eol 16-bit lda: N = flightView bit 7
+C1:FDED eol 16-bit lda: autoFlightSigns (the next byte) counts too
 C1:FE58 head Adds one world-map object's sprites (3, or 4 when objectBearing bit 7) 8 pixels apart around screen x
 C1:FE58 head $80 - 1.5 * the relative bearing, at y = $10; tile words follow in the list. Sprites 1-8 pixels off the
 C1:FE58 head left edge get their x high bit in oamHighBuffer; those further off are skipped.

@@ -340,7 +340,7 @@ D3:FB33+2  s-4  2  returnA  # the epilogue's PLA pulls it into A
 D3:FDBD  s-4  2  enteredA  # A at entry, the copy the prologue pushed
 D3:FE71  s-3  1  returnA  # the epilogue's PLA pulls it into A
 DC:F9B1  s-4  2  enteredA  # A at entry, the copy the prologue pushed
-C1:3E9C-C1:3F21  s-6  1  attrBits    # OAM attribute byte: priority, palette, tile bit 8, then the flip bits
+C1:3E9C-C1:3F21  s-6  1  attrBits    # OAM attribute byte without the flip bits: priority, palette, tile bit 8 (flags bits 6-7 are ored in on the way to OamEntry::attr)
 C1:3F21-C1:3F6A  s-6  1  highBits    # the sprite's two bits of the OAM high table: size (flags bit 1), X bit 8; shifted into place
 C1:4738          s-3  1  fillByte    # A at entry
 D3:EFAE          s-4  2  fireball    # X at entry: the FxFireball record

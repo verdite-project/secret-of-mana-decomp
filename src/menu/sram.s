@@ -94,14 +94,14 @@ Save_UpdateCounters:
     lda a:.loword(menuCursor)
     sta a:.loword(savedMenuCursor)
     jsr Save_FindLatestCounter
-    lda a:.loword(uiLoopCount)
+    lda a:.loword(saveCounterValue)
     inc a
     .a8
     cmp #$64
     bcc @store
     lda #$01
 @store:
-    sta a:.loword(uiLoopCount)
+    sta a:.loword(saveCounterValue)
     pha
     lda a:.loword(savedMenuCursor)
     sta a:.loword(menuCursor)
@@ -130,7 +130,7 @@ Save_StoreLatestCounter:
     bit a:.loword(menuModeFlags)
     bne @skip
     jsr Save_GetCursorSlotOffset
-    lda a:.loword(uiLoopCount)
+    lda a:.loword(saveCounterValue)
     sta f:SRAM_SLOTS+SaveSlot::latestSaveCount,x
     sta f:SRAM_SLOTS_BACKUP+SaveSlot::latestSaveCount,x
     jsr Save_SealSlot
@@ -164,7 +164,7 @@ Save_FindLatestCounter:
 @found:
     lda f:SRAM_SLOTS+SaveSlot::latestSaveCount,x
 @store:
-    sta a:.loword(uiLoopCount)
+    sta a:.loword(saveCounterValue)
     rts
 
 ; Seals the slot at X (both copies): head and tail markers, checksum of the primary copy.
