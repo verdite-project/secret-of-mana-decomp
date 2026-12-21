@@ -58,7 +58,7 @@ db/
     consts.txt                named constants                                    hand-written
     context.txt               register context (D, DB, X, Y) per code range      hand-written
     operands.txt              per-instruction operand expressions                hand-written
-    frames.txt                names of stack-frame locals and stack arguments    hand-written
+    frames.txt                names of stack-frame locals and stack cells        hand-written
     data.txt                  types of data ranges                               hand-written
     trace.txt                 extra trace seeds / overrides for this module      hand-written
     code.txt                  code map (ranges, M/X, tier, jump tables)          written by tools/dis/trace.py
@@ -518,6 +518,35 @@ with the name: `sta z:@fillByte`, `lda z:@address+1` (the high byte of the word 
   (`pushed A`, `saved DB`) that the body uses as a local gets a local's name, with the
   register it starts with in the note (`# A low byte at entry`).
 
+- **Stack cells** (`$nn,s`, `($nn,s),y`). An offset written `s+N` or `s-N` (decimal, or
+  `s-$0A`) names a stack *position*, counted as above from S at routine entry, instead of a
+  direct-page offset:
+
+  ```
+  C0:7C86          s-1   2  price        # A at entry
+  7E:C3BF          s-9   1  savedDB      # DB at entry, pushed: both bank operands of the MVN stub
+  7E:91B8-7E:91E2  s-5   2  lineLimit    # A at entry ($106 - scanline limit), then the limit
+  ```
+
+  The stack-relative operand `$nn,s` at an instruction where S = S at entry + k is the byte at
+  position k + nn; every such operand in the line's code whose byte lies in the position range
+  is written with the name (`sbc @price,s`, `(@name,s),y` for a pointer, `@price+1,s` for the high
+  byte). S is tracked from the routine's start along its flow by the register analysis
+  (`tools/dis/regs.py`: pushes, pulls, `TSC/SBC #n/TCS`, `PLD`; a call keeps S), so one line
+  covers the routine although the same cell is `$01,s` after one push and `$03,s` after two.
+  An instruction whose S is not known (reached with two depths, after a `TCS` of an unknown
+  value, or not reached from the routine's start) is never named; the line reports it.
+  The constant is the operand for the cell's first byte, so its value depends on the depth:
+  inside one cheap-local scope (the routine part up to the next global label) all uses of a
+  name must be at one depth (lint error otherwise: give the uses at the other depth a range and
+  a name of their own, as `lineLimitInLoop` in `Dma_RunQueue`). Its comment in the source
+  starts with `stack:`, so that `@price = $01` is not read as a direct-page offset.
+  Names follow the rules above. Two names recur: `enteredA` for the copy of A that the prologue
+  pushed (`pha` before `tsc / sbc / tcd / tcs`) when the body reads it back, and `returnA`
+  for a slot the epilogue's `PLA` pulls (the pushed A, the high byte of a pushed X, the saved
+  DB slot), stored on purpose so that the routine returns a value in A. A saved register read on
+  purpose is named after the register (`savedDB`, `savedP`).
+
 **Source form.** A name becomes a ca65 cheap-local constant, defined after the routine's
 label (and after every global label inside the routine whose part uses it, because a
 cheap-local scope ends at each global label, exactly as for `@loop`):
@@ -547,8 +576,11 @@ instruction under `D=frame` (error), two lines naming intersecting bytes in inte
 line that names no operand (warning), a line filed under the wrong module (warning), a name
 that is not `lowerCamelCase` (warning), and operands inside one routine or range of a line
 that run on two different frames (error: split the range; the routines of a comma list may
-each have their own frame size, since the name stands for the D offset). `lint.py` prints `frames: frame operands named N of M`
-(per module, or for `--module`).
+each have their own frame size, since the name stands for the D offset). For stack cells: code
+with no stack-relative instruction (error), a line that names no operand (warning, with the
+instructions whose S is unknown), one name at two depths in one scope (error).
+`lint.py` prints `frames: frame operands named N of M` and `frames: stack-relative operands named
+N of M` (per module, or for `--module`).
 
 **Helpers.** `python tools/show.py --frames <module>` lists the routines with frame operands:
 frame value (`frame-12`; `caller-23` for a helper on its caller's frame), named / total, the
@@ -556,7 +588,8 @@ offsets still unnamed. `python tools/show.py --frame <routine>` prints the prolo
 position of every pushed register, and for every offset used: its position, its name, the
 number of uses and the access widths (`r8` read byte, `w16` word write, `ptr24` used as a long
 pointer), what the byte is (local, saved register, return address, argument) and the
-addresses of the instructions.
+addresses of the instructions; then every stack-relative operand with S at the instruction
+(from the entry), the operand, the position of its byte, its name and what was pushed there.
 
 ## Data: `data.txt`
 

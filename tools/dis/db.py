@@ -84,8 +84,11 @@ class Struct:
 
 class FrameName:
     """A name for a stack-frame offset (frames.txt): specs = [address or range token], off, size, name,
-    note (the text after `#`, copied into the source)."""
-    __slots__ = ("specs", "off", "size", "name", "note", "module", "file", "line")
+    note (the text after `#`, copied into the source). stack: False for a direct-page offset under
+    D=frame (off = the operand as written), True for a stack-relative cell (`s-3`: off = the position
+    counted from S at routine entry, the operand `$nn,s` at an instruction where S = entry + k is
+    position k + nn)."""
+    __slots__ = ("specs", "off", "size", "name", "note", "module", "file", "line", "stack")
 
 
 class Const:
@@ -842,19 +845,30 @@ class DB:
                 self.problem("error", path, n, "want: <address|range>[,...] <offset> <size> <name> [# note]")
                 continue
             specs = [x for x in t[0].split(",") if x]
+            stack = t[1][:1] in ("s", "S")
             try:
-                off, size = parse_num(t[1]), parse_num(t[2])
-            except ValueError:
-                self.problem("error", path, n, "bad offset or size %r %r" % (t[1], t[2]))
+                if stack:
+                    if t[1][1:2] not in ("+", "-") and t[1][1:] != "0":
+                        raise ValueError
+                    off = (-1 if t[1][1] == "-" else 1) * parse_num(t[1][2:]) if t[1][1:] != "0" else 0
+                else:
+                    off = parse_num(t[1])
+                size = parse_num(t[2])
+            except (ValueError, IndexError):
+                self.problem("error", path, n, "bad offset or size %r %r (an offset is $00-$FF, or s+N / s-N "
+                             "for a stack position)" % (t[1], t[2]))
                 continue
-            if not 0 <= off <= 0xFF or size < 1 or off + size > 0x100:
+            if stack and (size < 1 or not -0x100 < off <= 0x100 - size):
+                self.problem("error", path, n, "stack position %s size %d: out of range" % (t[1], size))
+                continue
+            if not stack and (not 0 <= off <= 0xFF or size < 1 or off + size > 0x100):
                 self.problem("error", path, n, "frame offset $%X size %d: the bytes must lie in $00-$FF" % (off, size))
                 continue
             if not IDENT_RE.match(t[3]) or t[3].lower() in CA65_RESERVED:
                 self.problem("error", path, n, "frame name %r is not usable (not an identifier or reserved by ca65)" % t[3])
                 continue
             f = FrameName()
-            f.specs, f.off, f.size, f.name, f.note = specs, off, size, t[3], note
+            f.specs, f.off, f.size, f.name, f.note, f.stack = specs, off, size, t[3], note, stack
             f.module, f.file, f.line = mod, path, n
             self.frames.append(f)
 

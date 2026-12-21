@@ -10,6 +10,7 @@ Everything here is deterministic and never raises on database content: whatever 
 used is recorded in `prog.problems` and the raw form is emitted instead.
 """
 import bisect
+import collections
 import re
 
 WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -998,10 +999,17 @@ class Program:
         defined as a cheap-local constant at the start of each cheap-local scope that uses it.
             self.frame_ref[insn off] = (FrameName, k)
             self.frame_defs[scope] = {name: (value, FrameName)}
-            self.frame_uses[id(FrameName)] = number of operands"""
+            self.frame_uses[id(FrameName)] = number of operands
+        A stack line (offset `s+N` / `s-N`) names a stack position counted from S at routine entry; its
+        operands are the stack-relative ones (`$nn,s`, `($nn,s),y`) of the code whose cell, with S as
+        tracked from the routine's entry (self.sdepth), lies in the position range. The constant is the
+        operand for the cell's first byte, so it is defined per scope from the depth there.
+            self.frame_val[insn off] = value of the constant the operand uses"""
         self.frame_ref = {}
         self.frame_defs = {}
         self.frame_uses = {}
+        self.frame_val = {}
+        self.sdepth = self._stack_depths()
         offs = self.insn_offs
         dctx = self.ctx["D"]
         claimed = {}                           # (insn off) -> FrameName, for overlaps
@@ -1033,12 +1041,12 @@ class Program:
                     break
                 if f2 is f:
                     continue
-                if f2.name == f.name and f2.off != f.off:
+                if f2.name == f.name and (f2.off, f2.stack) != (f.off, f.stack):
                     self.problem("error", "frame name %s is given to $%02X and to $%02X (line %d) in %s-%s: one name "
                                  "per routine" % (f2.name, f2.off, f.off, f.line, fa(canon(max(o, o2))),
                                                   fa(canon(min(e, e2)))), f2.file, f2.line)
                     continue
-                if f2.off >= f.off + f.size or f.off >= f2.off + f2.size:
+                if f2.stack != f.stack or f2.off >= f.off + f.size or f.off >= f2.off + f2.size:
                     continue
                 self.problem("error", "frame name %s overlaps %s (line %d) in %s-%s: give the two meanings "
                              "ranges that do not intersect" % (f2.name, f.name, f.line, fa(canon(max(o, o2))),
@@ -1053,6 +1061,9 @@ class Program:
                             f.name, f.name, fa(canon(self.cheap_names[(sc, f.name)]))), f.file, f.line)
         for (f, spans) in spans_of:
             if id(f) in bad_names:
+                continue
+            if f.stack:
+                self._stack_frame_name(f, spans, claimed)
                 continue
             nframe = 0
             mixed = set()
@@ -1074,6 +1085,7 @@ class Program:
                     claimed[io] = f
                     ks.add(d[1])
                     self.frame_ref[io] = (f, ins.val - f.off)
+                    self.frame_val[io] = f.off
                     used += 1
                 if len(ks) > 1:
                     mixed |= ks
@@ -1091,14 +1103,82 @@ class Program:
             sc = self.scope_of(io)
             defs = self.frame_defs.setdefault(sc, {})
             old = defs.get(f.name)
-            if old is not None and old[1] is not f:
-                if old[1].off != f.off:
+            v = self.frame_val[io]
+            if old is not None:
+                if (old[1].off, old[1].stack) != (f.off, f.stack):
                     del self.frame_ref[io]             # reported above (one name per routine)
+                elif old[0] != v:
+                    self.problem("error", "frame name %s: the cell is reached at two stack depths in one cheap-local "
+                                 "scope ($%02X,s, and $%02X,s at %s): one constant per scope; give the uses at the "
+                                 "second depth a range and a name of their own" % (
+                                     f.name, old[0], v, fa(canon(io))), f.file, f.line)
+                    del self.frame_ref[io]
                 continue
             if (sc, f.name) in self.cheap_names:      # reported above
                 del self.frame_ref[io]
                 continue
-            defs[f.name] = (f.off, f)
+            defs[f.name] = (v, f)
+
+    def _stack_depths(self):
+        """{insn off: k} for every stack-relative instruction ($nn,s / ($nn,s),y) whose S is known: S = S at
+        the entry of its routine + k, tracked along the flow from the routine start by regs.RegContexts
+        (pushes, pulls, TSC/TCS with known adjustments; calls keep S). An instruction reached with two
+        depths, after an unknown TCS/TXS, or not reached from its routine's start is left out."""
+        import regs
+        sites = [o for o in self.insn_offs if OPS[self.insn[o].op][1] in ("sr", "sry")]
+        if not sites:
+            return {}
+        rc = regs.RegContexts(self)
+        rc._graph()
+        rc.summary = {}
+        by_routine = collections.defaultdict(list)
+        for o in sites:
+            r = self.routine_of(o)
+            if r is not None:
+                by_routine[r].append(o)
+        out = {}
+        for r, lst in by_routine.items():
+            seen = collections.defaultdict(set)
+            for (o, _sw), st in rc._fix(r).items():
+                seen[o].add(st.s)
+            for o in lst:
+                ss = seen.get(o)
+                if ss and len(ss) == 1 and None not in ss:
+                    out[o] = next(iter(ss))
+        return out
+
+    def _stack_frame_name(self, f, spans, claimed):
+        """frames.txt line with a stack position (f.stack): name the stack-relative operands of its code
+        whose cell lies in f.off .. f.off+size-1 (positions from S at routine entry)."""
+        offs = self.insn_offs
+        nsr = used = 0
+        unknown = []
+        for (o, e) in spans:
+            lo, hi = bisect.bisect_left(offs, o), bisect.bisect_left(offs, e)
+            for i in range(lo, hi):
+                io = offs[i]
+                ins = self.insn[io]
+                if OPS[ins.op][1] not in ("sr", "sry"):
+                    continue
+                nsr += 1
+                k = self.sdepth.get(io)
+                if k is None:
+                    unknown.append(io)
+                    continue
+                pos = k + ins.val
+                if not f.off <= pos < f.off + f.size or io in claimed:
+                    continue
+                claimed[io] = f
+                self.frame_ref[io] = (f, pos - f.off)
+                self.frame_val[io] = ins.val - (pos - f.off)
+                used += 1
+        self.frame_uses[id(f)] = used
+        if nsr == 0:
+            self.problem("error", "frame name %s: its code holds no stack-relative instruction" % f.name, f.file, f.line)
+        elif used == 0:
+            self.problem("warning", "frame name %s (stack position %+d) names no operand%s" % (
+                f.name, f.off, " (S unknown at %s)" % " ".join(fa(canon(u)) for u in unknown[:4]) if unknown else ""),
+                f.file, f.line)
 
     def override_refs(self):
         """{label offset: [instruction offsets]} of the labels named in operand overrides

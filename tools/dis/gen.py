@@ -903,7 +903,13 @@ class Generator:
         if ins.op == 0xF4:
             return _hex(P, 4), False
         digits = 2 if mode in DP_MODES or mode in ("sr", "sry") else (6 if mode in LONG_MODES else 4)
-        if mode in ("sr", "sry", "bm"):
+        if mode in ("sr", "sry"):
+            fr = p.frame_ref.get(ins.off)
+            if fr is not None:
+                # a stack cell (frames.txt, stack position): a cheap-local constant, the offset from S here
+                return "@%s" % fr[0].name + ("+%d" % fr[1] if fr[1] else ""), False
+            return _hex(P, digits), False
+        if mode == "bm":
             return _hex(P, digits), False
         fr = p.frame_ref.get(ins.off) if mode in DP_MODES else None
         if fr is not None:
@@ -1034,7 +1040,10 @@ class Generator:
         self._frame_defs_done.add(off)
         for name, (v, f) in sorted(defs.items(), key=lambda x: (x[1][0], x[0])):
             text = "@%s = $%02X" % (name, v)
-            out.append((off, self._with_eol(text, [f.note] if f.note else ())))
+            note = f.note
+            if f.stack:                     # an offset from S (`lda @name,s`), not a direct-page offset
+                note = "stack" + (": " + note if note else "")
+            out.append((off, self._with_eol(text, [note] if note else ())))
 
     def emit_region(self, reg):
         """-> [(offset or None, text)] for the body of one source file."""
