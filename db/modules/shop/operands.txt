@@ -41,3 +41,4 @@ D0:D91A RING_HEAD
 # X = an actor record (Shop_PlaceWearerMarker, the target filter; RingMenu_DisableSpellsByState
 # takes ringCharRecord - typeId)
 D0:DA3F $7E0000+Actor::slotState
+D0:DA46 SLOT_ACTIVE

@@ -192,7 +192,7 @@ C1:3AC5 head Ends one round of a spell effect: calls the end handler of each of 
 C1:3AC5 head   (X = slot arg, Y = effect) and clears them. While repeat is non-zero X is returned
 C1:3AC5 head   unchanged for another round; otherwise frees the effect, restores the VRAM blocks and
 C1:3AC5 head   the NMI vector and returns X = 0. In: X = effect or 0 (0 only restores).
-C1:3B2E head Spell kind handlers (kind 0-6), JSL thunks into D3/DC effect code.
+C1:3B2E head Spell kind handlers (kind 0-6), JSL thunks into the effect code (D3/DC; kinds 1 and 5 into bank C1).
 # --- Fx engine: heap of 64-byte blocks at 7E:8200
 C1:3B3C head Runs the visual effect of a spell (Fx_RunSpellEffectFar). Each round calls the kind
 C1:3B3C head   handler (Y = effect), then steps the 4 slots' step handlers (X = arg, Y = slot) once per

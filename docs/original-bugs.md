@@ -7,7 +7,7 @@ not show whether normal play reaches the case. The routine headers in `db/module
 describe the same behaviour.
 
 Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field-actors-and-text),
-[AI scripts](#ai-scripts), [set-up objects and bosses](#set-up-objects-and-bosses),
+[world map](#world-map), [AI scripts](#ai-scripts), [set-up objects and bosses](#set-up-objects-and-bosses),
 [boot program and Fx engine](#boot-program-and-fx-engine).
 
 ## Combat and menus
@@ -85,6 +85,24 @@ Contents: [combat and menus](#combat-and-menus), [field, actors and text](#field
   never reach VRAM.
 - **Probably meant.** $24 bytes, the full column.
 - **In normal play.** Yes, whenever the BG3 scene picture is drawn.
+
+## World map
+
+### WorldMap_NmiSetPpu never points channel 2's tail at buffer 1 (C0:890B)
+
+- **What the code does.** In the perspective view it computes the page of the last part of each
+  indirect HDMA table, (hdmaState >> 2) | $0C (page $0C for buffer 0, $0D for buffer 1), and
+  stores it into byte 8 of `perspM7AdHdma` (C0:8996), of `perspM7BHdma` twice (C0:8999 and
+  C0:899C) and of `perspRowHdma` (C0:899F). Byte 8 of `perspM7CHdma` (channel 2, M7C) is never
+  written, so it keeps $0C from `WorldMap_HdmaSetup`: that table's last entry (32 lines, $A0)
+  always reads `perspM7CTail0`. Its other entries do follow the buffer (bytes 2 and 5, C0:89B6 and
+  C0:89B9), and `WorldMap_FillPerspectiveTables1` fills `perspM7CTail1`, which is never shown.
+- **Probably meant.** The second store at C0:899C to `perspM7CHdma`+8.
+- **In normal play.** `WorldMap_UpdateMode7` switches buffers on every perspective frame, so on
+  the frames that show buffer 1 the M7C value of the tail lines is the one buffer 0 got on the
+  frame before. The tail starts after the first count (76 + (altitude / 8 ^ $1F)) + 127 lines,
+  so it reaches the 224 visible lines only when altitude / 8 is 11 or more. How visible the
+  difference is on screen is not determined.
 
 ## AI scripts
 

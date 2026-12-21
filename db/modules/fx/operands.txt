@@ -156,6 +156,7 @@ D3:FCB8 <CGADSUB
 D3:FCDA <CGADSUB
 # constants: FACING_UP
 C1:3988 FACING_DOWN
+C1:398C FACING_RIGHT
 # constants: AiType
 C1:32BE AI_TYPE_FIRST_BOSS
 # X = fxOamBuffer (an OamBuffer image) + high-table byte index

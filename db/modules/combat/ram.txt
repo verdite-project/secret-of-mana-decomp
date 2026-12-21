@@ -162,7 +162,7 @@
 7E:03AE 2 saCleared scope=statusApply note=status bits that were applied and are now clear (bit 15 = revived)
 7E:03A4 2 sdResist scope=statusResist note=magicDefense / 2, subtracted from effectPower / 4
 7E:03B0 2 rvNoReaction scope=revive note=Combat_ApplyStatus's flag, cleared
-7E:03AC 1 rvSlotNumber scope=revive note=subjectSlot + 1 (4 for slot 2)
+7E:03AC 1 rvCharBit scope=revive note=the character's bit 1 / 2 / 4: subjectSlot + 1, 4 for slot 2; compared with each controller's mask & 7
 # Routine-local names for the three uses of clTemp in Stats_LoadCharacterLevel
 7E:03A4 2 levelRowStride          in=C0:465B-C0:466B note=$318, bytes per character in Stats_CharacterLevels, added (baseType - $80) times
 7E:03A4 1 wantedCharBit           in=C0:46D5-C0:46FE note=statsSlot + 1 (3 -> 4): the character bit compared with the low nibble of each controllerCharMask byte

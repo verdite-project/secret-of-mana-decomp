@@ -186,7 +186,9 @@ Ai_FindMonsterInColumn:
     pld
     rts
 
-; jnfind monster, L: branches when no monster has Ai_GetDirection main axis vertical with an offset under 16 pixels (Ai_FindMonsterInColumn).
+; Opcode 64 op_64 L (meant as jnfind monster, vline): branches when Ai_FindMonsterInColumn finds nothing (A = $FF). Meant: no monster has
+; Ai_GetDirection main axis vertical with an offset under 16 pixels; by the finder's slip it tests actors+6, +$206,
+; +$406 as records instead of slots 3-5.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJnfindMonsterInColumn:
     jsr Ai_FindMonsterInColumn
@@ -250,7 +252,9 @@ Ai_FindMonsterInRow:
     pld
     rts
 
-; jnfind monster, L: branches when no monster has Ai_GetDirection main axis horizontal with an offset under 16 pixels (Ai_FindMonsterInRow).
+; Opcode 6D op_6D L (meant as jnfind monster, hline): branches when Ai_FindMonsterInRow finds nothing (A = $FF). Meant: no monster has
+; Ai_GetDirection main axis horizontal with an offset under 16 pixels; by the finder's slip it tests actors+6, +$206,
+; +$406 as records instead of slots 3-5.
 ; In: Y = running actor record, DB = $7E, A 8-bit, index 16-bit (Ai_Step). Returns A = $FFFF (continue with the next instruction this frame).
 Ai_OpJnfindMonsterInRow:
     jsr Ai_FindMonsterInRow

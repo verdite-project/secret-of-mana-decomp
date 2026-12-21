@@ -136,7 +136,7 @@ C2:0C3C head mapX/mapY (x -31..+32, y -64..-1), with the object's camera bits an
 C2:0C89 head Rotates each palette row of paletteRows by one colour (bgPaletteShadow, colours 2-15).
 C2:0CE0 head Sets the frame bank (framePtr+2) to $C7. In: X = object.
 # --- records
-C2:0CEA head Clears the object records 7E:E600-F7FF, oamBuffer and 7E:0E60-105F by fixed-source WRAM
+C2:0CEA head Clears the object records 7E:E600-F7FF, oamBuffer + oamHighBuffer (7E:0800-0A1F) and 7E:0E60-105F by fixed-source WRAM
 C2:0CEA head DMA of Setup_ZeroByte.
 C2:0D53 head Allocates an object record. In: X = updateHandler, Y = flags (SETUPOBJ_UPPER_SLOT searches records 3-8
 C2:0D53 head only). Out: carry clear, X = record, A = record number, flags, handler and state fields set or cleared;
@@ -290,7 +290,7 @@ C2:1CCF head unpacked with the mask-and-history scheme; Mode 7 objects use 1-byt
 C2:1CCF head others 2-byte (mode 1). Also sets the BG scroll and screen position like SetupObj_ScrollBgToObject.
 C2:1E06 head Loads the frame's hurt, weapon and guard boxes (size word, then offset word if the size is
 C2:1E06 head non-zero) and mirrors the offsets for SETUPOBJ_HFLIP / SETUPOBJ_VFLIP.
-C2:1E80 head Converts setupPieceCount frame pieces to the piece list (x, y, tile, attr); piece size 8 or 16
+C2:1E80 head Converts setupPieceCount frame pieces to the piece list (x, y, tile, attr); piece size 16 or 32
 C2:1E80 head (SetupObj_PieceSizes) from bit 13 of the attribute word, or always 16 for SETUPOBJ_CELL_TILES.
 C2:1EEB head Piece x = frame x + pieceXOffset, mirrored (-(x + size)) for SETUPOBJ_HFLIP. 8-bit A/X/Y.
 C2:1F07 head Piece y = frame y + pieceYOffset, mirrored for SETUPOBJ_VFLIP. 8-bit A/X/Y.

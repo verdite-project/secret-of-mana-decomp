@@ -361,7 +361,7 @@ Shop_PlaceWearerMarker:
     lda f:$7E0000+Actor::slotState,x
     .a16
     and #$00FF
-    cmp #$0001
+    cmp #SLOT_ACTIVE
     bne @next
     lda a:wearerMarkerPos
     sta a:$0000,y

@@ -1158,8 +1158,8 @@ WeaponTrail_TestHit:
     sec
     rts
 
-; Tests whether the trail (trailScreenX / Y) is within 8 pixels of actor X (screenX, screenY - height; the
-; trail's owner when called from WeaponTrail_CheckHits). Out: carry clear = near. 8-bit A. RTS.
+; Tests whether the trail (trailScreenX / Y) is within 8 pixels of actor X (screenX, screenY - height
+; - (typeRecord+4 & $7F) - 1; the trail's owner when called from WeaponTrail_CheckHits). Out: carry clear = near. 8-bit A. RTS.
 WeaponTrail_IsNearTarget:
     rep #$20
     .a16
@@ -1192,8 +1192,8 @@ WeaponTrail_IsNearTarget:
     rts
 
 ; Steers a returning trail toward actor X (its owner): +10 += 8 (unless it would wrap), step = sine of +10
-; / 32; x / y each move by the step toward screenX / screenY - height (by the distance itself when it
-; is -8..7), the axis of the
+; / 32; x / y each move by the step toward screenX / screenY - height - (typeRecord+4 & $7F)
+; (by the distance itself when it is -8..7), the axis of the
 ; facing forced to point back (facing 0: down, 1: up, 2: left, 3: right). Positions wrap at
 ; layer1PixelWidth / Height. In: Y = record. Leaves 16-bit A. RTS.
 WeaponTrail_SteerToTarget:

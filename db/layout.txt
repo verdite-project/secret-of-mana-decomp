@@ -130,7 +130,7 @@ C1:810E  magic     magic/effects.s             # number pop-ups, effect animatio
 C1:8898  magic     magic/missiles.s            # casting, missiles and their sprites
 C1:924C  actor     actor/sprite_pieces.s       # mirrored pieces, refresh flags
 C1:950D  actor     actor/sprite_stream.s       # sprite tile streaming for characters and object 3
-C1:A185  actor     actor/sprite_stream_objects.s # sprite tile streaming for objects 4 to 11
+C1:A185  actor     actor/sprite_stream_objects.s # sprite tile streaming for objects 4 to 11 (3 to 11 on 9-object maps)
 C1:B033  field     field/tile_anim.s           # tile animation set-up (two kinds)
 C1:B729  field     field/collision.s           # sidestepping, step tests against map tiles
 C1:BFE0  field     field/tile_anim_update.s    # tile animation update and frame building

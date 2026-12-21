@@ -119,9 +119,10 @@ accepted), 8 play song `$12`. The names of 4-6 follow their use in the choice co
 - Scoped (`menuText`, `windowEdit`, `controllerEdit`): `menuTextBuffer`, `menuDigits`,
   `windowColoursBackup`, `editColourRgb`, `controllerButtonOrder`.
 - `Menu_BackupControllerConfig` keeps two copies of `controllerConfig` in the bytes of
-  `textNameCopy`: a working copy at `7E:A22F` (`controllerConfigEdit`, option bits only) and the
+  `textNameCopy`: a full working copy at `7E:A22F` (`controllerConfigEdit`) and the
   original at `7E:A237` (`controllerConfigSaved`), declared with `scope=controllerEdit` and used
-  through operand overrides. `Menu_FormatNumber` uses `textNameCopy+6..10` as its digit buffer.
+  through operand overrides. While the menu runs it cuts `controllerConfig` itself to its option
+  bits, and `Menu_StoreControllerConfig` writes the working copy back. `Menu_FormatNumber` uses `textNameCopy+6..10` as its digit buffer.
 - The scratch words `uiTemp` / `uiTemp2` (`7E:A171`, `7E:A178`) are reused with a different
   meaning per routine (see their notes). `7E:A159` is `menuSpriteX` for the naming cursor and
   status sprites, `menuSpriteRow` for the 8x8-cell sprite helpers and `windowSliderY` in

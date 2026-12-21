@@ -42,12 +42,13 @@ C0:8260 head Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Field_Run
 C0:8266 head If a landing spin is pending at start-up (flightSpin bit 7), clears it and
 C0:8266 head starts the scripted flight (WorldMap_StartAutoFlight).
 C0:8266 head Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
-C0:8272 head View-switch fade. With no fade running, stores a line count derived from flightAltitude in
-C0:8272 head byte 4 of horizonFadeHdma. Fading in (flightView bit 1): viewFadeBrightness += 1; at 16 the
+C0:8272 head View-switch fade. With no fade running, stores e + e / 2 + 8, e = ~(flightAltitude + $1F) / 8, in byte 4
+C0:8272 head of horizonFadeHdma, the low byte of the address its fade rows start from (where in
+C0:8272 head horizonFadeLevels they begin). Fading in (flightView bit 1): viewFadeBrightness += 1; at 16 the
 C0:8272 head fade-in ends and MOSAIC = 0. Fading out (bit 0): viewFadeBrightness -= 2; when it would go
 C0:8272 head below 0, flightView ^= $83 (view bit 7 toggles, fade-out ends, fade-in starts), clears
 C0:8272 head flightNoViewSwitch bit 7 when the new view has bit 7 and reloads the Flammie pose.
-C0:8272 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
+C0:8272 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts, A and X/Y 8-bit (sep #$30).
 C0:82C4 head Sets up the world map: WorldMap_UploadCompassTiles, clears direct page $02-$CF, BG12NBA /
 C0:82C4 head BG1SC / BG2SC, speed limits, tile stream pointers, H/V IRQ position ($84, $60), a pending
 C0:82C4 head auto-flight (WorldMap_StartAutoFlightIfPending), sky columns, WorldMap_InitDisplay,
@@ -122,7 +123,8 @@ C0:8779 head player leaves it), pushes the roaming sprite (WorldMap_PushRoamingS
 C0:8779 head map (WorldMap_Restart). Entered with A 16-bit, X/Y 8-bit (traced); returns with rts.
 C0:87A1 head The rts of WorldMap_HandleButtons, reached when Start was not pressed.
 C0:87A2 head L/R: in the overhead view only above altitude $20; if a view fade is already
-C0:87A2 head running re-queues the press (controllerNewButtons bit 4).
+C0:87A2 head running re-queues the press (controllerNewButtons bit 4), else branches into
+C0:87A2 head WorldMap_StartViewFade (the next routine), which starts the switch.
 C0:87A2 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:87B7 head Starts the view-switch fade out: flightView bit 0, viewFadeBrightness = 14.
 C0:87B7 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
@@ -149,11 +151,14 @@ C0:890B head NMI part: TM = $13; with new matrix data (hdmaState bit 7, cleared 
 C0:890B head viewFadeBrightness during a view fade, else 15 - (flightSpin >> 2 & 15) during a spin;
 C0:890B head M7SEL = 0; overhead view (flightView bit 7): HDMAEN = hdmaenShadow & $C0, the Mode 7 matrix
 C0:890B head from m7Cos/m7Sin, the BG1 scroll, BGMODE 7; perspective view: the HDMA table pointers
-C0:890B head (perspM7AdHdma .. perspRowHdma), the horizon line count (also into horizonFadeHdma),
+C0:890B head (perspM7AdHdma .. perspRowHdma; perspM7CHdma's tail page, byte 8, is never set because
+C0:890B head perspM7BHdma+8 is stored twice, so channel 2 always ends in perspM7CTail0), the horizon
+C0:890B head line count (also into horizonFadeHdma),
 C0:890B head VTIMEL = line + 1 for the horizon IRQ, HDMAEN = hdmaenShadow | $3F, BGMODE 1, the sky layer
 C0:890B head scrolls and perspRowLines0/1. Then M7X/M7Y = flight position & $3FF and clears nmiRequest
 C0:890B head bit 0. Without new matrix data it returns at once and leaves nmiRequest alone.
 C0:890B head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
+C0:899C eol  perspM7BHdma+8 again; perspM7CHdma+8 is never written (original slip)
 C0:8A4B head World map IRQ handler (at $0104): at the horizon line in the perspective view
 C0:8A4B head switches to BGMODE 7 with the Mode 7 BG1 scroll (bg1HScrollPrev).
 C0:8A4B head Entered with A 8-bit, X/Y 8-bit (traced); returns with rti.
@@ -343,18 +348,18 @@ C0:9D78 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 C0:9DE9 head Hides the sprites from oamIndex up to sprite 63 (x/y word $E0FF; the 8-bit index stops at
 C0:9DE9 head byte $100 of oamBuffer, so sprites 64-127 are not touched).
 C0:9DE9 head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
-C0:9DFC head Scripted flight with flightMode 0 (spin down to land): advances partyFlyFrame every 4 frames
-C0:9DFC head (0, $30, $60, $90), sets z:$9D = $E7 and oamIndex = 0 and draws the party members (DB = $7E).
+C0:9DFC head Scripted flight with flightMode 0 (spin down to land): advances the low byte of partyFramePtr every 4 frames
+C0:9DFC head (0, $30, $60, $90), sets its high byte to $E7 (worldPartyFramePieces) and oamIndex = 0 and draws the party members (DB = $7E).
 C0:9DFC head Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
 C0:9E25 head Draws the party members whose slotState is 1-$7F (actor slots 0-2): one at the screen centre
 C0:9E25 head (128, 112), two at (128, 112) and (128, 144), all three by WorldMap_DrawThreePartyMembers; sets
 C0:9E25 head the large-size bits in oamHighBuffer for the sprites drawn. Expects oamIndex = 0, DB = $7E.
 C0:9E25 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 C0:9E9C head Draws one party sprite at (128, 112) and sets the large-size bits of sprites 0-3 in
-C0:9E9C head oamHighBuffer. In: A = character offset (0, $10, $20), added to partyFlyFrame.
+C0:9E9C head oamHighBuffer. In: A = character offset (0, $10, $20), added to partyFramePtr.
 C0:9EB8 head Draws three party sprites at (128, 112), (96, 128), (160, 128).
 C0:9EB8 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:9EF5 head Draws a 4-piece party sprite at X, Y with frame offset A (Oam_AddPieces with drawPieceCount = 4).
+C0:9EF5 head Draws a 4-piece party sprite at X, Y from the pieces at address A (partyFramePtr + character offset; Oam_AddPieces with drawPieceCount = 4).
 C0:9EF5 head Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Oam_AddPieces.
 C0:9F02 head Draws Flammie in the overhead view: spriteBlockSkew = $FF turning left, 1 right, else 0;
 C0:9F02 head flammiePose 0/2/4/6 = straight/left/right/backward; blocks 5-2 from oamIndex 0 on even frames,
@@ -511,14 +516,14 @@ C1:F828 head fills (World_LoadTiles). RTL.
 C1:F83C head Writes the 256 Mode 7 tiles to VRAM high bytes from word 0: 2 pixels per byte of Gfx_WorldMode7Tiles ($2000 bytes; low
 C1:F83C head nibble first), each ORed with its tile's colour base from WorldMap_TileHighNibbles (unpacked first into a
 C1:F83C head 256-byte table in bgPaletteShadow, used as scratch). Tail-jumps to World_ReadBackVram.
-C1:F8A7 head Loads the world-map sprite tiles: OBSEL = 3; when drawnX2 is non-zero and flightMode's low nibble is 0
+C1:F8A7 head Loads the world-map sprite tiles: OBSEL = 3; when autoFlightActive is non-zero and flightMode's low nibble is 0
 C1:F8A7 head it tail-jumps to World_LoadPartySpriteTiles, otherwise one DMA set up from World_SpriteDmaParams (7 bytes
 C1:F8A7 head into channel 7) to VRAM $6000. RTS.
 C1:F8DE pre  DMA parameters: mode, B bus register, source, size
 C1:F8E5 head Far entry of World_LoadPalette.
 C1:F8E9 head Loads the world-map palette: 15 colours a row for rows 0-14 from Pal_World (Pal_WorldAlt when
 C1:F8E9 head flightMode bit 6) into bgPaletteShadow, the same with the low 5 bits (red) cleared into bgPaletteCopy;
-C1:F8E9 head colour 0 of row 0 = 0 (the other rows' colour 0 is not written). Clears frameCounter bits 6-8; with drawnX2 set and flightMode low nibble 0 also
+C1:F8E9 head colour 0 of row 0 = 0 (the other rows' colour 0 is not written). Clears frameCounter bits 6-8; with autoFlightActive set and flightMode low nibble 0 also
 C1:F8E9 head World_LoadPartyPalettes. Does not upload (Palette_Upload does). DB = $7E inside. RTS.
 C1:F8FA eol 16-bit bit: V = flightMode bit 6
 C1:F944 head Uploads bgPaletteShadow and spritePaletteShadow (512 bytes) to CGRAM with DMA.
@@ -573,7 +578,7 @@ C2:A914 head Starts the world-map music (WorldMap_Init) unless autoFlightActive:
 C2:A914 head bytes $01/$09 (flightMode bits 6-7 clear), $03/$0B (bit 6) or $02/$0D (bit 7), then $FF.
 C2:A914 head Leaves 8-bit A, 16-bit X/Y. RTL.
 C2:ADAA head World-map HDMA set-up (DB = $02 while it runs): copies WorldMap_HdmaSetup ($28 bytes) to
-C2:ADAA head perspM7AdHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
+C2:ADAA head the four 10-byte indirect tables perspM7AdHdma, perspM7BHdma, perspM7CHdma, perspRowHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
 C2:ADAA head In: 16-bit A, 8-bit X. DB preserved. RTL.
 C2:ADEE head Loads the globe / flat-map marker sprites during forced blank: five 4bpp tiles from WorldMap_MarkerTileRows
 C2:ADEE head written straight to VRAM (word $7E00: plane-0 tile, plane-0 tile, plane-1 tile; word $7F00: two

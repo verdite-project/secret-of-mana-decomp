@@ -280,7 +280,7 @@ NameEntry_CompareNames:
     sep #$20
     .a8
     lda #$0C
-    sta a:.loword(textCharsPlaced)
+    sta a:.loword(nameBytesLeft)
 @nextByte:
     lda a:.loword(characterNames),y
     cmp a:.loword(characterNames),x
@@ -290,7 +290,7 @@ NameEntry_CompareNames:
 @same:
     inx
     iny
-    dec a:.loword(textCharsPlaced)
+    dec a:.loword(nameBytesLeft)
     bne @nextByte
     rts
 

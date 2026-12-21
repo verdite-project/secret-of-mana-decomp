@@ -2,12 +2,12 @@
 # PaletteTask: the palette task record (handler SetupObj_PaletteTaskHandler, object; spawned
 # by SetupObj_SpawnPaletteTask) as its fade states (PaletteFade_*) use it.
 struct PaletteTask size=$200
-  $29 2 rowAddress            # address in bgPaletteShadow (7E:0600 + 32 * row) of the row being faded
+  $29 2 rowAddress            # address in bgPaletteShadow (7E:0600 + 32 * row) of the row being faded (one-colour fade: of that colour)
   $94 2 state
   $9A 2 stepsLeft             # fade steps still to do (the task's mode operand)
   $9C 2 paletteId             # target palette (D0:BB24 index)
   $9E 2 target                # low byte: palette row; option bit 15: one colour only, its index in bits 8-11 and the row in bits 0-3
-  $A0 2 currentRgb            # address of the colours being faded, split into 8.8 red, green, blue words (record + $100 / + $30)
+  $A0 2 currentRgb            # address of the colours being faded, split into 8.8 blue, green, red words (record + $100 / + $30)
   $A3 2 targetRgb             # address of the target colours split the same way, then of the per-step deltas (record + $160 / + $36)
 end
 

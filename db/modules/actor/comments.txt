@@ -483,7 +483,8 @@ C2:A2E8 head In: X = actor (16-bit). Leaves 16-bit A. RTL.
 C2:A360 head Finds a slot for a cloned object (only when mapEntityMode bit 7): from slot 5 down to 3, the first
 C2:A360 head that is free, or (not X itself) has screenX outside -32..287 or screenY outside -32..255.
 C2:A360 head In: X = source actor, 8-bit A, 16-bit X/Y. Out: carry set = found, Y = slot; cloneSourceActor = X
-C2:A360 head once an occupied slot has been tested (not set when slot 5 is free or the mode bit is clear). RTL.
+C2:A360 head once an occupied slot has been tested (not set when slot 5 is free or the mode bit is clear). A is 8-bit
+C2:A360 head on return, except 16-bit when an occupied off-screen slot is taken. RTL.
 C2:A39F head Copies actor X to slot Y with MVN except +$6C-$6F and +$86-$8B; Y's oamAttr keeps its low nibble
 C2:A39F head (palette) and takes X's high nibble; then resets Y's animKey ($FF), colorCycle, colorCycle2, piece
 C2:A39F head counts, actionKind, moveTimer, aiMoveFrames and aiWaitAnimEnd. In: 16-bit X/Y. Out: X = Y (the new slot), DB = $7E
@@ -518,7 +519,7 @@ C2:ABA9 head Copies drawPieceCount 4-byte pieces from Y (bank DB) to spritePiece
 C2:ABA9 head copied pieces. 16-bit A. RTS.
 C2:ABCA head Builds a swing arc for Actor_BuildWeaponPieces: the piece count (first byte at [spriteFramePtr] & $3F)
 C2:ABCA head and offsets decoded like Actor_DecodeWeaponPieces into spritePieceBuffers + X/2, tiles numbered from
-C2:ABCA head framePieceTile (+2 per piece, rows of 10); then weaponBoxSize = 0, arcPiecesToAdd = the count,
+C2:ABCA head framePieceTile (+2 per piece, the same 10 tiles again every 10 pieces); then weaponBoxSize = 0, arcPiecesToAdd = the count,
 C2:ABCA head arcSourceOffset / pieceAnimCount / arcRingIndex = 0, pieceAnimFlags = $40 and Actor_StepSwingArc.
 C2:ABCA head In: X = actor (16-bit), spriteActor, weaponHeaderFlags, weaponOffsetX/Y, frameFlipBits. RTL.
 C2:ACA8 head Far entry of Actor_StepSwingArc for Effect_MoveOnTarget. RTL.
@@ -600,11 +601,11 @@ C2:C5B4 head hurtBoxSize low byte + 16 (32 for kind 2) and twice |screenY - heig
 C2:C5B4 head byte + 16 / 32 (+ carry; one 16-bit add into trailHitWidth / Height); each under $60. On a hit:
 C2:C5B4 head target pendingHits |= owner bit (1 / 2 / 4 by slot mod 3; trailOwner). Out: carry set = hit,
 C2:C5B4 head A = owner bit, B = target bit. 8-bit A. RTS.
-C2:C64E head Tests whether the trail (trailScreenX / Y) is within 8 pixels of actor X (screenX, screenY - height; the
-C2:C64E head trail's owner when called from WeaponTrail_CheckHits). Out: carry clear = near. 8-bit A. RTS.
+C2:C64E head Tests whether the trail (trailScreenX / Y) is within 8 pixels of actor X (screenX, screenY - height
+C2:C64E head - (typeRecord+4 & $7F) - 1; the trail's owner when called from WeaponTrail_CheckHits). Out: carry clear = near. 8-bit A. RTS.
 C2:C681 head Steers a returning trail toward actor X (its owner): +10 += 8 (unless it would wrap), step = sine of +10
-C2:C681 head / 32; x / y each move by the step toward screenX / screenY - height (by the distance itself when it
-C2:C681 head is -8..7), the axis of the
+C2:C681 head / 32; x / y each move by the step toward screenX / screenY - height - (typeRecord+4 & $7F)
+C2:C681 head (by the distance itself when it is -8..7), the axis of the
 C2:C681 head facing forced to point back (facing 0: down, 1: up, 2: left, 3: right). Positions wrap at
 C2:C681 head layer1PixelWidth / Height. In: Y = record. Leaves 16-bit A. RTS.
 C2:AD7A head Register blocks of DMA channels 0-5 (8 bytes each, DMAPn..), copied by WorldMap_InitHdma.

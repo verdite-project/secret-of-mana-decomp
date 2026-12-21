@@ -8,7 +8,9 @@
 # actors+Actor::field without an override; the generated per-field lines were removed. The
 # n*.sizeof(Actor) forms below are hand-written spellings of the same value and were kept.
 C0:805E NMITIMEN_GAME
+C0:8087 NMI_REQUEST_MODE7_LINES|NMI_REQUEST_FRAME
 C0:808B NMI_REQUEST_FRAME
+C0:8A46 NMI_REQUEST_FRAME
 # bit z:$E2 with a 16-bit A reads flightMode (7E:00E3) as the high byte: N = its bit 7, V = its bit 6
 C0:81A1 flightMode-1
 C0:81A9 flightMode-1
@@ -39,7 +41,7 @@ C0:9BF2 .loword(WorldMap_FlammieFramePtrs+$28)
 C0:9BFA .loword(WorldMap_FlammiePart5Frames)
 C0:9CF8 .loword(WorldMap_FlammieAnimStart)
 C0:9D9B .loword(WorldMap_FlammiePoseTable)
-C0:9E1A $9D
+C0:9E1A partyFramePtr+1
 C0:9F60 .loword(WorldMap_OverheadFramePtrs)
 C0:9F7A .loword(WorldMap_OverheadFramePtrs+$18)
 C0:9F9F .loword(WorldMap_OverheadFramePtrs+$20)
@@ -233,6 +235,7 @@ C2:B777 DMAP_2REGS | (<VMDATAL << 8)
 # constants: Joypad
 C0:83F5 .hibyte(JOY_DOWN)
 C0:8642 .hibyte(JOY_DOWN)
+C0:86E5 .hibyte(JOY_DOWN)
 C0:9640 .hibyte(JOY_DOWN)
 C0:9AED .hibyte(JOY_DOWN)
 C0:9B82 .hibyte(JOY_DOWN)

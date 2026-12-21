@@ -1133,8 +1133,8 @@ Math_AtanTable:
     .byte $20
 
 ; Far (Spell_DrawMissileSprites): piece list for kind-3 missiles of actor drawActor. Unless the
-; three slots' kinds OR to exactly 3 returns carry clear. Copies piece 27 (spritePieceBuffers+108)
-; into pieces 24-26, sets drawOriginX/Y 24 pixels in front of the actor by facing (Y at its top),
+; three slots' kinds OR to exactly 3 returns carry clear. Copies the x, y word of piece 27
+; (spritePieceBuffers+108) into pieces 24-26 (their other two bytes are kept), sets drawOriginX/Y 24 pixels in front of the actor by facing (Y at its top),
 ; then Spell_OffsetTriplePiece for slots 0/$10/$20. Out: X = spritePieceBuffers address of piece
 ; 24 ($C060 | drawActor / 2), A = drawPieceCount, carry set if at least one piece. RTL.
 Spell_GetTripleSprite:

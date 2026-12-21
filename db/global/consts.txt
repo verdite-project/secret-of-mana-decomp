@@ -37,11 +37,12 @@ SCREEN_FX_MOSAIC            $02 ScreenEffects   # mosaic sweep (Screen_StartMosa
 SCREEN_FX_FLASH             $04 ScreenEffects   # colour-math flash for effectCounter frames (Screen_StartFlash)
 SCREEN_FX_RECENTRE          $08 ScreenEffects   # camera steps until eventTriggerActor is at screen ($7F-$81)
 SCREEN_FX_COLOUR_MATH_TIMER $10 ScreenEffects   # colourMathTimer counts down; at 0 TS / CGADSUB are restored
-# nmiRequest bits (Field_Nmi; the world map NMI uses bit 0 the same way).
+# nmiRequest bits (Field_Nmi; the world map NMI uses bit 0 the same way, and bit 7).
 NMI_REQUEST_FRAME           $01 NmiRequest      # a finished frame: palette, OAM, strips, HUD, scroll (world map: PPU registers)
 NMI_REQUEST_WAIT            $02 NmiRequest      # alone: just wait for one vblank (loading, display-on redraw)
 NMI_REQUEST_PALETTE         $04 NmiRequest      # CGRAM upload only
 NMI_REQUEST_OAM             $08 NmiRequest      # OAM upload only
+NMI_REQUEST_MODE7_LINES     $80 NmiRequest      # world map: WorldMap_NmiUploadLines uploads the prepared Mode 7 column and row
 # field constants. Format: docs/database.md, "Constants".
 NMITIMEN_GAME               $B1 Interrupts      # NMI, H+V IRQ, auto joypad read (every mode sets this)
 # mapChangeFlags bits
@@ -157,6 +158,7 @@ ANIM_KEY_RESTART            $FF AnimKey         # matches no facing/animId pair:
 # dialogueRequests bits (Dialogue_RequestUpload; Field_Nmi / Field_NmiDialogueWindow act on them)
 DIALOGUE_REQ_STREAM         $01 DialogueReq     # the dialogue engine owns the text stream
 DIALOGUE_REQ_TILES          $02 DialogueReq     # upload the window tiles
+DIALOGUE_REQ_UPLOAD         $04 DialogueReq     # the NMI runs Dialogue_UploadVram (Field_NmiDialogueWindow), which clears it
 DIALOGUE_REQ_WINDOW         $20 DialogueReq     # a window is on screen (Print_ApplyBackground): the NMI uses its palette, death fades wait
 DIALOGUE_REQ_TILEMAP        $40 DialogueReq     # upload the window tilemap
 DIALOGUE_REQ_CHOICE         $80 DialogueReq     # a choice was made: jump to choiceSlotPtr

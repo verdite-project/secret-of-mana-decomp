@@ -279,7 +279,7 @@ MagicLevels_ShowDetail:
     .i16
     ldy #$0006
     ldx #$0000
-    sta a:.loword(textCharsPlaced)
+    sta a:.loword(detailSpellNumber)
     pla
 @nextSpell:
     lsr a
@@ -288,7 +288,7 @@ MagicLevels_ShowDetail:
     lda #$56
     sta a:.loword(menuTextBuffer),x
     inx
-    lda a:.loword(textCharsPlaced)
+    lda a:.loword(detailSpellNumber)
     cmp #$2A
     bcc @putSpellIndex
     sec
@@ -319,7 +319,7 @@ MagicLevels_ShowDetail:
     jsr MenuText_EndRow
     pla
 @skip:
-    inc a:.loword(textCharsPlaced)
+    inc a:.loword(detailSpellNumber)
     dey
     bne @nextSpell
 @render:

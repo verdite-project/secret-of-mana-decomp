@@ -422,7 +422,7 @@ Fx_FacingToHeading:
     beq @facing0
     cmp #FACING_DOWN
     beq @facing1
-    cmp #$02
+    cmp #FACING_RIGHT
     beq @facing2
     lda #$80
     bra @return
@@ -672,7 +672,7 @@ Fx_EndSpellEffectRound:
     pld
     rts
 
-; Spell kind handlers (kind 0-6), JSL thunks into D3/DC effect code.
+; Spell kind handlers (kind 0-6), JSL thunks into the effect code (D3/DC; kinds 1 and 5 into bank C1).
 Fx_SpellKindHandlers:
     .addr .loword(Fx_StartFireballThunk)
     .addr .loword(Fx_StartTargetBurstsThunk)

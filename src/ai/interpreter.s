@@ -566,7 +566,7 @@ Ai_Start:
     ora #$E000
     sta z:@actor
     tay
-    lda #$FFFF
+    lda #AI_TARGET_NONE * $101
     sta a:Actor::aiTargetA,y
     lda z:@aiType
     sep #$20
@@ -649,7 +649,7 @@ Ai_Restart:
     and #$1FFF
     ora #$E000
     tay
-    lda #$FFFF
+    lda #AI_TARGET_NONE * $101
     sta a:Actor::aiTargetA,y
     lda z:@aiType
     sep #$20

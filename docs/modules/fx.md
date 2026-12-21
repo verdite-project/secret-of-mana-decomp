@@ -76,7 +76,7 @@ the game runs.
 ## Spell effects (banks D3 and DC)
 
 `Fx_SpellKindHandlers` entries are `JSL` thunks (`Fx_Start<Effect>Thunk`) into the D3/DC start
-routines, which call back into the engine through the far wrappers at `C1:2E78-2ED9`
+routines (kinds 1 and 5: `Fx_StartTargetBurstsFar`, a far wrapper in bank C1), which call back into the engine through the far wrappers at `C1:2E78-2ED9`
 (`Fx_AllocFilledFar`, `Fx_AllocSpriteFar`, ...). The engine runs an effect only for cast level 8:
 the missile kind of the spell's effect block must be `>= 8`.
 

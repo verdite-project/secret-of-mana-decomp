@@ -202,18 +202,18 @@ Combat_OnRevive:
     bne @storeSlotNumber
     inc a
 @storeSlotNumber:
-    sta z:<rvSlotNumber
+    sta z:<rvCharBit
     lda #<controllerCharMask
     and #$07
-    cmp z:<rvSlotNumber
+    cmp z:<rvCharBit
     beq @done
     lda #<(controllerCharMask+1)
     and #$07
-    cmp z:<rvSlotNumber
+    cmp z:<rvCharBit
     beq @done
     lda #<(controllerCharMask+2)
     and #$07
-    cmp z:<rvSlotNumber
+    cmp z:<rvCharBit
     beq @done
     lda z:<subjectSlot
     clc
@@ -446,8 +446,8 @@ Combat_SelectAttackRecordFar:
 
 ; Picks attackRecord from the status, first match wins; bosses are left alone. Dead: a
 ; character $FF when it just died (newStatus high byte; also statusTickCounter $1E,
-; hpChangeKind 0), else $F1; a monster 0 (Shadow X keep theirs). Petrified: $FD (+1 pygmy) for
-; characters and Shadow X, $F6 others. Flinch bit 0: $F7 / $F2 + 0-2 by skillLevel (< 4, < 8).
+; hpChangeKind 0), else $F1; a monster 0 (Shadow X keep theirs). Engulfed: $FD (+1 pygmy) for
+; characters and Shadow X, $F6 others. Spaced out: $F7 / $F2 + 0-2 by skillLevel (< 4, < 8).
 ; Frozen, petrified or moogle: $F1 / 0. Barrel: $FB (+1 pygmy) / $F5. Pygmy: $FA. Else weapon,
 ; or weaponAlt when weaponType bit 7. Sets REFRESH_STATS when it changes. In: X = actor.
 Combat_SelectAttackRecord:
@@ -476,44 +476,44 @@ Combat_SelectAttackRecord:
     lda #$00
     jmp @setRecord
 @notDead:
-    bit #$02
-    beq @checkPetrified
+    bit #.hibyte(STATUS_PYGMY)
+    beq @checkEngulfed
     inc z:<arVariant
-@checkPetrified:
-    bit #$40
-    beq @checkFlinch
+@checkEngulfed:
+    bit #.hibyte(STATUS_ENGULFED)
+    beq @checkSpacedOut
     lda a:.loword(actors+Actor::kindFlags),x
     bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
-    bne @characterPetrified
+    bne @characterEngulfed
     lda #$F6
     jmp @setRecord
-@characterPetrified:
+@characterEngulfed:
     lda #$FD
     clc
     adc z:<arVariant
     jmp @setRecord
 @keepRecord:
     rts
-@checkFlinch:
-    bit #$01
+@checkSpacedOut:
+    bit #.hibyte(STATUS_SPACED_OUT)
     beq @checkFrozenOrMoogle
     lda #$F7
     sta z:<arBase
     lda a:.loword(actors+Actor::kindFlags),x
     bit #ACTOR_KIND_SHADOW_X|ACTOR_KIND_CHARACTER
-    bne @flinchLevel
+    bne @spacedOutLevel
     lda #$F2
     sta z:<arBase
-@flinchLevel:
+@spacedOutLevel:
     stz z:<arVariant
     lda z:<skillLevel
     cmp #$04
-    bcc @flinchRecord
+    bcc @spacedOutRecord
     inc z:<arVariant
     cmp #$08
-    bcc @flinchRecord
+    bcc @spacedOutRecord
     inc z:<arVariant
-@flinchRecord:
+@spacedOutRecord:
     lda z:<arVariant
     clc
     adc z:<arBase

@@ -346,7 +346,7 @@ BlinkTask_States:
     .addr .loword(BlinkTask_FadeFirst)
     .addr .loword(BlinkTask_FadeSecond)
 
-; State 0: state + 1, stateTimer = 0.
+; State 0: state + 1, stateTimer = 0; carry clear (keeps the record).
 BlinkTask_Start:
     ldx z:<setupCurObject
     inc a:SetupObject::state,x

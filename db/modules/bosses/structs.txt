@@ -19,7 +19,7 @@ end
 # its position is the base plus offsetX / offsetY. The last 16 positions of the 4 neck joints
 # are kept at actors + $1500 + $200 * headIndex (16 slots x 4 joints x (x, y) words).
 struct JabberHead size=$200
-  $15 2 timer                 # JabberHead_Sway: counted down each frame, a new sway target every 32; after a wither: frames until the head regrows ($FFFF Jabberwocky = never, $40 Hydra)
+  $15 2 timer                 # JabberHead_Sway: counted down each frame, a new sway target every 32; after a wither: frames until the head regrows ($FFFF Jabberwocky, 65535 frames; $40 Hydra)
   $49 2 step                  # JabberHead_Wither: twice the number of neck pieces replaced so far; JabberHead_Recoil: frame count that turns the head round
   $76 2 targetX               # offset (8.8) the velocity is steered toward: sway target, or lunge reach
   $78 2 targetY
@@ -27,7 +27,7 @@ struct JabberHead size=$200
   $81 2 command               # JABBERHEAD_* order from the body; JabberHead_TakeCommand starts the handler of JabberHead_CommandHandlers and clears it
   $83 2 lost                  # negative once the head has withered (JabberHead_StartWither decrements it); Jabberwocky_CheckDamage skips lost heads
   $B0 2 body                  # body record (Jabberwocky)
-  $B4 2 headTile              # tile word of the head piece (JabberHead_DirectionTiles); bit 6 set = open mouth
+  $B4 2 headTile              # tile word of the head piece (JabberHead_DirectionTiles); JabberHead_OpenMouth sets bit 6 (open mouth) in the piece's copy, not here
   $B6 2 historyIndex          # 0-15: neck history slot written this frame
   $B8 2 offsetX               # head offset from the neck base, signed 8.8 pixels
   $BA 2 offsetY
@@ -63,7 +63,7 @@ struct ViperSegment size=$200
   $7E 2 path4Y
   $80 2 signal0               # first stage of the signal delay line (from the head's params+4 or the leader's signal1)
   $82 2 signal1               # second stage
-  $AB 2 faceDir               # tail ends: direction 0-3 to the leader (Math_Direction4)
+  $AB 2 faceDir               # tail ends: quadrant 0-3 of self as seen from the leader (mathQuadrant of Math_Direction4)
   $B0 2 leader                # record ahead of this one (the head for the first segment)
   $B2 2 bobAngle              # +$10 a frame; z = bobHeight + bobHeight * cos(bobAngle) / 256
   $B4 2 bobHeight
@@ -100,7 +100,7 @@ end
 # visible jelly is the Mode 7 body record (LimeSlimeBody).
 struct LimeSlime size=$200
   $0A 1 counterSpell          # Dread Slime: a spell id (one of LimeSlime_CounterSpells) to cast back; $FF = none. Written outside this module
-  $B0 2 element               # 0-2: which entry of LimeSlime_Elements the slime has (also selects the blob's attack)
+  $B0 2 element               # 0-3: which entry of LimeSlime_Elements the slime has (also selects the blob's attack)
   $B2 2 hitFlag               # $FFFF from a hit until the hit pause ends; the body wobbles faster
   $B4 2 body                  # body record (LimeSlimeBody)
   $B6 2 blobsThrown           # Lime Slime: blobs thrown since the last element change; a change happens at 1
@@ -144,7 +144,7 @@ struct ManaBeast size=$200
   $B2 2 angle                 # Mode 7 rotation; y scale for ManaBeast_UpdateMatrixXY
   $B4 2 spin                  # final zoom: rotation angle (ManaBeast_UpdateMatrixXY); fly-by: $FFFF once the hit was dealt
   $B6 2 phase                 # which half of a two-part move runs (form shown / zoom-out half): 0, 1 or $FFFF
-  $B8 2 scaleXStep            # final zoom: added to scale
+  $B8 2 scaleXStep            # final zoom: step of scale (first half: 1, subtracted; second half: added, rising by 3)
   $BA 2 scaleYStep            # final zoom: added to angle (the y scale there)
   $BC 2 spinStep              # final zoom: added to spin, at most $20
 end

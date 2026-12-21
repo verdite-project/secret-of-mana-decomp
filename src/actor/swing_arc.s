@@ -97,7 +97,7 @@ Sprite_CopyPiecesToBuffer:
 
 ; Builds a swing arc for Actor_BuildWeaponPieces: the piece count (first byte at [spriteFramePtr] & $3F)
 ; and offsets decoded like Actor_DecodeWeaponPieces into spritePieceBuffers + X/2, tiles numbered from
-; framePieceTile (+2 per piece, rows of 10); then weaponBoxSize = 0, arcPiecesToAdd = the count,
+; framePieceTile (+2 per piece, the same 10 tiles again every 10 pieces); then weaponBoxSize = 0, arcPiecesToAdd = the count,
 ; arcSourceOffset / pieceAnimCount / arcRingIndex = 0, pieceAnimFlags = $40 and Actor_StepSwingArc.
 ; In: X = actor (16-bit), spriteActor, weaponHeaderFlags, weaponOffsetX/Y, frameFlipBits. RTL.
 Actor_BuildSwingArc:

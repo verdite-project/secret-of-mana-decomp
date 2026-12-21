@@ -327,9 +327,9 @@ Map_DrawPiece:
 @noBankCarry:
     jsr Map_DecodePieceTokens
     sep #$30
-    stz z:stampIndex
+    stz z:stampPlacementOffset
 @stampLoop:
-    ldx z:stampIndex
+    ldx z:stampPlacementOffset
     lda a:.loword(stampPlacements),x
     bne @drawStamp
     rts
@@ -363,10 +363,10 @@ Map_DrawPiece:
     sta z:pieceDataPtr+2
     jsr Map_DecodePieceTokens
     sep #$30
-    lda z:stampIndex
+    lda z:stampPlacementOffset
     clc
     adc #$04
-    sta z:stampIndex
+    sta z:stampPlacementOffset
     bra @stampLoop
 
 Map_UnreachedRts:

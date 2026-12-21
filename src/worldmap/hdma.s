@@ -10,7 +10,7 @@
 .export WorldMap_BuildHorizonHdma
 
 ; World-map HDMA set-up (DB = $02 while it runs): copies WorldMap_HdmaSetup ($28 bytes) to
-; perspM7AdHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
+; the four 10-byte indirect tables perspM7AdHdma, perspM7BHdma, perspM7CHdma, perspRowHdma and the 8-byte register blocks of WorldMap_HdmaChannelRegs to DMA channels 0-5.
 ; In: 16-bit A, 8-bit X. DB preserved. RTL.
 WorldMap_InitHdma:
     phb

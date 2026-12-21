@@ -16,7 +16,7 @@
 ; the equipment rings (ringModeFlags bit 3, RING_HEAD) when Inventory_HasEntries finds armour,
 ; else RingMenu_Refuse; entry 1 picks an enemy target, stores it in the character's aiTargetA,
 ; calls Ai_CallReactionFar with A = 0 and sets menuResultKind $C0 / id 1; entries 2-6 open
-; Stub_Menu_RunScreen with mode = entry - 1 (status, item pages, action grid, controller
+; Stub_Menu_RunScreen with mode = entry - 1 (status, level pages, action grid, controller
 ; edit, window edit; menuResultKind $C0); that path reloads S from ringSavedStack and leaves
 ; RingMenu_Run directly through RingMenu_ReturnFar.
 RingMenu_SelectSetting:

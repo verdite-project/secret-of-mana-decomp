@@ -8,8 +8,8 @@
 
 .export WorldMap_DrawPartyFlying, WorldMap_DrawFlammieOverhead, WorldMap_FlammieFramePtrs
 
-; Scripted flight with flightMode 0 (spin down to land): advances partyFlyFrame every 4 frames
-; (0, $30, $60, $90), sets z:$9D = $E7 and oamIndex = 0 and draws the party members (DB = $7E).
+; Scripted flight with flightMode 0 (spin down to land): advances the low byte of partyFramePtr every 4 frames
+; (0, $30, $60, $90), sets its high byte to $E7 (worldPartyFramePieces) and oamIndex = 0 and draws the party members (DB = $7E).
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts, 16-bit index.
 WorldMap_DrawPartyFlying:
     rep #$10
@@ -23,17 +23,17 @@ WorldMap_DrawPartyFlying:
     lda z:frameCounter
     and #$03
     bne @draw
-    lda z:partyFlyFrame
+    lda z:partyFramePtr
     clc
     adc #$30
     cmp #$C0
     bcc @storeFrame
     lda #$00
 @storeFrame:
-    sta z:partyFlyFrame
+    sta z:partyFramePtr
 @draw:
     lda #$E7
-    sta z:$9D
+    sta z:partyFramePtr+1
     stz z:oamIndex
     stz z:oamIndex+1
     jsr WorldMap_DrawPartyMembers
@@ -105,7 +105,7 @@ WorldMap_DrawPartyMembers:
     xba
     and #$00FF
     clc
-    adc z:partyFlyFrame
+    adc z:partyFramePtr
     .i16
     ldx #$0080
     ldy #$0090
@@ -118,13 +118,13 @@ WorldMap_DrawPartyMembers:
     rts
 
 ; Draws one party sprite at (128, 112) and sets the large-size bits of sprites 0-3 in
-; oamHighBuffer. In: A = character offset (0, $10, $20), added to partyFlyFrame.
+; oamHighBuffer. In: A = character offset (0, $10, $20), added to partyFramePtr.
 WorldMap_DrawPartyMemberCentre:
     rep #$20
     .a16
     and #$00FF
     clc
-    adc z:partyFlyFrame
+    adc z:partyFramePtr
     .i16
     ldx #$0080
     ldy #$0070
@@ -144,7 +144,7 @@ WorldMap_DrawThreePartyMembers:
     lda #$0000
     jsr WorldMap_DrawPartyMemberCentre
     rep #$20
-    lda z:partyFlyFrame
+    lda z:partyFramePtr
     clc
     adc #$0010
     .i16
@@ -152,7 +152,7 @@ WorldMap_DrawThreePartyMembers:
     ldy #$0080
     jsr WorldMap_DrawPartySprite
     rep #$20
-    lda z:partyFlyFrame
+    lda z:partyFramePtr
     clc
     adc #$0020
     ldx #$00A0
@@ -168,7 +168,7 @@ WorldMap_DrawThreePartyMembers:
     sta a:oamHighBuffer+2
     rts
 
-; Draws a 4-piece party sprite at X, Y with frame offset A (Oam_AddPieces with drawPieceCount = 4).
+; Draws a 4-piece party sprite at X, Y from the pieces at address A (partyFramePtr + character offset; Oam_AddPieces with drawPieceCount = 4).
 ; Entered with A 16-bit, X/Y 16-bit (traced); ends with jmp Oam_AddPieces.
 WorldMap_DrawPartySprite:
     stx z:drawOriginX

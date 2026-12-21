@@ -1120,9 +1120,9 @@ Party_SaveTriggerPosition:
     and #$0F
     dec a
     cmp #$03
-    bne @storeController
+    bne @storeCharSlot
     dec a
-@storeController:
+@storeCharSlot:
     sta z:<tpCharSlot
     asl a
     xba

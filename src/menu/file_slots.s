@@ -18,7 +18,7 @@
 
 ; Draws the four save slots of the file screens (called by Menu_DrawScreen): per slot the
 ; level, the name of character 0 (or the empty-slot word), HP, the location and the save
-; count, as two rendered rows. JSL.
+; count, as two renders of two text rows (FileMenu_RenderSlotRows). Clears menuFlags bit 1. JSL.
 FileMenu_DrawSlotList:
     .a8
     lda #$00
@@ -544,7 +544,7 @@ Save_CheckSlotChecksums:
 
 ; Compares the two copies of each slot byte by byte up to the tail marker and shifts two bits
 ; per slot into saveSlotStatus (these are shifted out again by Save_CheckChecksums).
-; Sets DB = $30 (SRAM); saveSlotBits is preserved.
+; Runs with DB = $30 (SRAM) and restores DB; saveSlotBits is preserved.
 Save_CompareCopies:
     lda a:.loword(saveSlotBits)
     pha

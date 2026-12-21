@@ -91,7 +91,7 @@ Actor_ResetAttackCharge:
     rtl
 
 ; Stops the party if all are idle. Out: carry set when any character is busy (effectState
-; nonzero); otherwise zeroes their speeds and padButtons. RTL.
+; nonzero); otherwise zeroes their speeds and padButtons, carry clear. Leaves 8-bit A, 16-bit X/Y. RTL.
 Party_StopIfIdle:
     rep #$10
     .i16

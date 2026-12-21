@@ -149,7 +149,8 @@ ManaBeast_MoveDecelerating:
     sta a:SetupObject::ySpeed,x
     rts
 
-; State 2: when the animation ends, script $112, state 3.
+; State 2: when the animation ends, script $112, state 3 and setupMode7Matrix+8 / +10 = $0C / 6; every frame
+; ManaBeast_UpdateMatrix, carry clear (keeps the record).
 ManaBeast_WaitTurnAnim:
     ldx z:<setupCurObject
     lda a:SetupObject::animDelay,x

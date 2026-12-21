@@ -24,7 +24,7 @@ belong to the set-up object engine instead (module `object`).
 | `src/actor/combat_gate.s` | `C1:8089-C1:810E` | `Actor_UpdateCombatIfActive`, `Actor_RunCombatUpdate`: the combat link (see [magic.md](magic.md#combat-link)) |
 | `src/actor/sprite_pieces.s` | `C1:924C-C1:950D` | mirrored pieces, refresh flags |
 | `src/actor/sprite_stream.s` | `C1:950D-C1:A185` | `Sprite_StreamTiles`: tile streaming for the characters and object 3 |
-| `src/actor/sprite_stream_objects.s` | `C1:A185-C1:B033` | sprite tile streaming for objects 4 to 11 |
+| `src/actor/sprite_stream_objects.s` | `C1:A185-C1:B033` | sprite tile streaming for objects 4 to 11 (3 to 11 on 9-object maps) |
 | `src/actor/expand_tiles.s` | `C1:C583-C1:C9F1` | tile expansion with the three colour sets |
 | `src/actor/palette_cycle.s` | `C1:C9F1-C1:CB38` | character palette cycles, actor palette restore, attack reset, stopping motion, `AnimScript_ExecCmdFar` |
 | `src/actor/anim_script.s` | `C1:D42A-C1:D942` | box overlap test, animation-script commands, sound pan |

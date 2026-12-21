@@ -17,7 +17,7 @@ C6:4028 head   frame BG1VOFS -1, angle -1 (wrapping $47), scale = sceneZoomStep 
 C6:4028 head   sceneZoomStep doubling every 4 frames until it overflows. Ends with Mode7Scene_FadeOut.
 C6:40E3 pre  Phase 1: band and sprites scroll.
 C6:411C pre  Phase 2: slowing scroll.
-C6:418B pre  Phase 3: rotate and shrink.
+C6:418B pre  Phase 3: rotate and grow (the matrix shrinks).
 C6:41F6 head Writes the two HDMA tables for the backdrop band: a top band of sceneScroll lines with
 C6:41F6 head   colour sceneBackdropColour, then $E0 - sceneScroll lines of black (each part split in
 C6:41F6 head   two entries when longer than $7F lines).

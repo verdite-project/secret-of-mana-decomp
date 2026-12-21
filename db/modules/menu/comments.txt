@@ -440,7 +440,7 @@ C7:595C head Loads 3 colours from Pal_MenuColourSets+$30 into CGRAM 25-27 (palet
 C7:595C head   highlight). JSL.
 C7:5979 head Draws the four save slots of the file screens (called by Menu_DrawScreen): per slot the
 C7:5979 head   level, the name of character 0 (or the empty-slot word), HP, the location and the save
-C7:5979 head   count, as two rendered rows. JSL.
+C7:5979 head   count, as two renders of two text rows (FileMenu_RenderSlotRows). Clears menuFlags bit 1. JSL.
 C7:59E0 head Appends the column code $5C with column A * 2 at X.
 C7:59EC head For a usable slot: appends the level mark and the level of character 0.
 C7:59FC head For a usable slot: saved HP, "/", saved max HP of character savedCharIndex (3 digits
@@ -478,7 +478,7 @@ C7:5C3B head For both copies of the slot at X: shifts 1 into saveSlotStatus when
 C7:5C3B head   checksum differs, else 0.
 C7:5C74 head Compares the two copies of each slot byte by byte up to the tail marker and shifts two bits
 C7:5C74 head   per slot into saveSlotStatus (these are shifted out again by Save_CheckChecksums).
-C7:5C74 head   Sets DB = $30 (SRAM); saveSlotBits is preserved.
+C7:5C74 head   Runs with DB = $30 (SRAM) and restores DB; saveSlotBits is preserved.
 C7:5CDC head Out: saveChecksum = 16-bit sum of the SAVE_CHECKSUM_BYTES bytes from gameState of the slot at
 C7:5CDC head   X. X preserved; checksumBytesLeft clobbered.
 C7:5D00 head Out: X = offset of slot fileListSlot, + SAVE_BACKUP_OFFSET when saveSlotBits bit 0 is set.

@@ -19,7 +19,7 @@ struct SaveSlot size=$400
   $2AA 2 entrance          # menuEntrance
   $2AC 11 patternsAndGrid  # windowPatterns, then actionGridCells
   $2B7 1 saveCount         # sequence number of this save, 1-99
-  $2B8 1 latestSaveCount   # highest saveCount over all slots when any slot was last saved
+  $2B8 1 latestSaveCount   # saveCount of the most recent save to any slot, stored into every usable slot on each save
   $2B9 2 savedReturnDoor   # returnDoor
   $2BB 1 tailMarker        # SAVE_TAIL_MARKER
 end

@@ -3,7 +3,7 @@
 7E:8210 1 fxDmaImmediate         note=nonzero: Fx_KickDmaQueue runs the transfers at once instead of in the NMI; nothing writes it (0 from Fx_InitHeap's clear)
 7E:8212 2 fxDmaDescriptors       note=heap block of 32 DMA descriptors of 16 bytes (FxDma)
 7E:8214 2 fxDmaPending           note=heap block: list of descriptor addresses waiting for transfer; +$40: 32 group counters
-7E:8216 2 fxDmaGroupCounts       note=32 bytes: number of live descriptors per group 1-32 (descriptor field group)
+7E:8216 2 fxDmaGroupCounts       note=address of 32 byte counters (fxDmaPending + $40, set by Fx_InitDmaQueue): number of live descriptors per group 1-32 (descriptor field group)
 7E:821A 2 fxDmaPendingCount      note=entries in fxDmaPending
 7E:821C 2 fxDmaRunCount          note=entries the next Fx_ExecuteDmaQueue transfers; afterwards the number it completed, which Fx_RetireDmaQueue retires
 7E:821E 1 fxHdmaChannels         note=HDMA channel mask built by Fx_SubmitDmaDescriptor and Fx_ReleaseDmaDescriptor; nothing reads it

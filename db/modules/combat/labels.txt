@@ -301,7 +301,7 @@ C0:3DCD local   checkAllFaded
 C0:3DDB local   done
 C0:3E30 local   restoreActor
 C0:3E53 local   foundTrigger
-C0:3E5B local   storeController
+C0:3E5B local   storeCharSlot
 C0:3E90 local   checkStatusRefresh
 C0:3EB7 local   markNewBits
 C0:3ECB local   checkController
@@ -616,12 +616,12 @@ C8:E5ED local   storeRecord
 C8:E623 local   deadRecord
 C8:E628 local   monsterDead
 C8:E631 local   notDead
-C8:E637 local   checkPetrified
-C8:E647 local   characterPetrified
+C8:E637 local   checkEngulfed
+C8:E647 local   characterEngulfed
 C8:E64F local   keepRecord
-C8:E650 local   checkFlinch
-C8:E663 local   flinchLevel
-C8:E673 local   flinchRecord
+C8:E650 local   checkSpacedOut
+C8:E663 local   spacedOutLevel
+C8:E673 local   spacedOutRecord
 C8:E67A local   checkFrozenOrMoogle
 C8:E691 local   characterFrozen
 C8:E695 local   checkBarrel

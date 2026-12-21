@@ -528,8 +528,7 @@
     sprite               .res 2
     posY                 .res 3
     posX                 .res 3
-    driftSet             .res 1
-                         .res 1
+    driftSet             .res 2
 .endstruct
 
 .struct FxFieldParticles
@@ -540,8 +539,7 @@
     nextParticle         .res 2
     spawnTimer           .res 2
     spawnInterval        .res 2
-    driftTimer           .res 1
-                         .res 1
+    driftTimer           .res 2
 .endstruct
 
 .struct FxFireBouquet
@@ -663,8 +661,7 @@
     posX                 .res 2
     tile                 .res 1
     tileHigh             .res 1
-    active               .res 1
-                         .res 1
+    active               .res 2
     oamIndex             .res 1
     priority             .res 1
     group                .res 2
@@ -687,8 +684,7 @@
     posXFraction         .res 1
                          .res 1
     velX                 .res 2
-    velXFraction         .res 1
-                         .res 1
+    velXFraction         .res 2
     frame                .res 2
     frameTimer           .res 2
 .endstruct
@@ -1088,8 +1084,7 @@
     sprite               .res 2
     phase                .res 1
                          .res 1
-    holdCount            .res 1
-                         .res 1
+    holdCount            .res 2
 .endstruct
 
 .struct ShopPriceGroup
@@ -1139,11 +1134,9 @@
     height               .res 1
     liftSpeed            .res 1
     velX                 .res 2
-    fracX                .res 1
-                         .res 1
+    fracX                .res 2
     velY                 .res 2
-    fracY                .res 1
-                         .res 1
+    fracY                .res 2
     oamEntry             .res 2
                          .res 2
 .endstruct
