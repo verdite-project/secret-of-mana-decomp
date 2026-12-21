@@ -196,6 +196,7 @@ class DB:
         self.wramptr_seeds = []     # (RAM address, size, bank, stride, count, file, line): pointer cells in
                                     # WRAM by hand (tools/emu/wramptr.py decl; not used by the build)
         self.wramstack_seeds = []   # (first RAM address, last RAM address, (banks), file, line): stack memory
+        self.hooks = []             # (RAM cell, m, x): 24-bit cells that hold the address of code
         self.immargs = []           # (routine, register, slot, m, x): routines that store a register into a code slot
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
@@ -517,6 +518,17 @@ class DB:
                         x = mx[1]
                 if rg:
                     self.immslots.append((rg[0], rg[1], slot, m, x))
+            elif cmd == "hook" and len(t) >= 2:
+                # hook <cell> [m8|m16] [x8|x16]: a 24-bit RAM cell that holds the address of code (a JML in
+                # RAM, or the operand of `jml [cell]`): a 16-bit immediate stored there together with a
+                # bank byte stored at cell+2 is code, entered with the given widths (default 16)
+                a = self._addr(t[1], path, n)
+                wid = [parse_mx(tok) for tok in t[2:]]
+                if a is None or None in wid:
+                    self.problem("error", path, n, "want: hook <cell> [m8|m16] [x8|x16]")
+                    continue
+                wid = dict(wid)
+                self.hooks.append((a, wid.get("m", 0), wid.get("x", 0)))
             elif cmd == "ptrarg" and len(t) >= 4:
                 # ptrarg <routine> X|Y|A bank=A.lo|A.hi|BB: at a call of <routine> the register holds a
                 # data address whose bank is the low/high byte of A (or BB). `$cell` instead of a

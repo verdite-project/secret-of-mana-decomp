@@ -397,7 +397,8 @@ def ram_key(a):
     b, lo = a >> 16, a & 0xFFFF
     if (b < 0x40 or 0x80 <= b < 0xC0) and lo < 0x2000:
         return 0x7E0000 | lo
-    return a
+    o = M.sram_off(a)
+    return a if o is None else M.sram_addr(o)
 
 
 def parse_symbols(path, kind):

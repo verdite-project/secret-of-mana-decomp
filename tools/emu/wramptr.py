@@ -614,11 +614,15 @@ def derive(args):
             STORE_REG[op] = mn[2]
     breaks = set(prog.labels) | set(prog.routines)
 
+    def wram_key(a):
+        k = analysis.Program.ram_key(a)
+        return k if k is not None and analysis.Program.is_work_ram(k) else None
+
     def wram_of(ins):
         a, assumed = prog.mem_address(ins)
         if a is None:
             return None
-        k = analysis.Program.ram_key(a)
+        k = wram_key(a)
         return None if k is None else k - 0x7E0000
 
     def record_base(ins, w):
@@ -701,7 +705,7 @@ def derive(args):
                         return ("field", frozenset(banks) if len(banks) > 1 else f[2], p)
                     f = field_at.get(ro)
                     return ("field", f[2], p) if f is not None and f[0] == ro else None
-                k = analysis.Program.ram_key(a)
+                k = wram_key(a)
                 if k is not None and mode in ("a", "d", "al"):
                     return ("cell", (k - 0x7E0000, 2, 0, 1), p)
                 if k is not None:

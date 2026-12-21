@@ -93,7 +93,7 @@ class Tracer:
 
     def _plausible(self, pc, m, x, budget=300):
         """Speculative bounded trace (branches followed, calls assumed flag-preserving).
-        Reject on BRK/COP/STP/WDM/RTI, non-ROM flow, FF-run decode, or landing inside a known operand."""
+        Reject on BRK/COP/STP/WDM (unless the profile declares them as traps), non-ROM flow, FF-run decode, or landing inside a known operand."""
         rom = self.rom
         seen = set()
         stack = [(pc, m, x)]
@@ -121,7 +121,7 @@ class Tracer:
                 if k == 1 and self.strict:
                     self.pl_fail = (pc, 910); return False      # joins traced code in a state it never runs in
                 op = rom[off]
-                if op in BAD:
+                if op in BAD and op not in TRAPS:
                     self.pl_fail = (pc, 23); return False
                 if self.strict:
                     if op in self.rare_ops or off in self.tabledata:
@@ -150,7 +150,7 @@ class Tracer:
                 elif op == 0xE2:
                     if operand & 0x20: m = 1
                     if operand & 0x10: x = 1
-                if op in (0x60, 0x6B, 0x40, 0x6C, 0x7C, 0xDC):
+                if op in (0x60, 0x6B, 0x40, 0x6C, 0x7C, 0xDC) or op in TRAPS:
                     break
                 if op in COND:
                     t = (pc & 0xFF0000) | ((pc + 2 + (operand - 256 if operand > 127 else operand)) & 0xFFFF)
@@ -184,7 +184,7 @@ class Tracer:
                             self.pl_fail = (pc, 908); return False  # call into the I/O area
                     elif t in self.blacklist or t in self.preserve:
                         pass
-                    elif rom[to] in BAD or self.kind[to] == 2:
+                    elif (rom[to] in BAD and rom[to] not in TRAPS) or self.kind[to] == 2:
                         self.pl_fail = (pc, 65); return False
                     elif self.strict and self.kind[to] == 0 and (to in self.tabledata or (op == 0x22 and M.bank_of(to) not in self.code_banks)):
                         self.pl_fail = (pc, 903); return False
@@ -346,6 +346,9 @@ class Tracer:
                 hist.append((op, operand, m, x))
                 nxt = (pc & 0xFF0000) | ((pc + ln) & 0xFFFF)
 
+                if op in TRAPS:               # a deliberate stop: the path ends here
+                    self.diag["trap"].append((pc, ctx[0] if ctx else None))
+                    break
                 if op in BAD:
                     self.diag["bad_" + BAD[op]].append((pc, ctx[0] if ctx else None))
                     self.badlog.append((pc, m, x, ctx))

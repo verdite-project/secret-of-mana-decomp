@@ -287,18 +287,25 @@ class Program:
     # ------------------------------------------------------------------ RAM symbols
     @staticmethod
     def ram_key(addr24):
-        """Normalise an address to its RAM identity ($7Exxxx / $7Fxxxx), or None if not RAM."""
+        """Normalise an address to its RAM identity ($7Exxxx / $7Fxxxx, or the canonical address of a
+        byte of save RAM), or None if not RAM."""
         b, a = addr24 >> 16, addr24 & 0xFFFF
         if b in (0x7E, 0x7F):
             return addr24
         if (b & 0x7F) < 0x40 and a < 0x2000:
             return 0x7E0000 | a
-        return None
+        o = M.sram_off(addr24)
+        return None if o is None else M.sram_addr(o)
+
+    @staticmethod
+    def is_work_ram(key):
+        return key >> 16 in (0x7E, 0x7F)
 
     @staticmethod
     def ram_value(key):
-        """The value a RAM symbol is defined with: 16-bit for low RAM, 24-bit above $7E:2000."""
-        return key & 0xFFFF if key < 0x7E2000 else key
+        """The value a RAM symbol is defined with: 16-bit for low RAM, 24-bit above $7E:2000 and for
+        save RAM."""
+        return key & 0xFFFF if 0x7E0000 <= key < 0x7E2000 else key
 
     def _ram_index(self):
         self.auto_ram = set()         # RAM addresses written with an automatic name (gen.py)
@@ -1226,7 +1233,7 @@ class Program:
         m = AUTO_RE.match(name)
         if m and m.group(1) == "ram":
             key = self.ram_key(int(m.group(2), 16))
-            if key is not None and self.ram_lookup(key, None) is None:
+            if key is not None and self.is_work_ram(key) and self.ram_lookup(key, None) is None:
                 self.auto_ram.add(key)
                 return self.ram_value(key)
         if name in hardware.BY_NAME:

@@ -832,6 +832,8 @@ class Generator:
                             return "%s-$%04X" % (name, d[1])
             return None
         hit = p.ram_lookup(key, p.ctx["scope"].get(ins.off))
+        if hit is None and not p.is_work_ram(key):
+            return None                                 # save RAM has names only from the database
         if hit is None:
             # no name yet: an automatic symbol, one per address (ram_7E1D01)
             E = p.auto_ram_name(key)
@@ -866,6 +868,8 @@ class Generator:
                 return E
             if V < 0x10000 and P == (0x7E0000 | V):
                 return "$7E0000+%s" % E
+            if not p.is_work_ram(key):
+                return long_form(E, V, P)                # a mirror bank of the save RAM
         elif mode in DP_MODES:
             if V == P:
                 return E
@@ -1590,6 +1594,8 @@ class Generator:
         for r in p.ram_syms:
             v = p.ram_value(r.addr)
             rm.append("%-28s = $%0*X%s" % (r.name, 4 if v < 0x10000 else 6, v, "" if r.size == 1 else "    ; %d bytes" % r.size))
+        if any(not p.is_work_ram(r.addr) for r in p.ram_syms):
+            rm.insert(2, "; Save RAM symbols have the 24-bit address of the first bank that shows the byte.")
         if p.auto_ram:
             rm += ["", "; Addresses that have no name yet (automatic; the name follows the address)."]
             for key in sorted(p.auto_ram):

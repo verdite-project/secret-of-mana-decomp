@@ -218,12 +218,60 @@ def immarg_scan(t, img, database):
     return out
 
 
+def hook_scan(t, img, database):
+    """24-bit code addresses that are stored to a declared cell (`hook` lines): the low word and the bank
+    byte come from immediates in one stretch of straight-line code.
+    -> [(site offset of the low word, target address, m, x, None)]"""
+    out = []
+    if not database.hooks:
+        return out
+    want = {}
+    for (cell, m, x) in database.hooks:
+        c = cell & 0xFFFF if (cell >> 16) & 0x7F < 0x40 or cell < 0x7E2000 else cell
+        want[c] = (cell, 0, m, x)
+        want[c + 2] = (cell, 2, m, x)
+    regs, cells, nxt = {}, {}, None        # register -> (immediate, bytes, site); cell -> {0: , 2: }
+    for o in sorted(k for k in t.iflags if k < M.size):
+        op = img[o]
+        m, x = min(t.iflags[o])
+        ln = oplen(op, m, x)
+        if o != nxt:
+            regs, cells = {}, {}
+        nxt = o + ln if op not in c816.TERMINATORS else None
+        operand = int.from_bytes(img[o + 1:o + ln], "little")
+        mn = OPS[op][0]
+        if op in LOAD_IMM:
+            regs[mn[2]] = (operand, ln - 1, o)
+        elif op in STORE_OPS:
+            hit = want.get(operand)
+            if hit is not None and OPS[op][1] in ("a", "al", "d"):
+                cell, part, tm, tx = hit
+                v = regs.get(mn[2])
+                wide = not (m if mn == "STA" else x)
+                if v is None or (part == 0 and not (wide and v[1] == 2)):
+                    cells.pop(cell, None)
+                    continue
+                c = cells.setdefault(cell, {})
+                c[part] = v
+                if len(c) == 2:
+                    out.append((c[0][2], (c[2][0] & 0xFF) << 16 | c[0][0], tm, tx, None))
+                    cells.pop(cell)
+        else:
+            for r, names in REG_WRITERS.items():
+                if mn in names:
+                    regs.pop(r, None)
+            if mn in ("JSR", "JSL", "MVN", "MVP", "PLB"):
+                regs = {}
+    return out
+
+
 def apply_immslots(t, img, database, log=None):
     """Seed the code addresses found by immslot_scan (tier of the storing instruction) until
     nothing new turns up. Returns the final list for the code map. `log` collects the seeds
     that were applied, as (address, m, x, tier, 0)."""
     while True:
-        found = [f + (None,) for f in immslot_scan(t, img, database)] + immarg_scan(t, img, database)
+        found = [f + (None,) for f in immslot_scan(t, img, database)] + immarg_scan(t, img, database) + \
+            hook_scan(t, img, database)
         new = False
         for (site, target, m, x, _slot) in found:
             to = to_off(target)
@@ -358,7 +406,24 @@ def summary(t, img):
                 sum(1 for v in t.tables.values() if v[1]), sum(len(v[1]) for v in t.tables.values())))
 
 
+def recorded_bytes(database):
+    """ROM bytes of the `code` lines of db/modules/*/code.txt."""
+    total = 0
+    for mod in database.module_names():
+        try:
+            with open(os.path.join(database.dir, "modules", mod, "code.txt"), encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("code "):
+                        s, e = c816.parse_range(line.split()[1])
+                        if (s >> 16) not in (0x7E, 0x7F):
+                            total += e - s
+        except OSError:
+            pass
+    return total
+
+
 def main(argv):
+    accept = "--accept-drop" in argv
     check = "--check" in argv
     verbose = "-v" in argv
     only = argv[argv.index("--module") + 1] if "--module" in argv else None
@@ -384,6 +449,20 @@ def main(argv):
         print("  seed %s (%s:%d) %s" % (fa(a), os.path.relpath(path, dbmod.ROOT), line, why[reason]))
     for w in warns:
         print("  warning:", w)
+    old_n, new_n = recorded_bytes(database), sum(1 for k in t.kind[:M.size] if k)
+    limit = gameprofile.current().max_drop
+    dropped = new_n < old_n * (1 - limit / 100)
+    if dropped:
+        print("CODE LOST: %d code bytes are traced, the recorded map has %d (%.1f%% less; the limit is %g%%, "
+              "[trace] max_drop in game.toml)" % (new_n, old_n, 100 * (old_n - new_n) / old_n, limit))
+        for e in t.diag["ret_rejected"][:10]:
+            print("  the code at %s, after a call of %s, was not followed: %s does not decode" % (
+                fa(canon_or(e[0])), fa(canon_or(e[1])), fa(canon_or(e[2]))))
+        if len(t.diag["ret_rejected"]) > 10:
+            print("  ... %d such calls in all" % len(t.diag["ret_rejected"]))
+        if not check and not accept and not outdir:
+            print("nothing written; if the loss is intended: --accept-drop")
+            return 1
     changed = []
     mapped = set(r.module for r in database.regions)
     for mod, text in per.items():
@@ -422,7 +501,7 @@ def main(argv):
     else:
         print("code map unchanged")
     print("trace time %.1fs" % (time.time() - t0))
-    if t.badlog or any(t.diag[k] for k in DAMAGE_KEYS):
+    if t.badlog or any(t.diag[k] for k in DAMAGE_KEYS) or (dropped and not accept):
         return 1
     return 1 if (check and changed) else 0
 
