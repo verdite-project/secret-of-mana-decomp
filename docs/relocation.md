@@ -1,4 +1,4 @@
-# Relocation (stage 2): the shifted-build proof
+# Relocation: the shifted-build proof
 
 The source is meant to be relocatable: code and data can move, and every address the game
 uses follows the link. This file says how that is checked, what the check covers, what it does
@@ -106,15 +106,18 @@ All seeds were traced in the emulator. Their store sites are in the comments in
 | `wramptr 7E:000D ptrlo bank=D1` | `Actor_StepPaletteCycle2` (C0:EE65-EE73) puts the colour-set source `Anim_ColorSets+n` in $0C-$0D (from frame 12,096) |
 | `wramptr 7E:0013 ptrlo bank=C8` | `Tileset_UnpackMetatiles` (C2:A07E) reads the bank byte of a 3-byte C8 list entry with 16-bit A: the next entry's low byte lands in $13 (frames 2,918-2,923) |
 
-## What is proven (2026-12-20, branch `reloc/stage2d`, main merged at 25770b5)
+## What is proven
 
-On the final commit:
-- the default build gives MATCH;
-- lint ends `lint: 0 error(s)`;
-- `--mod` without changes gives the base SHA-1.
+On the current tree:
+- the default build gives MATCH (`--strict-assets`: 377 codec ranges, 0 from the ROM);
+- lint ends `lint: 0 error(s), 0 warning(s)`;
+- `--mod` without changes gives the base SHA-1 (`MOD BUILD OK ... (identical to baserom.sfc)`).
 
-**Rotate build** (`--shift rotate`): 848,591 bytes moved, static check OK, 0 unexpected bytes.
-Compared with the original:
+**Rotate build** (`--shift rotate`): 848,591 bytes moved, static check OK, 0 unexpected bytes,
+`alignment ... 4 rule(s), 0 fix(es), 0 broken`. Compared with the original (the video, apu and
+spc columns of attract, play_blind and play_sword were run on the current rotate build; the
+newgame and sword inputs are the first 7,649 and 13,592 frames of play_sword; the WRAM column
+comes from an earlier rotate build):
 
 | Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
 |---|---|---|---|---|---|
@@ -126,13 +129,13 @@ Compared with the original:
 
 The 9 frames are the same on every input: 1,872, 1,875, 1,889-1,890, 2,919, 2,923, 2,927,
 2,930-2,931; 7 bytes (7E:0000, 0001, 0002, 0004, 0008, 0014, 7F:D018). They are timing (below).
-Before stage 2d, 1,651 frames of play_sword had unexplained bytes (12 bytes); before stage 2c every
-frame from 26 on differed.
 
 **Pad build** (`--shift pad=16,data=16,cdl=merged.cdl`). An area that has room for some but not
-all of its insertions now takes the ones that fit (address order), so every area with any room is
-shifted: C1, 02, C8, CA, D2, D3, D9, DB and DC (63 insertions of 16 bytes), 297,478 bytes moved
-(157,020 before), static check OK. The other areas have no free byte at all.
+all of its insertions takes the ones that fit (address order), so every area with any room is
+shifted: C1, 02, C8, CA, D2, D3, D9, DB and DC (57 insertions of 16 bytes), 291,223 bytes moved,
+static check OK, `alignment ... 4 rule(s), 1 fix(es)` (one fill byte left out at DB:F82E). The
+other areas have no free byte at all. (The video, apu and spc columns are from the current pad
+build, the WRAM column from an earlier one.)
 
 | Input | Frames | video | apu | spc | WRAM: frames with unexplained bytes |
 |---|---|---|---|---|---|
@@ -140,17 +143,21 @@ shifted: C1, 02, C8, CA, D2, D3, D9, DB and DC (63 insertions of 16 bytes), 297,
 | play_sword | 25,592 | identical | identical | identical | 0 |
 
 **Data-only pad build** (`--shift data=16,cdl=merged.cdl`, insertions only in front of data
-ranges, 9 areas, 293,232 bytes moved): play_sword video, apu and spc identical, WRAM 0 frames with
-unexplained bytes.
+ranges, 50 insertions in the same 9 areas, 293,648 bytes moved, static check OK). An earlier
+build of this kind gave play_sword video, apu and spc identical and WRAM 0 frames with
+unexplained bytes; the current one was not run in the emulator.
 
 **Modified builds** (`--mod`, docs/modding.md):
 
 | Edit | Result |
 |---|---|
-| two shop messages, one +7 bytes and one -7 bytes (same range, `RingMenu_SettingStatusMasks` D9:FE12 the same size); a run added to `Menu_FileSelectTiles` and a block of `Menu_SliderTrackBlock` cut from 9 to 7 words (`Menu_Layouts` the same size) | the immediates that address sub-tables follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6`. In the emulator (event jobs of the coverage batch, party state) the shop shows the edited texts; against the base, video differs only while the text box is open (frames 268-306 and 401-441), apu identical. newgame (name entry uses the edited menu layout): video and apu identical for 7,649 frames. Negative control: the same ROM with C0:2674 patched back to `$76AF`: video differs from 1,105 |
+| two shop messages, one +7 bytes and one -7 bytes (same range, `RingMenu_SettingStatusMasks` D9:FE12 the same size); a run added to `Menu_FileSelectTiles` and a block of `Menu_SliderTrackBlock` cut from 9 to 7 words (`Menu_Layouts` the same size) | the immediates that address sub-tables follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6`. In the emulator (event jobs started from a party state) the shop shows the edited texts; against the base, video differs only while the text box is open (frames 268-306 and 401-441), apu identical. newgame (name entry uses the edited menu layout): video and apu identical for 7,649 frames. Negative control: the same ROM with C0:2674 patched back to `$76AF`: video differs from 1,105 |
 | event text `$400`: two words inserted into one line (+10 bytes in bank CA) | newgame: video differs 1,548-1,804 (the longer line), then equals the original 10 frames later through the story (3,235 frames at lag 10; still screens equal at lag 0); scattered frames 4,600-5,180 and the bridge scene 5,808-6,934 differ (the script's presses land at other moments of the delayed scene); identical from 6,935 to 7,649. attract identical in all channels |
 
-### Found and fixed (stage 2d)
+### Relocation gaps found and closed
+
+The emulator comparisons found these gaps; each is closed, by a symbolic reference or, for
+bank C8, by keeping the area `fixed`.
 
 - **Sub-table immediates.** Operands that address a table inside a codec range are written
   against the interior label (`analysis.anchor` picks the nearest database label at or before
@@ -160,11 +167,7 @@ unexplained bytes.
   bank=A.lo`, `Menu_DmaVramFar`), C2:638A (`ptrimm`, compared with a pointer field), 7E:BD27
   (`ptrimm`, a DMA source inside the boot program). `tools/modbuild.py` remaps a reference into
   an edited range when the bytes from the range start to the target are unchanged.
-- **D2:C680** renamed `RingMenu_FrameTiles`.
-- **D1:F100** written against the tiles (below).
-
-### Bugs found and fixed (stage 2c)
-
+- **D1:F100**: the digit tiles are one codec range and their base is written against it (below).
 - **Bank C8 (video 6,972-6,977, 14,511-14,513, 25,154).**
   - Cause: `TileGfx_LoadAnimatedTiles` (C1:F5D0) indexes `TileAnim_Sets` with the unmasked map
     header byte. For list-mode maps it reads past the table, into the `$FF` fill and the pointer
@@ -181,9 +184,8 @@ unexplained bytes.
 - **Bank D2 (video from 15,023 in a D2-only build).**
   - Cause: `RingMenu_UploadFrameTiles` DMAs from `lda #$C680 ... lda #$D2`.
   - Fix: `ptrimm D0:CE08 bank=D2`. The static check now reports this pattern (`imm-data` with
-    a nearby bank immediate).
-  - The label at D2:C680 was named `RingMenu_FrameTiles`; it is now `RingMenu_FrameTiles`
-    (`tools/formats/gfx/ranges.txt`, stage 2d).
+    a nearby bank immediate). The label at D2:C680 is `RingMenu_FrameTiles`
+    (`tools/formats/gfx/ranges.txt`).
 - **Bank DC, Fx tables, and bank D9, shop texts.** `ptrarg`/`ptrimm` seeds for the
   `adc #base` / `sbc #$F800` arithmetic, plus `ptrimm C7:6E1F`.
 - **Misc codec ranges.** They now feed their label words as pointer fields (39 runs).
@@ -233,7 +235,7 @@ frames 1,873-1,919. The hash differs in those of them where something visible fa
 (an `OUTX` update, a driver RAM write, an echo sample). One frame later both sides have passed it
 and the states are equal again.
 
-The 9 WRAM frames (stage 2d) are the same mechanism, now traced:
+The 9 WRAM frames are the same mechanism, traced:
 - 1,872-1,890 come from bank CC alone (a rotate of every area but CC has none of them; a CC-only
   rotate has them). An instruction trace of frames 1,866-1,890 in both ROMs differs only in the
   carry pairs of the piece reader (C0:CDA1/CDA3 and C0:CDE8/CDEA: 18 vs 14 `inc / bne` falls
@@ -288,14 +290,14 @@ its top.
 | `DC:0000-DC:F927`, `DD-DF` | map tiles: type 6 run lists address DC:0000 + index * 32 through banks DC-DF; tile animation DMAs from bank `$DC` at `$8000 + n * $200` |
 
 Making any of these movable means changing the code that computes the address (adding a base
-symbol). That changes bytes, so it is a stage-3 decision.
+symbol). That changes bytes, so it cannot be done in a byte-identical tree.
 
 ## What it covers and what it does not
 
 - **Coverage.** Only code and data that the inputs exercise are proven at run time.
-  - The database knows 190,890 bytes of code in the ROM.
+  - The database knows 190,897 bytes of code in the ROM.
   - attract, newgame, sword and play_blind together execute 47,159 of them (24.7 %).
-  - The same inputs read 303,963 non-code bytes as data (15.9 %).
+  - The same inputs read 303,963 of the 1,906,255 non-code bytes as data (15.9 %).
   - The figures come from the emulator CDL logs. play_sword extends sword and has no separate
     log.
   - Code never executed is checked statically only. That includes most spells, most bosses,
@@ -338,7 +340,7 @@ by category:
 
 The unexecuted ones are unproven.
 
-Stage 2d classified the remaining hits of the raw-ROM heuristics:
+The remaining hits of the raw-ROM heuristics, classified:
 - `imm-data` (12 sites): 6 were pointers and are now symbolic (C2:19D5/2391/23F7/242E by rule,
   DMA registers written with long addressing; C2:638A and 7E:BD27 by `ptrimm`). The rest are not:
   C2:927F/967C and C7:5E16 (fixed-area targets, C7:5E16 now symbolic anyway), C6:4593 (fixed
@@ -352,7 +354,7 @@ Stage 2d classified the remaining hits of the raw-ROM heuristics:
 - the 65 immediate candidates (130 with a looser filter): VRAM addresses, DMA parameters, text
   codes, sprite piece bytes (C2:4994), a palette index (C7:5E6A), fixed-area targets.
 
-## Control flow checked in stage 2d
+## Control flow checked
 
 - **PLP with an unknown pushed state** (21 sites, not 22: 7E:9361, 9648, A8D3, A992, A994, B968,
   BA1E, C412, C44B, C4A7, C4D9, C538, C580, CA53, CB54, D5B2, C0:645E, C1:00F6, C1:26F8, C1:279C,
@@ -409,10 +411,12 @@ the same test against it: an unreferenced label that is not listed is a **warnin
 relocation gap, or a dead label to add with its reason), a listed label that is referenced now,
 or no longer exists, is a **note** (remove the line). So the signal is the change in the list.
 
-**State on 2026-12-20:** 5,592 referenced, 419 in `fixed` files, 45 interior labels of
-referenced codec ranges, 20 inside referenced units, 1 fall-through (`Controller_TakeCharacterFinish`,
-executed), 103 unreferenced, 2 unlabelled insertion points (C1:0000 fill and C1:000C stub
-bytes, never read). All 103 are dead by both tests: no code label among them executes, no data
+**Current state** (`python tools/unrefcheck.py --summary`): 5,593 referenced, 419 in `fixed`
+files, 45 interior labels of referenced codec ranges, 20 inside referenced units, 1 fall-through
+(`Controller_TakeCharacterFinish`, executed), 103 unreferenced, 4 unlabelled insertion points:
+the C1:0000 fill and the C1:000C stub bytes (never read), and C2:EFF8 and C2:F004, the third
+words of the two Wall Face eye tables, typed apart from the first two words because they point
+into another bank (see "Open"). All 103 are dead by both tests: no code label among them executes, no data
 label is read by an instruction in either coverage set. 79 are code (`Unused_*`, old AI copies,
 stubs, free-list helpers, maths helpers, unreached boss branches); 24 are data: the unused
 status names, sky columns, stat words, old ring entries, kanji glyphs, direction vectors, grey
@@ -450,7 +454,8 @@ field values). Some bank immediates beside them stay raw (`lda #$C2` in
 World_LoadMarkerGraphics, `ldx #$C6`, `lda #$C8`); they matter only for a move to another bank.
 
 **Forced-state runs.** The recorded inputs never reach the set-up engine, spells, items or the
-Fx definitions, so three forced jobs ran on the base ROM and on a shifted ROM (power-on with
+Fx definitions, so three forced jobs ran on the base ROM and on a shifted ROM (an earlier
+rotate build; not re-run on the current one) (power-on with
 `build/emu/states/party3w.srm`, `load_slot1.inp`, the partyF pokes as late pokes, the jobs.py
 event-VM warp; a savestate cannot be shared between two ROMs). Per-frame video, apu (port
 writes) and SPC hashes compared:
@@ -491,9 +496,8 @@ causes:
   in the position of the NMI in the wait loop that follows from it. The effect on the SPC
   snapshot is the one described under "Timing differences".
 
-The Aegagropilon row was first run on the rotate build minus `BANK_C7` (the parity hazard, now
-handled by `align`; see "Address bits with a meaning"); the full rotate build gives the same 4
-video frames. They are the original game's own behaviour, not a relocation gap. In exactly those
+The 4 video frames of the Aegagropilon row (full rotate build; a rotate without `BANK_C7` gives
+the same 4) are the original game's own behaviour, not a relocation gap. In exactly those
 frames the field NMI runs long (`Sprite_StreamCharacterTiles` DMAs up to scanline 260) and
 `Field_Nmi` writes `HDMAEN` from `hdmaenShadow` (C0:C15C) on scanline 0 (frame 8,841) or 1
 (8,846, 8,858, 8,876) instead of in vertical blank (lines 229-260 in the other 42 frames of
@@ -518,7 +522,8 @@ page 0); no ROM address of the source takes part. Found by logging every write t
 the Fx definitions and `Fx_BurstBlocks`, trampoline C0:BC93, `RingMenu_DisableRules`,
 `BitingLizard_ExtraStates`, `SetupFrames_C7`.
 
-Before the last two fixes the same runs failed: in the spells job Biting Lizard's state 5
+Without the last two entries of the table of closed gaps (`BitingLizard_ExtraStates`,
+`Ai_TypeTable`) the same runs fail: in the spells job Biting Lizard's state 5
 jumped to the old `$5FF1`, the middle of a moved routine (video from frame 9,686), and the
 Aegagropilon job drew a defeated monster from the D2 frame table (video from frame 8,608).
 `Pal_Maps`, `Map_SpotsD00Tail` and trampolines C0:835E/BC93 are also read by newgame and
@@ -565,7 +570,7 @@ from a ROM table, an 8-bit immediate stored as the high byte of a pointer):
 | Where | What | Verdict |
 |---|---|---|
 | C2:1404 `SetupObj_StepAnimScript` | bit 0 of a script byte: command or frame address | the rule above (`align`) |
-| C2:83B1 / C2:842E `WallFaceOverlay_MatchEyeLeft/Right` | `cmp` of `framePtr` with words of `WallFaceOverlay_*EyeFrames` | were numbers, a relocation gap: now `ptr16 bank=C7` |
+| C2:83B1 / C2:842E `WallFaceOverlay_MatchEyeLeft/Right` | `cmp` of `framePtr` with words of `WallFaceOverlay_*EyeFrames` | were numbers, a relocation gap: now `ptr16`, words 1-2 `bank=C7`, word 3 `bank=CA` |
 | `TileAnim2_Setup`: `TileAnim2_FramePtrs+2,x - TileAnim2_FramePtrs,x`, `lsr`; `Map_LoadHeader`: end of the entity list minus `entityListPointer`, `lsr` x3 | differences of two pointers into one table or list: a length | safe: nothing is inserted inside a codec or typed range, and both move together |
 | map piece stream (`lda [frameListPtr],y` / `[pieceDataPtr],y` then `lsr`), tile animation (`ror`), picture decoder (`lda (@block),y` / `lsr`), `lda [..]` / `xba` in the event, sound and set-up readers | data bytes (piece fields, pixels, operands), not addresses | not an address rule |
 | `and #$F0` / `lsr` / `bit #$01` on stat tables, actor fields, flags (`Stats_Monsters+25`, `Window_EdgeTiles+1`, `Map_ScrollPresets`, ...) | values read from tables | not an address rule |
@@ -579,13 +584,13 @@ page aligned (DMA source addresses wrap only at a bank end, and an area never cr
 
 **Proof** (rotate build with the rules, `BANK_C7` cut after 224 bytes of `menu/naming.s` instead of
 the whole 553-byte file): `SHIFTED BUILD OK`, `alignment ... 4 rule(s), 0 fix(es), 0 broken`;
-`play_sword` 25,592 frames: video and apu identical, spc the same 19 timing frames as before; the
+`play_sword` 25,592 frames: video and apu identical, spc the 19 timing frames; the
 forced boss job (warp 50): video, apu, apu writes and spc identical for 9,312 frames; spells job:
-video/apu identical, spc 6 frames; Aegagropilon job: the same 4 video frames. The eye tables took
-two fixes. With raw words the `BANK_C7`-only rotate diverged at frame 2,214 (the eye took another
-script: `animScript` $2B / $2A, video from 2,903). With all three words typed as bank C7 the
-boss job had 56 isolated spc frames 1,862-2,265, also with a rotate of `BANK_C7` alone; they went
-when the third word was typed as bank CA ("Forced-state runs" above). Tests of the machinery: `--shift
+video/apu identical, spc 6 frames; Aegagropilon job: the same 4 video frames. Controls for the eye
+tables: with their words left raw, a `BANK_C7`-only rotate diverged at frame 2,214 (the eye took
+another script: `animScript` $2B / $2A, video from 2,903); with all three words typed as bank C7
+the boss job had 56 isolated spc frames 1,862-2,265, also with a rotate of `BANK_C7` alone; with
+the third word typed as bank CA it is identical ("Forced-state runs" above). Tests of the machinery: `--shift
 pad=3,data=3` (odd insertions) keeps `SetupFrames_DB` even by leaving 1 byte out of the fill run at
 DB:F82E; a test rule on C8:0340 with n=4 got 3 bytes of padding; a `--mod` tree with a 3-byte
 shorter `Menu_Layouts` gets 1 byte of padding before `SetupFrames_C7`; forcing the old rotation
@@ -612,3 +617,9 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   full rotate build only) included.
 - **Timing model.** The explanations of the SPC and WRAM frames rest on the emulator's model:
   when it advances the SPC700 and where it starts a DMA. Neither was checked on a console.
+- **Eye tables split by type**: the third word of `WallFaceOverlay_LeftEyeFrames` and
+  `_RightEyeFrames` (C2:EFF8, C2:F004) is a typed entry of its own (bank CA) after the two bank
+  C7 words. A `--shift data=N` build may insert bytes in front of a typed entry, which would
+  split the table that the code reads as three consecutive words. It has not happened because
+  their area (`BANK_C2_2`) has no room; `tools/unrefcheck.py` lists both as unlabelled insertion
+  points. A `unit` over each table would pin them.

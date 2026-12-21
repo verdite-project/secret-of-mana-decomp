@@ -99,10 +99,10 @@ module does, its public entry points, its main data structures and state, how it
 to its neighbours, and what is still not understood. A better file split is a change to
 `db/layout.txt` (`docs/database.md`, "The layout").
 
-## Review
+## The bar for a name
 
-Names are reviewed independently against the code afterwards. A reviewer who cannot see
-from the routine and its header comment why the name is right will mark it.
+A reader who has only the routine and its header comment must be able to see from them why
+the name is right. If they cannot, the name or the header is not done.
 
 ## Pull request
 
