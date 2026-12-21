@@ -265,12 +265,16 @@ screen there.
   apart from the address word, the word follows the link and the bank byte is what the codec's text
   says: the 45 graphics entries at `D0:BC52` (bank at +0, address at +2; `setup/palettes.txt`) are such
   a case. No edit can make it wrong today: every memory area lies in one bank, starts at its
-  address and refuses growth past its end, so a blob never leaves its bank. If a
+  address and refuses growth past its end, so a blob never leaves its bank. `--move` must not be used on such a blob. If a
   layout ever puts a blob in another bank, those bytes need to be made symbolic first.
 - Size changes only where the codec allows them ([above](#what-can-grow-and-what-cannot)). The `vm` and
   `tables` codecs keep fixed sizes, `misc` ranges can only shrink, and maps, songs and samples are laid
   out anew inside ranges that keep their size.
-- Growth needs free space in the same bank: almost none is free. Nothing is moved to another bank.
+- Growth needs free space in the same bank: almost none is free. Nothing is moved to another bank
+  unless you ask for it with `--move`.
+- The ROM can be made larger and whole source files moved to the new banks with `--expand` and `--move`
+  ([database.md](database.md#a-larger-rom)); the files whose bank the game holds in a number or a
+  16-bit table are refused or listed.
 - `--mod` does not go with `--shift`, `--write-src` or `--no-assets`.
 
 ## Proof: edits in the emulator

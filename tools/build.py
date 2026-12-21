@@ -675,6 +675,9 @@ def mod_failed(plan):
     return 1
 
 
+MOVE_NOTE = "note: bank bytes that stand in data or are computed are not checked: test the moved file(s) in the emulator"
+
+
 def move_warnings(prog, g):
     """--move: numbers that may be the bank a moved file left. The check of the addresses cannot tell."""
     return ["%s loads #$%02X, the bank a moved file left, as a number: if it is the bank of a pointer into "
@@ -709,6 +712,8 @@ def mod_finish(prog, g, plan, built, build_dir, notes, quiet):
             print(note)
         print("header checksum: $%04X -> $%04X (complement $%04X)" % (old_sum, new_sum, new_sum ^ 0xFFFF))
     same = bytes(rom) == bytes(prog.img[:M.size])
+    if g.moves:
+        print(MOVE_NOTE)
     print("MOD BUILD OK: %s, %d changed codec range(s), SHA-1 %s%s" % (
         os.path.relpath(out_rom, ROOT).replace("\\", "/"), len(plan.changed), hashlib.sha1(rom).hexdigest(),
         " (identical to %s)" % gameprofile.current().rom_file if same else ""))
@@ -809,6 +814,8 @@ def shift_report(prog, g, built, build_dir, quiet):
     print("SHIFTED BUILD %s: %s (%d bytes moved; details in %s)" % (
         "OK" if ok else "FAILED", os.path.relpath(os.path.join(build_dir, output("sfc")), ROOT).replace("\\", "/"),
         res.count["moved"], os.path.relpath(os.path.join(build_dir, "shift-report.txt"), ROOT).replace("\\", "/")))
+    if g.moves:
+        print(MOVE_NOTE)
     if raw:
         print("NOT PROVED: %d number(s) above may still name the old bank of a moved file" % len(raw))
     return 0 if ok else 1

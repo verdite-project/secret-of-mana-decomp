@@ -82,7 +82,8 @@ owns the code they belong to; widely used ones go to `db/global/`.
 
 ## Addresses
 
-- ROM addresses are **canonical**: bank `C0`-`DF`, written `C0:1234`, `C01234` or
+- ROM addresses are **canonical**: bank `C0`-`DF` in this game, the banks of
+  [game-profile.md](game-profile.md#addresses) in another, written `C0:1234`, `C01234` or
   `$C01234`. Code in the upper half of banks `C0`-`C2` runs through the mirror banks
   `00`-`02`, but the database key is still `C0:8004`, not `00:8004`. The only exception is
   the trace files, which use run addresses (see [Tracing](#tracing)).
@@ -92,6 +93,7 @@ owns the code they belong to; widely used ones go to `db/global/`.
   either spelling is accepted.
 - Ranges are `start-end` with `end` **exclusive**; the bank may be left out of the end
   (`C0:0000-3297`); `start +len` is accepted too (`C0:3297 +$108`).
+  With 32 KB banks (LoROM) the end of a bank is the first address of the next (`80:8000-81:8000`).
 - Numbers: `$1F`, `0x1F`, `%00011111` or decimal.
 
 ## Module map: `db/modules.txt`
@@ -290,6 +292,7 @@ address is inside an instruction, or in the middle of a data row).
 7E:0002 1 stepBlockShape   in=Map_TestVerticalStep,Map_TestTileShapeVertical
 7E:0004 2 stepTargetY      in=C1:BAE2-C1:BB4D
 7F:0064 2 dmaRequestPool   note=32 requests of 16 bytes
+30:6010 2 saveChecksum     note=save RAM, in the banks of [sram] in game.toml
 ```
 
 - The symbol is used for every operand whose address is known to fall inside
@@ -763,7 +766,8 @@ field (`why` = "misc codec label words").
 | `wramstack <ram>-<ram> [banks=BB,..]` | stack memory for `tools/emu/wramptr.py`: return addresses, long pointers, pushed addresses in the listed banks and saved flags are accepted there |
 | `entry <addr> [D=..] [DB=..]` | documented entry convention (interrupts, VM handlers) |
 | `ijump <site> [slot=$off] <targets...>` | known targets of a `JMP (abs)` through RAM |
-| `immarg <routine> X slot=$off m16 x16` | immediates passed in X are handler addresses |
+| `immarg <routine> X slot=$off m16 x16 [bank=A]` | immediates passed in X (or A, Y) are handler addresses; `bank=` is the register that holds their bank (without it: the bank of the caller) |
+| `hook <cell> m8 x16` | a RAM cell (`$0125` or `7E:0125`) that holds a 16-bit or 24-bit code address: immediates stored in it are entry points with these widths. The bank is the one stored in the third byte, else that of the code that stores the address |
 | `unit <range>` | addressed by computed arithmetic (index * size), moves only as one piece: the shift test inserts nothing inside, a rotation cut never splits it, and a `--mod` size change inside it is refused |
 | `align <range> <n>` | a reader takes meaning from the low bits of addresses inside the range (the set-up sprite scripts tell a frame address from a command byte by bit 0): the range keeps its address modulo `n`. A shifted or modified build moves it only by a multiple of `n` (next section); the normal build is not changed. The start must be an item start (an instruction, a label, a typed, table or codec range) and the range must lie in one source file (lint) |
 
@@ -884,6 +888,7 @@ seed 00:8004 m8 x8 t1 entry      # start tracing here with 8-bit A and index, ti
 seed C9:FD80 m8 x16 t3           # orphan code found by hand, not proven
 notcode C2:ED00-C2:EE00          # never decode these bytes as code
 tablelen C0:1763 10              # the jump table read at this dispatch site has 10 entries
+hook $0125 m8 x16                # code addresses stored in this RAM cell are entry points
 preserve C1:4C30                 # calls to this routine return with the caller's M/X
 skipcall C7:D000                 # do not trace into this call target; continue after the call
 nobranch 7E:B856                 # do not follow the taken edge of this conditional branch
@@ -904,7 +909,7 @@ overlay 7E:8000 lz C7:7C00
 | `nobranch <addr>` | The taken edge of this branch is not followed (an original bug that reaches code with the wrong register width). |
 | `noexit <addr>` | An `RTS`/`RTL` used as a jump to a pushed address: not a return, its flags do not count as the routine's exit state. |
 | `immslot <range> <operand> m16 x16` | Inside `range`, a 16-bit immediate that is stored to this operand (`lda #imm / sta $008E,x`) is the address of code in the same bank, entered with the given widths. Records that a variable holds handler addresses. |
-| `overlay <ram addr> lz <rom addr>` | A program decompressed to RAM (only in `db/seeds.txt`). |
+| `overlay <ram addr> <packing> <rom addr>` | A packed program that runs from RAM (only in `db/seeds.txt`). The packings (`lz` here) are a plug-in of the game ([game-profile.md](game-profile.md#plug-ins)). |
 
 ### Running the tracer
 
@@ -912,8 +917,12 @@ overlay 7E:8000 lz C7:7C00
 python tools/dis/trace.py --check            # retrace, say which modules would change, write nothing
 python tools/dis/trace.py --module <module>  # retrace, rewrite only that module's code.txt
 python tools/dis/trace.py                    # rewrite every module's code.txt
+python tools/dis/trace.py --accept-drop      # the same when much code is lost on purpose
 python tools/dis/discover.py                 # redo the heuristic search (every module's seeds.auto.txt, ~1 min)
 ```
+
+When the trace finds clearly less code than the recorded map (more than `[trace] max_drop` percent, 1 by
+default), it prints `CODE LOST` with the calls it could not follow and writes nothing.
 
 After adding a `seed`, `notcode` or `tablelen` line to a module's `trace.txt`, run
 `trace.py --module <module>` and then the build. If `--check` says that other modules
@@ -944,7 +953,7 @@ C7:7C00    C7:B464         {build}/assets/lz/C77C00.lz       label=BootProgram_L
 DB:8000    +$1A31          {build}/assets/lz/DB8000.lz       note=free text to the end of the line
 ```
 
-- `start` and `end` are SNES addresses in the canonical ROM bank (`C0`-`DF`), written
+- `start` and `end` are SNES addresses in the canonical ROM bank, written
   `C7:7C00`, `C77C00` or `$C77C00`. `end` is exclusive. A range may not cross a bank or a
   source-file boundary of `db/modules.txt`. `+len` is accepted in place of `end`.
 - `path` is the file `build.py` will `.incbin` in place of the ROM slice. `{build}` is
@@ -1025,8 +1034,8 @@ with what can grow and what cannot: [modding.md](modding.md).
 
 When a codec changes the text it writes (its format, a label name, a comment), a tree extracted
 before the change no longer fits it. Every asset tree therefore carries a record of what was
-extracted into it: `<tree>/.extracted/<codec>.json` (the *tools stamp*, a SHA-1 over every file under
-`tools/formats/` and the code the codecs share, `tools/spc700/`, and the SHA-1 of each file as extracted) and a pristine copy of each file under
+extracted into it: `<tree>/.extracted/<codec>.json` (the *tools stamp*, a SHA-1 over every file the
+codec plug-in lists as its sources: `tools/formats/` and the code the codecs share, `tools/spc700/`, and the SHA-1 of each file as extracted) and a pristine copy of each file under
 `<tree>/.extracted/pristine/`. `build.py` checks it before the codec steps (`tools/assettree.py`):
 
 - stamp unchanged: nothing to do;
@@ -1089,7 +1098,29 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 | `-q` | print only the result line |
 | `--write-src` | also write the source tree to top-level `src/`, the committed copy of the generated source (refresh it with a change to the database); a normal build never touches `src/`. |
 | `--mod` | modified build from the asset tree as it is, not compared with `baserom.sfc` ([Modified builds](#modified-builds---mod), [modding.md](modding.md)) |
+| `--shift SPEC` | a build with moved code and data, checked against the original ([relocation.md](relocation.md)); `none` moves nothing (for `--move`) |
+| `--expand SIZE` | with `--shift` or `--mod`: an output ROM of this size, a larger one the mapping allows (`0x400000`). The size byte and the checksum of the header are set |
+| `--move FILE=BANK` | put a source file into one of the added banks (`data/maps.s=E0`; repeatable). Without `--expand` the size is `[output] expand` of `game.toml` ([below](#a-larger-rom)) |
 | `--assets DIR` | the asset tree to build from (default `assets/`); with `--mod` the tree to build the changed game from |
+
+#### A larger ROM
+
+```
+python tools/build.py --build-dir build/<name> --mod --expand 0x400000 --move data/scripts.s=E0
+```
+
+`--move` takes a whole source file out of its bank; the space it leaves goes to the files that stay.
+Everything the database knows to be an address in the file follows it. The build refuses:
+
+- a `fixed` file, a file that runs in a mirror bank, and a bank the larger size does not add;
+- a move after which a 16-bit pointer or operand would need two banks: a table with `bank=` of a file
+  that stays, code that reads the file with its own data bank.
+
+A bank byte written as a plain number cannot be proved either way. The build lists every immediate
+equal to the bank the file left (`warning: ... loads #$C9, the bank a moved file left, as a number`) and
+ends with `NOT PROVED`; a number that is such a bank has to become `^Label` in `operands.txt`. Bank
+bytes that are computed or stand in data are not found, and every build with `--move` says so: test a
+moved file in the emulator.
 
 **Many source files.** ld65 (cc65 V2.19) takes at most 255 input files: `src/ld65/main.c` keeps
 its command-line inputs in an array of `MAX_INPUTFILES` (256) entries and stops with "Too many input

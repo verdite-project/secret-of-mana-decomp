@@ -21,8 +21,12 @@ The tools need Python 3.11 or newer (`tomllib`).
 | | `data_module` | the module that holds data only (default `data`) |
 | `[run]` | `mirrors` | first banks of other views in which code may run (`0x00`, `0x80`), tried in this order |
 | `[sram]` | `size`, `bank` | save RAM in bytes, and its first bank when it is not `$30` (`$70` for `lorom`) |
+| `[trace]` | `trap` | opcodes that only stop the game (`["BRK", "STP"]`; also `COP`, `WDM`): one byte, and the trace ends there. Without it (the default) they are instructions like any other, and code that reaches one is suspect |
+| | `max_drop` | percentage of the recorded code that a new trace may lose before `trace.py` stops (default 1) |
 | `[pointers]` | `ffff_is_end` | a `$FFFF` word in a pointer table is an end marker, not a pointer (default `false`) |
 | | `bank_without_base` | tables may hold a bank byte without the bits of the first canonical bank, which the code adds (default `false`) |
+| `[output]` | `expand` | size of a larger output ROM for `build.py --move` when `--expand` is not given |
+| `[plugins]` | `codecs`, `overlays` | Python files of the game, relative to the game root (see below) |
 
 Environment variables, with the prefix of the profile (`SOM_DB` for `env = "SOM"`): `_DB` another
 database, `_ROMREAD` another record of ROM reads, `_COV_MERGED_DIR` another place for merged coverage,
@@ -50,3 +54,45 @@ database writes every ROM address in its canonical bank:
 
 `python -m unittest discover -s tools/tests` (part of `make check`) tests the conversion at the
 boundaries of every map with made-up ROMs.
+
+## Plug-ins
+
+Both are optional. Without `codecs`, every data range comes from the database or the ROM; without
+`overlays`, a database may hold no `overlay` line.
+
+**`codecs`**: a module with `CODECS`, an instance of a subclass of `codecreg.Codecs`
+(`tools/dis/codecreg.py`):
+
+| member | meaning |
+|---|---|
+| `names` | the codecs; each has a directory in the asset tree and a manifest `db/assets/<codec>.txt` |
+| `sources` | files and directories whose change can alter what a codec extracts, shared code included: the stamp of the extraction record covers them |
+| `whole` | codecs whose ranges are one object each |
+| `labels_command` | the command that rewrites `db/assets/labels/` |
+| `extract_command(codec)` | command line that extracts it into the asset tree |
+| `padding(codec)` | byte that may follow a shorter built file in a modified build, or `None` |
+| `renames()` | renamed text labels, per codec |
+| `pointer_fields(rom)` | 16-bit words in codec ranges that the codec writes from labels |
+| `label_files(database)`, `text_labels(codec, rom, tree)` | labels the codec provides |
+
+**`overlays`**: a module with `PACKINGS = {"lz": packing}`. The name is the second word of an `overlay`
+line. A packing has `unpack(data, offset) -> (bytes, packed length)`, `pack(bytes) -> bytes` and `fill`,
+the byte after a packed program shorter than its slot. The program is linked at its RAM address, packed
+and put into its slot, and the link is repeated until it is stable. The slot is a line of a manifest in
+`db/assets/` (its `!build` line may be missing) and the program has its own files in `db/modules.txt`
+with `image=NAME`.
+
+## A new game
+
+A directory with the ROM, a `game.toml`, `db/modules.txt` (one line per bank is enough) and
+`db/seeds.txt` (the reset and interrupt handlers of the vectors) is a start:
+
+```
+export GAME_PROFILE=/path/to/game
+python tools/dis/trace.py                       # the code map
+python tools/dis/reloc.py                       # register contexts, pointers
+python tools/build.py --build-dir build/first   # must print MATCH
+python tools/build.py --build-dir build/moved --shift rotate
+```
+
+`tools/tests/toyrom.py` holds a complete small example, with LoROM banks, save RAM, a RAM hook and traps.
