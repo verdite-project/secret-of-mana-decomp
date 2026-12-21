@@ -355,7 +355,7 @@ Pointers a relocatable source has to express symbolically:
 | File | Content |
 |---|---|
 | `seeds.txt` | hand-maintained input: entries, tables, special returns, dead routines, names, pointer notes |
-| `ranges.txt` | generated: every byte range with its class and, for code, the M/X state a linear disassembler needs at the start of the range |
+| `ranges.txt` | generated: the whole program `8000-D6D2` in consecutive ranges, each with its class and, for code and dead code, the M/X state a linear disassembler needs at the start of the range (a code range is split where that state changes) |
 | `routines.txt` | generated: routine entries, entry flags, name, number of callers, exit flags |
 | `tables.txt` | generated: jump tables with targets |
 | `operands.txt` | generated: operand classification for the generator |
