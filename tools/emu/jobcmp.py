@@ -1,8 +1,8 @@
 """jobcmp.py -- run jobs.py jobs on the original ROM and on moved ROMs, compare them frame by frame.
 
     python tools/emu/jobcmp.py run LIST OUT --states DIR --b NAME=ROM [--b NAME=ROM ...]
-                              [--a ROM] [--workers 3] [--ids ID,ID...] [--keep-frames] [--no-warm]
-    python tools/emu/jobcmp.py summary OUT [--b NAME]
+                              [--a ROM] [--workers 3] [--ids ID,ID...|@FILE] [--keep-frames] [--no-warm]
+    python tools/emu/jobcmp.py summary OUT [--list LIST] [--b NAME] [--expect FILE]
 
 `run` plays every job of LIST (one JSON job per line, the form jobs.py reads) on ROM A
 (default baserom.sfc, named `base`) and then on each ROM B, in one emulator per worker, and
@@ -37,7 +37,11 @@ the current job. Each worker runs one 300-frame warm-up of its first job on ever
 the first job it records. At most --workers emulator processes run at once (each is one
 process with one emulator; no window, no sound).
 
-`summary` prints one line per job and ROM B: `identical` or the differing channels.
+`summary` prints one line per job and ROM B: `identical` or the differing channels, and the
+totals. With --expect FILE it also compares every result with an expected-results file
+(joblists/*.tsv: `id frames video apu spc map ppu spcio`, tab-separated; each channel `=` or
+COUNT@FIRST frame, spcio `=` or BLOCK@FRAME; frames `A/B` when the two runs ended at different
+frames) and exits 1 if any job that ran does not give its expected row.
 """
 import argparse
 import ctypes as C
@@ -182,6 +186,38 @@ def load_list(path):
         return [json.loads(l) for l in f if l.strip()]
 
 
+def want_ids(spec):
+    """--ids: comma-separated ids, or @FILE with one id per line (blank lines and # comments skipped)."""
+    if spec.startswith("@"):
+        with open(spec[1:], encoding="utf-8") as f:
+            return {l.split("#")[0].strip() for l in f} - {""}
+    return set(spec.split(","))
+
+
+def cell(v, spcio=False):
+    """One channel of a result in the form of an expected-results file: `=` when identical,
+    else COUNT@FIRST (spcio: BLOCK@FRAME, the first differing block and its frame hint)."""
+    if not v[0]:
+        return "="
+    return "%d@%d" % (v[2], v[1]) if spcio else "%d@%d" % (v[0], v[1])
+
+
+def result_row(c):
+    frames = str(c["frames"]) if c["len_a"] == c["len_b"] else "%d/%d" % (c["len_a"], c["len_b"])
+    return [frames] + [cell(c[k]) for k, _ in CHANNELS] + [cell(c["spcio"], True)]
+
+
+def load_expect(path):
+    """An expected-results file: `id frames video apu spc map ppu spcio`, tab-separated, # comments."""
+    out = {}
+    with open(path, encoding="utf-8") as f:
+        for l in f:
+            if l.strip() and not l.startswith("#"):
+                t = l.rstrip("\n").split("\t")
+                out[t[0]] = t[1:]
+    return out
+
+
 def parse_b(specs):
     out = {}
     for s in specs:
@@ -198,7 +234,7 @@ def worker(a):
     roms = {"base": a.a, **parse_b(a.b)}
     js = [j for j in load_list(a.list) if j.get("port2", "none") == a.port2]
     if a.ids:
-        want = set(a.ids.split(","))
+        want = want_ids(a.ids)
         js = [j for j in js if j["id"] in want]
     pi, pn = [int(x) for x in a.part.split("/")]
     js = [j for i, j in enumerate(js) if i % pn == pi]
@@ -282,7 +318,7 @@ def run(a):
     import mesen
     js = load_list(a.list)
     if a.ids:
-        want = set(a.ids.split(","))
+        want = want_ids(a.ids)
         missing = want - {j["id"] for j in js}
         if missing:
             raise SystemExit("not in %s: %s" % (a.list, ", ".join(sorted(missing))))
@@ -317,14 +353,30 @@ def run(a):
             p = subprocess.Popen(base + ["--port2", k, "--part", "%d/%d" % (i, n)], cwd=ROOT, stdout=log,
                                  stderr=subprocess.STDOUT)
             print("worker %s %d/%d: pid %d" % (k, i, n, p.pid), flush=True)
-            running.append((p, log))
+            running.append((p, log, k, i, n))
         time.sleep(1)
-        for p, log in list(running):
+        for t in list(running):
+            p, log = t[0], t[1]
             if p.poll() is not None:
-                running.remove((p, log))
+                running.remove(t)
                 log.close()
+                if p.returncode:
+                    print("worker %s %d/%d (pid %d) ended with exit status %d; see %s"
+                          % (t[2], t[3], t[4], p.pid, p.returncode, log.name), flush=True)
                 rc = rc or p.returncode
     summary(a)
+    done = set()
+    for fn in os.listdir(a.out):
+        if fn.startswith("results_") and fn.endswith(".jsonl"):
+            with open(os.path.join(a.out, fn), encoding="utf-8") as f:
+                done |= {json.loads(l)["id"] for l in f if l.strip()}
+    left = [j["id"] for j in js if j["id"] not in done]
+    if left:
+        # a worker that dies (the process ends without a Python error) leaves its other jobs
+        # unrun; the same command runs them, as finished jobs are skipped
+        print("%d job(s) without a result: run the same command again to run them (%s%s)"
+              % (len(left), ", ".join(left[:5]), ", ..." if len(left) > 5 else ""), flush=True)
+        rc = rc or 1
     return rc
 
 
@@ -338,7 +390,8 @@ def summary(a):
                         x = json.loads(l)
                         recs[x["id"]] = x
     order = [j["id"] for j in load_list(a.list)] if getattr(a, "list", None) else sorted(recs)
-    tot = {}
+    expect = load_expect(a.expect) if getattr(a, "expect", None) else None
+    tot, chk = {}, [0, 0]
     for jid in order:
         x = recs.get(jid)
         if x is None:
@@ -350,9 +403,19 @@ def summary(a):
             if isinstance(c, dict) and "frames" in c and (not a.b or name in [s.partition("=")[0] for s in a.b]):
                 t = tot.setdefault(name, [0, 0])
                 t[1 if differs(c) else 0] += 1
-                print("%-28s %-6s %s" % (jid, name, line(c)))
+                note = ""
+                if expect is not None and jid in expect:
+                    got = result_row(c)
+                    ok = got == expect[jid]
+                    chk[0 if ok else 1] += 1
+                    note = "  [as expected]" if ok else "  [EXPECTED %s, GOT %s]" % (" ".join(expect[jid]), " ".join(got))
+                print("%-28s %-6s %s%s" % (jid, name, line(c), note))
     for name, (same, diff) in tot.items():
         print("%s: %d identical, %d differ" % (name, same, diff))
+    if expect is not None:
+        print("expected results (%s): %d as expected, %d not" % (a.expect, chk[0], chk[1]))
+        return 1 if chk[1] else 0
+    return 0
 
 
 def main(argv=None):
@@ -365,7 +428,7 @@ def main(argv=None):
         p.add_argument("--states", required=True, help="directory with one subdirectory of states per ROM name")
         p.add_argument("--a", default=os.path.join(ROOT, "baserom.sfc"), help="ROM A (name base)")
         p.add_argument("--b", action="append", default=[], required=True, help="NAME=ROM, repeatable")
-        p.add_argument("--ids", help="only these job ids (comma-separated)")
+        p.add_argument("--ids", help="only these job ids (comma-separated, or @FILE: one per line)")
         p.add_argument("--keep-frames", action="store_true", help="keep the per-frame arrays of every job")
         p.add_argument("--no-warm", action="store_true", help="no warm-up run")
         if cmd == "run":
@@ -377,6 +440,7 @@ def main(argv=None):
     p.add_argument("out")
     p.add_argument("--list", help="job list, for the order of the lines")
     p.add_argument("--b", action="append", default=[], help="only this ROM name")
+    p.add_argument("--expect", help="expected-results file (one ROM B: give --b NAME when there are several)")
     a = ap.parse_args(argv)
     if a.cmd == "run":
         if not 1 <= a.workers <= 3:
@@ -384,8 +448,7 @@ def main(argv=None):
         return run(a)
     if a.cmd == "worker":
         return worker(a)
-    summary(a)
-    return 0
+    return summary(a)
 
 
 if __name__ == "__main__":

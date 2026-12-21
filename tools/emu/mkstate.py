@@ -11,6 +11,7 @@ same steps):
     DIR/party3.mss       RECIPES["party3"] from bushes_cut
     DIR/party3w.mss      RECIPES["party3w"] from party3
     DIR/partyF.mss       RECIPES["partyF"] from party3w (pokes: forced)
+    DIR/party3w_saved.mss  RECIPES["party3w_saved"] from party3w (the game saved once)
 
 docs/emulator-harness.md ("States used") says what each holds. With a shifted build the
 field NMI trampoline the steps wait for is read from shift-map.tsv beside the ROM
@@ -70,6 +71,11 @@ RECIPES = [
         "poke:7EE3C8=3838383838383838", "poke:7EE5C8=0707070707070707",   # every spell known
         "poke:7ECC6A=3F420F",                                        # gold 999,999
         "frames:60"]),
+    ("party3w_saved", "party3w", [
+        # event VM `1F 06 00`: the save screen, confirmed with the defaults, so the game is
+        # saved and the battery RAM in the state holds a used slot (a later save overwrites it)
+        "script:1F0600",
+        "frames:30"]),
 ]
 
 

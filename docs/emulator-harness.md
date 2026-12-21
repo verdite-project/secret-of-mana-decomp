@@ -276,7 +276,7 @@ the game run its own map changes and event scripts from a savestate in the field
 | `jobs.py` | one bounded job: load a state (or power on with a battery file), optional WRAM pokes, make the event VM run an action, play seeded input |
 | `batch.py` | runs a list of jobs on up to 3 traced emulators, writes coverage chunks and merges them into the merged files as it goes, survives crashed workers, resumable |
 | `mkjobs.py` | writes a batch's job list: one job per door record, per event, per spot trigger, or plain play |
-| `mkstate.py` | builds a savestate by running events, raw VM scripts, warps and pokes in order (party members, weapons, items, spells), and dumps the battery RAM; `--rom ROM --states DIR` builds the four job start states below for any ROM |
+| `mkstate.py` | builds a savestate by running events, raw VM scripts, warps and pokes in order (party members, weapons, items, spells), and dumps the battery RAM; `--rom ROM --states DIR` builds the five job start states below for any ROM |
 | `jobcmp.py` | runs a job list on the original and on moved ROMs, each ROM from its own states, and compares video, sound writes, sound chip, map, picture memory and sound port reads frame by frame |
 | `reach.py` | what the batches reached (maps, doors, events, failures), as markdown for the findings document |
 | `dbreport.py` | compares the coverage with the database code map (`coverage.py report`) |
@@ -334,12 +334,14 @@ gives every job on such a state the `forced` set.
 | `build/emu/states/party3.mss` | `mkstate.py --from bushes_cut event:040 event:041` | legit | events `$040` / `$041`: the girl and the sprite named (naming screens) and added (`party_add`) |
 | `build/emu/states/party3w.mss` | `party3` + `script:1E80 1F08 1E89 1F08 ... 2F44` + `script:1E40 ... 1E4C` | legit | `give_item $80+9t` for the eight weapon types (each followed by `op_1F $08`, as the scripts do), `restore $44`, `give_item $40-$4C` |
 | `build/emu/states/partyF.mss` | `party3w` + pokes | forced | hp / hpMax 999 (`+$182`), weapon levels 8 (`+$1C0`), magic levels 8 (`+$1C4`), MP 99 (`+$186`), every spell known (`7E:E3C8+n` bits 3-5, `7E:E5C8+n` bits 0-2), gold 999,999 |
+| `build/emu/states/party3w_saved.mss` | `party3w` + `script:1F0600` | legit | the save screen (event VM `1F 06 00`) confirmed with its defaults: the game saved, so the battery RAM in the state holds a used slot (for the job that saves over it) |
 
 The exact steps are `RECIPES` in `mkstate.py` (and each state's `.json` sidecar).
-`python tools/emu/mkstate.py --rom ROM --states DIR` makes all four in `DIR` for any ROM, from the
-ROM and the tracked input scripts alone: `sword.inp` for `bushes_cut`, then the three recipes. A
-shifted build gets the field NMI trampoline from the `shift-map.tsv` beside it. Rebuilt for the
-original and the rotate build, all four states are byte-identical from one build to the next.
+`python tools/emu/mkstate.py --rom ROM --states DIR` makes all five in `DIR` for any ROM, from the
+ROM and the tracked input scripts alone: `sword.inp` for `bushes_cut`, then the four recipes (about
+one minute per ROM). A shifted build gets the field NMI trampoline from the `shift-map.tsv` beside
+it. Rebuilt for the original and the rotate build, all five states are byte-identical from one
+build to the next and to the states the recorded job results were run from.
 
 ### jobcmp.py: a job list on the original and a moved ROM
 
@@ -365,6 +367,82 @@ port 2; at most `--workers` (1-3) emulator processes run at once. The docstring 
 files. 14 of the jobs (one or more for hooks, the second pad, the multitap, each profile and
 each input script below) were run this way from rebuilt states and gave, channel for channel,
 the frame counts and first frames of the original comparison.
+
+### The selection: 892 jobs
+
+The main job comparison of [relocation.md](relocation.md#jobs-run-on-both-roms) ("The whole job
+list on the final ROMs") is `tools/emu/joblists/selection.jsonl`: 892 jobs, 1,884,600 frames per
+ROM. Its fields, all of them numbers or names:
+
+| Field | Jobs | What it holds |
+|---|---|---|
+| `id` | 892 | the job's name: the batch it was written for, the target (door, event, boss type and map, spell level and map, landing seed) and the seed number |
+| `state` | 892 | the start state, by file name: `bushes_cut` 277, `party3w` 445, `partyF` 169, `party3w_saved` 1 ([States used](#states-used)); the directory part is not used by `jobcmp.py` |
+| `pokes` | 892 | WRAM writes before the first frame, `[address, hex bytes]`: event flags `7E:CF00+n` (boss and monster jobs: the flag of the map entity that places the monster), magicExp `7E:E3D8`/`7E:E5D8` = `$FF` (level 8 casts really at level 8), magic levels `7E:E3C4`/`7E:E5C4` (spell jobs at levels 4 and 8). Longest value: 8 bytes |
+| `action` | 892 | `warp` 447 (door record), `event` 422 (event script), `trigger` 9 (spot triggers `$D00+`: the flight to a place on the world map), `script` 1 (event VM bytes `1F0600`, the save screen), `null` 13 (play only) |
+| `frames`, `seed` | 892 | frames to run after the state is loaded; the seed of the random input |
+| `profile` | 892 | `blind` 701, `fight` 122, `cast` 25, `magic` 14, `drum` 12, `fly` 9, `cast2` 5, `items` 2, `weapons` 1, `none` 1 (`explore.py`, `profiles2.py`) |
+| `profile_opt` | 167 | profile options: `fight_cast` (share of casts in `fight`), `entry` and `land` (`drum`: item-ring entry, share of long B holds), `rounds` and `combos` (`cast2`: rounds, and character / spirit / spell triples), `per` (`weapons`: frames per weapon) |
+| `input_after` | 887 | frames after the action fired before the random input starts |
+| `set` | 892 | `legit` 723, `forced` 169: the coverage set ([Coverage sets](#coverage-sets-legit-and-forced)) |
+| `repoke` | 130 | WRAM writes every frame after the action: hp 999 of the three characters, MP 99 of the two casters |
+| `monster_hp` | 98 | `[frame, percent]`: the hp of every live monster cut to that share at that frame (boss jobs) |
+| `pad2` | 3 | random input on a second pad; these jobs have no `port2`, so port 2 is empty and that input never reaches the game (this is how they were run, and they reproduce the recorded results so) |
+| `inputs` | 1 | `tools/emu/inputs/save_slot1.inp`, played first (the save over a used slot) |
+
+By set (the first part of the id): events 420 (`events1`), doors 276 (`doors1`, `t1`), boss fights
+98 (`bosses2`, `bosses2r`, `bosses3`, `bosses3b`), spells 43 (`spells1`, `spells2`, `spells3`,
+`spells3b`, `rare2`), landings and flights 21 (`flight2`, `flight3`), monsters 24 (`monsters2`),
+weapons and items 3 (`weapons2`), other 7 (`misc1`: the staff roll, three jobs with `pad2`;
+`misc2`: the save over a used slot, a naming screen; `mtest`).
+
+**Where the list comes from.** Every job is a line of a batch list written by `mkjobs.py` or
+`mkcover2.py`, copied unchanged; only `state` is written as `build/emu/states/<name>.mss` for all
+jobs. (Those generators still write the same lines: `mkjobs.py doors doors1 --state
+.../bushes_cut.mss --frames 1200`, `mkcover2.py bosses bosses2 --seeds 2`, `mkcover2.py monsters
+monsters2 --frames 4000 --seeds 2` and `mkcover2.py weapons weapons2` give their batch lists line
+for line.) The 892 were then picked from the batch runs in groups (the jobs whose traced coverage
+`batch.py` wrote as one chunk): each time the group that adds the most code bytes, beyond the
+recorded inputs and the groups already picked, per frame of run time, until no group adds any.
+That step needs the traced coverage of every batch run, which is not part of the repository, so
+the list is kept as data: a reader checks it by reading it, not by regenerating it.
+
+**Running it.** From a clean tree, with the original ROM as `baserom.sfc`:
+
+```
+python tools/build.py --build-dir build/x/rot --shift rotate          # SHA-1 291838f1...
+python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
+python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
+python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl build/x/sel \
+       --states build/x/states --b rot=build/x/rot/som.sfc --workers 3
+python tools/emu/jobcmp.py summary build/x/sel --list tools/emu/joblists/selection.jsonl \
+       --expect tools/emu/joblists/selection_rot.tsv
+```
+
+`summary` ends with `rot: 654 identical, 238 differ` and, with `--expect`, the number of jobs whose
+result is not the recorded one (exit status 1 if there is any). `tools/emu/joblists/selection_rot.tsv`
+holds the recorded result of every job on the rotate ROM, in the form `summary` compares: per
+channel `=` or the number of differing frames and the first one (`spcio`: the first differing block
+of 1,024 port reads and its frame), and the run length (`A/B` for the three jobs whose runs end at
+the original's own crash in different frames on the two ROMs). Which kind of difference each of
+the 238 shows, and how each kind was checked, is the table under "The whole job list on the final
+ROMs" in [relocation.md](relocation.md#jobs-run-on-both-roms) and the kinds of
+[Differences that are not gaps](relocation.md#differences-that-are-not-gaps). `--ids @FILE` runs a
+subset (one id per line); the run resumes where it stopped.
+
+**Time.** The list is 1,884,600 frames per ROM, 3,769,200 for the original and one moved ROM.
+With every channel recorded a worker ran 231 frames per second (both ROMs counted; measured over
+513,632 frames with three workers), so three workers take about an hour and a half on a free
+machine; the longest jobs are `rare2_evilgate` (42,000 frames per ROM) and the staff roll (30,000).
+Each worker also makes one 300-frame warm-up run per ROM. A worker process that ends without a
+Python error leaves its other jobs unrun: `run` names it with its exit status, lists the jobs
+without a result and exits 1; the same command runs the rest.
+
+A sample of 85 jobs (43 recorded as identical, from every set and every start state; 42 that
+differ, with every kind of the table among them) was run this way from states rebuilt with
+`mkstate.py`: all 85 gave their recorded row in every channel (frame counts, first frames, `spcio`
+block and run length), among them two of the jobs that end at the original's crash and three of
+the eight whose recorded results come from a runner that ran each ROM in its own process.
 
 ### batch.py
 

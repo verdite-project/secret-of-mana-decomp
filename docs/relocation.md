@@ -521,8 +521,12 @@ The 892 jobs of the selection were picked from the existing job lists in the ord
 their coverage logs add code that the recorded inputs do not execute; 45 more were made later
 for code that none of them executes ("Jobs aimed at code no comparison had executed", below), and
 20 more for code that those 45 still left unexecuted ("Jobs aimed at the code still not executed").
-The 65 later jobs are in `tools/emu/joblists/unexecuted.jsonl`; [emulator-harness.md](emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)
-gives the commands that make their states and run them on the original and a moved ROM.
+The 892 jobs are in `tools/emu/joblists/selection.jsonl` and their results on the rotated ROM in
+`tools/emu/joblists/selection_rot.tsv`; [emulator-harness.md](emulator-harness.md#the-selection-892-jobs)
+describes the list and gives the commands that make the states, run it on the original and a moved
+ROM and compare the results with the recorded ones. The 65 later jobs are in
+`tools/emu/joblists/unexecuted.jsonl`; [emulator-harness.md](emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)
+gives the same for them.
 
 **Earlier runs.** The first 103 jobs (242,100 frames on each ROM: 40 events, 32 doors, 13 forced
 boss fights, 9 spell jobs, 5 landings and flights, 2 weapon jobs, a save over an existing file
