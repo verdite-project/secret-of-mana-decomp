@@ -36,8 +36,16 @@ D0:D970 ^Shop_Data << 16
 D0:D9AB ^Shop_Data << 16
 # constants: ShopMode
 C0:667F SHOP_MODE_SELL
+D0:D82A .loword(ringHelpText+6)
 D0:D832 SHOP_MODE_FORGE
+D0:D87C .loword(ringHelpText+12)
 D0:D91A RING_HEAD
+D0:D924 RING_BODY
+D0:D92E RING_ACCESSORY
+D0:DA17 .loword(oamBuffer)+$2C
+D0:DA1A .loword(actors)
+D0:DA25 .loword(actors+1*.sizeof(Actor))
+D0:DA30 .loword(actors+2*.sizeof(Actor))
 # X = an actor record (Shop_PlaceWearerMarker, the target filter; RingMenu_DisableSpellsByState
 # takes ringCharRecord - typeId)
 D0:DA3F $7E0000+Actor::slotState

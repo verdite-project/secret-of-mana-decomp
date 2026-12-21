@@ -737,7 +737,7 @@ C7:64E0 local   putSpellIndex
 C7:66AA local   highNibble
 C7:66B3 local   putDigit
 C7:66FC local   copyAttributes
-C7:676B local   checkHitValue
+C7:676B local   checkFourthValue
 C7:6776 local   countValue
 C7:67E5 local   done
 C7:6825 local   putFullTile

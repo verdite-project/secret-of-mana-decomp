@@ -58,8 +58,8 @@
 7E:A1D4 1 choiceCount
 7E:A20C 1 menuNmiCount
 7E:A20C 1 creditsScrollPhase     in=Credits_PrintLine,Credits_ScrollLine,Credits_ScrollOut,CreditsDup_PrintLine,CreditsDup_ScrollLine,CreditsDup_ScrollOut note=3 after a line is printed, then (n - 1) & 1 each frame: the scroll steps when it reaches 0, every other frame
-7E:A212 1 menuModeFlags           note=bit0 text reached its end, bit4 skip fades, bit5 editing, bit7 value changed
-7E:A213 2 titleIdleFrames         note=frames without input on the file screen; $0708 leaves it
+7E:A212 1 menuModeFlags           note=bit0 text reached its end, bit1 draw the save-slot list (Menu_DrawScreen), bit2 the slot has no good copy (Save_LocateCursorSlot), bit3 an item is picked on a level page, bit4 skip fades, bit5 editing, bit6 a button is held on the controller screen, bit7 value changed
+7E:A213 2 titleIdleFrames         note=frames without input on the file screen; the count reaching $0708 leaves it (not stored: the cell then holds $0707, which Title_RunFileSelect tests)
 7E:A22F 13 textNameCopy           note=name printed by [name N], zero-terminated
 7E:A22F 13 numberDigits          in=Menu_FormatNumber,MenuText_PutThreeDigits,MenuText_PutTwoDigits note=decimal digits built by Menu_FormatNumber (13 bytes cleared, +10 the last digit)
 7E:A23E 16 windowColours          note=colour word of each of the 8 window styles
@@ -98,7 +98,7 @@
 # --- ring menu state, bank 0 page $18
 7E:1800 2 ringPad                 note=joypadHeld of ringController this frame (high byte: B Y Sel Start Up Down Left Right)
 7E:1802 1 ringFlags               note=bit0 set when the A given to the entry was 0 (selects the second icon palette set), bit2 help line needs redraw, bit4 digit printed (no more zero suppression), bits5-7 controller bit
-7E:1803 1 ringModeFlags           note=bit0 text window off (RingMenu_DimPaletteFar also sets it so Palette_SaveAndDim dims without saving the palette), bit1 selection finished, bit3 equipment rings, bit5 choosing a target, bit6 entry picked (second press pending), bit7 spell list of a spirit
+7E:1803 1 ringModeFlags           note=bit0 text window off (RingMenu_DimPaletteFar also sets it so Palette_SaveAndDim halves colours 1-15 too), bit1 selection finished, bit3 equipment rings, bit5 choosing a target, bit6 entry picked (second press pending), bit7 spell list of a spirit
 7E:1804 1 ringResultFlags         note=bit3 Y held when opened, bit4 selection refused, bit5 swap between characters done, bit6 shop deal done, bit7 keep the shop message
 7E:1808 1 ringCharacter           note=character 0-2 whose rings are shown
 7E:180A 1 ringCursor              note=entry under the cursor, counted from ringFirstEntry
