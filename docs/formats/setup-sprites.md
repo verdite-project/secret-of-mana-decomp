@@ -44,7 +44,15 @@ script: bytes are read from `C1:(SetupAnim_ScriptTable[animScript]) + animPos`.
 
 - An **even** byte starts a frame entry of 3 bytes: frame address (word, bank = the frame bank),
   delay byte. The frame is shown for `delay` updates; delay 0 = the script stops on that frame
-  (`animDelay` = 0 is what the action scripts test as "sprite script ended").
+  (`animDelay` = 0 is what the action scripts test as "sprite script ended"). Stopped is not
+  ended: when something sets `animDelay` again (an action script `poke` of the object's `+$9E`,
+  `C2:3931`), the script goes on with the entry after it. 211 entries have delay 0: 207 stand
+  right before the start of another script and one after the last script (`anim_379`, which
+  the Lime Slime body shows before it frees itself), so they end their script; three stand
+  inside a script (`C1:6A35`, `C1:6AA5`, `C1:6B11`) and are holds that an action script
+  releases (`anim_092`, table entry `$5C`, is released after `C1:6AA5` by a `poke $009E, $0003` in the Minotaur action scripts, C2:D86F). The
+  extractor walks on after a hold, so the frame addresses after it are written as labels and
+  reported as pointer words.
 - An **odd** byte is a command, `ObjAnim_CommandHandlers[byte & $FE]`, 26 entries:
 
 | Byte | Text | Operands | Handler |

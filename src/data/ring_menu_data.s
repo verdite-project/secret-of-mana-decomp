@@ -45,3 +45,6 @@ RingMenu_SpiritPulseColours:
 
 Gfx_DebugHexFont:
     .incbin "assets/gfx/ui/debug_hexfont_D9FF08.bin"
+    .incbin "rom/D9FFDF.bin"
+    ; bytes, 32 bytes: not listed (see docs/database.md, "Data")
+    .incbin "rom/D9FFE0.bin"

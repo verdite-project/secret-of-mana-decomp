@@ -1,12 +1,12 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C0:7AFA .loword(Shop_Messages)  # ptrimm, seeds.txt:267
-C0:7B0D .loword(ShopMsg_NoGold)  # ptrimm, seeds.txt:268
-C0:7B12 .loword(ShopMsg_NoRoom)  # ptrimm, seeds.txt:269
-C0:7B7A .loword(ShopMsg_Sell)  # ptrimm, seeds.txt:270
-C0:7B84 .loword(ShopMsg_ForgeNoGold)  # ptrimm, seeds.txt:271
-C0:7B8B .loword(ShopMsg_ForgeNoOrb)  # ptrimm, seeds.txt:272
-C0:7B90 .loword(ShopMsg_ForgeMaxed)  # ptrimm, seeds.txt:273
+C0:7AFA .loword(Shop_Messages)  # ptrimm, seeds.txt:283
+C0:7B0D .loword(ShopMsg_NoGold)  # ptrimm, seeds.txt:284
+C0:7B12 .loword(ShopMsg_NoRoom)  # ptrimm, seeds.txt:285
+C0:7B7A .loword(ShopMsg_Sell)  # ptrimm, seeds.txt:286
+C0:7B84 .loword(ShopMsg_ForgeNoGold)  # ptrimm, seeds.txt:287
+C0:7B8B .loword(ShopMsg_ForgeNoOrb)  # ptrimm, seeds.txt:288
+C0:7B90 .loword(ShopMsg_ForgeMaxed)  # ptrimm, seeds.txt:289
 C0:7C37 .loword(ShopMsg_Forge)  # ptrarg X of the call at C0:7C3A
 C0:7CAA .loword(Shop_Data+4)  # xptr X holds the address, used as the index of C0:7CAD
-C0:7E43 .loword(ShopMsg_Confirm)  # ptrimm, seeds.txt:274
+C0:7E43 .loword(ShopMsg_Confirm)  # ptrimm, seeds.txt:290

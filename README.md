@@ -88,13 +88,13 @@ Start at [docs/README.md](docs/README.md). The main pages:
 | ROM rebuild | byte-identical, with every codec range rebuilt from `assets/` (`--strict-assets`) |
 | Code | 3,648 routines (288 of them in the boot program), 101,532 instructions |
 | Source files | 280 generated files in 20 subsystem directories (231 with code, 49 data only), plus 8 hand-maintained SPC700 driver files in `src/sound/spc/` |
-| Labels | 14,017, all named |
+| Labels | 14,018, all named |
 | Comments | every one of the 3,648 routines has a header comment |
 | Symbols | 2,103 RAM symbols, 92 structs, 423 constants; `lint.py` reports 0 errors and 0 warnings |
 | Data | 377 codec ranges in ten codecs (1,888,113 bytes); 2,431 bytes in 24 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | shifted builds pass the static check; run-time behaviour compared in an emulator, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
-| Original defects | 83 entries in [docs/original-bugs.md](docs/original-bugs.md), kept byte for byte |
+| Original defects | 87 entries in [docs/original-bugs.md](docs/original-bugs.md), kept byte for byte |
 
 ### What has been proven, and how
 
@@ -102,10 +102,10 @@ Start at [docs/README.md](docs/README.md). The main pages:
   with all 377 codec ranges rebuilt from the extracted assets, and each codec's `verify`
   command round-trips its ranges (ROM -> text or picture -> bytes).
 - **Shifted builds.** `--shift rotate` moves the first file of every movable area to its end
-  (848,591 bytes moved); `--shift pad=16,data=16,...` inserts 16-byte gaps in the 9 areas that
-  have room (57 insertions, 291,223 bytes moved). For both, every byte that differs from the
+  (845,847 bytes moved); `--shift pad=16,data=16,...` inserts 16-byte gaps in the 8 areas that
+  have room (48 insertions, 259,114 bytes moved). For both, every byte that differs from the
   original, mapped through the layout map, is the operand of a symbolic reference (0 unexpected
-  bytes), and the 4 address-alignment rules hold. Tables that the code indexes as one block,
+  bytes), and the 6 address-alignment rules hold. Tables that the code indexes as one block,
   such as the two Wall Face eye tables whose words point into two banks, are `unit` ranges:
   no insertion lands inside them.
 - **Emulator comparison.** The original and the rotated ROM were run with the same recorded
@@ -133,9 +133,15 @@ Start at [docs/README.md](docs/README.md). The main pages:
   "no colours" zero word that had been typed as a pointer, and three object type records whose
   animation pointers are stored with an offset. The other 21 differ in single frames of the
   picture (9 jobs), of the sound chip state (11) or in the frames of one sound transfer (1), with
-  identical sound writes; that pattern fits timing, but those frames were not traced. These jobs
-  ran on the rotated builds before the two fixes; only the two that showed a gap were repeated on
-  the fixed builds.
+  identical sound writes. More jobs found five more gaps, each traced and closed: the sprite
+  frame bank of the Shadow X and chest type records, a held frame in the set-up sprite scripts,
+  a tile page and stale tile-stream words read from the end of banks DC and D9 (now pinned),
+  and a tool bug that let the padded build split a `unit`. 19 jobs were run again on the
+  current rotated build with the picture data (VRAM, CGRAM, OAM) compared too: the three that
+  had shown gaps are identical; the others differ by original stray reads that the moved ROM
+  reproduces with other bytes, or in picture and sound-chip frames traced, for the longest, to
+  the timing kinds listed in [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps)
+  and classified by that pattern for the rest.
 - **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
   inputs) execute 47,159 of the 190,897 code bytes (24.7 %); with the status-screen inputs and
   the 103 jobs run on both ROMs, 152,909 (80.1 %). All emulator runs together (story-order play and actions started through the
@@ -288,13 +294,25 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   - `C7:6117` reads five addresses in bank D3 with an index whose high byte is left in B; they
     are not pinned by a `unit`.
   - Out-of-range ids could make one table read past its unit; none was seen.
-  - Nine jobs differ from the original in single picture frames and eleven in single sound-chip
-    frames on the rotated ROM; they look like timing and were not traced.
+  - Of the jobs that still differ on the rotated ROM, the longest were traced to the
+    emulator's frame-end snapshot of the sound CPU, to a Mode 7 split register write landing a
+    few dots later, or to a late HDMA enable that shows table address bytes as colours for one
+    line (see "Differences that are not gaps" in [docs/relocation.md](docs/relocation.md));
+    the jobs with one to six differing frames were classified by that pattern only.
+  - Some original code reads bytes it does not own (tile pages, stale tile words, a colour
+    triple, a tile stream from bank 0); where those bytes are pointer words or moved data the
+    picture memory differs while the picture does not. The reads that reach the screen are
+    pinned in place.
+  - The magic level detail screen's delay depends on where its text sits: the original uses a
+    pointer value as a count (`MagicLevels_ShowDetail`), so in a relocated ROM that screen
+    waits a different number of frames ([docs/original-bugs.md](docs/original-bugs.md)).
   - 160 zero words of the spell table's missile-script column are typed as pointers and move in
     a shifted build; the code reads them only for spell kinds that have a script (read from the
     code, not run).
-  - A monster record used in two sprite-frame banks would need its frame word valid in both;
-    not checked against the AI scripts.
+  - Every object type record's frame word is typed with the bank the code reads it with
+    (bank D2 for Shadow X and for type numbers with bit 7 set, except `$83`, the chest `$EA`
+    and the remains `$F9-$FF`, which a bank D3 monster turns into and which keep its bank);
+    the chest case is proven from the code and the AI scripts only, no run spawned one.
   - Five tileset runs read their last tiles from the start of bank C0 (code bytes), so a build
     that moves that code changes those tiles ([docs/formats/maps.md](docs/formats/maps.md)).
 - **Modding gaps.**
