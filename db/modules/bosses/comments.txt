@@ -30,13 +30,14 @@ C2:3F12 head   table HomingShot_AccelByDirection, maximum 4; the params+2 counte
 C2:3F12 head   3); screenY = mapY; carry set (free) when SetupObj_TestShotDone.
 C2:3F4C head Action handler: mapX += xSpeed, mapY += ySpeed, then SetupObj_TestMapCollision (carry = blocked). In: X = self.
 C2:3F64 head Carry set when the shot should end: its parent (params+0) is dead (X = parent then) or it hit a character
-C2:3F64 head   (SetupObj_RegisterHitForParent; X = self). Carry clear: X = self.
+C2:3F64 head   (SetupObj_RegisterHitForParent; X = self). Carry clear: X = self. In: X = self.
 C2:3F78 head Kilroy initRoutine: frame bank $C7, z = 16, mode = 0, spawns its upper part (KilroyTop_Update,
 C2:3F78 head   flags $3801, params+0 = self). In: X = self. Out: X = the upper part.
 C2:3F93 head Kilroy idleRoutine: aims (dir 4); while mode is 0 checks for half HP (Kilroy_CheckHalfHp); list = word at
-C2:3F93 head   Kilroy_IdleListsByDirection + targetDir * 2 + mode. In: X = self. Out: A = list.
+C2:3F93 head   Kilroy_IdleListsByDirection + targetDir * 2 + mode. In: X = self. Out: A = list. targetSlot is stored through
+C2:3F93 head   the X SetupObj_FindNearestCharacter leaves (character 2's record when slot 2 was skipped).
 C2:3FB5 head When hp <= hpMax / 2: mode = 8, z = 32, carry set. Carry clear otherwise. In: X = self.
-C2:3FD9 head Kilroy decideRoutine: aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list Kilroy_AttackList10
+C2:3FD9 head Kilroy decideRoutine: while mode is 0 checks for half HP first (Kilroy_CheckHalfHp); aims (dir 4); target distance (SetupObj_GetTargetDistance16) >= 4: list Kilroy_AttackList10
 C2:3FD9 head   (Kilroy_AttackList20 at half HP) on a 1-in-256 chance, else carry set; nearer: one of three word tables
 C2:3FD9 head   Kilroy_AttackLists1 / Kilroy_AttackLists2 / Kilroy_AttackLists3 (Kilroy_HalfHpAttackLists1 / Kilroy_HalfHpAttackLists2 / Kilroy_HalfHpAttackLists3 at half HP) at random, by targetDir.
 C2:3FD9 head   Out: carry clear, A = list.
@@ -104,7 +105,7 @@ C2:4596 head State 3: Tropicallo (spawnParam 0) that has spawned two already: pa
 C2:4596 head   actor slot 4 is not active, allocates a Brambler (Brambler_Update, flags $1811, spot 0 of
 C2:4596 head   Tropicallo_BramblerSpots, targetSlot 0, hp 1, params+0 = self) and the same for slot 5 (flags $1911,
 C2:4596 head   spot 4, targetSlot 1); params+0 counts them. Then state 2, params+2 = 1. Original slip: after the
-C2:4596 head   first spawn X = 1, so the second spot is looked up with the byte at 7E:0043 (joypadHeld+1) as spawnParam.
+C2:4596 head   first spawn X = 1, so the second spot is looked up with the word at 7E:0043 (joypadHeld+1) as spawnParam.
 C2:4628 head Brambler spot: bramblerSpotX / bramblerSpotY = x, y at Tropicallo_BramblerSpots + spawnParam * 8 + A.
 C2:4628 head   In: A = 0 or 4, X = Tropicallo record (spawnParam). Out: X = setupCurObject.
 C2:4653 head State 4: when the sprite script ends: y offsets of pieces 4 and 3 = $A0 / $D0 (also kept as 8.8 in
@@ -129,20 +130,23 @@ C2:47D2 head   savedPiece3X (BossObject bytes $7A/$7B, saved by Tropicallo_Idle)
 C2:4812 head Picks a spell word from Tropicallo_SpellWords: entry 0-2 at random when the damage level
 C2:4812 head   (SetupObj_GetDamageLevel) is 2 or more, else 0-1 when the target has any status bit, else 1-2;
 C2:4812 head   prepares it (SetupObj_SetSpellTargets) and starts it (Stub_Spell_BeginCast; result 0: Stub_Spell_CastFar
-C2:4812 head   with X = self & $1FFF). In: X = self.
+C2:4812 head   with X = self & $1FFF). In: X = self. On a live Tropicallo the status test does not see targetSlot:
+C2:4812 head   SetupObj_GetDamageLevel returns X = 0 (Math_Divide16's 8-bit index loop), so the slot is the word at 7E:00A9.
 C2:4865 head Swings pieces 3 and 4 sideways: with angle a = params+4 (+$40 per call, 1024 steps), piece 3 x offset =
 C2:4865 head   3 sin(a) - 8 and piece 4 x offset = -2 sin(a) - 20 (- 12 with SETUPOBJ_HFLIP); sin(a + $200) is used for
 C2:4865 head   the second, so the two move in opposite directions on a line, not on a circle. Every 4th frame piece 4's
 C2:4865 head   tile byte is set to $44 (the value Tropicallo_Idle already wrote). In: X = self, Y = piece-list offset.
 C2:48F1 head State $0A (knock-back): moves pieces 3 and 4 (Tropicallo_MovePiecesFast) until piece 4's y offset is $C2
-C2:48F1 head   or more; then resets them (y $C1 / $DE, tile byte $40), state 7 and actionTable = 7 (flag read by
+C2:48F1 head   or more; then resets them (y $DE / $C1, piece 4 tile byte $40), state 7 and actionTable = 7 (flag read by
 C2:48F1 head   Tropicallo_ReleaseShot), or state $0E (SetupObj_CheckDefeated) when dead. In: Y = piece-list offset.
 C2:492C head As Tropicallo_MovePiecesOut with accelerations $0600 / $0400 (the knock-back's fall back).
 C2:4965 head Carry set when self is dead; then branches into Tropicallo_StartKnockback (inside Tropicallo_TestHit).
 C2:4965 head   In: X = self, Y = piece-list offset.
 C2:496C head Carry set (knock-back started) on a hit (SetupObj_TakeHitReaction; SetupObj_TakeEntityOffsetHigh is
-C2:496C head   called first and its carry ignored). In: Y = piece-list offset.
-C2:4974 head Starts the knock-back: state $0A, limb speeds and position reset, attribute $80. Carry set.
+C2:496C head   called first and its carry ignored). In: X = self, Y = piece-list offset.
+C2:4974 head Starts the knock-back: state $0A, limb speeds and position reset, piece 4 tile byte $80. Carry set.
+C2:47A7 eol  word read for its high byte: piece 4's y offset
+C2:48F3 eol  word read for its high byte: piece 4's y offset
 C2:49AF head State $0B: after 24 frames reappears: state 1, sprite script $74, position = one of 12 spots of
 C2:49AF head   Tropicallo_ReappearSpots (16 entries of (x, y) per spawnParam) at random.
 C2:4A63 head State $0C: unless hit, when thinkDelay has passed: restarts thinkDelay, targetSlot = nearest character;

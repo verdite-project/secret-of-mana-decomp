@@ -51,7 +51,7 @@ C0:D5ED head In: X = actor (16-bit index); stored in moveActor.
 C0:D65D head Moves character moveActor with the screen limits (Party_LimitToScreen) and tile collision
 C0:D65D head (Actor_CheckTargetTile), then commits the step and scrolls the camera. A controlled character,
 C0:D65D head outside map changes and events, records a new tile in groundTile and triggerTile and, on a tile
-C0:D65D head with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears controllerMask+1 when it
+C0:D65D head with props+1 bit 4, sets eventTriggerActor and returnTileFlag. Clears blockedStepCount when it
 C0:D65D head moves; a blocked step increments it for an uncontrolled character with moveTimer 0.
 C0:D65D head Out: carry clear = moved, set = blocked.
 C0:D6C8 head Screen limits for the step of character moveActor (no-op while mapChangeState). When the x step
@@ -104,7 +104,7 @@ C0:EE8C head controllerCharMask bytes 0-2; none: no-op. Sets leaderActor, follow
 C0:EE8C head follow gap ($40 on each axis, 0 on the axis the leader is not moving along, none while gathering
 C0:EE8C head or with the leader's layerFlags bit 3). Each follower that is free (no controller, actionKind,
 C0:EE8C head effectState or +$67, unless partyScriptControl and eventGatherPending both have bit 7), active and
-C0:EE8C head with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (controllerMask+1)
+C0:EE8C head with moveTimer 0 gets Party_ComputeFollowSpeed's speed; after 6 blocked frames (blockedStepCount)
 C0:EE8C head it steers instead (Actor_SteerAroundObstacle). The gap doubles for the second follower only when the first
 C0:EE8C head follower passed those tests this frame (got a speed or steered); otherwise the second keeps the $40 gap.
 # --- weapon pieces, animation, sprite frames

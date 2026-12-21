@@ -294,3 +294,9 @@ C2:7A87 SETUPOBJ_SOLID|SETUPOBJ_ANIMATED|SETUPOBJ_LOW_CELLS|SETUPOBJ_CELL_TILES|
 # constants: Spell
 C2:7DB9 SPELL_REVIVIFIER
 C2:81DF SPELL_CURE_WATER
+# params+0 of a just-allocated child (X = the new record): the parent record, not the scripted object's actionList
+C2:3F8F SetupObject::params
+C2:420F SetupObject::params
+# 16-bit reads made for the high byte (the piece's y offset)
+C2:47A7 .loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY-1)
+C2:48F3 .loword(setupPieceLists+PieceList::pieces+$10+SpritePiece::offsetY-1)
