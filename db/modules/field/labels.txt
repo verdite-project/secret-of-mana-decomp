@@ -635,6 +635,7 @@ C1:BBE3 routine Map_TestStepByAxes
 C1:BBFB routine Map_TestDiagonalStep
 C1:BC37 routine Map_TestTileShapeVertical
 C1:BE15 routine Map_TestTileShapeHorizontal
+C1:BEFD entry   PaletteAnim_Kind3StrayTarget
 # --- generated tile animation, per frame and 16-pixel modes
 C1:BFE0 routine TileAnim2_Update
 C1:C026 routine TileAnim2_StepRecord
