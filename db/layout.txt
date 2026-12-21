@@ -48,7 +48,9 @@ C0:2B06  menu      menu/buttons.s              # button dispatch and the handler
 C0:324A  menu      menu/input.s                # key repeat and pad decoding, handler tables
 C0:3800  combat    combat/update.s             # per-frame combat update of an actor, status timers, confusion controls
 C0:3F69  magic     magic/mp_and_mana_magic.s   # the two spell steps that run in the combat bank: the MP cost check of a cast, an orb or Mana Magic spell ending on its target
-C0:4004  combat    combat/damage.s             # applying pending changes, killing monsters, defeat
+C0:4004  combat    combat/damage.s             # applying pending changes, hit sound, killing a monster outright
+C0:419C  combat    combat/skill_exp_percent.s  # skill experience as a percentage of the level (Stats_SkillExpPerLevel is in stats.s)
+C0:4203  combat    combat/defeat.s             # HP reaching zero, monster defeat, removing a slot from the target lists
 C0:4358  combat    combat/stats.s              # experience, stat recalculation, attack records, equipment pointers, combat reset and re-equip of the party, character init
 C0:4E6B  combat    combat/reactions.s          # hit, miss, damage and MP-loss reactions
 C0:5437  combat    combat/items.s              # percent multiplication, item effects, actor init, new game
@@ -106,8 +108,11 @@ C1:06C5  ai        ai/op_find.s                # searches by row/column and part
 C1:0AEC  ai        ai/op_find_dist.s           # searches by monster and special distance, monster count
 C1:0F71  ai        ai/op_jnot.s                # `jnot` target conditions
 C1:131F  ai        ai/op_target.s              # target setters
-C1:1657  ai        ai/op_counters.s            # counters, compares, weapon toggle
-C1:19F1  ai        ai/op_actions.s             # action opcodes: move, attack, cast, change type, sound
+C1:1657  ai        ai/op_weapon.s              # attack level from counter c0, weapon toggle and the monster stat recalculation
+C1:16B8  ai        ai/op_counters.s            # counters: set, random, compares
+C1:1899  ai        ai/op_jnot_slot_dist.s      # `jnot` tests of a slot's distance
+C1:19F1  ai        ai/op_actions.s             # action opcodes: move, attack, cast, change type, sound, traps
+C1:1FD1  ai        ai/op_target_slot.s         # target setters with a slot operand (seta / setb $s)
 C1:1FEB  ai        ai/op_record.s              # object operand, record-byte opcodes, on/off-screen tests
 C1:2257  ai        ai/interpreter.s            # opcode table, step/run/start, reactions
 C1:2800  fx        fx/dma.s                    # Fx DMA queue, far thunks of the D3/DC effects (Dark Force, Fireball, Evil Gate, bursts)
@@ -132,7 +137,8 @@ C1:924C  actor     actor/sprite_pieces.s       # mirrored pieces, refresh flags
 C1:950D  actor     actor/sprite_stream.s       # sprite tile streaming for characters and object 3
 C1:A185  actor     actor/sprite_stream_objects.s # sprite tile streaming for objects 4 to 11 (3 to 11 on 9-object maps)
 C1:B033  field     field/tile_anim.s           # tile animation set-up (two kinds)
-C1:B729  field     field/collision.s           # sidestepping, step tests against map tiles
+C1:B729  party     party/follow_sidestep.s     # a blocked follower sidestepping around map tiles (Party_FollowLeader)
+C1:B93E  field     field/collision.s           # step tests against map tiles
 C1:BFE0  field     field/tile_anim_update.s    # tile animation update and frame building
 C1:C583  actor     actor/expand_tiles.s        # tile expansion with the three colour sets
 C1:C9F1  actor     actor/palette_cycle.s       # character palette cycles, actor palette restore, attack reset, stopping motion, the far animation-script command entry
@@ -160,11 +166,11 @@ C1:FF3A  system    system/screen_restore.s     # restoring the screen after a me
 C2:0000  object    object/engine.s             # entry stubs and the per-frame object engine
 C2:0501  object    object/hit_boxes.s          # strikes, hurt and guard boxes, distances, damage level
 C2:0A47  object    object/records.s            # stepping, death, spawning, allocation, update and draw of records
-C2:102B  object    object/behaviour.s          # BG scroll, colour commands, gravity, character contacts
-C2:1462  object    object/anim.s               # object animation commands, nudges, map collision
+C2:102B  object    object/behaviour.s          # BG scroll, colour commands, gravity, character contacts, self-drawn objects
+C2:1394  object    object/anim.s               # sprite-script animation (set, update, step) and its commands, nudges, map collision
 C2:1A81  object    object/sprites.s            # frame cells, BG blocks, piece lists, OAM
 C2:21B7  object    object/script.s             # set-up script interpreter, unpacking to RAM/VRAM
-C2:272D  object    object/palette.s            # palette tasks and fades
+C2:26AC  object    object/palette.s            # palette rows of the set-up objects, palette tasks and fades
 C2:2A59  object    object/math.s               # sine, cosine and other maths
 C2:300B  object    object/tasks.s              # random numbers, sound, shadow/explosion/child tasks, target search
 C2:3372  object    object/scripted.s           # scripted objects and action-script opcodes, spell targets
@@ -200,7 +206,9 @@ C2:A6C5  field     field/layer_scroll.s        # scroll presets of the map heade
 C2:A801  worldmap  worldmap/markers.s          # position markers on the globe and flat map, world-map music
 C2:A943  field     field/display.s             # next character selection, field state reset, display settings of the map header, sprite palette save/restore
 C2:AB54  actor     actor/swing_arc.s           # mirrored piece lists, weapon swing arcs
-C2:ADAA  worldmap  worldmap/hdma.s             # world map HDMA, marker sprites and tiles, OAM buffers, horizon HDMA
+C2:ADAA  worldmap  worldmap/hdma.s             # world map HDMA, marker sprites and tiles, OAM buffers
+C2:AEF4  actor     actor/anim_speed_table.s    # the speed table of the animation-script move commands, copied to RAM on map entry
+C2:AF7D  worldmap  worldmap/horizon_hdma.s     # horizon HDMA table, the square / 144 helper
 C2:AFD0  party     party/status_reset.s        # ending the Barrel status and attack charges, stopping an idle party
 C2:B091  worldmap  worldmap/roaming.s          # roaming sprites on the world map, piece lists, point projection
 C2:B49C  combat    combat/item_use.s           # starting the effect of an item used on a character
@@ -226,7 +234,10 @@ C6:7D80  data      data/worldmap_map_c6.s      # world map tile nibbles, palette
 C7:0000  data      data/worldmap_map_c7.s      # world map rows, continued (bank C7)
 C7:5000  menu      menu/naming.s               # name entry screen
 C7:5229  menu      menu/file.s                 # file select and save screens: slot drawing, save confirm summary
-C7:557A  menu      menu/sram.s                 # SRAM slots: write, read, counters, packed flags
+C7:557A  menu      menu/sram.s                 # SRAM slots: write, counters, packed flags
+C7:57D5  menu      menu/highlight.s            # highlighting and unhighlighting the menu item under the cursor
+C7:583C  menu      menu/sram_read.s            # SRAM slots: locating the cursor's slot, reading the blocks back
+C7:595C  menu      menu/highlight_colours.s    # the three highlight colours (palette 6)
 C7:5979  menu      menu/file_slots.s           # slot list, saved values, checksums, character sprites, start or continue
 C7:5FFD  menu      menu/window_edit.s          # window colour and pattern editor
 C7:62FD  menu      menu/status.s               # status, magic and weapon level pages
