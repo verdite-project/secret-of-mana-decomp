@@ -1193,12 +1193,12 @@ class Generator:
                         f = long_form(E, V, v)
                         if f is not None:
                             text = "    .faraddr %s" % f
-            if text is None and jump and size == 2 and v == 0:
-                text = "    .word 0"                # empty entry of a jump table, not a pointer
-            if text is None:
-                text = "    .word $%04X" % v if size == 2 else "    .faraddr $%06X" % v
-            else:
+            if text is not None:
                 self.sym_data.add(o)
+            elif jump and size == 2 and v == 0:
+                text = "    .word 0"                # empty entry of a jump table, not a pointer
+            else:
+                text = "    .word $%04X" % v if size == 2 else "    .faraddr $%06X" % v
             out.append((o, self._with_eol(text, self._comment(canon(o), "eol"))))
         self.stats["table_bytes"] += e - s
 

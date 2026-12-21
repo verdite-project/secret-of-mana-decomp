@@ -177,8 +177,9 @@ when present). `compress` is what a build of the boot program from source needs:
 at `$7E:8000`, then `compress prog.bin boot_program.lz --parser greedy`; the type is chosen
 automatically and comes out as 1 for the original bytes.
 
-`db/assets/lz.txt` claims all 22 ranges. No editable graphics form (PNG) is produced yet;
-the decompressed binaries under `assets/lz/` are the editable form.
+`db/assets/lz.txt` claims all 22 ranges. The editable form of the 20 pictures is `assets/gfx/packed/lz_*.png` (gfx codec): their bytes win over
+`assets/lz/<name>.bin`, and a `--mod` build refuses an edit of such a `.bin`. `boot_data.bin` is edited as it is;
+`boot_program.bin` is built from the assembled program.
 
 ## Other decompression routines seen on the way
 
