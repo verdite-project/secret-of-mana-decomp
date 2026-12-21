@@ -242,6 +242,7 @@ Pic_Dequantise:
 
 ; 8x8 inverse Walsh-Hadamard transform of the block at D (page-aligned), in place: columns
 ; into $80-$FF of the page as scratch, then rows back, rounded (+4) and divided by 8.
+; Returns with D = block + $10 (not restored) and A 16-bit.
 Pic_InverseTransform:
     rep #$20
     .a16
@@ -608,7 +609,7 @@ Pic_InverseTransform:
     rts
 
 ; In: X = previous DC value, D = block. Reads, dequantises and transforms one block.
-; Out: X = the block's DC value (the next block's base).
+; Out: X = the block's DC value (the next block's base); D = block + $10.
 Pic_DecodeBlock:
     txa
     ldx a:picBitReader

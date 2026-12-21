@@ -632,6 +632,7 @@ Msg_FreeQueue:
 ; Appends message X to a task's queue; when the queue was empty (0 or $FFFF) it becomes the
 ; head and the task is woken (Task_MakeReady). Interrupts off meanwhile. In: A low = task id,
 ; X = message. Out: A = $FFFF when delivered, 0 when there is no such task (message not freed).
+; X and Y are not kept.
 Msg_Send:
 @message = $01                          ; X at entry
 @returnA = $02                          ; stack: the epilogue's PLA pulls it into A
@@ -695,6 +696,7 @@ Msg_Send:
 
 ; As Msg_Send but puts the message at the front of the queue (Irq_Handler, to give a
 ; preempted task its message back). In: A low = task id, X = message. Out: A = $FFFF / 0.
+; X is not kept.
 Msg_SendFront:
 @message = $01                          ; X at entry
 @returnA = $02                          ; stack: the epilogue's PLA pulls it into A

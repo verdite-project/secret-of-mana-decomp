@@ -31,7 +31,7 @@ Fx_RandomByte:
 
 ; Returns a random number below A (A = 0 means 256): masks random bytes with the smallest power of
 ; two not below the limit, minus 1, and retries until the value is below the limit.
-; In: A low byte = limit. Out: A low byte (0 for limit 1).
+; In: A low byte = limit. Out: A low byte (0 for limit 1), A high byte 0. X and Y are not kept.
 Fx_RandomBelow:
 @limit = $01                            ; A low byte at entry (0 = 256)
 @enteredA = $03                         ; stack: A at entry, the copy the prologue pushed
@@ -132,7 +132,8 @@ Fx_HighestSetBit:
     pld
     rts
 
-; Fills memory. In: X = address, Y = count, A = byte.
+; Fills memory. In: X = address (in the caller's data bank), Y = count, A = byte. A count of 0 is
+; not tested for: it stores anyway and wraps round all 64K.
 Fx_FillBytes:
 @fillByte = $01                         ; stack: A at entry
     phd
@@ -542,7 +543,7 @@ Fx_Cosine:
     rts
 
 ; Multiplies a byte by the sine of an angle. In: A low byte = angle, A high byte = value (0-255).
-; Out: A = value * sine as signed 8.8 (high byte = whole part).
+; Out: A = value * sine as signed 8.8 (high byte = whole part). X is not kept.
 Fx_ScaleByteBySine:
 @sineSign = $01                         ; sine high byte: $FF negative
 @returnA = $02                          ; stack: the epilogue's PLA pulls it into A
@@ -616,7 +617,7 @@ Fx_ScaleByteBySine:
     rts
 
 ; Multiplies a byte by the cosine of an angle. In: A low byte = angle, A high byte = value (0-255).
-; Out: A = value * cosine as signed 8.8 (high byte = whole part).
+; Out: A = value * cosine as signed 8.8 (high byte = whole part). X is not kept.
 Fx_ScaleByteByCosine:
 @cosineSign = $01                       ; cosine high byte: $FF negative
 @returnA = $02                          ; stack: the epilogue's PLA pulls it into A

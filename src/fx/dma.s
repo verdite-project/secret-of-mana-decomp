@@ -89,7 +89,8 @@ Fx_FreeDmaQueue:
     rts
 
 ; Unreferenced: scans fxDmaGroupCounts for a group with no live descriptor (up to 32), counts it as
-; used and returns its number in A. The loop never advances X, so only the first group is tested.
+; used and returns its number in A. The loop never advances X, so only the first group is tested:
+; A = 1 when it is free, else $21 and nothing is counted.
 Unused_Fx_FindFreeDmaGroup:
     phd
     php
@@ -111,9 +112,9 @@ Unused_Fx_FindFreeDmaGroup:
     bne @scan
 @stop:
     tya
-    beq @count
+    beq @toGroupNumber
     inc a:$0000,x
-@count:
+@toGroupNumber:
     sec
     sbc #$20
     eor #$FF
@@ -303,7 +304,10 @@ Fx_ReleaseDmaDescriptor:
 ; Queues a filled-in DMA descriptor X (0 = nothing): sets FX_DMA_QUEUED and appends it to
 ; fxDmaPending (fxDmaPendingCount + 1). FX_DMA_HDMA descriptors are programmed at once instead:
 ; DMAP / BBAD / source written at DMAP7 + 16 * (highest set bit of the channel mask in vmain),
-; the mask ORed into fxHdmaChannels, fxHdmaChannel7Desc = X for mask $80.
+; the mask ORed into fxHdmaChannels, fxHdmaChannel7Desc = X for mask $80. The register address is
+; $4370 + 16 * bit number, so only mask $01 addresses a channel (channel 7); a higher mask writes
+; above the DMA registers (mask $80: $43E0-$43E5). The stores are 16-bit, so the low byte of size
+; also lands in DASL. Nothing in the engine allocates an FX_DMA_HDMA descriptor. X is not kept.
 Fx_SubmitDmaDescriptor:
 @descriptor = $01                       ; X at entry (pushed X)
     phd

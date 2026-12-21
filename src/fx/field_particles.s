@@ -264,7 +264,7 @@ Fx_DampFieldDrift:
     rts
 
 ; Moves a field particle by its drift velocity and draws its sprite there.
-; In: X = FxFieldParticle, Y = FxFieldDrift. No frame (D unchanged).
+; In: X = FxFieldParticle, Y = FxFieldDrift. No frame (D unchanged). X is not kept.
 Fx_MoveFieldParticle:
     phd
     php
@@ -386,7 +386,7 @@ Fx_UpdateFieldDrift:
 
 ; Respawns a field particle at y = -16 and a random x, with a random one of four
 ; tiles ($144 + 2n) and a random drift set (0-2; tile 3 gets a random set too).
-; In: X = FxFieldParticle. Stack frame without locals.
+; In: X = FxFieldParticle. Out: A low byte = the drift set. The frame's only local is the particle.
 Fx_SpawnFieldParticle:
 @particle = $01                         ; X at entry
 @returnA = $03                          ; stack: the epilogue's PLA pulls it into A

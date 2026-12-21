@@ -52,7 +52,8 @@ Vram_Shutdown:
 
 ; In: A low = units, A high = owner (layer code; its high nibble is the alignment step in
 ; units: 4 for BG tiles, 8 for OBJ, 1 for Tmap_Alloc's tilemaps). Finds that many free consecutive units at an aligned start and
-; marks them with the owner. Out: A low = first unit, $FF if none.
+; marks them with the owner. Out: A low = first unit, $FF if none. An owner with high
+; nibble 0 would never leave the alignment loop.
 Vram_AllocUnits:
 @candidatesLeft = $01                   ; aligned start units left to try: 32 halved per alignment bit
 @unitsToMark = $01
@@ -207,7 +208,7 @@ Vram_FreeUnits:
     pld
     rts
 
-; In: X = VRAM word address. Out: A = the owner byte of its 1K-word unit.
+; In: X = VRAM word address. Out: A = the owner byte of its 1K-word unit. X clobbered.
 Vram_GetOwner:
     phd
     php

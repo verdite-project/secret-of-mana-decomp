@@ -174,6 +174,7 @@ Fx_FreePalettesByMask:
 ; Picks palettes for a set-up object target (actor = slot 0 target): allocates 8 palettes with
 ; Fx_AllocPalette(0) and 8 with (8), gives the layer the 9th (13th when the effect argument is
 ; $C0 or more), then the ones the object's 4 paletteRows bytes name, and frees the rest.
+; The $20-byte candidate list itself (Fx_AllocFilled) is not freed.
 ; In: A = effect argument, X = FxPaletteLayer, Y = FxSpellEffect.
 Fx_PickSetupObjPalettes:
 @effectArg = $01                        ; A low byte at entry
@@ -527,7 +528,7 @@ Unused_Fx_RestoreRingMenuPalette:
     rts
 
 ; Starts the palette layer of an effect definition: allocates the $28-byte record; colourSelect =
-; caster slot * 5 + 1 (+ $40 with FxSpellEffect flags bit 2); with colourMath (definition byte 11)
+; (caster slot & 3) * 5 + 1 (+ $40 with FxSpellEffect flags bit 2); with colourMath (definition byte 11)
 ; and repeat 0 queues CGWSEL = 0, CGADSUB = colourMath & $C0 | 3, COLDATA = colourMath | $E0;
 ; captures the palettes (Fx_CapturePalettes); loads definition word 12 colours into each target's
 ; palette; stepKinds / palette and colour intervals / frameColours from definition bytes 6, 7, 10
@@ -1174,7 +1175,9 @@ Fx_RotateLayerPalettes:
 ; Step handler of the palette layer: every paletteInterval frames the palette step of stepKinds
 ; bits 0-3 (Fx_PaletteStepHandlers), every colourInterval frames the colour step of bits 4-7
 ; (Fx_ColourStepHandlers), and Fx_RotateLayerPalettes when rotateTimer runs out. In: X = layer.
-; Out: A = 0 always.
+; Out: A low byte = the high byte of the layer address, not 0: the two 8-bit PLAs that drop the
+; saved X run after the LDA #0. It is never $FF, so Fx_RunSpellEffect still ends the round when
+; the other slots return 0. A timer that starts at 0 first runs out after 65,536 frames.
 Fx_StepPaletteLayer:
 @paletteLayer = $01                     ; X at entry
     phd
