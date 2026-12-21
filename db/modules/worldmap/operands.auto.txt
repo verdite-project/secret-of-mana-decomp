@@ -15,8 +15,6 @@ C1:F9C7 ^Gfx_WorldBgTiles  # ptrarg bank (DMA source bank register) of the call 
 C1:F9D7 .loword(Gfx_WorldBgTiles)  # ptrarg X of the call at C1:F9DD
 C1:FDCD .loword(Gfx_WorldMapCompassTiles)  # ptr24 low word to C1:FDCD, used by [$4372]
 C1:FDD3 ^Gfx_WorldMapCompassTiles  # ptr24 bank byte of the pointer at C1:FDCD
-C2:AEF7 .loword(AnimScript_SpeedTableRom)  # mvn source of C2:AF00
-C2:AF00 AnimScript_SpeedTableRom,$7E0000  # mvn bank of C2:AF00
 C2:B2E5 .loword(SineQuarterTable)  # ptrimm, seeds.txt:205
 C2:B2EA .loword(SineQuarterTable)  # ptrimm, seeds.txt:206
 C2:B77D .loword(World_MarkerTiles)  # ptr24 low word to C2:B77D, used by [$4372]

@@ -1,3 +1,8 @@
+# Map collision for a moving actor (Actor_SteerAroundObstacle .. Map_TestTileShapeHorizontal): called
+# from the movement code in actor (Object_Move, Party_MoveCharacter -> Actor_CheckTargetTile,
+# C0:D229-DA6E), which loads the actor's position, speeds, footprint, layer and the two map pointers
+# into $0A-$1F first; they keep that meaning here (scope actorMove).
+C1:B729-C1:BFE0 scope=actorMove
 C1:CD4E-C1:D42A D=$0000
 # Character / object contacts and weapon boxes (Party_UpdateObjectContacts .. Party_StrikeMapTile):
 # Party_UpdateObjectContacts sets up the half layer size, the contact event and the slot bits and

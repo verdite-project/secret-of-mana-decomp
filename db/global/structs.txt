@@ -440,3 +440,11 @@ struct SpritePiece size=4
   $01 1 offsetY               # signed y offset
   $02 2 tile                  # tile and attribute word (bit 6 = the Jabberwocky head's open-mouth tile)
 end
+
+# PieceList / SpritePiece: a set-up object's sprite piece list (setupCurPieces, 7E:F800 + $80 * n; read by
+# the piece drawer at C2:1C37): a count byte, then 4 bytes per piece. JabberHead_BuildPieces writes the
+# neck and head of a Jabberwocky head this way.
+struct PieceList size=$80
+  $00 1 count                 # number of pieces
+  $01 $7C pieces  of=SpritePiece  # up to 31 pieces of 4 bytes (Tropicallo_LowerPieces / Brambler move single pieces through it)
+end

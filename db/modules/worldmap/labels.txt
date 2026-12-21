@@ -613,8 +613,6 @@ C2:AE1D routine WorldMap_UploadMarkerTilePlane0
 C2:AE39 routine WorldMap_UploadMarkerTilePlane1
 C2:AE55 routine Oam_InitBuffers
 C2:AEA5 routine Oam_DmaBuffer
-C2:AEF4 routine AnimScript_LoadSpeedTable
-C2:AF05 data    AnimScript_SpeedTableRom
 C2:AF7D routine WorldMap_BuildHorizonHdma
 C2:AFA9 routine Math_SquareDiv144
 # --- world map: the roaming sprite, projection, OAM lists
@@ -628,7 +626,6 @@ C2:B444 routine WorldMap_RotateTermsB
 C2:B453 routine Math_MultiplySigned
 C2:B75E routine World_LoadMarkerGraphics
 C2:AECC data    WorldMap_MarkerTileRows
-C2:AF75 data    WorldMap_HorizonHdmaHead
 C2:B7A4 table   WorldMap_RoamerPieceLists
 C2:B7B4 table   WorldMap_RoamerBlinkLists
 C2:B7BC data    World_MarkerPalette

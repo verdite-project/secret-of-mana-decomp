@@ -1,3 +1,10 @@
+7E:A167 1 windowBottom
+7E:A169 1 windowTextRows
+7E:A17E 2 textNextTile            note=tile number of the next character cell
+7E:A1A4 33 textLineBuffer         note=characters of the row being built
+7E:A1D0 1 textCharsPlaced         note=characters placed on the current row (Print_PlaceNextChar compares it with the row end in textColumn)
+7E:A22F 13 textNameCopy           note=name printed by [name N], zero-terminated
+7E:A199 2 nameMulPartial         in=Text_CodeName note=name number * 4, added to its double for * 12 (the characterNames record)
 7E:1D14 2 windowObjectPtr         note=object record used for the sprite window (BG mode 7)
 7E:1D16 2 windowObjectSprites     note=pointer to the 8 OAM entries of that object
 7E:1D18 2 dialogueTileRowStep     note=VRAM distance between the two rows of a mode-7 tile upload

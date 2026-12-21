@@ -152,7 +152,6 @@ code C2:A852-C2:A914 m8 x8 t1
 code C2:A914-C2:A943 m8 x16 t1
 code C2:ADAA-C2:ADEE m16 x8 t1
 code C2:ADEE-C2:AECC m8 x8 t1
-code C2:AEF4-C2:AF05 m8 x8 t1
 code C2:AF7D-C2:AFD0 m16 x8 t1
 code C2:B091-C2:B0D7 m8 x8 t1
 code C2:B0D7-C2:B1DF m8 x16 t1

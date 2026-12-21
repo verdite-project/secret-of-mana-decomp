@@ -102,6 +102,7 @@ code C2:A610-C2:A631 m8 x16 t1
 code C2:A631-C2:A6C5 m16 x16 t1
 code C2:AB54-C2:ABCA m16 x16 t1
 code C2:ABCA-C2:AD52 m8 x16 t1
+code C2:AEF4-C2:AF05 m8 x8 t1
 code C2:BF1D-C2:BF3F m8 x16 t1
 code C2:BF3F-C2:BF82 m16 x16 t1
 code C2:BF82-C2:BF83 m16 x16 t1

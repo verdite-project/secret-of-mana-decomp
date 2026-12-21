@@ -11,7 +11,6 @@
 7E:02C3 2 setupNoNudge scope=setupObj note=bit 0 set: a blocked step is undone without nudging round the corner; SetupObj_StepWithSlide stores $FFFF, SetupObj_StepSubpixel stores the caller A
 # --- action lists
 7E:0236 2 actionListNext scope=setupObj note=ScriptedObj_RunNextAction: offset of the list byte after the action being started
-7E:F800 $480 setupPieceLists of=PieceList note=the 9 sprite piece lists of the set-up objects, $80 bytes each (PieceList: count byte, then 4-byte SpritePiece entries); setupCurPieces points into it; Tropicallo and Brambler index them with Y or X = $80 * n
 # bosses RAM. Format: docs/database.md. D = $0200 (scope setupObj, see context.txt).
 # Three shared scratch words of the set-up objects, used for different things by different creatures
 # (also by bosses at C2:8B05 and C2:8CFB). Only the generic name is safe; the uses are in the notes.

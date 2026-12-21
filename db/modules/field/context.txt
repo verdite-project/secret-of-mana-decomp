@@ -42,11 +42,6 @@ C1:CBEA-C1:CBEE D=$0000
 C1:CBEE-C1:CCBA D=$0000 DB=$7E
 C1:CCBA-C1:CCF5 D=$0000
 C1:CCF5-C1:CD4E D=$0000 DB=$7E
-# Map collision for a moving actor (Actor_SteerAroundObstacle .. Map_TestTileShapeHorizontal): called
-# from the movement code in actor (Object_Move, Party_MoveCharacter -> Actor_CheckTargetTile,
-# C0:D229-DA6E), which loads the actor's position, speeds, footprint, layer and the two map pointers
-# into $0A-$1F first; they keep that meaning here (scope actorMove).
-C1:B729-C1:BFE0 scope=actorMove
 # Generated tile animations: the frame generators work from a source frame ($06) to the next
 # frame ($08); TileAnim2_Setup walks the records with $10/$12/$14 (scope tileAnim2). The
 # transpose helpers C1:B5D4-B687 use $08-$0F as an 8-byte buffer and stay out.

@@ -1,3 +1,4 @@
+7E:183C 2 armorRingFirstIndex    in=RingMenu_LoadArmorEntries note=armour index of the ring's first entry
 # --- saved palettes while the ring menu dims the screen
 7E:8000 $100 savedBgPalette       note=bgPaletteShadow before RingMenu_DimPalette halved it
 7E:8100 $80 savedIconPalettes     note=icon palettes (copied from spritePaletteShadow+$00 or +$80) for the colour animation; Debug_UploadHexDigit builds a tile in it

@@ -33,35 +33,20 @@
 7E:A162 1 windowKind              note=WINDOW_KIND_*: geometry row of the C7:7135 tables
 7E:A163 1 loopRows                note=rows left in a drawing loop; Menu_DrawHelpText counts its tile-row uploads up from 0 to $10 in it
 7E:A164 1 loopColumns             note=columns left in a drawing loop
-7E:A167 1 windowBottom
-7E:A169 1 windowTextRows
-7E:A167 2 ailmentBitsLeft        in=Status_PutAilments note=the ailment bits from A at entry, shifted left one per entry (asl / bcc)
-7E:A169 2 ailmentRowCount        in=Status_PutAilments note=set to 0 and compared with 4 but never counted up, so the list is not capped
 7E:A16A 1 windowTextColumns       note=characters per text row
 7E:A16B 1 windowHeight
 7E:A16C 1 windowWidth
 7E:A170 1 dialogueCode            note=control code in progress (0 = fetch the next byte)
 7E:A173 2 uiScratch               note=generic name of the word; every use in the source now has a routine-local name (in=) that says what it holds there
 7E:A175 1 uiLoopCount             note=loop counter; ActionGrid_Init keeps the level cap here, ActionGrid_GetWeaponType the weapon type (read by WeaponLevels_PutLevel), ActionGrid_DrawLevelBar and WindowEdit_DrawPreview a count stored and decremented as a word (high byte 7E:A176 always 0 there, no other use)
-7E:A175 1 saveCounterValue       in=Save_UpdateCounters,Save_FindLatestCounter,Save_StoreLatestCounter note=save counter value being compared / stored
-7E:A17E 2 textNextTile            note=tile number of the next character cell
-7E:A17E 2 flagSpriteTileOffset   in=Status_DrawFlagSprites,Status_DrawFlagSprite,Status_PutSprite16x16 note=tile / attribute offset of the flag sprite, added to $1848
 7E:A180 1 textLine                note=text row of the window being printed
 7E:A181 1 textPlaceIndex          note=characters of the row placed in the window so far
 7E:A18C 2 textVramAddr            note=VRAM word address for the next character tiles
 7E:A191 2 uiDmaSize
-7E:A1A4 33 textLineBuffer         note=characters of the row being built
-7E:A1A4 $10 windowEditColours    in=WindowEdit_LoadPreviewColours,WindowEdit_CopyColourTriple note=colour words of the window-edit screen (8 colours, uploaded to CGRAM colour $18 by Menu_UploadWindowPreview): WindowEdit_CopyColourTriple copies Pal_WindowColourSets bytes to +2..+15, WindowEdit_LoadPreviewColours stores the preview colour at +12
 7E:A1CE 1 textColumn              note=column reached in the row; bit7 = ended by a line break. Text_CodeColumn stores it with a 16-bit store (C0:188A, value masked to the low byte), which also zeroes the unused byte 7E:A1CF
-7E:A1CE 2 colourBitsLeft         in=WindowEdit_ApplyColour note=bits of the colour component still to shift in (5 down to 0)
-7E:A1D0 1 textCharsPlaced         note=characters placed on the current row (Print_PlaceNextChar compares it with the row end in textColumn)
 7E:A1D4 1 choiceCount             note=choices of the [options] list; the window-edit screen's 16-bit store of the blue component (editColourRgb+2, WindowEdit_StoreComponent) zeroes it
-7E:A20C 1 menuNmiCount
-7E:A20C 1 creditsScrollPhase     in=Credits_PrintLine,Credits_ScrollLine,Credits_ScrollOut,CreditsDup_PrintLine,CreditsDup_ScrollLine,CreditsDup_ScrollOut note=3 after a line is printed, then (n - 1) & 1 each frame: the scroll steps when it reaches 0, every other frame
 7E:A212 1 menuModeFlags           note=bit0 text reached its end, bit1 draw the save-slot list (Menu_DrawScreen), bit2 the slot has no good copy (Save_LocateCursorSlot), bit3 an item is picked on a level page, bit4 skip fades, bit5 editing, bit6 a button is held on the controller screen, bit7 value changed
 7E:A213 2 titleIdleFrames         note=frames without input on the file screen; the count reaching $0708 leaves it (not stored: the cell then holds $0707, which Title_RunFileSelect tests)
-7E:A22F 13 textNameCopy           note=name printed by [name N], zero-terminated
-7E:A22F 13 numberDigits          in=Menu_FormatNumber,MenuText_PutThreeDigits,MenuText_PutTwoDigits note=decimal digits built by Menu_FormatNumber (13 bytes cleared, +10 the last digit)
 7E:A23E 16 windowColours          note=colour word of each of the 8 window styles
 7E:A24E 1 windowStyle             note=selected window style 0-7
 7E:A24F 8 windowPatterns          note=background pattern 0-7 chosen for each style
@@ -105,7 +90,6 @@
 7E:1826 2 ringRunning             note=the main loop runs while non-zero
 7E:1839 1 ringSelectedId          note=spell id (magic ring) or weapon id (forge)
 7E:183C 2 shopListPtr             note=address in bank D8 of the current shop list
-7E:183C 2 armorRingFirstIndex    in=RingMenu_LoadArmorEntries note=armour index of the ring's first entry
 7E:183E 2 ringArgX                note=X given to RingMenu_Run (actor shown first) or to a shop (shopkeeper actor); also the inventory offset of the item sold or forged (Shop_Sell, Shop_GetForgeWeapon, Shop_Forge, Shop_RemoveSoldItem) and the starting target cursor (Target_Choose, Target_MoveCursor)
 7E:1840 2 ringArgY                note=Y given to RingMenu_Run (actor whose controller opened it) or to a shop (shop id); also an inventory item / end offset (RingMenu_SelectEquipment -> RingMenu_Unequip, Shop_Sell -> Shop_RemoveSoldItem) and the cursor step of Target_MoveCursor (stored by Target_Choose)
 7E:1842 1 menuTargeting           note=forge: grade of the weapon; else targeting byte of the spell / item (bit0 'all' allowed, bit5 enemies of type $EA, bit6 only character 0 while it wears the sword (weaponGrades+1), bit7 enemies)
@@ -155,7 +139,6 @@
 7E:00AA 2 cameraY1
 7E:00AC 2 cameraX2               note=layer 2 camera
 7E:00AE 2 cameraY2
-7E:008C 2 drawnX2                note=cameraX2 & $FFF0 the layer-2 tilemap was last built for
 7E:00B0 2 bg1ScrollX             note=BG1HOFS (Field_NmiSetScroll)
 7E:00B2 2 bg1ScrollY             note=BG1VOFS
 7E:0084 1 cameraStepX            note=signed step for Camera_ScrollLayer1X / Camera_ScrollLayer2X
@@ -292,7 +275,6 @@
 7E:CC73 3 aiBehaviour            note=per character: bits 0-1 = ActionGrid_CellBehaviour of the chosen grid cell, bit 7 kept (ActionGrid_Apply)
 7E:CC7A 3 aiGridCell             note=per character (index = character slot 0-2): action-grid cell 0-15 chosen for it (ActionGrid_Apply, through the identity table ActionGrid_CellIndex); Stats_LoadCharacterLevel indexes Stats_AllyAttributeBonus with it for a character no controller drives
 7E:A199 2 textRowVramStep        note=VRAM words between two rendered text rows (MenuText_Render); Window_LoadTileGraphics sets 0 and adds it to the copy destination after each tile
-7E:A199 2 nameMulPartial         in=Text_CodeName note=name number * 4, added to its double for * 12 (the characterNames record)
 7E:A23C 2 loadedSaveChecksum     note=checksum of the save slot loaded last (Save_LoadSlot); passed to C2:000F by Title_RunFileSelect
 
 # --- partial product of a multiply by shifts (lda n / asl / sta cell / asl ... / adc|sbc cell),
@@ -322,3 +304,6 @@
 # --- damage / heal number pop-ups. The digit slots hold digit numbers, or $CB00 (negative) for a blank place;
 # Effect_CenterOneDigit moves a lone digit from the right place to the middle one.
 7E:001E 2 popupNumber          in=C1:80CE-C1:80D0,Actor_ShowNumberFar,Effect_BuildNumberTiles,Effect_SplitNumberDigits note=the value shown (Y on entry to Actor_ShowNumberFar); 50 and 200 pick bigger digit styles
+7E:009C 1 layer1Width            note=metatiles
+7E:009D 1 layer1Height           note=metatiles
+7E:F800 $480 setupPieceLists of=PieceList note=the 9 sprite piece lists of the set-up objects, $80 bytes each (PieceList: count byte, then 4-byte SpritePiece entries); setupCurPieces points into it; Tropicallo and Brambler index them with Y or X = $80 * n

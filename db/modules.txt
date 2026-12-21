@@ -32,12 +32,6 @@
 
 # Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
 
-# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
-
-# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
-
-# Module descriptions (docs/layout.md, docs/modules/<module>.md): module <name> <text>
-
 # ---------------------------------------------------------------- bank C0, low half
 C0:0000-C0:00A5  system       system/far_calls_c0.s
 C0:00A5-C0:0261  text         text/dialogue.s
@@ -56,7 +50,9 @@ C0:2B06-C0:324A  menu         menu/buttons.s
 C0:324A-C0:3800  menu         menu/input.s
 C0:3800-C0:3F69  combat       combat/update.s
 C0:3F69-C0:4004  magic        magic/mp_and_mana_magic.s
-C0:4004-C0:4358  combat       combat/damage.s
+C0:4004-C0:419C  combat       combat/damage.s
+C0:419C-C0:4203  combat       combat/skill_exp_percent.s
+C0:4203-C0:4358  combat       combat/defeat.s
 C0:4358-C0:4E6B  combat       combat/stats.s
 C0:4E6B-C0:5437  combat       combat/reactions.s
 C0:5437-C0:57C9  combat       combat/items.s
@@ -114,8 +110,11 @@ C1:06C5-C1:0AEC  ai           ai/op_find.s
 C1:0AEC-C1:0F71  ai           ai/op_find_dist.s
 C1:0F71-C1:131F  ai           ai/op_jnot.s
 C1:131F-C1:1657  ai           ai/op_target.s
-C1:1657-C1:19F1  ai           ai/op_counters.s
-C1:19F1-C1:1FEB  ai           ai/op_actions.s
+C1:1657-C1:16B8  ai           ai/op_weapon.s
+C1:16B8-C1:1899  ai           ai/op_counters.s
+C1:1899-C1:19F1  ai           ai/op_jnot_slot_dist.s
+C1:19F1-C1:1FD1  ai           ai/op_actions.s
+C1:1FD1-C1:1FEB  ai           ai/op_target_slot.s
 C1:1FEB-C1:2257  ai           ai/op_record.s
 C1:2257-C1:2800  ai           ai/interpreter.s
 C1:2800-C1:2C0B  fx           fx/dma.s
@@ -140,7 +139,8 @@ C1:924C-C1:950D  actor        actor/sprite_pieces.s              run=01
 C1:950D-C1:A185  actor        actor/sprite_stream.s              run=01
 C1:A185-C1:B033  actor        actor/sprite_stream_objects.s      run=01
 C1:B033-C1:B729  field        field/tile_anim.s                  run=01
-C1:B729-C1:BFE0  field        field/collision.s                  run=01
+C1:B729-C1:B93E  party        party/follow_sidestep.s            run=01
+C1:B93E-C1:BFE0  field        field/collision.s                  run=01
 C1:BFE0-C1:C583  field        field/tile_anim_update.s           run=01
 C1:C583-C1:C9F1  actor        actor/expand_tiles.s               run=01
 C1:C9F1-C1:CB38  actor        actor/palette_cycle.s              run=01
@@ -168,11 +168,11 @@ C1:FF3A-C2:0000  system       system/screen_restore.s            run=01
 C2:0000-C2:0501  object       object/engine.s
 C2:0501-C2:0A47  object       object/hit_boxes.s
 C2:0A47-C2:102B  object       object/records.s
-C2:102B-C2:1462  object       object/behaviour.s
-C2:1462-C2:1A81  object       object/anim.s
+C2:102B-C2:1394  object       object/behaviour.s
+C2:1394-C2:1A81  object       object/anim.s
 C2:1A81-C2:21B7  object       object/sprites.s
-C2:21B7-C2:272D  object       object/script.s
-C2:272D-C2:2A59  object       object/palette.s
+C2:21B7-C2:26AC  object       object/script.s
+C2:26AC-C2:2A59  object       object/palette.s
 C2:2A59-C2:300B  object       object/math.s
 C2:300B-C2:3372  object       object/tasks.s
 C2:3372-C2:3ADB  object       object/scripted.s
@@ -208,7 +208,9 @@ C2:A6C5-C2:A801  field        field/layer_scroll.s               run=02
 C2:A801-C2:A943  worldmap     worldmap/markers.s                 run=02
 C2:A943-C2:AB54  field        field/display.s                    run=02
 C2:AB54-C2:ADAA  actor        actor/swing_arc.s                  run=02
-C2:ADAA-C2:AFD0  worldmap     worldmap/hdma.s                    run=02
+C2:ADAA-C2:AEF4  worldmap     worldmap/hdma.s                    run=02
+C2:AEF4-C2:AF7D  actor        actor/anim_speed_table.s           run=02
+C2:AF7D-C2:AFD0  worldmap     worldmap/horizon_hdma.s            run=02
 C2:AFD0-C2:B091  party        party/status_reset.s               run=02
 C2:B091-C2:B49C  worldmap     worldmap/roaming.s                 run=02
 C2:B49C-C2:B517  combat       combat/item_use.s                  run=02
@@ -234,7 +236,10 @@ C6:7D80-C7:0000  data         data/worldmap_map_c6.s             fixed
 C7:0000-C7:5000  data         data/worldmap_map_c7.s             fixed
 C7:5000-C7:5229  menu         menu/naming.s
 C7:5229-C7:557A  menu         menu/file.s
-C7:557A-C7:5979  menu         menu/sram.s
+C7:557A-C7:57D5  menu         menu/sram.s
+C7:57D5-C7:583C  menu         menu/highlight.s
+C7:583C-C7:595C  menu         menu/sram_read.s
+C7:595C-C7:5979  menu         menu/highlight_colours.s
 C7:5979-C7:5FFD  menu         menu/file_slots.s
 C7:5FFD-C7:62FD  menu         menu/window_edit.s
 C7:62FD-C7:6BE3  menu         menu/status.s

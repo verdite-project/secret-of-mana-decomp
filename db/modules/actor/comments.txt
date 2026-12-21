@@ -533,6 +533,10 @@ C2:ACAC head In: X = actor (16-bit). A width on return varies (16-bit after the 
 C2:AD52 head Four 10-byte HDMA indirect tables, copied by WorldMap_InitHdma to perspM7AdHdma, perspM7BHdma, perspM7CHdma
 C2:AD52 head and perspRowHdma: table n (0-3) gives 96 lines the word at $1n00, then 127 lines one word a line from $1n02
 C2:AD52 head and 32 lines one word a line from $0C00 + n * $40, then the end byte.
+C2:AEF4 head Copies AnimScript_SpeedTableRom ($70 bytes) to animSpeedTable with MVN (Party_InitForMap).
+C2:AEF4 head DB preserved. Leaves 16-bit A/X/Y. RTL.
+C2:AF05 head Speeds for animation-script commands $8F-$AA, 4 bytes each: x, y, z, unused. The x
+C2:AF05 head speed is mirrored by facing; $80 leaves a speed unchanged.
 C2:BF1D head Starts the weapon trail of an attack (AnimScript_Run) unless weaponTrailActive, when the actor's
 C2:BF1D head trail kind (WeaponTrailSlot::kind of weaponTrails + X/8) is non-zero: trailHitMask = 0,
 C2:BF1D head weaponTrailActive + 1, record 0 from WeaponTrail_InitRecord, copied to records 1-2; attackLevel 3-5
