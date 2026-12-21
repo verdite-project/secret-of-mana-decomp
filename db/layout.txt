@@ -47,7 +47,8 @@ C0:2AC7  menu      menu/far_calls.s            # far (JSL) stubs into the menu d
 C0:2B06  menu      menu/buttons.s              # button dispatch and the handlers of each screen
 C0:324A  menu      menu/input.s                # key repeat and pad decoding, handler tables
 C0:3800  combat    combat/update.s             # per-frame combat update of an actor, status timers, confusion controls
-C0:3F69  combat    combat/damage.s             # MP cost, orb/mana magic (two spell steps that run in the combat bank), applying changes, killing monsters, defeat
+C0:3F69  magic     magic/mp_and_mana_magic.s   # the two spell steps that run in the combat bank: the MP cost check of a cast, an orb or Mana Magic spell ending on its target
+C0:4004  combat    combat/damage.s             # applying pending changes, killing monsters, defeat
 C0:4358  combat    combat/stats.s              # experience, stat recalculation, attack records, equipment pointers, combat reset and re-equip of the party, character init
 C0:4E6B  combat    combat/reactions.s          # hit, miss, damage and MP-loss reactions
 C0:5437  combat    combat/items.s              # percent multiplication, item effects, actor init, new game
@@ -72,18 +73,25 @@ C0:9DFC  worldmap  worldmap/party_sprites.s    # the party drawn on the world ma
 C0:A462  field     field/bg3_scene.s           # BG3 picture overlay
 C0:A5CC  worldmap  worldmap/globe.s            # the globe map
 C0:ABB3  worldmap  worldmap/flat_map.s         # the flat map
-C0:B03F  field     field/main_loop.s           # field main loop and frame phases, attack charge
+C0:B03F  field     field/main_loop.s           # field main loop and frame phases, menu buttons, ending a spell hold
+C0:B21C  actor     actor/attack.s              # starting an actor's charged attack or swing (from the pad and from the AI), the HUD gauge reset, the attack palette cycle
+C0:B31F  field     field/charge.s              # clearing the barrel status, filling the charge gauge while the attack button is held
 C0:B4FE  field     field/input.s               # map change, pads to actors, action buttons
 C0:B9B6  field     field/doors.s               # door walks and transitions, map load, interrupt vectors
-C0:BCF3  party     party/controllers.s         # controllers taking and releasing characters, triggers, HUD marks
+C0:BCF3  party     party/controllers.s         # controllers taking and releasing characters, first trigger of a map
+C0:BEFC  field     field/ring_menu_open.s      # opening the ring menu from the field and scrolling the camera for it, the HUD controller marks
 C0:C059  field     field/nmi.s                 # field NMI and IRQ, HUD and tile uploads
 C0:C45D  field     field/map_scroll.s          # map header, NPC palettes, scroll requests, row and column building
 C0:CB90  field     field/map_pieces.s          # map frames and pieces, piece token decoder, trigger tiles
-C0:D1FE  actor     actor/movement.s            # object movement, Z speed, ground effects, collision moves
+C0:D1FE  actor     actor/movement.s            # object movement, Z speed, ground effects, movement animation
+C0:D5ED  party     party/movement.s            # moving the characters: frame skip, Z speed, ground effects, screen limits, collision
+C0:D74F  actor     actor/move_tiles.s          # the step of an actor against the map tiles, committing the step
+C0:D962  party     party/screen_limits.s       # the scroll-margin tests of the characters' screen limits
 C0:DA6E  field     field/camera.s              # camera scrolling, layer auto-scroll
 C0:DCDC  field     field/spawn.s               # entity lists, spawn windows, object init
 C0:E1A2  actor     actor/draw.s                # clearing and drawing objects, OAM pieces, shadows, draw-list sort, weapon graphics, the far entry of Sprite_ParseFrame
-C0:EB06  party     party/frame.s               # per-frame party update, HUD digits, palette cycles
+C0:EB06  party     party/frame.s               # per-frame party update, attack gauge and HUD digits
+C0:ED08  actor     actor/palette_cycle_step.s  # stepping the palette cycles of characters and objects, colour rotation
 C0:EE8C  party     party/follow.s              # following the leader, gathering at triggers
 C0:F1AE  actor     actor/weapon_pieces.s       # building weapon sprite pieces
 C0:F4AB  actor     actor/animation.s           # animation update, frame parsing, animation scripts, weapon piece decoding
@@ -116,7 +124,9 @@ C1:4C06  system    system/lz.s                 # LZ decompressor, reset hand-ove
 C1:4D80  data      data/setup_scripts.s        # set-up object BG blocks, set-up scripts, cell tables and animation scripts
 
 # ---------------------------------------------------------------- bank C1, high half (runs as bank 01)
-C1:8000  magic     magic/effects.s             # C1 entry stubs and the far bodies they reach, number pop-ups, effect tiles, starting spell effects
+C1:8000  magic     magic/entry.s               # entry stubs of bank C1 (high half) and the far bodies they reach
+C1:8089  actor     actor/combat_gate.s         # the per-frame combat gate of an actor and acting on the combat update's result
+C1:810E  magic     magic/effects.s             # number pop-ups, effect animation and scripts, effect tiles and colour sets, starting spell effects
 C1:8898  magic     magic/missiles.s            # casting, missiles and their sprites
 C1:924C  actor     actor/sprite_pieces.s       # mirrored pieces, refresh flags
 C1:950D  actor     actor/sprite_stream.s       # sprite tile streaming for characters and object 3
@@ -131,7 +141,9 @@ C1:CD4E  party     party/contacts.s            # party/object contacts, weapon h
 C1:D42A  actor     actor/anim_script.s         # box overlap test, animation-script commands, sound pan
 C1:D942  ai        ai/actions.s                # carrying out an AI action
 C1:DB6B  field     field/menu_result.s         # applying the result of the ring menu on the field: items, spells, equipment
-C1:DC8F  party     party/map_entry.s           # entering a map, ground tiles, palettes, character init
+C1:DC8F  party     party/map_entry.s           # entering a map, entry walks, ground tiles, party palette rows
+C1:DFCF  actor     actor/type_records.s        # loading an actor's type record and sprite palette (far entries beside them)
+C1:E06F  party     party/character_init.s      # setting up a character for the new map
 C1:E0D7  field     field/hud.s                 # HUD rebuild and icon sprites, attack animation choice
 C1:E753  event     event/interpreter.s         # triggering and running event scripts
 C1:E9C4  event     event/flow_ops.s            # flow, party, map, shop, flag and screen-effect opcodes
@@ -139,7 +151,9 @@ C1:EE83  event     event/actor_ops.s           # actions, walking, actor bytes, 
 C1:F403  field     field/tile_graphics.s       # tile graphics lists, BG palettes, BG3 tiles
 C1:F828  worldmap  worldmap/graphics.s         # world map graphics: mode 7 tiles, sprite tiles, palettes, VRAM read-back, party sprite tiles
 C1:FB79  actor     actor/frame_tiles.s         # loading and DMAing the tiles of an actor's animation frame, frame pieces
-C1:FCF7  worldmap  worldmap/oam.s              # world map party palettes, X wrap, BG registers, compass tiles, OAM and object sprites
+C1:FCF7  worldmap  worldmap/party_palettes.s   # the world-map palettes of the three characters
+C1:FD37  field     field/bg_registers.s        # moving the party back by $400 pixels, the BG registers of a map
+C1:FDB8  worldmap  worldmap/oam.s              # compass tiles, OAM and object sprites of the world map
 C1:FF3A  system    system/screen_restore.s     # restoring the screen after a menu, reloading the screen state
 
 # ---------------------------------------------------------------- bank C2, low half: the set-up object engine
