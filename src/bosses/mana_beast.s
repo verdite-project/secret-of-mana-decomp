@@ -1,4 +1,4 @@
-; object/bosses/mana_beast.s
+; bosses/mana_beast.s
 ; C2:8F20-C2:98DA
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

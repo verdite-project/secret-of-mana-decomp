@@ -1,18 +1,18 @@
 ; field/screen_effects.s
-; C2:C757-C2:D057  (runs in bank $02)
+; C2:C757-C2:D077  (runs in bank $02)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_02"
 
-.export Object_CheckFlagCondition, Dialogue_RunFrame, Palette_SwapFadeCopy, Palette_SaveForFade
+.export Entity_CheckFlagCondition, Field_RunDialogueFrame, Palette_SwapFadeCopy, Palette_SaveForFade
 .export Palette_StepTint, IrisEffect_Run, SplitScreen_Setup, Field_FlashMarkerTiles
 
 ; Tests an entity's flag condition: eventFlags byte (entityTable record +8) between the high nibble (min)
 ; and the low nibble (max) of record +9, inclusive. In: Y = entityTable offset, DB = $7E.
 ; Out: carry set = true. X preserved. RTL.
-Object_CheckFlagCondition:
+Entity_CheckFlagCondition:
     sep #$20
     .a8
     lda #$00
@@ -49,7 +49,7 @@ Object_CheckFlagCondition:
 ; Per-frame dialogue call (Field_RunFrame): no text (textBusy = 0): Stub_BattleMsg_Update when no event
 ; runs; text: Stub_Dialogue_Update with X = eventTriggerActor (DB kept), then textBusy = 0 when
 ; dialogueRequests bit 0 is clear. RTL.
-Dialogue_RunFrame:
+Field_RunDialogueFrame:
     sep #$20
     .a8
     rep #$10
@@ -104,7 +104,7 @@ SplitScreen_SetupDma:
     rts
 
 ; Swaps the $200 bytes of bgPaletteShadow / spritePaletteShadow (all 256 colours) with tintedPalette while
-; paletteAltSource is set (Menu_CallAndApply, before and after the menu). DB = $7E while it runs;
+; paletteAltSource is set (Field_RunRingMenu, before and after the menu). DB = $7E while it runs;
 ; Y preserved. Leaves 8-bit A, 16-bit X/Y. RTL.
 Palette_SwapFadeCopy:
     sep #$20
@@ -1267,3 +1267,6 @@ Field_UploadMarkerTiles:
     lda #DMA_CH7
     sta a:MDMAEN
     rts
+
+Field_FlashTileGraphics:
+    .incbin "assets/gfx/ui/field_flash_tiles.bin"

@@ -14,7 +14,7 @@
     .byte $20, $40, $00, $6B
 
 ; Far entry of the reset path: jml Boot_Reset (resets S and DB, loads the boot program and jumps to
-; Boot_Main). Reached from Reset_Entry, the soft reset in Joy_PollSaveRegs and Title_RunFileSelect. Does not return.
+; Boot_Main). Reached from Reset_Entry, the soft reset in Joypad_PollSaveRegs and Title_RunFileSelect. Does not return.
 Boot_ResetFar:
     jml Boot_Reset
 

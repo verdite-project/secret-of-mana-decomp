@@ -25,7 +25,7 @@ Globe_Show:
     lda a:nmiVector+2
     pha
     jsr Globe_InitPpu
-    jsl Map_InitMarkerSprites
+    jsl WorldMap_InitMarkerSprites
     jsr WorldMap_InstallUnpacker
     jsr Globe_BuildRowTables
     rep #$20
@@ -339,13 +339,13 @@ Globe_ArcsinTable:
     .byte $40, $43, $45, $47, $4A, $4C, $4E, $50, $53, $56, $58, $5B, $5D, $60, $62, $65
     .byte $68, $6B, $6E, $71, $74, $78, $7B, $7F, $82, $87, $8B, $90, $95, $9A, $A2, $AB
 
-; Globe input (Joy_PollForLeader). R pressed: carry set, A = 1; B pressed: carry set, A = 0.
+; Globe input (WorldMap_PollLeaderPads). R pressed: carry set, A = 1; B pressed: carry set, A = 0.
 ; Left/Right: WorldMap_Turn and Globe_CalcMatrix, at most once per NMI (globeTurnPending).
 ; Up/Down: velocity with speedDivisor $0B (WorldMap_CalcVelocity), globeViewX/Y += it (Down) or
 ; -= it (Up); carry clear, A (16-bit) = 1. Otherwise carry clear, A = 0.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rts.
 Globe_HandleInput:
-    jsr Joy_PollForLeader
+    jsr WorldMap_PollLeaderPads
     sep #$30
     .a8
     .i8

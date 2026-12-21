@@ -6,7 +6,7 @@
 
 .segment "BANK_00"
 
-.export Field_MoveActors
+.export Actor_MoveAll
 
 ; Moves every map object for this frame (Object_Move on actor slots 3-11, or slots 3-5 when
 ; mapEntityMode bit 7). Does nothing while objectSetupMode bit 7. In: D = $0000, DB = $7E.
@@ -615,7 +615,7 @@ Actor_SelectMoveAnimation:
 ; Field step for all actors (Field_RunFrame): skipped while partyScriptControl bit 6. Sets DB = $7E
 ; (restored on exit), runs Party_UpdateObjectContacts, moves the three characters
 ; (Party_MoveCharacter) and the objects (Object_MoveAll).
-Field_MoveActors:
+Actor_MoveAll:
     sep #$20
     .a8
     bit z:partyScriptControl

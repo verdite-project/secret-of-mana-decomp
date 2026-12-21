@@ -1,27 +1,24 @@
-; object/actions_a.s
-; C2:D057-C2:D3F9  (runs in bank $02)
+; bosses/records_mantis_kilroy.s
+; C2:D077-C2:D3F9  (runs in bank $02)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_02"
 
-.export Field_FlashTileGraphics, Mantis_Record, Mantis_IdleList01, Mantis_IdleList02
-.export Mantis_IdleList03, Mantis_IdleList04, Mantis_IdleList05, Mantis_IdleList06
-.export Mantis_IdleList07, Mantis_IdleList08, Mantis_AttackList01, Mantis_AttackList02
-.export Mantis_AttackList03, Mantis_AttackList04, Mantis_AttackList05, Mantis_AttackList06
-.export Mantis_AttackList07, Mantis_AttackList08, Mantis_AttackList09, Kilroy_Record, Kilroy_HitList
-.export Kilroy_HitListHalfHp, Kilroy_IdleList01, Kilroy_IdleList02, Kilroy_IdleList03
-.export Kilroy_IdleList04, Kilroy_IdleList05, Kilroy_IdleList06, Kilroy_IdleList07
-.export Kilroy_IdleList08, Kilroy_AttackList01, Kilroy_AttackList02, Kilroy_AttackList03
-.export Kilroy_AttackList04, Kilroy_AttackList05, Kilroy_AttackList06, Kilroy_AttackList07
-.export Kilroy_AttackList08, Kilroy_AttackList09, Kilroy_AttackList10, Kilroy_AttackList11
-.export Kilroy_AttackList12, Kilroy_AttackList13, Kilroy_AttackList14, Kilroy_AttackList15
-.export Kilroy_AttackList16, Kilroy_AttackList17, Kilroy_AttackList18, Kilroy_AttackList19
-.export Kilroy_AttackList20
+.export Mantis_Record, Mantis_IdleList01, Mantis_IdleList02, Mantis_IdleList03, Mantis_IdleList04
+.export Mantis_IdleList05, Mantis_IdleList06, Mantis_IdleList07, Mantis_IdleList08
+.export Mantis_AttackList01, Mantis_AttackList02, Mantis_AttackList03, Mantis_AttackList04
+.export Mantis_AttackList05, Mantis_AttackList06, Mantis_AttackList07, Mantis_AttackList08
+.export Mantis_AttackList09, Kilroy_Record, Kilroy_HitList, Kilroy_HitListHalfHp, Kilroy_IdleList01
+.export Kilroy_IdleList02, Kilroy_IdleList03, Kilroy_IdleList04, Kilroy_IdleList05
+.export Kilroy_IdleList06, Kilroy_IdleList07, Kilroy_IdleList08, Kilroy_AttackList01
+.export Kilroy_AttackList02, Kilroy_AttackList03, Kilroy_AttackList04, Kilroy_AttackList05
+.export Kilroy_AttackList06, Kilroy_AttackList07, Kilroy_AttackList08, Kilroy_AttackList09
+.export Kilroy_AttackList10, Kilroy_AttackList11, Kilroy_AttackList12, Kilroy_AttackList13
+.export Kilroy_AttackList14, Kilroy_AttackList15, Kilroy_AttackList16, Kilroy_AttackList17
+.export Kilroy_AttackList18, Kilroy_AttackList19, Kilroy_AttackList20
 
-Field_FlashTileGraphics:
-    .incbin "assets/gfx/ui/field_flash_tiles.bin"
     .incbin "rom/C2D077.bin"
 
 Mantis_Record:

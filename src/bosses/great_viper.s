@@ -1,4 +1,4 @@
-; object/bosses/great_viper.s
+; bosses/great_viper.s
 ; C2:74F9-C2:7AF4
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

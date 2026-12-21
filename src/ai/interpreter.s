@@ -1,5 +1,5 @@
 ; ai/interpreter.s
-; C1:2257-C1:280F
+; C1:2257-C1:2800
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
@@ -7,8 +7,7 @@
 .segment "BANK_C1"
 
 .export Ai_SetFacingMoveAction, Ai_Run, Ai_Start, Ai_Restart, Ai_CallReaction, Ai_CommitCallDepth
-.export Ai_Random, Ai_HighestSetBit, Fx_StartDarkForceThunk, Fx_StepDarkForceThunk
-.export Fx_FreeDarkForceThunk
+.export Ai_Random, Ai_HighestSetBit
 
 ; Jump table of the 256 AI opcode handlers, indexed by opcode * 2 (Ai_Step).
 Ai_OpcodeHandlers:
@@ -937,18 +936,3 @@ Unused_OldCopy3_Ai_HighestSetBit:
     pld
     rts
     .res 52, $FF
-
-; JSL Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
-Fx_StartDarkForceThunk:
-    jsl Fx_StartDarkForceFar
-    rts
-
-; JSL Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce.
-Fx_StepDarkForceThunk:
-    jsl Fx_StepDarkForceFar
-    rts
-
-; JSL Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce.
-Fx_FreeDarkForceThunk:
-    jsl Fx_FreeDarkForceFar
-    rts

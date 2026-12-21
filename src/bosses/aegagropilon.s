@@ -1,4 +1,4 @@
-; object/aegagropilon.s
+; bosses/aegagropilon.s
 ; C2:5150-C2:53F1
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

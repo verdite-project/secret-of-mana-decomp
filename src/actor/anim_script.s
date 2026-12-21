@@ -10,7 +10,7 @@
 .export AnimScript_Cmd1Byte, AnimScript_ExecCmd1Byte, AnimScript_Cmd2Byte, AnimScript_ExecCmd2Byte
 .export Actor_RestorePalette, Actor_LoadPaletteById
 
-; Tests whether two boxes overlap (weapon / hurt / guard boxes, Combat_TestWeaponBoxes).
+; Tests whether two boxes overlap (weapon / hurt / guard boxes, Party_TestWeaponBoxes).
 ; In: contactDistX/Y = x/y distance between the actors with the direction signs in
 ; contactObjectSideX/Y bit 7, boxAOffset and boxBOffset = the two boxes' x/y offsets, boxASize and
 ; boxBSize = their sizes (summed and halved into boxASize here). Out: carry clear = overlap,

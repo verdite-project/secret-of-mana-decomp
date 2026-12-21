@@ -7,16 +7,16 @@
 .segment "BANK_C0"
 
 .export Random_NextEntry, Spell_BeginCastEntry, Spell_HandleOrbOrManaMagicEntry
-.export Party_ResetCombatStateEntry, Treasure_TriggerTrapEntry, BattleMsg_QueueAttackNameEntry
+.export Combat_ResetPartyStateEntry, Treasure_TriggerTrapEntry, BattleMsg_QueueAttackNameEntry
 .export Item_ApplyEffectEntry, Combat_UpdateActorEntry, Party_InitNewGameEntry, Combat_NoOpEntry
-.export Stats_RecalculateEntry, Character_InitEntry, Stats_RecalculateMonsterEntry
+.export Stats_RecalculateEntry, Stats_InitCharacterEntry, Stats_RecalculateMonsterEntry
 .export Stats_InitActorEntry, Combat_NoOpEntryB, Combat_InitWorkAreaEntry, Spell_HitTargetEntry
-.export Gold_AddOrSubtractEntry, Party_ReequipWeaponsEntry, BattleMsg_UpdateEntry
+.export Gold_AddOrSubtractEntry, Stats_ReequipPartyWeaponsEntry, BattleMsg_UpdateEntry
 .export Combat_ClearTransientStateEntry, Stats_SkillExpPercentEntry, Treasure_OpenEntry
 .export Combat_NoOpEntryG, Stats_LoadAttackRecordEntry, Combat_KillMonsterEntry
 .export Party_SaveTriggerPositionEntry, Random_BelowFar, Random_Below, Random_NextLong, Random_Next
 .export Combat_SetActorPairFar, Combat_SetActorPair, Combat_PlaySoundFar, Combat_PlaySound
-.export Gold_ClampWork, Gold_AddOrSubtract, Party_ApplyConfusionControlsFar
+.export Gold_ClampWork, Gold_AddOrSubtract, Combat_ApplyConfusionControlsFar
 
 ; Public jump table of the combat module: one 3-byte JMP per slot, reached from menu's
 ; Stub_* JMPs at C0:0018-C0:0072 (Stub_Random_Next -> here, ...); callers JSL the stub, so
@@ -32,9 +32,9 @@ Spell_BeginCastEntry:
 Spell_HandleOrbOrManaMagicEntry:
     jmp Spell_HandleOrbOrManaMagicFar
 
-; Jump-table slot (Stub_Party_ResetCombatState): JMP Party_ResetCombatState.
-Party_ResetCombatStateEntry:
-    jmp Party_ResetCombatState
+; Jump-table slot (Stub_Combat_ResetPartyState): JMP Combat_ResetPartyState.
+Combat_ResetPartyStateEntry:
+    jmp Combat_ResetPartyState
 
 ; Jump-table slot (Stub_Treasure_TriggerTrap): JMP Treasure_TriggerTrapFar.
 Treasure_TriggerTrapEntry:
@@ -64,9 +64,9 @@ Combat_NoOpEntry:
 Stats_RecalculateEntry:
     jmp Stats_Recalculate
 
-; Jump-table slot (Stub_Character_Init): JMP Character_Init.
-Character_InitEntry:
-    jmp Character_Init
+; Jump-table slot (Stub_Stats_InitCharacter): JMP Stats_InitCharacter.
+Stats_InitCharacterEntry:
+    jmp Stats_InitCharacter
 
 ; Jump-table slot (Stub_Stats_RecalculateMonster): JMP Stats_RecalculateMonster.
 Stats_RecalculateMonsterEntry:
@@ -108,9 +108,9 @@ Spell_HitTargetEntry:
 Gold_AddOrSubtractEntry:
     jmp Gold_AddOrSubtract
 
-; Jump-table slot (Stub_Party_ReequipWeapons): JMP Party_ReequipWeapons.
-Party_ReequipWeaponsEntry:
-    jmp Party_ReequipWeapons
+; Jump-table slot (Stub_Stats_ReequipPartyWeapons): JMP Stats_ReequipPartyWeapons.
+Stats_ReequipPartyWeaponsEntry:
+    jmp Stats_ReequipPartyWeapons
 
 ; Jump-table slot (Stub_BattleMsg_Update): JMP BattleMsg_Update.
 BattleMsg_UpdateEntry:
@@ -650,7 +650,7 @@ Combat_UpdateActorFull:
     jsr Party_CheckLeftTriggerArea
     lda a:.loword(actors+Actor::status),x
     bpl @applyStatus
-    jsr Party_ApplyConfusionControls
+    jsr Combat_ApplyConfusionControls
 @applyStatus:
     jsl Combat_ApplyStatus
     jsl Combat_ResolvePendingHits
@@ -1251,14 +1251,14 @@ Combat_SendStatusReaction:
 @unreachedRts:
     rts
 
-; JSL form of Party_ApplyConfusionControls.
-Party_ApplyConfusionControlsFar:
-    jsr Party_ApplyConfusionControls
+; JSL form of Combat_ApplyConfusionControls.
+Combat_ApplyConfusionControlsFar:
+    jsr Combat_ApplyConfusionControls
     rtl
 
 ; Copies the three per-controller bytes of controllerConfigCopy to controllerConfig and flips
 ; bits 0-1 of the byte of each controller whose character (slots 2, 1, 0) is STATUS_CONFUSED.
-Party_ApplyConfusionControls:
+Combat_ApplyConfusionControls:
     lda a:.loword(controllerConfigCopy)
     sta a:controllerConfig
     lda a:.loword(controllerConfigCopy+1)

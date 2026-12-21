@@ -1,15 +1,23 @@
 ; actor/draw.s
-; C0:E1A8-C0:EB02  (runs in bank $00)
+; C0:E1A2-C0:EB06  (runs in bank $00)
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_00"
 
-.export Object_ClearAll, Object_SetPaletteOffsets3To5, Entity_SavePosition, Oam_AddPiecesFar
+.export Object_SetPaletteOffsets3To5Far, Object_ClearAll, Entity_SavePosition, Oam_AddPiecesFar
 .export Oam_RedrawObjectsForMenuFar, Oam_RedrawObjectsForMenu, Oam_ClearFar, Oam_Clear
 .export Object_DrawAll, Oam_AddPieces, Object_SortDrawLists, Actor_LoadWeaponGraphicsFar
 .export Party_LoadWeaponGraphics, Actor_LoadWeaponGraphics, Actor_LoadAttackRecordFar
+.export Sprite_ParseFrameFar
+
+; Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
+Object_SetPaletteOffsets3To5Far:
+    rep #$20
+    .a16
+    jsr Object_SetPaletteOffsets3To5
+    rtl
 
 ; Clears object slots 3-11 (7E:E600-F7FF), entityTable (48 entries) and blankTileBlock, then
 ; gives each slot its +$6E word and frameTile. entityListPointer is read first into
@@ -1453,3 +1461,8 @@ Actor_LoadAttackRecord:
     sta a:.loword(actors+Actor::animListPtr),x
     ply
     rts
+
+; Far entry of Sprite_ParseFrame.
+Sprite_ParseFrameFar:
+    jsr Sprite_ParseFrame
+    rtl

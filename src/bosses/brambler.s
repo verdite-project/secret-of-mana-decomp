@@ -1,4 +1,4 @@
-; object/bosses/brambler.s
+; bosses/brambler.s
 ; C2:4AFB-C2:4F7D
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

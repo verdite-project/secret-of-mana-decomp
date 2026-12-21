@@ -1,4 +1,4 @@
-; object/bosses/gigas.s
+; bosses/gigas.s
 ; C2:62B8-C2:6501
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

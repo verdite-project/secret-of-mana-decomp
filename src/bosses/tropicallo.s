@@ -1,4 +1,4 @@
-; object/bosses/tropicallo.s
+; bosses/tropicallo.s
 ; C2:44A8-C2:4AFB
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

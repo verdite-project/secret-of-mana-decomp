@@ -6,15 +6,15 @@
 
 .segment "BANK_CF"
 
-.export Joy_ReadMultitap
+.export Joypad_ReadMultitap
 
 ; Reads the controllers through a multitap when one is plugged into port 2
-; (Joy_DetectMultitap): pads 1-3 into joypadHeld, joypadHeld+2, joypadHeld+4.
+; (Joypad_DetectMultitap): pads 1-3 into joypadHeld, joypadHeld+2, joypadHeld+4.
 ; Without a multitap it copies JOY1 and JOY2 and clears the third word.
-; Called with JSL from Joy_ReadHardware. Out: A = $FFFF with a multitap, else 0.
+; Called with JSL from Joypad_ReadHardware. Out: A = $FFFF with a multitap, else 0.
 ; Sets DB = 0 for the reads; 8-bit A, 16-bit index on entry.
-Joy_ReadMultitap:
-@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
+Joypad_ReadMultitap:
+@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joypad_DetectMultitap); Joypad_ReadMultitapPort2 clears it after use
 @pad3Buttons = $06                      ; JOY4, multitap data line 2
 @pad2Buttons = $08                      ; JOY2, multitap data line 1
 @pad1Buttons = $0A                      ; JOY1
@@ -34,13 +34,13 @@ Joy_ReadMultitap:
     lda #$00
     pha
     plb
-    jsr Joy_DetectMultitap
+    jsr Joypad_DetectMultitap
     lda z:@multitapFlags
     bit #$40
     rep #$20
     .a16
     beq @noMultitap
-    jsr Joy_ReadMultitapPort2
+    jsr Joypad_ReadMultitapPort2
     lda z:@pad1Buttons
     sta a:joypadHeld
     lda z:@pad2Buttons
@@ -76,8 +76,8 @@ Multitap_Signature0:
 ; data line 2 of each port, then 8 more with it released. A port whose first byte is $FF and
 ; second is not is a multitap. Uses the caller's frame (D unchanged; port1/port2 Latched/ReleasedBits at z:$11-$14 scratch).
 ; Out: caller's multitapFlags bit 7 = multitap on port 1, bit 6 = on port 2.
-Joy_DetectMultitap:
-@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
+Joypad_DetectMultitap:
+@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joypad_DetectMultitap); Joypad_ReadMultitapPort2 clears it after use
 @port1ReleasedBits = $11                ; the next 8 bits with the latch released
 @port1LatchedBits = $12                 ; 8 bits of data line 2 of port 1 with the latch high
 @port2ReleasedBits = $13                ; as port1ReleasedBits, port 2
@@ -149,8 +149,8 @@ Multitap_Signature1:
 ; pads 4 and 5 serially. Uses the caller's frame (D unchanged).
 ; Out: caller's pad1Buttons-pad5Buttons (z:$0A, $08, $06, $04, $02); pad1Signature-pad5Signature
 ; (z:$10-$0C) the signature nibbles plus one more bit per pad; multitapFlags cleared.
-Joy_ReadMultitapPort2:
-@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joy_DetectMultitap); Joy_ReadMultitapPort2 clears it after use
+Joypad_ReadMultitapPort2:
+@multitapFlags = $01                    ; bit 7 = multitap on port 1, bit 6 = on port 2 (Joypad_DetectMultitap); Joypad_ReadMultitapPort2 clears it after use
 @pad5Buttons = $02                      ; clocked serially with WRIO bit 7 low; not copied out
 @pad4Buttons = $04                      ; clocked serially with WRIO bit 7 low; not copied out
 @pad3Buttons = $06                      ; JOY4, multitap data line 2

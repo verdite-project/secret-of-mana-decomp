@@ -1,4 +1,4 @@
-; object/bosses/lime_slime.s
+; bosses/lime_slime.s
 ; C2:8455-C2:8AFC
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

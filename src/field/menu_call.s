@@ -6,20 +6,20 @@
 
 .segment "BANK_01"
 
-.export Menu_CallAndApply, Oam_RemapSpritePalettes, Camera_SaveState, Camera_SaveStateAndBackup
+.export Field_RunRingMenu, Oam_RemapSpritePalettes, Camera_SaveState, Camera_SaveStateAndBackup
 .export Camera_RestoreBackup, Camera_RestoreSaved
 
-; Opens the ring menu from the field: menuArgX/menuArgY = X/Y, Menu_RemapSpritePalettes, waits for
+; Opens the ring menu from the field: menuArgX/menuArgY = X/Y, Field_RemapSpritePalettes, waits for
 ; NMI, swaps the palette fade copy with paletteAltSource cleared, runs Stub_RingMenu_Run (X, Y, A =
 ; mapHeaderBit8), then restores paletteAltSource, the fade copy and the sprite palettes,
-; Menu_ApplyResult and waits for NMI request 6. Restores DB. Entered with jsl (Field_OpenRingMenu).
-Menu_CallAndApply:
+; Field_ApplyMenuResult and waits for NMI request 6. Restores DB. Entered with jsl (Field_OpenRingMenu).
+Field_RunRingMenu:
     rep #$20
     .a16
     stx z:menuArgX
     sty z:menuArgY
     phb
-    jsr Menu_RemapSpritePalettes
+    jsr Field_RemapSpritePalettes
     sep #$20
     .a8
     lda #NMI_REQUEST_FRAME
@@ -45,7 +45,7 @@ Menu_CallAndApply:
     sta z:paletteAltSource
     jsl Palette_SwapFadeCopy
     jsl Palette_RestoreSprites
-    jsr Menu_ApplyResult
+    jsr Field_ApplyMenuResult
     plb
     sep #$20
     lda #NMI_REQUEST_WAIT|NMI_REQUEST_PALETTE
@@ -55,9 +55,9 @@ Menu_CallAndApply:
     bne @waitResultNmi
     rtl
 
-; Sets DB = $7E (not restored here; Menu_CallAndApply saved it) and falls into
+; Sets DB = $7E (not restored here; Field_RunRingMenu saved it) and falls into
 ; Oam_RemapSpritePalettes.
-Menu_RemapSpritePalettes:
+Field_RemapSpritePalettes:
     sep #$20
     .a8
     lda #$7E

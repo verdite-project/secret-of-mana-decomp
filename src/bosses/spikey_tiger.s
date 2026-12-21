@@ -1,4 +1,4 @@
-; object/bosses/spikey_tiger.s
+; bosses/spikey_tiger.s
 ; C2:53F1-C2:56DB
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
@@ -10,7 +10,7 @@
 .export SpikeyTiger_ChooseHitList, SpikeyTiger_OnDeath, SpikeyTiger_StartDeath
 .export SpikeyTiger_DeathStep, SpikeyTiger_EndEffect, SpikeyTiger_PinTarget
 .export SpikeyTiger_ReleaseTarget, SetupObj_AimAtTargetSpeed12, SetupObj_MoveRebounding
-.export SetupObj_SteerTowardTarget, SetupObj_LandBelowHeight32
+.export SetupObj_SteerTowardTarget, SpikeyTiger_LandBelowHeight32
 
 ; Spikey Tiger / Blue Spike initRoutine: frame bank $C7, mode 0, params+14 = 0 (Blue Spike's low-HP list
 ; not given yet), z = $400 (starts in the air), shadowSize 5. In: X = self.
@@ -434,7 +434,7 @@ SetupObj_SteerSpeedsY:
 
 ; Action end test (op $04, SpikeyTiger_Action11): when z <= $20 lands (z, zSub, actionHandler cleared) and
 ; returns carry set; carry clear while higher.
-SetupObj_LandBelowHeight32:
+SpikeyTiger_LandBelowHeight32:
     lda a:SetupObject::z,x
     sec
     .a16

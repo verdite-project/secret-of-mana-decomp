@@ -21,7 +21,7 @@
 ; shown (30 bytes copied to battleMessageText, textStreamPtr set to it) and
 ; battleMsgDelay = duration * ~(battleMsgCount * 8) / 256. A record with duration bit 7 gets
 ; duration $60 and, unless it is the first of the window, its text is blanked when its status
-; (+$12) is no longer on its actor (+$10). RTL (jump-table slot; caller Dialogue_RunFrame).
+; (+$12) is no longer on its actor (+$10). RTL (jump-table slot; caller Field_RunDialogueFrame).
 BattleMsg_Update:
     sep #$20
     .a8

@@ -9,12 +9,12 @@
 .export Stub_Ui_Init, Stub_Dialogue_Update, Stub_Dialogue_UploadVram, Stub_Title_RunFileSelect
 .export Stub_Menu_RunSaveScreen, Stub_Menu_RunScreen, Stub_RingMenu_Init, Stub_RingMenu_Run
 .export Stub_Random_Next, Stub_Spell_BeginCast, Stub_Spell_HandleOrbOrManaMagic
-.export Stub_Party_ResetCombatState, Stub_Treasure_TriggerTrap, Stub_BattleMsg_QueueAttackName
+.export Stub_Combat_ResetPartyState, Stub_Treasure_TriggerTrap, Stub_BattleMsg_QueueAttackName
 .export Stub_Item_ApplyEffect, Stub_Combat_UpdateActor, Stub_Party_InitNewGame, Stub_Combat_NoOp
-.export Stub_Stats_Recalculate, Stub_Character_Init, Stub_Stats_RecalculateMonster
+.export Stub_Stats_Recalculate, Stub_Stats_InitCharacter, Stub_Stats_RecalculateMonster
 .export Stub_Stats_InitActor, Stub_Combat_InitWorkArea, Stub_Shop_OpenBuy, Stub_Shop_OpenSell
 .export Stub_Shop_OpenForge, Stub_Inventory_AddItem, Stub_Spell_HitTarget, Stub_Gold_AddOrSubtract
-.export Stub_Party_ReequipWeapons, Stub_BattleMsg_Update, Stub_Combat_ClearTransientState
+.export Stub_Stats_ReequipPartyWeapons, Stub_BattleMsg_Update, Stub_Combat_ClearTransientState
 .export Stub_Stats_SkillExpPercent, Stub_Treasure_Open, Stub_Stats_LoadAttackRecord
 .export Stub_Combat_KillMonster, Stub_Party_SaveTriggerPosition, Stub_Boot_ReloadProgram
 .export Jump_Dialogue_UpdateSingleLine, Jump_Dialogue_ResetState, Jump_Dialogue_Reset
@@ -51,7 +51,7 @@ Stub_Menu_RunScreen:
 Stub_RingMenu_Init:
     jmp RingMenu_InitEntry
 
-; -> RingMenu_RunEntry -> RingMenu_Run (field ring menu, Menu_CallAndApply).
+; -> RingMenu_RunEntry -> RingMenu_Run (field ring menu, Field_RunRingMenu).
 Stub_RingMenu_Run:
     jmp RingMenu_RunEntry
 
@@ -67,9 +67,9 @@ Stub_Spell_BeginCast:
 Stub_Spell_HandleOrbOrManaMagic:
     jmp Spell_HandleOrbOrManaMagicEntry
 
-; -> Party_ResetCombatStateEntry -> Party_ResetCombatState (Save_LoadSlot).
-Stub_Party_ResetCombatState:
-    jmp Party_ResetCombatStateEntry
+; -> Combat_ResetPartyStateEntry -> Combat_ResetPartyState (Save_LoadSlot).
+Stub_Combat_ResetPartyState:
+    jmp Combat_ResetPartyStateEntry
 
 ; -> Treasure_TriggerTrapEntry -> Treasure_TriggerTrapFar -> Treasure_TriggerTrap.
 Stub_Treasure_TriggerTrap:
@@ -100,9 +100,9 @@ Stub_Combat_NoOp:
 Stub_Stats_Recalculate:
     jmp Stats_RecalculateEntry
 
-; -> Character_InitEntry -> Character_Init.
-Stub_Character_Init:
-    jmp Character_InitEntry
+; -> Stats_InitCharacterEntry -> Stats_InitCharacter.
+Stub_Stats_InitCharacter:
+    jmp Stats_InitCharacterEntry
 
 ; -> Stats_RecalculateMonsterEntry -> Stats_RecalculateMonster.
 Stub_Stats_RecalculateMonster:
@@ -144,11 +144,11 @@ Stub_Spell_HitTarget:
 Stub_Gold_AddOrSubtract:
     jmp Gold_AddOrSubtractEntry
 
-; -> Party_ReequipWeaponsEntry -> Party_ReequipWeapons.
-Stub_Party_ReequipWeapons:
-    jmp Party_ReequipWeaponsEntry
+; -> Stats_ReequipPartyWeaponsEntry -> Stats_ReequipPartyWeapons.
+Stub_Stats_ReequipPartyWeapons:
+    jmp Stats_ReequipPartyWeaponsEntry
 
-; -> BattleMsg_UpdateEntry -> BattleMsg_Update (Dialogue_RunFrame, when no text and no event).
+; -> BattleMsg_UpdateEntry -> BattleMsg_Update (Field_RunDialogueFrame, when no text and no event).
 Stub_BattleMsg_Update:
     jmp BattleMsg_UpdateEntry
 

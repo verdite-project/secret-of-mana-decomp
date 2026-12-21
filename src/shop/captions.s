@@ -1,280 +1,17 @@
-; ringmenu/entry_text.s
-; D0:D66F-D0:DA60
+; shop/captions.s
+; D0:D822-D0:DA60
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_D0"
 
-.export RingMenu_AppendSpellCost, RingMenu_AppendNothing, RingMenu_AppendWeaponAttack
-.export RingMenu_AppendArmorDefense, Math_Divide, Text_AppendDigit, Shop_AppendPrice
-.export Inventory_GetItemCount, Inventory_GetItemSlot
-
-; Magic ring details: in a spell list first the cost (menuSpellCost); then the MP mark and the
-; caster's mp '/' mpMax (actor 1 when ringCharacter is odd, else actor 2) and the end. Falls through
-; into RingMenu_AppendNothing (rts).
-RingMenu_AppendSpellCost:
-    rep #$30
-    .a16
-    .i16
-    lda #$1559
-    sta a:ringHelpText+4
-    ldx #$19D6
-    lda a:ringModeFlags
-    and #RING_SPIRIT_SPELLS
-    beq @appendMp
-    rep #$20
-    lda #$1359
-    sta a:ringHelpText+4
-    lda a:menuSpellCost
-    and #$00FF
-    jsr Text_AppendSmallNumber
-@appendMp:
-    rep #$20
-    lda #$AAA7
-    sta z:$00,x
-    inx
-    inx
-    lda a:ringCharacter
-    and #$0001
-    beq @character2
-    lda f:actors+.sizeof(Actor)+Actor::mp
-    jsr Text_AppendNumberAndSeparator
-    lda f:actors+.sizeof(Actor)+Actor::mpMax
-    bra @appendMax
-@character2:
-    lda f:actors+2*.sizeof(Actor)+Actor::mp
-    jsr Text_AppendNumberAndSeparator
-    lda f:actors+2*.sizeof(Actor)+Actor::mpMax
-@appendMax:
-    jsr Text_AppendNumberAndEnd
-
-; Detail handler of the settings ring: nothing (rts); also the end of RingMenu_AppendSpellCost.
-RingMenu_AppendNothing:
-    rts
-
-; Weapon ring: attackPower now, arrow, attackPower with the weapon under the cursor (the weapon
-; byte is swapped in for RingMenu_RecalculateCharacter and put back; tail-jumps to a final recalculation).
-RingMenu_AppendWeaponAttack:
-    jsr RingMenu_RecalculateCharacter
-    rep #$30
-    .a16
-    .i16
-    lda #$1559
-    sta a:ringHelpText+4
-    ldx a:ringCharOffset
-    lda f:actors+Actor::weapon,x
-    pha
-    lda f:actors+Actor::attackPower,x
-    ldx #$19D6
-    jsr Text_AppendNumberAndSeparator
-    phx
-    jsl RingMenu_GetSelectedIndex
-    sep #$30
-    .a8
-    .i8
-    tay
-    ldx #$54
-@findWeapon:
-    lda f:inventoryHead-$24,x
-    inx
-    cmp #$FF
-    beq @findWeapon
-    dey
-    bpl @findWeapon
-    dex
-    rep #$10
-    .i16
-    jsl RingMenu_GetEntryItemId
-    ldx a:ringCharOffset
-    sep #$20
-    sta f:actors+Actor::weapon,x
-    jsr RingMenu_RecalculateCharacter
-    rep #$20
-    .a16
-    ldx a:ringCharOffset
-    lda f:actors+Actor::attackPower,x
-    plx
-    jsr Text_AppendNumberAndEnd
-    pla
-    ldx a:ringCharOffset
-    sep #$20
-    .a8
-    sta f:actors+Actor::weapon,x
-    jmp RingMenu_RecalculateCharacter
-
-; Armour rings: defence of the worn piece, arrow, defence of the piece under the cursor, or three
-; $BF characters when Equip_CanCharacterUse says ringCharacter cannot wear it; ends through
-; Text_AppendNumberAndEnd / Text_AppendEnd (bra).
-RingMenu_AppendArmorDefense:
-    jsl RingMenu_GetInventoryList
-    rep #$30
-    .a16
-    .i16
-    tya
-    clc
-    adc a:ringCharOffset
-    sta a:adArmorIndex
-    stx a:adSavedX
-    lda #$1559
-    sta a:ringHelpText+4
-    ldx a:adArmorIndex
-    lda f:actors+Actor::armor-$60,x
-    jsr Armor_GetDefense
-    ldx #$19D6
-    jsr Text_AppendNumberAndSeparator
-    rep #$30
-    phx
-    lda #$0000
-    jsr RingMenu_GetListPosition
-    rep #$30
-    and #$00FF
-    clc
-    adc a:adSavedX
-    tax
-    lda f:inventoryHead-$24,x
-    phx
-    php
-    ldy a:ringCharacter
-    jsl Equip_CanCharacterUse
-    plp
-    plx
-    and #$0001
-    beq @cannotWear
-    lda f:inventoryHead-$24,x
-    jsr Armor_GetDefense
-    plx
-    bra Text_AppendNumberAndEnd
-@cannotWear:
-    plx
-    rep #$30
-    lda #$BFBF
-    sta z:$00,x
-    sta z:$02,x
-    inx
-    inx
-    inx
-    bra Text_AppendEnd
-
-; Appends number A (low byte, Text_AppendSmallNumber), then '/' ($C1) on the magic ring or the
-; arrow ($D0, followed by a 0 byte) elsewhere. In/Out: X = text pointer.
-; Text_PutCharAndEnd (inside): stores word A at X, X += 1.
-Text_AppendNumberAndSeparator:
-    rep #$20
-    .a16
-    and #$00FF
-    jsr Text_AppendSmallNumber
-    sep #$20
-    .a8
-    lda a:ringIndex
-    cmp #RING_MAGIC
-    bne @arrow
-    lda #$C1
-    sta z:$00,x
-    inx
-    rep #$20
-    .a16
-    rts
-@arrow:
-    rep #$20
-    lda #$00D0
-
-Text_PutCharAndEnd:
-    sta z:$00,x
-    inx
-    rts
-
-; Appends number A (low byte) and the end of text (0). Text_AppendEnd (inside): the end only.
-Text_AppendNumberAndEnd:
-    rep #$20
-    .a16
-    and #$00FF
-    jsr Text_AppendSmallNumber
-
-Text_AppendEnd:
-    rep #$20
-    .a16
-    lda #$0000
-    bra Text_PutCharAndEnd
-
-; Appends A in decimal at X: on the magic ring (ringIndex 1) two digits with the leading zero
-; kept (0-99), elsewhere three places with leading zeros as blanks ($80) (0-999). Sets ringFlags bit 4.
-Text_AppendSmallNumber:
-    tay
-    sep #$20
-    .a8
-    lda #$10
-    tsb a:ringFlags
-    lda a:ringIndex
-    cmp #RING_MAGIC
-    beq @tens
-    lda #$10
-    trb a:ringFlags
-    lda #$64
-    jsr Text_AppendQuotientDigit
-@tens:
-    sep #$20
-    lda #$0A
-    jsr Text_AppendQuotientDigit
-    lda #$10
-    tsb a:ringFlags
-    lda a:RDMPYL
-    bra Text_AppendDigit
-
-; Hardware division: Out: A (8-bit) = Y / A, Y = remainder. In: A (8-bit) = divisor, Y 16-bit
-; dividend. Far (RTL).
-Math_Divide:
-    sep #$20
-    .a8
-    sty a:WRDIVL
-    sta a:WRDIVB
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    lda a:RDDIVL
-    ldy a:RDMPYL
-    rtl
-
-; Math_Divide, then appends the quotient digit.
-Text_AppendQuotientDigit:
-    jsl Math_Divide
-
-; Appends digit A at X: tile $B5 + digit; while ringFlags bit 4 is clear a 0 becomes a blank ($80)
-; and the first non-zero digit sets bit 4; a value with bit 7 set is stored as it is. X += 1. Leaves A 8-bit.
-Text_AppendDigit:
-    sep #$20
-    .a8
-    pha
-    lda #$10
-    bit a:ringFlags
-    bne @putDigit
-    lda $01,s
-    bne @firstDigit
-    lda #$80
-    sta $01,s
-    bra @putDigit
-@firstDigit:
-    lda #$10
-    tsb a:ringFlags
-@putDigit:
-    pla
-    bit #$80
-    bne @store
-    clc
-    adc #$B5
-@store:
-    sta z:$00,x
-    inx
-    rts
+.export Shop_AppendPrice, Inventory_GetItemCount, Inventory_GetItemSlot
+.export RingMenu_RecalculateCharacter, Armor_GetDefense
 
 ; Shop details at ringHelpText+4: in the forge an arrow and the weapon's next level (menuTargeting
 ; of Shop_GetForgeWeapon + 1; three $BF characters when the entry is disabled); then the price
-; (Text_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
+; (Shop_AppendNumber5) and "GP", or nothing when Shop_GetSelectedPrice returns $FFFF.
 Shop_AppendPrice:
     rep #$30
     .a16
@@ -326,7 +63,7 @@ Shop_AppendPrice:
     jsr Shop_GetSelectedPriceSafe
     cmp #$FFFF
     beq @done
-    jsr Text_AppendNumber5
+    jsr Shop_AppendNumber5
     rep #$20
     lda #$AAA1
     sta z:$00,x
@@ -337,7 +74,7 @@ Shop_AppendPrice:
 
 ; Appends A (0-65535) at X in five decimal places, leading zeros as blanks ($80, a value 0
 ; gives five blanks).
-Text_AppendNumber5:
+Shop_AppendNumber5:
     rep #$30
     .a16
     .i16
@@ -349,18 +86,18 @@ Text_AppendNumber5:
     rep #$20
     .a16
     lda #$2710
-    jsr Text_AppendPlaceDigit
+    jsr Shop_AppendPlaceDigit
     lda #$03E8
-    jsr Text_AppendPlaceDigit
+    jsr Shop_AppendPlaceDigit
     lda #$0064
-    jsr Text_AppendPlaceDigit
+    jsr Shop_AppendPlaceDigit
     lda #$000A
-    jsr Text_AppendPlaceDigit
+    jsr Shop_AppendPlaceDigit
     tya
-    jmp Text_AppendDigit
+    jmp RingMenu_AppendDigit
 
 ; Appends the digit of Y / A (A = place) and leaves the remainder in Y.
-Text_AppendPlaceDigit:
+Shop_AppendPlaceDigit:
     pha
     tya
     .i16
@@ -375,7 +112,7 @@ Text_AppendPlaceDigit:
     sta $01,s
     tya
     ply
-    jsr Text_AppendDigit
+    jsr RingMenu_AppendDigit
     rep #$20
     .a16
     rts

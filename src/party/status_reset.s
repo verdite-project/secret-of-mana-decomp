@@ -8,22 +8,22 @@
 
 .export Party_ClearBarrelStatusFar, Actor_ResetAttackCharge, Party_StopIfIdle
 
-; Actor_ClearBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
+; Party_ClearCharacterBarrelStatus for characters 0-2 (far body of Party_ClearBarrelStatus, which sets DB = $7E). RTL.
 Party_ClearBarrelStatusFar:
     .i16
     ldx #$0000
-    jsr Actor_ClearBarrelStatus
+    jsr Party_ClearCharacterBarrelStatus
     ldx #$0200
-    jsr Actor_ClearBarrelStatus
+    jsr Party_ClearCharacterBarrelStatus
     ldx #$0400
-    jsr Actor_ClearBarrelStatus
+    jsr Party_ClearCharacterBarrelStatus
     rtl
 
 ; Ends the Barrel status of an active character: when status+1 bit 2 (STATUS_BARREL) is set and none of
 ; $C1, clears it; then, with effectState = 0, cancels actionKind and animId (unless actionKind is 0 or
 ; $20), sets animKey = $FF and reloads the weapon graphics (Actor_LoadWeaponGraphicsFar).
 ; In: X = actor (16-bit). Leaves 8-bit A. RTS.
-Actor_ClearBarrelStatus:
+Party_ClearCharacterBarrelStatus:
     sep #$20
     .a8
     lda a:.loword(actors+Actor::slotState),x

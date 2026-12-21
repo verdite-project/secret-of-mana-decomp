@@ -1014,7 +1014,7 @@ Status_PutFlagCount:
     .i16
     ldy #$7B53
     jsr MenuText_PutMenuString
-    jsl Event_CountFlagsEqualOne
+    jsl Menu_CountEventFlagsEqualOne
     jsr MenuText_PutDigit
     rts
 

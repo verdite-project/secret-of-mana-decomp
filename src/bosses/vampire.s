@@ -1,4 +1,4 @@
-; object/bosses/vampire.s
+; bosses/vampire.s
 ; C2:6B1B-C2:6DE7
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 

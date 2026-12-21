@@ -1,15 +1,30 @@
 ; fx/dma.s
-; C1:280F-C1:2C0B
+; C1:2800-C1:2C0B
 ; Generated from db/ and the ROM by tools/build.py; edit the database, not this file.
 
 .include "common.inc"
 
 .segment "BANK_C1"
 
-.export Fx_InitDmaQueue, Fx_AllocDmaDescriptor, Fx_SubmitDmaDescriptor, Fx_KickDmaQueue
-.export Fx_ExecuteDmaQueue, Fx_RetireDmaQueue, Fx_StartFireballThunk, Fx_StepFireballThunk
-.export Fx_FreeFireballThunk, Fx_StartEvilGateThunk, Fx_FreeEvilGateThunk, Fx_StepEvilGateThunk
-.export Fx_StartTargetBurstsThunk
+.export Fx_StartDarkForceThunk, Fx_StepDarkForceThunk, Fx_FreeDarkForceThunk, Fx_InitDmaQueue
+.export Fx_AllocDmaDescriptor, Fx_SubmitDmaDescriptor, Fx_KickDmaQueue, Fx_ExecuteDmaQueue
+.export Fx_RetireDmaQueue, Fx_StartFireballThunk, Fx_StepFireballThunk, Fx_FreeFireballThunk
+.export Fx_StartEvilGateThunk, Fx_FreeEvilGateThunk, Fx_StepEvilGateThunk, Fx_StartTargetBurstsThunk
+
+; JSL Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
+Fx_StartDarkForceThunk:
+    jsl Fx_StartDarkForceFar
+    rts
+
+; JSL Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce.
+Fx_StepDarkForceThunk:
+    jsl Fx_StepDarkForceFar
+    rts
+
+; JSL Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce.
+Fx_FreeDarkForceThunk:
+    jsl Fx_FreeDarkForceFar
+    rts
 
 ; Allocates the Fx DMA queue on the Fx heap: the descriptor array (32 x 16 bytes, zeroed),
 ; fxDmaPending ($60 bytes zeroed; fxDmaGroupCounts = its last $20 bytes) and fxDmaSpareBlock

@@ -163,7 +163,7 @@ Actor_RestartAi:
     jsl Ai_StartFar
     rts
 
-; Far entry of Controller_ToggleCharacter (DB = 0). Called from Joy_ReadHardware (multitap
+; Far entry of Controller_ToggleCharacter (DB = 0). Called from Joypad_ReadHardware (multitap
 ; change), Actor_ApplyRefreshFlags and Event_OpPartyRemove. In: X = controller.
 ; Entered with A 8-bit, X/Y 8-bit (traced); returns with rtl.
 Controller_ToggleCharacterFar:
@@ -385,7 +385,7 @@ Trigger_SetupForMap:
 
 ; Opens the ring menu for actor Y (nothing while it has actionKind / effectState):
 ; eventTriggerActor = Y, waits a frame, RingMenu_ScrollCamera (carry clear),
-; Oam_RedrawObjectsForMenu, Menu_CallAndApply (X / Y as on entry), Oam_Clear, then scrolls back
+; Oam_RedrawObjectsForMenu, Field_RunRingMenu (X / Y as on entry), Oam_Clear, then scrolls back
 ; (RingMenu_ScrollCamera, carry set) unless mapChangeFlags has MAP_CHANGE_MODE7_SCENE.
 ; Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
 Field_OpenRingMenu:
@@ -415,7 +415,7 @@ Field_OpenRingMenu:
     .i16
     ply
     plx
-    jsl Menu_CallAndApply
+    jsl Field_RunRingMenu
     jsr Oam_Clear
     sep #$20
     lda #MAP_CHANGE_MODE7_SCENE
