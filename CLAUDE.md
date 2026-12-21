@@ -61,9 +61,9 @@ RAM symbol, a struct, a data type, a register context.
 
 The source is organised by subsystem: one directory of `src/` per area of the game
 (`system`, `text`, `menu`, `combat`, `ringmenu`, `shop`, `worldmap`, `field`, `party`,
-`actor`, `ai`, `event`, `magic`, `fx`, `object`, `object/bosses`, `cutscene`, `sound`,
+`actor`, `ai`, `event`, `magic`, `fx`, `object`, `bosses`, `cutscene`, `sound`,
 `boot`, `data`), and each directory is one module (`db/modules/<module>/`, notes in
-`docs/modules/<module>.md`; `object/bosses` is module `bosses`). `docs/layout.md` says what
+`docs/modules/<module>.md`). `docs/layout.md` says what
 every file holds. Which file holds which range is written in `db/layout.txt`; to change it,
 edit that file and run the sequence in `tools/dis/relayout_apply.md` (coordinator;
 `docs/database.md`, "The layout").
