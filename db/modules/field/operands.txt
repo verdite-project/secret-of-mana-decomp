@@ -318,3 +318,6 @@ C1:E2DB .sizeof(Actor)
 C1:E475 3*.sizeof(Actor)
 C1:E4D9 3*.sizeof(Actor)
 C1:E51B 3*.sizeof(Actor)
+# Field_Nmi: CGRAM DMA source (bank $7E set at C0:C108)
+C0:C0F5 bgPaletteShadow
+C0:C0FC .loword(tintedPalette)

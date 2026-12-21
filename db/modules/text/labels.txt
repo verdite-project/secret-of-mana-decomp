@@ -9,7 +9,7 @@ C0:012C routine Dialogue_Update
 C0:015C local   forceReopen
 C0:015F local   clearKind
 C0:0165 entry   Dialogue_UpdateBody
-C0:0181 local   checkStreamOwner
+C0:0181 local   checkTilesRequest
 C0:018E local   fetchByte
 C0:01A9 local   checkPending
 C0:01BA local   classifyByte

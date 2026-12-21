@@ -922,7 +922,7 @@ C2:A593 local   positiveX
 C2:A598 local   positiveXScaled
 C2:A59D local   mirrorX
 C2:A5A2 local   storePiece
-C2:A5C2 local   storeTargetCount
+C2:A5C2 local   storePieceCount
 C2:A5E9 local   copyExtraPiece
 C2:A603 local   nextStep
 C2:A63D local   divideX

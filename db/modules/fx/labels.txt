@@ -295,7 +295,7 @@ C1:2A99 local   haveQueue
 C1:2B4B local   queueDone
 C1:2C4E local   perCaster
 C1:2C96 local   haveTarget
-C1:2E2E local   secondHalf
+C1:2E2E local   storeHalf
 C1:2E57 local   lastBurst
 C1:2E5E local   drawFrame
 C1:2E63 local   nextFrame

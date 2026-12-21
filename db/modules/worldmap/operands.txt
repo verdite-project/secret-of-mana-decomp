@@ -252,3 +252,5 @@ C0:9FAD .hibyte(JOY_DOWN)
 C0:9FDA .hibyte(JOY_DOWN)
 C0:A00B .hibyte(JOY_DOWN)
 C0:A045 .hibyte(JOY_DOWN)
+# Palette_Upload: CGRAM DMA source (bank 0, the WRAM mirror)
+C1:F94D bgPaletteShadow
