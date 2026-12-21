@@ -65,7 +65,6 @@ C0:C037 head One camera step of A (cameraStepY, sign and magnitude; cameraStepX 
 C0:C037 head Map_UpdateScrollRequests, Oam_BeginFrame, Object_DrawAll, Oam_HideUnused, Oam_BeginFrame, then
 C0:C037 head waits for the NMI. Out: carry set.
 C0:C037 head Entered with A 8-bit, X/Y 16-bit (traced); returns with rts.
-C0:EB02 head Far entry of Sprite_ParseFrame.
 C0:EB06 head Actor part of the field frame (Field_RunFrame), DB = $7E: Party_UpdateCharacters,
 C0:EB06 head Party_FollowLeader, Object_UpdateAll.
 C0:EB18 head Runs Party_GatherToTrigger when eventGatherPending, then Party_UpdateCharacter for the three

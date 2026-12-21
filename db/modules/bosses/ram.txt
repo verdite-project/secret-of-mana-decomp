@@ -1,3 +1,4 @@
+7E:0295 2 selfObject               in=SpringBeak_Init,Aegagropilon_Init,DarkLich_Init note=record of the object being set up, given to the spawned parts as params
 # --- the set-up engine's part of tileStreamList (magic's per-frame stream list is not used
 #     while objectSetupMode bit 7 is set); scoped so other code keeps tileStreamList
 7E:0E60 9 setupObjectBusy       scope=setupObj note=1 = record 7E:E600 + $200 * n in use (SetupObj_Allocate)

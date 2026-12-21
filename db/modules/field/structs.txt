@@ -49,21 +49,6 @@ struct IrisSparkle size=8
   $05 1 animCounter          # += $55 every 4 radius steps; bits 0-1 pick the tile
   $06 2 oamTileAttr          # OAM tile number ($20 + 2 * frame) and attribute byte
 end
-# Map entity entry, 16 bytes: entityTable (7E:C800) + 16 * n, n < entityCount (at most 48).
-# Entity_CopyRecord fills +8..+15 from the map's 8-byte record and derives +0 / +7; Entity_TrySpawn
-# turns an entry into an actor (or runs a set-up object script for types $57-$7F).
-struct EntityRecord size=$10
-  $00 1 state                 # 0 = end of the list (Entity_FindSpawnable stops), 1 = listed, $81 = spawned (bit 7 skips it; Entity_TrySpawn)
-  $02 2 actorOffset           # actor the entity was spawned into (Entity_TrySpawn); read back when its position is stored (Entity_StorePosition callers, C1:CCBB)
-  $07 1 flags                 # bit 7 = record tile y bit 7, bit 6 = record tile x bit 7 (Entity_CopyRecord); bit 6: spawn anywhere, the spawn-window test is skipped (Entity_TrySpawn); copied to Actor::entityFlags
-  $08 1 flagIndex             # eventFlags byte tested by the spawn condition (Object_CheckFlagCondition, Setup_RunMapObjects)
-  $09 1 flagRange             # high nibble = lowest, low nibble = highest value of that flag byte for which the entity exists (inclusive)
-  $0A 1 tileX                 # map tile x (bits 0-6; bit 7 -> flags bit 6); spawn position * 16 + 8 (set-up objects: * 16); Entity_StorePosition writes the actor's cell back (word with tileY)
-  $0B 1 tileY                 # map tile y (bits 0-6; bit 7 -> flags bit 7)
-  $0C 1 placement             # copied to Actor::spawnPlacement: bits 0-2 OAM priority select, bit 3 layer 2 (spawn window 2 in Entity_IsInWindow; written back by Entity_StorePosition), bits 6-7 facing
-  $0D 1 typeId                # object type (Actor::spawnTypeId); $57-$7F = set-up object script (Setup_RunMapObjects); 0 ends Setup_RunMapObjects' scan
-  $0E 2 event                 # copied to Actor::objectEvent: bits 0-11 event, 12-14 contact kind, 15 pushable; set-up scripts read it too (C2:22B2)
-end
 # Map palette animation entry, 16 bytes: paletteAnimEntries (7E:D200) + 16 * n, n < paletteAnimCount.
 # Filled by PaletteAnim_SetupEntry from a PaletteAnim_Entries byte, stepped by PaletteAnim_Update /
 # PaletteAnim_StepEntry (kinds: see PaletteAnim_StepEntry).
@@ -78,18 +63,6 @@ struct PaletteAnimEntry size=$10
   $0A 1 firstColour           # byte offset in the row of the first colour a rotating entry moves (PaletteAnim_FindColourRange)
   $0B 1 lastColour            # byte offset of the last one
   $0C 1 colourSpan            # lastColour - firstColour (0 = nothing to rotate); kind 2 flips direction every colourSpan steps
-end
-# Camera and map state kept across an event's map change: cameraSaveState (7E:CD00), built by
-# Camera_BuildSavedState, restored by Camera_RestoreSaved and (when mapChangeFlags bit 7) by
-# Party_InitCharacter / Entity_CopyList; cameraSaveBackup (7E:CE00) is a copy.
-struct CameraSaveState size=$100
-  $00 2 cameraX1              # cameraX1 moved to centre eventTriggerActor (screenX - $80), wrapped at layer1PixelWidth; not moved when layerScrollState's low nibble is 0
-  $02 2 cameraY1              # the same with screenY - $70
-  $04 2 cameraX2
-  $06 2 cameraY2
-  $08 2 mapId
-  $0A 1 layerFlags            # eventTriggerActor's layerFlags; bit 7 gives the characters' layer on return (Party_InitCharacter)
-  $70 $90 entityPositions  of=SavedEntityPos  # per entityTable entry (48), 3 bytes: copied back into tileX / tileY / placement by Entity_CopyList
 end
 struct SavedEntityPos size=3
   $00 1 tileX                 # EntityRecord::tileX (Entity_StorePosition first writes the actor's cell for spawned entries)

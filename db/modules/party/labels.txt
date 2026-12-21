@@ -67,7 +67,6 @@ C0:C015 local   twoSteps
 C0:C024 local   scrollBack
 C0:C029 local   stepBack
 C0:C053 local   waitNmi
-C0:EB02 routine Sprite_ParseFrameFar
 C0:EB06 routine Party_UpdateFrame
 C0:EB18 routine Party_UpdateCharacters
 C0:EB35 entry   Party_UpdateCharactersDone

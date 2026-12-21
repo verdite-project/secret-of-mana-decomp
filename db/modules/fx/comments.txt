@@ -1,3 +1,6 @@
+C1:2800 head JSL Fx_StartDarkForceFar, RTS: a bank-C1 entry for the effect code; Fx_SpellKindHandlers kind 3.
+C1:2805 head JSL Fx_StepDarkForceFar, RTS: a bank-C1 entry for the effect code; step handler stored by Fx_StartDarkForce.
+C1:280A head JSL Fx_FreeDarkForceFar, RTS: a bank-C1 entry for the effect code; end handler stored by Fx_StartDarkForce.
 C1:280F head Allocates the Fx DMA queue on the Fx heap: the descriptor array (32 x 16 bytes, zeroed),
 C1:280F head   fxDmaPending ($60 bytes zeroed; fxDmaGroupCounts = its last $20 bytes) and fxDmaSpareBlock
 C1:280F head   ($C0 bytes); fxDmaPendingCount = 0. HDMA channel use is not touched.

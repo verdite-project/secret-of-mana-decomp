@@ -49,8 +49,6 @@
 7E:00A3 1 layer2OriginRow        scope=mapFrames
 7F:FF00 $20 stampTable           note=8 stamp definitions of the piece being drawn, 4 bytes each: size byte, 24-bit address of the stamp's token stream (Map_DrawPiece); zeroed per frame with stampPlacements
 7F:FF20 $E0 stampPlacements      note=4-byte entries: +0 = $80 | stamp number, +2 = cell address in bank $7F; 0 ends the list (Map_DecodePieceTokens writes, Map_DrawPiece draws)
-# --- bank $7F map buffers
-7F:B800 $400 layer1TileProps     note=4-byte property record of each layer 1 metatile, 256 (192 from Tileset_ExpandProperties, $C0-$FF the per-map trigger copies of Map_AddTriggerTileLayer1); read by the collision (moveTileProps) and Map_NumberTriggerTiles
 7F:BC00 $400 layer2TileProps     note=same for layer 2
 7F:C000 $800 layer1Metatiles     note=256 metatiles of 8 bytes, four tilemap words (192 from Tileset_UnpackMetatiles, $C0-$FF copied by Map_AddTriggerTileLayer1); read by Map_BuildRowLayer1 / Map_BuildColumnLayer1
 7F:C800 $800 layer2Metatiles     note=same for layer 2 (Map_BuildRowLayer2 / Map_BuildColumnLayer2)

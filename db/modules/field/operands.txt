@@ -74,6 +74,13 @@ C1:B14E .loword(tileAnimEntries)
 C1:B15D .loword(tileAnimEntries)
 C1:B16E .loword(tileAnimEntries)
 C1:B176 .loword(tileAnimEntries)
+# Actor fields (generated from the struct by a script)
+C1:DBF5 .loword(actors+1*.sizeof(Actor)+Actor::xSpeed)
+C1:DBF8 .loword(actors+1*.sizeof(Actor)+Actor::ySpeed)
+C1:DBFB .loword(actors+2*.sizeof(Actor)+Actor::xSpeed)
+C1:DBFE .loword(actors+2*.sizeof(Actor)+Actor::ySpeed)
+# constants: MenuResult
+C1:DB72 MENU_RESULT_SCREEN
 C1:E171 actors+1*.sizeof(Actor)+Actor::controllerMask
 C1:E17F actors+2*.sizeof(Actor)+Actor::controllerMask
 C1:E1A3 actors+1*.sizeof(Actor)+Actor::controllerMask

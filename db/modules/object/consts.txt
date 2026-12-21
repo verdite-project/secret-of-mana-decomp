@@ -1,24 +1,3 @@
-# object constants. Format: docs/database.md.
-# SetupObject::flags (the spawn operand)
-SETUPOBJ_CAMERA_MASK      $0003 SetupObjFlags   # 0 = screen = map position; 1-3 = subtract camera n-1 (cameraX1 + 4 * (n - 1)) (SetupObj_UpdateScreenPos)
-SETUPOBJ_MODE7            $0004 SetupObjFlags   # BG frames are a Mode 7 map: 1-byte cells, BG1 scroll registers, Setup_UploadMode7; clear = BG2, 2-byte cells, Setup_UploadBgMapRows
-SETUPOBJ_BG_FRAME         $0008 SetupObjFlags   # the object is drawn as a BG layer: its position scrolls the layer (SetupObj_PostUpdate, SetupObj_Draw)
-SETUPOBJ_SOLID            $0010 SetupObjFlags   # characters collide with it (SetupObj_MarkCharacterContacts, SetupObj_TestCharacterCollision)
-SETUPOBJ_FIXED_SCREEN_Y   $0020 SetupObjFlags   # SetupObj_UpdateScreenPos leaves screenY alone
-SETUPOBJ_HFLIP            $0040 SetupObjFlags
-SETUPOBJ_VFLIP            $0080 SetupObjFlags
-SETUPOBJ_PHASE_MASK       $0300 SetupObjFlags   # update only on frames whose setupFramePhase & 3 equals these bits
-SETUPOBJ_MAP_COLLISION    $0400 SetupObjFlags   # SetupObj_TestMapCollision tests the tiles at the four edges
-SETUPOBJ_ANIMATED         $0800 SetupObjFlags   # SetupObj_UpdateAnimation runs the sprite script after the handler
-SETUPOBJ_LOW_CELLS        $1000 SetupObjFlags   # frame cells go to the low cell slots; also drawn while mapEntityMode bit 6 is set
-SETUPOBJ_UPPER_SLOT       $2000 SetupObjFlags   # SetupObj_Allocate searches records 3-8 only; SetupObj_UpdateAll skips the character-offset and combat updates and calls the handler directly
-SETUPOBJ_EVERY_FRAME      $4000 SetupObjFlags   # update every frame, ignoring SETUPOBJ_PHASE_MASK
-SETUPOBJ_CELL_TILES       $8000 SetupObjFlags   # sprite piece tiles are cell numbers looked up in cellSlotOfTile; all pieces 16 pixels
-# SetupObject::drawFlags
-SETUPOBJ_DRAW_GRAVITY     $0001 SetupObjDraw    # SetupObj_ApplyGravity runs
-SETUPOBJ_DRAW_HIDDEN      $0002 SetupObjDraw    # flicker phase: not drawn this frame
-SETUPOBJ_DRAW_FLICKER     $0004 SetupObjDraw    # drawn every other frame (ObjAnim_StartFlicker)
-SETUPOBJ_DRAW_LOW_PRIORITY $0008 SetupObjDraw   # OAM attribute bit 13 (priority bit 0) cleared instead of set (SetupObj_EmitPieces)
 # number of allocatable set-up object records
 SETUPOBJ_COUNT            9     SetupObj
 # object constants. Format: docs/database.md.

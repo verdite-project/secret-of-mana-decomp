@@ -17,6 +17,7 @@ C0:D962 routine Move_TestLeaveScreenX
 C0:D9AE routine Move_CancelIfOtherLeavesX
 C0:D9E8 routine Move_TestLeaveScreenY
 C0:DA34 routine Move_CancelIfOtherLeavesY
+C0:E1A2 routine Object_SetPaletteOffsets3To5Far
 C0:E1A8 routine Object_ClearAll
 C0:E2A8 routine Object_SetPaletteOffsets3To5
 C0:E2E1 routine Entity_SavePosition
@@ -46,6 +47,7 @@ C0:E9F8 routine Party_LoadWeaponGraphics
 C0:EA19 routine Actor_LoadWeaponGraphics
 C0:EA3D routine Actor_LoadAttackRecordFar
 C0:EA41 routine Actor_LoadAttackRecord
+C0:EB02 routine Sprite_ParseFrameFar
 # --- weapon pieces, animation, sprite frames
 C0:F1AE routine Party_BuildWeaponPiecesSlots12
 C0:F1C7 routine Party_BuildWeaponPiecesSlot0

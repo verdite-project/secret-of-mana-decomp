@@ -212,6 +212,3 @@ C1:2787-C1:2791 Y=Actor
 C1:D9DA-C1:D9DD X=Actor:aiSpawn
 C1:DA6C-C1:DA6F X=Actor:aiSpawn
 C1:DA94-C1:DA97 X=Actor:aiSpawn
-C1:DC65-C1:DC68 Y=Actor:onTarget
-# Menu_ApplyItemResult / Menu_StartItemEffect load effect tiles for the item user (scope effectTiles, magic)
-C1:DBC6-C1:DC8F scope=+effectTiles

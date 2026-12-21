@@ -22,6 +22,3 @@ seed C1:276F m16 x16 t3 n=316
 seed C1:2787 m8 x16 t3 n=317
 seed C1:279F m16 x16 t3 n=318
 seed C1:27B4 m16 x16 t3 n=319
-seed C1:2805 m16 x16 t2 n=55
-seed C1:280A m16 x16 t2 n=56
-seed 01:DC37 m8 x16 t2 n=104

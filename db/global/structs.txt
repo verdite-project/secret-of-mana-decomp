@@ -386,3 +386,57 @@ struct WallFace size=$200
   $B6 2 bothEyesLost          # Doom's Wall: $FFFF once both eyes were seen dead
   $B8 2 shotSide              # Doom's Wall: bit 0 toggled after each pull shot; the pull projectile (kind 28) copies it
 end
+# Map entity entry, 16 bytes: entityTable (7E:C800) + 16 * n, n < entityCount (at most 48).
+# Entity_CopyRecord fills +8..+15 from the map's 8-byte record and derives +0 / +7; Entity_TrySpawn
+# turns an entry into an actor (or runs a set-up object script for types $57-$7F).
+struct EntityRecord size=$10
+  $00 1 state                 # 0 = end of the list (Entity_FindSpawnable stops), 1 = listed, $81 = spawned (bit 7 skips it; Entity_TrySpawn)
+  $02 2 actorOffset           # actor the entity was spawned into (Entity_TrySpawn); read back when its position is stored (Entity_StorePosition callers, C1:CCBB)
+  $07 1 flags                 # bit 7 = record tile y bit 7, bit 6 = record tile x bit 7 (Entity_CopyRecord); bit 6: spawn anywhere, the spawn-window test is skipped (Entity_TrySpawn); copied to Actor::entityFlags
+  $08 1 flagIndex             # eventFlags byte tested by the spawn condition (Object_CheckFlagCondition, Setup_RunMapObjects)
+  $09 1 flagRange             # high nibble = lowest, low nibble = highest value of that flag byte for which the entity exists (inclusive)
+  $0A 1 tileX                 # map tile x (bits 0-6; bit 7 -> flags bit 6); spawn position * 16 + 8 (set-up objects: * 16); Entity_StorePosition writes the actor's cell back (word with tileY)
+  $0B 1 tileY                 # map tile y (bits 0-6; bit 7 -> flags bit 7)
+  $0C 1 placement             # copied to Actor::spawnPlacement: bits 0-2 OAM priority select, bit 3 layer 2 (spawn window 2 in Entity_IsInWindow; written back by Entity_StorePosition), bits 6-7 facing
+  $0D 1 typeId                # object type (Actor::spawnTypeId); $57-$7F = set-up object script (Setup_RunMapObjects); 0 ends Setup_RunMapObjects' scan
+  $0E 2 event                 # copied to Actor::objectEvent: bits 0-11 event, 12-14 contact kind, 15 pushable; set-up scripts read it too (C2:22B2)
+end
+# Camera and map state kept across an event's map change: cameraSaveState (7E:CD00), built by
+# Camera_BuildSavedState, restored by Camera_RestoreSaved and (when mapChangeFlags bit 7) by
+# Party_InitCharacter / Entity_CopyList; cameraSaveBackup (7E:CE00) is a copy.
+struct CameraSaveState size=$100
+  $00 2 cameraX1              # cameraX1 moved to centre eventTriggerActor (screenX - $80), wrapped at layer1PixelWidth; not moved when layerScrollState's low nibble is 0
+  $02 2 cameraY1              # the same with screenY - $70
+  $04 2 cameraX2
+  $06 2 cameraY2
+  $08 2 mapId
+  $0A 1 layerFlags            # eventTriggerActor's layerFlags; bit 7 gives the characters' layer on return (Party_InitCharacter)
+  $70 $90 entityPositions  of=SavedEntityPos  # per entityTable entry (48), 3 bytes: copied back into tileX / tileY / placement by Entity_CopyList
+end
+# One weapon-trail record, 16 bytes (three per actor slot in WeaponTrailSlot). WeaponTrail_InitRecord /
+# SetPosition / SetSpeed fill it, WeaponTrail_Update moves it, WeaponTrail_Draw draws its piece;
+# the WeaponTrail_* routines address it with Y = slot block + $10 * n.
+struct WeaponTrail size=$10
+  $00 1 kindAndDelay          # bits 0-2 trail kind (the slot's kind; 0 = record unused), bits 3-7 start delay counted down by 8 a frame (WeaponTrail_Start: record 1 kind | $50, record 2 kind | $A0; WeaponTrail_Update)
+  $01 1 direction             # bits 0-1 facing (0 up, 1 down, 2 right, 3 left; negative facing gives 3), bit 7 = layer 2 (from layerFlags bit 7; WeaponTrail_InitRecord); picks the camera and the property map (WeaponTrail_ToScreen, WeaponTrail_ReadTileProperty)
+  $02 2 posX                  # map x, wraps at layer1PixelWidth (WeaponTrail_SetPosition, WeaponTrail_Update, WeaponTrail_SteerToTarget)
+  $04 2 posY                  # map y of the ground point minus height, wraps at layer1PixelHeight
+  $06 1 height                # height above the ground: typeRecord+4 & $7F + the actor's height (stored as a word, +7 cleared after), plus the tile height (WeaponTrail_AddTileHeight); a tile at or above it blocks the trail (WeaponTrail_Update)
+  $07 1 lingerTimer           # nonzero: the trail is blocked and lingers; counted down, the record ends at 0 (WeaponTrail_Update sets 8); WeaponTrail_Draw skips the tile animation while it runs
+  $08 1 advancePhase          # sine phase of the advance (8 - sine / 32 pixels a frame), grows by phaseStep up to its cap; $FF = a kind 3+ trail returns to its owner (WeaponTrail_CheckHits)
+  $09 1 risePhase             # sine phase of the rise for kinds 1-2 (set to $50 / $30 by WeaponTrail_SetSpeed), grows by phaseStep
+  $0A 1 phaseStep             # added to advancePhase / risePhase each frame: 14 - attackLevel (WeaponTrail_SetSpeed; kind 2 records 1-2 get +2 / +4); a returning trail adds 8 a frame (WeaponTrail_SteerToTarget)
+  $0B 1 startHeightUnread     # low byte of height at WeaponTrail_SetPosition; nothing reads it
+  $0C 4 piece  of=SpritePiece # the sprite piece drawn (WeaponTrail_Draw hands X = record + $0C to Oam_AddPiecesFar): offsets from WeaponTrail_SetPosition, tile word effectTileWord | priority + $20, animated by WeaponTrail_AnimateTile
+end
+# Weapon trails of one actor slot, $40 bytes at weaponTrails + actor offset / 8.
+struct WeaponTrailSlot size=$40
+  $00 $30 records  of=WeaponTrail  # three trail records; 1 and 2 start later for attackLevel 3+ / 6+ (WeaponTrail_Start)
+  $30 1 kind                  # trail kind from attack record byte 3 (Actor_LoadAttackRecord); 0 = the attack has no trail (WeaponTrail_Start); 1-2 rise and fall, 3+ return to the owner
+  $38 8 doublePieces  of=SpritePiece  # kind 2: the two pieces WeaponTrail_Draw builds from the record's piece (the second 16 px away: y +16 / -16 for direction 0 / 1, x +16 / -16 for 2 / 3; flipped v / h) and draws
+end
+struct SpritePiece size=4
+  $00 1 offsetX               # signed x offset from the object
+  $01 1 offsetY               # signed y offset
+  $02 2 tile                  # tile and attribute word (bit 6 = the Jabberwocky head's open-mouth tile)
+end

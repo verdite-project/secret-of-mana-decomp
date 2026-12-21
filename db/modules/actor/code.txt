@@ -39,6 +39,7 @@ code C0:EA26-C0:EA38 m16 x16 t1
 code C0:EA38-C0:EA40 m8 x16 t1
 code C0:EA40-C0:EA41 m16 x16 t1
 code C0:EA41-C0:EB02 m8 x16 t1
+code C0:EB02-C0:EB06 m16 x16 t1
 code C0:F1AE-C0:F365 m16 x16 t1
 code C0:F365-C0:F36D m8 x16 t1
 code C0:F36D-C0:F4AB m8 x16 t1

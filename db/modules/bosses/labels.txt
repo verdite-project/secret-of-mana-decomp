@@ -255,6 +255,46 @@ C2:50C8 routine TropicalloBlink_Start
 C2:50EE routine TropicalloBlink_ShowFirst
 C2:511F routine TropicalloBlink_ShowSecond
 
+# --- Aegagropilon (scripted-object record 14, type $6E)
+C2:5150 routine Aegagropilon_Init
+C2:5193 routine Aegagropilon_ChooseIdleList
+C2:519E table   Aegagropilon_IdleListRoutines
+C2:51A2 routine Aegagropilon_IdleListMode0
+C2:51C9 routine Aegagropilon_IdleListMode1
+C2:51CD routine Aegagropilon_ChooseAttack
+C2:51D8 table   Aegagropilon_AttackRoutines
+C2:51DC routine Aegagropilon_AttackMode0
+C2:5248 routine Aegagropilon_AttackMode1
+C2:526A routine Aegagropilon_ChooseHitList
+C2:5277 routine Aegagropilon_OnDeath
+C2:5278 routine Aegagropilon_MoveWithGravity
+C2:52B0 routine Aegagropilon_TestHigh
+C2:52B7 routine Aegagropilon_SwallowTarget
+C2:52F0 routine Aegagropilon_MarkHitOnTarget
+C2:5329 routine Aegagropilon_ReleaseTarget
+C2:5354 routine AegagropilonPart_Update
+C2:535C table   AegagropilonPart_States
+C2:5360 routine AegagropilonPart_Start
+C2:538B routine AegagropilonPart_Run
+C2:539F routine AegagropilonPart_FollowParent
+C2:53BD routine AegagropilonPart_MatchParentAction
+C2:51B1 local   rollChance
+C2:51BD local   walkList
+C2:51FF local   notLanding
+C2:520F local   notBelow
+C2:521E local   hasCombatBit6
+C2:523B local   targetHasStatus
+C2:5256 local   firstTime
+C2:5299 local   addGravity
+C2:52EC local   restoreM
+C2:52EE local   done
+C2:5344 local   setFlinch
+C2:539D local   free
+C2:53DA local   part1
+C2:53F0 local   done
+# --- end of local labels
+C2:52EF local   unreachedRts
+
 # --- Spikey Tiger / Blue Spike (record 12, types $5B / $6B)
 C2:53F1 routine SpikeyTiger_Init
 C2:540C routine SpikeyTiger_ChooseIdleList
@@ -1176,3 +1216,20 @@ C2:971A local   cycle
 C2:971F local   finished
 C2:979B local   free
 C2:979D local   wait
+# --- Kettle Kin (set-up type $70): colour pulse task
+C2:D3F9 routine ColorPulseTask_Update
+C2:D401 table   ColorPulseTask_States
+C2:D407 routine ColorPulseTask_Start
+C2:D411 routine ColorPulseTask_FadeUp
+C2:D431 routine ColorPulseTask_FadeDown
+# --- data read by the scripted objects and handlers
+C2:EFBE routine GreatViper_ReleaseTargetQuiet
+C2:EFDC table   WallFaceCaster_RightAttacks
+C2:EFE4 table   WallFaceCaster_LeftAttacks
+C2:EFF4 data    WallFaceOverlay_LeftEyeFrames
+C2:EFFA data    WallFaceOverlay_LeftAnims
+C2:F000 data    WallFaceOverlay_RightEyeFrames
+C2:F006 data    WallFaceOverlay_RightAnims
+C2:F00C data    Dragon_Record
+C2:D42F local   done
+C2:D44F local   done

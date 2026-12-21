@@ -160,13 +160,6 @@ DIALOGUE_REQ_TILES          $02 DialogueReq     # upload the window tiles
 DIALOGUE_REQ_WINDOW         $20 DialogueReq     # a window is on screen (Print_ApplyBackground): the NMI uses its palette, death fades wait
 DIALOGUE_REQ_TILEMAP        $40 DialogueReq     # upload the window tilemap
 DIALOGUE_REQ_CHOICE         $80 DialogueReq     # a choice was made: jump to choiceSlotPtr
-# dialogueFlags bits
-DIALOGUE_ROW_FULL           $01 DialogueFlag
-DIALOGUE_GOLD_PENDING       $04 DialogueFlag    # a gold amount is waiting to be printed
-DIALOGUE_IN_SUBSTRING       $08 DialogueFlag
-DIALOGUE_KEEP_POSITION      $10 DialogueFlag    # keep the stream position
-DIALOGUE_PAGE_CLEAR         $40 DialogueFlag    # the page needs clearing
-DIALOGUE_PAGE_ENDED         $80 DialogueFlag    # close or choose
 # dialogueDmaFlags bits
 DIALOGUE_DMA_STAGING_TILEMAP $01 DialogueDma    # tilemap upload takes uiTileStaging (7E:9400) to VRAM $5800, not windowTilemap to $5820
 DIALOGUE_DMA_CREDITS_TILES  $04 DialogueDma
@@ -174,3 +167,111 @@ DIALOGUE_DMA_CLEAR_TILEMAP  $08 DialogueDma     # clear the window tilemap in VR
 # Actor::reaction
 REACTION_NONE               $FF Reaction        # no reaction animation to start
 REACTION_RELEASED           $0E Reaction        # set on the held character by every boss *_ReleaseTarget (and BitingLizard_SpitTarget)
+TEXT_CODE_OPEN           $50 TextCode
+TEXT_CODE_CLOSE          $51 TextCode
+TEXT_CODE_CLEAR          $52 TextCode
+TEXT_CODE_PRINT          $53 TextCode
+TEXT_CODE_CHOOSE_STEP    $5A TextCode
+TEXT_CODE_CREDITS        $7D TextCode
+UI_SFX_OPEN              $00 UiSound
+UI_SFX_CLOSE             $01 UiSound
+UI_SFX_SAVED             $02 UiSound
+UI_SFX_ERROR             $03 UiSound
+UI_SFX_CURSOR            $04 UiSound
+UI_SFX_CANCEL            $05 UiSound
+UI_SFX_CONFIRM           $06 UiSound
+UI_SFX_NAME_DONE         $07 UiSound
+# menuModeFlags bits
+MENU_TEXT_ENDED          $01 MenuModeFlags
+MENU_SKIP_FADES          $10 MenuModeFlags
+MENU_EDITING             $20 MenuModeFlags
+MENU_VALUE_CHANGED       $80 MenuModeFlags
+# Actor::kindFlags (Stats_ClassifyActor, by baseType)
+ACTOR_KIND_SHADOW_X    $01 ActorKind    # types $20, $2E, $3F (the three Shadow X)
+ACTOR_KIND_ORB_OR_CHEST $10 ActorKind   # types $55-$56 (Crystal Orb, Treasure Chest)
+ACTOR_KIND_NONCOMBAT   $20 ActorKind    # types $83 and up: no stats
+ACTOR_KIND_BOSS        $40 ActorKind    # types $57-$7F (from Mantis Ant on): attack records, no rewards
+ACTOR_KIND_CHARACTER   $80 ActorKind    # types $80-$82
+# Actor::refreshFlags
+REFRESH_TYPE           $01 Refresh      # typeId changed (Combat_UpdateStatusForm)
+REFRESH_STATUS         $02 Refresh      # status changed (Combat_ApplyStatus)
+REFRESH_STATS          $04 Refresh      # recalculate (Combat_DetectStatusChanges)
+# combatEvents bits
+COMBAT_EVENT_REFRESH_PARTY $40 CombatEvent  # the party display must be refreshed (Combat_UpdateActor code 3)
+COMBAT_EVENT_BOSS_DIED     $80 CombatEvent  # BattleMsg_Update waits
+# Constants of the ring menu and shops.
+RING_ITEMS            0   Ring
+RING_MAGIC            1   Ring
+RING_SETTINGS         2   Ring
+RING_WEAPONS          3   Ring
+RING_HEAD             4   Ring
+RING_BODY             5   Ring
+RING_ACCESSORY        6   Ring
+SHOP_MODE_FIELD       0   ShopMode
+SHOP_MODE_BUY         1   ShopMode
+SHOP_MODE_SELL        2   ShopMode
+SHOP_MODE_FORGE       3   ShopMode
+# mapChangeState values (Field_UpdateMapChange)
+MAP_STATE_FLIGHT_LANDING    $01 MapChangeState  # with MAP_STATE_FLIGHT: enter the world map in a landing spin (flightSpin $80), else take-off ($7F)
+MAP_STATE_DOOR_WALK         $20 MapChangeState  # door modes 1-4: wait for the party's walk (Door_FinishWalk)
+MAP_STATE_DOOR              $40 MapChangeState  # door: Door_StartTransition by doorMode
+MAP_STATE_FLIGHT            $80 MapChangeState  # leave the field for WorldMap_Run
+# Actor::actionKind
+ACTION_SWING                $20 ActionKind      # uncharged attack (Actor_StartSwing)
+ACTION_CHARGED_ATTACK       $80 ActionKind      # charged attack (Actor_StartAttack)
+
+# AI: type ids of the three characters (Ai_Start / Ai_RecalculateCharacterStats test
+# typeId - $80 < 3)
+AI_TYPE_FIRST_CHARACTER $80 AiType
+AI_TYPE_FIRST_BOSS      $57 AiType   # types $57-$7F are bosses (Stats_ClassifyActor: ACTOR_KIND_BOSS)
+AI_TYPE_FIRST_NONCOMBAT $83 AiType   # types $83 and up have no stats (ACTOR_KIND_NONCOMBAT)
+# Actor::buffs
+BUFF_DEFENSE_UP        $01 Buff
+BUFF_DEFENSE_DOWN      $02 Buff
+BUFF_EVADE_UP          $04 Buff
+BUFF_EVADE_DOWN        $08 Buff
+BUFF_HIT_UP            $10 Buff
+BUFF_HIT_DOWN          $20 Buff
+BUFF_ATTACK_UP         $40 Buff
+BUFF_ATTACK_DOWN       $80 Buff
+# element bits: spell byte $3C, armour byte 6, monster byte $0F, saber attackElement
+ELEMENT_EARTH          $01 Element
+ELEMENT_WIND           $02 Element
+ELEMENT_WATER          $04 Element
+ELEMENT_FIRE           $08 Element
+ELEMENT_DARK           $10 Element
+ELEMENT_LIGHT          $20 Element
+ELEMENT_MOON           $40 Element
+ELEMENT_TREE           $80 Element
+# magic constants. Format: docs/database.md.
+# Actor::effectState: what Effect_UpdateAnimation / Effect_UpdateMotion run for the actor.
+EFFECT_CASTING          $20 EffectState   # caster in its cast pose (Spell_StartCasting); C0:F9B0 calls Spell_StartEffect on the cast frame
+EFFECT_NUMBER           $40 EffectState   # damage / healing number pops up over the actor (Effect_StartNumberPopup)
+EFFECT_CAST_ANIM        $80 EffectState   # character spell animation at the caster; then Spell_LaunchMissiles
+EFFECT_ON_TARGET        $C0 EffectState   # spell effect animation on a target (Effect_StartOnTarget); state saved in $121-$135
+EFFECT_MISSILES         $E0 EffectState   # spell graphics travel from the caster to the targets (Spell_LaunchMissiles)
+EFFECT_STATE_MASK       $E0 EffectState
+# spell numbers that code tests by number (Actor::spellId; Spell_EffectHandlers index)
+SPELL_CURE_WATER        $0B Spell     # Spell_EffectHandlers[$0B] = Spell_CureWater
+SPELL_REVIVIFIER        $21 Spell     # Spell_EffectHandlers[$21] = Spell_Revivifier
+# object constants. Format: docs/database.md.
+# SetupObject::flags (the spawn operand)
+SETUPOBJ_CAMERA_MASK      $0003 SetupObjFlags   # 0 = screen = map position; 1-3 = subtract camera n-1 (cameraX1 + 4 * (n - 1)) (SetupObj_UpdateScreenPos)
+SETUPOBJ_MODE7            $0004 SetupObjFlags   # BG frames are a Mode 7 map: 1-byte cells, BG1 scroll registers, Setup_UploadMode7; clear = BG2, 2-byte cells, Setup_UploadBgMapRows
+SETUPOBJ_BG_FRAME         $0008 SetupObjFlags   # the object is drawn as a BG layer: its position scrolls the layer (SetupObj_PostUpdate, SetupObj_Draw)
+SETUPOBJ_SOLID            $0010 SetupObjFlags   # characters collide with it (SetupObj_MarkCharacterContacts, SetupObj_TestCharacterCollision)
+SETUPOBJ_FIXED_SCREEN_Y   $0020 SetupObjFlags   # SetupObj_UpdateScreenPos leaves screenY alone
+SETUPOBJ_HFLIP            $0040 SetupObjFlags
+SETUPOBJ_VFLIP            $0080 SetupObjFlags
+SETUPOBJ_PHASE_MASK       $0300 SetupObjFlags   # update only on frames whose setupFramePhase & 3 equals these bits
+SETUPOBJ_MAP_COLLISION    $0400 SetupObjFlags   # SetupObj_TestMapCollision tests the tiles at the four edges
+SETUPOBJ_ANIMATED         $0800 SetupObjFlags   # SetupObj_UpdateAnimation runs the sprite script after the handler
+SETUPOBJ_LOW_CELLS        $1000 SetupObjFlags   # frame cells go to the low cell slots; also drawn while mapEntityMode bit 6 is set
+SETUPOBJ_UPPER_SLOT       $2000 SetupObjFlags   # SetupObj_Allocate searches records 3-8 only; SetupObj_UpdateAll skips the character-offset and combat updates and calls the handler directly
+SETUPOBJ_EVERY_FRAME      $4000 SetupObjFlags   # update every frame, ignoring SETUPOBJ_PHASE_MASK
+SETUPOBJ_CELL_TILES       $8000 SetupObjFlags   # sprite piece tiles are cell numbers looked up in cellSlotOfTile; all pieces 16 pixels
+# SetupObject::drawFlags
+SETUPOBJ_DRAW_GRAVITY     $0001 SetupObjDraw    # SetupObj_ApplyGravity runs
+SETUPOBJ_DRAW_HIDDEN      $0002 SetupObjDraw    # flicker phase: not drawn this frame
+SETUPOBJ_DRAW_FLICKER     $0004 SetupObjDraw    # drawn every other frame (ObjAnim_StartFlicker)
+SETUPOBJ_DRAW_LOW_PRIORITY $0008 SetupObjDraw   # OAM attribute bit 13 (priority bit 0) cleared instead of set (SetupObj_EmitPieces)

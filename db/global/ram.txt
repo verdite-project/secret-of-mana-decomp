@@ -30,7 +30,6 @@
 7E:9400 $700 uiTileStaging        note=tiles staged for a VRAM upload
 7E:A156 1 tileRow                 note=row used by Window_PutTile (1-based)
 7E:A157 1 tileColumn              note=column used by Window_PutTile
-7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and Window_PutTile add tileColumn as a word and rely on this byte being 0
 7E:A162 1 windowKind              note=WINDOW_KIND_*: geometry row of the C7:7135 tables
 7E:A163 1 loopRows                note=rows left in a drawing loop
 7E:A164 1 loopColumns             note=columns left in a drawing loop
@@ -281,7 +280,6 @@
 # --- shared with other banks
 7E:00EE 3 controllerConfig       note=per controller: bits 0-1 option flipped by ControllerEdit_FlipOption, bits 2-7 button-swap mask (ControllerEdit_ApplySwaps); saved in the save slot
 7E:CC6D 3 controllerConfigCopy   note=copy of controllerConfig inside the CC00 game-state block, written by Menu_StoreControllerConfig
-7E:CC70 1 newGameClearedByte     note=inside the saved block CC00-CC7F; cleared by NewGame_InitState, no other static reference (it is saved and loaded with the block)
 7E:CC73 3 aiBehaviour            note=per character: bits 0-1 = ActionGrid_CellBehaviour of the chosen grid cell, bit 7 kept (ActionGrid_Apply)
 7E:CC7A 3 aiGridCell             note=per character (index = character slot 0-2): action-grid cell 0-15 chosen for it (ActionGrid_Apply, through the identity table ActionGrid_CellIndex); Stats_LoadCharacterLevel indexes Stats_AllyAttributeBonus with it for a character no controller drives
 7E:A199 2 textRowVramStep        note=VRAM words between two rendered text rows (MenuText_Render)
@@ -293,8 +291,18 @@
 # Routine-local names (in=) of the set-up engine's scratch words setupTemp / setupScratch
 7E:021A 2 maxAxisSpeed             in=SetupObj_AccelerateInDirection,MechRiderShot_Home,VampireShot_Home,Dragon_MoveAccelerating,Gigas_ChaseTarget,HomingShot_Home,TropicalloShot_Chase note=maximum |speed| on each axis (set by the caller)
 7E:0295 2 parentX                  in=SpringBeakPart_FollowParent,SetupChild_FollowParent,HexasPart_FollowParent note=mapX of the parent (params)
-7E:0295 2 selfObject               in=SpringBeak_Init,Aegagropilon_Init,DarkLich_Init note=record of the object being set up, given to the spawned parts as params
 7E:0295 2 shotX                    in=SetupObj_SpawnProjectile,ActionOp_SpawnProjectile,Jabberwocky_FireAtTarget,DoomsWall_FireShot,WallFaceCaster_FireShot,WallFaceCaster_FireShot17,WallFaceCaster_FireShot0A,WallFaceCaster_FireShot10 note=In: x offset from self (signed); SetupObj_SpawnProjectile turns it into the projectile's mapX
 7E:0295 2 wrappedColour            in=SpringBeak_RotateColors,Projectile_RotateColors,SetupObj_RotateColorRange,SetupObj_CyclePaletteRows,ManaBeastGlow_RotateColors,ColorRotateTask_Rotate note=colour taken from one end of the range while the others move one place, then stored at the other end
 7E:0297 2 parentY                  in=SpringBeakPart_FollowParent,SetupChild_FollowParent,HexasPart_FollowParent note=mapY of the parent
 7E:0297 2 shotY                    in=SetupObj_SpawnProjectile,ActionOp_SpawnProjectile,Jabberwocky_FireAtTarget,DoomsWall_FireShot,WallFaceCaster_FireShot,WallFaceCaster_FireShot17,WallFaceCaster_FireShot0A,WallFaceCaster_FireShot10 note=In: y offset from self (signed); SetupObj_SpawnProjectile turns it into mapY + offset - z / 2
+7E:CC48 12 inventoryItems         note=items: bits 0-4 item id, bits 5-7 count 1-4, $FF empty; list kept packed
+7E:1809 1 ringIndex               note=RING_*: ring shown
+7E:1812 2 ringAnimState           note=RING_STATE_*: animation state, 0 = idle
+7E:181A 2 ringCentreX             note=screen x of the ring centre (the character's screenX - 8)
+7E:181C 2 ringCentreY
+7E:1860 4 savedLastRings          note=ringLastRing kept over a shop visit
+7E:1870 3 ringLastRing            note=per character: ring shown when the menu opens
+7E:18A0 32 ringEntryFlags         note=per entry: low nibble character+1 owning it, $4000 disabled, $8000 no colour cycling
+7E:19D0 16 ringHelpText           note=text stream of the help line (line break, clear, name code, details)
+# --- bank $7F map buffers
+7F:B800 $400 layer1TileProps     note=4-byte property record of each layer 1 metatile, 256 (192 from Tileset_ExpandProperties, $C0-$FF the per-map trigger copies of Map_AddTriggerTileLayer1); read by the collision (moveTileProps) and Map_NumberTriggerTiles

@@ -2,6 +2,8 @@
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C0:CC97 MapPieces_TableAndData+4  # banktable runtime reads CD:0006-CD:0710, inside the object at CD:0000
 C0:DB69 .loword(SineQuarterTable)  # ptrimm, seeds.txt:204
+C1:DC18 .loword(Gfx_WeaponTiles+10320)  # ptrarg Y of the call at C1:DC1E
+C1:DC1B ^(Gfx_WeaponTiles+10320)  # ptrarg bank of the call at C1:DC1E
 C1:E4B4 data_D10000  # banktable runtime reads D1:0000-D1:01B8, inside the object at D1:0000
 C1:F6DA .loword(Gfx_Bg3ExtraTiles)  # ptr24 low word to C1:F6DA, used by [$4372]
 C1:F6EC ^Gfx_Bg3ExtraTiles  # ptr24 bank byte of the pointer at C1:F6DA

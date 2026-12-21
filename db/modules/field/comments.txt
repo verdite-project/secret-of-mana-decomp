@@ -464,7 +464,6 @@ C0:E0EB head left of and above the camera (falls into Entity_PositionSpawnWindow
 C0:E111 head Stores the window size (spawnWidth, spawnHeight) and places the window: spawnLeft1/spawnTop1 =
 C0:E111 head layer 1 camera tile + offset, spawnLeft2/spawnTop2 likewise for layer 2, each wrapped at the
 C0:E111 head layer's size. In: A = height << 8 | y offset, spawnOffsetX = width << 8 | x offset.
-C0:E1A2 head Far entry of Object_SetPaletteOffsets3To5 (sets A 16-bit). RTL.
 C1:B033 head Per-frame map tile animation: with DB = $7F, steps entry (frameCounter & 7) of tileAnimEntries
 C1:B033 head (TileAnim_StepEntry), then sets tileAnimFlags = $C0. Skipped unless tileAnimFlags bit 6.
 C1:B033 head Entered with jsl (Field_RunFrame); D = $0000.
@@ -670,6 +669,24 @@ C1:CCF5 head Far: copies the $100 bytes of cameraSaveBackup back to cameraSaveSt
 C1:CCF5 head clears doorTargetY (word). RTL.
 C1:CD17 head Far: restores cameraX1/Y1/X2/Y2 from cameraSaveState and sets drawnX1/Y1/X2/Y2 to them rounded
 C1:CD17 head down to 16. RTL.
+C1:DB6B head Applies the result of the ring menu (Menu_CallAndApply) from menuResultKind: 0 item
+C1:DB6B head (Menu_ApplyItemResult), 1 spell (Menu_ApplySpellResult), 2 equipment (Menu_ReloadCharacterWeapon
+C1:DB6B head for each character in menuResultCharacters), $C0 clears dialogueRequests and restores the screen
+C1:DB6B head (Screen_RestoreAfterMenu); other negative values and 3+ do nothing. RTS.
+C1:DBAE head Menu result kind 2 (equipment changed), once per character in menuResultCharacters: unless an
+C1:DBAE head effect runs on it, clears baseColorSet and colorCycle2 and reloads its weapon graphics
+C1:DBAE head (Actor_LoadWeaponGraphicsFar). In: A = character * 2 (0/2/4; xba makes it the actor offset). Out: X = actor.
+C1:DBC6 head Menu result kind 0 (item used). In: menuResultId, menuResultCharacters. Item 7: the user (menuResultCharacters
+C1:DBC6 head bits 0-1, also effectActor) stops, gets effect colour set $7F and forcedAnimId = 5; the whole party stops,
+C1:DBC6 head frameCounter is forced into $20-$3F, $40 effect tiles are expanded from Gfx_WeaponTiles+$2850, and event
+C1:DBC6 head $0C00 + mapId is triggered (Event_TriggerFar). Any other item: Menu_StartItemEffect (X preserved). RTS.
+C1:DC38 head Menu result kind 1 (spell chosen): unless menuResultId bit 7 is set, the character in its bits
+C1:DC38 head 0-1 starts casting (tail-jumps to Spell_StartCasting with X = that character's actor).
+C1:DC48 head Starts the effect of item menuResultId on the character in menuResultTarget (bits 0-1), unless
+C1:DC48 head an effect already runs on it: clears effectKind and pendingSpellHit, item id to effectItemId, the user
+C1:DC48 head (menuResultCharacters) to pendingSpellCaster, Item_LoadEffectTiles (X = item * 16, Y = target),
+C1:DC48 head Item_BeginUseEffect, then tail-jumps to Actor_LoadEffectColorSet.
+C1:DC37 head Lone RTS after the routine's last return; nothing branches, jumps or points here.
 C1:E0D7 head Far entry of Hud_Rebuild.
 C1:E0DB head Rebuilds the HUD like Hud_Rebuild, but with DB = $00 and waiting for an NMI (Nmi_RequestAndWait)
 C1:E0DB head before clearing the tilemap and again before drawing the numbers. RTS.

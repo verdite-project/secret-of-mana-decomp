@@ -200,6 +200,13 @@ code C1:CBCB-C1:CBCE m8 x16 t1
 code C1:CBCE-C1:CCBA m16 x16 t1
 code C1:CCBA-C1:CD17 m8 x16 t1
 code C1:CD17-C1:CD4E m16 x8 t1
+code C1:DB6B-C1:DC22 m16 x16 t1
+code C1:DC22-C1:DC30 m8 x16 t1
+code C1:DC30-C1:DC37 m8 x16 t1
+code C1:DC37-C1:DC38 m8 x16 t2
+code C1:DC38-C1:DC86 m8 x16 t1
+code C1:DC86-C1:DC8C m8 x16 t1
+code C1:DC8C-C1:DC8F m16 x16 t1
 code C1:E0D7-C1:E0DA m16 x8 t1
 code C1:E0DA-C1:E0DE m8 x16 t1
 code C1:E0DE-C1:E0EB m8 x8 t1

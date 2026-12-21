@@ -1,3 +1,5 @@
+7E:A158 1 tileColumnHigh          note=cleared by NameEntry_Init; NameEntry_PutPickedChar and Window_PutTile add tileColumn as a word and rely on this byte being 0
+7E:CC70 1 newGameClearedByte     note=inside the saved block CC00-CC7F; cleared by NewGame_InitState, no other static reference (it is saved and loaded with the block)
 7E:19FE 1 menuCharacter           note=character 0-2 the menu screen shows
 7E:9000 $800 menuTilemap          scope=menu note=BG2 tilemap of the menu screen, uploaded to VRAM $5800
 7E:9C00 $220 menuOam              scope=menu of=OamBuffer note=OAM copy of the menu screen
