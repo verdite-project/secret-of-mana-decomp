@@ -229,7 +229,8 @@ baserom.sfc     your ROM (not in git)
 db/             the database: everything known about the ROM, as text (docs/database.md)
 src/            ca65 source generated from db/ + the ROM; src/sound/spc/ (SPC700 driver) is maintained by hand
 tools/          build.py, show.py, lint.py, setup.py, modbuild.py, assettree.py, unrefcheck.py;
-                dis/ (generator, tracer), formats/ (codecs), emu/ (emulator harness), spc700/ (SPC700 assembler and disassembler)
+                dis/, emu/, spc700/: commands of the package snesdis/ (generator, tracer, checks, emulator harness, SPC700
+                assembler), which knows nothing about this game; formats/ (codecs) and game/ (emulator plug-in) do
 assets/         data extracted from your ROM by the codecs (not in git)
 build/          build output (not in git)
 docs/           documentation (docs/README.md)

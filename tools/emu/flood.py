@@ -37,7 +37,7 @@ from collections import deque
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, HERE)
+sys.path.append(os.path.dirname(HERE))
 
 POS_X, POS_Y = 0xE002, 0xE004
 DIRS8 = ["Up", "Down", "Left", "Right", "Up+Left", "Up+Right", "Down+Left", "Down+Right"]
@@ -49,7 +49,7 @@ def base_dir(name):
 
 
 def flood(args):
-    import mesen
+    from snesdis.emu import mesen
     base = base_dir(args.name)
     os.makedirs(os.path.join(base, "states"), exist_ok=True)
     box = [int(v) for v in args.box.split(",")] if args.box else None

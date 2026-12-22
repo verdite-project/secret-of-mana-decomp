@@ -1,4 +1,4 @@
-"""Secret of Mana for the emulator tools (tools/emu/emugame.py, game.toml [plugins] emulator).
+"""Secret of Mana for the emulator tools (tools/snesdis/emu/game.py, game.toml [plugins] emulator).
 
 **How an action is started** -- by the event VM itself, so the game's own code does the work:
 a short VM script is written to WRAM `$7E:0140` (below the field engine's stack, which stays in
@@ -43,7 +43,7 @@ if HERE not in sys.path:
 
 import play                     # noqa: E402
 import play2                    # noqa: E402
-from emugame import EmuGame, Requirement    # noqa: E402
+from snesdis.emu.game import EmuGame, Requirement    # noqa: E402
 
 W = 0x7E0000
 RAM_SCRIPT = 0x0140

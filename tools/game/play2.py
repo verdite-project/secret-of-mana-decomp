@@ -24,7 +24,7 @@ ringModeFlags $1803; Actor slots $7E:E000 + $200 n: slotState +0, xPos +2, yPos 
 """
 import random
 
-from inputs import BIT, parse_buttons
+from snesdis.emu.inputs import BIT, parse_buttons
 
 W = 0x7E0000
 
@@ -478,7 +478,7 @@ def profile_castall(rng, ctx, opt):
 def profile_seq(rng, ctx, opt):
     """Profiles one after another: opt["phases"] = [[profile, frames, opt], ...]; the last
     phase runs until the job ends."""
-    import explore
+    from snesdis.emu import explore
     ph = opt["phases"]
     for i, (name, n, o) in enumerate(ph):
         g = explore.PROFILES[name](rng, ctx, o)

@@ -27,9 +27,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(ROOT, "tools", "spc700"))
+sys.path.append(os.path.join(ROOT, "tools"))
 
-import brr      # noqa: E402
+from snesdis.codec import brr      # noqa: E402
 import layout as L   # noqa: E402
 import seq      # noqa: E402
 
@@ -324,7 +324,7 @@ def extract(rom, out, wav=True):
 # build
 
 def assemble_driver(source):
-    import asm
+    from snesdis.spc700 import asm
     try:
         image, org, _symbols, _listing = asm.assemble(source)
     except asm.AsmError as e:
@@ -585,10 +585,10 @@ def verify(rom, build_dir, driver_source):
 
 
 def gen_driver(rom):
-    import gensrc
+    from snesdis.spc700 import gensrc
     n = word(rom, L.rom_offset(L.DRIVER))
     image = rom[L.rom_offset(L.DRIVER) + 2:L.rom_offset(L.DRIVER) + 2 + n]
-    import asm
+    from snesdis.spc700 import asm
     try:
         mp = gensrc.Map(DRIVER_MAP)
         labels, locs = gensrc.write(image, mp, os.path.dirname(DRIVER_SOURCE), header=DRIVER_HEADER)

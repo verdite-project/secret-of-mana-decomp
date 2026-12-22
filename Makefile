@@ -35,7 +35,7 @@ shift-selftest:
 
 # address conversion of every cartridge mapping, and the other tests that need no ROM
 unit-tests:
-	$(PYTHON) -m unittest discover -s tools/tests
+	$(PYTHON) -m unittest discover -s tools/snesdis/tests -t tools
 
 check: trace-check lint fill-check shift-selftest unit-tests build
 

@@ -64,7 +64,7 @@ cov.rom_readers(0xD15C02)             # instructions that read that ROM byte as 
 ## What belongs to the game
 
 The tools of `tools/emu/` know no game. What this one adds is in one module that `game.toml` names
-(`[plugins] emulator = "tools/game/emu.py"`): an instance of a subclass of `emugame.EmuGame`.
+(`[plugins] emulator = "tools/game/emu.py"`): an instance of a subclass of `snesdis.emu.game.EmuGame`.
 
 | Member of `EmuGame` | For this game | Without it |
 |---|---|---|
@@ -97,7 +97,7 @@ emulation core `MesenCore.dll` is packed inside it, so `setup.py` runs
 user interface is created. Needs the .NET 8 desktop runtime. `setup.py --dest DIR` unpacks
 somewhere else (that is how the script itself was tested).
 
-The harness does **not** drive `Mesen.exe`. `tools/emu/mesen.py` loads `MesenCore.dll`
+The harness does **not** drive `Mesen.exe`. `tools/snesdis/emu/mesen.py` loads `MesenCore.dll`
 into the Python process with ctypes and calls the same flat C interface the Mesen front
 end uses. Reasons:
 
@@ -214,7 +214,7 @@ Buttons: `A B X Y L R Up Down Left Right Select Start`, joined with `+`. A pad l
 `python tools/emu/inputs.py compact A.inlog B.inlog -o route.inp` turns logs into
 `hold`/`wait` lines; `python tools/emu/inputs.py frames SCRIPT` prints a script's length.
 
-`random` plays seeded pseudo-random input (`tools/game/play.py`; `buttons`, for any game, in `tools/emu/explore.py`): `blind` walks,
+`random` plays seeded pseudo-random input (`tools/game/play.py`; `buttons`, for any game, in `tools/snesdis/emu/explore.py`): `blind` walks,
 attacks, opens ring menus, confirms and cancels without looking at the game; `explore`
 also reads the hero's position to notice that it is blocked and prefers ground it has not
 stood on. A script with an `explore` segment depends on emulated RAM; `compare.py`
@@ -443,7 +443,7 @@ example.
 
 **Which results belong together.** `OUT/manifest.json` holds the SHA-1 of every ROM and shift map,
 job, input script, start state, of the emulator core and of the harness files that decide what a job
-does or what is recorded: `mesen.py`, `jobs.py`, `emugame.py`, `explore.py`, `inputs.py`,
+does or what is recorded: `mesen.py`, `jobs.py`, `game.py`, `explore.py`, `inputs.py`,
 `wramptr.py`, the two Lua scripts, the plug-in with its `sources`, and of `jobcmp.py` only the parts that make a result. Python
 files are hashed by their syntax tree without docstrings, so a comment changes nothing; `note` and
 `why` do not count either. `run` resumes a folder only when all of that is the same, and otherwise
@@ -647,8 +647,8 @@ with the state before the instruction runs:
 ```
 
 10,000-13,000 rows per frame. The "file" it writes to is a Windows named pipe
-(`tools/emu/tracer.py`): a worker process reads the stream, cuts it into blocks of one
-million rows, reduces each block with numpy (`tools/emu/traceagg.py`, about 3.6 million
+(`tools/snesdis/emu/tracer.py`): a worker process reads the stream, cuts it into blocks of one
+million rows, reduces each block with numpy (`tools/snesdis/emu/traceagg.py`, about 3.6 million
 rows per second) and merges the result. Nothing is written to disk until the end. A
 per-instruction Lua callback was not used: it cannot see D, DB or P, and it is much
 slower than native trace rows.
@@ -713,7 +713,7 @@ kept in the text form: `count` is per address.
 
 `python tools/emu/coverage.py report [--findings FILE --reach FRAGMENT]` (`dbreport.py`)
 compares both sets with the **current database code map** (`db/modules/*/code.txt` read
-through `tools/dis/db.py`: ranges, tiers, M/X; instruction starts are decoded from each
+through `tools/snesdis/db.py`: ranges, tiers, M/X; instruction starts are decoded from each
 range's entry state, following `REP`/`SEP`) and writes to `build/emu/coverage/`:
 `dbreport.txt` (per module: static bytes by tier, executed in the legit set and in legit +
 forced, executed bytes that are not code, and summaries), `dbfindings.tsv` (`kind  address
@@ -840,7 +840,7 @@ east of it, 143 cells). In them: walking, wading, the sword scene, cutting bushe
 with the first enemies (taking and dealing damage), a treasure chest, the ring menu down to
 the weapon-skill, status, controller-setup and button-assignment screens, text boxes.
 
-Static code bytes (`tools/survey/trace.pkl`) executed, per bank:
+Static code bytes (of the first survey's tracer) executed, per bank:
 
 | Bank | Static code bytes | Executed | % | of tier 1 | of tier 2 | of tier 3 |
 |---|---|---|---|---|---|---|

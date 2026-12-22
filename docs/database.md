@@ -199,7 +199,7 @@ paragraphs, list items and table rows) and gives each to the new module whose co
 `docs/modules/<module>.md` gets a title, the description and file list from `db/layout.txt`, the
 moved paragraphs (each opening paragraph marked with the range it was about) and the moved sections
 in address order. Corrections (a forced target for a section, a paragraph to drop, text to cut)
-are in `tools/dis/relayout_docs.txt`. It then rewrites every mention of an old module or old source
+are in `db/relayout_docs.txt`. It then rewrites every mention of an old module or old source
 file in `db/`, `docs/`, `tools/` and `CLAUDE.md` to the module or file that holds
 what the line talks about (the addresses and names on the line, then in its paragraph or
 database entry, then the module of the file the line is in, then the successor).
@@ -209,7 +209,7 @@ at file boundaries, so both rewrite their files), the build with `--write-src`, 
 tools/lint.py` and `python tools/dis/layoutdoc.py --from HEAD`. `python tools/dis/relayout_verify.py`
 proves that only the places changed (a snapshot before, a compare after: label list, label
 definitions and source text). The whole tested sequence, with what to do when a step stops, is
-`tools/dis/relayout_apply.md`.
+`docs/relayout.md`.
 
 To change the layout (split a file that has grown, rename one, move a boundary), edit
 `db/layout.txt` and run the sequence above. When `db/modules.txt` gained a `fixed` line or
@@ -324,7 +324,7 @@ address is inside an instruction, or in the middle of a data row).
   - Direct-page operands (`lda z:$12`): only where the range has a `D=` context. The game
     moves D constantly (object records, stack frames), so nothing is assumed.
 - Hardware registers have their standard names built in (`INIDISP`, `NMITIMEN`, `A1T0L`,
-  ...; `tools/dis/hardware.py`). Do not define them.
+  ...; `tools/snesdis/hardware.py`). Do not define them.
 - `python tools/show.py 7E:1D01` (or the name) lists every instruction that reads or writes
   the address under those rules; `python tools/show.py --dp 12 --module <module>` lists
   direct-page uses of `$12` regardless of context, to help find the context.
@@ -539,7 +539,7 @@ with the name: `sta z:@fillByte`, `lda z:@address+1` (the high byte of the word 
   position k + nn; every such operand in the line's code whose byte lies in the position range
   is written with the name (`sbc @price,s`, `(@name,s),y` for a pointer, `@price+1,s` for the high
   byte). S is tracked from the routine's start along its flow by the register analysis
-  (`tools/dis/regs.py`: pushes, pulls, `TSC/SBC #n/TCS`, `PLD`; a call keeps S), so one line
+  (`tools/snesdis/model/regs.py`: pushes, pulls, `TSC/SBC #n/TCS`, `PLD`; a call keeps S), so one line
   covers the routine although the same cell is `$01,s` after one push and `$03,s` after two.
   An instruction whose S is not known (reached with two depths, after a `TCS` of an unknown
   value, or not reached from the routine's start) is never named; the line reports it.
@@ -654,9 +654,9 @@ hand-written line always wins over a generated one.
 
 | Generated file | Hand-written counterpart | Written by |
 |---|---|---|
-| `context.auto.txt` | `context.txt` | `tools/dis/regs.py`: static propagation of D and DB |
-| `operands.auto.txt` | `operands.txt` | `tools/dis/ptrs.py`: pointer immediates, with the evidence after `#` |
-| `data.auto.txt` | `data.txt` | `tools/dis/ptrs.py`: pointer tables inside data / codec ranges |
+| `context.auto.txt` | `context.txt` | `tools/snesdis/model/regs.py`: static propagation of D and DB |
+| `operands.auto.txt` | `operands.txt` | `tools/snesdis/model/ptrs.py`: pointer immediates, with the evidence after `#` |
+| `data.auto.txt` | `data.txt` | `tools/snesdis/model/ptrs.py`: pointer tables inside data / codec ranges |
 
 ```
 python tools/dis/reloc.py            # regenerate the three files in every module
@@ -702,7 +702,9 @@ real name when somebody adds a `ram.txt` line. Field and RAM names that ca65 res
 ### Pointer immediates (`operands.auto.txt`)
 
 Same format as `operands.txt`. Each line was proven by data flow (the rule is named after
-`#`): `retaddr` (`PEA`/`LDA #/PHA` of a return address, `label-1`), `ptrarg` (routine
+`#`): `retaddr` (`PEA`/`LDA #/PHA` of a return address, `label-1`; also `pea next-1 : jml [cell]`, a call
+through a pointer, which the tracer follows like a call), `upper` (the immediate with bits 8-23 of a code
+address stored in a `hook` cell), `ptrarg` (routine
 arguments, below), `mvn` (MVN source bank + `LDX #` source), `ptr24` (`LDA #lo / STA cell`
 with `LDA #bank / STA cell+2` where `cell` is dereferenced as `[cell]`), `xptr`
 (`LDX/LDY #addr` used as the index of a bank-start operand `lda f:$C20000,x`). An immediate
@@ -768,7 +770,7 @@ field (`why` = "misc codec label words").
 | `entry <addr> [D=..] [DB=..]` | documented entry convention (interrupts, VM handlers) |
 | `ijump <site> [slot=$off] <targets...>` | known targets of a `JMP (abs)` through RAM |
 | `immarg <routine> X slot=$off m16 x16 [bank=A]` | immediates passed in X (or A, Y) are handler addresses; `bank=` is the register that holds their bank (without it: the bank of the caller) |
-| `hook <cell> m8 x16` | a RAM cell (`$0125` or `7E:0125`) that holds a 16-bit or 24-bit code address: immediates stored in it are entry points with these widths. The bank is the one stored in the third byte, else that of the code that stores the address |
+| `hook <cell> m8 x16` | a RAM cell (`$0125` or `7E:0125`) that holds a 16-bit or 24-bit code address: immediates stored in it are entry points with these widths. The bank is the one stored in the third byte, or in the upper half of a 16-bit store to the second (`ldx #low : lda #upper : sta $0126 : stx $0125`), else that of the code that stores the address |
 | `unit <range>` | addressed by computed arithmetic (index * size), moves only as one piece: the shift test inserts nothing inside, a rotation cut never splits it, and a `--mod` size change inside it is refused |
 | `align <range> <n>` | a reader takes meaning from the low bits of addresses inside the range (the set-up sprite scripts tell a frame address from a command byte by bit 0): the range keeps its address modulo `n`. A shifted or modified build moves it only by a multiple of `n` (next section); the normal build is not changed. The start must be an item start (an instruction, a label, a typed, table or codec range) and the range must lie in one source file (lint) |
 
@@ -903,7 +905,7 @@ overlay 7E:8000 lz C7:7C00
 |---|---|
 | `seed <addr> m8\|m16 x8\|x16 tN [entry]` | Start of code. `entry` = not a routine start (a continuation). Use `t1` only with proof written in a comment on the line (a vector, an installed handler, a pointer you followed); otherwise `t2`. |
 | `notcode <range>` | The tracer and the heuristics stay out of the range. The way to reject wrong tier 2/3 code. |
-| `tablelen <site> <n>` | Fixes the length of the jump table used by the `jmp (abs,x)` / `jsr (abs,x)` at `site`. |
+| `tablelen <site> <n>` | Fixes the length of the jump table used by the `jmp (abs,x)` / `jsr (abs,x)` at `site`; a `$0000` word inside that length is an empty entry (without the line it ends the table). |
 | `preserve <addr>` | The routine leaves M/X as the caller had them (context switches, routines that return through several paths with different flags but restore P). |
 | `skipcall <addr>` | A call target that is data or outside the game; the call is treated as returning with unchanged flags. |
 | `setmx <addr> m8\|m16 [x8\|x16]` | The instruction at `addr` is decoded with this A and/or index width whatever path reaches it, and the code map starts a range there. For a width the propagation gets wrong (a fall-through that never happens, a heuristic seed with the wrong state); give the proof in a comment. |
@@ -917,6 +919,7 @@ overlay 7E:8000 lz C7:7C00
 ```
 python tools/dis/trace.py --check            # retrace, say which modules would change, write nothing
 python tools/dis/trace.py --module <module>  # retrace, rewrite only that module's code.txt
+python tools/dis/trace.py --set-run          # also write run=BB for files whose code runs in another bank (a new game)
 python tools/dis/trace.py                    # rewrite every module's code.txt
 python tools/dis/trace.py --accept-drop      # the same when much code is lost on purpose
 python tools/dis/discover.py                 # redo the heuristic search (every module's seeds.auto.txt, ~1 min)
@@ -1140,7 +1143,7 @@ no merge elsewhere.
 
 A build takes about 2 s (incremental; only files whose source changed are reassembled) and
 about 3-4 s from clean. If the assembler or linker reports an error the build prints it
-with the file and line of the generated source: that is a generator bug in `tools/dis/gen.py`
+with the file and line of the generated source: that is a generator bug in `tools/snesdis/source/gen.py`
 (the generator is supposed to reject anything in the database that cannot assemble).
 
 To try database changes without touching the shared `db/`, copy it and point `SOM_DB` at

@@ -107,7 +107,7 @@ in rule 4.
 All found by following the code: the reset routine, four calls in the boot/title program,
 one call in `Credits_LoadFont` (dead duplicate at `CreditsDup_LoadFont`), and two script opcodes in bank `C2`
 that take their pointer from the table at `SetupGfx_Entries`. A strict scan of the whole ROM for
-valid streams (`tools/survey/lzscan.py`) finds the same 22 and no others.
+valid streams finds the same 22 and no others.
 
 | ROM | compressed | size | type | parser | destination | loader, content |
 |---|---|---|---|---|---|---|

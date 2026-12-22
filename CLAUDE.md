@@ -65,7 +65,7 @@ The source is organised by subsystem: one directory of `src/` per area of the ga
 `boot`, `data`), and each directory is one module (`db/modules/<module>/`, notes in
 `docs/modules/<module>.md`). `docs/layout.md` says what
 every file holds. Which file holds which range is written in `db/layout.txt`; to change it,
-edit that file and run the sequence in `tools/dis/relayout_apply.md` (coordinator;
+edit that file and run the sequence in `docs/relayout.md` (coordinator;
 `docs/database.md`, "The layout").
 
 ```
@@ -128,5 +128,11 @@ Before naming a RAM address, search the whole database for an existing name for 
 (`python tools/show.py --refs <address>` and grep `db/`) and reuse it. The direct page
 and data bank are repointed constantly, so a RAM name needs its context.
 
-`tools/survey/` holds the first-pass tracer from the scoping survey; superseded by
-`tools/dis/`, kept for reference.
+The tools that know nothing about this game are the package `tools/snesdis/`, a copy of a toolkit
+that has its own repository; the files at `tools/*.py`, `tools/dis/`, `tools/spc700/` and most of
+`tools/emu/` only call it (`python -m snesdis` with `tools/` as the current directory lists the
+commands). Do not edit the copy: `python tools/kit.py verify`, part of `make check`, fails when a file
+of it differs. Change the toolkit, then `python tools/kit.py sync DIR`. Pages that the
+package's messages name are the toolkit's: its `docs/profile.md` is `docs/game-profile.md` here, its
+`docs/emulator.md` is `docs/emulator-harness.md`. What belongs to this game is
+in `tools/formats/`, `tools/game/`, `tools/emu/{joblists,inputs}/` and the scripts beside them.

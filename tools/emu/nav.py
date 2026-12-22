@@ -34,10 +34,10 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-from gameenv import ROM, ROOT   # noqa: E402
+sys.path.append(os.path.dirname(HERE))
+from snesdis.emu.env import ROM, ROOT   # noqa: E402
 
-import inputs as inp      # noqa: E402
+from snesdis.emu import inputs as inp      # noqa: E402
 
 DIR = {"U": "Up", "D": "Down", "L": "Left", "R": "Right"}
 BTN = {"B": "B", "A": "A", "Y": "Y", "X": "X", "S": "Start", "E": "Select"}
@@ -51,7 +51,7 @@ def main(argv=None):
     ap.add_argument("--name", required=True)
     ap.add_argument("cmds", nargs="+")
     a = ap.parse_args(argv)
-    import mesen
+    from snesdis.emu import mesen
     outdir = os.path.join(ROOT, "build", "emu", "nav")
     os.makedirs(outdir, exist_ok=True)
     m = mesen.Mesen(os.path.join(ROOT, "build", "emu", "home", "nav_" + a.name))

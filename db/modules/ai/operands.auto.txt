@@ -1,4 +1,4 @@
-# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# Operand expressions derived by tools/dis/reloc.py (tools/snesdis/model/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C1:25F5 Ai_TypeTable+9  # banktable runtime reads D0:0009-D0:0F99, inside the object at D0:0000
 C1:2674 Ai_TypeTable+9  # banktable runtime reads D0:0069-D0:0829, inside the object at D0:0000
