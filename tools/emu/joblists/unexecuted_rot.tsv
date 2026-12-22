@@ -1,3 +1,4 @@
+# rom 291838f1df9fc882114a128f3a72ff64c601623b
 # id	frames	video	apu	spc	map	ppu	spcio
 fly_auto_1F04	3000	124@183	5@1094	232@244	=	=	566@1094
 menu_settings	4200	234@927	8@1075	3128@973	=	661@927	544@1077
@@ -12,7 +13,7 @@ boss_greatviper_kill	10000	=	=	=	=	9936@65	=
 skillup_m03A	5000	=	=	=	=	=	=
 lunar_s1	9000	=	=	4@74	=	2@72	=
 evop_a	600	=	=	=	=	=	=
-manasword	5000	=	=	=	=	=	=
+manasword	5000	16@3377	=	=	=	16@3377	=
 wskillup_m0D3	4000	=	=	4@74	=	2@72	=
 evop_b	600	=	=	=	=	=	=
 evop_d	900	879@22	783@118	793@12	=	879@22	60@118
@@ -27,11 +28,11 @@ boss_wallface_eyes	9000	=	=	=	=	=	=
 skillforgecap_m0D3	3000	=	=	5@74	=	2@72	=
 sell_full	3000	=	=	=	=	=	=
 status_p0400	2500	=	=	5@75	=	2@73	=
-pad2_3	4000	=	=	14@1235	=	=	=
+pad2_3	4000	=	=	=	=	70@2317	=
 boss_t72_m0ED	9000	511@7248	456@8545	503@8411	=	588@7248	3687@8418
 boss_aegagropilon_wall	8000	=	=	3@90	=	1@75	=
 boss_t6E_m0EE	9000	=	=	2@90	=	1@75	=
-pad2_1	4000	=	=	6@103	=	=	=
+pad2_1	4000	=	=	14@103	=	=	=
 status_p0008	2500	=	=	8@75	=	2@73	=
 skillcap8_m0D3	3000	7@1648	=	4@74	=	9@72	=
 fly_duo	2500	=	=	=	=	=	=
@@ -53,7 +54,7 @@ chest2D_5	7000	=	=	=	=	=	=
 chestopen_k7	5000	=	=	=	=	=	=
 trap_k5_7706	7000	=	=	1@6076	=	=	=
 trap_k4_7715	7000	=	=	=	=	=	=
-trap_k8_7719	7000	=	=	339@5780	=	=	=
+trap_k8_7719	7000	=	=	=	=	=	=
 roam_drift	7000	961@419	2@1094	2136@499	=	1842@2037	2612@6019
 cast_lv2_all5	14000	=	=	8@74	=	2@72	=
 roamv_n	3000	=	6@1089	15@998	=	=	566@1094
@@ -72,9 +73,9 @@ lunar_x30	14000	=	=	4@74	=	2@72	=
 fireball_one	3200	=	=	4@74	=	2@72	=
 fireball_two	3200	=	=	4@74	=	2@72	=
 lumina_girl	5000	=	=	4@74	=	2@72	=
-manamagic	5000	=	=	4@74	=	2@72	=
+manamagic	5000	=	=	6@74	=	2@72	=
 analyzer_ea	1800	=	=	4@74	=	2@72	=
-trap_doom_a	7000	=	=	=	=	100@5502	=
+trap_doom_a	7000	=	=	=	=	=	=
 trap_doom_b	7000	=	=	=	=	=	=
 drop_t05	7000	=	=	=	=	=	=
 drop_t3D	7000	=	=	=	=	=	=
@@ -106,11 +107,11 @@ roam_frozen	4000	=	=	=	=	=	=
 bg3_shift_m0FF	1500	=	=	3@103	=	1@94	=
 bg3_shift_m0FF_b	1500	9@1346	=	7@100	=	9@1346	=
 pad3_mtap	2500	=	=	2@78	=	=	=
-moon_absorb	3000	=	=	8@74	=	2@72	=
-defeat_lv48	3000	=	=	9@74	=	2@72	=
+moon_absorb	3000	=	=	4@74	=	2@72	=
+defeat_lv48	3000	=	=	6@74	=	2@72	=
 lunar_x30_b	14000	=	=	4@74	=	2@72	=
 trap_doom_c	7000	=	=	=	=	=	=
-trap_orb_b	7000	=	=	15@5640	=	=	=
+trap_orb_b	7000	=	=	=	=	=	=
 trap_orb_c	7000	=	=	=	=	=	=
 drop_t00_b	7000	=	=	=	=	207@5980	=
 drop_t02_b	7000	=	=	=	=	=	=
@@ -121,6 +122,7 @@ bg3_shift_direct	1200	=	=	3@103	=	1@94	=
 hud_remove_boy	900	=	=	=	=	=	=
 manamagic_sword	5000	1@3025	=	15@74	=	2@72	=
 ai_group_monsters	1600	=	=	4@74	=	2@72	=
+ai_group_monsters_slot4	1600	=	=	4@74	=	2@72	=
 tileanim2_m1F0_long	1540/6000	3@1538	=	44@148	9@1532	=	799@1542
 lunar_rand0	4000	=	=	4@74	=	2@72	=
 trap_doom_rand0	7000	=	=	=	=	=	=

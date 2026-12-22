@@ -38,9 +38,9 @@ data bytes of the ROM: none of the matches is an entry of a pointer table; they 
 tile, set-up script, sine and sound data, or across the bytes of two other words. And no emulator run executed any of these routines, apart from the event opcode handlers
 that forced jobs ran through injected scripts (below).
 
-The [coverage figures](relocation.md#what-it-covers-and-what-it-does-not) count 12,830 code
+The [coverage figures](relocation.md#what-it-covers-and-what-it-does-not) count 12,797 code
 bytes that no compared run executed. Of these, 7,991 lie in the dead routines of this page and
-1,461 in the dead branches of live routines; the other 3,378 can run but no input or job
+1,461 in the dead branches of live routines; the other 3,345 can run but no input or job
 reached them ([listed there](relocation.md#code-that-can-run-and-no-comparison-executed)).
 
 ## Summary

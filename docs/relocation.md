@@ -30,9 +30,14 @@ python tools/emu/wramptr.py classify --a build/<name>/a.wd --b build/<name>/b.wd
     --boot-a build/reloc/boot.bin --exclude 00100-001FF [--used] [--explained-out FILE]
 ```
 
-Step 2 is the static check. Every byte of the shifted ROM that differs from the original,
-after mapping through the layout map, must be the operand of a symbolic reference. The three
-builds need nothing beyond the tracked tree and give SHA-1 `291838f1df9fc882114a128f3a72ff64c601623b`
+Step 2 is the static check (`tools/dis/shiftcheck.py`; the rules are in
+[database.md](database.md#shifted-builds)). It accounts for every byte: each original byte is
+placed or is filler that was left out, and a byte that differs, after mapping through the layout
+map, lies in a symbolic field, in codec ranges too. It checks the value of every symbolic field,
+changed or not: the original value is resolved to the byte it addresses, that byte is looked up in
+the map, and the field must hold the address found there. The re-compressed boot program must
+decode to the linked image, which is held to the same rules. `make moved` builds all three and
+prints which fields each build changed. The three builds need nothing beyond the tracked tree and give SHA-1 `291838f1df9fc882114a128f3a72ff64c601623b`
 (rotate), `cd9d5e329090868f26a8b98389a61569de97d579` (pad) and
 `a6cf85e39ec822cef3998abf2eea8c0de7c159d6` (data-pad).
 
@@ -192,8 +197,8 @@ in video, apu and spc, with spcio identical (10,143,570 reads) and ppu differing
 25,044-25,151, the colour triple read below; `wram_safe` differs in those 85 frames only. The
 pad build of b7e0364 (`cbbb7f81...`), on which the work RAM table below was made, gave the same.
 
-**Jobs** ("Jobs run on both ROMs"): all 892 jobs ran on the original and the rotated ROM: 654
-identical in every channel, 238 differing, each only in traced kinds of "Differences that are not
+**Jobs** ("Jobs run on both ROMs"): all 892 jobs ran on the original and the rotated ROM: 655
+identical in every channel, 237 differing, each only in traced kinds of "Differences that are not
 gaps", original stray reads (the guard box read among them) or an original crash. All 892 ran on the padded ROM of the tree before the last gap
 above: 778 identical, 114 differing, one of them by that gap. All 892 then ran on the current
 padded ROM: 779 identical, 113 differing; the gap's job is identical and every other job gives the
@@ -234,6 +239,14 @@ WRAM channel"), and what those bytes are:
 ranges, 39 insertions in the same 7 areas, 261,424 bytes moved, static check OK; SHA-1
 `a6cf85e3...`). An earlier build of this kind gave play_sword video, apu and spc identical and
 WRAM 0 frames with unexplained bytes; the current one was not run in the emulator.
+
+**Fields the builds test.** 43,435 symbolic fields hold a ROM address or a part of one. Rotate
+changes the value of 27,386, pad of 7,797, data-pad of 7,950, together 27,387; every one is
+checked against its moved target. No build changes the other 16,048
+(`python tools/dis/shiftcheck.py coverage DIR DIR DIR --list FILE` lists them): 9,349 are relative
+branches that move together with their target, 61 are bank bytes (nothing changes bank), and the
+targets of 6,638 never move: they lie in fixed files, in the boot program and in a few files that
+no build shifts. For those the check shows only that they still hold the original value.
 
 **Modified builds** (`--mod`, docs/modding.md):
 
@@ -554,13 +567,15 @@ executed"), and 75 more for code that all of these left ("Jobs aimed at the rema
 The 892 jobs are in `tools/emu/joblists/selection.jsonl` and their results on the rotated and the
 padded ROM in `tools/emu/joblists/selection_rot.tsv` and `selection_pad.tsv`; [emulator-harness.md](emulator-harness.md#the-selection-892-jobs)
 describes the list and gives the commands that make the states, run it on the original and a moved
-ROM and compare the results with the recorded ones. The 140 later jobs are in
+ROM and compare the results with the recorded ones. The 141 later jobs are in
 `tools/emu/joblists/unexecuted.jsonl` (results in `unexecuted_rot.tsv` and `unexecuted_pad.tsv`);
 [emulator-harness.md](emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)
 gives the same for them. With tracked tools and files only, from a fresh clone, all 892 ran on the
 original, the rotated ROM (all 892 as recorded) and the padded ROM (779 identical, 113 differing,
-the rows of `selection_pad.tsv`). All 140 later jobs ran with tracked tools on the same three
-ROMs, from states rebuilt with `mkstate.py`, and gave every recorded row.
+the rows of `selection_pad.tsv`). All 141 later jobs ran with tracked tools on the same three
+ROMs, from states rebuilt with `mkstate.py`, and gave every recorded row. The counts in this section
+are those of the first runs; the jobs changed since, and the counts now, are under
+[What the jobs did, checked](#what-the-jobs-did-checked).
 
 **Earlier runs.** The first 103 jobs (242,100 frames on each ROM: 40 events, 32 doors, 13 forced
 boss fights, 9 spell jobs, 5 landings and flights, 2 weapon jobs, a save over an existing file
@@ -686,9 +701,8 @@ no compared run had executed. What they force:
 
 - Flammie's automatic flight (event opcode `$1F`, sub-operations 3 and 4), and free flight alone
   and with two characters;
-- random input on a second pad (`pad2_1`, `pad2_3`); nothing was plugged into port 2 in these runs,
-  so that input never reached the game and the two jobs are plain play (the second controller is
-  exercised by `port2_pad` of the next set);
+- random input on a second pad (`pad2_1`, `pad2_3`; in their first runs nothing was plugged into
+  port 2, so that input never reached the game; now a pad is);
 - the ring menu's settings screens, with inputs that cancel and revert;
 - boss fights poked into particular states: Doom's Wall and Wall Face with their eyes killed,
   the Mana Beast's death and the staff roll after it, Mech Rider with buffs, Great Viper killed,
@@ -790,8 +804,9 @@ force:
 - monster type `$2D` and its group spell (AI opcode `$EA`, `Ai_OpCastSpellOnGroup`): an armed
   chest with trap kind 7 turns into type `$2D` (`t2D_idle`, `t2D_blind`, `chest2D_5`);
 - chests and their traps, opened through the game's own chest event (event `$001`) with the trap
-  kind and the opener's agility poked so the trap arms: trap kinds 1, 3, 4, 5 and 8 (`trap_k*`),
-  and an opening with a full inventory (`chestopen_k7`, through the event's system opcode alone);
+  kind and the opener's agility poked so the trap arms: trap kinds 1, 3, 4, 5 and 8 (`trap_k*`; for
+  kind 8 the chest script ends without a trap), and an opening with a full inventory (`chestopen_k7`,
+  through the event's system opcode alone);
 - walking onto map triggers: the leader is placed next to a trigger tile once the door transition
   has ended and walks onto it. On map `$010` the tile is an ordinary door (`trig_m010_door`, door
   `$003` to map `$083`); map `$14F` has an empty trigger list and shared trigger tiles, so its
@@ -879,7 +894,8 @@ force:
   the generator held; the weapon orb drop from a safely opened chest, with the orb count below and
   at its limit; and a monster of level 48 that leaves a chest;
 - the AI: script positions set to instructions that occur once each in the scripts of four types,
-  AI-controlled characters charging, and the group spell of type `$2D` with a monster as target;
+  AI-controlled characters charging, and the group spell of type `$2D` with a monster as target (it
+  is refused; the cast itself is in `ai_group_monsters_slot4`, added later);
 - event opcodes injected into a script: the re-equip operation (`1F 08`), the soft reset
   (`1F 07`), and party removals and additions in an order that leaves the first character out;
   and a shop sale with the gold just below its cap;
@@ -1003,6 +1019,56 @@ Not checked one by one in this set (classified by the frames and channels of the
 - roaming-fortress contact video frame 2,721 (in the stretch where the sound state is one poll
   apart; `ppu` identical);
 - which write destroys the stack page in the original's crash on map `$1F0` (frame 1,532).
+
+### What the jobs did, checked
+
+Counts now: of the 141 later jobs 64 are identical and 77 differ on the rotated ROM, 119 and 22 on the
+padded ROM; of the 892 jobs 655 and 237 on the rotated, 779 and 113 on the padded ROM. The new differences
+are of the known kinds. `pad2_3` differs only in the window editor's two colours (dumped on both
+ROMs), and `manasword`, which equips its weapons since the repair of the `weapons` profile, in single
+CGRAM-only frames (kind 3, one of 16 dumped). `weapons2_w_m028` on the rotated ROM shows the pattern of
+kinds 1 and 7: single sound chip frames, equal sound writes and the same number of port reads (not
+traced).
+
+Two ROMs that agree prove something about a piece of code only if the job really ran it. Every job
+of both lists says in `require` what it must have done (map reached, script started, instruction
+executed, boss type present, spell cast), `jobcmp.py` checks it on each ROM, and a job that misses
+it has failed ([emulator-harness.md](emulator-harness.md#what-a-job-must-have-done)). The first check
+on the original ROM found these jobs that did not do what they were made for or what their name or the
+text above says. "Repaired" jobs were changed until the original ROM did it, then run again on all
+three ROMs; their rows in the result files are the new ones.
+
+| Job | What was wrong | Now |
+|---|---|---|
+| `pad2_1`, `pad2_3`, `misc1_pad2_s0`, `_s1`, `_s2` | input for a second pad with nothing in controller port 2 | repaired: a pad is plugged in, and its buttons are seen in the game's own pad word |
+| `trap_doom_a`, `trap_doom_c` | the chest opened without a trap: no Doom | repaired (seed) |
+| `chest2D_5` | trap kind 7 never armed, so no type `$2D` appeared | repaired (seed) |
+| `chest3_k1_m0D3`, `trap_k8_7719`, `trap_orb_b` | no chest was opened | repaired (seed; for the first also the hooks that start the chest event) |
+| `trap_orb_c` | the chest opened without a trap | repaired (seed) |
+| `drop_rand0_t3D` | the chest was armed, so nothing dropped | repaired (the monsters' hpMax makes the chest safe) |
+| `defeat_lv48` | no chest was rolled | repaired (chest chance and trap kind held) |
+| `moon_absorb` | the absorb branch was not reached | repaired (seed) |
+| `lumina_girl`, `manamagic` | the girl's spells asked for were not cast: the bytes of known spells left out one of her three, and `lumina_girl` picked the ring entry of Undine | repaired (all known, right entry, seed) |
+| `rare2_lumina`, `spells2_door_08E` | the third Lumina spell, any spell at all: not cast | repaired (seed) |
+| `flight3_land_s4` | Flammie had not landed when the job ended | repaired (7,000 frames) |
+| `weapons2_w_m028` | the ring entry was picked once, which only marks it: no weapon was ever equipped | repaired (`profiles2.py` presses twice) |
+| `ai_group_monsters` | the group spell was not cast (below) | kept as the negative control of `ai_group_monsters_slot4` |
+| `trap_k8_7719`, `trap_orb_b`, `trap_orb_c`, `trap_orb_hpFF` | trap kind 8 does not give the weapon orb: the chest script ends without a trap | relabelled; `orb_drop_safe` runs `Treasure_GiveWeaponOrb` |
+| `orb_drop_incomplete` | the chest is armed, nothing drops | relabelled; `orb_drop_safe` does it |
+| `drop_rand0_t05` | the second drop is not possible with the data | relabelled |
+| `menu_settings` | the editors are left without reverting | relabelled; `menu_select_revert` reverts |
+| `roam_frozen` | the frozen flag is held during cannon travel, where nothing reads it | relabelled; `roam_contact` counts it down |
+| `roam_side`, `roam_far` | the overhead view of the roaming fortress is not drawn | relabelled (table below) |
+| `spells1_*` (11 of 13), `mtest_play_s1` | random presses in the ring menu, no spell cast | relabelled: they claim the ring menu only |
+
+**The group spell on monsters.** `Ai_OpCastSpellOnGroup` (C1:1E98) tests slot 3 for each of the three
+members of the monster group and refuses the caster as its own target. With the caster in slot 3
+(`ai_group_monsters`, with target B = 3 or 4) the branch at C1:1ED2 is taken
+every time, C1:1ED4 is not executed and the script goes on without a cast. With the caster in slot
+4, target B = 3, the script on the group spell of type `$2D` and 99 MP (`ai_group_monsters_slot4`),
+C1:1ED4 is executed; before the dispatch `spellTargetCount` is 3 and `spellTargets` is `04 05 06`,
+the slots 3, 4 and 5 stored as slot + 1. The spell costs 8 MP and sets its status bit on all three.
+The original, the rotated and the padded ROM do the same.
 
 ### Timing differences (proven)
 
@@ -1299,10 +1365,19 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
     two status-screen inputs 58,355 (30.6 %).
   - Every run compared on the final ROMs (the rotated ROM `291838f1...` and the padded ROMs of
     "Jobs run on both ROMs": the recorded inputs, the forced runs, the 892 jobs, the 45, 20 and 75
-    jobs aimed at code no comparison had executed, their second runs and dumps) executes 178,067
-    (93.28 %); without the 75 jobs it was 175,381 (91.87 %), without the 20 173,792 (91.04 %),
-    without the 45 168,233 (88.1 %). That is also every code byte that any comparison has
+    jobs aimed at code no comparison had executed, their second runs and dumps, and the repaired
+    jobs) executes 178,100 (93.30 %). Before the repairs it was 178,067 (93.28 %), without the 75 jobs
+    175,381 (91.87 %), without the 20 173,792 (91.04 %), without the 45 168,233 (88.1 %). That is
+    also every code byte that any comparison has
     executed, on older builds included, so nothing rests on runs of older builds.
+  - **This counts bytes executed, not outcomes.** A branch counts as covered when it ran once,
+    whichever way it went. Of the 7,922 conditional branches in the ROM's code the two job lists
+    execute 7,263; 3,789 of those are seen both taken and not taken for certain and 6,413 at most (52
+    to 88 %), 446 were always taken and 404 never.
+    (`jobcmp.py branches` on the code/data log, which marks where a taken branch arrives and not the
+    branch itself, hence the range; an exact count needs an instruction trace of both lists.)
+  - The boot program is not in it. It runs from RAM (7E:8000 on), and the 190,897 bytes and the logs
+    are of the ROM; nor are the two routines that run only as copies in RAM (dead-code.md).
   - The recorded inputs and the 892 jobs read 303,963 of the 1,906,255 non-code bytes as data
     (15.9 %).
   - Before the 45 jobs, all emulator runs together, compared or not, had executed 88.7 % of the
@@ -1310,21 +1385,24 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
     74.7 %, the forced runs the rest).
   - The figures come from the emulator CDL logs of the original ROM's side. play_sword extends
     sword and has no separate log.
-  - Code that no compared run executes is checked statically only: 12,830 bytes (6.72 %).
+  - Code that no compared run executes is checked statically only: 12,797 bytes (6.70 %).
     - 9,452 of them cannot run on this cartridge: 7,991 in 301 routines that nothing can reach
       (opcode and command handlers no script uses, routines with no reference, routines selected
       only by values the data never holds) and 1,461 in parts of live routines that only such
       values reach (missile kinds, tile animation modes, Fx engine paths, animation commands,
       wave-scrolled layers, AI actions) or that follow their last return. They are listed, with
       the evidence, in [dead-code.md](dead-code.md).
-    - 3,378 can run but no input or job reached them. They are listed exactly in
+    - 3,345 can run but no input or job reached them. They are listed exactly in
       [Code that can run and no comparison executed](#code-that-can-run-and-no-comparison-executed)
       below; they include the two routines that run only from RAM (dead-code.md).
 - **What the static check sees.** It sees every operand and every pointer field the database
-  knows about. It cannot see a pointer that nobody marked:
+  knows about, and proves its value. It cannot see a pointer that nobody marked, or a wrong bank:
   - a raw 16-bit immediate used as an address;
   - a pointer inside a codec binary whose codec does not report it;
-  - an address computed by arithmetic from a bank start.
+  - an address computed by arithmetic from a bank start;
+  - a wrong bank: a 16-bit field does not say its bank. For 25,663 fields (pointer words, jump
+    tables, 16-bit immediates) the bank comes from the database; for 142 of the immediates
+    nothing next to them in the code confirms it (`imm16-bank` lines of `shift-report.txt`).
 
   Those are what the runtime check finds.
 - **Room taken from fill runs.** The padded builds take room from a fill run that ends an object
@@ -1355,7 +1433,7 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
 
 ### Code that can run and no comparison executed
 
-This is the exact remainder of the coverage figures above: the 3,378 code bytes that are not on
+This is the exact remainder of the coverage figures above: the 3,345 code bytes that are not on
 [dead-code.md](dead-code.md) and that no run compared on the original and a moved ROM executed. It
 is what the comparison does not prove at run time; those bytes are named, commented and
 relocation-checked from the source alone. `python tools/emu/unexec.py` lists routines by
@@ -1365,7 +1443,7 @@ By module:
 
 | Module | Not executed | Cannot run | Can run |
 |---|---:|---:|---:|
-| `ai` | 3,877 | 3,804 | 73 |
+| `ai` | 3,868 | 3,804 | 64 |
 | `fx` | 1,338 | 1,051 | 287 |
 | `object` | 1,206 | 1,052 | 154 |
 | `magic` | 1,033 | 855 | 178 |
@@ -1374,7 +1452,7 @@ By module:
 | `bosses` | 958 | 533 | 425 |
 | `cutscene` | 636 | 603 | 33 |
 | `system` | 292 | 172 | 120 |
-| `party` | 280 | 0 | 280 |
+| `party` | 256 | 0 | 256 |
 | `worldmap` | 270 | 0 | 270 |
 | `ringmenu` | 228 | 155 | 73 |
 | `combat` | 218 | 25 | 193 |
@@ -1383,9 +1461,9 @@ By module:
 | `text` | 73 | 0 | 73 |
 | `sound` | 70 | 21 | 49 |
 | `shop` | 48 | 0 | 48 |
-| **Total** | **12,830** | **9,452** | **3,378** |
+| **Total** | **12,797** | **9,452** | **3,345** |
 
-The 34 routines with 24 or more such bytes (1,324 bytes together), with what runs the bytes. No
+The 33 routines with 24 or more such bytes (1,298 bytes together), with what runs the bytes. No
 job was made for them:
 
 | Routine | Bytes | What runs them (from the code) |
@@ -1411,18 +1489,16 @@ job was made for them:
 | `Party_StartEntryWalk` | 31 | the entry walk branches at C1:DD83 and C1:DDC5 (door kinds) |
 | `Text_PutChar` | 28 | a line full inside a substring (`dialogueFlags` bit 3, C0:17E5) |
 | `Object_SortDrawLists` | 28 | 11 or more objects in one draw list (C0:E96F-E976) |
-| `Controller_ReassignCharacter` | 26 | the branches at C0:BDFA, BE08, BE1E, BE30 and BE8D/BE94 |
 | `Character_ChargeAttack` | 25 | the branches at C0:B365-B37A and C0:B438 |
 | `WorldMap_RowUnpacker`, `Lz_CopyLoopTemplate` | 49, 42 | they run only as copies in RAM, which a coverage file of the ROM cannot mark (dead-code.md, "Runs from RAM") |
 
-The other 322 routines have under 24 such bytes each, 2,054 bytes together, almost all single
-branches. For six conditions a job was made and the code still did not run that way:
+The other 321 routines have under 24 such bytes each, 2,047 bytes together, almost all single
+branches. For five conditions a job was made and the code still did not run that way:
 
 | Code | Bytes | Condition | What blocked it |
 |---|---:|---|---|
-| `WorldMap_DrawRoamingSprite` C2:B1F3-B1F6 | 4 | the roaming sprite on screen in the overhead view (`flightView` bit 7) | the test at C2:B1EF is reached only for a visible roamer; with the view held for 100 frames no frame reached it, and which earlier exit was taken was not traced |
+| `WorldMap_DrawRoamingSprite` C2:B1F3-B1F6 | 4 | the roaming sprite on screen in the overhead view (`flightView` bit 7) | the only caller, `World_BuildOam`, tests the same bit and returns before the call (C1:FDE9-FDEB), so the routine is never entered in that view |
 | `Treasure_GiveDrop` C8:E1D5-E1D8 | 4 | drop kind 0 taking the second drop | no drop record of types `$00`-`$7F` selects it (dead-code.md, "Not decided") |
-| `Ai_OpCastSpellOnGroup` C1:1ED4-1EDC | 9 | a monster of slots 3-5 accepted as target | the branch at C1:1ED2 skipped all three slots in the job; the validity test was not read |
 | `Hud_DrawFrames` C1:E15C-E15D | 2 | character 1 present, character 0 absent and character 2's slot state exactly 0 | a removed character's slot holds `$80`, never 0 |
 | `TileAnim2_MirrorWide`, `TileAnim2_WideShiftColumnsUp` without held mode bytes | - | the build loop of map `$1F0` reading modes 13 and 14 by itself | the frames it builds overwrite the record slots, and in the original neither mode came up before the crash; the code ran with the mode bytes held, so it is not in the remainder |
 | `Treasure_GiveWeaponOrb` through the trap kind | - | a chest with trap kind 8 | the chest script returns for kind 8 and a safe opening clears the reward byte; the routine ran after an orb drop instead, so it is not in the remainder |
