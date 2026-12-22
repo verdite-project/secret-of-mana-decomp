@@ -388,7 +388,8 @@ for code that no other comparison executed are in `tools/emu/joblists/unexecuted
 RAM addresses, values, frame numbers, event numbers and input names; the 45, 20 and 75 jobs of
 relocation.md in that order, and one that casts the group spell). Their recorded results on the two moved ROMs are
 `tools/emu/joblists/unexecuted_rot.tsv` (64 identical, 77 differ) and `unexecuted_pad.tsv` (119
-identical, 22 differ), in the form `summary --expect` compares (see [The selection](#the-selection-892-jobs)).
+identical, 22 differ); `unexecuted_datapad.tsv` holds those on the data-padded ROM (119 identical,
+22 differ). All are in the form `summary --expect` compares (see [The selection](#the-selection-892-jobs)).
 From a clean tree, with the original ROM as `baserom.sfc`:
 
 ```
@@ -563,7 +564,8 @@ With one ROM B, leave out its `--b` (and `--b` on `summary`); with two, `summary
 `--b NAME` and refuses to run without it. `summary` ends with `rot: 655 identical, 237 differ`
 (`pad: 779 identical, 113 differ`) and, with `--expect`, the number of jobs whose result is not the
 recorded one (exit status 1 if there is any). `tools/emu/joblists/selection_rot.tsv` and
-`selection_pad.tsv` hold the recorded result of every job on the rotate and the pad ROM, in the form `summary` compares: per
+`selection_pad.tsv` hold the recorded result of every job on the rotate and the pad ROM
+(`selection_datapad.tsv` on the data-pad ROM: 760 identical, 132 differ), in the form `summary` compares: per
 channel `=` or the number of differing frames and the first one (`spcio`: the first differing block
 of 1,024 port reads and its frame), and the run length (`A/B` for the three jobs whose runs end at
 the original's own crash in different frames on the two ROMs). Which kind of difference each of

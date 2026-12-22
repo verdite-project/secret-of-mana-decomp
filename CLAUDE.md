@@ -98,8 +98,8 @@ python tools/emu/jobcmp.py summary OUT --b NAME --expect FILE           # compar
 ```
 
 Job lists with recorded results (`tools/emu/joblists/`): `selection.jsonl` (892 jobs;
-`selection_rot.tsv`, `selection_pad.tsv`) and `unexecuted.jsonl` (141 jobs;
-`unexecuted_rot.tsv`, `unexecuted_pad.tsv`). `docs/emulator-harness.md` has the commands.
+`selection_rot.tsv`, `selection_pad.tsv`, `selection_datapad.tsv`) and `unexecuted.jsonl` (141 jobs;
+`unexecuted_rot.tsv`, `unexecuted_pad.tsv`, `unexecuted_datapad.tsv`). `docs/emulator-harness.md` has the commands.
 
 **Every proof must be rerunnable from tracked files.** A figure written in a doc (a SHA-1, a job
 count, a coverage figure) must come from a command a reader can run on a fresh clone plus the ROM.
