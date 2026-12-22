@@ -186,9 +186,10 @@ Start at [docs/README.md](docs/README.md). The main pages:
   colour-math kind on another register), in the window editor's colour triple and tilesets read
   past bank DF (now also on map `$154`), and in one forced state no door or script reaches,
   where an original build loop runs over a whole ROM bank and crashes; no new gap. The 892 jobs
-  are in `tools/emu/joblists/selection.jsonl` (with their results on the rotated and the padded
-  ROM in `selection_rot.tsv` and `selection_pad.tsv`) and the 141 later jobs in
-  `tools/emu/joblists/unexecuted.jsonl` (results in `unexecuted_rot.tsv`, `unexecuted_pad.tsv`);
+  are in `tools/emu/joblists/selection.jsonl` (with their results on the rotated, the padded
+  and the data-padded ROM in `selection_rot.tsv`, `selection_pad.tsv` and `selection_datapad.tsv`) and the 141 later jobs in
+  `tools/emu/joblists/unexecuted.jsonl` (results in `unexecuted_rot.tsv`, `unexecuted_pad.tsv`,
+  `unexecuted_datapad.tsv`);
   all can be run again from the ROM
   alone ([docs/emulator-harness.md](docs/emulator-harness.md#the-selection-892-jobs)).
   Timing differs at all
