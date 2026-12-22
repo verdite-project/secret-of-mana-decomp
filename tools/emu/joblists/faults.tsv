@@ -1,0 +1,75 @@
+# Relocation faults to put back (docs/emulator-harness.md, "The sample"; tools/emu/faults.py says what an edit is).
+# known: a gap that once passed the static check. choose, measure: made up by `faults.py pick --seed 20261221`,
+# to choose the job lists by, and to measure them with. Addresses are those of the original ROM.
+# id	group	layout	edits	why
+null_burst_colours	known	rot	bank DC:FB29 C8	a zero word (no colours) taken for a pointer
+biased_type_records	known	rot	old D0:0F67 2; old D0:0F77 2; old D0:0F87 2; old D0:0F6B 2; old D0:0F7B 2; old D0:0F8B 2; old D0:0F6D 2; old D0:0F7D 2; old D0:0F8D 2	pointers below their tables in the type records $F6-$F8, left as numbers
+frame_bank	known	rot	bank D0:0202 D3; bank D0:02E2 D3; bank D0:03F2 D3; bank D0:0EA2 D2	frame words of four type records taken for the wrong bank
+held_frame	known	rot	old C1:6A38 2; old C1:6AA8 2; old C1:6B14 2	frame words after a held frame of the set-up sprite scripts, not reported by the codec
+tile_page_3F	known	rot	db seeds.txt - align DC:FC05-DD:0000; db seeds.txt - unit DC:FC05-DD:0000	tile page read by number past the fixed part of bank DC
+tile_word_FFE0	known	pad	db seeds.txt - align D9:FFE0-DA:0000; db modules/data/data.txt - D9:FFE0 +$20	last tile of bank D9 streamed through a stale word
+unit_split	known	pad	db seeds.txt - unit D2:C900-D2:E536; db unread_fill.txt + D2:DA80 D2:DB80  unread	a table and the bytes read past its end, moved apart (the build took room inside a unit)
+burst_fill	known	pad	db seeds.txt ~ unit DC:FA8B-DC:FC05 => unit DC:FA8B-DC:FBE1; db unread_fill.txt + DC:FBE1 DC:FC05  unread	hidden sprites at the end of a table taken for free space
+packed_stream_end	known	pad	db seeds.txt - unit DB:44B2-DB:5B9F; db seeds.txt - unit DB:D989-DB:DE40; db seeds.txt - unit DB:E617-DB:E909	the byte after a packed stream, which the unpacker stores
+weapon_type_names	known	rot	old C7:7BB7 16	table of text addresses left as numbers
+ring_window_texts	known	rot	old D0:D595 2; old D0:D59C 2; old D0:D5B0 2	text addresses in registers, left as numbers
+ring_frame_tiles	known	rot	old D0:CE09 2	base of a DMA source, left as a number
+controller_widget	known	rot	old C7:6E20 2	widget record address in a register, left as a number
+tile_anim_moved	known	rot	db modules.txt ~ data/tile_anim.s                   fixed => data/tile_anim.s	pointer words read as tile pages, not kept at their address
+rot_bank_worldmap_C0A0C5	choose	rot	bank C0:A0C5 C8	codec16
+rot_bank_menu_C033D6	measure	rot	bank C0:33D6 C2	ptr16
+rot_bank_data_D36BDC	choose	rot	bank D3:6BDC CA	codec16
+rot_bank_fx_DCFD56	measure	rot	bank DC:FD56 D1	codec16
+rot_bank_system_C0FFEC	choose	rot	bank C0:FFEC D0	ptr16
+rot_bank_bosses_C2D8E6	measure	rot	bank C2:D8E6 D2	codec16
+rot_base_object_C2086D	choose	rot	old C2:086D 3	long
+rot_base_party_C0EC76	measure	rot	old C0:EC76 3	long
+rot_base_event_C1E7F3	choose	rot	old C1:E7F3 3	long
+rot_base_field_C1E48C	measure	rot	old C1:E48C 3	long
+rot_base_sound_C300F2	choose	rot	old C3:00F2 3	long
+rot_base_bosses_C28E08	measure	rot	old C2:8E08 3	long
+rot_code_cutscene_C9FFEF	choose	rot	old C9:FFEF 2	jumptable
+rot_code_ai_C12403	measure	rot	old C1:2403 2	jumptable
+rot_code_shop_C07ACF	choose	rot	old C0:7ACF 2	jumptable
+rot_code_fx_C13B38	measure	rot	old C1:3B38 2	jumptable
+rot_imm_system_C14C53	choose	rot	old C1:4C53 2	imm16
+rot_imm_bosses_C27518	measure	rot	old C2:7518 2	imm16
+rot_imm_magic_C8E712	choose	rot	old C8:E712 2	imm16
+rot_imm_actor_C0ED88	measure	rot	old C0:ED88 2	imm16
+rot_imm_worldmap_C2B77E	choose	rot	old C2:B77E 2	imm16
+rot_imm_field_C2D018	measure	rot	old C2:D018 2	imm16
+rot_imm_menu_C75F3A	choose	rot	old C7:5F3A 2	imm16
+rot_imm_fx_DCF994	measure	rot	old DC:F994 2	imm16
+rot_number_menu_C037FE	choose	rot	bank C0:37FE C0	data-ptr
+rot_number_object_C21605	measure	rot	bank C2:1605 C2	imm-code
+rot_number_fx_C1400E	choose	rot	bank C1:400E C1	imm-code
+rot_number_data_C7FA7C	measure	rot	bank C7:FA7C C7	data-ptr
+rot_table_object_C200EE	choose	rot	old C2:00EE 2; old C2:00F0 2; old C2:00F2 2; old C2:00F4 2; old C2:00F6 2; old C2:00F8 2; old C2:00FA 2; old C2:00FC 2; old C2:00FE 2; old C2:0100 2; old C2:0102 2; old C2:0104 2; old C2:0106 2; old C2:0108 2; old C2:010A 2; old C2:010C 2; old C2:010E 2; old C2:0110 2; old C2:0112 2; old C2:0114 2; old C2:0116 2; old C2:0118 2; old C2:011A 2; old C2:011C 2; old C2:011E 2; old C2:0120 2; old C2:0122 2; old C2:0124 2; old C2:0126 2; old C2:0128 2; old C2:012A 2; old C2:012C 2; old C2:012E 2; old C2:0130 2; old C2:0132 2; old C2:0134 2; old C2:0136 2; old C2:0138 2; old C2:013A 2; old C2:013C 2; old C2:013E 2; old C2:0140 2; old C2:0142 2; old C2:0144 2; old C2:0146 2; old C2:0148 2; old C2:014A 2; old C2:014C 2; old C2:014E 2; old C2:0150 2; old C2:0152 2; old C2:0154 2; old C2:0156 2; old C2:0158 2; old C2:015A 2; old C2:015C 2; old C2:015E 2; old C2:0160 2; old C2:0162 2; old C2:0164 2; old C2:0166 2; old C2:0168 2; old C2:016A 2; old C2:016C 2; old C2:016E 2; old C2:0170 2; old C2:0172 2; old C2:0174 2; old C2:0176 2; old C2:0178 2; old C2:017A 2; old C2:017C 2; old C2:017E 2; old C2:0180 2; old C2:0182 2; old C2:0184 2; old C2:0186 2; old C2:0188 2; old C2:018A 2; old C2:018C 2; old C2:018E 2; old C2:0190 2; old C2:0192 2; old C2:0194 2; old C2:0196 2; old C2:0198 2; old C2:019A 2; old C2:019C 2	codec16
+rot_table_combat_C04E2B	measure	rot	old C0:4E2B 2; old C0:4E2D 2; old C0:4E2F 2	ptr16
+rot_table_data_D1E739	choose	rot	old D1:E739 2; old D1:E73C 2; old D1:E73F 2	codec16
+rot_table_menu_C033B5	measure	rot	old C0:33B5 3; old C0:33B8 3; old C0:33BB 3; old C0:33BE 3; old C0:33C1 3; old C0:33C4 3; old C0:33C7 3; old C0:33CA 3; old C0:33CD 3	ptr24
+rot_table_worldmap_C2B7A4	choose	rot	old C2:B7A4 2; old C2:B7A6 2; old C2:B7A8 2; old C2:B7AA 2; old C2:B7AC 2; old C2:B7AE 2; old C2:B7B0 2; old C2:B7B2 2; old C2:B7B4 2; old C2:B7B6 2; old C2:B7B8 2; old C2:B7BA 2	ptr16
+rot_table_bosses_DCE489	measure	rot	old DC:E489 2; old DC:E48B 2; old DC:E48D 2; old DC:E48F 2; old DC:E491 2; old DC:E493 2; old DC:E495 2; old DC:E497 2; old DC:E499 2; old DC:E49B 2; old DC:E49D 2; old DC:E49F 2; old DC:E4A1 2; old DC:E4A3 2; old DC:E4A5 2; old DC:E4A7 2	codec16
+rot_word_worldmap_C0A135	choose	rot	old C0:A135 2	codec16
+rot_word_bosses_C2E921	measure	rot	old C2:E921 2	codec16
+rot_word_fx_DCFB25	choose	rot	old DC:FB25 2	codec16
+rot_word_bosses_C2E896	measure	rot	old C2:E896 2	codec16
+rot_word_combat_C05E5F	choose	rot	old C0:5E5F 2	ptr16
+rot_word_data_C8418C	measure	rot	old C8:418C 2	codec16
+rot_word_combat_C05DEF	choose	rot	old C0:5DEF 2	ptr16
+rot_word_field_C0BC94	measure	rot	old C0:BC94 3	ptr24
+pad_bank_bosses_C2F004	choose	pad	bank C2:F004 C2	ptr16
+pad_bank_bosses_C2EFF8	measure	pad	bank C2:EFF8 C2	ptr16
+pad_base_system_C14C8B	choose	pad	old C1:4C8B 3	long
+pad_base_menu_C764FA	measure	pad	old C7:64FA 3	long
+pad_base_field_C2A740	choose	pad	old C2:A740 3	long
+pad_code_fx_C136CE	measure	pad	old C1:36CE 2	jumptable
+pad_code_ai_C1227B	choose	pad	old C1:227B 2	jumptable
+pad_imm_actor_C2AEF8	measure	pad	old C2:AEF8 2	imm16
+pad_imm_fx_D3FD9A	choose	pad	old D3:FD9A 2	imm16
+pad_imm_field_C2CED1	measure	pad	old C2:CED1 2	imm16
+pad_table_data_D02FAA	choose	pad	old D0:2FAA 2; old D0:2FB2 2; old D0:2FBA 2; old D0:2FC2 2; old D0:2FCA 2; old D0:2FD2 2	codec16
+pad_table_data_D0322A	measure	pad	old D0:322A 2; old D0:3232 2; old D0:323A 2; old D0:3242 2; old D0:324A 2; old D0:3252 2	codec16
+pad_word_data_C17A56	choose	pad	old C1:7A56 2	codec16
+pad_word_data_D20606	measure	pad	old D2:0606 2	codec16
+pad_word_data_D30318	choose	pad	old D3:0318 2	codec16

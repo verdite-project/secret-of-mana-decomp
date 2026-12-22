@@ -1,202 +1,289 @@
-# For a milestone: `movedcheck.py DIR --list` this file. Lines: LIST ID  # what the job was chosen for.
-# Chosen by `jobcmp.py sample` (docs/emulator-harness.md, "The sample"). 200 jobs, 695600 frames per ROM.
-selection.jsonl events1_ev_6DB_s1  # action event, coverage set legit, group events1 of selection.jsonl, input blind, pad: differs in ppu, requires event, rot: differs in ppu, state party3w
-selection.jsonl events1_ev_69F_s1  # pad: differs in video+ppu, rot: differs in video+ppu
-selection.jsonl events1_ev_5F2_s1  # rot: differs in apu+spc+ppu+spcio
-selection.jsonl events1_ev_421_s1  # rot: differs in apu+spc+spcio
-selection.jsonl events1_ev_424_s1  # 3003 code bytes no job above runs
-selection.jsonl events1_ev_307_s1  # 880 code bytes no job above runs
-selection.jsonl events1_ev_23E_s1  # 274 code bytes no job above runs
-selection.jsonl events1_ev_5E9_s1  # 196 code bytes no job above runs
-unexecuted.jsonl reequip  # 195 code bytes no job above runs
-selection.jsonl events1_ev_5DA_s1  # 173 code bytes no job above runs
-selection.jsonl events1_ev_6D7_s1  # 161 code bytes no job above runs
-unexecuted.jsonl evop_a  # 124 code bytes no job above runs
-selection.jsonl events1_ev_5A5_s1  # 109 code bytes no job above runs
-selection.jsonl events1_ev_20F_s1  # 97 code bytes no job above runs
-selection.jsonl events1_ev_313_s1  # 96 code bytes no job above runs
-unexecuted.jsonl evop_b  # 89 code bytes no job above runs
-selection.jsonl events1_ev_66F_s1  # 74 code bytes no job above runs
-selection.jsonl events1_ev_5AB_s1  # 41 code bytes no job above runs
-selection.jsonl events1_ev_669_s1  # 40 code bytes no job above runs
-unexecuted.jsonl evop_c  # 36 code bytes no job above runs
-selection.jsonl events1_ev_047_s1  # 36 code bytes no job above runs
-selection.jsonl events1_ev_13A_s1  # 30 code bytes no job above runs
-selection.jsonl events1_ev_486_s1  # 21 code bytes no job above runs
-selection.jsonl events1_ev_41C_s1  # 20 code bytes no job above runs
-selection.jsonl events1_ev_244_s1  # 20 code bytes no job above runs
-selection.jsonl events1_ev_240_s1  # 20 code bytes no job above runs
-selection.jsonl events1_ev_253_s1  # 18 code bytes no job above runs
-selection.jsonl events1_ev_457_s1  # 10 code bytes no job above runs
-selection.jsonl events1_ev_3DF_s1  # 10 code bytes no job above runs
-selection.jsonl events1_ev_1C3_s1  # 10 code bytes no job above runs
-selection.jsonl events1_ev_1D1_s1  # 9 code bytes no job above runs
-selection.jsonl events1_ev_1BD_s1  # 7 code bytes no job above runs
-selection.jsonl t1_door_011_s1  # 6 code bytes no job above runs
-selection.jsonl events1_ev_6FB_s1  # 5 code bytes no job above runs
-selection.jsonl events1_ev_5B2_s1  # 5 code bytes no job above runs
-unexecuted.jsonl mr3_wall_buffs_r_low  # action warp, coverage set forced, field hooks, field pokes, field repoke, input none, pad: identical, port 2 none, requires actor, requires door, requires exec, rot: identical, state partyF
-unexecuted.jsonl trig_m14F_nextlist  # input press, option keys of press, option rounds of press, requires map
-unexecuted.jsonl mr1_buffs_r  # 368 code bytes no job above runs
-unexecuted.jsonl mr2_buffs_l  # 62 code bytes no job above runs
-unexecuted.jsonl mr3_wall_buffs_l_low  # 14 code bytes no job above runs
-unexecuted.jsonl mr2_buffs_l_low  # 14 code bytes no job above runs
-unexecuted.jsonl mr3_wall_buffs_r  # 6 code bytes no job above runs
-unexecuted.jsonl mr3_wall_buffs_l  # 6 code bytes no job above runs
-unexecuted.jsonl mr1_buffs_l  # 6 code bytes no job above runs
-unexecuted.jsonl mr3_wall  # 5 code bytes no job above runs
-unexecuted.jsonl status_flags  # action none, field inputs
-unexecuted.jsonl evop_d  # rot: differs in video+apu+spc+ppu+spcio
-unexecuted.jsonl tileanim2_m1F0_modes  # 189 code bytes no job above runs
-unexecuted.jsonl debug_combo  # 179 code bytes no job above runs
-unexecuted.jsonl hud_remove_boy  # 90 code bytes no job above runs
-unexecuted.jsonl mosaic  # 29 code bytes no job above runs
-selection.jsonl doors1_door_3FE_s1  # group doors1 of selection.jsonl, rot: differs in spc, state bushes_cut
-unexecuted.jsonl bg3_shift_direct  # requires ram
-selection.jsonl doors1_door_150_s1  # 1915 code bytes no job above runs
-selection.jsonl doors1_door_31A_s1  # 1655 code bytes no job above runs
-selection.jsonl doors1_door_09C_s1  # 1504 code bytes no job above runs
-selection.jsonl doors1_door_1E2_s1  # 1106 code bytes no job above runs
-selection.jsonl doors1_door_124_s1  # 225 code bytes no job above runs
-selection.jsonl doors1_door_3F6_s1  # 205 code bytes no job above runs
-selection.jsonl doors1_door_14C_s1  # 169 code bytes no job above runs
-selection.jsonl doors1_door_0AA_s1  # 135 code bytes no job above runs
-selection.jsonl doors1_door_2E8_s1  # 126 code bytes no job above runs
-selection.jsonl doors1_door_25C_s1  # 121 code bytes no job above runs
-selection.jsonl doors1_door_156_s1  # 108 code bytes no job above runs
-selection.jsonl doors1_door_080_s1  # 105 code bytes no job above runs
-selection.jsonl doors1_door_18B_s1  # 89 code bytes no job above runs
-selection.jsonl doors1_door_300_s1  # 79 code bytes no job above runs
-selection.jsonl doors1_door_118_s1  # 74 code bytes no job above runs
-selection.jsonl doors1_door_071_s1  # 72 code bytes no job above runs
-selection.jsonl doors1_door_3FC_s1  # 70 code bytes no job above runs
-selection.jsonl doors1_door_023_s1  # 60 code bytes no job above runs
-selection.jsonl doors1_door_302_s1  # 52 code bytes no job above runs
-selection.jsonl doors1_door_12C_s1  # 46 code bytes no job above runs
-selection.jsonl doors1_door_3BD_s1  # 39 code bytes no job above runs
-selection.jsonl doors1_door_189_s1  # 32 code bytes no job above runs
-unexecuted.jsonl pad3mask  # 28 code bytes no job above runs
-selection.jsonl doors1_door_109_s1  # 28 code bytes no job above runs
-selection.jsonl doors1_door_398_s1  # 26 code bytes no job above runs
-selection.jsonl doors1_door_304_s1  # 22 code bytes no job above runs
-selection.jsonl doors1_door_0F5_s1  # 21 code bytes no job above runs
-selection.jsonl doors1_door_065_s1  # 14 code bytes no job above runs
-selection.jsonl doors1_door_314_s1  # 12 code bytes no job above runs
-selection.jsonl doors1_door_026_s1  # 11 code bytes no job above runs
-selection.jsonl doors1_door_262_s1  # 10 code bytes no job above runs
-selection.jsonl doors1_door_19F_s1  # 10 code bytes no job above runs
-selection.jsonl doors1_door_3ED_s1  # 7 code bytes no job above runs
-selection.jsonl doors1_door_0CD_s1  # 7 code bytes no job above runs
-selection.jsonl doors1_door_1D5_s1  # 6 code bytes no job above runs
-unexecuted.jsonl roam_far  # action script, input fly, requires not_exec, rot: differs in video+apu+spc
-selection.jsonl misc2_save_over  # state party3w_saved
-unexecuted.jsonl debug_pos  # 227 code bytes no job above runs
-unexecuted.jsonl reset_soft  # 185 code bytes no job above runs
-unexecuted.jsonl remap  # 125 code bytes no job above runs
-unexecuted.jsonl ai_group_monsters_slot4  # 138 code bytes no job above runs
-unexecuted.jsonl ai_group_monsters  # 22 code bytes no job above runs
-unexecuted.jsonl roam_side  # 62 code bytes no job above runs
-unexecuted.jsonl analyzer_ea  # input castall, option all of castall, option combos of castall, option rounds of castall, requires cast, rot: differs in spc+ppu
-unexecuted.jsonl herb_0008  # input items, option max_items of items
-unexecuted.jsonl hexas_mode4  # 455 code bytes no job above runs
-selection.jsonl flight2_spotD1C  # action trigger, group flight2 of selection.jsonl, trigger $D00
-selection.jsonl spells1_door_060_s1  # group spells1 of selection.jsonl, input magic
-selection.jsonl spells1_door_000_s1  # 1085 code bytes no job above runs
-unexecuted.jsonl ai_force  # 156 code bytes no job above runs
-selection.jsonl spells1_door_020_s1  # 74 code bytes no job above runs
-selection.jsonl flight2_spotD06  # 66 code bytes no job above runs
-unexecuted.jsonl pad3_mtap  # field pad2, input fight, port 2 multitap, requires input2
-unexecuted.jsonl monst4000_m171  # field late_pokes
-unexecuted.jsonl mantis_metal_far  # 521 code bytes no job above runs
-unexecuted.jsonl orb_target  # 139 code bytes no job above runs
-unexecuted.jsonl fly_duo2  # 104 code bytes no job above runs
-unexecuted.jsonl mantis_ant_far  # 18 code bytes no job above runs
-unexecuted.jsonl sell_full  # input menu, option keys of menu
-unexecuted.jsonl roamv_sv  # rot: differs in video+apu+spc+ppu
-unexecuted.jsonl roamv_n  # input idle
-unexecuted.jsonl fly_auto_1F04  # rot: differs in video+apu+spc+spcio
-selection.jsonl misc2_name_040_s2  # 864 code bytes no job above runs
-unexecuted.jsonl forge_ok_s1  # 220 code bytes no job above runs
-unexecuted.jsonl defeat_lv48  # 74 code bytes no job above runs
-unexecuted.jsonl buy_00_gold  # 57 code bytes no job above runs
-unexecuted.jsonl fly_auto_1F03  # 36 code bytes no job above runs
-unexecuted.jsonl gold_sell  # 33 code bytes no job above runs
-unexecuted.jsonl moon_absorb_b  # 27 code bytes no job above runs
-unexecuted.jsonl roam_contact  # 46 code bytes no job above runs
-unexecuted.jsonl menu_select_revert  # 2486 code bytes no job above runs
-unexecuted.jsonl hexas_proj_all  # 162 code bytes no job above runs
-unexecuted.jsonl chest3_k1_m0D3  # field monster_hp, input chest, option charge_rate of chest, option fight_cast of chest
-selection.jsonl monsters2_m0FA_s2  # group monsters2 of selection.jsonl, option fight_cast of fight, pad: differs in video+spc, rot: differs in video+spc
-unexecuted.jsonl wskillup_m0D3  # option charge_rate of fight
-unexecuted.jsonl pad2_3  # port 2 pad
-selection.jsonl monsters2_m023_s1  # 321 code bytes no job above runs
-unexecuted.jsonl dispel_wall  # 163 code bytes no job above runs
-selection.jsonl monsters2_m0A2_s2  # 90 code bytes no job above runs
-selection.jsonl monsters2_m03E_s1  # 71 code bytes no job above runs
-unexecuted.jsonl mon_m19E  # 37 code bytes no job above runs
-unexecuted.jsonl dead1_items  # 33 code bytes no job above runs
-unexecuted.jsonl absorb_rev  # 32 code bytes no job above runs
-unexecuted.jsonl lunar_rand0  # 29 code bytes no job above runs
-selection.jsonl weapons2_i_m193  # 29 code bytes no job above runs
-selection.jsonl monsters2_m02A_s1  # 26 code bytes no job above runs
-unexecuted.jsonl mon_m03A  # 23 code bytes no job above runs
-unexecuted.jsonl menu_settings  # 37 code bytes no job above runs
-selection.jsonl spells2_door_04A  # group spells2 of selection.jsonl, input cast, pad: differs in spc
-selection.jsonl spells2_door_17E  # 40 code bytes no job above runs
-selection.jsonl flight3_land_s5  # input drum, option entry of drum, option land of drum, rot: differs in video+spc+ppu
-unexecuted.jsonl manasword  # input weapons, option per of weapons
-selection.jsonl misc1_pad2_s2  # 386 code bytes no job above runs
-unexecuted.jsonl ai_charge  # 191 code bytes no job above runs
-unexecuted.jsonl javelin_m028  # 175 code bytes no job above runs
-unexecuted.jsonl skillup_m03A  # 161 code bytes no job above runs
-unexecuted.jsonl manamagic_sword  # 40 code bytes no job above runs
-unexecuted.jsonl chestopen_k7  # 38 code bytes no job above runs
-selection.jsonl misc1_pad2_s1  # 24 code bytes no job above runs
-unexecuted.jsonl tileanim2_m1F0_long  # rot: differs in video+spc+map+spcio+length
-unexecuted.jsonl trap_k3_7714  # group trap of unexecuted.jsonl, input seq, option phases of seq, rot: differs in spc+spcio
-selection.jsonl bosses2_t78_m0F4_f1_s2  # group bosses2 of selection.jsonl, pad: differs in video+spc+ppu, rot: differs in video+spc+ppu+spcio
-unexecuted.jsonl drop_t3D  # group drop of unexecuted.jsonl
-unexecuted.jsonl boss_t62  # group boss of unexecuted.jsonl
-selection.jsonl bosses2r_t7B_m0CC_f0_s1  # group bosses2r of selection.jsonl
-selection.jsonl bosses2_t69_m145_f4_s2  # rot: differs in video+apu+spc+map+ppu+spcio+length
-selection.jsonl bosses2r_t68_m04F_f0_s1  # 4266 code bytes no job above runs
-selection.jsonl bosses2_t71_m115_f0_s2  # 1051 code bytes no job above runs
-selection.jsonl bosses2_t5C_m08F_f3_s1  # 971 code bytes no job above runs
-selection.jsonl bosses2_t79_m0F5_f6_s2  # 866 code bytes no job above runs
-selection.jsonl bosses2_t7F_m0FD_f8_s1  # 777 code bytes no job above runs
-selection.jsonl bosses2_t6E_m0EE_f1_s2  # 680 code bytes no job above runs
-selection.jsonl bosses2_t57_m104_f0_s1  # 597 code bytes no job above runs
-selection.jsonl bosses2_t6A_m1E9_f0_s2  # 587 code bytes no job above runs
-selection.jsonl bosses2_t5A_m15B_f0_s1  # 320 code bytes no job above runs
-selection.jsonl bosses2_t77_m0E8_f5_s2  # 304 code bytes no job above runs
-selection.jsonl bosses2_t70_m02E_f2_s2  # 300 code bytes no job above runs
-selection.jsonl bosses2_t58_m0A6_f15_s2  # 300 code bytes no job above runs
-selection.jsonl bosses2_t6B_m06F_f1_s2  # 278 code bytes no job above runs
-selection.jsonl bosses2_t76_m0D5_f0_s1  # 261 code bytes no job above runs
-selection.jsonl bosses2_t5C_m08F_f1_s2  # 216 code bytes no job above runs
-selection.jsonl bosses2_t6D_m1B2_f0_s1  # 153 code bytes no job above runs
-selection.jsonl bosses2r_t5D_m03C_f0_s1  # 128 code bytes no job above runs
-unexecuted.jsonl trap_k1_7702  # 124 code bytes no job above runs
-unexecuted.jsonl drop_t02_b  # 83 code bytes no job above runs
-unexecuted.jsonl roam_drift  # 74 code bytes no job above runs
-selection.jsonl bosses2_t64_m064_f5_s2  # 72 code bytes no job above runs
-selection.jsonl bosses2_t68_m04F_f15_s2  # 65 code bytes no job above runs
-unexecuted.jsonl trap_doom_a  # 42 code bytes no job above runs
-selection.jsonl bosses2_t79_m0F6_f6_s2  # 41 code bytes no job above runs
-selection.jsonl bosses2r_t75_m0E7_f3_s2  # 31 code bytes no job above runs
-selection.jsonl bosses2_t66_m077_f0_s1  # 31 code bytes no job above runs
-unexecuted.jsonl trap_k5_7706  # 29 code bytes no job above runs
-unexecuted.jsonl gold_drop_t05  # 29 code bytes no job above runs
-unexecuted.jsonl boss_aegagropilon_wall  # 42 code bytes no job above runs
-unexecuted.jsonl lunar_s1  # input cast2, option combos of cast2, option rounds of cast2
-unexecuted.jsonl boss_doomswall_eyes  # 801 code bytes no job above runs
-unexecuted.jsonl boss_wallface_eyes  # 288 code bytes no job above runs
-unexecuted.jsonl boss_greatviper_kill  # 253 code bytes no job above runs
-selection.jsonl bosses3_t7D_m0E2_f0_s3  # group bosses3 of selection.jsonl, pad: differs in video+map+ppu, rot: differs in video+spc+map+ppu+spcio+length
-selection.jsonl bosses3b_t65_m13D_f0_s3  # group bosses3b of selection.jsonl, rot: differs in video+apu+spc+map+ppu+spcio
-unexecuted.jsonl manabeast_dead  # 4666 code bytes no job above runs
-selection.jsonl bosses3b_t60_m154_f0_s3  # 164 code bytes no job above runs
-selection.jsonl bosses3b_t5B_m136_f5_s3  # 139 code bytes no job above runs
-selection.jsonl bosses3b_t7C_m1E8_f0_s3  # 51 code bytes no job above runs
-unexecuted.jsonl cast_lv8_all10  # option fight_cast of castall
-selection.jsonl rare2_evilgate  # 689 code bytes no job above runs
+# For a milestone: `make milestone`.
+# Chosen by `faults.py choose` (docs/emulator.md, "Faults put back"). Lines: LIST ID  # what for: the faults it was
+# taken for, how many address fields it reads and how much code it runs that no job taken before does. 286 jobs, about 507194 frames per ROM.
+cut.jsonl events1_ev_001_s1_c120  # 13 address fields first here; 575 bytes of code first here
+cut.jsonl evop_d_c120  # 111 address fields first here; 209 bytes of code first here
+cut.jsonl doors1_door_3FA_s1_c120  # 26 address fields first here; 12 bytes of code first here
+cut.jsonl doors1_door_096_s1_c120  # 24 address fields first here; 12 bytes of code first here
+cut.jsonl doors1_door_1DC_s1_c120  # 22 address fields first here; 3 bytes of code first here
+cut.jsonl doors1_door_19D_s1_c120  # 16 address fields first here
+cut.jsonl t1_door_013_s1_c120  # tile_word_FFE0; ring_frame_tiles; ring_window_texts; 15 address fields first here
+cut.jsonl doors1_door_154_s1_c120  # 13 address fields first here
+cut.jsonl debug_combo_c120  # 3 address fields first here; 177 bytes of code first here
+cut.jsonl evop_a_c120  # 4 address fields first here; 124 bytes of code first here
+cut.jsonl events1_ev_6DB_s1_c120  # 13 address fields first here
+cut.jsonl reequip_c120  # 2 address fields first here; 195 bytes of code first here
+cut.jsonl doors1_door_195_s1_c120  # 12 address fields first here
+cut.jsonl doors1_door_1A3_s1_c120  # tile_page_3F; 11 address fields first here
+cut.jsonl doors1_door_245_s1_c120  # 9 address fields first here
+cut.jsonl doors1_door_3CB_s1_c120  # 9 address fields first here
+cut.jsonl doors1_door_0D1_s1_c120  # 7 address fields first here
+cut.jsonl evop_b_c120  # 2 address fields first here; 89 bytes of code first here
+cut.jsonl evop_c_c120  # 1 address fields first here; 36 bytes of code first here
+cut.jsonl events1_ev_5B2_s1_c120  # 3 address fields first here; 27 bytes of code first here
+cut.jsonl events1_ev_3DF_s1_c120  # 4 address fields first here; 10 bytes of code first here
+cut.jsonl doors1_door_3C1_s1_c120  # 4 address fields first here
+cut.jsonl events1_ev_1E2_s1_c120  # 4 address fields first here
+cut.jsonl status_p0400_c120  # 2 address fields first here; 24 bytes of code first here
+cut.jsonl events1_ev_047_s1_c120  # 1 address fields first here; 36 bytes of code first here
+cut.jsonl events1_ev_41C_s1_c120  # 1 address fields first here; 20 bytes of code first here
+cut.jsonl doors1_door_243_s1_c120  # 7 address fields first here
+cut.jsonl forge_maxed_c150  # rot_code_shop_C07ACF
+cut.jsonl doors1_door_010_s1_c150  # 62 address fields first here; 444 bytes of code first here
+cut.jsonl doors1_door_1D7_s1_c150  # 28 address fields first here; 51 bytes of code first here
+cut.jsonl doors1_door_1CB_s1_c150  # 19 address fields first here; 32 bytes of code first here
+cut.jsonl doors1_door_0FD_s1_c150  # 16 address fields first here; 7 bytes of code first here
+cut.jsonl doors1_door_0A4_s1_c150  # 24 address fields first here
+cut.jsonl doors1_door_02D_s1_c150  # 11 address fields first here
+cut.jsonl debug_pos_c150  # 183 bytes of code first here
+cut.jsonl events1_ev_6D7_s1_c150  # 1 address fields first here; 161 bytes of code first here
+cut.jsonl hud_remove_boy_c150  # 146 bytes of code first here
+cut.jsonl doors1_door_065_s1_c150  # 5 address fields first here; 14 bytes of code first here
+cut.jsonl events1_ev_6FB_s1_c150  # 9 address fields first here; 5 bytes of code first here
+cut.jsonl doors1_door_107_s1_c180  # 23 address fields first here; 16 bytes of code first here
+cut.jsonl doors1_door_077_s1_c180  # 21 address fields first here; 125 bytes of code first here
+cut.jsonl doors1_door_1E2_s1_c180  # 10 address fields first here
+cut.jsonl doors1_door_2E4_s1_c180  # 4 address fields first here
+cut.jsonl flight2_spotD00_c180  # 18 bytes of code first here
+cut.jsonl doors1_door_3B0_s1_c210  # 43 address fields first here; 532 bytes of code first here
+cut.jsonl doors1_door_189_s1_c210  # 31 address fields first here
+cut.jsonl doors1_door_07A_s1_c210  # 36 address fields first here; 60 bytes of code first here
+cut.jsonl doors1_door_112_s1_c210  # 35 address fields first here; 4 bytes of code first here
+cut.jsonl doors1_door_0B9_s1_c210  # 26 address fields first here
+cut.jsonl mr1_buffs_r_c210  # 13 address fields first here; 75 bytes of code first here
+cut.jsonl events1_ev_457_s1_c210  # 12 address fields first here; 10 bytes of code first here
+cut.jsonl mr3_wall_buffs_r_low_c210  # 4 address fields first here; 14 bytes of code first here
+cut.jsonl events1_ev_5AB_s1_c210  # 3 address fields first here; 34 bytes of code first here
+cut.jsonl mr2_buffs_l_low_c210  # 1 address fields first here; 14 bytes of code first here
+cut.jsonl mr1_buffs_l_c210  # 1 address fields first here; 6 bytes of code first here
+cut.jsonl mr3_wall_buffs_l_low_c210  # 1 address fields first here; 6 bytes of code first here
+cut.jsonl mr3_wall_buffs_r_c210  # 1 address fields first here; 6 bytes of code first here
+cut.jsonl bosses2_t5F_m1AE_f1_s2_c210  # 3 address fields first here; 2 bytes of code first here
+cut.jsonl doors1_door_08A_s1_c240  # 58 address fields first here; 35 bytes of code first here
+cut.jsonl mr2_buffs_l_c240  # 44 address fields first here; 401 bytes of code first here
+cut.jsonl monsters2_m028_s1_c240  # 24 address fields first here; 31 bytes of code first here
+cut.jsonl events1_ev_312_s1_c240  # 2 address fields first here; 184 bytes of code first here
+cut.jsonl events1_ev_2C2_s1_c240  # 6 address fields first here
+cut.jsonl pad3mask_c240  # 28 bytes of code first here
+cut.jsonl mr3_wall_c270  # 97 address fields first here; 601 bytes of code first here
+cut.jsonl doors1_door_1EE_s1_c270  # 56 address fields first here; 49 bytes of code first here
+cut.jsonl doors1_door_2FA_s1_c270  # 49 address fields first here; 106 bytes of code first here
+cut.jsonl doors1_door_2E8_s1_c270  # 13 address fields first here; 115 bytes of code first here
+cut.jsonl trig_m14F_nextlist_c270  # 19 address fields first here; 13 bytes of code first here
+cut.jsonl doors1_door_266_s1_c300  # 42 address fields first here; 611 bytes of code first here
+cut.jsonl events1_ev_1D8_s1_c300  # 36 address fields first here; 39 bytes of code first here
+cut.jsonl doors1_door_120_s1_c300  # 37 address fields first here; 30 bytes of code first here
+cut.jsonl monsters2_m010_s2_c300  # 11 address fields first here
+cut.jsonl pad3_mtap_c300  # 2 address fields first here; 226 bytes of code first here
+cut.jsonl doors1_door_396_s1_c300  # 7 address fields first here
+cut.jsonl events1_ev_050_s1_c300  # 2 address fields first here; 27 bytes of code first here
+cut.jsonl gold_sell_c330  # 6 address fields first here; 556 bytes of code first here
+cut.jsonl mosaic_c330  # 29 bytes of code first here
+cut.jsonl events1_ev_240_s1_c330  # 7 address fields first here; 20 bytes of code first here
+cut.jsonl doors1_door_3ED_s1_c360  # 37 address fields first here; 26 bytes of code first here
+cut.jsonl mr3_wall_buffs_l_c360  # 39 address fields first here; 41 bytes of code first here
+cut.jsonl spells1_door_000_s1_c360  # 8 address fields first here; 320 bytes of code first here
+cut.jsonl events1_ev_681_s1_c360  # 12 address fields first here; 254 bytes of code first here
+cut.jsonl doors1_door_3B7_s1_c360  # 15 address fields first here
+cut.jsonl events1_ev_344_s1_c360  # 4 address fields first here; 161 bytes of code first here
+cut.jsonl doors1_door_306_s1_c390  # 21 address fields first here
+cut.jsonl mantis_metal_far_c390  # 6 address fields first here; 31 bytes of code first here
+cut.jsonl ai_charge_c390  # 1 address fields first here; 121 bytes of code first here
+cut.jsonl monsters2_m02A_s1_c390  # 8 address fields first here; 18 bytes of code first here
+cut.jsonl mantis_ant_far_c420  # 90 address fields first here; 522 bytes of code first here
+cut.jsonl doors1_door_22B_s1_c420  # 28 address fields first here; 17 bytes of code first here
+cut.jsonl hexas_mode4_c450  # 123 address fields first here; 1834 bytes of code first here
+cut.jsonl events1_ev_431_s1_c450  # 24 address fields first here; 508 bytes of code first here
+cut.jsonl events1_ev_3FF_s1_c450  # 13 address fields first here; 674 bytes of code first here
+cut.jsonl doors1_door_39C_s1_c480  # 81 address fields first here; 610 bytes of code first here
+cut.jsonl misc2_save_over_c480  # 24 address fields first here; 2320 bytes of code first here
+cut.jsonl events1_ev_66F_s1_c480  # 21 address fields first here; 98 bytes of code first here
+cut.jsonl events1_ev_669_s1_c480  # 30 address fields first here; 14 bytes of code first here
+cut.jsonl events1_ev_13A_s1_c480  # 2 address fields first here; 27 bytes of code first here
+cut.jsonl events1_ev_5F2_s1_c510  # 16 address fields first here; 169 bytes of code first here
+cut.jsonl buy_00_gold_c510  # 54 bytes of code first here
+cut.jsonl events1_ev_5E0_s1_c510  # 2 address fields first here
+selection.jsonl events1_ev_244_s1  # pad_table_data_D02FAA; rot_imm_magic_C8E712; 42 address fields first here; 1684 bytes of code first here
+selection.jsonl events1_ev_310_s1  # 34 address fields first here; 2052 bytes of code first here
+cut.jsonl doors1_door_01A_s1_c540  # 36 address fields first here; 106 bytes of code first here
+selection.jsonl events1_ev_486_s1  # 28 address fields first here; 42 bytes of code first here
+cut.jsonl doors1_door_1E0_s1_c540  # 8 address fields first here; 3 bytes of code first here
+cut.jsonl monst0080_m014_c540  # 7 address fields first here
+selection.jsonl events1_ev_332_s1  # 5 address fields first here; 39 bytes of code first here
+selection.jsonl events1_ev_424_s1  # rot_base_object_C2086D; 49 address fields first here; 1459 bytes of code first here
+cut.jsonl bosses2_t5C_m08F_f1_s1_c570  # 45 address fields first here; 2031 bytes of code first here
+selection.jsonl events1_ev_5D8_s1  # 9 address fields first here; 114 bytes of code first here
+cut.jsonl tileanim2_m1F0_modes_c570  # 189 bytes of code first here
+selection.jsonl events1_ev_5E9_s1  # 7 address fields first here; 17 bytes of code first here
+selection.jsonl events1_ev_1DF_s1  # 3 address fields first here
+selection.jsonl events1_ev_2FB_s1  # 82 address fields first here; 644 bytes of code first here
+cut.jsonl doors1_door_247_s1_c600  # 18 address fields first here; 20 bytes of code first here
+selection.jsonl events1_ev_322_s1  # 4 address fields first here
+cut.jsonl doors1_door_2F6_s1_c600  # 3 address fields first here
+cut.jsonl flight2_spotD0C_c630  # 19 address fields first here; 1244 bytes of code first here
+cut.jsonl ai_group_monsters_slot4_c630  # 43 address fields first here; 187 bytes of code first here
+cut.jsonl status_flags_c630  # 4 address fields first here; 226 bytes of code first here
+selection.jsonl events1_ev_26B_s1  # 7 address fields first here; 16 bytes of code first here
+cut.jsonl bosses2_t5E_m16C_f0_s1_c660  # 79 address fields first here; 508 bytes of code first here
+cut.jsonl doors1_door_07E_s1_c660  # 36 address fields first here; 38 bytes of code first here
+cut.jsonl spells1_door_060_s1_c660  # 22 address fields first here; 23 bytes of code first here
+cut.jsonl doors1_door_0CB_s1_c690  # 4 address fields first here; 897 bytes of code first here
+cut.jsonl dispel_all_lv5_c720  # 2 address fields first here; 2 bytes of code first here
+cut.jsonl bg3_shift_direct_c750  # 7 address fields first here; 218 bytes of code first here
+cut.jsonl forge_ok_s1_c750  # 2 address fields first here; 226 bytes of code first here
+cut.jsonl dispel_wall_c750  # 27 address fields first here; 137 bytes of code first here
+cut.jsonl herb_0008_c750  # 18 address fields first here; 57 bytes of code first here
+cut.jsonl monsters2_m138_s2_c780  # 54 address fields first here; 56 bytes of code first here
+cut.jsonl bosses2_t59_m122_f0_s1_c780  # 14 address fields first here; 8 bytes of code first here
+cut.jsonl moon_absorb_b_c810  # 8 address fields first here; 35 bytes of code first here
+cut.jsonl doors1_door_264_s1_c840  # 49 address fields first here; 3 bytes of code first here
+cut.jsonl spells2_door_17E_c840  # 21 address fields first here; 72 bytes of code first here
+cut.jsonl doors1_door_3FC_s1_c840  # 7 address fields first here; 111 bytes of code first here
+cut.jsonl spells2_door_022_c840  # 19 address fields first here
+cut.jsonl doors1_door_398_s1_c840  # 10 address fields first here; 30 bytes of code first here
+cut.jsonl lunar_rand0_c840  # 6 address fields first here; 29 bytes of code first here
+cut.jsonl monsters2_m0F9_s2_c870  # 25 address fields first here
+cut.jsonl doors1_door_0F5_s1_c870  # 10 address fields first here; 18 bytes of code first here
+cut.jsonl doors1_door_18D_s1_c870  # 6 address fields first here
+cut.jsonl doors1_door_122_s1_c900  # 51 address fields first here; 4 bytes of code first here
+cut.jsonl bosses2_t63_m179_f3_s2_c900  # 62 address fields first here; 211 bytes of code first here
+cut.jsonl doors1_door_1D3_s1_c900  # 47 address fields first here; 56 bytes of code first here
+cut.jsonl doors1_door_069_s1_c900  # 9 address fields first here
+cut.jsonl doors1_door_150_s1_c930  # pad_bank_bosses_C2F004; 52 address fields first here; 561 bytes of code first here
+cut.jsonl doors1_door_023_s1_c930  # 37 address fields first here; 44 bytes of code first here
+cut.jsonl doors1_door_12C_s1_c930  # 11 address fields first here; 83 bytes of code first here
+cut.jsonl doors1_door_2FE_s1_c960  # 67 address fields first here; 81 bytes of code first here
+cut.jsonl rare2_evilgate_c960  # 7 address fields first here; 441 bytes of code first here
+cut.jsonl fireball_one_c960  # 12 address fields first here; 279 bytes of code first here
+cut.jsonl doors1_door_166_s1_c960  # 32 address fields first here; 18 bytes of code first here
+cut.jsonl monsters2_m0DA_s2_c960  # 13 address fields first here
+cut.jsonl doors1_door_109_s1_c990  # 10 address fields first here; 49 bytes of code first here
+cut.jsonl bosses3b_t71_m115_f0_s3_c990  # 11 address fields first here
+cut.jsonl analyzer_ea_c990  # 4 address fields first here; 45 bytes of code first here
+cut.jsonl doors1_door_300_s1_c990  # 2 address fields first here; 26 bytes of code first here
+cut.jsonl evilgate_streaks_c1020  # pad_imm_fx_D3FD9A; 8 address fields first here; 186 bytes of code first here
+cut.jsonl fly_duo2_c1020  # 104 bytes of code first here
+cut.jsonl doors1_door_304_s1_c1050  # frame_bank; 45 address fields first here; 1028 bytes of code first here
+cut.jsonl doors1_door_25C_s1_c1050  # 23 address fields first here; 53 bytes of code first here
+cut.jsonl bg3_shift_m0FF_b_c1050  # 60 address fields first here; 256 bytes of code first here
+cut.jsonl doors1_door_314_s1_c1050  # 11 address fields first here; 12 bytes of code first here
+cut.jsonl doors1_door_156_s1_c1050  # 3 address fields first here; 184 bytes of code first here
+selection.jsonl doors1_door_14C_s1  # 90 address fields first here; 1531 bytes of code first here
+selection.jsonl doors1_door_1C6_s1  # 61 address fields first here; 8 bytes of code first here
+cut.jsonl bosses2_t64_m064_f5_s2_c1080  # 49 address fields first here; 73 bytes of code first here
+cut.jsonl fireball_two_c1080  # 4 address fields first here
+selection.jsonl doors1_door_237_s1  # 11 address fields first here
+cut.jsonl bosses2_t61_m197_f3_s2_c1110  # 3 address fields first here
+cut.jsonl mon_m0F8_c1140  # rot_bank_data_D36BDC; 35 address fields first here; 48 bytes of code first here
+selection.jsonl doors1_door_080_s1  # 24 address fields first here; 197 bytes of code first here
+cut.jsonl bosses2_t5A_m15B_f0_s1_c1200  # 28 address fields first here
+selection.jsonl doors1_door_084_s1  # 38 address fields first here; 30 bytes of code first here
+cut.jsonl monsters2_m023_s2_c1230  # 27 address fields first here; 3 bytes of code first here
+selection.jsonl doors1_door_302_s1  # 4 address fields first here; 31 bytes of code first here
+cut.jsonl bosses2_t68_m04F_f15_s2_c1260  # 22 address fields first here; 97 bytes of code first here
+cut.jsonl remap_c1290  # 2 address fields first here; 129 bytes of code first here
+cut.jsonl spells1_door_050_s1_c1290  # 5 address fields first here; 90 bytes of code first here
+cut.jsonl status_body_c1331  # weapon_type_names
+cut.jsonl boss_aegagropilon_wall_c1410  # 17 address fields first here; 42 bytes of code first here
+cut.jsonl monsters2_m023_s1_c1440  # biased_type_records; 22 address fields first here; 230 bytes of code first here
+cut.jsonl bosses2r_t72_m0ED_f15_s2_c1470  # 55 address fields first here; 163 bytes of code first here
+cut.jsonl lunar_s1_c1483  # rot_word_combat_C05E5F
+cut.jsonl wskillup_m0D3_c1560  # 20 address fields first here; 107 bytes of code first here
+cut.jsonl tileanim2_m1F0_long_c1590  # 8 address fields first here; 3 bytes of code first here
+cut.jsonl trap_doom_b_c1650  # 9 address fields first here; 39 bytes of code first here
+cut.jsonl misc2_name_040_s2_c1680  # rot_imm_menu_C75F3A; 9 address fields first here; 83 bytes of code first here
+cut.jsonl bosses3_t58_m0A6_f0_s3_c1680  # 44 address fields first here; 77 bytes of code first here
+cut.jsonl bosses2_t6F_m1A2_f5_s2_c1710  # 64 address fields first here; 35 bytes of code first here
+cut.jsonl ai_force_c1710  # 18 address fields first here; 164 bytes of code first here
+unexecuted.jsonl roam_side  # rot_imm_worldmap_C2B77E; rot_bank_worldmap_C0A0C5; rot_word_worldmap_C0A135; rot_table_worldmap_C2B7A4; 25 address fields first here; 190 bytes of code first here
+cut.jsonl spells2_door_17A_c1770  # 26 address fields first here; 78 bytes of code first here
+cut.jsonl spells1_door_020_s1_c1800  # 22 address fields first here; 58 bytes of code first here
+cut.jsonl trap_k1_7702_c1800  # 15 address fields first here; 148 bytes of code first here
+cut.jsonl orb_drop_safe_c1800  # 3 address fields first here; 52 bytes of code first here
+cut.jsonl dead1_items_c1830  # 27 address fields first here; 91 bytes of code first here
+cut.jsonl port2_pad_c1860  # 43 address fields first here; 137 bytes of code first here
+cut.jsonl drop_t05_c1860  # 8 address fields first here; 51 bytes of code first here
+cut.jsonl bosses2_t6E_m0EE_f1_s2_c1890  # 164 address fields first here; 647 bytes of code first here
+cut.jsonl reset_load_c1890  # 8 address fields first here; 559 bytes of code first here
+cut.jsonl bosses3b_t5B_m136_f5_s3_c1950  # 123 address fields first here; 402 bytes of code first here
+cut.jsonl spells3_L8_m169_s1_c2100  # 106 address fields first here; 212 bytes of code first here
+cut.jsonl bosses3_t77_m0E8_f0_s3_c2160  # pad_word_data_C17A56; 101 address fields first here; 243 bytes of code first here
+cut.jsonl monsters2_m014_s1_c2190  # rot_table_data_D1E739; 13 address fields first here
+cut.jsonl skillforgecap_m0D3_c2190  # 14 address fields first here; 79 bytes of code first here
+cut.jsonl mon_m03A_c2220  # 125 address fields first here; 2162 bytes of code first here
+cut.jsonl monsters2_m011_s2_c2220  # 77 address fields first here; 172 bytes of code first here
+cut.jsonl mtest_play_s1_c2310  # 11 address fields first here; 1418 bytes of code first here
+cut.jsonl trap_k3_7714_c2340  # 41 address fields first here; 465 bytes of code first here
+cut.jsonl weapons2_i_m0F9_c2370  # 82 address fields first here; 78 bytes of code first here
+cut.jsonl bosses2_t5D_m03C_f2_s2_c2400  # 8 address fields first here
+cut.jsonl flight2_drum_s1_c2430  # 59 address fields first here; 6413 bytes of code first here
+cut.jsonl bosses2r_t73_m0E6_f0_s1_c2460  # 42 address fields first here; 382 bytes of code first here
+unexecuted.jsonl monst0100_m045  # 18 address fields first here; 13 bytes of code first here
+cut.jsonl bosses2r_t7B_m0CC_f0_s1_c2520  # 39 address fields first here; 43 bytes of code first here
+cut.jsonl bosses3b_t6A_m1E9_f0_s3_c2610  # 10 address fields first here
+cut.jsonl spells2_door_01A_c2670  # 15 address fields first here; 15 bytes of code first here
+unexecuted.jsonl defeat_lv48  # 46 address fields first here; 23 bytes of code first here
+cut.jsonl spells2_door_16E_c2700  # 5 address fields first here
+cut.jsonl bosses2_t5E_m16C_f3_s2_c2850  # 26 address fields first here; 14 bytes of code first here
+cut.jsonl bosses2r_t68_m04F_f0_s1_c2910  # null_burst_colours; burst_fill; rot_word_fx_DCFB25; 28 address fields first here; 475 bytes of code first here
+cut.jsonl bosses2_t74_m1EF_f5_s1_c2910  # 29 address fields first here; 14 bytes of code first here
+cut.jsonl monsters2_m0FA_s2_c2970  # 19 address fields first here
+cut.jsonl bosses2r_t75_m0E7_f3_s2_c3060  # 35 address fields first here; 31 bytes of code first here
+cut.jsonl bosses3_t6E_m0EE_f1_s3_c3090  # 26 address fields first here; 34 bytes of code first here
+cut.jsonl monsters2_m0A2_s2_c3150  # 45 address fields first here; 86 bytes of code first here
+cut.jsonl t2D_idle_c3240  # 37 address fields first here; 211 bytes of code first here
+cut.jsonl bosses2_t79_m0F5_f6_s1_c3270  # 50 address fields first here; 12 bytes of code first here
+unexecuted.jsonl menu_select_revert  # controller_widget
+cut.jsonl monsters2_m138_s1_c3360  # 27 address fields first here; 4 bytes of code first here
+cut.jsonl manasword_c3390  # 105 address fields first here; 198 bytes of code first here
+cut.jsonl boss_wallface_eyes_c3390  # 9 address fields first here; 289 bytes of code first here
+cut.jsonl flight3_land_s2_c3390  # 8 address fields first here; 247 bytes of code first here
+cut.jsonl spells2_door_11A_c3480  # 12 address fields first here
+cut.jsonl bosses3b_t57_m104_f0_s3_c3570  # 39 address fields first here; 87 bytes of code first here
+cut.jsonl spells2_door_10E_c3570  # 19 address fields first here
+selection.jsonl weapons2_i_m193  # 18 address fields first here; 24 bytes of code first here
+cut.jsonl bosses2_t6A_m1E9_f0_s2_c3660  # 83 address fields first here; 1312 bytes of code first here
+cut.jsonl roam_drift_c3690  # 7 address fields first here; 310 bytes of code first here
+cut.jsonl bosses3b_t5A_m15B_f0_s3_c3690  # 18 address fields first here; 47 bytes of code first here
+selection.jsonl monsters2_m0D3_s2  # 10 address fields first here
+unexecuted.jsonl hexas_proj_all  # 97 address fields first here; 453 bytes of code first here
+selection.jsonl monsters2_m048_s1  # 92 address fields first here; 42 bytes of code first here
+cut.jsonl bosses2_t70_m02E_f2_s1_c3810  # 96 address fields first here; 1223 bytes of code first here
+selection.jsonl monsters2_m193_s1  # 82 address fields first here; 109 bytes of code first here
+cut.jsonl skillup_m03A_c3960  # 36 address fields first here; 252 bytes of code first here
+cut.jsonl bosses3_t5D_m03C_f0_s3_c3990  # 60 address fields first here; 356 bytes of code first here
+cut.jsonl javelin_m028_c4050  # 23 address fields first here; 136 bytes of code first here
+cut.jsonl bosses2_t71_m169_f0_s1_c4170  # 22 address fields first here; 149 bytes of code first here
+cut.jsonl bosses2_t79_m0F6_f6_s2_c4200  # 216 address fields first here; 1080 bytes of code first here
+selection.jsonl spells2_door_092  # 10 address fields first here
+selection.jsonl misc1_pad2_s2  # 9 address fields first here; 343 bytes of code first here
+cut.jsonl spells3b_L4_m136_s1_c4620  # 13 address fields first here
+cut.jsonl bosses2_t60_m154_f15_s2_c4890  # 22 address fields first here; 50 bytes of code first here
+cut.jsonl bosses2_t6D_m1B2_f0_s1_c5100  # 55 address fields first here; 387 bytes of code first here
+cut.jsonl bosses2_t6B_m06F_f1_s2_c5160  # 138 address fields first here; 403 bytes of code first here
+cut.jsonl bosses2_t65_m13D_f3_s2_c5280  # 17 address fields first here
+cut.jsonl boss_doomswall_eyes_c5310  # 63 address fields first here; 810 bytes of code first here
+cut.jsonl bosses3b_t69_m145_f0_s3_c5340  # 109 address fields first here; 193 bytes of code first here
+cut.jsonl bosses3_t78_m0F4_f0_s3_c5340  # 47 address fields first here; 240 bytes of code first here
+cut.jsonl bosses2_t70_m02E_f2_s2_c5820  # 66 address fields first here; 51 bytes of code first here
+cut.jsonl bosses2_t79_m0F5_f6_s2_c5910  # 89 address fields first here; 62 bytes of code first here
+cut.jsonl bosses3_t7B_m0CC_f0_s3_c5940  # 49 address fields first here; 83 bytes of code first here
+cut.jsonl bosses3b_t65_m13D_f0_s3_c6000  # 180 address fields first here; 398 bytes of code first here
+cut.jsonl bosses2_t63_m179_f0_s1_c6000  # 48 address fields first here; 22 bytes of code first here
+cut.jsonl bosses2_t7F_m0FD_f8_s1_c6030  # 162 address fields first here; 2284 bytes of code first here
+cut.jsonl bosses2_t58_m0A6_f15_s2_c6060  # 5 address fields first here; 165 bytes of code first here
+cut.jsonl bosses2_t5C_m08F_f1_s2_c6090  # 39 address fields first here; 244 bytes of code first here
+cut.jsonl bosses2_t71_m115_f0_s1_c6150  # 22 address fields first here
+cut.jsonl bosses3b_t62_m198_f7_s3_c6270  # 17 address fields first here
+cut.jsonl bosses3_t7D_m0E2_f0_s3_c6390  # 84 address fields first here; 272 bytes of code first here
+selection.jsonl bosses2r_t76_m0D5_f2_s2  # 112 address fields first here; 1312 bytes of code first here
+selection.jsonl bosses2_t71_m169_f4_s2  # 173 address fields first here; 395 bytes of code first here
+selection.jsonl bosses2_t62_m198_f7_s2  # packed_stream_end; 42 address fields first here; 862 bytes of code first here
+selection.jsonl bosses2_t66_m077_f0_s1  # held_frame; 21 address fields first here; 1603 bytes of code first here
+unexecuted.jsonl boss_greatviper_kill  # 34 address fields first here; 272 bytes of code first here
+unexecuted.jsonl manabeast_dead  # 9 address fields first here; 592 bytes of code first here
+selection.jsonl bosses3_t6B_m06F_f0_s3  # 45 address fields first here; 17 bytes of code first here
+cut.jsonl misc1_ev_4FD_credits_c11640  # 108 address fields first here; 1781 bytes of code first here
+cut.jsonl power_sword_c11760  # rot_base_sound_C300F2; 107 address fields first here; 3372 bytes of code first here
+unexecuted.jsonl cast_lv2_all5  # 111 address fields first here; 128 bytes of code first here
+unexecuted.jsonl cast_lv8_all10  # 31 address fields first here; 18 bytes of code first here

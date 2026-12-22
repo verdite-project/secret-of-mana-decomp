@@ -1,6 +1,6 @@
 # The copy of the toolkit in tools/snesdis/ (`python tools/kit.py verify`). Do not edit either.
-commit 5b03687664b39480bca7d395ae775024ff72e2e7
-tree 719834161c53e686874b2f78fdd72010d92252cc
+commit 60841bdfba859d235aa8dcba9c5e4ca145a6ab12
+tree 794edcc3400439e46c89f396eb9e97b3ca382918
 file ace0a2f1deb77c55c79d65692cbf0abe79bd1405 __init__.py
 file af6380379faf1341dd959f638b72d42745b6e7ff __main__.py
 file da39a3ee5e6b4b0d3255bfef95601890afd80709 build/__init__.py
@@ -10,9 +10,9 @@ file 43cbdf40d50e0cd8cb10edb25164e49090e2bf11 build/modbuild.py
 file 015b0a5c38c072710006c5f2824c4e905a74b4f9 build/overlays.py
 file 33165a367f9d50c3db9cc1e1a78bc3f5449bbaad build/shiftcheck.py
 file 161491a8bf7cf91b3526640d27759ce953874ad9 build/shiftcheck_test.py
-file 4269013b22a7b9df3580051843b2e036b2e9a851 build/unreadfill.py
+file 46b18ec14a2b09e5817e22bf82585ee0972efa67 build/unreadfill.py
 file 8f4504b5120d815c22ec502607795857713bb2d9 c816.py
-file e95ad0256581b996084fa393cee78282035eee00 cli.py
+file 9a42c6d33226c6a534b43fd5fb4cc0e0c03b7a2c cli.py
 file da39a3ee5e6b4b0d3255bfef95601890afd80709 codec/__init__.py
 file d9b9128491ab3bcd67a5bac0134796f8d5d0ba27 codec/bitmap.py
 file c403f128787c39f2bf0004c42ca6c27c2bdb7374 codec/brr.py
@@ -29,16 +29,17 @@ file 97f69c27e91af9c21728b3ff5f7ccca9756780be emu/dbreport.py
 file 14a118a1c6ef113664a32377a842ecf0a8351e7f emu/diverge.py
 file e21c88a90e22a8f5985f778cb91a3805efb13aa7 emu/env.py
 file afb93804df5eea1022815f34108bbd0855c26301 emu/explore.py
+file cc49870ebc164e1fee7a16153dc4225cef8c992d emu/faults.py
 file 0dc9e7d42650babf027605d05a2183348be7c82e emu/game.py
 file bf43155ff493ac379220f76581f147b12faf98a7 emu/inputs.py
-file 37af217e4e0d712dee551b504dfd766658996521 emu/jobcmp.py
+file b8cbf7d2316fa00163948bceadc35655d10b7df5 emu/jobcmp.py
 file 71b621e41d1cb2f85f5b321524d3886bcf0b0de2 emu/jobs.py
 file 70d9691a5b98a38a5d43ac5d0ea34dde0cc163da emu/lua/framehash.lua
 file bf3497dd9966befdca2d38b5f242f1a13d69729d emu/lua/spcio.lua
 file 5c3e1cf1ee17a3cf93a6d7db746c0b5f9c487cba emu/mesen.py
 file 32b903f11f5885b31ec782d0288d489c6260fbca emu/mkpatch.py
-file e8e434cfc76e862b8b78a4f3d75d12752ca5c14d emu/mkstate.py
-file 79450d5f90066419dde02de8658b701ca225158d emu/movedcheck.py
+file 69c842a96e6bbc5184014dde454572f7dd2bd24e emu/mkstate.py
+file cdb192f2b2ab52db0647a0415e40d9e84900ade1 emu/movedcheck.py
 file a4f093daffe958d0a84cb3407d36539b329d349e emu/probe.py
 file 644c931dbf26900cbe24e0eca2f698f03c1bd4ce emu/run.py
 file b2e5a3c08521e6ccbda1fd0f3c25ac2bf3ef1b73 emu/selftest.py
@@ -81,6 +82,7 @@ file 25cd05457b3446d247d5e2094ea1cae5bcb9e776 spc700/opcodes.py
 file 8bee02a963cdd45cbbcbcf72f0b9b88ec36b1af5 spc700/selftest.py
 file f19d9b6e53da475265c4b80961892b29e551b3cd tests/__init__.py
 file 8e64a3e8f4d734fe3c985b1f3ab768522b4da670 tests/game.toml
+file bf5ea4a1958d79c62a1d816f9a278bad36634f03 tests/test_faults.py
 file d76a1e04569232cca34a3d90d5c11355243abe10 tests/test_kit.py
 file f93d4f7b78ab672af3465fdad43e8037a1fd61b6 tests/test_lorom.py
 file b1bedf3c4d670c4c19aa7c1b01ae0d741021aac9 tests/test_mapping.py

@@ -1,42 +1,117 @@
-# Sample for everyday changes: `jobcmp.py run --sample`. Lines: LIST ID  # what the job was chosen for.
-# Chosen by `jobcmp.py sample` (docs/emulator-harness.md, "The sample"). 40 jobs, 158900 frames per ROM.
-selection.jsonl events1_ev_6DB_s1  # action event, coverage set legit, group events1 of selection.jsonl, input blind, pad: differs in ppu, requires event, rot: differs in ppu, state party3w
-selection.jsonl events1_ev_69F_s1  # pad: differs in video+ppu, rot: differs in video+ppu
-selection.jsonl events1_ev_5F2_s1  # rot: differs in apu+spc+ppu+spcio
-selection.jsonl events1_ev_421_s1  # rot: differs in apu+spc+spcio
-unexecuted.jsonl mr3_wall_buffs_r_low  # action warp, coverage set forced, field hooks, field pokes, field repoke, input none, pad: identical, port 2 none, requires actor, requires door, requires exec, rot: identical, state partyF
-unexecuted.jsonl trig_m14F_nextlist  # input press, option keys of press, option rounds of press, requires map
-unexecuted.jsonl status_flags  # action none, field inputs
-unexecuted.jsonl evop_d  # rot: differs in video+apu+spc+ppu+spcio
-selection.jsonl doors1_door_3FE_s1  # group doors1 of selection.jsonl, rot: differs in spc, state bushes_cut
-unexecuted.jsonl bg3_shift_direct  # requires ram
-unexecuted.jsonl roam_far  # action script, input fly, requires not_exec, rot: differs in video+apu+spc
-selection.jsonl misc2_save_over  # state party3w_saved
-unexecuted.jsonl analyzer_ea  # input castall, option all of castall, option combos of castall, option rounds of castall, requires cast, rot: differs in spc+ppu
-unexecuted.jsonl herb_0008  # input items, option max_items of items
-selection.jsonl flight2_spotD1C  # action trigger, group flight2 of selection.jsonl, trigger $D00
-selection.jsonl spells1_door_060_s1  # group spells1 of selection.jsonl, input magic
-unexecuted.jsonl pad3_mtap  # field pad2, input fight, port 2 multitap, requires input2
-unexecuted.jsonl monst4000_m171  # field late_pokes
-unexecuted.jsonl sell_full  # input menu, option keys of menu
-unexecuted.jsonl roamv_sv  # rot: differs in video+apu+spc+ppu
-unexecuted.jsonl roamv_n  # input idle
-unexecuted.jsonl fly_auto_1F04  # rot: differs in video+apu+spc+spcio
-unexecuted.jsonl chest3_k1_m0D3  # field monster_hp, input chest, option charge_rate of chest, option fight_cast of chest
-selection.jsonl monsters2_m0FA_s2  # group monsters2 of selection.jsonl, option fight_cast of fight, pad: differs in video+spc, rot: differs in video+spc
-unexecuted.jsonl wskillup_m0D3  # option charge_rate of fight
-unexecuted.jsonl pad2_3  # port 2 pad
-selection.jsonl spells2_door_04A  # group spells2 of selection.jsonl, input cast, pad: differs in spc
-selection.jsonl flight3_land_s5  # input drum, option entry of drum, option land of drum, rot: differs in video+spc+ppu
-unexecuted.jsonl manasword  # input weapons, option per of weapons
-unexecuted.jsonl tileanim2_m1F0_long  # rot: differs in video+spc+map+spcio+length
-unexecuted.jsonl trap_k3_7714  # group trap of unexecuted.jsonl, input seq, option phases of seq, rot: differs in spc+spcio
-selection.jsonl bosses2_t78_m0F4_f1_s2  # group bosses2 of selection.jsonl, pad: differs in video+spc+ppu, rot: differs in video+spc+ppu+spcio
-unexecuted.jsonl drop_t3D  # group drop of unexecuted.jsonl
-unexecuted.jsonl boss_t62  # group boss of unexecuted.jsonl
-selection.jsonl bosses2r_t7B_m0CC_f0_s1  # group bosses2r of selection.jsonl
-selection.jsonl bosses2_t69_m145_f4_s2  # rot: differs in video+apu+spc+map+ppu+spcio+length
-unexecuted.jsonl lunar_s1  # input cast2, option combos of cast2, option rounds of cast2
-selection.jsonl bosses3_t7D_m0E2_f0_s3  # group bosses3 of selection.jsonl, pad: differs in video+map+ppu, rot: differs in video+spc+map+ppu+spcio+length
-selection.jsonl bosses3b_t65_m13D_f0_s3  # group bosses3b of selection.jsonl, rot: differs in video+apu+spc+map+ppu+spcio
-unexecuted.jsonl cast_lv8_all10  # option fight_cast of castall
+# Sample for everyday changes: `make sample`.
+# Chosen by `faults.py choose` (docs/emulator.md, "Faults put back"). Lines: LIST ID  # what for: the faults it was
+# taken for, how many address fields it reads and how much code it runs that no job taken before does. 114 jobs, about 83032 frames per ROM.
+cut.jsonl doors1_door_3FA_s1_c120  # 26 address fields first here
+cut.jsonl doors1_door_096_s1_c120  # 24 address fields first here
+cut.jsonl evop_d_c120  # 113 address fields first here
+cut.jsonl doors1_door_07A_s1_c120  # 29 address fields first here
+cut.jsonl doors1_door_1DC_s1_c120  # 22 address fields first here
+cut.jsonl doors1_door_3C7_s1_c120  # 17 address fields first here
+cut.jsonl t1_door_013_s1_c120  # ring_frame_tiles; tile_word_FFE0; ring_window_texts; 16 address fields first here
+cut.jsonl doors1_door_154_s1_c120  # 13 address fields first here
+cut.jsonl events1_ev_001_s1_c120  # 13 address fields first here
+cut.jsonl events1_ev_6DB_s1_c120  # 13 address fields first here
+cut.jsonl doors1_door_077_s1_c120  # 18 address fields first here
+cut.jsonl doors1_door_0B9_s1_c120  # 11 address fields first here
+cut.jsonl doors1_door_0F9_s1_c120  # 14 address fields first here
+cut.jsonl doors1_door_195_s1_c120  # 12 address fields first here
+cut.jsonl doors1_door_1A3_s1_c120  # tile_page_3F; 11 address fields first here
+cut.jsonl doors1_door_245_s1_c120  # 9 address fields first here
+cut.jsonl doors1_door_3CB_s1_c120  # 9 address fields first here
+cut.jsonl doors1_door_0A4_s1_c120  # 8 address fields first here
+cut.jsonl doors1_door_0D1_s1_c120  # 7 address fields first here
+cut.jsonl evop_a_c120  # 4 address fields first here
+cut.jsonl debug_combo_c120  # 3 address fields first here
+cut.jsonl forge_maxed_c150  # rot_code_shop_C07ACF
+cut.jsonl doors1_door_010_s1_c150  # 62 address fields first here
+cut.jsonl doors1_door_1EE_s1_c150  # 52 address fields first here
+cut.jsonl events1_ev_1D8_s1_c150  # 31 address fields first here
+cut.jsonl doors1_door_1D7_s1_c150  # 23 address fields first here
+cut.jsonl doors1_door_112_s1_c150  # 28 address fields first here
+cut.jsonl doors1_door_1CB_s1_c150  # 19 address fields first here
+cut.jsonl events1_ev_5D8_s1_c150  # 12 address fields first here
+cut.jsonl doors1_door_25C_s1_c150  # 15 address fields first here
+cut.jsonl doors1_door_0B4_s1_c150  # 10 address fields first here
+cut.jsonl doors1_door_02D_s1_c150  # 11 address fields first here
+cut.jsonl doors1_door_080_s1_c150  # 10 address fields first here
+cut.jsonl doors1_door_107_s1_c180  # 23 address fields first here
+cut.jsonl bosses2_t70_m02E_f2_s1_c180  # 21 address fields first here
+cut.jsonl doors1_door_3C1_s1_c180  # 21 address fields first here
+cut.jsonl doors1_door_1E2_s1_c180  # 10 address fields first here
+cut.jsonl doors1_door_189_s1_c210  # 31 address fields first here
+cut.jsonl doors1_door_30E_s1_c210  # 13 address fields first here
+cut.jsonl doors1_door_39C_s1_c240  # 77 address fields first here
+cut.jsonl doors1_door_08A_s1_c240  # 58 address fields first here
+cut.jsonl doors1_door_3ED_s1_c240  # 37 address fields first here
+cut.jsonl mr1_buffs_l_c240  # 39 address fields first here
+cut.jsonl monsters2_m028_s1_c240  # 24 address fields first here
+cut.jsonl mr3_wall_c270  # 97 address fields first here
+cut.jsonl events1_ev_304_s1_c270  # 33 address fields first here
+cut.jsonl monsters2_m138_s2_c270  # 38 address fields first here
+cut.jsonl doors1_door_122_s1_c270  # 35 address fields first here
+cut.jsonl monsters2_m010_s2_c300  # 11 address fields first here
+cut.jsonl monst4000_m171_c330  # 61 address fields first here
+cut.jsonl doors1_door_3B7_s1_c330  # 11 address fields first here
+cut.jsonl monsters2_m02A_s1_c360  # 83 address fields first here
+cut.jsonl mr2_buffs_l_low_c360  # 50 address fields first here
+cut.jsonl bosses3_t6B_m06F_f0_s3_c390  # 53 address fields first here
+cut.jsonl events1_ev_66F_s1_c390  # 21 address fields first here
+cut.jsonl hexas_proj_all_c420  # 131 address fields first here
+cut.jsonl bosses3b_t65_m13D_f0_s3_c420  # 86 address fields first here
+cut.jsonl mantis_ant_far_c420  # 90 address fields first here
+cut.jsonl bosses2_t5C_m08F_f1_s1_c420  # 9 address fields first here
+cut.jsonl events1_ev_244_s1_c450  # pad_table_data_D02FAA; rot_imm_magic_C8E712; 42 address fields first here
+cut.jsonl hexas_mode4_c450  # 45 address fields first here
+cut.jsonl events1_ev_3FF_s1_c450  # 16 address fields first here
+cut.jsonl events1_ev_431_s1_c450  # 22 address fields first here
+cut.jsonl bosses2_t5C_m08F_f1_s2_c480  # 64 address fields first here
+cut.jsonl misc2_save_over_c480  # 18 address fields first here
+cut.jsonl bosses2_t6F_m1A2_f5_s2_c480  # 17 address fields first here
+cut.jsonl events1_ev_5F2_s1_c480  # 18 address fields first here
+cut.jsonl events1_ev_669_s1_c480  # 34 address fields first here
+cut.jsonl misc2_name_040_s2_c510  # rot_imm_menu_C75F3A; 17 address fields first here
+cut.jsonl bosses3_t7D_m0E2_f0_s3_c510  # 27 address fields first here
+cut.jsonl bosses2r_t76_m0D5_f2_s2_c540  # 68 address fields first here
+cut.jsonl doors1_door_11A_s1_c540  # 54 address fields first here
+cut.jsonl doors1_door_023_s1_c540  # 31 address fields first here
+selection.jsonl events1_ev_424_s1  # rot_base_object_C2086D; 49 address fields first here
+cut.jsonl bosses2_t6A_m1E9_f0_s2_c570  # 37 address fields first here
+cut.jsonl ai_group_monsters_slot4_c570  # 29 address fields first here
+cut.jsonl doors1_door_304_s1_c600  # frame_bank; 43 address fields first here
+selection.jsonl events1_ev_2FB_s1  # 81 address fields first here
+cut.jsonl defeat_lv48_chest_c630  # 69 address fields first here
+cut.jsonl doors1_door_07E_s1_c660  # 54 address fields first here
+cut.jsonl bosses2_t74_m1EF_f5_s1_c690  # 72 address fields first here
+cut.jsonl skillup_m03A_c720  # 11 address fields first here
+cut.jsonl bosses2_t63_m179_f3_s2_c750  # 51 address fields first here
+cut.jsonl doors1_door_302_s1_c840  # 59 address fields first here
+cut.jsonl spells2_door_17E_c840  # 21 address fields first here
+cut.jsonl doors1_door_150_s1_c870  # pad_bank_bosses_C2F004; 52 address fields first here
+cut.jsonl mon_m0F8_c930  # rot_bank_data_D36BDC; 17 address fields first here
+cut.jsonl flight2_drum_s1_c960  # 56 address fields first here
+cut.jsonl evilgate_streaks_c1020  # pad_imm_fx_D3FD9A; 8 address fields first here
+cut.jsonl bosses2_t65_m13D_f0_s1_c1020  # 44 address fields first here
+cut.jsonl bg3_shift_m0FF_b_c1050  # 53 address fields first here
+selection.jsonl doors1_door_14C_s1  # 90 address fields first here
+selection.jsonl doors1_door_1C6_s1  # 73 address fields first here
+cut.jsonl bosses2r_t72_m0ED_f15_s2_c1200  # 50 address fields first here
+cut.jsonl spells3_L8_m169_s1_c1230  # 78 address fields first here
+cut.jsonl monsters2_m014_s1_c1260  # rot_table_data_D1E739; 4 address fields first here
+cut.jsonl status_body_c1331  # weapon_type_names
+cut.jsonl monsters2_m011_s2_c1350  # 67 address fields first here
+cut.jsonl mon_m03A_c1410  # 86 address fields first here
+cut.jsonl monsters2_m023_s1_c1440  # biased_type_records; 22 address fields first here
+cut.jsonl power_sword_c1470  # rot_base_sound_C300F2; 29 address fields first here
+cut.jsonl lunar_s1_c1483  # rot_word_combat_C05E5F
+cut.jsonl boss_doomswall_eyes_c1500  # 48 address fields first here
+unexecuted.jsonl roam_side  # rot_bank_worldmap_C0A0C5; rot_word_worldmap_C0A135; rot_table_worldmap_C2B7A4; rot_imm_worldmap_C2B77E; 25 address fields first here
+cut.jsonl bosses2_t79_m0F6_f6_s1_c1770  # 197 address fields first here
+cut.jsonl bosses3b_t5B_m136_f5_s3_c1920  # 92 address fields first here
+cut.jsonl bosses3_t77_m0E8_f0_s3_c2280  # pad_word_data_C17A56; 127 address fields first here
+cut.jsonl bosses3_t6E_m0EE_f1_s3_c2310  # 184 address fields first here
+cut.jsonl bosses2_t7F_m0FD_f8_s2_c2370  # 132 address fields first here
+cut.jsonl bosses2r_t68_m04F_f0_s1_c2520  # rot_word_fx_DCFB25; burst_fill; null_burst_colours; 22 address fields first here
+unexecuted.jsonl menu_select_revert  # controller_widget
+cut.jsonl bosses2_t62_m198_f7_s2_c4238  # packed_stream_end
+cut.jsonl bosses2_t71_m115_f0_s2_c5130  # 161 address fields first here
+selection.jsonl bosses2_t66_m077_f0_s1  # held_frame; 21 address fields first here

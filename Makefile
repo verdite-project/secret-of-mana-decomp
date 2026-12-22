@@ -53,16 +53,19 @@ moved:
 	$(PYTHON) tools/dis/shiftcheck.py coverage $(BUILD)-rot $(BUILD)-pad $(BUILD)-datapad
 
 # do the moved ROMs behave like the original? In the emulator (docs/emulator-harness.md; needs
-# tools/emu/setup.py once). `sample`: 40 jobs, for everyday changes;
-# `milestone`: 200 jobs, for a milestone; `jobs`: every job of both lists (about 40 minutes)
+# tools/emu/setup.py once). `sample`: the jobs for everyday changes, about 3 minutes;
+# `milestone`: 13 minutes; `jobs`: every job of all lists (about 40 minutes). What passed before with the
+# same ROMs, lists and tools is not played again. WORKERS=N: emulators at once; FORCE=1: play anyway
+MOVEDCHECK = $(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved $(if $(WORKERS),--workers $(WORKERS)) $(if $(FORCE),--force)
+
 sample:
-	$(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved --sample
+	$(MOVEDCHECK) --sample
 
 milestone:
-	$(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved --list tools/emu/joblists/milestone.txt
+	$(MOVEDCHECK) --list tools/emu/joblists/milestone.txt
 
 jobs:
-	$(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved --list tools/emu/joblists/selection.jsonl --list tools/emu/joblists/unexecuted.jsonl
+	$(MOVEDCHECK) --list tools/emu/joblists/extra.jsonl --list tools/emu/joblists/selection.jsonl --list tools/emu/joblists/unexecuted.jsonl
 
 clean:
 	$(PYTHON) tools/build.py --build-dir $(BUILD) --clean -q

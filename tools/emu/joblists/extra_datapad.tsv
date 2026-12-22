@@ -1,0 +1,8 @@
+# rom a6cf85e39ec822cef3998abf2eea8c0de7c159d6
+# id	frames	video	apu	spc	map	ppu	spcio
+power_attract	12000	=	=	=	=	=	=
+power_name	2250	=	=	=	=	=	=
+power_sword	13592	=	=	=	=	=	=
+reset_load	2600	=	=	=	=	=	=
+status_body	1564	=	=	=	=	=	=
+evilgate_streaks	1200	=	=	=	=	=	=
