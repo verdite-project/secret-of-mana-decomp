@@ -476,27 +476,28 @@ says `PARTIAL`.
 
 ### The sample
 
-`tools/emu/joblists/sample.txt` names 50 jobs of the two lists, 188,500 frames per ROM, for everyday
+`tools/emu/joblists/sample.txt` names 40 jobs of the two lists, 158,900 frames per ROM, for everyday
 changes. `make sample BUILD=build/x` (or `python tools/emu/movedcheck.py build/x`) builds the rotate and
 the pad ROM, makes the start states of all three ROMs, runs the sample and compares it with the
 recorded results; what it prints says `SAMPLE`. The states and the original's results are kept from
-one call to the next. It says nothing about the other jobs: run the whole lists at a milestone
-(`make jobs BUILD=build/x`, the same with both lists).
+one call to the next. It says nothing about the other jobs: run the longer list at a milestone
+(`make milestone BUILD=build/x`; `make jobs` is the same with both lists).
 
 Each line gives the reason a job is in the sample. It was chosen by
 
 ```
 python tools/emu/jobcmp.py sample tools/emu/joblists/selection.jsonl tools/emu/joblists/unexecuted.jsonl \
-       --states build/x/states --out tools/emu/joblists/sample.txt --jobs 50
+       --states build/x/states --out tools/emu/joblists/sample.txt --jobs 40
 ```
 
 in two steps. First the fewest frames that hold every feature of the 1,033 jobs once: the kind of
 action, the requirement kinds, the start state, the input profile and its options, what is in port 2,
 every optional job field, every group of eight or more jobs whose ids start alike, and on each of the
 two ROMs every combination of channels in which a job is recorded to differ, being identical and ending
-early included. Then, up to 50 jobs, the job that runs the most code bytes no chosen job runs, per frame,
+early included. Then, up to the number of jobs asked for, the job that runs the most code bytes no chosen job runs, per frame,
 by the stored code/data logs of the original (so the lists have to have been run). The features alone take
-40 jobs; the 50 run 152,579 of the 174,697 code bytes that all 1,033 jobs run on the original.
+the 40 jobs of the sample, which run 130,013 of the 174,697 code bytes that all 1,033 jobs run on the original.
+`tools/emu/joblists/milestone.txt` was made in the same way with `--jobs 200`: 695,600 frames per ROM, 174,082 of the bytes.
 
 If the rebuilt moved ROM is not the one the results were recorded on (its SHA-1 is in the `# rom` line),
 `movedcheck.py` says so: a row that changed then needs a look, and is not always a fault.
@@ -1016,7 +1017,8 @@ console itself runs at 60.1 frames per second.
 | `compare.py`, two emulators at once | 150-245 fps each; `play_sword.inp` (25,592 frames) in 162-169 s |
 | `jobcmp.py`, 47 jobs of `unexecuted.jsonl` on three ROMs, 608,780 frames, 14 workers | 1,943 fps in total (313 s); at commit 3609ce3 1,338 fps (455 s), with the same records |
 | `jobcmp.py`, all 141 jobs of `unexecuted.jsonl` on three ROMs, 1,847,480 frames, 22 workers | 2,355 fps in total (784 s) |
-| `make sample` (50 jobs, two moved ROMs, the original stored) | 234 s, with building the ROMs; 290 s when the start states have to be made; 364 s with `--fresh-base` |
+| `make sample` (40 jobs, two moved ROMs, 14 workers, the original stored) | 238 s, with building the ROMs |
+| `make milestone` (200 jobs, the same) | 769 s |
 | `goexplore.py`, 3 traced workers, including savestate loads | 210-240 fps in total |
 | trace reduction (numpy) | 3.6 million rows per second; a frame is 10,000-13,000 rows |
 | `flood.py` | 30 moves per second (`--step 6`), 50 (`--step 2`) |

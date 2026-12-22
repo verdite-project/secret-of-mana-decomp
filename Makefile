@@ -4,7 +4,7 @@
 PYTHON ?= python
 BUILD  ?= build/default
 
-.PHONY: all setup build strict lint check trace-check fill-check shift-selftest unit-tests moved sample jobs clean
+.PHONY: all setup build strict lint check trace-check fill-check shift-selftest unit-tests kit-verify moved sample milestone jobs clean
 
 all: build
 
@@ -37,7 +37,11 @@ shift-selftest:
 unit-tests:
 	$(PYTHON) -m unittest discover -s tools/snesdis/tests -t tools
 
-check: trace-check lint fill-check shift-selftest unit-tests build
+# tools/snesdis/ is the toolkit's package, unmodified (tools/snesdis.version)
+kit-verify:
+	$(PYTHON) tools/kit.py verify
+
+check: kit-verify trace-check lint fill-check shift-selftest unit-tests build
 
 # the three moved test ROMs of docs/relocation.md (SHA-1 291838f1..., cd9d5e32..., a6cf85e3...);
 # the padded builds take their fill-run decisions from db/unread_fill.txt. Each build fails on any
@@ -49,10 +53,13 @@ moved:
 	$(PYTHON) tools/dis/shiftcheck.py coverage $(BUILD)-rot $(BUILD)-pad $(BUILD)-datapad
 
 # do the moved ROMs behave like the original? In the emulator (docs/emulator-harness.md; needs
-# tools/emu/setup.py once). `sample`: the fixed choice of jobs for everyday changes, some minutes;
-# `jobs`: every job of both lists, for a milestone
+# tools/emu/setup.py once). `sample`: 40 jobs, for everyday changes;
+# `milestone`: 200 jobs, for a milestone; `jobs`: every job of both lists (about 40 minutes)
 sample:
 	$(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved --sample
+
+milestone:
+	$(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved --list tools/emu/joblists/milestone.txt
 
 jobs:
 	$(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved --list tools/emu/joblists/selection.jsonl --list tools/emu/joblists/unexecuted.jsonl

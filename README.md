@@ -292,8 +292,10 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | `make shift-selftest` | `python tools/dis/shiftcheck.py selftest`: the check of the moved ROMs refuses each of 24 made-up faults (needs no ROM) |
 | `make check` | `trace-check`, `lint`, `fill-check`, `shift-selftest`, `unit-tests`, `build` |
 | `make moved` | the three moved test ROMs (rotate, pad, data-pad) into `$(BUILD)-rot`, `-pad`, `-datapad`, and the count of fields each one changed |
-| `make sample` | builds the rotate and pad ROM and plays a fixed sample of the emulator jobs on them, compared with the original (some minutes; `tools/emu/setup.py` once) |
-| `make jobs` | the same with every job of both lists |
+| `make sample` | builds the rotate and pad ROM and plays a fixed sample of the emulator jobs on them, compared with the original (about 4 minutes; `tools/emu/setup.py` once) |
+| `make milestone` | the same with 200 jobs, which run nearly all the code that all jobs run (about 13 minutes) |
+| `make jobs` | the same with every job of both lists (about 40 minutes) |
+| `make kit-verify` | `python tools/kit.py verify`: the copy of the toolkit in `tools/snesdis/` is unmodified |
 | `make clean` | delete the build directory |
 
 `trace.py --check` exits with status 1 when the code map would change or the trace runs into
