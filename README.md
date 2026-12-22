@@ -22,7 +22,7 @@ WAV files, and a modified game can be built from them.
 
 - The US ROM, headerless, 2,097,152 bytes, SHA-1
   `8133041a363e3cc68cedef40b49b6d20d03c505d`. Other releases (Japan, Europe) are not supported.
-- Python 3. The build and the codecs use only the standard library.
+- Python 3.11 or newer. The build and the codecs use only the standard library.
 - A C compiler (`gcc`, `cc` or `clang`) on `PATH`, once, to build ca65 and ld65.
 - `make` is optional; the Makefile only wraps the Python commands.
 - Optional, for the emulator harness only: Windows, the .NET 8 desktop runtime, `numpy`, and
@@ -114,8 +114,9 @@ Start at [docs/README.md](docs/README.md). The main pages:
 - **Shifted builds.** `--shift rotate` moves the first file of every movable area to its end
   (845,847 bytes moved); `--shift pad=16,data=16` inserts 16-byte gaps in the 7 areas that
   have room (46 insertions, 258,412 bytes moved). For both, every byte that differs from the
-  original, mapped through the layout map, is the operand of a symbolic reference (0 unexpected
-  bytes), and the 6 address-alignment rules hold. Tables that the code indexes as one block,
+  original, mapped through the layout map, lies in a symbolic field, every one of the 43,435
+  symbolic fields that name a ROM address holds the address its target moved to, the
+  re-compressed boot program decodes to the linked one, and the 6 address-alignment rules hold. Tables that the code indexes as one block,
   such as the two Wall Face eye tables whose words point into two banks, are `unit` ranges:
   no insertion lands inside them.
 - **Emulator comparison.** The original and the rotated ROM were run with the same recorded
@@ -154,7 +155,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
   pinned), a tool bug that let the padded build split a `unit`, and a fill run that the code
   reads as the last two burst frames (now kept in a `unit`).
 - **The whole job list on the final ROMs.** All 892 jobs ran on the original and the final
-  rotated ROM: 654 are identical in every channel and 238 differ, each only in kinds traced in
+  rotated ROM: 655 are identical in every channel and 237 differ, each only in kinds traced in
   [docs/relocation.md](docs/relocation.md#differences-that-are-not-gaps) (sound snapshot, late
   HDMA enable, Mode 7 split, writes landing on the other side of a frame end, a colour-math
   register write from main-line code landing a few dots apart, a sound handshake one poll
@@ -186,7 +187,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
   past bank DF (now also on map `$154`), and in one forced state no door or script reaches,
   where an original build loop runs over a whole ROM bank and crashes; no new gap. The 892 jobs
   are in `tools/emu/joblists/selection.jsonl` (with their results on the rotated and the padded
-  ROM in `selection_rot.tsv` and `selection_pad.tsv`) and the 140 later jobs in
+  ROM in `selection_rot.tsv` and `selection_pad.tsv`) and the 141 later jobs in
   `tools/emu/joblists/unexecuted.jsonl` (results in `unexecuted_rot.tsv`, `unexecuted_pad.tsv`);
   all can be run again from the ROM
   alone ([docs/emulator-harness.md](docs/emulator-harness.md#the-selection-892-jobs)).
@@ -198,16 +199,18 @@ Start at [docs/README.md](docs/README.md). The main pages:
   ([docs/relocation.md](docs/relocation.md#timing-differences-proven)).
 - **Coverage.** The recorded play inputs used for the comparison (without the two status-screen
   inputs) execute 47,159 of the 190,897 code bytes (24.7 %); every run compared on the final
-  ROMs together, the 892 jobs and the 140 later jobs aimed at code none of them reached included,
-  178,067 (93.28 %), and none of that rests on runs of older builds. The other 12,830 bytes
-  (6.72 %) are named and checked from reading the code only. 9,452 of them cannot run on this
-  cartridge: AI, event, set-up, object sprite, action and animation script opcodes that no script
+  ROMs together, the 892 jobs and the 141 later jobs aimed at code none of them reached included,
+  178,100 (93.30 %), and none of that rests on runs of older builds. This counts bytes that ran
+  at least once, not both outcomes of each branch (between 52 and 88 % of the executed conditional
+  branches went both ways), and the boot program, which runs from RAM, is not in it. The other
+  12,797 bytes (6.70 %) are named and checked from reading the code only. 9,452 of them cannot run on
+  this cartridge: AI, event, set-up, object sprite, action and animation script opcodes that no script
   uses, routines nothing refers to (old copies, stubs, helpers, a second staff roll engine),
   routines and branches selected only by values the data never holds, such as missile kinds 3 and
   4, which no spell has, wave-scrolled layers, which no map selects, and tile animation modes no
   record has, Fx engine paths for register lists, DMA kinds and sprite groups that nothing sets
   up, and bytes after a routine's last return
-  ([docs/dead-code.md](docs/dead-code.md) lists them with the evidence). The other 3,378 can run
+  ([docs/dead-code.md](docs/dead-code.md) lists them with the evidence). The other 3,345 can run
   but no input or job reached them; they are listed exactly, by module and by routine with what
   runs each, in
   [docs/relocation.md](docs/relocation.md#code-that-can-run-and-no-comparison-executed).
@@ -284,8 +287,9 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | `make lint` | `python tools/lint.py`: database problems |
 | `make trace-check` | `python tools/dis/trace.py --check`: retraces from the seeds and prints `code map unchanged` when `db/` agrees |
 | `make fill-check` | `python tools/dis/unreadfill.py --check`: `db/unread_fill.txt` lists exactly the fill runs the padded builds need the emulator's evidence for |
-| `make check` | `trace-check`, `lint`, `fill-check`, `build` |
-| `make moved` | the three moved test ROMs (rotate, pad, data-pad) into `$(BUILD)-rot`, `-pad`, `-datapad` |
+| `make shift-selftest` | `python tools/dis/shiftcheck.py selftest`: the check of the moved ROMs refuses each of 24 made-up faults (needs no ROM) |
+| `make check` | `trace-check`, `lint`, `fill-check`, `shift-selftest`, `build` |
+| `make moved` | the three moved test ROMs (rotate, pad, data-pad) into `$(BUILD)-rot`, `-pad`, `-datapad`, and the count of fields each one changed |
 | `make clean` | delete the build directory |
 
 `trace.py --check` exits with status 1 when the code map would change or the trace runs into
@@ -336,11 +340,12 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   explanations of the frames in which a relocated ROM's sound-chip or work-RAM snapshot differs
   rest on that emulator's timing model (when it advances the sound CPU, where it starts a DMA).
   Checking them on a console was not possible.
-- **Code never executed.** 6.72 % of the code bytes (12,830) did not run in any input or job
+- **Code never executed.** 6.70 % of the code bytes (12,797) did not run in any input or job
   that was compared on the original and a relocated ROM. 9,452 of them cannot run on this
-  cartridge ([docs/dead-code.md](docs/dead-code.md)); the other 3,378 can, and no job reached
+  cartridge ([docs/dead-code.md](docs/dead-code.md)); the other 3,345 can, and no job reached
   them ([the exact list](docs/relocation.md#code-that-can-run-and-no-comparison-executed)).
-  That code is named, commented and relocation-checked from the source alone. The gaps
+  That code is named, commented and relocation-checked from the source alone. Of the code that did
+  run, many branches went only one way. The gaps
   that the job runs found were all in data that earlier static scans had passed, so more gaps of
   that kind in the code that can run but was not compared are possible.
 - **A moved ROM can play differently through the guard box read.** `SetupObj_TestGuardBox`

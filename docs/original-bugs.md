@@ -598,9 +598,14 @@ Contents: [combat and menus](#combat-and-menus), [ring menu and shop](#ring-menu
   - With enough MP, the confusion and `effectState` tests are skipped. Without enough MP, the
     cast still goes ahead unless one of those tests fails.
   - The target loop never advances X. It tests the group's first record three times, so either
-    all three targets are taken or none.
+    all three targets are taken or none. For the monster group that record is slot 3, and a caster
+    is refused as its own target: a caster in slot 3 never casts, and one in slot 4 or 5 casts on
+    slots 3-5, itself and empty slots included, when slot 3 is a valid target.
 - **Probably meant.** All three tests applied, and each group member tested.
-- **In normal play.** Whenever a script uses opcode EA.
+- **In normal play.** Whenever a script uses opcode EA (type `$2D`). Seen in the emulator both
+  ways: with the caster in slot 4 the spell runs with the target bytes `04 05 06` (slot + 1), and
+  with the caster in slot 3 nothing is cast (`ai_group_monsters_slot4` and `ai_group_monsters` in
+  `tools/emu/joblists/unexecuted.jsonl`).
 
 ### Ai_RunAndApplyAction contains an RTS on a JSL path (C1:DADC)
 

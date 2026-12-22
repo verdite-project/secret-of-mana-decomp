@@ -228,9 +228,11 @@ def profile_fight(rng, ctx, opt):
             yield from _press(BIT["B"], 3, rng.randint(14, 30))
 
 
-def ring_pick(r, ring, e, c=0):
+def ring_pick(r, ring, e, c=0, equip=False):
     """Open the ring menu, show character c's ring `ring`, pick entry e, confirm the default
-    target, close the menu."""
+    target, close the menu. equip: press B on the entry a second time while it is marked as
+    picked (ringModeFlags $1803 bit 6): an equipment ring only marks a free entry at the first
+    press and equips it at the second (RingMenu_EquipPickAgain)."""
     if r.wd(0x1826) == 0:
         yield from _press(BIT["X"], 2, 2)
         yield from _wait(r, lambda: r.wd(0x1826) != 0, 40)
@@ -247,6 +249,11 @@ def ring_pick(r, ring, e, c=0):
         yield from _wait(r, lambda: _ring_ready(r), 60)
     yield from _select(r, e)
     yield from _press(BIT["B"], 2, 2)
+    if equip:
+        yield from _wait(r, lambda: (r.b(0x1803) & 0x40) and _ring_ready(r), 40)
+        yield from _hold(0, 4)
+        yield from _press(BIT["B"], 2, 2)
+        yield from _wait(r, lambda: not r.b(0x1803) & 0x40, 40)
     yield from _confirm_target(r)
     for _ in range(4):
         if r.wd(0x1826) == 0:
@@ -265,7 +272,7 @@ def profile_weapons(rng, ctx, opt):
     fo = dict(opt, charge_rate=opt.get("charge_rate", 0.6), fight_cast=0.0)
     for e in range(opt.get("entries", 9)):
         for c in opt.get("chars", (0, 1, 2)):
-            yield from ring_pick(r, 3, e + c, c)
+            yield from ring_pick(r, 3, e + c, c, equip=True)
         g = profile_fight(rng, ctx, fo)
         for _ in range(per):
             yield next(g)

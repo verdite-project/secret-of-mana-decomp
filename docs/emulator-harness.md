@@ -24,7 +24,7 @@ keyboard or mouse. Controller input goes through the emulator's own input-overri
 
 ```
 python tools/emu/setup.py                 # once: fetch Mesen 2.1.1 into tools/ext/mesen/
-python tools/emu/selftest.py              # 9 checks, about 6 minutes (--quick: 3)
+python tools/emu/selftest.py              # 12 checks, about 7 minutes (--quick: 3)
 
 # a run: power-on to the hero under control, with screenshots
 python tools/emu/run.py --rom baserom.sfc --inputs tools/emu/inputs/newgame.inp --shot-every 600
@@ -105,15 +105,22 @@ Two things to know when writing code against `mesen.py`:
 - Savestates are only valid at instruction boundaries. `run()` therefore ends by asking
   the debugger to pause, and `save_state()` / `load_state()` are legal between `run()`
   calls. Inside the frame callback use `request_savestate(path)`.
-- **A second `load()` in one process** (another ROM, or the same ROM again) has to hand the
-  core a debugger that reports "paused", or the new ROM starts running from power-on on
-  the emulation thread while Python is still loading the Lua helper and the savestate.
-  The core's `Pause()` is a one-instruction step, which clears that report for a
-  millisecond or two; `LoadRom` samples it and only stops the new ROM at its first
-  instruction if it was set. `load()` therefore waits for the pause to land before
-  `LoadRom` and for the stop at the first instruction after it, and `run()` refuses to
-  start (`RuntimeError`) if the emulator is not stopped. See
-  [Measured determinism](#measured-determinism) for what the race looked like.
+- **A second `load()` in one process** (another ROM, or the same ROM again) unloads the ROM that
+  is there first (the core's `Stop`), then loads the new one as if it were the first. Two things
+  depend on that. The new ROM stops at its first instruction only if the core reports "paused"
+  when `LoadRom` samples it; with no ROM loaded `Pause()` sets a plain flag, while with a
+  debugger it is a one-instruction step that clears the report for a millisecond or two.
+  `run()` refuses to start (`RuntimeError`) if the emulator is not stopped. See
+  [Measured determinism](#measured-determinism) for what that race looked like. And the core's
+  `LoadRom` writes the old ROM's save RAM to `Saves/<ROM file name>.srm` before it reads the new
+  ROM's from there: with the same file name (both moved ROMs are `som.sfc`), or the same ROM
+  again, the new run started with the old run's save RAM, even when a battery file was given.
+  `load()` now starts every ROM with save RAM all zero, or the battery file given, and with an
+  empty code/data log (`Debugger/<ROM file name>.cdl` was carried over the same way).
+- **While the emulator is stopped** (between `load()` / `run()` and the next `run()`) the
+  emulation thread is held in `mesen.py`'s callback, and scripts may be loaded and removed freely.
+  A program that calls the core directly has to do the same ([The selection](#the-selection-892-jobs),
+  "Crashed workers").
 
 ## run.py: one scripted run
 
@@ -303,7 +310,8 @@ then runs the script with the game's own handlers:
 After the action the job plays `frames` frames of seeded input (`explore.py` profiles:
 `blind`, `explore`, `magic`, `cast`, `none`), optionally after `input_after` frames, and
 optionally on a second pad (`pad2`; it reaches the game only with something in controller port
-2: `batch.py --port2`, or the job's own `port2`, `"pad"` or `"multitap"`, in `jobcmp.py`). `hooks`
+2: `batch.py --port2`, or the job's own `port2`, `"pad"` or `"multitap"`, in `jobcmp.py`, whose
+`lint` refuses a job that has the one without the other). `hooks`
 write or copy WRAM at frames counted from the action, under conditions on live RAM (below). A job can instead power on
 with a battery file (`sram`) and play an input script first (`inputs`), which is how the
 load screen is reached. The result line (`results.jsonl`) lists the maps in which the field
@@ -349,11 +357,11 @@ build to the next and to the states the recorded job results were run from.
 ### jobcmp.py: a job list on the original and a moved ROM
 
 The jobs that were compared on the original and on moved ROMs ([relocation.md](relocation.md#jobs-run-on-both-roms))
-for code that no other comparison executed are in `tools/emu/joblists/unexecuted.jsonl` (140 jobs:
+for code that no other comparison executed are in `tools/emu/joblists/unexecuted.jsonl` (141 jobs:
 RAM addresses, values, frame numbers, event numbers and input names; the 45, 20 and 75 jobs of
-relocation.md in that order). Their recorded results on the two moved ROMs are
-`tools/emu/joblists/unexecuted_rot.tsv` (62 identical, 78 differ) and `unexecuted_pad.tsv` (119
-identical, 21 differ), in the form `summary --expect` compares (see [The selection](#the-selection-892-jobs)).
+relocation.md in that order, and one that casts the group spell). Their recorded results on the two moved ROMs are
+`tools/emu/joblists/unexecuted_rot.tsv` (64 identical, 77 differ) and `unexecuted_pad.tsv` (119
+identical, 22 differ), in the form `summary --expect` compares (see [The selection](#the-selection-892-jobs)).
 From a clean tree, with the original ROM as `baserom.sfc`:
 
 ```
@@ -363,7 +371,7 @@ python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
 python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
 python tools/emu/mkstate.py --rom build/x/pad/som.sfc --states build/x/states/pad
 python tools/emu/jobcmp.py run tools/emu/joblists/unexecuted.jsonl build/x/jobs \
-       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc --workers 3
+       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc --workers 10
 python tools/emu/jobcmp.py summary build/x/jobs --b rot --expect tools/emu/joblists/unexecuted_rot.tsv
 python tools/emu/jobcmp.py summary build/x/jobs --b pad --expect tools/emu/joblists/unexecuted_pad.tsv
 ```
@@ -372,16 +380,68 @@ python tools/emu/jobcmp.py summary build/x/jobs --b pad --expect tools/emu/jobli
 `build/x/states/<name>`); `--ids` runs a subset; `--keep-frames` keeps the per-frame arrays of
 identical jobs too. A job's `state` is looked up by file name in `DIR/<rom name>/` (`base` for
 ROM A). Jobs with `port2` run in workers whose emulator has a pad or a multitap in controller
-port 2; at most `--workers` (1-3) emulator processes run at once. The docstring lists the output
-files. All 140 jobs were run this way with tracked tools and files only, from states rebuilt
+port 2; at most `--workers` (1-16, default 3) emulator processes
+run at once, each with about 200 MB. The docstring lists the output
+files. All 141 jobs were run this way with tracked tools and files only, from states rebuilt
 with `mkstate.py`, on the original, the rotate and the pad ROM built as above: every job gave its
 row of `unexecuted_rot.tsv` and of `unexecuted_pad.tsv`, channel for channel (frame counts, first
-frames, `spcio` block and run length). That run took 59 minutes with three workers.
+frames, `spcio` block and run length). That run took 22 minutes with ten workers.
+
+### What a job must have done
+
+A job that is identical on two ROMs proves nothing if it never reached what it was made for. Every
+job of both lists therefore has a `require` list, and `jobcmp.py` checks it on the original and on
+every moved ROM, where the addresses go through that ROM's shift map and the door and event tables
+are read from the ROM that runs. A job that asks for an action must also have fired it. A job that
+misses any of this is recorded with `unmet` and is **FAILED** in `summary`, whatever its channels
+say; it does not count as differing.
+
+| Requirement | Met when | Jobs of `unexecuted.jsonl` | Jobs of `selection.jsonl` |
+|---|---|---:|---:|
+| `exec` | the instruction at the address was executed | 128 | 40 |
+| `not_exec` | it was not (a job that shows a test refusing) | 8 | - |
+| `door` | the field ran in the map the door record leads to | 104 | 447 |
+| `map` | the field ran in the map | 7 | - |
+| `event` | the event script was started | - | 422 |
+| `actor` | an actor of the type was live in slots 3-15 | 34 | 122 |
+| `cast` | the character had an effect with that spell running | 16 | 32 |
+| `ram` | the bytes had the values at one frame end | 2 | - |
+| `input2` | a button of the second controller was down in the game's own pad word | 5 | 3 |
+
+A requirement may carry a `why`, and a job a `note` where its name says something else than what it
+does; neither changes a run. `python tools/emu/jobcmp.py lint LIST` checks a list without an
+emulator (unique ids, known kinds, every action has a requirement, a `door` or `event` requirement
+names the action's own number, `pad2` has a `port2`). `run` applies the same check first, so a list
+of your own needs a `require` for every job with an action; the message names the jobs and gives an
+example.
+
+**Which results belong together.** `OUT/manifest.json` holds the SHA-1 of every ROM and shift map,
+job, input script, start state, of the emulator core and of the harness files that decide what a job
+does or what is recorded: `mesen.py`, `jobs.py`, `explore.py`, `profiles2.py`, `inputs.py`,
+`wramptr.py`, the two Lua scripts, and of `jobcmp.py` only the parts that make a result. Python
+files are hashed by their syntax tree without docstrings, so a comment changes nothing; `note` and
+`why` do not count either. `run` resumes a folder only when all of that is the same, and otherwise
+stops and names what differs (a ROM, a job, a state, a file); a worker that finds other harness
+files than the manifest's stops as well. New jobs may be added to a folder. Everything else in the
+tree (documents, `summary`, `lint`, messages, `mkstate.py`, `batch.py`, ...) is not hashed, so
+editing it invalidates nothing. Two options avoid a needless full run: `--redo` drops the records
+of jobs that are now defined otherwise and runs only those (their old coverage stays in the
+code/data log), and `--adopt FILE,...` accepts named harness files whose change cannot alter a
+result (a moved function, a renamed variable); that is a claim of the person who gives it, it is
+kept in the manifest and `summary` prints it.
+
+**What `summary` accepts.** It wants exactly one successful record for every wanted job on every
+wanted ROM. The wanted jobs are those of `--list`, or without it those of the manifest. It names the
+jobs and exits 1 when one is missing, has only an error, has two records, was not asked for, was run
+from another definition, or failed. With `--expect` the ids of the expected file must be exactly
+the wanted ones and the ROM must be the one its `# rom` line names. A part of a run is accepted
+only when asked for (`--ids`, or `--partial` for the jobs that have a record), and the output then
+says `PARTIAL`.
 
 ### The selection: 892 jobs
 
 The main job comparison of [relocation.md](relocation.md#jobs-run-on-both-roms) ("The whole job
-list on the final ROMs") is `tools/emu/joblists/selection.jsonl`: 892 jobs, 1,884,600 frames per
+list on the final ROMs") is `tools/emu/joblists/selection.jsonl`: 892 jobs, 1,886,600 frames per
 ROM. Its fields, all of them numbers or names:
 
 | Field | Jobs | What it holds |
@@ -397,8 +457,9 @@ ROM. Its fields, all of them numbers or names:
 | `set` | 892 | `legit` 723, `forced` 169: the coverage set ([Coverage sets](#coverage-sets-legit-and-forced)) |
 | `repoke` | 130 | WRAM writes every frame after the action: hp 999 of the three characters, MP 99 of the two casters |
 | `monster_hp` | 98 | `[frame, percent]`: the hp of every live monster cut to that share at that frame (boss jobs) |
-| `pad2` | 3 | random input on a second pad; these jobs have no `port2`, so port 2 is empty and that input never reaches the game (this is how they were run, and they reproduce the recorded results so) |
+| `pad2`, `port2` | 3 | random input on a second pad, and `"pad"`: the second controller plugged into port 2 for it |
 | `inputs` | 1 | `tools/emu/inputs/save_slot1.inp`, played first (the save over a used slot) |
+| `require` | 892 | what the run must have done ([below](#what-a-job-must-have-done)), taken from the action and the batch: the map of the door record reached (447), the event script started (422), an actor of the boss type or of a monster type present (122), a spell cast (32), code executed (40), the second pad's buttons seen by the game (3) |
 
 By set (the first part of the id): events 420 (`events1`), doors 276 (`doors1`, `t1`), boss fights
 98 (`bosses2`, `bosses2r`, `bosses3`, `bosses3b`), spells 43 (`spells1`, `spells2`, `spells3`,
@@ -407,8 +468,10 @@ weapons and items 3 (`weapons2`), other 7 (`misc1`: the staff roll, three jobs w
 `misc2`: the save over a used slot, a naming screen; `mtest`).
 
 **Where the list comes from.** Every job is a line of a batch list written by `mkjobs.py` or
-`mkcover2.py`, copied unchanged; only `state` is written as `build/emu/states/<name>.mss` for all
-jobs. (Those generators still write the same lines: `mkjobs.py doors doors1 --state
+`mkcover2.py`, copied unchanged but for these things: `state` is written as `build/emu/states/<name>.mss`
+for all jobs, `require` is added, and so is `port2` in the three jobs with `pad2`. Three more were
+changed because they did not do what they were made for ([relocation.md](relocation.md#what-the-jobs-did-checked)):
+`rare2_lumina` and `spells2_door_08E` have another seed, `flight3_land_s4` runs 7,000 frames. (Those generators still write the same lines: `mkjobs.py doors doors1 --state
 .../bushes_cut.mss --frames 1200`, `mkcover2.py bosses bosses2 --seeds 2`, `mkcover2.py monsters
 monsters2 --frames 4000 --seeds 2` and `mkcover2.py weapons weapons2` give their batch lists line
 for line.) The 892 were then picked from the batch runs in groups (the jobs whose traced coverage
@@ -418,7 +481,7 @@ That step needs the traced coverage of every batch run, which is not part of the
 the list is kept as data: a reader checks it by reading it, not by regenerating it.
 
 **Running it.** From a clean tree, with the original ROM as `baserom.sfc` (the ROMs and states
-as for the 140 jobs above):
+as for the 141 jobs above):
 
 ```
 python tools/build.py --build-dir build/x/rot --shift rotate             # SHA-1 291838f1...
@@ -427,7 +490,7 @@ python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
 python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
 python tools/emu/mkstate.py --rom build/x/pad/som.sfc --states build/x/states/pad
 python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl build/x/sel \
-       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc --workers 3
+       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc --workers 10
 python tools/emu/jobcmp.py summary build/x/sel --list tools/emu/joblists/selection.jsonl \
        --b rot --expect tools/emu/joblists/selection_rot.tsv
 python tools/emu/jobcmp.py summary build/x/sel --list tools/emu/joblists/selection.jsonl \
@@ -435,41 +498,53 @@ python tools/emu/jobcmp.py summary build/x/sel --list tools/emu/joblists/selecti
 ```
 
 With one ROM B, leave out its `--b` (and `--b` on `summary`); with two, `summary --expect` needs
-`--b NAME` and refuses to run without it. `summary` ends with `rot: 654 identical, 238 differ`
+`--b NAME` and refuses to run without it. `summary` ends with `rot: 655 identical, 237 differ`
 (`pad: 779 identical, 113 differ`) and, with `--expect`, the number of jobs whose result is not the
 recorded one (exit status 1 if there is any). `tools/emu/joblists/selection_rot.tsv` and
 `selection_pad.tsv` hold the recorded result of every job on the rotate and the pad ROM, in the form `summary` compares: per
 channel `=` or the number of differing frames and the first one (`spcio`: the first differing block
 of 1,024 port reads and its frame), and the run length (`A/B` for the three jobs whose runs end at
 the original's own crash in different frames on the two ROMs). Which kind of difference each of
-the 238 shows, and how each kind was checked, is the table under "The whole job list on the final
+the 237 shows, and how each kind was checked, is the table under "The whole job list on the final
 ROMs" in [relocation.md](relocation.md#jobs-run-on-both-roms) and the kinds of
 [Differences that are not gaps](relocation.md#differences-that-are-not-gaps). `--ids @FILE` runs a
 subset (one id per line); the run resumes where it stopped.
 
-**Time.** The list is 1,884,600 frames per ROM, 3,769,200 for the original and one moved ROM,
-5,653,800 with two. With every channel recorded a worker ran 231 frames per second with two ROMs
+**Time.** The list is 1,886,600 frames per ROM, 3,773,200 for the original and one moved ROM,
+5,659,800 with two. With every channel recorded a worker ran 231 frames per second with two ROMs
 (measured over 513,632 frames with three workers) and 241 with three (the whole list on the
 original, the rotate and the pad ROM: 23,447 s of job time over three workers), so three workers
 take about an hour and a half for two ROMs; for three the run took 2 hours 20 minutes (with about
-9 worker-minutes lost to crashes, below). The 140 jobs above took 39 minutes on three ROMs with
-two workers. The longest jobs are
+9 worker-minutes lost to crashes, below). With ten workers on a machine with 12 cores the total is
+about 1,390 frames per second (139 per worker): the 141 jobs above on three ROMs (1,847,480 frames)
+took 22 minutes, the 892 jobs on the original alone 23. The longest jobs are
 `rare2_evilgate` (42,000 frames per ROM) and the staff roll (30,000). Each worker also makes one
 300-frame warm-up run per ROM.
 
-**Crashed workers.** The emulator core sometimes dies with an access violation (exit status
-`0xC0000005`), at random: 7 times in one run of the whole list on three ROMs, never in the same
-job twice (the job a worker died on runs normally when started again), and every time with a
-Python stack during the original ROM's run of a job, either in `LoadRom` at its start or in
-`RemoveScript` (removing the `spcio` script) at its end. The cause is not known; it is not in the
-job (rerunning it succeeds) and no other process could be tied to it. Recovery is automatic:
-`run` starts a part whose process ends with a non-zero status again, up to `--respawns` times per
-part (default 10), and the part resumes from its results file, so no job is lost or run twice.
-Workers enable Python's `faulthandler`, so the stack of a crash is in the part's
-`log_<port2>_<i>.txt`. A part that gives up is named with its exit status, `run` lists the jobs
-without a result and exits 1; the same command runs the rest. A job that raises a Python error
-is recorded as `{"id", "error"}`: it counts as not done, `summary` prints it as `ERROR` and exits
-1, and the next `run` with the same arguments retries it (a later result replaces the error).
+**Crashed workers.** If a worker's process dies, `run` recovers by itself: it starts a part whose
+process ends with a non-zero status again, up to `--respawns` times per part (default 10), and
+the part resumes from its results file, so no job is lost or run twice. Workers enable Python's
+`faulthandler`, so the Python stack of a crash is in the part's `log_<port2>_<i>.txt`. A part that
+gives up is named with its exit status, `run` lists the jobs without a result and exits 1; the
+same command runs the rest. A job that raises a Python error is recorded as `{"id", "error"}`: it
+counts as not done, `summary` prints it as `ERROR` and exits 1, and the next `run` with the same
+arguments retries it (a later result replaces the error).
+
+One cause of such deaths is known and removed. The core died at random with an access violation
+(exit status `0xC0000005`), 7 times in one run of the whole list on three ROMs. When the core
+stops at the end of a run, its emulation thread first marks the emulator as stopped, then sends
+the `CodeBreak` notification, and then walks the list of loaded Lua scripts, without a lock, to
+hand each one its `codeBreak` event. `RemoveScript` and `LoadScript` only wait for the stopped
+mark and change that list from the calling thread. `run()` returned at the mark, so
+`remove_script()` could take a script away during the walk. The fault is on the emulation thread;
+the Python stack in the log only shows what the main thread was doing by then (`remove_script`,
+or a later call such as `load`). `mesen.py` now keeps the emulation thread inside its own
+`CodeBreak` callback for as long as the emulator is stopped (`Mesen._hold`) and lets it go on only
+when `run()` resumes or the ROM is unloaded, so it cannot be in the walk while Python changes the
+list. Any delay in the walk shows the fault: with a script whose `codeBreak` handler takes 5 ms,
+a process without that change dies within the first few script removals, and `selftest.py` check
+12 (`reload`) removes 60 such scripts. The code/data-log calls and the choice of ROM have nothing
+to do with it.
 
 All 892 jobs were run this way from a fresh clone of the repository, with tracked tools and
 files only and states rebuilt with `mkstate.py`, on the original, the rotate and the pad ROM: all

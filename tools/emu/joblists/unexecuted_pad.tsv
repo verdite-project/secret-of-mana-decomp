@@ -1,3 +1,4 @@
+# rom cd9d5e329090868f26a8b98389a61569de97d579
 # id	frames	video	apu	spc	map	ppu	spcio
 fly_auto_1F04	3000	=	=	=	=	=	=
 menu_settings	4200	=	=	=	=	364@2288	=
@@ -12,7 +13,7 @@ boss_greatviper_kill	10000	=	=	=	=	9936@65	=
 skillup_m03A	5000	=	=	=	=	=	=
 lunar_s1	9000	=	=	=	=	=	=
 evop_a	600	=	=	=	=	=	=
-manasword	5000	=	=	=	=	=	=
+manasword	5000	=	=	=	=	16@3377	=
 wskillup_m0D3	4000	=	=	=	=	=	=
 evop_b	600	=	=	=	=	=	=
 evop_d	900	=	=	=	=	=	=
@@ -27,7 +28,7 @@ boss_wallface_eyes	9000	=	=	=	=	=	=
 skillforgecap_m0D3	3000	=	=	1@2724	=	=	=
 sell_full	3000	=	=	=	=	=	=
 status_p0400	2500	=	=	=	=	=	=
-pad2_3	4000	=	=	=	=	=	=
+pad2_3	4000	=	=	=	=	70@2317	=
 boss_t72_m0ED	9000	=	=	=	=	1@7248	=
 boss_aegagropilon_wall	8000	=	=	=	=	=	=
 boss_t6E_m0EE	9000	=	=	=	=	=	=
@@ -74,7 +75,7 @@ fireball_two	3200	=	=	=	=	=	=
 lumina_girl	5000	=	=	=	=	=	=
 manamagic	5000	=	=	=	=	=	=
 analyzer_ea	1800	=	=	=	=	=	=
-trap_doom_a	7000	=	=	=	=	100@5502	=
+trap_doom_a	7000	=	=	=	=	=	=
 trap_doom_b	7000	=	=	=	=	=	=
 drop_t05	7000	=	=	=	=	=	=
 drop_t3D	7000	=	=	=	=	=	=
@@ -121,6 +122,7 @@ bg3_shift_direct	1200	=	=	=	=	=	=
 hud_remove_boy	900	=	=	=	=	=	=
 manamagic_sword	5000	1@3025	=	7@2991	=	=	=
 ai_group_monsters	1600	=	=	=	=	=	=
+ai_group_monsters_slot4	1600	=	=	=	=	=	=
 tileanim2_m1F0_long	1540	=	=	=	=	=	=
 lunar_rand0	4000	=	=	=	=	=	=
 trap_doom_rand0	7000	=	=	=	=	=	=

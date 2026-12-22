@@ -89,14 +89,14 @@ python tools/dis/unreadfill.py --check [--cdl F]   # db/unread_fill.txt: the fil
                                                    # builds may take (the only emulator evidence a
                                                    # build uses); --write --cdl F regenerates it
 python tools/dis/reloc.py --check                  # relocation contexts
-python tools/emu/selftest.py                       # emulator harness checks (headless, 9 checks)
+python tools/emu/selftest.py                       # emulator harness checks (headless, 12 checks)
 python tools/emu/mkstate.py --rom ROM --states DIR # the five start states for any ROM
 python tools/emu/jobcmp.py run LIST OUT --states DIR --b NAME=ROM ...   # job list on original + moved ROMs
 python tools/emu/jobcmp.py summary OUT --b NAME --expect FILE           # compare with recorded results
 ```
 
 Job lists with recorded results (`tools/emu/joblists/`): `selection.jsonl` (892 jobs;
-`selection_rot.tsv`, `selection_pad.tsv`) and `unexecuted.jsonl` (140 jobs;
+`selection_rot.tsv`, `selection_pad.tsv`) and `unexecuted.jsonl` (141 jobs;
 `unexecuted_rot.tsv`, `unexecuted_pad.tsv`). `docs/emulator-harness.md` has the commands.
 
 **Every proof must be rerunnable from tracked files.** A figure written in a doc (a SHA-1, a job

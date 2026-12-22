@@ -1,3 +1,4 @@
+# rom cd9d5e329090868f26a8b98389a61569de97d579
 # id	frames	video	apu	spc	map	ppu	spcio
 bosses2r_t68_m04F_f0_s1	7000	=	=	=	=	=	=
 t1_door_011_s1	600	=	=	=	=	=	=
@@ -50,7 +51,7 @@ weapons2_i_m193	4000	=	=	=	=	=	=
 bosses3b_t71_m115_f0_s3	10500	=	=	=	=	3@7292	=
 t1_door_010_s1	600	=	=	=	=	=	=
 t1_door_012_s1	600	=	=	=	=	=	=
-flight3_land_s4	5000	=	=	=	=	=	=
+flight3_land_s4	7000	=	=	=	=	=	=
 flight3_land_s5	5000	=	=	=	=	535@4466	=
 bosses2r_t73_m0E6_f0_s1	7000	=	=	=	=	=	=
 events1_ev_2F7_s1	600	=	=	=	=	=	=
