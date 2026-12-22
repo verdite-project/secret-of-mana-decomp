@@ -237,8 +237,8 @@ WRAM channel"), and what those bytes are:
 
 **Data-only pad build** (`--shift data=16`, insertions only in front of data
 ranges, 39 insertions in the same 7 areas, 261,424 bytes moved, static check OK; SHA-1
-`a6cf85e3...`). An earlier build of this kind gave play_sword video, apu and spc identical and
-WRAM 0 frames with unexplained bytes; the current one was not run in the emulator.
+`a6cf85e3...`). All 892 jobs of the selection and the 141 later jobs ran on it: 879 identical, 154
+differ, all of known kinds, no relocation gap ([The data-padded ROM](#the-data-padded-rom)).
 
 **Fields the builds test.** 43,435 symbolic fields hold a ROM address or a part of one. Rotate
 changes the value of 27,386, pad of 7,797, data-pad of 7,950, together 27,387; every one is
@@ -565,10 +565,12 @@ for code that none of them executes ("Jobs aimed at code no comparison had execu
 20 more for code that those 45 still left unexecuted ("Jobs aimed at the code still not
 executed"), and 75 more for code that all of these left ("Jobs aimed at the remaining code").
 The 892 jobs are in `tools/emu/joblists/selection.jsonl` and their results on the rotated and the
-padded ROM in `tools/emu/joblists/selection_rot.tsv` and `selection_pad.tsv`; [emulator-harness.md](emulator-harness.md#the-selection-892-jobs)
+padded ROM in `tools/emu/joblists/selection_rot.tsv` and `selection_pad.tsv` (on the data-padded
+ROM in `selection_datapad.tsv`); [emulator-harness.md](emulator-harness.md#the-selection-892-jobs)
 describes the list and gives the commands that make the states, run it on the original and a moved
 ROM and compare the results with the recorded ones. The 141 later jobs are in
-`tools/emu/joblists/unexecuted.jsonl` (results in `unexecuted_rot.tsv` and `unexecuted_pad.tsv`);
+`tools/emu/joblists/unexecuted.jsonl` (results in `unexecuted_rot.tsv`, `unexecuted_pad.tsv` and
+`unexecuted_datapad.tsv`);
 [emulator-harness.md](emulator-harness.md#jobcmppy-a-job-list-on-the-original-and-a-moved-rom)
 gives the same for them. With tracked tools and files only, from a fresh clone, all 892 ran on the
 original, the rotated ROM (all 892 as recorded) and the padded ROM (779 identical, 113 differing,
@@ -1020,6 +1022,49 @@ Not checked one by one in this set (classified by the frames and channels of the
   apart; `ppu` identical);
 - which write destroys the stack page in the original's crash on map `$1F0` (frame 1,532).
 
+### The data-padded ROM
+
+All 892 jobs of the selection and the 141 later jobs ran on the data-padded ROM, and every job
+met its requirement. 760 and 119 are identical in every channel; 132 and 22 differ
+(`tools/emu/joblists/selection_datapad.tsv`, `unexecuted_datapad.tsv`). All differences are of known
+kinds; no relocation gap was found. 109 of the 154 differing jobs have the padded ROM's row.
+
+A job counts in every row whose kind it shows (kinds of "Differences that are not gaps").
+
+| Kind | Selection | Later list | All |
+|---|---|---|---|
+| carry pair on a moved pointer (cause; below) | 36 | 5 | 41 |
+| whole-frame lag | 5 | 3 | 8 |
+| sound snapshot (kind 1) | 40 | 11 | 51 |
+| BGMODE/TM split of the display IRQ (kind 2) | 6 | 1 | 7 |
+| write on the other side of the frame end (kind 5) | 5 | 0 | 5 |
+| colour-math write from the main line (kind 6) | 22 | 6 | 28 |
+| sound handshake one poll apart (kind 7) | 28 | 5 | 33 |
+| window colour triple, CGRAM `$1D`/`$1F` | 14 | 5 | 19 |
+| tileset past DF: each ROM's own C0:0080/C0:0100 bytes in 2 VRAM bytes | 51 | 4 | 55 |
+| late HDMA (kind 3) | 24 | 1 | 25 |
+| DC:F980 (code) streamed as sprite tiles, 3 VRAM bytes | 2 | 0 | 2 |
+| the original's crash | 3 | 1 | 4 |
+
+**The carry pair.** This layout moves `SetupBg_Blocks` (C1:4D80 to C1:4D50, not moved in the padded
+ROM). `SetupObj_DrawBgBlock` (C2:1CCF) steps its read pointer `bgBlockDataPtr` with
+`inc / bne / inc`, the low byte wraps at another read of the same block (C1:5E2F, read at C1:5DFF,
+for the blocks of maps `$0A6` and `$197`), and the main line is 32 or 54 master clocks apart from
+there. In 39 jobs this is the first difference in an instruction trace; in the two boss `$78` jobs
+it is the carry pair of `Actor_BuildWeaponPieces` (C0:F249; D3:88FF in the original, D3:891F here).
+
+**The whole-frame lag.** In eight of these jobs the offset later puts the main loop's
+`TSB nmiRequest` (C0:B077) on the other side of the NMI, and one ROM runs a game frame one video
+frame later. The recorded input then falls into other game frames and the fight goes another way
+(`bosses2_t58_m0A6_f15_s2` from frame 390, 5,293 picture frames). With the input given by game
+frame, all eight hold the original's work RAM state to the end of the job, moved pointers aside.
+
+Classified by the pattern of the differing channels, not traced to an instruction: the kind 1 and
+kind 7 frames of 36 of the carry-pair jobs, and the picture frames beyond the first 14 of a job.
+Not traced to a source: 24 VRAM bytes in `bosses3_t7D_m0E2_f0_s3` and 9 in `spells3_L8_m169_s1`, each
+three frames before the original's own crash (the padded ROM differs in the same frames), and why
+the late HDMA frames of 15 jobs are absent on this ROM.
+
 ### What the jobs did, checked
 
 Counts now: of the 141 later jobs 64 are identical and 77 differ on the rotated ROM, 119 and 22 on the
@@ -1224,6 +1269,9 @@ at another moment" from "other data".
    or two pixels (x 254-255) differ, VRAM, CGRAM and OAM are identical. Traced in the flight with
    the drum (BGMODE written at dot 269 against 272 on scanline 95) and behind door `$080` (the
    offset at the IRQ entry equals the difference in write dots in every differing frame).
+   The same happens on maps with a status band: `Field_Irq` (C0:C1CF) writes BGMODE (C0:C1DC) and
+   TM (C0:C1E1) on line 196, and 1 to 6 pixels of row 202 (x 244-254) differ, in thousands of
+   frames of the Mana Beast map `$0FD` on the data-padded ROM; `ppu` is identical.
 3. **Late HDMA enable.** In frames where the original enables HDMA after the frame has begun
    (`STA HDMAEN` at C0:C15C on scanline 0 or 1), its tables write work RAM bytes that hold
    addresses (the event script pointers at 7E:00D0, the saved display state at 7E:05F0) into
