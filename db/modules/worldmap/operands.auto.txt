@@ -1,20 +1,21 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/snesdis/model/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
-C0:84E1 .loword(WorldMap_SkyColumns)  # ptrimm, seeds.txt:233
-C0:8560 .loword(WorldMap_Sky2Columns)  # ptrimm, seeds.txt:234
-C0:8D5D .loword(SineQuarterTable)  # ptrimm, seeds.txt:213
-C0:8DCB .loword(SineQuarterTable)  # ptrimm, seeds.txt:214
-C0:8F3E .loword(SineQuarterTable)  # ptrimm, seeds.txt:215
-C0:8F43 .loword(SineQuarterTable)  # ptrimm, seeds.txt:216
-C0:9382 .loword(SineQuarterTable)  # ptrimm, seeds.txt:217
-C0:938D .loword(SineQuarterTable)  # ptrimm, seeds.txt:218
-C0:AAF2 .loword(SineQuarterTable)  # ptrimm, seeds.txt:219
+C0:84E1 .loword(WorldMap_SkyColumns)  # ptrimm, seeds.txt:265
+C0:8560 .loword(WorldMap_Sky2Columns)  # ptrimm, seeds.txt:266
+C0:8D5D .loword(SineQuarterTable)  # ptrimm, seeds.txt:245
+C0:8DCB .loword(SineQuarterTable)  # ptrimm, seeds.txt:246
+C0:8F3E .loword(SineQuarterTable)  # ptrimm, seeds.txt:247
+C0:8F43 .loword(SineQuarterTable)  # ptrimm, seeds.txt:248
+C0:9382 .loword(SineQuarterTable)  # ptrimm, seeds.txt:249
+C0:938D .loword(SineQuarterTable)  # ptrimm, seeds.txt:250
+C0:AAF2 .loword(SineQuarterTable)  # ptrimm, seeds.txt:251
 C1:F8F7 .loword(Pal_World)  # xptr X holds the address, used as the index of C1:F90A
 C1:F8FE .loword(Pal_WorldAlt)  # xptr X holds the address, used as the index of C1:F90A
 C1:F9C7 ^Gfx_WorldBgTiles  # ptrarg bank (DMA source bank register) of the call at C1:F9DD
 C1:F9D7 .loword(Gfx_WorldBgTiles)  # ptrarg X of the call at C1:F9DD
 C1:FDCD .loword(Gfx_WorldMapCompassTiles)  # ptr24 low word to C1:FDCD, used by [$4372]
 C1:FDD3 ^Gfx_WorldMapCompassTiles  # ptr24 bank byte of the pointer at C1:FDCD
-C2:B2E5 .loword(SineQuarterTable)  # ptrimm, seeds.txt:221
-C2:B2EA .loword(SineQuarterTable)  # ptrimm, seeds.txt:222
+C2:B2E5 .loword(SineQuarterTable)  # ptrimm, seeds.txt:253
+C2:B2EA .loword(SineQuarterTable)  # ptrimm, seeds.txt:254
 C2:B77D .loword(World_MarkerTiles)  # ptr24 low word to C2:B77D, used by [$4372]
+C2:B783 ^(World_MarkerTiles) | $C0  # ptr24 bank byte of the pointer at C2:B77D

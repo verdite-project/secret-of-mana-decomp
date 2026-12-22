@@ -395,8 +395,8 @@ identical, 22 differ); `unexecuted_datapad.tsv` holds those on the data-padded R
 From a clean tree, with the original ROM as `baserom.sfc`:
 
 ```
-python tools/build.py --build-dir build/x/rot --shift rotate             # SHA-1 291838f1...
-python tools/build.py --build-dir build/x/pad --shift pad=16,data=16     # SHA-1 cd9d5e32...
+python tools/build.py --build-dir build/x/rot --shift rotate             # SHA-1 ba5fd971...
+python tools/build.py --build-dir build/x/pad --shift pad=16,data=16     # SHA-1 3b16c2be...
 python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
 python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
 python tools/emu/mkstate.py --rom build/x/pad/som.sfc --states build/x/states/pad
@@ -560,6 +560,13 @@ To choose anew, `play` is run with the three whole lists (`--max 15`: the 15 sho
 and `--frames 550000 --code 0.02` for the milestone; the toolkit's docs/emulator.md ("Faults put back") describes it. A new gap that is found and closed
 belongs in `faults.tsv`, with a job that catches it in the sample.
 
+`rotate=256` was measured with the same faults: it catches fewer ([relocation.md](relocation.md#rotation-by-whole-pages)), so it is not
+part of the two commands. Its rows are in `cut_r256.tsv`, `selection_r256.tsv` and `unexecuted_r256.tsv`, for the jobs of the sample and the milestone list only:
+`python tools/emu/movedcheck.py build/x --layout r256=rotate=256 --list tools/emu/joblists/milestone.txt`.
+
+The rows of the three standard layouts were recorded on ROMs that still had the original's checksum in the header; the `# rom` lines name today's ROMs, which differ
+in those four bytes only. The rows of the sample and of the milestone list were played again on today's rotated and padded ROM, the others were not (relocation.md, "The checksum in the header").
+
 If the rebuilt moved ROM is not the one the results were recorded on (its SHA-1 is in the `# rom` line),
 `movedcheck.py` says so: a row that changed then needs a look, and is not always a fault.
 
@@ -609,8 +616,8 @@ the list is kept as data: a reader checks it by reading it, not by regenerating 
 as for the 141 jobs above):
 
 ```
-python tools/build.py --build-dir build/x/rot --shift rotate             # SHA-1 291838f1...
-python tools/build.py --build-dir build/x/pad --shift pad=16,data=16     # SHA-1 cd9d5e32...
+python tools/build.py --build-dir build/x/rot --shift rotate             # SHA-1 ba5fd971...
+python tools/build.py --build-dir build/x/pad --shift pad=16,data=16     # SHA-1 3b16c2be...
 python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
 python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
 python tools/emu/mkstate.py --rom build/x/pad/som.sfc --states build/x/states/pad

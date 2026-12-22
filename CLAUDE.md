@@ -80,17 +80,19 @@ make check BUILD=build/<agent>                     # trace.py --check, lint, unr
 Other tools (each has a docstring):
 
 ```
-python tools/build.py --build-dir build/<agent>-rot --shift rotate          # moved ROM, SHA-1 291838f1...
-python tools/build.py --build-dir build/<agent>-pad --shift pad=16,data=16  # SHA-1 cd9d5e32...
-python tools/build.py --build-dir build/<agent>-dpad --shift data=16        # SHA-1 a6cf85e3...
+python tools/build.py --build-dir build/<agent>-rot --shift rotate          # moved ROM, SHA-1 ba5fd971...
+python tools/build.py --build-dir build/<agent>-pad --shift pad=16,data=16  # SHA-1 3b16c2be...
+python tools/build.py --build-dir build/<agent>-dpad --shift data=16        # SHA-1 c09ccb0d...
 python tools/build.py --build-dir build/<agent>-mod --mod                   # build from edited assets/
 python tools/modbuild.py --room                    # room for growth of every memory area
 python tools/dis/unreadfill.py --check [--cdl F]   # db/unread_fill.txt: the fill runs the padded
                                                    # builds may take (the only emulator evidence a
                                                    # build uses); --write --cdl F regenerates it
 python tools/dis/reloc.py --check                  # relocation contexts
+python tools/dis/dispatch.py                       # jumps whose targets no line of db/ gives (none are open)
 python tools/emu/selftest.py                       # emulator harness checks (headless, 13 checks)
 python tools/emu/mkstate.py --rom ROM --states DIR # the five start states for any ROM
+python tools/emu/audit.py --inputs FILE [--moved DIR]   # addresses a recorded run uses that db/ does not know
 make sample BUILD=build/<agent>                    # moved ROMs against the original: the sample of jobs,
                                                    # about 3 minutes (make milestone: 286 jobs, 13)
 python tools/emu/jobcmp.py run LIST OUT --states DIR --b NAME=ROM ...   # job list on original + moved ROMs

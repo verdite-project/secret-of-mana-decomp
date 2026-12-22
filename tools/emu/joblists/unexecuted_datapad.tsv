@@ -1,4 +1,4 @@
-# rom a6cf85e39ec822cef3998abf2eea8c0de7c159d6
+# rom c09ccb0d40e4ca109b1ef21c19d16c5a0b2e4f77
 # id	frames	video	apu	spc	map	ppu	spcio
 fly_auto_1F04	3000	=	=	=	=	=	=
 menu_settings	4200	=	=	=	=	364@2288	=

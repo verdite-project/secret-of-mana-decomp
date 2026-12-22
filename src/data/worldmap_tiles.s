@@ -6,7 +6,7 @@
 
 .segment "BANK_C6"
 
-.export Gfx_WorldBgTiles
+.export Gfx_WorldBgTiles, Gfx_WorldSpriteTiles
 
 Gfx_WorldMode7Tiles:
     .incbin "assets/gfx/world/mode7_tiles.bin"

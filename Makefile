@@ -43,7 +43,7 @@ kit-verify:
 
 check: kit-verify trace-check lint fill-check shift-selftest unit-tests build
 
-# the three moved test ROMs of docs/relocation.md (SHA-1 291838f1..., cd9d5e32..., a6cf85e3...);
+# the three moved test ROMs of docs/relocation.md (SHA-1 ba5fd971..., 3b16c2be..., c09ccb0d...);
 # the padded builds take their fill-run decisions from db/unread_fill.txt. Each build fails on any
 # byte or symbolic field that is not proved; the last line counts the fields no build changed
 moved:

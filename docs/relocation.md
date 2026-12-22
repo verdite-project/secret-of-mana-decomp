@@ -37,9 +37,18 @@ map, lies in a symbolic field, in codec ranges too. It checks the value of every
 changed or not: the original value is resolved to the byte it addresses, that byte is looked up in
 the map, and the field must hold the address found there. The re-compressed boot program must
 decode to the linked image, which is held to the same rules. `make moved` builds all three and
-prints which fields each build changed. The three builds need nothing beyond the tracked tree and give SHA-1 `291838f1df9fc882114a128f3a72ff64c601623b`
-(rotate), `cd9d5e329090868f26a8b98389a61569de97d579` (pad) and
-`a6cf85e39ec822cef3998abf2eea8c0de7c159d6` (data-pad).
+prints which fields each build changed. The three builds need nothing beyond the tracked tree and give SHA-1 `ba5fd97167d2ad1370f3d18bd86c509dc3120555`
+(rotate), `3b16c2be088da41b71896fd62a9dbee978cdb3da` (pad) and
+`c09ccb0d40e4ca109b1ef21c19d16c5a0b2e4f77` (data-pad).
+
+**The checksum in the header.** These builds once kept the original's checksum words; now they get their own. The ROMs
+were `291838f1df9fc882114a128f3a72ff64c601623b`, `cd9d5e329090868f26a8b98389a61569de97d579` and
+`a6cf85e39ec822cef3998abf2eea8c0de7c159d6` before (`6dfc2f8120928b7771233a834a24264c01fee6bd` with `cdl=none`), and
+differ from today's in the bytes C0:FFDC-FFDF only (compared byte by byte; the layout maps are equal). Every run
+described on this page before the section "Rotation by whole pages" was made on the ROMs with the old
+words; it is named here by today's SHA-1. Played again on today's ROMs: the 114 jobs of the sample and the 286 of the milestone list (353
+different jobs), on the rotated and the padded ROM, each with its recorded result (`make sample`, `make milestone`). Not played again: the other rows of
+`tools/emu/joblists/*.tsv` and all of the data-padded ROM. No run of the coverage log (`merged.cdl`, below) ever read the four bytes.
 
 **Where the padding's room comes from.** A padded build takes the room for its insertions from
 the free space at the end of each area, then from fill runs inside it (32 or more bytes of one
@@ -51,7 +60,7 @@ the emulator's evidence decides in a shifted build, and it is tracked in `db/unr
 the 4 such runs, 3 `unread` (C1:4B64-4C00, C8:0080-0100, D2:839A-8400) and 1 `read`
 (C8:0CFE-1000). The padded builds read that file. `cdl=FILE` in the `--shift` spec decides from a
 Mesen code/data log of the original instead, and `cdl=none` takes none of these runs (the pad
-build is then `6dfc2f81...`, 224,892 bytes moved). The file was made with
+build is then `2caa224e...`, 224,892 bytes moved). The file was made with
 `python tools/dis/unreadfill.py --write --cdl build/emu/coverage/merged.cdl` (the merged log of
 every traced run, `coverage.py merge`); the OR of the per-worker logs of a full selection run gives
 the same file:
@@ -169,7 +178,7 @@ On the current tree:
 
 **Rotate build** (`--shift rotate`): 845,847 bytes moved, static check OK, 0 unexpected bytes,
 `alignment ... 6 rule(s), 0 fix(es), 0 broken`. Compared with the original on the rotate build
-of b7e0364 (SHA-1 `291838f1...`; the current rotate build is byte-identical to it, and
+of b7e0364 (SHA-1 `ba5fd971...`; the current rotate build is that ROM but for the header's checksum, and
 play_sword run again on it gives the row below), with the `ppu` and `spcio` channels too (status_party starts from a battery file, `compare.py --sram build/emu/states/party3w.srm`):
 
 | Input | Frames | video | apu | spc | ppu | spcio (port reads) |
@@ -191,7 +200,7 @@ static check OK, `alignment ... 6 rule(s), 1 fix(es)` (one fill byte left out at
 other areas have no free byte that may be taken: D9 has room only in front of the pinned
 `D9:FFE0`, and the only fill run of `BANK_DC_3` lies in the burst-frame unit (gap "A fill run
 read as burst frames" below; until then the pad build also padded DC, 48 insertions, 259,114
-bytes moved). On the current pad build (SHA-1 `cd9d5e32...`; DB's insertion that had gone to
+bytes moved). On the current pad build (SHA-1 `3b16c2be...`; DB's insertion that had gone to
 DB:5B9E now goes to DB:C64A, gap "The byte after a packed stream" below) play_sword is identical
 in video, apu and spc, with spcio identical (10,143,570 reads) and ppu differing only in frames
 25,044-25,151, the colour triple read below; `wram_safe` differs in those 85 frames only. The
@@ -237,15 +246,15 @@ WRAM channel"), and what those bytes are:
 
 **Data-only pad build** (`--shift data=16`, insertions only in front of data
 ranges, 39 insertions in the same 7 areas, 261,424 bytes moved, static check OK; SHA-1
-`a6cf85e3...`). All 892 jobs of the selection and the 141 later jobs ran on it: 879 identical, 154
+`c09ccb0d...`). All 892 jobs of the selection and the 141 later jobs ran on it: 879 identical, 154
 differ, all of known kinds, no relocation gap ([The data-padded ROM](#the-data-padded-rom)).
 
-**Fields the builds test.** 43,435 symbolic fields hold a ROM address or a part of one. Rotate
+**Fields the builds test.** 43,436 symbolic fields hold a ROM address or a part of one. Rotate
 changes the value of 27,386, pad of 7,797, data-pad of 7,950, together 27,387; every one is
-checked against its moved target. No build changes the other 16,048
+checked against its moved target. No build changes the other 16,049
 (`python tools/dis/shiftcheck.py coverage DIR DIR DIR --list FILE` lists them): 9,349 are relative
 branches that move together with their target, 61 are bank bytes (nothing changes bank), and the
-targets of 6,638 never move: they lie in fixed files, in the boot program and in a few files that
+targets of 6,639 never move: they lie in fixed files, in the boot program and in a few files that
 no build shifts. For those the check shows only that they still hold the original value.
 
 **Modified builds** (`--mod`, docs/modding.md):
@@ -539,7 +548,7 @@ bank C8, by keeping the area `fixed`.
     through each ROM's own pointer table, are equal in the original and the three moved ROMs.
     The coverage logs agree: the furthest words read at C0:B66F and C0:BEF0 start at C8:4F74 in
     the first area and C8:8F94 in the second.
-  - Result: on the fixed padded ROM (`cd9d5e32...`) the job is identical in video, apu, spc,
+  - Result: on the fixed padded ROM (`3b16c2be...`) the job is identical in video, apu, spc,
     map, `ppu` and spcio (3,271 blocks) for 7,000 frames; the same harness on the old padded ROM
     reproduces the difference (video 2,079 frames from 4,178, `ppu` 2,294 from 4,177). The
     other two runs of the same fight (7,000 and 10,500 frames) are identical in every channel.
@@ -588,7 +597,7 @@ ROMs; these runs found the gaps "tile pages", "tile-stream words", "frame bank",
 "unit split" above. Every result below comes from the final ROMs.
 
 **The whole job list on the final ROMs.**
-- Rotated ROM (SHA-1 `291838f1...`, the current rotate build): all 892 jobs, with every channel.
+- Rotated ROM (SHA-1 `ba5fd971...`, the current rotate build): all 892 jobs, with every channel.
   207 of them had been run on this ROM before, when the differences of the earlier runs were
   checked; the other 685 (1,113,300 frames) were run on it afterwards. The rotate states were
   checked with the opening play run (`sword.inp`, 13,592 frames): video and apu identical, spc
@@ -598,7 +607,7 @@ ROMs; these runs found the gaps "tile pages", "tile-stream words", "frame bank",
   original's own crash). Its states were checked with the same opening run: identical in video,
   apu and spc in all 13,592 frames. This ROM differs from the current padded ROM only in bank DB,
   where one insertion moved from DB:5B9E to DB:C64A.
-- Current padded ROM (SHA-1 `cd9d5e32...`): all 892 jobs, with every channel: 779 identical, 113
+- Current padded ROM (SHA-1 `3b16c2be...`): all 892 jobs, with every channel: 779 identical, 113
   differing (`tools/emu/joblists/selection_pad.tsv`). The job that showed the gap
   (`bosses2_t62_m198_f7_s2`) is identical, run twice; every other job gives the same per-channel
   counts and first frames as on the padded ROM before it, `spcio` is identical in all 892 and no
@@ -720,8 +729,8 @@ no compared run had executed. What they force:
 - event opcodes that no script uses (`$33`, `$3A`, `$3B`, `$3C`, `$41`, `$43`, `$48`), injected
   into a script.
 
-They ran on the original, the rotated ROM (`291838f1...`) and the current padded ROM
-(`cd9d5e32...`). The padded ROM's save states were made again on it by the same steps; its
+They ran on the original, the rotated ROM (`ba5fd971...`) and the current padded ROM
+(`3b16c2be...`). The padded ROM's save states were made again on it by the same steps; its
 opening run (`sword.inp`) is identical to the original's in video, apu, sound chip and work RAM.
 Each job that differed on either ROM (24 jobs, 117,900 frames) was run a second time on all
 three ROMs and gave the same frames in every channel.
@@ -818,8 +827,8 @@ force:
 - the forced fight with boss type `$62` on map `$198` (`boss_t62`), the fight that showed the gap
   "The byte after a packed stream", now run on the current padded ROM.
 
-They ran on the original, the rotated ROM (`291838f1...`) and the current padded ROM
-(`cd9d5e32...`), from the same states as the 45. Each job that differed was run a second time on
+They ran on the original, the rotated ROM (`ba5fd971...`) and the current padded ROM
+(`3b16c2be...`), from the same states as the 45. Each job that differed was run a second time on
 all three ROMs and gave the same frames in every channel and the same port read log.
 
 | Result (a job counts in every row whose kind it shows) | Rotated ROM | Padded ROM |
@@ -918,8 +927,8 @@ force:
 - map `$1F0` (door `$0CB`), whose header selects an empty tile animation set: 900 and 6,000
   frames, and with the mode bytes of the record slots held at 13 and 14.
 
-They ran on the original, the rotated ROM (`291838f1...`) and the current padded ROM
-(`cd9d5e32...`), from the same states as the 45 and the 20. Each of the 42 jobs that differed was
+They ran on the original, the rotated ROM (`ba5fd971...`) and the current padded ROM
+(`3b16c2be...`), from the same states as the 45 and the 20. Each of the 42 jobs that differed was
 run a second time on all three ROMs and gave the same counts and first frames in every channel.
 
 | Result (a job counts in every row whose kind it shows) | Rotated ROM | Padded ROM |
@@ -1061,9 +1070,73 @@ frame, all eight hold the original's work RAM state to the end of the job, moved
 
 Classified by the pattern of the differing channels, not traced to an instruction: the kind 1 and
 kind 7 frames of 36 of the carry-pair jobs, and the picture frames beyond the first 14 of a job.
-Not traced to a source: 24 VRAM bytes in `bosses3_t7D_m0E2_f0_s3` and 9 in `spells3_L8_m169_s1`, each
-three frames before the original's own crash (the padded ROM differs in the same frames), and why
+The 24 VRAM bytes in `bosses3_t7D_m0E2_f0_s3`, three frames before the original's own crash, are work RAM copied
+there ("Rotation by whole pages", traced on that ROM). Not traced to a source: 9 bytes in `spells3_L8_m169_s1` at the
+same place (the padded ROM differs in the same frames), and why
 the late HDMA frames of 15 jobs are absent on this ROM.
+
+### Rotation by whole pages
+
+`--shift rotate=256` turns the areas like `rotate`, but every piece moves by a multiple of 256, so the low byte of
+every address stays what it was. A pointer then carries into its high byte in the same places, the code takes the
+same cycles, and most of the timing kinds (1, 2, 5, 6, 7 above) do not occur. The ROM is
+`52f168063470b3b7f7cfbe51506a3fda1cca861f`, 749,855 bytes moved, static check OK.
+
+The sample and the milestone list were played on it (`cut_r256.tsv`, `selection_r256.tsv` and `unexecuted_r256.tsv` hold the
+rows; `python tools/emu/movedcheck.py DIR --layout r256=rotate=256 --list tools/emu/joblists/milestone.txt`): 99 of 114
+and 241 of 286 jobs are identical in every channel, against 77 and 174 on the plain rotation. Every job met its
+requirement. All 60 differences were traced, and **none is a relocation gap**. Counted for the milestone list
+(three jobs show two kinds; the 15 of the sample are of the same rows):
+
+| Kind | Jobs | Proof |
+|---|---:|---|
+| tileset past DF | 22 | the DMA log of both ROMs names the same source, and each differing VRAM byte is that ROM's own byte there, in E0:0001-0ABF |
+| pointer bytes on tile page `$3F` (DC:FE7B, FE7F) | 5 | the same; in two states of boss `$65` also DC:F98F and F995 |
+| slot 6 from `00:CB00` | 3 | the same |
+| window colour triple (CGRAM `$3A`-`$3B`, `$3E`-`$3F`) | 3 | each ROM's own bytes past `Pal_WindowColourSets` at the index the code had |
+| late HDMA (kind 3) | 9 | `HDMAEN` is written inside the picture at the same master clock in both; the colour port writes that differ are the high bytes of addresses at 7E:0011, 00D2, 00D7 and 05F3 |
+| empty tile animation set, map `$1F0` | 3 | the first branch that goes another way tests the word `TileAnim2_Setup` read at C8:0802; the bytes it reads before C8:0800 are the same in both ROMs |
+| address in work RAM copied to VRAM (`bosses3_t7D_m0E2_f0_s3`) | 1 | below |
+| event opcode `$41` with piece 0 | 1 | first differing read CD:0703, in the pointer table of the pieces, from the stream piece 0 leads to; with pieces 1, `$2D0` and `$300` every channel is identical |
+| a pointer used as a count (kind 4) | 1 | below |
+
+Three were taken a step further, because their picture or sound differs:
+
+- `menu_select_revert` (picture from frame 927, sound from 1,075) is kind 4: the descriptions in bank CA move by `$4200`, and
+  the loop of `MagicLevels_ShowDetail` idles that many times more. With the loop ended at the same count in both ROMs
+  picture, sound, sound CPU, map and port reads are identical; the colour triple is left. The same input shows
+  the gap `unit_split` when that is put back, so its difference has to be told apart from it by this test, not by the picture.
+- Doors `$1A3`, `$19D` and `$112` differ on the screen for 3, 5 and 1 frames. With the original's VRAM bytes written over the
+  differing ones (16, 16 and 2,301 bytes in all) at the frame ends the picture is identical, so nothing else is wrong there.
+  Door `$112` is the first place where the tail of a tileset is seen on the screen.
+- `bosses3_t7D_m0E2_f0_s3`: three frames before the original's own crash `C0:1C71` starts a DMA of length 0, which is 65,536 bytes, from
+  7E:9C00 to VRAM `$5820`: the length word 7E:1D1A is 0. It fills VRAM with work RAM, addresses included.
+  All 92 work RAM bytes that differ then are bytes of an address that maps through the layout. This is also the source of the
+  "24 VRAM bytes" of that job named under "The data-padded ROM".
+
+**Should it replace `rotate` in `make sample` and `make milestone`? No.** It moves fewer pointers, and it loses
+faults that plain rotation or the padding shows. Of the 26,665 address fields a person or a rule has to find, `rotate` changes
+the value of 21,679 and `rotate=256` of 19,079; it changes none that `rotate` does not. The 2,600 it leaves alone lie mostly in
+the banks C9 (1,024) and C2 (about 990), then DC and D0. The faults of `tools/emu/joblists/faults.tsv`, built on this ROM and played
+with both lists:
+
+| Caught by | known (14) | made up, to choose by (29) | made up, to measure with (28) |
+|---|---:|---:|---:|
+| the sample, `rotate=256` alone | 9 | 20 | 14 |
+| the sample, `rotate` and `pad` | 14 | 22 | 17 |
+| the milestone list, `rotate=256` alone | 9 | 20 | 19 |
+| the milestone list, `rotate` and `pad` | 14 | 22 | 22 |
+
+- Every fault that can exist on this ROM and that the lists catch on the others is caught here too, and none that they miss.
+- Five known gaps cannot be put back: the change of `db/` gives the very same ROM, because this layout does not cut there
+  (`tile_page_3F` on the rotated ROM; `tile_word_FFE0`, `unit_split`, `burst_fill` and `packed_stream_end` on the padded one).
+- Six made-up ones have an address that does not move here: `rot_base_object_C2086D`, `rot_base_sound_C300F2`,
+  `rot_code_cutscene_C9FFEF`, `rot_table_bosses_DCE489`, `rot_word_bosses_C2E896` and `pad_imm_actor_C2AEF8`. All but the third
+  are caught on the other layouts.
+- An address of which only the low byte is missing in `db/` is right by luck here, always.
+
+What it is good for: a difference on it is hardly ever timing, so each one can be read as "other bytes" at once. It suits a first run
+after a large change of `db/`, and as a third layout when a job differs on `rotate` and the question is "fault or timing?".
 
 ### What the jobs did, checked
 
@@ -1411,7 +1484,7 @@ symbol). That changes bytes, so it cannot be done in a byte-identical tree.
   - The database knows 190,897 bytes of code in the ROM.
   - attract, newgame, sword and play_blind together execute 47,159 of them (24.7 %); with the
     two status-screen inputs 58,355 (30.6 %).
-  - Every run compared on the final ROMs (the rotated ROM `291838f1...` and the padded ROMs of
+  - Every run compared on the final ROMs (the rotated ROM `ba5fd971...` and the padded ROMs of
     "Jobs run on both ROMs": the recorded inputs, the forced runs, the 892 jobs, the 45, 20 and 75
     jobs aimed at code no comparison had executed, their second runs and dumps, and the repaired
     jobs) executes 178,100 (93.30 %). Before the repairs it was 178,067 (93.28 %), without the 75 jobs
@@ -1577,6 +1650,13 @@ The remaining hits of the raw-ROM heuristics, classified:
 - the 65 immediate candidates (130 with a looser filter): VRAM addresses, DMA parameters, text
   codes, sprite piece bytes (C2:4994), a palette index (C7:5E6A), fixed-area targets.
 
+**From the running game.** `tools/emu/audit.py` follows every byte from the ROM into the addresses the original uses.
+With `play_sword`, `status_screens`, `attract` and `menu_settings` and `--moved` a `rotate=256` build it finds no code and no width the
+database lacks, and four targets that move there and are numbers in its eyes: two pairs of words in the packed boot program, which
+are symbols in its source (`BootData_Lz`, `Gfx_TitlePictureStream`) and packed anew by every build, the slot 6 word `$CB00`
+(C1:DC9C) and the colour triple (C7:6117), both under "Original stray reads". Its other findings point into files that never move
+(DC:8000 on, DC:E800, C6:3000); the last, in `World_SpriteDmaParams`, is a label now.
+
 ## Control flow checked
 
 - **PLP with an unknown pushed state** (21 sites, not 22: 7E:9361, 9648, A8D3, A992, A994, B968,
@@ -1585,6 +1665,12 @@ The remaining hits of the raw-ROM heuristics, classified:
   instructions with no width-dependent immediate in between. At run time, all 6,878 executed
   width-dependent immediates (merged coverage) were decoded with the M/X the CPU had: none
   disagrees.
+- **Every jump whose target comes from elsewhere**: `python tools/dis/dispatch.py` lists 141 of them, all with
+  their targets in `db/` (`ijump`, `immslot`, `immarg`, `hook`, jump tables), none open. The 16 that
+  were open last are settled in `db/seeds.txt`, each with its evidence: eight routine fields and script operands of
+  the scripted objects (all 15 records and every action script they reach, decoded), the two slot handlers of
+  the spell effects (every store takes a constant), and six jumps into or out of code copied to RAM. None of the
+  targets was new code, and none was written as a plain number: the generated source did not change.
 - **`JMP (abs)` through RAM** (11 sites): `setupCallVector` $020C (C2:0BCB, 34F9, 35C8, 3613,
   361E, 3629), `setupWorkPtr` $0276 (C2:0F8E, 1222), `setupScriptArg` $0233 (C2:2461, 391F),
   `setupScriptPtr` $0230 (C2:36B5). The code addresses stored there come from: immediates of
@@ -1856,7 +1942,8 @@ reports `alignment broken` and `SHIFTED BUILD FAILED`.
   their tail from E0:0000, which on this 2 MB HiROM cartridge is C0:0000 (up to `$AC0` bytes of the
   code at the start of bank C0, [formats/maps.md](formats/maps.md)). The rotate build moves that
   code, so those VRAM tiles differ in the shifted ROM. The recorded inputs show identical video;
-  whether a map displays those tiles was not checked.
+  whether a map displays those tiles was not checked. On the ROM rotated by whole pages one frame of door `$112`
+  shows them ("Rotation by whole pages").
 - **Records used in two frame banks**: checked against the AI scripts (gap entry "The frame bank
   of the type records"): the clones and type changes of the scripts reach only `$00`-`$4F`
   targets and the records `$EA`, `$FB`, `$FC`, `$FE`, all from bank-D3 actors, and no record

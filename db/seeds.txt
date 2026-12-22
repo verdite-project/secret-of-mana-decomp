@@ -50,6 +50,38 @@ immarg C2:0D53 X slot=$008E m16 x16
 ijump C2:0F8E slot=$008E C2:415D C2:41A0 C2:44A8 C2:56DB C2:7AF4 C2:8455 C2:8F33 C2:D3F9   # LDA $008E,X / STA $76 / JMP ($0276); listed targets: handlers in the set-up scripts (spawn / spawn_main)
 ijump C2:1222 slot=$0090         # LDA $0090,X / STA $76 / JMP ($0276)
 ijump C2:2461 C2:8F20            # set-up script opcode `run`: STA $33 / JMP ($0233)
+# Routines of the scripted objects (docs/formats/action-scripts.md). The targets are all code words of the 15 object
+# records (ScriptedObj_Records, D0:BC34) and of every action script their action tables reach; nothing else fills the
+# fields with a routine (SetupObj_SpawnFromRecord copies the record; of the scripts' opcode $11 `poke`, one names a
+# routine field: it writes $FFFF to initRoutine, which is called only when the object starts, before any script).
+# record word 10, deathRoutine:
+ijump C2:0BCB C2:4090 C2:42E0 C2:4412 C2:5277 C2:5571 C2:617F C2:63AB C2:65DC C2:67AD C2:6BAD C2:6ECA C2:7272 C2:8CFA
+# record word 12, extraStates: the state tables of records 5, 7 and 10 (C2:DD4F, C2:EB63, C2:ED17):
+ijump C2:34F9 C2:5FE0 C2:5FF1 C2:600F C2:602D C2:727D C2:72C1 C2:72FF C2:7A56 C2:7A6B C2:7A82 C2:7AAA C2:7ABD C2:7AD0
+# record word 2, initRoutine:
+ijump C2:35C8 C2:3D48 C2:3F78 C2:41F8 C2:42E1 C2:5150 C2:53F1 C2:603B C2:62B8 C2:6501 C2:66A0 C2:6B1B C2:6DE7 C2:70B3 C2:74F9 C2:8AFC
+# record word 3, idleRoutine:
+ijump C2:3613 C2:3D5A C2:3F93 C2:4213 C2:42E8 C2:5193 C2:540C C2:604B C2:62C2 C2:6520 C2:66D9 C2:6B33 C2:6DFB C2:70C5 C2:7605 C2:8B31
+# record word 4, decideRoutine:
+ijump C2:361E C2:3D8C C2:3FD9 C2:4235 C2:4341 C2:51CD C2:542E C2:60BB C2:630F C2:654B C2:675A C2:6B63 C2:6E82 C2:7110 C2:7661 C2:8C20
+# record word 5, hitRoutine (ScriptedObj_CallHitRoutine, which nothing calls; ScriptedObj_CallRoutine enters them):
+ijump C2:3629 C2:4083 C2:42D3 C2:526A C2:556D C2:6175 C2:6EBA C2:76D1
+# script opcodes $03 (step routine) and $04 (end test), and hitRoutine:
+ijump C2:36B5 C2:34B9 C2:36B8 C2:36BC C2:3766 C2:4083 C2:42D3 C2:4413 C2:4467 C2:526A C2:52B0 C2:556D C2:5576 C2:55A2 C2:56C3 C2:6175 C2:619A C2:620D C2:63AC C2:65E7 C2:67AE C2:69F7 C2:6C35 C2:6CD9 C2:6EBA C2:6ECB C2:734B C2:7388 C2:76D1 C2:76E3 C2:8D89 C2:8DA5 C2:8DC1
+# script opcode $10 (call):
+ijump C2:391F C2:3CAB C2:3E7F C2:4437 C2:4477 C2:52B7 C2:52F0 C2:5329 C2:5572 C2:5586 C2:55E3 C2:560B C2:6183 C2:61B1 C2:61D0 C2:620D C2:6242 C2:6273 C2:6292 C2:629C C2:63D4 C2:65DD C2:65ED C2:67D1 C2:68FB C2:6BAE C2:6BFF C2:6C77 C2:6EEB C2:6F05 C2:6F2E C2:6F68 C2:7273 C2:73AD C2:73E6 C2:7A29 C2:8D42 C2:8D62
+# Slot handlers of the spell effects (FxEffectSlot::endHandler and ::stepHandler, entered with `dec a / pha / rts`). Every
+# store to the two fields takes a constant (`lda #handler / sta`, in fx/burst.s, dark_force.s, evil_gate.s, fireball.s,
+# fire_bouquet.s, lucent_beam.s and streaks.s); the rest are `stz`.
+ijump C1:3AF4 C1:280A C1:2BF2 C1:2BFC C1:2C0B C1:2EE2 C1:345A C1:4806 C1:4815
+ijump C1:3B9F C1:2805 C1:2BED C1:2C01 C1:2C10 C1:2EE7 C1:3711 C1:480B C1:481A
+# Code that runs from a copy in RAM: the target given is the ROM code the copy is made from, or comes back to.
+ijump 00:9A53 C0:9A60            # jsr $0B00: WorldMap_InstallUnpacker copied WorldMap_RowUnpacker there
+ijump C1:4CB3 C1:4C22            # rtl into the copy of Lz_CopyLoopTemplate (C1:4C06) in the frame: frame+$24 = copy+$1C
+ijump 7E:A74A C0:8004            # L+R+Select+Start: the word at C0:FFFC minus 1 is pushed: Reset_Entry
+ijump 7E:C411 7E:C412            # rtl to `mvn / rtl` built in the frame, whose rtl takes the address pushed at 7E:C3F8
+ijump 7E:C4A5 7E:C4A6            # the same (pushed at 7E:C48C)
+ijump 7E:C536 7E:C537            # the same with `mvp / rts` (pushed at 7E:C524)
 
 # Object handlers and a `run` routine named by the set-up scripts (bank C1 script data, decoded by
 # tools/formats/vm; `python tools/formats/vm/cli.py seeds` lists each with the script that uses it).
@@ -533,3 +565,9 @@ wramptr 7E:A1D5 ptr16 bank=CA
 # menuSavedNmiVector+1 (7E:A21C, address + bank of the `jml`): Menu_InitScreen copies nmiVector, the
 # field NMI trampoline's target (00:C0A8 in the original), there and restores it on leaving the menu.
 wramptr 7E:A21C ptr24 bank=00
+
+# free space in bank DB (evidence: docs/relocation.md, the fill runs of the padded builds)
+# after the packed SetupGfx_Block11, which is read up to DB:F79D
+filler DB:F82E-DB:F900
+# after the raw byte run at DB:FF8A, which has no static reference and no read in any run
+filler DB:FFEF-DC:0000
