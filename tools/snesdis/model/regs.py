@@ -37,7 +37,7 @@ apart, and their returns do not count as returns of the routine.
 """
 import collections
 
-from snesdis.c816 import OPS, SOFT_CALLS, to_off, canon
+from snesdis.c816 import OPS, to_off, canon
 
 U = None                      # unknown abstract value
 CONFLICT = "X"                # used only in joins of concrete values
@@ -368,10 +368,16 @@ class RegContexts:
             if st.s is None or st.s == 0:
                 exits.append((st.d, st.db))
             return
-        if op in SOFT_CALLS:                        # BRK / COP as a call: the handler returns by RTI
-            st = st.copy()
-            st.a = st.x = st.y = st.c = U
-            succ.append((nxt, st))
+        if op in (0x00, 0x02) and (canon(off) in p.db.copargs or (op, ins.val) in p.db.services or (op, None) in p.db.services):
+            # a service of the game: the code goes on behind its parameters, with the same D and DB
+            size, bank, code = p.db.copargs.get(canon(off), (0, 0, []))
+            after = self._call_state(st, (), off, calls)
+            to = [] if size is None else [nxt + size]
+            for (a, n) in code:
+                o = to_off(a)
+                v = int.from_bytes(p.img[o:o + n], "little")
+                to.append(to_off(v if n == 3 else bank << 16 | v))
+            succ += [(t, after) for t in to if t is not None and t < p.n and p.kind[t] == 1]
             return
         if op in END_OPS:
             return

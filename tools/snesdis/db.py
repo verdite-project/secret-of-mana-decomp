@@ -10,7 +10,7 @@ import os
 import re
 
 from snesdis import profile as gameprofile
-from snesdis.c816 import parse_addr, parse_num, parse_range, fa, to_off
+from snesdis.c816 import SOFT_INTERRUPTS, TRAPS, parse_addr, parse_end, parse_num, parse_range, fa, to_off
 
 ROOT = gameprofile.current().root
 DBDIR = gameprofile.current().db_dir            # <NAME>_DB in the environment: try changes on a copy
@@ -188,6 +188,11 @@ class DB:
         self.skipcall = set()
         self.tablelen = {}          # site addr -> count
         self.notcode = []           # (start, end)
+        self.anybank = []           # (start, end): code that runs in more than one bank
+        self.services = {}          # (opcode of COP or BRK, its second byte or None for any) -> (parameter bytes,
+                                    # code addresses, data addresses, returns?, mask of a list): `cop` and `brk` lines
+        self.copargs = {}           # address of a COP or BRK -> (parameter bytes, None when it does not come back behind them;
+                                    # program bank; [(address, size)] of the code addresses among them): code.txt
         self.immslots = []          # (start, end, operand, m, x, minus1): stores of code addresses
         self.ptrfield_seeds = []    # (addr, size, bank, file, line) from `ptrfield`
         self.fillers = []           # (start, end, file, line): unused space, whatever its bytes look like
@@ -203,6 +208,7 @@ class DB:
         self.codetables = []        # (start, end, bank, m, x, minus1, site, file, line): tables of code addresses by hand
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
+        self.copfields = []         # pointer fields among those parameters
         self.code = []
         self.tables = []
         self.immptrs = []
@@ -263,6 +269,7 @@ class DB:
                         continue
                     bank = int(kv["bank"], 16) if "bank" in kv else None
                     self.ptrfields.append((rg[0], rg[1], 2 if pos[0] == "ptr16" else 3, bank, path, n))
+        self.ptrfields = self.copfields + self.ptrfields
         # generated operand expressions (tools/dis/reloc.py): used where no hand-written override is
         self.operands_auto = set()
         if load_code:
@@ -457,6 +464,31 @@ class DB:
                 a = self._addr(t[1], path, n)
                 if a is not None:
                     self.skipcall.add(a)
+            elif cmd in SOFT_INTERRUPTS:
+                # cop|brk <n>|any <parameter bytes> [code16=..] [code24=..] [ptr16=..] [ptr24=..] [list=MASK] [end]: COP #n (BRK #n) is a
+                # service of the game with parameters behind it; the lists hold the offsets of addresses among them.
+                # list=: words come first, up to and with the first one that has no bit of the mask
+                pos, kv = _kv(t[1:])
+                try:
+                    sig, size = (None if v == "any" else parse_num(v) for v in pos[:2])
+                    key = SOFT_INTERRUPTS[cmd], sig
+                    lists = {k: [int(v) for v in kv.get(k, "").split(",") if v] for k in ("code16", "code24", "ptr16", "ptr24")}
+                    mask = parse_num(kv.pop("list", "0"))
+                    ok = pos[2:] in ([], ["end"]) and not set(kv) - set(lists) and 0 <= mask <= 0xFFFF and (sig is None or 0 <= sig <= 0xFF) and size is not None and 0 <= size <= 0xFF and all(
+                        0 <= at <= size - (3 if "24" in k else 2) for k, v in lists.items() for at in v)
+                except ValueError:
+                    ok = False
+                if not ok or key in self.services or key[0] in TRAPS:
+                    self.problem("error", path, n, "want, once for each number, and not for a [trace] trap: cop|brk <n>|any <parameter bytes> "
+                                                   "[code16=<offsets>] [code24=..] [ptr16=..] [ptr24=..] [list=<mask>] [end]")
+                    continue
+                self.services[key] = (size, [(at, 2) for at in lists["code16"]] + [(at, 3) for at in lists["code24"]],
+                                  [(at, 2) for at in lists["ptr16"]] + [(at, 3) for at in lists["ptr24"]], "end" not in pos, mask)
+            elif cmd == "anybank" and len(t) >= 2:
+                # anybank <range>: this code runs in more than one bank that shows it
+                rg = self._range(t[1], path, n, t[2] if len(t) > 2 else None)
+                if rg is not None:
+                    self.anybank.append(rg)
             elif cmd == "ptrfield" and len(t) >= 3:
                 # ptrfield <addr> ptr16|ptr24 [bank=BB] [stride=N count=K]: pointer words inside data
                 # (also inside codec ranges), proved from the code that reads them; tools/dis/reloc.py
@@ -738,6 +770,19 @@ class DB:
                     ip.slot = parse_num(kv["slot"]) if "slot" in kv else None
                     ip.minus1 = int("minus1" in t[3:])
                     self.immptrs.append(ip)
+            elif t[0] == "copargs" and len(t) >= 3:
+                a = self._addr(t[1], path, n)
+                pos, kv = _kv(t[2:])
+                try:
+                    size, bank = int(pos[0]), int(kv.pop("bank"), 16)
+                    fields = [(a + 2 + int(v), 3 if k.endswith("24") else 2, k) for k, vs in kv.items() for v in vs.split(",")]
+                except (ValueError, KeyError):
+                    self.problem("error", path, n, "bad copargs line")
+                    continue
+                # the parameters stay behind their COP or BRK, and the code that is resumed behind them
+                self.units.append((a, a + 2 + size + ("end" not in pos), path, n))
+                self.copargs[a] = (None if "end" in pos else size, bank, [f[:2] for f in fields if f[2].startswith("code")])
+                self.copfields += [(o, o + s_, s_, bank if s_ == 2 else None, path, n) for (o, s_, _k) in fields]
             else:
                 self.problem("error", path, n, "unknown code line %r" % s)
 
@@ -1046,7 +1091,7 @@ class DB:
                     end = start + parse_num(t[1][1:])
                 else:
                     e = t[1].lstrip("$")
-                    end = parse_addr(e) if (":" in e or len(e) == 6) else ((start & 0xFF0000) | int(e, 16))
+                    end = parse_end(e) if (":" in e or len(e) >= 6) else ((start & 0xFF0000) | int(e, 16))
                     if end <= start and (end & 0xFFFF) == 0:
                         end += 0x10000
             except ValueError:

@@ -203,7 +203,11 @@ def _operand_fields(prog, ins, out, problems, pinned):
             const()
             return
         const(at, 1)                                    # the destination bank (RAM)
-        add("mvn-bank", label, prog.value(label), "bank", n_=1, at_=at + 1)
+        a = (v >> 8) << 16 | (prog.value(label) & 0xFFFF)    # the bank as it is written, which may be a mirror
+        if to_off(a) != label:
+            problems.append((off, "bank of the block move and bank of its label do not name the same ROM bytes"))
+            return
+        add("mvn-bank", label, a, "bank", n_=1, at_=at + 1)
         return
     if mode in ("im", "ix") or ins.op == 0xF4:
         if label is None and off in prog.immptr:
@@ -285,12 +289,15 @@ def symbolic_fields(prog, g):
             continue
         c = cpu_target(prog, ins)
         t = to_off(c[0]) if c is not None else None
+        if t is None and off < M.size and ins.op in (0x20, 0x4C) and 0x2000 <= ins.val < 0x8000 and not M.whole_bank(c[0] >> 16):
+            problems.append((off, "%s $%04X goes to no ROM in bank $%02X, where db/modules.txt says this file runs (run=)" % (
+                OPS[ins.op][0].lower(), ins.val, c[0] >> 16)))
         if t is None or t >= prog.n or (t >= M.size and off < M.size):
             continue
         mode = OPS[ins.op][1]
         if off in neg:
             continue                                    # lda $FFC8,x: X - $38, no address
-        if mode in ("ax", "ay", "alx") and (ins.val & 0xFFFF) < 0x10:
+        if mode in ("ax", "ay", "alx") and ((ins.val & 0xFFFF) < 0x10 or prog.is_displacement(ins)):
             starts.append(off)                          # lda $0000,y: the register holds the address
             continue
         fields.append(Field(off, off + 1, ins.ln - 1, "number", t, c[0], "rel" if mode in ("r", "rl") else "addr"))
@@ -425,6 +432,10 @@ def expected(f, lay, res=None):
                 res.far_own += 1
             return (new + bias) & mask                  # the pointer moved to that bank too
         return "its target moved to another bank, which 16 bits cannot say"
+    if f.part == "addr" and f.n == 2 and (new & 0xFFFF) < 0x8000 <= (addr & 0xFFFF):
+        at = lay.value(f.off)
+        if not M.whole_bank(at >> 16) and (f.kind == "jump16" or at >> 16 == 0 and at >= 0xFFE0):
+            return "the jump or vector is used in bank $%02X, which shows only the upper half of its target's bank" % (at >> 16)
     return (PARTS[f.part](new) + bias) & mask
 
 

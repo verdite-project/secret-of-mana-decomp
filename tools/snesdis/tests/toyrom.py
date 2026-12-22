@@ -119,7 +119,6 @@ mirrors = [0x00]
 size = 0x2000
 [trace]
 trap = ["BRK"]
-call = ["COP"]
 [output]
 expand = 0x40000
 """

@@ -135,6 +135,7 @@ class Dispatch(unittest.TestCase):
         n = cls.n = g.names
         o = cls.operand = lambda name, op: cls.site(name, op)
         cls.seeds = [
+            "cop any 0",
             "seed 00:8000 m8 x8 t1 entry", "seed %s m16 x16 t1" % low(n["far"]),
             "codetable %s +$8 m16 x16 minus1 site=%s" % (low(n["states"]), low(n["after"] - 1)),
             "returns %s m16 x16" % low(n["odd"]),

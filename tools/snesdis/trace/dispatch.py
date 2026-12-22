@@ -13,7 +13,7 @@ target from somewhere else:
     jmp (table,x), jsr (table,x)    a table of which no entry could be read, or that ends early
     pha / rts and its relatives     a pushed address is what RTS and RTL go to: `codetable ... minus1`
     jmp, jsr, jsl into RAM          a jump instruction or a program built there: `hook`, `overlay`
-    brk, cop                        a call of the handler or a stop: [trace] call, trap in game.toml
+    brk, cop                        a call of the handler: `cop`, `brk`; or a stop: [trace] trap in game.toml
 
 A guess is what the instructions right in front of the jump say: which table the value was loaded from, or which
 constants are stored in the cell. It is not checked beyond "these words decode as code", so the length of a table in
@@ -305,7 +305,7 @@ class Finder:
                 if to_off(a) is None and (a & 0xFFFF < 0x2000 or a >> 16 in (0x7E, 0x7F)):
                     out.append(self.into_ram(o, op, a))
         for op in (0x00, 0x02):
-            if op not in c816.SOFT_CALLS and op not in c816.TRAPS:
+            if op not in c816.TRAPS:                           # those with a `cop` or `brk` line are not in the log
                 for pc in sorted({b[0] for b in self.t.badlog if self.img[to_off(b[0])] == op}):
                     out.append(Place(to_off(pc), op, "%s $%02X" % (OPS[op][0].lower(), self.img[to_off(pc) + 1]), "software interrupt", None, []))
         return sorted(out, key=lambda p: p.off)
@@ -556,8 +556,9 @@ def main(argv=None):
         if same:
             name = OPS[op][0]
             print("%s reached at %d place(s): %s%s" % (name.lower(), len(same), " ".join(fa(f.run_addr(p.off)) for p in same[:8]), " ..." if len(same) > 8 else ""))
-            print('    # game.toml, [trace]: call = ["%s"] if the game calls its handler with it, trap = ["%s"] if it only stops. '
-                  "Neither if there are one or two: those are wrong paths" % (name, name))
+            print("    second bytes: %s" % " ".join("$%02X" % v for v in sorted({img[p.off + 1] for p in same})[:24]))
+            print('    # if the game calls its handler with it: `%s any 0`, or `%s <second byte> <bytes>` where parameters follow (docs/database.md); '
+                  'if it only stops: trap = ["%s"] in game.toml. Neither if there are one or two: those are wrong paths' % (name.lower(), name.lower(), name))
     for p in places if a.all else open_:
         if p.how == "software interrupt":
             continue

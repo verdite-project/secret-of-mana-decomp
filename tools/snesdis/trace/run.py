@@ -76,10 +76,15 @@ def new_tracer(img, database, prev_summary, bases):
     t.nobranch |= database.nobranch
     t.noexit |= database.noexit
     t.mxforce.update(database.mxforce)
+    t.services.update(database.services)
     for site, n in database.tablelen.items():
         o = to_off(site)
         if o is not None:
             t.table_limit[o] = n
+    for (s, e) in database.anybank:
+        o = to_off(s)
+        if o is not None:
+            t.anybank.update(range(o, o + (e - s)))
     for (s, e) in database.notcode:
         o = to_off(s)
         if o is not None:
@@ -102,9 +107,17 @@ def run_trace(img, database, verbose=False, immslots=True):
         for (s, e, bank, m, x, less, site, _f, _l) in database.codetables if to_off(s) is not None]
     prev_summary = None
     bases = set()
+    go_on = set()
     t = None
-    for r in range(ROUNDS):
+    for r in range(ROUNDS + 1):
+        if r == ROUNDS:
+            # one round more for declared tables that ended at an entry which does not decode: go on behind it.
+            # Not before: while the widths some routine returns with are unknown, good entries look like that too
+            go_on = set(o for o, n in t.table_limit.items() if o in t.tables and len(t.tables[o][1]) < n)
+            if not go_on:
+                break
         t = new_tracer(img, database, prev_summary, bases)
+        t.go_on = go_on
         for (a, m, x, tier, func, *_rest) in tier1:
             t.seed(a, m, x, as_func=func)
         for (s, e, _bank, m, x, _less, _site, targets) in tables:
@@ -401,7 +414,10 @@ def render(t, img, database):
             "#   as RTS takes it)\n"
             "# immptr <site> <target>  the immediate at <site> is the low word of the code address <target>\n"
             "#   (minus1: of the byte before it)\n")
+    if t.services:
+        head += "# copargs <COP or BRK> +<n> ...  n bytes of parameters behind it; addresses among them at these offsets\n"
     lines = {}
+    other = {}                  # (file, its run bank, the banks its code runs in) -> [range]
     for (s, e, m, x, tier, _st, reg) in code_ranges(t, img, database):
         cs = canon(s)
         if reg is None:
@@ -413,9 +429,11 @@ def render(t, img, database):
         lines.setdefault(reg.module, []).append((cs, "code %s-%s m%d x%d t%d" % (
             fa(cs), fa(ce), 8 if m else 16, 8 if x else 16, tier)))
         banks = set(t.ibank.get(o) for o in range(s, e) if t.kind[o] == 1)
-        if s < M.size and banks != {reg.run}:
-            warns.append("code %s-%s traced in bank(s) %s but %s has run=%02X" % (
-                fa(cs), fa(ce), ",".join("%02X" % b for b in sorted(banks)), reg.path, reg.run))
+        if s < M.size and banks != {reg.run} and s not in t.anybank:
+            other.setdefault((reg.path, reg.run, ",".join("%02X" % b for b in sorted(banks))), []).append((cs, ce))
+    for (path, run, banks), rs in sorted(other.items()):
+        warns.append("%s has run=%02X, but %d code range(s) of it run in bank(s) %s: %s%s; cut the file there, and give each part its bank" % (
+            path, run, len(rs), banks, " ".join("%s-%s" % (fa(a), fa(b)) for a, b in rs[:4]), " ..." if len(rs) > 4 else ""))
     for site, (tab, ents, is_call) in sorted(t.tables.items()):
         if not ents:
             continue
@@ -449,6 +467,14 @@ def render(t, img, database):
             lines.setdefault(reg.module, []).append((cs, "immptr %s %s%s%s" % (
                 fa(cs), fa(canon(to_off(target))), "" if slot is None else " slot=$%04X" % slot,
                 "" if img[site + 1] | img[site + 2] << 8 == target & 0xFFFF else " minus1")))
+    for off, (size, code, data, returns) in sorted(t.copargs.items()):
+        cs = canon(off)
+        reg = database.region_at(cs)
+        if (size or not returns) and reg is not None:
+            fields = "".join(" %s%d=%s" % (kind, 8 * w, ",".join(str(at) for (at, n) in fs if n == w))
+                             for kind, fs in (("code", code), ("ptr", data)) for w in (2, 3) if any(n == w for (_at, n) in fs))
+            lines.setdefault(reg.module, []).append((cs, "copargs %s +%d bank=%02X%s%s" % (
+                fa(cs), size, t.ibank.get(off, cs >> 16), fields, "" if returns else " end")))
     for mod in database.module_names():
         body = [l for (_, l) in sorted(lines.get(mod, []))]
         per[mod] = head + "\n".join(body) + ("\n" if body else "")
@@ -539,8 +565,25 @@ def main(argv=None):
             print("  %s: %s" % (k, diag_text(k, e)))
     for (pc, m, x, ctx) in t.badlog[:20]:
         print("  bad opcode at %s (m%d x%d): %s" % (fa(pc), 8 if m else 16, 8 if x else 16, OPS[img[to_off(pc)]][0]))
+    # code behind a call that does not decode is left out without damage: say where, it is often the best pointer
+    # to what is missing (parameters behind the call, a routine that does not return, a wrong width)
+    stuck = {}
+    for e in t.diag["ret_rejected"]:
+        if t.kind[to_off(e[0])] != 1:
+            stuck.setdefault(e[2], []).append(e[0])
+    if stuck:
+        print("  not followed: the code after %d call(s), because of what comes at" % len(set(a for v in stuck.values() for a in v)))
+        for at, calls in sorted(stuck.items(), key=lambda kv: (-len(set(kv[1])), kv[0]))[:20]:
+            o = to_off(at)
+            print("    %s %s (%d call(s), such as the one before %s)" % (
+                fa(canon_or(at)), "" if o is None else OPS[img[o]][0] + (" $%02X" % img[o + 1] if img[o] in (0x00, 0x02) else ""),
+                len(set(calls)), fa(canon_or(calls[0]))))
+    for (site, target, at) in sorted(set(t.diag["table_entry_left"]))[:20]:
+        if t.kind[to_off(target)] != 1:
+            print("  jump table of %s: the entry %s was not followed, because of what comes at %s" % (
+                fa(canon_or(site)), fa(target), fa(canon_or(at))))
     if any(img[to_off(b[0])] in (0x00, 0x02) for b in t.badlog):
-        print("  (if the game calls its BRK or COP handler on purpose, `lda #n : cop #0`: [trace] call in game.toml)")
+        print("  (if the game calls its BRK or COP handler on purpose, `lda #n : cop #0`: `cop any 0` or `brk any 0` in db/seeds.txt)")
     for (site, target) in sorted(t.immslot_rejected):
         if t.kind[to_off(target)] != 1:
             print("  immslot: value at %s (%s) does not decode as code; left as a number" % (fa(canon(site)), fa(target)))

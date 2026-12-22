@@ -128,6 +128,72 @@ class Origins(unittest.TestCase):
         image[TABLE] = 0x44
         self.assertEqual(self.finds(*rows), [])
 
+    def test_jump_table_named_by_the_index(self):
+        """lda f:C42002 : tax : jsr ($0000,x): the word is the address of a jump table in the bank of the program."""
+        self.rom[0xA000:0xA002] = b"\x00\x90"
+        self.known[0xA000:0xA002] = b"\1\1"
+        f, = self.finds(row(0x808000, (0xAF, 0x02, 0x20, 0xC4)), row(0x808004, (0xAA,), a=0xA000),
+                        row(0x808005, (0xFC, 0x00, 0x00), a=0xA000, x=0xA000), row(0x809000, (0xEA,)))
+        self.assertEqual((audit.USES[f.use], f.org, f.tmin, f.vmin), ("index", TABLE + 2, 0x80A000, 0xA000))
+
+    def test_jump_built_in_ram(self):
+        """lda f:C42002 : sta $7F0365 : ... : jsl $7F0364, where a JML now stands: its operand is that word."""
+        f, = self.finds(row(0x808000, (0xAF, 0x02, 0x20, 0xC4)), row(0x808004, (0x8F, 0x65, 0x03, 0x7F), a=0xA000, ea=0x7F0365),
+                        row(0x7F0364, (0x5C, 0x00, 0xA0, 0xC4), a=0xA000), row(0xC4A000, (0xEA,)))
+        self.assertEqual((audit.USES[f.use], f.org, f.tmin), ("jump through it", TABLE + 2, 0xC4A000))
+
+    def test_parameters_behind_a_cop(self):
+        """cop #$71 : handler: lda $02,s : sta $36 : lda [$36]: the address comes from the CPU, no line is missing."""
+        self.rom[0xFFE4:0xFFE6] = b"\x0F\x80"
+        rows = (row(0xC48000, (0x02, 0x71), s=0x1FF7), row(0x00800F, (0xA3, 0x04), s=0x1FF3, ea=0x1FF7, a=0), row(0x008011, (0x85, 0x38), a=0xC4, s=0x1FF3, ea=0x38),
+                row(0x008013, (0xA3, 0x02), a=0xC4, s=0x1FF3, ea=0x1FF5), row(0x008015, (0x85, 0x36), a=0x8002, s=0x1FF3, ea=0x36),
+                row(0x008017, (0xA7, 0x36), a=0x8002, s=0x1FF3, ea=0xC48002))
+        self.assertEqual(self.finds(*rows), [])
+
+    def test_handler_returns_to_another_address(self):
+        """cop #$2D with an address behind it: lda [$36] : sta $02,s : rti goes to that address."""
+        self.rom[0xFFE4:0xFFE6] = b"\x0F\x80"
+        self.rom[0x48002:0x48004] = b"\x40\x90"
+        rows = (row(0xC48000, (0x02, 0x2D), s=0x1FF7), row(0x00800F, (0xA3, 0x04), s=0x1FF3, ea=0x1FF7, a=0), row(0x008011, (0x85, 0x38), a=0xC4, s=0x1FF3, ea=0x38),
+                row(0x008013, (0xA3, 0x02), a=0xC4, s=0x1FF3, ea=0x1FF5), row(0x008015, (0x85, 0x36), a=0x8002, s=0x1FF3, ea=0x36),
+                row(0x008017, (0xA7, 0x36), a=0x8002, s=0x1FF3, ea=0xC48002), row(0x008019, (0x83, 0x02), a=0x9040, s=0x1FF3, ea=0x1FF5),
+                row(0x00801B, (0x40,), a=0x9040, s=0x1FF3), row(0xC49040, (0xEA,), s=0x1FF7))
+        finds = self.finds(*rows)
+        self.assertEqual([(f.use, f.org) for f in finds], [(audit.RETURN, 0x48002)])
+
+    def test_interrupt_handler_at_address_0(self):
+        """The IRQ vector is $0000, the start of RAM: what the interrupt pushes comes from the CPU."""
+        rows = (row(0xC48000, (0xEA,), s=0x1FF7), row(0x000000, (0x40,), s=0x1FF3), row(0xC48001, (0xEA,), s=0x1FF7))
+        self.assertEqual(self.finds(*rows), [])
+
+    def test_half_of_a_return_address(self):
+        """A find whose upper byte came from the CPU: the word cannot be read from the ROM."""
+        f = audit.Find(audit.RETURN, 0xC48019, 0x48002, 0x80012345, audit.NONE, 0, 0, 0x849040, 0x849040, 0x9040, 0, 1)
+        self.assertEqual(audit.on_rom(f), f._replace(hi=audit.NONE))
+        self.assertFalse(audit.base_of(audit.on_rom(f), self.rom))
+        self.assertEqual(len(audit.group([audit.on_rom(f)], self.rom)), 1)
+
+    def test_start_of_a_bank(self):
+        """ldx #$0010 : lda $0000,x in bank $CD: a number, until a moved build moves the start of that bank."""
+        self.rom[CONST:CONST + 2] = b"\x10\x00"
+        rows = (row(0x808100, (0xA2, 0x10, 0x00)), row(0x808103, (0xBD, 0x00, 0x00), x=0x10, ea=0xCD0010, db=0xCD))
+        self.assertEqual(self.finds(*rows), [])
+        to = array.array("I", range(HIROM.size))
+        to[0xD0000:0xD0100] = array.array("I", range(0xD8000, 0xD8100))
+        self.builds = [(self.rom, to.tobytes())]
+        f, = self.finds(*rows)
+        self.assertEqual((f.org, f.tmin), (CONST, 0xCD0010))
+        self.assertTrue(audit.base_of(f, self.rom))
+
+    def test_one_less(self):
+        """The word an RTS takes is proposed with minus1; the code itself with a codetable."""
+        rows = (row(0x808000, (0xAF, 0x02, 0x20, 0xC4)), row(0x808004, (0x48,), a=0xA000), row(0x808005, (0x60,), a=0xA000, s=0x1FEE), row(0x80A001, (0xEA,)))
+        f, = self.finds(*rows)
+        self.assertTrue(audit.one_less(f, self.rom))
+        with mock.patch.object(audit, "M", HIROM):
+            g, = audit.group([f], self.rom)
+            self.assertEqual(audit.proposal(g), ["codetable C4:2002-C4:2004 m16 x16 bank=80 minus1"])
+
     def test_dma_source(self):
         f, = self.finds(row(0x808000, (0xAF, 0x00, 0x20, 0xC4)), row(0x808004, (0x8D, 0x02, 0x43), a=0x9234, ea=0x804302),
                         row(0x808007, (0xA9, 0x8D), a=0x9234, p=0x20), row(0x808009, (0x8D, 0x04, 0x43), a=0x928D, p=0x20, ea=0x804304),

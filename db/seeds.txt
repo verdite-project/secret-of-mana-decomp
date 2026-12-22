@@ -565,3 +565,9 @@ wramptr 7E:A1D5 ptr16 bank=CA
 # menuSavedNmiVector+1 (7E:A21C, address + bank of the `jml`): Menu_InitScreen copies nmiVector, the
 # field NMI trampoline's target (00:C0A8 in the original), there and restores it on leaving the menu.
 wramptr 7E:A21C ptr24 bank=00
+
+# free space in bank DB (evidence: docs/relocation.md, the fill runs of the padded builds)
+# after the packed SetupGfx_Block11, which is read up to DB:F79D
+filler DB:F82E-DB:F900
+# after the raw byte run at DB:FF8A, which has no static reference and no read in any run
+filler DB:FFEF-DC:0000

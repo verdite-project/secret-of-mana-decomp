@@ -196,7 +196,7 @@ class Generator:
         `start`: where its first byte is, one before `o` when a label stands on it. It is free when it is
             filler   named by a `filler` line of db/seeds.txt,
             unread   never read by the original in the emulator (db/unread_fill.txt, or the log cdl=FILE),
-            behind   right behind code, or behind typed or codec data: what comes before has a known end,
+            behind   right behind code, a `unit`, or typed or codec data: what comes before has a known end,
             guess    $FF behind untyped data. $FF is what empty ROM holds; the build names the run aloud;
         and it is kept with the data (KEPT) when it is
             read     read by the original in the emulator,
@@ -213,7 +213,8 @@ class Generator:
         if start in p.labels:
             return "label"
         i = bisect.bisect_right(self._special_offs, o - 1) - 1
-        if o and (p.kind[o - 1] != 0 or (i >= 0 and self._special[self._special_offs[i]][1] == o)):
+        if o and (p.kind[o - 1] != 0 or (i >= 0 and self._special[self._special_offs[i]][1] == o) or
+                  any(to_off(us) is not None and to_off(us) + (ue - us) == o for (us, ue, _f, _l) in self.db.units)):
             return "behind"
         return "guess" if p.img[o] == 0xFF else "zeros"
 
@@ -222,7 +223,7 @@ class Generator:
 
     def _trailing_free(self, reg):
         """Start of the free space at the end of a region: a run of one $00/$FF byte that is not
-        code, not typed or codec data, carries no label, and is not judged to be the end of a table
+        code, not typed or codec data, not in a `unit`, carries no label, and is not judged to be the end of a table
         (self.end_runs: {(start, end): why}). -> offset (reg.offend when none)."""
         p = self.p
         e = reg.offend
@@ -238,10 +239,15 @@ class Generator:
             lim = max(lim, self._special[ss][1])
             if self._special[ss][1] > e - 1:
                 return e
+        # the zeroes at the end of a `unit` belong to it: a table may end in them
+        for (us, ue, _f, _l) in self.db.units:
+            uo = to_off(us)
+            if uo is not None and uo < e and uo + (ue - us) > lim:
+                lim = min(e, uo + (ue - us))
         o = e
         while o > lim and p.kind[o - 1] == 0 and p.img[o - 1] == b and (o - 1) not in p.labels:
             o -= 1
-        if e - o < FREE_MIN or self._in_unit(o, e):
+        if e - o < FREE_MIN:
             return e
         for (a, z) in self._filler_ranges():
             if z == e and a > o and e - a >= FREE_MIN:       # only the end of the run is declared
@@ -1474,6 +1480,15 @@ class Generator:
                 self.stats["insn"] += 1
                 o += ins.ln
                 continue
+            if kind[o] == 2:                    # the file begins inside an instruction
+                first = o - 1
+                while first and kind[first] == 2:
+                    first -= 1
+                p.problem("error", "the edge of a file at %s cuts the instruction at %s: move the edge in db/modules.txt"
+                          % (fa(canon(o)), fa(canon(first))))
+                while o < end and kind[o] == 2:
+                    o += 1
+                continue
             # a run of non-code bytes
             e = o
             while e < end and kind[e] == 0:
@@ -1722,6 +1737,16 @@ class Generator:
             if old is None or old[1] < re_ - rs:
                 self.slices[name] = (rs, re_ - rs)
 
+    def _cut_at_aligns(self, segs):
+        """An `align` line can name a label in the middle of untyped data: a piece starts there, so that padding fits in front."""
+        out = []
+        for (a, b, fill) in segs:
+            for c in sorted(o for o in self._align_starts if a < o < b):
+                out.append((a, c, fill))
+                a = c
+            out.append((a, b, fill))
+        return out
+
     def _emit_raw(self, reg, s, e, out, state):
         img = self.p.img
         has_code = self._reg_has_code[reg.off]
@@ -1744,7 +1769,7 @@ class Generator:
                 o += 1
         if nf < e:
             segs.append((nf, e, False))
-        for (a, b, fill) in segs:
+        for (a, b, fill) in self._cut_at_aligns(segs):
             self._item_start(a, out)
             if fill:
                 self._emit_fill(a, b, out, state)

@@ -55,7 +55,7 @@ MODES = {"imp": 0, "acc": 1, "im": 2, "ix": 2, "i8": 2, "d": 3, "dx": 4, "dy": 5
          "sr": 11, "sry": 12, "a": 13, "ax": 14, "ay": 15, "al": 16, "alx": 17, "ai": 18, "axi": 19, "ail": 20, "r": 21, "rl": 21, "bm": 22}
 USES = ("pointer in RAM", "index", "operand", "jump through it", "return to it", "DMA source", "HDMA table", "address in an HDMA table",
         "block move source", "compared", "bank", "equal to an address in a comparison", "wrong bank", "cut off from its base")
-COMPARE, BANK, SAME, WRONG, APART = 9, 10, 11, 12, 13
+RETURN, COMPARE, BANK, SAME, WRONG, APART = 4, 9, 10, 11, 12, 13
 FORMAT = "[ByteCode,11] [P,2h] [SP,4h] [D,4h] [DB,2h] [A,4h] [X,4h] [Y,4h][EffectiveAddress,10][Align,60]"
 
 Find = collections.namedtuple("Find", "use pc org hi bank by arith tmin tmax vmin first count")
@@ -108,7 +108,7 @@ def write_config(path, rom, known, builds=()):
     ops = OPERATIONS[1].split()
     pages = [M.rom_off(i << 13) for i in range(2048)]
     vec = [int.from_bytes(rom[i:i + 2], "little") for i in (M.rom_off(a) for a in (0xFFEA, 0xFFEE, 0xFFE4, 0xFFE6, 0xFFFA, 0xFFFE))]
-    vec = [v for i, v in enumerate(vec) if v or i == 0]             # the first is the NMI: it counts the frames
+    # the first is the NMI: it counts the frames. An address of 0 counts too: a handler can stand at the start of RAM
     with open(path, "wb") as f:
         f.write(b"ORG1" + struct.pack("<I", len(rom)))
         f.write(struct.pack("<2048I", *[NONE if p is None else p for p in pages]))
@@ -142,7 +142,7 @@ def read_result(path):
                 v[5] = by if by is not None else v[5] | RAM
                 if v[0] in (COMPARE, SAME):
                     v[7], v[8] = (M.canon(t & 0xFFFFFF) if t & RAM else t for t in v[7:9])
-                finds.append(Find(*v))
+                finds.append(on_rom(Find(*v)))
     return head, ran, finds, held
 
 
@@ -292,7 +292,19 @@ def base_of(f, rom):
     if f.hi == NONE:
         return False
     word = rom[f.org] | rom[f.hi] << 8
-    return word == f.vmin or word >= 0x100 and 0 <= f.vmin - word < 0x1000
+    if f.use == RETURN:                                             # nothing is added to an address a return takes
+        return f.vmin - word in (0, 1)
+    return word == f.vmin and (word >= 0x100 or not f.arith) or word >= 0x100 and 0 <= f.vmin - word < 0x1000
+
+
+def on_rom(f):
+    """A byte the CPU made (half of a return address) is no place in the ROM: the find without it."""
+    return f._replace(**{k: NONE for k in ("org", "hi", "bank") if getattr(f, k) >= 0x80000000})
+
+
+def one_less(f, rom):
+    """Does the word hold the address of the byte before the code, as RTS and RTL take it?"""
+    return f.use == RETURN and f.hi != NONE and (rom[f.org] | rom[f.hi] << 8) + 1 & 0xFFFF == f.tmin & 0xFFFF
 
 
 def group(finds, rom, moved=()):
@@ -300,13 +312,14 @@ def group(finds, rom, moved=()):
     out = collections.OrderedDict()
     for f in finds:
         g = out.setdefault((f.by, f.tmin >> 16), {"by": f.by, "bank": f.tmin >> 16, "words": {}, "users": collections.Counter(), "uses": set(),
-                                                    "split": False, "far": False, "moved": 0, "first": f.first, "tmin": f.tmin, "tmax": f.tmax})
+                                                    "split": False, "less": False, "far": False, "moved": 0, "first": f.first, "tmin": f.tmin, "tmax": f.tmax})
         word = rom[f.org] | rom[f.hi] << 8 if f.hi != NONE else None
         exact = word == f.vmin
         g["words"][f.org] = g["words"].get(f.org, False) or exact  # some use took the word as it is
         g["users"][f.pc] += f.count
         g["uses"].add(f.use)
         g["split"] |= f.hi != f.org + 1
+        g["less"] |= one_less(f, rom)
         g["far"] |= f.bank != NONE and f.bank == f.org + 2
         g["moved"] |= any(mv(f.tmin) or mv(f.tmax) for mv in moved)
         g["first"] = min(g["first"], f.first)
@@ -318,6 +331,9 @@ def proposal(g):
     """Lines for db/seeds.txt that say what the group of data findings shows."""
     if g["split"]:
         return []
+    if g["less"]:                                   # with the widths the code runs with
+        return ["codetable %s-%s m16 x16 bank=%02X minus1" % (fa(M.canon(o)), fa(M.canon(o) + (n - 1) * (st or 2) + 2), g["bank"])
+                for o, st, n in rows_of(g["words"]) if st in (0, 2)]
     kind = "ptr24" if g["far"] else "ptr16 bank=%02X" % g["bank"]
     return ["ptrfield %s %s%s" % (fa(M.canon(o)), kind, " stride=%d count=%d" % (st, n) if n > 1 else "") for o, st, n in rows_of(g["words"])]
 
@@ -422,7 +438,7 @@ def report(head, ran, finds, known, rom, moved=(), banks=False, everything=False
             "" if len(fs) == 1 and f.tmin == f.tmax else "-" + fa(max(q.tmax for q in fs)), ", ".join(sorted({at(q.pc) for q in fs})[:4]))]
         ins = known.prog.insn.get(site)
         if ins is not None and ins.ln == 3 and f.hi == f.org + 1:
-            r.append("      ptrimm %s bank=%02X" % (fa(M.canon(site)), f.tmin >> 16))
+            r.append("      ptrimm %s bank=%02X%s" % (fa(M.canon(site)), f.tmin >> 16, " minus1" if any(one_less(q, rom) for q in fs) else ""))
             if seeds is not None:
                 seeds.append(r[-1].strip())
         text.append(r)

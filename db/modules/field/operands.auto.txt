@@ -1,7 +1,7 @@
 # Operand expressions derived by tools/dis/reloc.py (tools/snesdis/model/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C0:CC97 MapPieces_TableAndData+4  # banktable runtime reads CD:0006-CD:0710, inside the object at CD:0000
-C0:DB69 .loword(SineQuarterTable)  # ptrimm, seeds.txt:220
+C0:DB69 .loword(SineQuarterTable)  # ptrimm, seeds.txt:252
 C1:DC18 .loword(Gfx_WeaponTiles+10320)  # ptrarg Y of the call at C1:DC1E
 C1:DC1B ^(Gfx_WeaponTiles+10320)  # ptrarg bank of the call at C1:DC1E
 C1:E4B4 data_D10000  # banktable runtime reads D1:0000-D1:01B8, inside the object at D1:0000
@@ -11,7 +11,7 @@ C1:F77C .loword(Gfx_Bg3Tiles)  # ptr24 low word to C1:F77C, used by [$4372]
 C1:F788 ^Gfx_Bg3Tiles  # ptr24 bank byte of the pointer at C1:F77C
 C2:A052 Tilesets_PropertiesAndData  # banktable runtime reads CB:0000-CB:01D8, inside the object at CB:0000
 C2:A05A Tilesets_PropertiesAndData+2  # banktable runtime reads CB:0002-CB:01DA, inside the object at CB:0000
-C2:BD3C .loword(PaletteAnim_Kind3StrayTarget)  # ptrimm, seeds.txt:230
+C2:BD3C .loword(PaletteAnim_Kind3StrayTarget)  # ptrimm, seeds.txt:262
 C2:CED0 .loword(SplitScreen_Tiles)  # ptr24 low word to C2:CED0, used by [$4372]
 C2:CED6 ^SplitScreen_Tiles  # ptr24 bank byte of the pointer at C2:CED0
 C2:CFFB .loword(Gfx_Bg3Tiles+240)  # ptr24 low word to C2:CFFB, used by [$4372]

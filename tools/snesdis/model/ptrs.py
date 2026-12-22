@@ -372,8 +372,8 @@ class Finder:
                         break
                     if src is not None and (aimm is not None or not bank.startswith("A.")):
                         break
-                    if mn in STOP:
-                        break
+                    if mn in STOP and not (mn == "REP" or mn == "SEP" and not pi.val & 0x10):
+                        break                              # (a change of the width of A leaves the registers as they are)
                 if src is None:
                     continue
                 if bank.startswith("A."):
@@ -1101,6 +1101,8 @@ class Finder:
                 return r
             if OPS[ni.op][0] in STOP - {"REP", "SEP"}:
                 break
+            if ni.op in (0x8C, 0x8D, 0x8E, 0x8F) and ni.val & 0xFFFF == 0x420B:
+                break                                 # the transfer starts: a later bank is for the next one
             q += ni.ln
         q = off
         for _ in range(16):

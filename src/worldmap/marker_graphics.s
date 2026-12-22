@@ -32,7 +32,7 @@ World_LoadMarkerGraphics:
     stx a:DMAP7
     ldx #.loword(World_MarkerTiles)
     stx a:A1TL7
-    lda #$C2
+    lda #^(World_MarkerTiles) | $C0
     sta a:A1B7
     ldx #$0200
     stx a:DASL7

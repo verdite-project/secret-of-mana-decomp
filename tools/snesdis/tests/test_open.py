@@ -121,11 +121,15 @@ class Builds(unittest.TestCase):
         prog.kind[0] = 1
         g = gen.Generator.__new__(gen.Generator)
         g.p, g.shift, g.fill_seen, g._special, g._special_offs = prog, {}, {}, {}, []
-        with mock.patch.object(gen.Generator, "_filler_ranges", lambda self: self.declared):
+        g.db = mock.Mock(units=[])
+        with mock.patch.object(gen.Generator, "_filler_ranges", lambda self: self.declared), \
+                mock.patch.object(gen, "to_off", lambda a: a - 0xC00000):        # whatever the mapping of the game
             g.declared = []
             self.assertEqual(g._judge(1, 41, 1), "behind")
             self.assertEqual(g._judge(42, 82, 42), "guess")
             self.assertEqual(g._judge(83, 123, 83), "zeros")
+            g.db.units = [(0xC00000, 0xC00000 + 83, "", 1)]
+            self.assertEqual(g._judge(83, 123, 83), "behind")
             prog.labels = {42: 1, 1: 1}
             self.assertEqual(g._judge(42, 82, 42), "label")
             self.assertEqual(g._judge(1, 41, 1), "label")
@@ -234,7 +238,7 @@ class OpenJumps(unittest.TestCase):
         self.addCleanup(g.close)
         g.write("db/modules.txt", CALLS_MODULES)
         self.n = g.names
-        self.seeds = ["seed 00:8000 m8 x8 t1 entry", "seed %s m16 x16 t1" % low(self.n["far"])]
+        self.seeds = ["cop any 0", "seed 00:8000 m8 x8 t1 entry", "seed %s m16 x16 t1" % low(self.n["far"])]
         self.write(self.seeds)
 
     def write(self, seeds):
@@ -265,10 +269,10 @@ class OpenJumps(unittest.TestCase):
         self.assertIn("untraced:", out)
 
     def test_interrupt_call(self):
-        self.game.write("game.toml", self.game.read("game.toml").replace('call = ["COP"]', ""))
+        self.write([s for s in self.seeds if s != "cop any 0"])
         _code, out = self.game.run("dispatch")
         self.assertIn("cop reached at 1 place(s)", out)
-        self.assertIn('call = ["COP"]', out)
+        self.assertIn("`cop any 0`", out)
 
 
 @unittest.skipUnless(toyrom.have_toolchain(), "the assembler is not built (tools/setup.py)")
