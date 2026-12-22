@@ -1,17 +1,18 @@
-"""jobs.py -- one bounded emulator job: load a state, poke, make the game run something, play.
+"""jobs.py -- one bounded emulator job: load a state, write RAM, make the game run something, play.
 
 A job is a dict (JSON in the batch files):
 
     {"id": "door_012",              unique name
-     "state": "build/.../x.mss",    savestate to start from (paths relative to the repository)
+     "state": "build/.../x.mss",    savestate to start from (paths relative to the game root); without
+                                    it (and without "sram") the job starts at power-on
      "pokes": [["7ECF20", "05"], ...],   WRAM writes before the first frame (hex address, hex bytes)
-     "action": {"warp": 18}         what the game is made to run once the field is idle:
-               {"event": 0x123}       event script n ($000-$7FF), through the VM's `jump`
-               {"trigger": 0xC05}     any Event_Trigger id: $800+ door, $C00+ / $D00+ spots
-               {"script": "2B01..00"} raw event VM bytes (at most 32)
-               null                   nothing: just play
+     "action": {"write": [[addr, hex], ...], "when": [[addr, mask, value], ...]}
+                                    RAM writes at the first frame end where every (byte & mask) == value
+                                    ("when" may be missing: the first frame end the game is ready). A game's
+                                    plug-in adds its own actions (emugame.py; for example {"warp": 18});
+               null                 nothing: just play
      "frames": 900,                 frames to run after loading
-     "seed": 1, "profile": "blind", seeded pad input (explore.py profiles; "none" = no input)
+     "seed": 1, "profile": "blind", seeded pad input (explore.py profiles; "none", the default: no input)
      "input_after": 0,              frames after the action fired before input starts
      "set": "legit" | "forced",     which coverage set the job's trace belongs to (batch.py)
      "sram": "x.srm",               power on with this battery file instead of loading a state
@@ -28,96 +29,88 @@ A job is a dict (JSON in the batch files):
      "late_pokes": [[600, "7EE782", "0100"], ...]}   WRAM writes once, N frames after the action
                                     fired (lower a boss's hp so it reaches its last
                                     phases and its death); both make a job `forced`
-     "monster_hp": [[1500, 50], ...],   N frames after the action fired, set the hp of every
-                                    live monster actor (slots 3-15, slotState set, hp > 0) to
-                                    that percent of its hpMax (at least 1) (forced)
-     "require": [{...}, ...],       what the run must have done for the job to count: the map
-                                    reached, the event script started, the instructions
-                                    executed, ... (class Require below; checked by jobcmp.py)
+     "require": [{...}, ...],       what the run must have done for the job to count: the
+                                    instructions executed, RAM values, ... (class Require below;
+                                    checked by jobcmp.py)
      "note": "..."}                 what the job is, where its name says something else; not used
 
-How the action is started -- by the event VM itself, so the game's own code does the work:
-a short VM script is written to WRAM `$7E:0140` (below the field engine's stack, which
-stays in `$01B6-$01FF`), and on the first frame where the field is idle (`nmiVector` holds
-the field NMI trampoline `jml $00:C0A8`, VM state `$D0` = 0, no map change pending in `$FF`,
-`$E8` bit 2 clear) the script pointer `$D1-$D3` is pointed at it, the triggering actor
-`$D4` set to the hero (0) and `$D0` set to 1 (running). The next `Event_Update` fetches the
-script:
+plus the fields the plug-in handles (EmuGame.job_fields).
 
-    warp n      `18+(n>>8) n&$FF`, `00`   (Event_OpWarp -> Event_Trigger $800+n: the door
-                                           record, Camera_SaveStateAndBackup, $FF = $40;
-                                           the field loop then runs the door transition and
-                                           Map_Load)
-    event n     `10+(n>>8) n&$FF`          (Event_OpJump -> Event_Trigger n: the script table
-                                           lookup; the VM continues in the ROM script)
-    trigger id  $800+: as warp; $C00+: `1C id&$FF`; $D00+: `1D id&$3F`
-
-The pokes are the only writes outside that mechanism; a job with pokes that change game
-state (party, items, flags) belongs in the `forced` set.
+An action starts at the first frame end where the game is ready for it (EmuGame.ready). The pokes,
+hooks and writes are the only changes made to a running game from outside; a job with writes that
+change game state (party, items, flags) belongs in the `forced` set.
 """
 import json
 import os
 import random
 
+import wramptr
+from emugame import GAME, Requirement
+from gameenv import M, ROOT
+
 W = 0x7E0000
-RAM_SCRIPT = 0x0140
-FIELD_NMI_STUB = bytes([0x5C, 0xA8, 0xC0, 0x00])        # jml $00:C0A8 at $0100
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-
-
-def action_script(action):
-    """Event VM bytes for a job action (None = nothing to run)."""
-    if not action:
-        return None
-    if "warp" in action:
-        n = int(action["warp"])
-        return bytes([0x18 | ((n >> 8) & 3), n & 0xFF, 0x00])
-    if "event" in action:
-        n = int(action["event"])
-        return bytes([0x10 | ((n >> 8) & 7), n & 0xFF])
-    if "trigger" in action:
-        t = int(action["trigger"])
-        if 0x800 <= t < 0xC00:
-            return action_script({"warp": t - 0x800})
-        if t < 0x800:
-            return action_script({"event": t})
-        if t < 0xD00:
-            return bytes([0x1C, t & 0xFF])
-        return bytes([0x1D, t & 0x3F, 0x00])
-    if "script" in action:
-        b = bytes.fromhex(action["script"])
-        if len(b) > 32:
-            raise ValueError("script longer than 32 bytes")
-        return b
-    raise ValueError("unknown action %r" % (action,))
+CDL_CODE = 1
 
 
 def rpath(p):
     return p if os.path.isabs(p) else os.path.join(ROOT, p)
 
 
-def use_rom(rom_path, shift_map=None):
-    """Set the field NMI trampoline that field_idle() looks for to the one of this ROM.
+def shift_map_of(rom):
+    """The shift map beside a moved ROM, or None (the original has none)."""
+    p = os.path.join(os.path.dirname(os.path.abspath(rom)), "shift-map.tsv")
+    return p if os.path.exists(p) else None
 
-    In a shifted build (tools/build.py --shift) the field NMI handler C0:C0A8 has moved, and
-    the trampoline at $0100 jumps to its new address. The address is taken from the build's
-    shift map, by default shift-map.tsv beside the ROM; a ROM without one (baserom.sfc, a
-    MATCH build) keeps $00:C0A8. Returns the handler's 16-bit address."""
-    if shift_map is None:
-        p = os.path.join(os.path.dirname(os.path.abspath(rom_path)), "shift-map.tsv")
-        shift_map = p if os.path.exists(p) else None
-    n = 0xC0A8
-    if shift_map:
-        import wramptr
-        img = wramptr.ShiftMap(shift_map).image(0xC0C0A8)
-        if img is None or (img >> 16) != 0:
-            raise ValueError("C0:C0A8 does not map into bank C0 in %s" % shift_map)
-        n = img & 0xFFFF
-    global FIELD_NMI_STUB
-    FIELD_NMI_STUB = bytes([0x5C, n & 0xFF, n >> 8, 0x00])
-    return n
+
+_shift_maps = {}
+
+
+def load_shift_map(path):
+    """wramptr.ShiftMap of a path, read once per version of the file; None for None."""
+    if path is None:
+        return None
+    key = (os.path.abspath(path), os.stat(path).st_mtime_ns)
+    if key not in _shift_maps:
+        _shift_maps[key] = wramptr.ShiftMap(path)
+    return _shift_maps[key]
+
+
+def use_rom(rom_path, shift_map=None):
+    """Tell the plug-in which ROM runs next: in a shifted build (tools/build.py --shift) routines have
+    moved. The addresses come from the build's shift map, by default shift-map.tsv beside the ROM;
+    a ROM without one (the original, a MATCH build) keeps the original's."""
+    GAME.use_rom(rom_path, load_shift_map(shift_map or shift_map_of(rom_path)))
+
+
+class Action:
+    """A job's action, checked: a generic one (`write`, `when`) or the plug-in's."""
+
+    def __init__(self, action):
+        self.when = self.write = self.game = None
+        if "write" in action or "when" in action:
+            if set(action) - {"write", "when"} or not action.get("write"):
+                raise ValueError("unknown action %r" % (action,))
+            self.when = _hex_tests(action.get("when", ()))
+            self.write = [(int(a, 16), bytes.fromhex(h)) for a, h in action["write"]]
+        else:
+            self.game = GAME.compile_action(action)
+
+    def ready(self, w):
+        if self.when:
+            return all(w[a - W] & mk == v for a, mk, v in self.when)
+        return GAME.ready(w)
+
+    def start(self, m):
+        if self.write is None:
+            GAME.start(m, self.game)
+        else:
+            for a, b in self.write:
+                poke(m, a, b)
+
+
+def poke(m, addr, data):
+    for i, v in enumerate(data):
+        m.write(addr + i, v)
 
 
 def _hex_tests(conds):
@@ -126,8 +119,8 @@ def _hex_tests(conds):
 
 def parse_hooks(job):
     """job["hooks"]: a list of RAM hooks, run every frame from the frame the action fired
-    (frame 0 when the job has no action), after the job's repoke / late_pokes / monster_hp
-    writes and before the frame's input is set. Fields of one hook (rel = frames since the
+    (frame 0 when the job has no action), after the job's repoke / late_pokes writes
+    and those of the plug-in and before the frame's input is set. Fields of one hook (rel = frames since the
     action fired):
 
         "at": 0, "until": 10**9    run while at <= rel <= until
@@ -173,9 +166,7 @@ def run_hooks(m, hooks, rel):
         if h["if"] and not holds(h["if"]):
             continue
         if h["write"]:
-            a, b = h["write"]
-            for i, v in enumerate(b):
-                m.write(a + i, v)
+            poke(m, *h["write"])
         if h["copy"]:
             d, s, add, mask = h["copy"]
             v = ((m.read(s) | m.read(s + 1) << 8) + add) & mask
@@ -188,84 +179,71 @@ def run_hooks(m, hooks, rel):
             h["done"] = True
 
 
-MAP_DOORS = 0xC83000                     # Map_Doors, 4 bytes a record: word & $1FF = map number
-EVENT_SCRIPTS = (0xC90000, 0xCA0000)     # EventScripts_Low / _High: 16-bit pointers, bank of the table
-CDL_CODE, CDL_DATA = 1, 2
-PAD2_WORDS = range(0x44, 0x48)            # joypadHeld of controllers 2 and 3
+# ---- what a run must have done ------------------------------------------------------------------
+
+class Executed(Requirement):
+    def __init__(self, want):
+        self.want = want
+
+    def prepare(self, v, rom, image):
+        return {"offs": [image(int(a.replace(":", ""), 16)) for a in ([v] if isinstance(v, str) else v)]}
+
+    def finish(self, it, cdl):
+        ran = [bool(cdl[o] & CDL_CODE) for o in it["offs"]]
+        if self.want and len(ran) > 1 and not all(ran):
+            it["text"] += " (not executed: number %s)" % ", ".join(str(i + 1) for i, r in enumerate(ran) if not r)
+        return all(ran) if self.want else not any(ran)
 
 
-def _rom_off(addr):
-    return addr & 0x3FFFFF
+class RamHolds(Requirement):
+    def prepare(self, v, rom, image):
+        tests = [(a - W, mk, x) for a, mk, x in _hex_tests(v)]
+        if not tests or any(not 0 <= a < 0x20000 for a, _, _ in tests):
+            raise ValueError("a ram requirement names addresses 7E0000-7FFFFF: %r" % (v,))
+        return {"tests": tests}
+
+    def frame(self, it, w):
+        return all(w[a] & mk == v for a, mk, v in it["tests"])
 
 
 class Require:
     """job["require"]: what a run must have done to be the test its job claims to be. A list of
     dicts, one requirement each (plus an optional "why" text); every one must be met. An address
     is one of the original ROM ("C1:1ED4"); on a moved ROM the byte is looked up through that
-    ROM's shift map, and tables (doors, event scripts) are read from the ROM that runs.
+    ROM's shift map.
 
         {"exec": "C1:1ED4"}          the instruction at the address was executed (a list: all of
                                      them), by the emulator's code/data log
         {"not_exec": "C1:1ED4"}      it was not (a list: none of them): a job that shows a test refusing
-        {"door": 18}                 the field ran in the map door record 18 leads to
-        {"map": "0D3"}               the field ran in map $0D3
-        {"event": 1024}              event script $400 was started: its first byte was fetched
-        {"actor": "57"}              an actor of type $57 was live in one of slots 3-15
-                                     ("00-56": of any type in that range)
-        {"cast": [2, "26"]}          actor slot 2 had an effect running with spellId $26
-        {"cast": ["party", "any"]}   one of slots 0-2 had one running with any spellId but 0
         {"ram": [[addr, mask, value], ...], "from": 0, "until": 10**9}
                                      (byte & mask) == value for all of them at one frame end,
                                      from / until counted from the action
-        {"input2": true}             a button of the second pad was down in the game's own pad
-                                     word for controller 2 or 3
 
-    door, map, actor, cast, ram and input2 look at the frames after the action fired; exec, not_exec
-    and event at the whole run (nothing the job aims at runs in the few frames before)."""
+    and the kinds of the plug-in (EmuGame.requirements). ram and most kinds of a plug-in look at the
+    frames after the action fired; exec and not_exec at the whole run (nothing the job aims at runs
+    in the few frames before)."""
 
-    KINDS = ("exec", "not_exec", "door", "map", "event", "actor", "cast", "ram", "input2")
+    KINDS = {"exec": Executed(True), "not_exec": Executed(False), "ram": RamHolds(), **GAME.requirements}
 
     def __init__(self, reqs, rom, shift_map=None):
         """rom: the ROM's bytes; shift_map: path of its shift map (None: the original)."""
         self.items = []
-        image = _rom_off
-        if shift_map:
-            import wramptr
-            sm = wramptr.ShiftMap(shift_map)
+        sm = load_shift_map(shift_map)
 
-            def image(a):
-                n = sm.image(a)
-                if n is None:
-                    raise ValueError("%06X is not in %s" % (a, shift_map))
-                return _rom_off(n)
+        def image(a):
+            n = sm.image(a) if sm else M.rom_off(a)
+            if n is None:
+                raise ValueError("%06X is not in %s" % (a, shift_map or "the ROM"))
+            return n
         for r in reqs or ():
             kind = [k for k in self.KINDS if k in r]
             extra = set(r) - set(self.KINDS) - {"why", "from", "until"}
             if len(kind) != 1 or extra or (set(r) & {"from", "until"} and kind != ["ram"]):
-                raise ValueError("bad requirement %r" % (r,))
+                raise ValueError("bad requirement %r (known: %s)" % (r, ", ".join(self.KINDS)))
             k = kind[0]
-            v = r[k]
-            it = {"kind": k, "text": self.text(r), "met": False}
-            if k in ("exec", "not_exec"):
-                it["offs"] = [image(int(a.replace(":", ""), 16)) for a in ([v] if isinstance(v, str) else v)]
-            elif k == "door":
-                o = image(MAP_DOORS) + 4 * int(v)
-                it["map"] = (rom[o] | rom[o + 1] << 8) & 0x1FF
-            elif k == "map":
-                it["map"] = int(v, 16)
-            elif k == "event":
-                t = EVENT_SCRIPTS[int(v) >> 10 & 1]
-                o = image(t) + 2 * (int(v) & 0x3FF)
-                it["off"] = _rom_off(t & 0xFF0000 | rom[o] | rom[o + 1] << 8)
-            elif k == "actor":
-                lo, _, hi = v.partition("-")
-                it["types"] = range(int(lo, 16), int(hi or lo, 16) + 1)
-            elif k == "cast":
-                it["slots"] = (0, 1, 2) if v[0] == "party" else (int(v[0]),)
-                it["spells"] = range(1, 0x100) if v[1] == "any" else (int(v[1], 16),)
-            elif k == "ram":
-                it["tests"] = [(a - W, mk, x) for a, mk, x in _hex_tests(v)]
-                it["from"], it["until"] = int(r.get("from", 0)), int(r.get("until", 10 ** 9))
+            it = {"kind": k, "text": self.text(r), "met": False,
+                  "from": int(r.get("from", 0)), "until": int(r.get("until", 10 ** 9))}
+            it.update(self.KINDS[k].prepare(r[k], rom, image))
             self.items.append(it)
 
     @staticmethod
@@ -276,49 +254,17 @@ class Require:
     def frame(self, w, rel):
         """One frame end, rel frames after the action fired; w = WRAM bytes."""
         for it in self.items:
-            if it["met"]:
-                continue
-            k = it["kind"]
-            if k in ("door", "map"):
-                it["met"] = field_runs(w) and (w[0xDC] | (w[0xDD] & 1) << 8) == it["map"]
-            elif k == "actor":
-                it["met"] = any(w[o] and not w[o] & 0x80 and w[o + 0x180] in it["types"]
-                                for o in range(0xE600, 0x10000, 0x200))
-            elif k == "cast":
-                it["met"] = any(w[o] and w[o + 0x60] and w[o + 0x170] in it["spells"]
-                                for o in (0xE000 + 0x200 * n for n in it["slots"]))
-            elif k == "ram":
-                it["met"] = (it["from"] <= rel <= it["until"]
-                             and all(w[a] & mk == v for a, mk, v in it["tests"]))
-            elif k == "input2":
-                it["met"] = any(w[a] for a in PAD2_WORDS)
+            if not it["met"] and it["from"] <= rel <= it["until"]:
+                it["met"] = bool(self.KINDS[it["kind"]].frame(it, w))
 
     def finish(self, cdl):
         """After the run, with the emulator's code/data log of it. Returns the texts of the
         requirements that were not met."""
         for it in self.items:
-            if it["kind"] == "exec":
-                miss = [i for i, o in enumerate(it["offs"]) if not cdl[o] & CDL_CODE]
-                it["met"] = not miss
-                if miss and len(it["offs"]) > 1:
-                    it["text"] += " (not executed: number %s)" % ", ".join(str(i + 1) for i in miss)
-            elif it["kind"] == "not_exec":
-                it["met"] = not any(cdl[o] & CDL_CODE for o in it["offs"])
-            elif it["kind"] == "event":
-                it["met"] = bool(cdl[it["off"]] & CDL_DATA)
+            done = self.KINDS[it["kind"]].finish(it, cdl)
+            if done is not None:
+                it["met"] = done
         return [it["text"] for it in self.items if not it["met"]]
-
-
-def field_runs(w):
-    """w = WRAM bytes. True when the field loop runs and no map change is under way (an event
-    may be running)."""
-    return w[0x100:0x104] == FIELD_NMI_STUB and not w[0xE8] & 4
-
-
-def field_idle(w):
-    """w = WRAM bytes. True when the field loop runs and nothing is pending."""
-    return (w[0x100:0x104] == FIELD_NMI_STUB and w[0xD0] == 0 and w[0xFF] == 0
-            and not (w[0xE8] & 4) and w[0x52] == 0)
 
 
 def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None, require=None):
@@ -331,8 +277,6 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None, require=None)
     the trace covers exactly this job."""
     import explore
     import inputs as inp
-    import profiles2
-    profiles2.register(explore.PROFILES)
     if job.get("sram") or not job.get("state"):
         # power-on with a battery file (the load screen reads it); the ROM is loaded again
         m.load(m.rom_path, sram=rpath(job["sram"]) if job.get("sram") else None)
@@ -343,13 +287,11 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None, require=None)
     else:
         m.load_state(rpath(job["state"]))
     for addr, hexbytes in job.get("pokes", ()):
-        a = int(addr, 16)
-        for i, v in enumerate(bytes.fromhex(hexbytes)):
-            m.write(a + i, v)
-    script = action_script(job.get("action"))
+        poke(m, int(addr, 16), bytes.fromhex(hexbytes))
+    action = Action(job["action"]) if job.get("action") else None
     if tracer:
         tracer.begin(m, int(m.cpu().EmulationMode))
-    prof = job.get("profile", "blind")
+    prof = job.get("profile", "none")
     rng = random.Random(job.get("seed", 1))
     gen = None
     ctx = _Ctx(m)
@@ -357,64 +299,41 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None, require=None)
         gen = explore.PROFILES[prof](rng, ctx, job.get("profile_opt", {}))
     repoke = [(int(a, 16), bytes.fromhex(h)) for a, h in job.get("repoke", ())]
     late = [(int(n), int(a, 16), bytes.fromhex(h)) for n, a, h in job.get("late_pokes", ())]
-    mhp = [(int(n), int(pc)) for n, pc in job.get("monster_hp", ())]
     hooks = parse_hooks(job)
     script_in = inp.InputSource.from_file(rpath(job["inputs"])) if job.get("inputs") else None
     gen2 = None
     if job.get("pad2"):                    # second controller (worker started with port2)
         gen2 = explore.PROFILES[job["pad2"]](random.Random(job.get("seed", 1) + 7), _Ctx(m), {})
-    st = {"fired": None if script else 0, "maps": [], "pending": 0, "last_map": None, "mapframes": {}, "idle": {}}
+    st = {"fired": None if action else 0}
+    own = GAME.new_run(job)
     input_after = int(job.get("input_after", 0))
 
     def on_frame(m, f):
         if st.get("crash") is None:
-            # A run that went wild (program counter in the bank-0 header/vectors,
-            # where the crashed boss runs ended up spinning) ends here; its result says so and
-            # its coverage chunk must be left out of the merge
+            # A run that went wild (program counter in the header or the vectors of bank 0, where no
+            # program is) ends here; its result says so and its coverage chunk must be left out of
+            # the merge
             c = m.cpu()
-            if c.K == 0 and c.PC >= 0xFF00:
+            if c.K == 0 and c.PC >= GAME.wild_from:
                 st["crash"] = "%d:%02X%04X" % (f, c.K, c.PC)
                 return True
         w = m.wram()
-        mp = w[0xDC] | ((w[0xDD] & 1) << 8)
-        if w[0x100:0x104] == FIELD_NMI_STUB and mp != st["last_map"]:
-            st["last_map"] = mp
-            st["maps"].append((f, mp))
-        if w[0xFF]:
-            st["pending"] += 1
-        if field_idle(w):                  # a map counts as reached once the field is idle in it
-            st["idle"].setdefault(mp, f)
+        GAME.watch(own, w, f)
         if require is not None and st["fired"] is not None:
             require.frame(w, f - st["fired"])
-        if st["fired"] is None and field_idle(w):
-            for i, v in enumerate(script):
-                m.write(W + RAM_SCRIPT + i, v)
-            m.write(W + 0xD1, RAM_SCRIPT & 0xFF)
-            m.write(W + 0xD2, RAM_SCRIPT >> 8)
-            m.write(W + 0xD3, 0x7E)
-            m.write(W + 0xD4, 0)
-            m.write(W + 0xD5, 0)
-            m.write(W + 0xD0, 1)
+        if st["fired"] is None and action.ready(w):
+            action.start(m)
             st["fired"] = f
         if st["fired"] is not None:
+            rel = f - st["fired"]
             for a, b in repoke:
-                for i, v in enumerate(b):
-                    m.write(a + i, v)
+                poke(m, a, b)
             for n, a, b in late:
-                if f == st["fired"] + n:
-                    for i, v in enumerate(b):
-                        m.write(a + i, v)
-            for n, pc in mhp:
-                if f == st["fired"] + n:
-                    for s_ in range(3, 16):
-                        o = 0xE000 + 0x200 * s_
-                        hp = w[o + 0x182] | w[o + 0x183] << 8
-                        if w[o] and not (w[o] & 0x80) and hp:
-                            v = max(1, (w[o + 0x184] | w[o + 0x185] << 8) * pc // 100)
-                            m.write(W + o + 0x182, v & 0xFF)
-                            m.write(W + o + 0x183, v >> 8)
+                if rel == n:
+                    poke(m, a, b)
+            GAME.job_frame(m, own, job, w, rel)
             if hooks:
-                run_hooks(m, hooks, f - st["fired"])
+                run_hooks(m, hooks, rel)
         if on_frame_extra:
             on_frame_extra(m, f, w)
         mask = None
@@ -433,19 +352,15 @@ def run_job(m, job, tracer=None, timeout=600, on_frame_extra=None, require=None)
     finally:
         if tracer:
             tracer.end(m)
-    w = m.wram()
-    return {"id": job["id"], "fired": st["fired"], "maps": ["%d:%03X" % t for t in st["maps"]][:64],
-            "end_map": "%03X" % (w[0xDC] | ((w[0xDD] & 1) << 8)), "nmi": w[0x100:0x104].hex(),
-            "pending_frames": st["pending"], "wall": round(getattr(m, "wall", 0), 2),
-            "idle_maps": ["%03X" % k for k, _ in sorted(st["idle"].items(), key=lambda t: t[1])],
-            "vm_end": w[0xD0], **({"crash": st["crash"]} if st.get("crash") else {}), **({"casts": ctx.castlog} if ctx.castlog else {})}
+    return {"id": job["id"], "fired": st["fired"], "wall": round(getattr(m, "wall", 0), 2), **GAME.result(own, m.wram()),
+            **({"crash": st["crash"]} if st.get("crash") else {}), **({"casts": ctx.castlog} if ctx.castlog else {})}
 
 
 class _Ctx:
-    """The context object explore.py profiles expect (only `explore` reads it)."""
+    """The context object the input profiles expect."""
     def __init__(self, m):
         self.m = m
         self.pos = (0, 0)
         self.visits = {}
         self.cell_of = lambda x, y: (x // 32, y // 32)
-        self.castlog = []           # profiles2.cast2: (character, spirit, spell, menu ok)
+        self.castlog = []           # what a profile wants kept in the job's result ("casts")

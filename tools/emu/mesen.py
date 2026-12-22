@@ -29,7 +29,7 @@ import sys
 import threading
 import time
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))    # the toolchain's place
 EXT_DIR = os.path.join(ROOT, "tools", "ext", "mesen")
 DLL_PATH = os.path.join(EXT_DIR, "MesenCore.dll")
 EXPECTED_VERSION = (2, 1, 1)
@@ -168,6 +168,22 @@ def _redirect_native_stdout(path):
     _redirected = True
 
 
+def _no_power_throttling():
+    """Windows 11 runs a process without a window that has been busy for a few seconds in its
+    power-saving mode (lower clock, slower cores): about a third slower. Ask for normal speed for this
+    process; nothing else about it changes, and a Windows that does not know the call ignores it."""
+    class State(C.Structure):
+        _fields_ = [("Version", C.c_ulong), ("ControlMask", C.c_ulong), ("StateMask", C.c_ulong)]
+    try:
+        k32 = C.WinDLL("kernel32")
+        k32.GetCurrentProcess.restype = C.c_void_p
+        k32.SetProcessInformation.argtypes = [C.c_void_p, C.c_int, C.c_void_p, C.c_ulong]
+        st = State(1, 1, 0)                 # PROCESS_POWER_THROTTLING_EXECUTION_SPEED, off
+        k32.SetProcessInformation(k32.GetCurrentProcess(), 4, C.byref(st), C.sizeof(st))
+    except (AttributeError, OSError):
+        pass
+
+
 class Mesen:
     """One headless emulator instance. Typical use:
 
@@ -192,6 +208,7 @@ class Mesen:
             raise RuntimeError("MesenCore.dll not found; run: python tools/emu/setup.py")
         self.home = os.path.abspath(home)
         os.makedirs(self.home, exist_ok=True)
+        _no_power_throttling()
         if quiet_native:
             _redirect_native_stdout(os.path.join(self.home, "native_stdout.log"))
         self.dll = C.CDLL(DLL_PATH)
@@ -241,29 +258,8 @@ class Mesen:
         d.InitializeEmu(self.home.encode("utf-8"), None, None, True, True, True, True)
         d.SetEmulationFlag(FLAG_CONSOLEMODE, True)
 
-        kind = {False: "none", None: "none", True: "pad"}.get(port2, port2)
-        if kind not in PORT2_KINDS:
-            raise ValueError("port2 must be one of %s, not %r" % (", ".join(PORT2_KINDS), port2))
-        self.port2 = kind
-        snes = SnesConfig()
-        snes.Port1.Type = CONTROLLER_SNES
-        snes.Port2.Type = {"none": CONTROLLER_NONE, "pad": CONTROLLER_SNES, "multitap": CONTROLLER_MULTITAP}[kind]
-        if kind == "multitap":
-            for i in range(4):
-                snes.Port1SubPorts[i].Type = CONTROLLER_SNES
-                snes.Port2SubPorts[i].Type = CONTROLLER_SNES
-        snes.Region = 0                              # auto (NTSC for this ROM)
-        snes.DisableFrameSkipping = True             # render every frame even at max speed
-        snes.Overscan.Top, snes.Overscan.Bottom = 7, 8
-        snes.InterpolationType = 0
-        for i in range(8):
-            snes.ChannelVolumes[i] = 100
-        snes.EnableRandomPowerOnState = False
-        snes.RamPowerOnState = ram_fill
-        snes.SpcClockSpeedAdjustment = 40            # Mesen UI default
-        snes.GsuClockSpeed = 100
-        snes.BsxCustomDate = -1
-        d.SetSnesConfig(snes)
+        self._ram_fill = ram_fill
+        self.set_port2(port2)
 
         dbg = DebugConfig()                          # all break-on-X options off
         dbg.ScriptAllowIoOsAccess = bool(allow_lua_io)
@@ -290,10 +286,38 @@ class Mesen:
         self._finished = False
         self.error = None
         self._wram = (C.c_uint8 * 0x20000)()
+        self._bufs = {}
         self._scripts = []
         self._loaded = False
         self._trace_on = False
         atexit.register(self._at_exit)
+
+    def set_port2(self, port2):
+        """Say what is plugged into controller port 2 (see the class). It reaches the ROM that is loaded
+        next."""
+        kind = {False: "none", None: "none", True: "pad"}.get(port2, port2)
+        if kind not in PORT2_KINDS:
+            raise ValueError("port2 must be one of %s, not %r" % (", ".join(PORT2_KINDS), port2))
+        self.port2 = kind
+        snes = SnesConfig()
+        snes.Port1.Type = CONTROLLER_SNES
+        snes.Port2.Type = {"none": CONTROLLER_NONE, "pad": CONTROLLER_SNES, "multitap": CONTROLLER_MULTITAP}[kind]
+        if kind == "multitap":
+            for i in range(4):
+                snes.Port1SubPorts[i].Type = CONTROLLER_SNES
+                snes.Port2SubPorts[i].Type = CONTROLLER_SNES
+        snes.Region = 0                              # auto (NTSC for this ROM)
+        snes.DisableFrameSkipping = True             # render every frame even at max speed
+        snes.Overscan.Top, snes.Overscan.Bottom = 7, 8
+        snes.InterpolationType = 0
+        for i in range(8):
+            snes.ChannelVolumes[i] = 100
+        snes.EnableRandomPowerOnState = False
+        snes.RamPowerOnState = self._ram_fill
+        snes.SpcClockSpeedAdjustment = 40            # Mesen UI default
+        snes.GsuClockSpeed = 100
+        snes.BsxCustomDate = -1
+        self.dll.SetSnesConfig(snes)
 
     def _at_exit(self):
         """If the interpreter exits while the emulator is still loaded (an exception or a
@@ -387,6 +411,7 @@ class Mesen:
         if not d.LoadRom(rom_path.encode("utf-8"), None):
             raise RuntimeError("LoadRom failed: " + rom_path)
         self._loaded = True
+        self._bufs.clear()                 # sizes of the ROM before
         self.debugger = debugger
         if debugger:
             d.InitializeDebugger()
@@ -494,6 +519,14 @@ class Mesen:
         buf = (C.c_uint8 * n)()
         self.dll.GetMemoryState(memtype, buf)
         return bytes(buf)
+
+    def view(self, memtype):
+        """The same as mem(), in a buffer that the next view() of that memory overwrites (to hash it)."""
+        buf = self._bufs.get(memtype)
+        if buf is None:
+            buf = self._bufs[memtype] = (C.c_uint8 * self.dll.GetMemorySize(memtype))()
+        self.dll.GetMemoryState(memtype, buf)
+        return buf
 
     def read(self, addr, memtype=MEM_SNES):
         return self.dll.GetMemoryValue(memtype, addr)

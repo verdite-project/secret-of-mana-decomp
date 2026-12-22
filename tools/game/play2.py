@@ -1,6 +1,4 @@
-"""profiles2.py -- more seeded input profiles for jobs.py.
-
-Registered into explore.PROFILES when jobs.py imports this module:
+"""play2.py -- more seeded input profiles of Secret of Mana, for jobs (tools/game/emu.py registers them):
 
     cast2   reactive spell caster: every (character, spirit, spell) of opt["chars"] (default
             1, 2) x opt["spirits"] (default all) x opt["spells"] (0-2), seeded order, then
@@ -477,15 +475,13 @@ def profile_castall(rng, ctx, opt):
     yield from profile_fight(rng, ctx, opt)
 
 
-_PROFILES = [{}]               # the table register() filled (seq looks its phases up there)
-
-
 def profile_seq(rng, ctx, opt):
     """Profiles one after another: opt["phases"] = [[profile, frames, opt], ...]; the last
     phase runs until the job ends."""
+    import explore
     ph = opt["phases"]
     for i, (name, n, o) in enumerate(ph):
-        g = _PROFILES[0][name](rng, ctx, o)
+        g = explore.PROFILES[name](rng, ctx, o)
         if i == len(ph) - 1:
             yield from g
         for _ in range(n):
@@ -501,9 +497,7 @@ def profile_press(rng, ctx, opt):
             yield from _hold(0, gap)
 
 
-def register(profiles):
-    profiles.update({"cast2": profile_cast2, "fight": profile_fight, "items": profile_items,
-                     "fly": profile_fly, "weapons": profile_weapons, "drum": profile_drum,
-                     "menu": profile_menu, "idle": profile_idle, "chest": profile_chest,
-                     "castall": profile_castall, "seq": profile_seq, "press": profile_press})
-    _PROFILES[0] = profiles
+PROFILES = {"cast2": profile_cast2, "fight": profile_fight, "items": profile_items,
+            "fly": profile_fly, "weapons": profile_weapons, "drum": profile_drum,
+            "menu": profile_menu, "idle": profile_idle, "chest": profile_chest,
+            "castall": profile_castall, "seq": profile_seq, "press": profile_press}

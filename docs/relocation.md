@@ -57,7 +57,7 @@ every traced run, `coverage.py merge`); the OR of the per-worker logs of a full 
 the same file:
 
 ```
-python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl OUT --states DIR --b rot=... --workers 3
+python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl OUT --states DIR --b rot=...
 python tools/emu/jobcmp.py cdl OUT build/x/sel.cdl
 python tools/dis/unreadfill.py --check --cdl build/x/sel.cdl      # 0 problem(s): the same decisions
 ```
@@ -1051,7 +1051,7 @@ three ROMs; their rows in the result files are the new ones.
 | `lumina_girl`, `manamagic` | the girl's spells asked for were not cast: the bytes of known spells left out one of her three, and `lumina_girl` picked the ring entry of Undine | repaired (all known, right entry, seed) |
 | `rare2_lumina`, `spells2_door_08E` | the third Lumina spell, any spell at all: not cast | repaired (seed) |
 | `flight3_land_s4` | Flammie had not landed when the job ended | repaired (7,000 frames) |
-| `weapons2_w_m028` | the ring entry was picked once, which only marks it: no weapon was ever equipped | repaired (`profiles2.py` presses twice) |
+| `weapons2_w_m028` | the ring entry was picked once, which only marks it: no weapon was ever equipped | repaired (`tools/game/play2.py` presses twice) |
 | `ai_group_monsters` | the group spell was not cast (below) | kept as the negative control of `ai_group_monsters_slot4` |
 | `trap_k8_7719`, `trap_orb_b`, `trap_orb_c`, `trap_orb_hpFF` | trap kind 8 does not give the weapon orb: the chest script ends without a trap | relabelled; `orb_drop_safe` runs `Treasure_GiveWeaponOrb` |
 | `orb_drop_incomplete` | the chest is armed, nothing drops | relabelled; `orb_drop_safe` does it |

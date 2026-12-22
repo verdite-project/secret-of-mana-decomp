@@ -89,8 +89,10 @@ python tools/dis/unreadfill.py --check [--cdl F]   # db/unread_fill.txt: the fil
                                                    # builds may take (the only emulator evidence a
                                                    # build uses); --write --cdl F regenerates it
 python tools/dis/reloc.py --check                  # relocation contexts
-python tools/emu/selftest.py                       # emulator harness checks (headless, 12 checks)
+python tools/emu/selftest.py                       # emulator harness checks (headless, 13 checks)
 python tools/emu/mkstate.py --rom ROM --states DIR # the five start states for any ROM
+make sample BUILD=build/<agent>                    # moved ROMs against the original: the sample of jobs,
+                                                   # some minutes (make jobs: all jobs, for a milestone)
 python tools/emu/jobcmp.py run LIST OUT --states DIR --b NAME=ROM ...   # job list on original + moved ROMs
 python tools/emu/jobcmp.py summary OUT --b NAME --expect FILE           # compare with recorded results
 ```

@@ -34,7 +34,8 @@ KEYS = {
     "trace": {"trap": (list, []), "max_drop": (float, 1.0)},
     "pointers": {"ffff_is_end": (bool, False), "bank_without_base": (bool, False)},
     "output": {"expand": (int, 0)},
-    "plugins": {"codecs": (str, None), "overlays": (str, None)},
+    "plugins": {"codecs": (str, None), "overlays": (str, None), "emulator": (str, None)},
+    "emulator": {"boot": (list, []), "wram_exclude": (str, None), "sample": (str, None)},
 }
 TRAP_OPS = {"BRK": 0x00, "COP": 0x02, "WDM": 0x42, "STP": 0xDB}
 
@@ -88,7 +89,8 @@ class Profile:
         self.ffff_is_end = val["pointers", "ffff_is_end"]
         self.bank_without_base = val["pointers", "bank_without_base"]
         self.expand = val["output", "expand"]
-        self.codecs_file, self.overlays_file = val["plugins", "codecs"], val["plugins", "overlays"]
+        self.plugin_files = {k: val["plugins", k] for k in KEYS["plugins"]}
+        self.boot, self.wram_exclude, self.sample = (val["emulator", k] for k in ("boot", "wram_exclude", "sample"))
         self._plugins = {}
 
     # ------------------------------------------------------------------ places and names
@@ -145,9 +147,9 @@ class Profile:
 
     # ------------------------------------------------------------------ plug-ins
     def plugin(self, kind):
-        """The module the profile names for `kind` ("codecs", "overlays"), or None."""
+        """The module the profile names for `kind` ("codecs", "overlays", "emulator"), or None."""
         if kind not in self._plugins:
-            rel = {"codecs": self.codecs_file, "overlays": self.overlays_file}[kind]
+            rel = self.plugin_files[kind]
             mod = None
             if rel is not None:
                 path = self.at(*rel.split("/"))

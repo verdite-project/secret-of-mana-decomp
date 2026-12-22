@@ -58,6 +58,20 @@ def mask_to_names(mask):
     return [n for n in ORDER if mask & BIT[n]]
 
 
+DIRS8 = ["Up", "Down", "Left", "Right", "Up+Left", "Up+Right", "Down+Left", "Down+Right"]
+
+
+def _hold(mask, n):
+    """Generator pieces for the seeded profiles: a pad mask for n frames."""
+    for _ in range(n):
+        yield mask
+
+
+def _press(mask, n=3, gap=6):
+    yield from _hold(mask, n)
+    yield from _hold(0, gap)
+
+
 def mask_to_field(mask):
     return "".join(LETTERS[i] if mask & (1 << i) else "." for i in range(12))
 
@@ -164,8 +178,8 @@ def _parse_block(lines, i, path, depth, top=False):
                 p, kw = _kv(args)
                 frames = int(p[0])
                 seed = int(kw.get("seed", "1"))
-                profile = kw.get("profile", "explore")
                 import explore
+                profile = kw.get("profile", explore.DEFAULT)
                 emit(0, frames, explore.make(profile, seed, frames, kw))
             elif cmd == "include":
                 inc = os.path.join(os.path.dirname(os.path.abspath(path)), args[0])

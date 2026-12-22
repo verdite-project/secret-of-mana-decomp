@@ -1,105 +1,111 @@
-"""mkstate.py -- build a savestate by making the game run events / warps from a start state.
+"""mkstate.py -- build a savestate by making the game run actions from a start state.
 
     python tools/emu/mkstate.py --from S.mss --out build/emu/states/NAME.mss STEP...
-    python tools/emu/mkstate.py --rom ROM --states DIR      the job start states, by recipe
+    python tools/emu/mkstate.py --rom ROM --states DIR [--force]      the job start states, by recipe
 
 The second form builds the states the job lists start from, on any ROM, from nothing but
 the ROM and the tracked input scripts (no state is tracked: each ROM gets its own, made by the
-same steps):
+same steps). First the input scripts of EmuGame.boot (or of [emulator] boot in the profile) run from
+power-on, and the states they save with `save NAME` are the first ones; then EmuGame.recipes, each a
+state made from another one by steps. DIR/made.json says what the states were made from (the ROM, its
+shift map, the scripts and recipes, the emulator core, the harness files): when all of that is
+the same and the files are there, nothing is done (--force: made again).
 
-    DIR/bushes_cut.mss   run.py with tools/emu/inputs/sword.inp (its `save bushes_cut`)
-    DIR/party3.mss       RECIPES["party3"] from bushes_cut
-    DIR/party3w.mss      RECIPES["party3w"] from party3
-    DIR/partyF.mss       RECIPES["partyF"] from party3w (pokes: forced)
-    DIR/party3w_saved.mss  RECIPES["party3w_saved"] from party3w (the game saved once)
-
-docs/emulator-harness.md ("States used") says what each holds. With a shifted build the
-field NMI trampoline the steps wait for is read from shift-map.tsv beside the ROM
-(jobs.use_rom); --shift-map names another.
+docs/emulator-harness.md ("States used") says what each state holds. With a shifted build the
+addresses the steps wait for are read from shift-map.tsv beside the ROM (jobs.use_rom);
+--shift-map names another.
 
 Steps, run in order on one (untraced) emulator:
 
-    event:NNN          run event script NNN (hex) through the event VM (as jobs.py does), then
-                       press A / B / Start in turn (CONFIRM) until the VM is idle and
-                       the field has been idle for 30 frames (text boxes, naming screens and
-                       choice menus are confirmed with their defaults)
-    script:HEX         run raw event VM bytes the same way (e.g. 1E80 = give_item $80)
-    warp:NNN           take door NNN, wait until the new map is idle
     poke:ADDR=HEX      write bytes to WRAM (24-bit address) -- makes the state `forced`
     frames:N[:BTNS]    run N frames holding BTNS (default nothing)
+    inputs:FILE        play an input script
     shot:NAME          screenshot next to the output state
     sram:PATH          write the battery RAM (SRAM) as it is now to PATH (.srm, for jobs.py)
+    KIND:ARG           an action of the game's plug-in (EmuGame.step_action): run it, then press the
+                       buttons of EmuGame.confirm in turn until the game has been settled for 30
+                       frames (text boxes, naming screens and menus are confirmed with their defaults)
 
 The state is saved with a .json sidecar: steps, start state, and "set": "forced" when any
 poke was used, else "legit" (jobs built on it inherit that, see mkjobs.py).
 """
 import argparse
+import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from gameenv import ROM, ROOT   # noqa: E402
+from gameenv import P, ROM, ROOT   # noqa: E402
 
 import inputs as inp     # noqa: E402
 import jobs              # noqa: E402
 import mesen             # noqa: E402
+from emugame import GAME    # noqa: E402
 
 
-# pressed one every 12 frames while an event runs: A / B confirm text and choices (default
-# option), B also enters a letter on the naming screen, Start leaves it
-CONFIRM = ["A", "B", "A", "B", "B", "Start"]
-
-# The job start states: (name, made from, steps). Event numbers, event VM bytes and WRAM pokes.
-RECIPES = [
-    ("party3", "bushes_cut", [
-        "event:040", "event:041",                    # the girl and the sprite join (naming screens)
-        "frames:60"]),
-    ("party3w", "party3", [
-        # give_item $80 + 9t for the eight weapon types, each followed by op_1F $08; restore $44
-        "script:1E801F081E891F081E921F081E9B1F081EA41F081EAD1F082F4400",
-        "script:1EB61F081EBF1F082F4400",
-        "script:1E401E411E421E431E441E451E461E471E481E491E4A1E4B1E4C00",   # give_item $40-$4C
-        "frames:60"]),
-    ("partyF", "party3w", [
-        "poke:7EE182=E703E703", "poke:7EE1C0=88888888",              # hp / hpMax 999, weapon levels 8
-        "poke:7EE382=E703E703", "poke:7EE3C0=88888888",
-        "poke:7EE582=E703E703", "poke:7EE5C0=88888888",
-        "poke:7EE386=6363", "poke:7EE586=6363",                      # MP 99
-        "poke:7EE3C4=88888888", "poke:7EE5C4=88888888",              # magic levels 8
-        "poke:7EE3C8=3838383838383838", "poke:7EE5C8=0707070707070707",   # every spell known
-        "poke:7ECC6A=3F420F",                                        # gold 999,999
-        "frames:60"]),
-    ("party3w_saved", "party3w", [
-        # event VM `1F 06 00`: the save screen, confirmed with the defaults, so the game is
-        # saved and the battery RAM in the state holds a used slot (a later save overwrites it)
-        "script:1F0600",
-        "frames:30"]),
-]
+def boot_scripts():
+    """[(path of the input script, names of the states wanted or None for all)]"""
+    return [(jobs.rpath(p), names) for p, names in GAME.boot] or [(P.at(*p.split("/")), None) for p in P.boot]
 
 
-def build_recipes(rom, states, shift_map=None):
-    """Make every state of RECIPES (and bushes_cut before them) in the directory `states`."""
-    import subprocess
+def made_from(rom, shift_map):
+    """What the states depend on, as text values (made.json)."""
+    import jobcmp
+    sm = shift_map or jobs.shift_map_of(rom)
+    return {"rom": jobcmp._sha(rom), "shift_map": jobcmp._sha(sm) if sm else None, "emulator": jobcmp._sha(mesen.DLL_PATH),
+            "harness": jobcmp.harness_shas(),
+            "boot": [[os.path.basename(p), hashlib.sha1("\n".join(jobcmp.input_lines(p)).encode()).hexdigest(), list(n or ())]
+                     for p, n in boot_scripts()],
+            "recipes": json.loads(json.dumps(GAME.recipes)), "confirm": list(GAME.confirm)}
+
+
+def build_recipes(rom, states, shift_map=None, force=False):
+    """Make every start state in the directory `states`, unless they are there."""
+    import jobcmp
     states = os.path.abspath(states)
     os.makedirs(states, exist_ok=True)
-    sw = os.path.join(states, "sword_run")
-    rc = subprocess.call([sys.executable, os.path.join(HERE, "run.py"), "--rom", os.path.abspath(rom),
-                          "--inputs", os.path.join(HERE, "inputs", "sword.inp"), "--name", "mkstate_sword",
-                          "--out", sw, "--quiet", "--no-wram"])
-    if rc:
-        raise SystemExit("run.py sword.inp failed")
-    import shutil
-    shutil.copyfile(os.path.join(sw, "states", "bushes_cut.mss"), os.path.join(states, "bushes_cut.mss"))
-    for name, src, steps in RECIPES:
+    note = os.path.join(states, "made.json")
+    want = made_from(rom, shift_map)
+    if not force:
+        try:
+            with open(note, encoding="utf-8") as f:
+                have = json.load(f)
+            if have["from"] == want and all(jobcmp._sha(os.path.join(states, n)) == h for n, h in have["states"].items()):
+                print("%s: %d state(s), up to date" % (states, len(have["states"])))
+                return
+        except (OSError, ValueError, KeyError):
+            pass
+    if not boot_scripts():
+        raise SystemExit("no start states: neither the plug-in (EmuGame.boot) nor the profile ([emulator] boot) names an input script")
+    if os.path.exists(note):
+        os.remove(note)
+    made = []
+    for path, names in boot_scripts():
+        stem = os.path.splitext(os.path.basename(path))[0]
+        out = os.path.join(states, stem + "_run")
+        shutil.rmtree(os.path.join(out, "states"), ignore_errors=True)
+        rc = subprocess.call([sys.executable, os.path.join(HERE, "run.py"), "--rom", os.path.abspath(rom), "--inputs", path,
+                              "--name", "mkstate_" + stem, "--out", out, "--quiet", "--no-wram", "--no-video", "--no-apu", "--no-spc"])
+        if rc:
+            raise SystemExit("run.py %s failed" % path)
+        for n in names or sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(out, "states")) if f.endswith(".mss")):
+            shutil.copyfile(os.path.join(out, "states", n + ".mss"), os.path.join(states, n + ".mss"))
+            made.append(n)
+    for name, src, steps in GAME.recipes:
         argv = ["--rom", rom, "--from", os.path.join(states, src + ".mss"),
-                "--out", os.path.join(states, name + ".mss")] + steps
+                "--out", os.path.join(states, name + ".mss")] + list(steps)
         if shift_map:
             argv[0:0] = ["--shift-map", shift_map]
         rc = subprocess.call([sys.executable, os.path.abspath(__file__)] + argv)
         if rc:
             raise SystemExit("mkstate %s failed" % name)
+        made.append(name)
+    with open(note, "w", encoding="utf-8") as f:
+        json.dump({"from": want, "states": {n + ".mss": jobcmp._sha(os.path.join(states, n + ".mss")) for n in made}}, f, indent=1)
 
 
 def main(argv=None):
@@ -107,7 +113,8 @@ def main(argv=None):
     ap.add_argument("--from", dest="src")
     ap.add_argument("--out")
     ap.add_argument("--rom", default=ROM)
-    ap.add_argument("--states", help="build every state of RECIPES in this directory (no steps)")
+    ap.add_argument("--states", help="build every start state in this directory (no steps)")
+    ap.add_argument("--force", action="store_true", help="with --states: make them even when they are up to date")
     ap.add_argument("--shift-map", help="shift map of a shifted ROM (default: shift-map.tsv beside it)")
     ap.add_argument("--timeout-frames", type=int, default=6000)
     ap.add_argument("steps", nargs="*")
@@ -115,13 +122,13 @@ def main(argv=None):
     if args.states:
         if args.steps or args.src or args.out:
             ap.error("--states takes no --from, --out or steps")
-        build_recipes(args.rom, args.states, args.shift_map)
+        build_recipes(args.rom, args.states, args.shift_map, args.force)
         return
     if not (args.src and args.out and args.steps):
         ap.error("--from, --out and at least one step are needed")
-    nmi = jobs.use_rom(args.rom, args.shift_map)
-    if nmi != 0xC0A8:
-        print("field NMI handler at $00:%04X" % nmi, flush=True)
+    jobs.use_rom(args.rom, args.shift_map)
+    if GAME.describe_rom():
+        print(GAME.describe_rom(), flush=True)
     out = os.path.abspath(args.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     home = os.path.splitext(out)[0] + "_home"
@@ -131,11 +138,11 @@ def main(argv=None):
     src_json = os.path.splitext(jobs.rpath(args.src))[0] + ".json"
     if os.path.exists(src_json):
         try:
-            forced = json.load(open(src_json, encoding="utf-8")).get("set") == "forced"
-        except Exception:
+            with open(src_json, encoding="utf-8") as f:
+                forced = json.load(f).get("set") == "forced"
+        except ValueError:
             pass
     log = []
-    W = jobs.W
 
     def shot(nm):
         p = (os.path.splitext(out)[0] + "_" + nm + ".png").replace("\\", "/")
@@ -149,9 +156,7 @@ def main(argv=None):
         kind, _, arg = step.partition(":")
         if kind == "poke":
             a, _, hx = arg.partition("=")
-            a = int(a, 16)
-            for i, v in enumerate(bytes.fromhex(hx)):
-                m.write(a + i, v)
+            jobs.poke(m, int(a, 16), bytes.fromhex(hx))
             forced = True
             log.append(step)
             continue
@@ -171,48 +176,40 @@ def main(argv=None):
             m.run(lambda m, f: m.set_input(names), int(n))
             log.append(step)
             continue
-        if kind == "event":
-            script = jobs.action_script({"event": int(arg, 16)})
-        elif kind == "script":
-            script = jobs.action_script({"script": arg})
-        elif kind == "warp":
-            script = jobs.action_script({"warp": int(arg, 16)})
-        else:
+        if kind == "inputs":
+            source = inp.InputSource.from_file(jobs.rpath(arg))
+            m.run(lambda m, f: m.set_input(inp.mask_to_names(source.next(None)[0] or 0)), source.total_frames())
+            log.append(step)
+            continue
+        act = GAME.step_action(kind, arg)
+        if act is None:
             raise SystemExit("unknown step " + step)
+        action = jobs.Action(act)
         st = {"fired": None, "idle": 0}
 
         def on_frame(m, f):
             w = m.wram()
             if st["fired"] is None:
-                if jobs.field_idle(w):
-                    for i, v in enumerate(script):
-                        m.write(W + jobs.RAM_SCRIPT + i, v)
-                    m.write(W + 0xD1, jobs.RAM_SCRIPT & 0xFF)
-                    m.write(W + 0xD2, jobs.RAM_SCRIPT >> 8)
-                    m.write(W + 0xD3, 0x7E)
-                    m.write(W + 0xD4, 0)
-                    m.write(W + 0xD5, 0)
-                    m.write(W + 0xD0, 1)
+                if action.ready(w):
+                    action.start(m)
                     st["fired"] = f
                 m.set_input([])
                 return False
-            idle = jobs.field_idle(w) and w[0x48] == 0
+            idle = GAME.settled(w)
             st["idle"] = st["idle"] + 1 if idle else 0
             if st["idle"] >= 30 and f > st["fired"] + 10:
                 m.set_input([])
                 return True
             k = (f - st["fired"]) // 12
-            if idle or (f - st["fired"]) % 12 > 5:
+            if idle or (f - st["fired"]) % 12 > 5 or not GAME.confirm:
                 m.set_input([])
             else:
-                m.set_input([CONFIRM[k % len(CONFIRM)]])
+                m.set_input([GAME.confirm[k % len(GAME.confirm)]])
             return False
 
         n = m.run(on_frame, args.timeout_frames)
-        w = m.wram()
-        ok = st["idle"] >= 30
-        log.append("%s fired=%s frames=%d %s map=%03X" % (step, st["fired"], n, "idle" if ok else "TIMEOUT",
-                                                       w[0xDC] | ((w[0xDD] & 1) << 8)))
+        log.append("%s fired=%s frames=%d %s room=%03X" % (step, st["fired"], n, "idle" if st["idle"] >= 30 else "TIMEOUT",
+                                                       GAME.room(m.wram())))
         print(log[-1], flush=True)
     m.save_state(out)
     with open(os.path.splitext(out)[0] + ".json", "w", encoding="utf-8") as f:

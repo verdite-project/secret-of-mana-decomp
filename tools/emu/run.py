@@ -47,12 +47,12 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from gameenv import ROOT   # noqa: E402
+from gameenv import P, ROOT   # noqa: E402
 
 import inputs as inp          # noqa: E402
 import traceagg               # noqa: E402
 
-DEFAULT_WRAM_EXCLUDE = os.path.join(HERE, "wram_exclude.txt")
+DEFAULT_WRAM_EXCLUDE = P.at(*P.wram_exclude.split("/")) if P.wram_exclude else None     # [emulator] wram_exclude
 
 
 def parse_ranges(spec):
@@ -131,7 +131,7 @@ def run(args):
             spcio_sid = m.load_script("spcio", "OUT_PATH = %r\n" % spcio_out + f.read())
 
     exclude = parse_ranges(args.wram_exclude if args.wram_exclude is not None else
-                           (DEFAULT_WRAM_EXCLUDE if os.path.exists(DEFAULT_WRAM_EXCLUDE) else None))
+                           DEFAULT_WRAM_EXCLUDE)
     include = include_ranges(exclude)
 
     pages_f = None

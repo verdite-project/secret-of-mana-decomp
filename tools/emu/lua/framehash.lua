@@ -30,8 +30,14 @@ emu.addEventCallback(function()
   local h = 0
   if VIDEO then
     local buf = emu.getScreenBuffer()
-    h = #buf
-    for i = 1, #buf do
+    local n = #buf
+    local whole = n - n % 8
+    h = n
+    for i = 1, whole, 8 do             -- eight pixels a turn: the loop itself costs as much as the hash
+      h = (((((((((((((((h * 1000003) ~ buf[i]) * 1000003) ~ buf[i + 1]) * 1000003) ~ buf[i + 2]) * 1000003)
+          ~ buf[i + 3]) * 1000003) ~ buf[i + 4]) * 1000003) ~ buf[i + 5]) * 1000003) ~ buf[i + 6]) * 1000003) ~ buf[i + 7]
+    end
+    for i = whole + 1, n do
       h = (h * 1000003) ~ buf[i]
     end
   end

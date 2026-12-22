@@ -24,7 +24,8 @@ Channels:
                plus the write count
     spc        hash of the sound CPU's 64 KB RAM and the DSP registers at each frame end
     wram       hash of all 128 KB of work RAM at each frame end
-    wram_safe  the same without the excluded ranges (default list: tools/emu/wram_exclude.txt)
+    wram_safe  the same without the excluded ranges (default list: [emulator] wram_exclude
+               of the profile)
     ppu        (on request) hash of VRAM, CGRAM and OAM at each frame end: the data the picture
                is drawn from, whether or not it is on screen, and not when in the frame a
                register was written
@@ -82,11 +83,11 @@ def _is_reactive(path):
         for line in f:
             t = line.split("#", 1)[0].split()
             if t and t[0].lower() == "random":
-                prof = "explore"
+                prof = explore.DEFAULT
                 for a in t[1:]:
                     if a.lower().startswith("profile="):
                         prof = a.split("=", 1)[1]
-                if prof in getattr(explore, "REACTIVE", ()):
+                if prof in explore.REACTIVE:
                     return True
             if t and t[0].lower() == "include":
                 if _is_reactive(os.path.join(os.path.dirname(os.path.abspath(path)), t[1])):

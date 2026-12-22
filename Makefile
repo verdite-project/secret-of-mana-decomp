@@ -4,7 +4,7 @@
 PYTHON ?= python
 BUILD  ?= build/default
 
-.PHONY: all setup build strict lint check trace-check fill-check shift-selftest unit-tests moved clean
+.PHONY: all setup build strict lint check trace-check fill-check shift-selftest unit-tests moved sample jobs clean
 
 all: build
 
@@ -47,6 +47,15 @@ moved:
 	$(PYTHON) tools/build.py --build-dir $(BUILD)-pad --shift pad=16,data=16 -q
 	$(PYTHON) tools/build.py --build-dir $(BUILD)-datapad --shift data=16 -q
 	$(PYTHON) tools/dis/shiftcheck.py coverage $(BUILD)-rot $(BUILD)-pad $(BUILD)-datapad
+
+# do the moved ROMs behave like the original? In the emulator (docs/emulator-harness.md; needs
+# tools/emu/setup.py once). `sample`: the fixed choice of jobs for everyday changes, some minutes;
+# `jobs`: every job of both lists, for a milestone
+sample:
+	$(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved --sample
+
+jobs:
+	$(PYTHON) tools/emu/movedcheck.py $(BUILD)-moved --list tools/emu/joblists/selection.jsonl --list tools/emu/joblists/unexecuted.jsonl
 
 clean:
 	$(PYTHON) tools/build.py --build-dir $(BUILD) --clean -q

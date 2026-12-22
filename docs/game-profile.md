@@ -26,7 +26,10 @@ The tools need Python 3.11 or newer (`tomllib`).
 | `[pointers]` | `ffff_is_end` | a `$FFFF` word in a pointer table is an end marker, not a pointer (default `false`) |
 | | `bank_without_base` | tables may hold a bank byte without the bits of the first canonical bank, which the code adds (default `false`) |
 | `[output]` | `expand` | size of a larger output ROM for `build.py --move` when `--expand` is not given |
-| `[plugins]` | `codecs`, `overlays` | Python files of the game, relative to the game root (see below) |
+| `[plugins]` | `codecs`, `overlays`, `emulator` | Python files of the game, relative to the game root (see below) |
+| `[emulator]` | `boot` | steps of `mkstate.py` that lead from power-on to a playable state; `mkstate.py --states` saves it as `boot.mss` (a game with an `emulator` plug-in names its states there instead) |
+| | `wram_exclude` | file of RAM ranges that hold addresses of the code and so differ between two layouts; `run.py` leaves them out of the RAM hash |
+| | `sample` | the job list, or choice of jobs, that `movedcheck.py` runs by default |
 
 Environment variables, with the prefix of the profile (`SOM_DB` for `env = "SOM"`): `_DB` another
 database, `_ROMREAD` another record of ROM reads, `_COV_MERGED_DIR` another place for merged coverage,
@@ -57,8 +60,10 @@ boundaries of every map with made-up ROMs.
 
 ## Plug-ins
 
-Both are optional. Without `codecs`, every data range comes from the database or the ROM; without
-`overlays`, a database may hold no `overlay` line.
+All are optional. Without `codecs`, every data range comes from the database or the ROM; without
+`overlays`, a database may hold no `overlay` line; without `emulator`, the harness can still run and
+compare ROMs, trace them, and play jobs made of RAM writes and inputs
+([emulator-harness.md](emulator-harness.md#what-belongs-to-the-game)).
 
 **`codecs`**: a module with `CODECS`, an instance of a subclass of `codecreg.Codecs`
 (`tools/dis/codecreg.py`):
@@ -81,6 +86,12 @@ the byte after a packed program shorter than its slot. The program is linked at 
 and put into its slot, and the link is repeated until it is stable. The slot is a line of a manifest in
 `db/assets/` (its `!build` line may be missing) and the program has its own files in `db/modules.txt`
 with `image=NAME`.
+
+**`emulator`**: a module with `GAME`, an instance of a subclass of `emugame.EmuGame`
+(`tools/emu/emugame.py`, which describes every member): how to reach a playable state, the named start
+states, extra job actions, job fields and requirement kinds, input profiles that read the game's RAM,
+and which number says where the player is. `sources` names further files whose change can alter a
+result: the stored results of the original ROM are keyed by them.
 
 ## A new game
 

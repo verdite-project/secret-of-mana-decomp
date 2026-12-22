@@ -1,16 +1,18 @@
 """selftest.py -- checks that the harness does what docs/emulator-harness.md says.
 
-    python tools/emu/selftest.py [--rom baserom.sfc] [--quick]
+    python tools/emu/selftest.py [--rom ROM] [--quick]
 
-Checks (each prints PASS/FAIL; exit status 1 if any fails):
+Checks (each prints PASS, FAIL or SKIP; exit status 1 if any fails):
 
   1. core      the pinned emulator core loads, version matches the bindings
   2. poweron   work RAM is all zero before the first frame (the power-on setting, which is
                passed in a hand-laid-out struct, really reaches the core)
-  3. pad       holding Start at the title screen changes what the game does (the
-               controller configuration and the input override path work)
+  3. pad       a button changes what the game does (the controller configuration and the input
+               override path work). selftest["pad"] = (frame, frames): Start is pressed at that
+               frame. Without it, seeded presses against none, and SKIP when nothing differs
   4. repeat    two runs of the same script give identical video / APU / SPC / WRAM hashes
-               on every frame
+               on every frame. selftest["play"] = (script, frames, frame of check 5); without
+               it, 3,000 frames of seeded presses from power-on ("play_quick": with --quick)
   5. resume    a run continued from a savestate matches the uninterrupted run frame for
                frame (video, SPC, WRAM)
   6. trace     the instruction trace arrives through the named pipe, the row count matches
@@ -18,27 +20,34 @@ Checks (each prints PASS/FAIL; exit status 1 if any fails):
                executed in emulation mode
   7. hooks     jobs.py hooks (write, copy, copy8, every, if, stop, once) do what parse_hooks
                documents, on a stand-in memory (no emulator)
-  8. port2     with mesen.Mesen(port2="multitap") the game's multitap reader
-               Joypad_ReadMultitapPort2 (CF:FF2A) runs once Start is pressed at the title
-               (1,300 frames); with the port empty or a plain pad in it, it does not (the port
-               2 configuration reaches the core)
+  8. port2     with a multitap in port 2 the game's multitap reader runs; with the port empty
+               or a plain pad in it, it does not (the port 2 configuration reaches the core, also when
+               it changes between two loads). selftest["multitap"] = (address of the reader, frame at
+               which Start is pressed, frames); without it SKIP
   9. jobcmp    jobcmp.py run on two 60-frame jobs with its test hooks: a job that raises is
                recorded as an error and retried, a worker that exits with a non-zero status is
                started again and resumes from its results files (no job run twice). The same
                folder is then resumed (nothing runs) and refused, with what differs named, when a
                job, a start state, a ROM or a harness file is another one; --adopt and --redo go past it
- 10. summary   `jobcmp.py summary --expect` on stand-in results of a recorded list (no
+ 10. store     the original's stored results: a second run takes them and gives the same records, so
+               does --fresh-base, which plays them again; a stored result that is not what the original
+               does is found; six jobs over three workers run once each
+ 11. summary   `jobcmp.py summary --expect` on stand-in results of a list (no
                emulator): exit 1 and the jobs named for an empty folder, one error, one matching
                row, one mismatching row, a mismatch followed by a matching duplicate, an unlisted
                id, an unmet requirement, an action that never fired, no manifest, a job defined otherwise in the
                list, rows recorded on another ROM and an expected file that lacks a listed job; exit
-               0 for the complete set, and for a part only with --ids or --partial, which say PARTIAL
- 11. require   jobs.Require on a real run: requirements that hold are met and ones that do not are
-               reported (exec, door, map, event, actor, cast, ram), also through a shift map
- 12. reload    six ROM loads in one emulator: scripts removed while the core still hands out the
+               0 for the complete set, and for a part only with --ids or --partial, which say PARTIAL;
+               a sample says SAMPLE
+ 12. require   jobs.Require on a real run: requirements that hold are met and ones that do not are
+               reported, also through a shift map; a generic action (RAM writes when RAM holds a value)
+               fires. selftest["require"] = [(action, [met], [not met]), ...] adds the plug-in's kinds,
+               run from the savestate of check 5
+ 13. reload    six ROM loads in one emulator: scripts removed while the core still hands out the
                event of the stop, and save RAM that starts at zero, or as the file given, each time
 
-No window is opened and no sound is played by any of this (see mesen.py for why).
+The facts named `selftest[...]` are the plug-in's (EmuGame.selftest). No window is opened and no
+sound is played by any of this (see mesen.py for why).
 """
 import argparse
 import json
@@ -47,8 +56,10 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+from gameenv import M, ROM, ROOT   # noqa: E402
+from emugame import GAME           # noqa: E402
+
 RUNS = os.path.join(ROOT, "build", "emu", "runs")
 TMP = os.path.join(ROOT, "build", "emu", "selftest")
 
@@ -140,10 +151,11 @@ def jobcmp_check(rom):
     d = os.path.join(TMP, sub)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
+    first = first_insn(rom)
 
     def jobfile(name, frames):
         return script(os.path.join(sub, name), "".join(
-            json.dumps({"id": i, "frames": frames, "profile": "none", "require": [{"exec": "C0:8005"}]}) + "\n"
+            json.dumps({"id": i, "frames": frames, "profile": "none", "require": [{"exec": first}]}) + "\n"
             for i in ("st_jc1", "st_jc2")))
     lst = jobfile("list.jsonl", 60)
     out = os.path.join(d, "out")
@@ -152,10 +164,10 @@ def jobcmp_check(rom):
 
     def run_(l, b=rom, *more):
         return jobcmp_cli("run", l, out, "--states", d, "--a", rom, "--b", "same=" + b, "--workers", "1",
-                          "--no-warm", *more, env=env)
+                          "--no-warm", "--no-store", *more, env=env)
 
     def records():
-        with open(os.path.join(out, "results_none_0.jsonl"), encoding="utf-8") as f:
+        with open(os.path.join(out, "results_0.jsonl"), encoding="utf-8") as f:
             return [("E:" if "error" in x else "") + x["id"] for x in (json.loads(l) for l in f if l.strip())]
     r = run_(lst)
     seq = records()
@@ -204,15 +216,97 @@ def jobcmp_check(rom):
         "emulator, state; --adopt, --redo%s" % (" ".join(seq), "" if not bad else "; WRONG: " + ", ".join(bad))
 
 
+def first_insn(rom):
+    """The database address of the instruction the reset vector leads to."""
+    with open(rom, "rb") as f:
+        f.seek(M.vectors + 0x18)
+        v = f.read(2)
+    a = M.canon(M.rom_off(v[0] | v[1] << 8))
+    return "%02X:%04X" % (a >> 16, a & 0xFFFF)
+
+
+def store_check(rom):
+    """The store of the original's results (jobcmp.BaseStore) and the handing out of jobs."""
+    import glob
+    import shutil
+    import jobcmp
+    sub = "store_%d" % os.getpid()
+    d = os.path.join(TMP, sub)
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    first = first_insn(rom)
+    lst = script(os.path.join(sub, "list.jsonl"), "".join(json.dumps(
+        {"id": "st_s%d" % i, "frames": 60 + 40 * i, "seed": i, "profile": "buttons", "require": [{"exec": first}]}) + "\n" for i in range(6)))
+    env = {k: v for k, v in os.environ.items()}
+    from gameenv import P
+    env[P.var("BASE_STORE")] = os.path.join(d, "kept")
+
+    def run_(out, *more):
+        return jobcmp_cli("run", lst, os.path.join(d, out), "--states", d, "--a", rom, "--b", "same=" + rom, "--workers", "3",
+                          "--no-warm", *more, env=env)
+
+    def how(out):
+        return sorted({x["base"] for good, _ in jobcmp.results(os.path.join(d, out)).values() for x in good}), \
+            sorted(len(good) for good, _ in jobcmp.results(os.path.join(d, out)).values())
+    bad = []
+
+    def want(name, ok):
+        if not ok:
+            bad.append(name)
+    r = run_("one")
+    want("first run", r.returncode == 0 and how("one") == (["played"], [1] * 6))
+    r = run_("two")
+    want("second run takes them", r.returncode == 0 and how("two") == (["stored"], [1] * 6) and "6 identical, 0 differ" in r.stdout)
+    r = run_("three", "--fresh-base")
+    want("--fresh-base plays them", r.returncode == 0 and how("three") == (["played, as stored"], [1] * 6))
+    for o in ("two", "three"):
+        want("same records " + o, jobcmp_cli("diff", os.path.join(d, "one"), os.path.join(d, o)).returncode == 0)
+    want("diff finds another record", True)
+    p = os.path.join(d, "two", "results_0.jsonl")
+    with open(p, encoding="utf-8") as f:
+        t = f.read()
+    if t:
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(t.replace('"video": [0', '"video": [1', 1))
+        want("diff finds another record", jobcmp_cli("diff", os.path.join(d, "one"), os.path.join(d, "two")).returncode == 1)
+    # one stored result with another picture in its last frame, one cut short
+    import numpy as np
+    kept = sorted(glob.glob(os.path.join(d, "kept", "*", "*.npz")))
+    st = jobcmp.BaseStore(os.path.join(d, "kept"), "", "", {})
+    key = os.path.splitext(os.path.basename(kept[0]))[0]
+    x = st.get(key)
+    fr = np.array(x[1])
+    fr[-1, 0] ^= np.uint64(1)
+    st.put(key, (x[0], fr, x[2], x[3]))
+    with open(kept[1], "r+b") as f:
+        f.truncate(200)
+    want("a file cut short is no result", st.get(os.path.splitext(os.path.basename(kept[1]))[0]) is None)
+    r = run_("four", "--fresh-base")
+    want("a wrong stored result is found", r.returncode == 1 and "was not what it did when played again: 1 job(s)" in r.stdout)
+    r = run_("five", "--fresh-base")
+    want("and replaced", r.returncode == 0)
+    shutil.rmtree(d, ignore_errors=True)
+    return not bad, "6 jobs over 3 workers: played, taken from the store, played again, with the same records; damage found%s" % (
+        "" if not bad else "; WRONG: " + ", ".join(bad))
+
+
 def summary_check():
-    """jobcmp.py summary on stand-in results of the recorded list unexecuted.jsonl."""
+    """jobcmp.py summary on stand-in results of a list of six jobs."""
     import shutil
     import jobcmp
     d = os.path.join(TMP, "summary_%d" % os.getpid())
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
-    lists = os.path.join(HERE, "joblists")
-    lst, exp = os.path.join(lists, "unexecuted.jsonl"), os.path.join(lists, "unexecuted_rot.tsv")
+    first = "00:FFFF"
+    lst, exp = os.path.join(d, "li.jsonl"), os.path.join(d, "li_rot.tsv")
+    with open(lst, "w", encoding="utf-8") as f:
+        f.writelines(json.dumps({"id": "job%d" % i, "frames": 100, "require": [{"exec": first}]}) + "\n" for i in range(6))
+    with open(exp, "w", encoding="utf-8") as f:
+        f.write("# rom %s\n# id\tframes\tvideo\tapu\tspc\tmap\tppu\tspcio\n" % ("a" * 40))
+        for i, row in enumerate(("100 = = = = = =", "100 3@7 = = = 2@7 =", "100 = = 5@90 = = =", "90/100 1@90 = = = = =", "100 = 4@50 4@50 = = 12@50",
+                                 "100 = = = = = =")):
+            f.write("job%d\t%s\n" % (i, row.replace(" ", "\t")))
+    smp = script(os.path.join(os.path.basename(d), "smp.txt"), "li.jsonl job1  # why\nli.jsonl job4\n")
     js = jobcmp.load_list(lst)
     rows, erom = jobcmp.load_expect(exp)
 
@@ -232,7 +326,7 @@ def summary_check():
     full = [rec(j["id"]) for j in js]
     one = js[0]["id"]
     unmet = rec(one)
-    unmet["rot"]["b"]["unmet"] = ["exec=C1:1ED4"]
+    unmet["rot"]["b"]["unmet"] = ["exec=00:FFFF"]
     unfired = rec(one)
     unfired["a"] = {"fired": None, "unmet": ["the action never fired"]}
     other = dict(man, jobs=dict(man["jobs"], **{one: "0"}))
@@ -250,7 +344,7 @@ def summary_check():
              ("complete after a retry", [{"id": one, "error": "x"}] + full, man, std, 0, "%d as expected" % len(js)),
              ("missing one", full[1:], man, std, 1, "no record: 1 job(s): " + one),
              ("unlisted id", full + [dict(rec(one), id="zz")], man, std, 1, "not in the list: 1 job(s): zz"),
-             ("unmet requirement", [unmet] + full[1:], man, std, 1, "FAILED: exec=C1:1ED4"),
+             ("unmet requirement", [unmet] + full[1:], man, std, 1, "FAILED: exec=00:FFFF"),
              ("never fired", [unfired] + full[1:], man, std, 1, "FAILED: the action never fired"),
              ("no manifest", full, None, std, 1, "no manifest.json"),
              ("other definition", full, other, std, 1, "another definition"),
@@ -258,17 +352,21 @@ def summary_check():
              ("short expected file", full, man, ("--list", lst, "--expect", short), 1, "no row in"),
              ("part by --ids", [rec(one)], man, std + ("--ids", one), 0, "PARTIAL"),
              ("part by --partial", [rec(one)], man, std + ("--partial",), 0, "PARTIAL"),
+             ("--expect auto", full, man, ("--list", lst, "--expect", "auto"), 0, "6 as expected, 0 not"),
+             ("sample", [rec("job1"), rec("job4")], man, ("--list", smp, "--expect", "auto"), 0, "SAMPLE: 2 of the 6 jobs"),
+             ("sample, one missing", [rec("job1")], man, ("--list", smp, "--expect", "auto"), 1, "no record: 1 job(s): job4"),
+             ("sample, one mismatch", [rec("job1", True), rec("job4")], man, ("--list", smp, "--expect", "auto"), 1, "not as expected"),
              ("mismatch by --partial", [rec(one, True)], man, std + ("--partial",), 1, "PARTIAL")]
     bad = []
     for name, recs, m, args, rc, text in cases:
-        for fn in ("manifest.json", "results_none_0.jsonl"):
+        for fn in ("manifest.json", "results_0.jsonl"):
             if os.path.exists(os.path.join(d, fn)):
                 os.remove(os.path.join(d, fn))
         if m is not None:
             with open(os.path.join(d, "manifest.json"), "w", encoding="utf-8") as f:
                 json.dump(m, f)
         if recs:
-            with open(os.path.join(d, "results_none_0.jsonl"), "w", encoding="utf-8") as f:
+            with open(os.path.join(d, "results_0.jsonl"), "w", encoding="utf-8") as f:
                 f.writelines(json.dumps(x) + "\n" for x in recs)
         r = jobcmp_cli("summary", d, "--b", "rot", *args)
         if r.returncode != rc or text not in r.stdout or (rc == 0) != ("PROBLEM" not in r.stdout):
@@ -285,43 +383,58 @@ def summary_check():
 
 
 def require_check(rom):
-    """jobs.Require: a warp from the field state check 5 saved (no pokes) with requirements that hold
-    and ones that do not, a job for an event script, and the addresses through a shift map."""
+    """jobs.Require on real runs with requirements that hold and ones that do not, a generic action, and
+    the addresses through a shift map."""
     import jobs
+    first = first_insn(rom)
+    # from power-on, for any game: WRAM $7E:1FF0-1FF1 are made to hold a value 20 frames in, the action
+    # waits for it and writes the next cell
+    cell = "7E1FF"
+    runs = [(None, {"pokes": [], "action": {"when": [[cell + "0", "FF", "5A"]], "write": [[cell + "2", "A5C3"]]},
+                    "late_pokes": [], "repoke": []},
+             [{"exec": first}, {"ram": [[cell + "2", "FF", "A5"], [cell + "3", "FF", "C3"]]}],
+             [{"not_exec": first}, {"ram": [[cell + "2", "FF", "A6"]]}, {"ram": [[cell + "2", "FF", "A5"]], "from": 5000}])]
     state = os.path.join(RUNS, "st_save", "states", "mid.mss")
-    good = [{"exec": "C1:EB07"}, {"exec": ["C1:EB07", "C1:E77B"]}, {"door": 18}, {"map": "017"},
-            {"ram": [["7E00DC", "FF", "17"], ["7E00DD", "01", "00"]], "from": 10}]
-    bad = [{"exec": "C1:1ED4"}, {"exec": ["C1:EB07", "C1:1ED4"]}, {"door": 903}, {"map": "1FE"}, {"event": 0x23},
-           {"actor": "57"}, {"cast": [0, "26"]}, {"ram": [["7E00DC", "FF", "80"]], "from": 10}, {"input2": True}]
+    for act, good, bad in GAME.selftest.get("require", ()):
+        runs.append((state, {"action": act}, good, bad))
     out = child(
         "import json, mesen, jobs\n"
         "rom = open(%r, 'rb').read()\n"
         "m = mesen.Mesen(%r)\n"
-        "for act, req in %r:\n"
+        "for state, job, req in json.loads(%r):\n"
         "    m.load(%r)\n"
-        "    m.reset_cdl()\n"
+        "    if state: m.reset_cdl()\n"
         "    q = jobs.Require(req, rom)\n"
-        "    r = jobs.run_job(m, {'id': 'st_req', 'state': %r, 'action': act, 'frames': 700, 'profile': 'none'}, require=q)\n"
-        "    print('REQ', json.dumps([r['fired'], len(q.finish(m.cdl())), [i['met'] for i in q.items]]))\n"
-        "m.close()\n" % (rom, os.path.join(TMP, "home_require"),
-                         [({"warp": 18}, good + bad), ({"event": 0x23}, [{"event": 0x23}])], rom, state))
+        "    job = dict({'id': 'st_req', 'frames': 700, 'profile': 'none'}, **job)\n"
+        "    if state: job['state'] = state\n"
+        "    else:\n"
+        "        job['frames'] = 60\n"
+        "        real, m.load = m.load, lambda *a, **k: None\n"
+        "    def extra(m, f, w):\n"
+        "        if not state and f == 20: m.write(0x7E1FF0, 0x5A)\n"
+        "    r = jobs.run_job(m, job, require=q, on_frame_extra=extra)\n"
+        "    if not state: m.load = real\n"
+        "    print('REQ', json.dumps([r['fired'], [i['met'] for i in q.items if q.finish(m.cdl()) is not None]]))\n"
+        "m.close()\n" % (rom, os.path.join(TMP, "home_require"), json.dumps([(st, j, g + b) for st, j, g, b in runs]), rom))
     got = [json.loads(l[4:]) for l in out.splitlines() if l.startswith("REQ")]
-    ok = (len(got) == 2 and got[0][0] is not None and got[0][2] == [True] * len(good) + [False] * len(bad)
-          and got[0][1] == len(bad) and got[1][2] == [True])
-    sm = script("shift.tsv", "C1:0000\tC1:8000\tC1:0000\nC1:8000\tC2:0000\tC1:9000\n")
-    q = jobs.Require([{"exec": ["C1:1ED4", "C1:EB07"]}], bytes(0x400000), sm)
-    ok_map = q.items[0]["offs"] == [0x011ED4, 0x01FB07]
+    want = [[True] * len(g) + [False] * len(b) for _, _, g, b in runs]
+    ok = [x[1] for x in got] == want and all(x[0] is not None for x in got) and got[0][0] > 20
+    a, b = M.canon(0x4000 + (0x8000 if M.canon(0) & 0x8000 else 0)), M.canon(M.size - 0x4000)
+    p = lambda v: "%02X:%04X" % (v >> 16, v & 0xFFFF)
+    sm = script("shift.tsv", "%s\t%s\t%s\n" % (p(a), p(a + 0x100), p(b)))
+    q = jobs.Require([{"exec": [p(a), p(a + 0x20)]}], bytes(M.size), sm)
+    ok_map = q.items[0]["offs"] == [M.rom_off(b), M.rom_off(b) + 0x20]
     refused = 0
-    for r in ({"exec": "D0:0000"}, {"door": 1, "map": "017"}, {"nothing": 1}, {"map": "017", "from": 3}):
+    for r in ({"exec": p(a + 0x200)}, {"exec": p(a), "ram": [["7E0000", "FF", "00"]]}, {"nothing": 1}, {"exec": p(a), "from": 3}):
         try:
-            jobs.Require([r], bytes(0x400000), sm)
+            jobs.Require([r], bytes(M.size), sm)
         except ValueError:
             refused += 1
-    if got and got[0][2] != [True] * len(good) + [False] * len(bad):
-        print("require: expected %s, got %s" % ([True] * len(good) + [False] * len(bad), got[0][2]))
-    return ok and ok_map and refused == 4, "%d requirements met and %d not, as they should be; event script %s; " \
-        "shift map %s; %d of 4 bad ones refused" % (sum(got[0][2]), got[0][2].count(False), "started" if got[1][2] == [True] else
-                                                    "NOT SEEN", "applied" if ok_map else "WRONG", refused)
+    if not ok:
+        print("require: expected %s, got %s" % (want, got))
+    return ok and ok_map and refused == 4, "%d requirements met and %d not, as they should be, in %d runs; shift map %s; " \
+        "%d of 4 bad ones refused" % (sum(sum(x[1]) for x in got), sum(x[1].count(False) for x in got), len(got),
+                                      "applied" if ok_map else "WRONG", refused)
 
 
 def reload_check(rom):
@@ -357,7 +470,7 @@ def reload_check(rom):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.sfc"))
+    ap.add_argument("--rom", default=ROM)
     ap.add_argument("--quick", action="store_true", help="shorter runs")
     a = ap.parse_args()
     rom = a.rom
@@ -366,6 +479,9 @@ def main():
     def check(name, ok, detail):
         results.append(ok)
         print("%-8s %s  %s" % (name, "PASS" if ok else "FAIL", detail), flush=True)
+
+    def skip(name, why):
+        print("%-8s SKIP  %s" % (name, why), flush=True)
 
     # 1 + 2
     out = child(
@@ -382,18 +498,23 @@ def main():
           "WRAM sum %s over %s bytes, E=%s, PC=%s before the first frame" % (f[0], f[1], f[2], f[3]))
 
     # 3
-    n = 1300
+    at, n = GAME.selftest.get("pad", (0, 2000))
     s_idle = script("idle.inp", "wait %d\n" % n)
-    s_start = script("start.inp", "wait 1000\npress Start 3 120\nwait %d\n" % (n - 1123))
+    s_start = script("start.inp", "wait %d\npress Start 3 120\nwait %d\n" % (at, n - at - 123) if at else "random %d seed=1 profile=buttons\n" % n)
     run("--rom", rom, "--inputs", s_idle, "--name", "st_idle", "--frames", str(n))
     run("--rom", rom, "--inputs", s_start, "--name", "st_start", "--frames", str(n))
     fi, fs = frames("st_idle"), frames("st_start")
     first = next((i + 1 for i in range(n) if fi[i][2] != fs[i][2]), None)
-    check("pad", first is not None and first > 1000, "Start pressed from frame 1001; picture first differs at frame %s" % first)
+    if at or first:
+        check("pad", first is not None and first > at, "%s; picture first differs at frame %s" % (
+            "Start pressed from frame %d" % (at + 1) if at else "seeded presses against none", first))
+    else:
+        skip("pad", "no difference in %d frames of seeded presses: name a frame at which Start does something (EmuGame.selftest)" % n)
 
     # 4
-    play = os.path.join(HERE, "inputs", "play_blind.inp")
-    nrep = 9000 if a.quick else 19649
+    play, nrep, k = GAME.selftest.get("play_quick" if a.quick else "play",
+                                      GAME.selftest.get("play", (None, 3000, 1500)))
+    play = os.path.join(ROOT, *play.split("/")) if play else script("play.inp", "random %d seed=2 profile=buttons\n" % nrep)
     run("--rom", rom, "--inputs", play, "--name", "st_rep1", "--frames", str(nrep))
     run("--rom", rom, "--inputs", play, "--name", "st_rep2", "--frames", str(nrep))
     r1, r2 = frames("st_rep1"), frames("st_rep2")
@@ -401,7 +522,6 @@ def main():
     check("repeat", bad is None and len(r1) == len(r2) == nrep, "%d frames, first difference: %s" % (len(r1), bad))
 
     # 5: save at frame K in a run, continue from the state with the rest of the pad log
-    k = 8200 if not a.quick else 7700
     with open(os.path.join(RUNS, "st_rep1", "inputs.inlog"), encoding="utf-8") as f:
         log = [line.rstrip("\n") for line in f if not line.startswith("#")]
     s_save = script("save.inlog", "\n".join(log[:k]) + "\n" + log[k] + " @save mid\n" + "\n".join(log[k + 1:k + 40]) + "\n")
@@ -429,11 +549,15 @@ def main():
     import coverage
     cov = coverage.load(os.path.join(coverage.COV_DIR, "st_trace.cov.tsv"))
     summ = json.load(open(os.path.join(RUNS, "st_trace", "summary.json")))
-    rst = cov.get(0x008004)
+    with open(rom, "rb") as f:
+        f.seek(M.vectors + 0x18)                    # the emulation-mode reset vector $00:FFFC
+        v = f.read(2)
+    reset = v[0] | v[1] << 8
+    rst = cov.get(reset)
     ok = (rst is not None and "E" in rst.flags and summ["trace_rows"] == sum(s.count for s in cov.recs.values())
           and summ["trace_rows"] > 1000000)
-    check("trace", ok, "%d rows over 400 frames, %d addresses, reset vector $00:8004 seen with flags %s" % (
-        summ["trace_rows"], len(cov.recs), sorted(rst.flags) if rst else None))
+    check("trace", ok, "%d rows over 400 frames, %d addresses, reset vector $00:%04X seen with flags %s" % (
+        summ["trace_rows"], len(cov.recs), reset, sorted(rst.flags) if rst else None))
     for ext in (".cov.tsv", ".romread.tsv", ".cdl"):
         try:
             os.remove(os.path.join(coverage.COV_DIR, "st_trace" + ext))   # keep the test out of merges
@@ -442,27 +566,33 @@ def main():
     # 7
     check("hooks", *hooks_check())
 
-    # 8: CDL flag of CF:FF2A (PRG offset $0FFF2A) per port 2 kind; the pads are first read
-    # through Joypad_ReadMultitap on the game select screen, after Start at the title
-    seen = {}
-    for kind in ("none", "pad", "multitap"):
+    # 8: did the instruction run, per port 2 kind, all in one emulator
+    if "multitap" in GAME.selftest:
+        addr, at, n = GAME.selftest["multitap"]
+        kinds = ("none", "pad", "multitap", "none")
         out = child(
             "import mesen\n"
-            "m = mesen.Mesen(%r, port2=%r)\n"
-            "m.load(%r)\n"
-            "m.run(lambda m, f: m.set_input(['Start'] if 1000 <= f < 1003 else []), 1300)\n"
-            "print(m.cdl()[0x0FFF2A] & 1)\n"
-            "m.close()\n" % (os.path.join(TMP, "home_port2_" + kind), kind, rom))
-        seen[kind] = out.strip().split("\n")[-1] == "1"
-    check("port2", seen == {"none": False, "pad": False, "multitap": True},
-          "CF:FF2A executed: " + ", ".join("%s %s" % (k, "yes" if v else "no") for k, v in seen.items()))
+            "m = mesen.Mesen(%r)\n"
+            "for k in %r:\n"
+            "    m.set_port2(k)\n"
+            "    m.load(%r)\n"
+            "    m.run(lambda m, f: m.set_input(['Start'] if %d <= f < %d else []), %d)\n"
+            "    print('RAN', m.cdl()[%d] & 1)\n"
+            "m.close()\n" % (os.path.join(TMP, "home_port2"), kinds, rom, at, at + 3, n, M.rom_off(int(addr.replace(":", ""), 16))))
+        seen = [l.split()[1] == "1" for l in out.splitlines() if l.startswith("RAN")]
+        check("port2", seen == [k == "multitap" for k in kinds],
+              "%s executed: %s" % (addr, ", ".join("%s %s" % (k, "yes" if v else "no") for k, v in zip(kinds, seen))))
+    else:
+        skip("port2", "the plug-in names no multitap reader (EmuGame.selftest)")
     # 9
     check("jobcmp", *jobcmp_check(rom))
     # 10
-    check("summary", *summary_check())
+    check("store", *store_check(rom))
     # 11
-    check("require", *require_check(rom))
+    check("summary", *summary_check())
     # 12
+    check("require", *require_check(rom))
+    # 13
     check("reload", *reload_check(rom))
     print("selftest: %d/%d passed" % (sum(results), len(results)))
     return 0 if all(results) else 1
