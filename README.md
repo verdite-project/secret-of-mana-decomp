@@ -55,9 +55,9 @@ The moved test ROMs of the relocation proof ([docs/relocation.md](docs/relocatio
 from the same tree with nothing else needed (`make moved` runs all three):
 
 ```
-python tools/build.py --build-dir build/rot --shift rotate             # SHA-1 291838f1df9fc882114a128f3a72ff64c601623b
-python tools/build.py --build-dir build/pad --shift pad=16,data=16     # SHA-1 cd9d5e329090868f26a8b98389a61569de97d579
-python tools/build.py --build-dir build/datapad --shift data=16        # SHA-1 a6cf85e39ec822cef3998abf2eea8c0de7c159d6
+python tools/build.py --build-dir build/rot --shift rotate             # SHA-1 ba5fd97167d2ad1370f3d18bd86c509dc3120555
+python tools/build.py --build-dir build/pad --shift pad=16,data=16     # SHA-1 3b16c2be088da41b71896fd62a9dbee978cdb3da
+python tools/build.py --build-dir build/datapad --shift data=16        # SHA-1 c09ccb0d40e4ca109b1ef21c19d16c5a0b2e4f77
 ```
 
 ## Edit data and rebuild
@@ -114,7 +114,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
 - **Shifted builds.** `--shift rotate` moves the first file of every movable area to its end
   (845,847 bytes moved); `--shift pad=16,data=16` inserts 16-byte gaps in the 7 areas that
   have room (46 insertions, 258,412 bytes moved). For both, every byte that differs from the
-  original, mapped through the layout map, lies in a symbolic field, every one of the 43,435
+  original, mapped through the layout map, lies in a symbolic field, every one of the 43,436
   symbolic fields that name a ROM address holds the address its target moved to, the
   re-compressed boot program decodes to the linked one, and the 6 address-alignment rules hold. Tables that the code indexes as one block,
   such as the two Wall Face eye tables whose words point into two banks, are `unit` ranges:
