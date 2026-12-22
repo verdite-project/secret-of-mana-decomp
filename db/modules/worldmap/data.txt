@@ -39,7 +39,9 @@ C0:A932 +$0D bytes
 C0:A93F +$22 bytes
 C0:A961 +$80 words
 C0:AB73 +$40 bytes
-C1:F8DE-C1:F8E5 bytes cols=7         # DMA channel 7 registers: mode, B bus ($18 = VMDATAL), source C6:3000, size $1000
+C1:F8DE-C1:F8E0 bytes                # World_SpriteDmaParams, DMA channel 7 registers: mode, B bus ($18 = VMDATAL),
+C1:F8E0-C1:F8E3 ptr24                # source,
+C1:F8E3-C1:F8E5 words                # size $1000
 C1:F9F2-C1:FA10 bytes cols=5         # World_VramFills: fill byte, VRAM address word, size word
 C1:FEE2-C1:FEF2 ptr16                # World_ObjectSpriteLists
 C1:FEF2-C1:FF3A words                # sprite lists: a word ($0000-$0380), then tile/attribute words

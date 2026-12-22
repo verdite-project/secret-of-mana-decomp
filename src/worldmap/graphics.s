@@ -122,7 +122,9 @@ World_LoadSpriteTiles:
 
 World_SpriteDmaParams:
     ; DMA parameters: mode, B bus register, source, size
-    .byte $01, $18, $00, $30, $C6, $00, $10
+    .byte $01, $18
+    .faraddr Gfx_WorldSpriteTiles
+    .word $1000
 
 ; Far entry of World_LoadPalette.
 World_LoadPaletteFar:
