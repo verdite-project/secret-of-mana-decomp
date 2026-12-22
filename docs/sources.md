@@ -7,7 +7,7 @@ Append; do not rewrite other entries.
 
 - `https://raw.githubusercontent.com/SourMesen/Mesen2/master/Core/SNES/Debugger/SpcDisUtils.cpp`
   (Mesen2 SPC700 disassembler). Taken: nothing copied; its opcode template table was used
-  as a cross-check of the SPC700 instruction set in `tools/spc700/opcodes.py` (mnemonic,
+  as a cross-check of the SPC700 instruction set in `tools/snesdis/spc700/opcodes.py` (mnemonic,
   operand shape and operand byte order of all 256 opcodes: 0 differences). Checked against
   the ROM by the driver round trip: `src/sound/spc/` assembles back to the 5,016 bytes at
   `C3:074A`.
@@ -20,7 +20,7 @@ Append; do not rewrite other entries.
   handshake, and the fact that Square's SNES sound drivers are known as "AKAO". Each is
   checked by this ROM: the driver source reassembles byte-identically and only uses those
   registers in ways consistent with the names; the loader at `C3:007E` implements the
-  handshake; every sample passes the BRR structure check in `tools/formats/sound/brr.py`.
+  handshake; every sample passes the BRR structure check in `tools/snesdis/codec/brr.py`.
 - Not used: vgmtrans source, wiki.superfamicom.org pages, and any Secret of Mana
   disassembly. The sequence command set, the 65816 - SPC700 protocol and all table layouts
   in `docs/formats/sound.md` were read out of `C3:0000-06C7` and the driver itself.
@@ -32,12 +32,12 @@ Append; do not rewrite other entries.
   tarball (SHA-256 pinned in the script), compiles `ca65` and `ld65` with the local gcc
   into the gitignored `tools/ext/cc65`. Nothing of it is committed.
 - General 65816 / SNES knowledge used from memory, no page fetched: the 65816 instruction
-  set and addressing modes (`tools/dis/c816.py`), the HiROM address map and its mirrors,
-  the names of the PPU/CPU/DMA registers (`tools/dis/hardware.py`). Checked by this ROM:
+  set and addressing modes (`tools/snesdis/c816.py`), the HiROM address map and its mirrors,
+  the names of the PPU/CPU/DMA registers (`tools/snesdis/hardware.py`). Checked by this ROM:
   the generated source reassembles to the identical 2,097,152 bytes.
 - Not used: any Secret of Mana disassembly, bank listing or symbol file. The code map comes
   from `tools/dis/trace.py` and `tools/dis/discover.py` run on the ROM; the starting point
-  was the project's own scoping tracer in `tools/survey/`.
+  was the project's own scoping tracer (no longer in the repository).
 
 ## Record tables
 
@@ -94,7 +94,7 @@ Append; do not rewrite other entries.
   (Mesen 2.1.1, the emulator itself; fetched by `tools/emu/setup.py`, pinned by SHA-256,
   kept in the gitignored `tools/ext/`). Nothing from it is in the repository.
 - `https://github.com/SourMesen/Mesen2/archive/refs/tags/2.1.1.zip` (Mesen 2.1.1 source).
-  Taken: the layout of the settings structs and the enum values that `tools/emu/mesen.py`
+  Taken: the layout of the settings structs and the enum values that `tools/snesdis/emu/mesen.py`
   passes to `MesenCore.dll` (`Core/Shared/SettingTypes.h`, `Core/SNES/SnesCpuTypes.h`,
   `Core/Shared/MemoryType.h`, `Core/Debugger/DebugTypes.h`, `Core/Debugger/ITraceLogger.h`;
   `InteropDLL/*.cpp` for the exported function signatures),

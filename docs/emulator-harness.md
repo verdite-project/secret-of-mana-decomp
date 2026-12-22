@@ -9,6 +9,7 @@ The emulator never opens a window, never plays sound and never touches the deskt
 keyboard or mouse. Controller input goes through the emulator's own input-override call.
 
 - [Quick start](#quick-start)
+- [What belongs to the game](#what-belongs-to-the-game)
 - [The emulator and how it is hosted](#the-emulator-and-how-it-is-hosted)
 - [run.py: one scripted run](#runpy-one-scripted-run)
 - [Input scripts](#input-scripts)
@@ -24,7 +25,10 @@ keyboard or mouse. Controller input goes through the emulator's own input-overri
 
 ```
 python tools/emu/setup.py                 # once: fetch Mesen 2.1.1 into tools/ext/mesen/
-python tools/emu/selftest.py              # 12 checks, about 7 minutes (--quick: 3)
+python tools/emu/selftest.py              # 13 checks, about 5 minutes (--quick: 3)
+
+# everyday check of the moved ROMs: build them, make their start states, run the sample of jobs
+python tools/emu/movedcheck.py build/x    # or: make sample BUILD=build/x
 
 # a run: power-on to the hero under control, with screenshots
 python tools/emu/run.py --rom baserom.sfc --inputs tools/emu/inputs/newgame.inp --shot-every 600
@@ -57,6 +61,29 @@ cov.at_rom(0xC1BEFA)                  # every mirror under which that ROM byte w
 cov.rom_readers(0xD15C02)             # instructions that read that ROM byte as data
 ```
 
+## What belongs to the game
+
+The tools of `tools/emu/` know no game. What this one adds is in one module that `game.toml` names
+(`[plugins] emulator = "tools/game/emu.py"`): an instance of a subclass of `snesdis.emu.game.EmuGame`.
+
+| Member of `EmuGame` | For this game | Without it |
+|---|---|---|
+| `ready`, `compile_action`, `start` | actions `warp`, `event`, `trigger`, `script` through the event VM, when the field is idle | the generic action: RAM writes when RAM holds given values |
+| `use_rom` | the field NMI trampoline of a moved ROM | nothing |
+| `room` | the map number, channel `map` | 0: the channel is always equal |
+| `requirements` | `door`, `map`, `event`, `actor`, `cast`, `input2` | `exec`, `not_exec`, `ram` |
+| `profiles` | seeded play: `tools/game/play.py`, `play2.py` | `buttons`: seeded presses |
+| `job_fields`, `job_frame` | `monster_hp` | none |
+| `boot`, `recipes`, `confirm`, `step_action`, `settled` | the five start states | `[emulator] boot` of the profile: input scripts whose `save NAME` lines make the states |
+| `lint_job`, `result`, `selftest`, `wild_from` | checks of a job, extra result fields, facts for `selftest.py`, where a crashed run ends up | defaults |
+
+A game without the module has everything else: runs with recorded, scripted or seeded input,
+`compare.py` on all channels, coverage and traces, and job lists. Tools that are this game's alone, and
+use the generic ones: `nav.py`, `flood.py`, `goexplore.py`, `mkjobs.py`, `mkcover2.py`, `reach.py`.
+
+`GAME_PROFILE` names another game's `game.toml`; its `[emulator]` section has `boot` (input scripts),
+`wram_exclude` (a file of WRAM ranges) and `sample` (a sample of jobs).
+
 ## The emulator and how it is hosted
 
 **Mesen 2.1.1**, Windows build, from the official release page
@@ -70,7 +97,7 @@ emulation core `MesenCore.dll` is packed inside it, so `setup.py` runs
 user interface is created. Needs the .NET 8 desktop runtime. `setup.py --dest DIR` unpacks
 somewhere else (that is how the script itself was tested).
 
-The harness does **not** drive `Mesen.exe`. `tools/emu/mesen.py` loads `MesenCore.dll`
+The harness does **not** drive `Mesen.exe`. `tools/snesdis/emu/mesen.py` loads `MesenCore.dll`
 into the Python process with ctypes and calls the same flat C interface the Mesen front
 end uses. Reasons:
 
@@ -187,7 +214,7 @@ Buttons: `A B X Y L R Up Down Left Right Select Start`, joined with `+`. A pad l
 `python tools/emu/inputs.py compact A.inlog B.inlog -o route.inp` turns logs into
 `hold`/`wait` lines; `python tools/emu/inputs.py frames SCRIPT` prints a script's length.
 
-`random` plays seeded pseudo-random input (`tools/emu/explore.py`): `blind` walks,
+`random` plays seeded pseudo-random input (`tools/game/play.py`; `buttons`, for any game, in `tools/snesdis/emu/explore.py`): `blind` walks,
 attacks, opens ring menus, confirms and cancels without looking at the game; `explore`
 also reads the hero's position to notice that it is blocked and prefers ground it has not
 stood on. A script with an `explore` segment depends on emulated RAM; `compare.py`
@@ -372,7 +399,7 @@ python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
 python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
 python tools/emu/mkstate.py --rom build/x/pad/som.sfc --states build/x/states/pad
 python tools/emu/jobcmp.py run tools/emu/joblists/unexecuted.jsonl build/x/jobs \
-       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc --workers 10
+       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc
 python tools/emu/jobcmp.py summary build/x/jobs --b rot --expect tools/emu/joblists/unexecuted_rot.tsv
 python tools/emu/jobcmp.py summary build/x/jobs --b pad --expect tools/emu/joblists/unexecuted_pad.tsv
 ```
@@ -380,13 +407,12 @@ python tools/emu/jobcmp.py summary build/x/jobs --b pad --expect tools/emu/jobli
 `--b` may be given more than once (another moved ROM, with its states made the same way in
 `build/x/states/<name>`); `--ids` runs a subset; `--keep-frames` keeps the per-frame arrays of
 identical jobs too. A job's `state` is looked up by file name in `DIR/<rom name>/` (`base` for
-ROM A). Jobs with `port2` run in workers whose emulator has a pad or a multitap in controller
-port 2; at most `--workers` (1-16, default 3) emulator processes
-run at once, each with about 200 MB. The docstring lists the output
-files. All 141 jobs were run this way with tracked tools and files only, from states rebuilt
+ROM A). A job with `port2` runs with a pad or a multitap in controller port 2. `--workers`
+emulator processes run at once (default: the number of processors less two), each with about 200 MB;
+they take the jobs one by one, the longest first. The docstring lists the output files. All 141 jobs were run this way with tracked tools and files only, from states rebuilt
 with `mkstate.py`, on the original, the rotate and the pad ROM built as above: every job gave its
 row of `unexecuted_rot.tsv` and of `unexecuted_pad.tsv`, channel for channel (frame counts, first
-frames, `spcio` block and run length). That run took 22 minutes with ten workers.
+frames, `spcio` block and run length). With 22 workers and nothing stored it takes 13 minutes.
 
 ### What a job must have done
 
@@ -418,8 +444,8 @@ example.
 
 **Which results belong together.** `OUT/manifest.json` holds the SHA-1 of every ROM and shift map,
 job, input script, start state, of the emulator core and of the harness files that decide what a job
-does or what is recorded: `mesen.py`, `jobs.py`, `explore.py`, `profiles2.py`, `inputs.py`,
-`wramptr.py`, the two Lua scripts, and of `jobcmp.py` only the parts that make a result. Python
+does or what is recorded: `mesen.py`, `jobs.py`, `game.py`, `explore.py`, `inputs.py`,
+`wramptr.py`, the two Lua scripts, the plug-in with its `sources`, and of `jobcmp.py` only the parts that make a result. Python
 files are hashed by their syntax tree without docstrings, so a comment changes nothing; `note` and
 `why` do not count either. `run` resumes a folder only when all of that is the same, and otherwise
 stops and names what differs (a ROM, a job, a state, a file); a worker that finds other harness
@@ -431,6 +457,15 @@ code/data log), and `--adopt FILE,...` accepts named harness files whose change 
 result (a moved function, a renamed variable); that is a claim of the person who gives it, it is
 kept in the manifest and `summary` prints it.
 
+**The original is played once.** Its result of a job is kept in `build/emu/base_store/` (another place:
+`SOM_BASE_STORE`), under a key made of the ROM, the job with the files it names, its start state, the
+emulator core and the harness files, that is of everything in the manifest it can depend on. A later
+run takes it from there and plays the moved ROMs only: with two moved ROMs a third less to play. Every
+record says whether the original was `played` or `stored`. `--fresh-base` plays it all the same and
+fails when any value of any frame, port read or code/data-log byte is not the stored one; `--no-store`
+leaves the store alone; `jobcmp.py store --clear` empties it. `jobcmp.py diff OUT OUT2` compares the
+records of two folders.
+
 **What `summary` accepts.** It wants exactly one successful record for every wanted job on every
 wanted ROM. The wanted jobs are those of `--list`, or without it those of the manifest. It names the
 jobs and exits 1 when one is missing, has only an error, has two records, was not asked for, was run
@@ -438,6 +473,34 @@ from another definition, or failed. With `--expect` the ids of the expected file
 the wanted ones and the ROM must be the one its `# rom` line names. A part of a run is accepted
 only when asked for (`--ids`, or `--partial` for the jobs that have a record), and the output then
 says `PARTIAL`.
+
+### The sample
+
+`tools/emu/joblists/sample.txt` names 40 jobs of the two lists, 158,900 frames per ROM, for everyday
+changes. `make sample BUILD=build/x` (or `python tools/emu/movedcheck.py build/x`) builds the rotate and
+the pad ROM, makes the start states of all three ROMs, runs the sample and compares it with the
+recorded results; what it prints says `SAMPLE`. The states and the original's results are kept from
+one call to the next. It says nothing about the other jobs: run the longer list at a milestone
+(`make milestone BUILD=build/x`; `make jobs` is the same with both lists).
+
+Each line gives the reason a job is in the sample. It was chosen by
+
+```
+python tools/emu/jobcmp.py sample tools/emu/joblists/selection.jsonl tools/emu/joblists/unexecuted.jsonl \
+       --states build/x/states --out tools/emu/joblists/sample.txt --jobs 40
+```
+
+in two steps. First the fewest frames that hold every feature of the 1,033 jobs once: the kind of
+action, the requirement kinds, the start state, the input profile and its options, what is in port 2,
+every optional job field, every group of eight or more jobs whose ids start alike, and on each of the
+two ROMs every combination of channels in which a job is recorded to differ, being identical and ending
+early included. Then, up to the number of jobs asked for, the job that runs the most code bytes no chosen job runs, per frame,
+by the stored code/data logs of the original (so the lists have to have been run). The features alone take
+the 40 jobs of the sample, which run 130,013 of the 174,697 code bytes that all 1,033 jobs run on the original.
+`tools/emu/joblists/milestone.txt` was made in the same way with `--jobs 200`: 695,600 frames per ROM, 174,082 of the bytes.
+
+If the rebuilt moved ROM is not the one the results were recorded on (its SHA-1 is in the `# rom` line),
+`movedcheck.py` says so: a row that changed then needs a look, and is not always a fault.
 
 ### The selection: 892 jobs
 
@@ -452,7 +515,7 @@ ROM. Its fields, all of them numbers or names:
 | `pokes` | 892 | WRAM writes before the first frame, `[address, hex bytes]`: event flags `7E:CF00+n` (boss and monster jobs: the flag of the map entity that places the monster), magicExp `7E:E3D8`/`7E:E5D8` = `$FF` (level 8 casts really at level 8), magic levels `7E:E3C4`/`7E:E5C4` (spell jobs at levels 4 and 8). Longest value: 8 bytes |
 | `action` | 892 | `warp` 447 (door record), `event` 422 (event script), `trigger` 9 (spot triggers `$D00+`: the flight to a place on the world map), `script` 1 (event VM bytes `1F0600`, the save screen), `null` 13 (play only) |
 | `frames`, `seed` | 892 | frames to run after the state is loaded; the seed of the random input |
-| `profile` | 892 | `blind` 701, `fight` 122, `cast` 25, `magic` 14, `drum` 12, `fly` 9, `cast2` 5, `items` 2, `weapons` 1, `none` 1 (`explore.py`, `profiles2.py`) |
+| `profile` | 892 | `blind` 701, `fight` 122, `cast` 25, `magic` 14, `drum` 12, `fly` 9, `cast2` 5, `items` 2, `weapons` 1, `none` 1 (`tools/game/play.py`, `play2.py`) |
 | `profile_opt` | 167 | profile options: `fight_cast` (share of casts in `fight`), `entry` and `land` (`drum`: item-ring entry, share of long B holds), `rounds` and `combos` (`cast2`: rounds, and character / spirit / spell triples), `per` (`weapons`: frames per weapon) |
 | `input_after` | 887 | frames after the action fired before the random input starts |
 | `set` | 892 | `legit` 723, `forced` 169: the coverage set ([Coverage sets](#coverage-sets-legit-and-forced)) |
@@ -491,7 +554,7 @@ python tools/emu/mkstate.py --rom baserom.sfc --states build/x/states/base
 python tools/emu/mkstate.py --rom build/x/rot/som.sfc --states build/x/states/rot
 python tools/emu/mkstate.py --rom build/x/pad/som.sfc --states build/x/states/pad
 python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl build/x/sel \
-       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc --workers 10
+       --states build/x/states --b rot=build/x/rot/som.sfc --b pad=build/x/pad/som.sfc
 python tools/emu/jobcmp.py summary build/x/sel --list tools/emu/joblists/selection.jsonl \
        --b rot --expect tools/emu/joblists/selection_rot.tsv
 python tools/emu/jobcmp.py summary build/x/sel --list tools/emu/joblists/selection.jsonl \
@@ -512,21 +575,15 @@ ROMs" in [relocation.md](relocation.md#jobs-run-on-both-roms) and the kinds of
 [Differences that are not gaps](relocation.md#differences-that-are-not-gaps). `--ids @FILE` runs a
 subset (one id per line); the run resumes where it stopped.
 
-**Time.** The list is 1,886,600 frames per ROM, 3,773,200 for the original and one moved ROM,
-5,659,800 with two. With every channel recorded a worker ran 231 frames per second with two ROMs
-(measured over 513,632 frames with three workers) and 241 with three (the whole list on the
-original, the rotate and the pad ROM: 23,447 s of job time over three workers), so three workers
-take about an hour and a half for two ROMs; for three the run took 2 hours 20 minutes (with about
-9 worker-minutes lost to crashes, below). With ten workers on a machine with 12 cores the total is
-about 1,390 frames per second (139 per worker): the 141 jobs above on three ROMs (1,847,480 frames)
-took 22 minutes, the 892 jobs on the original alone 23. The longest jobs are
-`rare2_evilgate` (42,000 frames per ROM) and the staff roll (30,000). Each worker also makes one
-300-frame warm-up run per ROM.
+**Time.** The list is 1,886,600 frames per ROM. With 22 workers (12 cores, 24 threads) `jobcmp.py` plays
+2,100 to 2,350 frames per second in all, so two moved ROMs take about half an hour once the original's results are
+stored. The longest jobs are `rare2_evilgate` (42,000 frames
+per ROM) and the staff roll (30,000).
 
-**Crashed workers.** If a worker's process dies, `run` recovers by itself: it starts a part whose
-process ends with a non-zero status again, up to `--respawns` times per part (default 10), and
-the part resumes from its results file, so no job is lost or run twice. Workers enable Python's
-`faulthandler`, so the Python stack of a crash is in the part's `log_<port2>_<i>.txt`. A part that
+**Crashed workers.** If a worker's process dies, `run` recovers by itself: a worker
+whose process ends with a non-zero status is started again, up to `--respawns` times (default 10), and
+the job it had taken goes back to the others, so no job is lost or run twice. Workers enable Python's
+`faulthandler`, so the Python stack of a crash is in the worker's `log_<i>.txt`. A worker that
 gives up is named with its exit status, `run` lists the jobs without a result and exits 1; the
 same command runs the rest. A job that raises a Python error is recorded as `{"id", "error"}`: it
 counts as not done, `summary` prints it as `ERROR` and exits 1, and the next `run` with the same
@@ -545,7 +602,7 @@ or a later call such as `load`). `mesen.py` now keeps the emulation thread insid
 when `run()` resumes or the ROM is unloaded, so it cannot be in the walk while Python changes the
 list. Any delay in the walk shows the fault: with a script whose `codeBreak` handler takes 5 ms,
 a process without that change dies within the first few script removals, and `selftest.py` check
-12 (`reload`) removes 60 such scripts. The code/data-log calls and the choice of ROM have nothing
+13 (`reload`) removes 60 such scripts. The code/data-log calls and the choice of ROM have nothing
 to do with it.
 
 All 892 jobs were run this way from a fresh clone of the repository, with tracked tools and
@@ -555,7 +612,7 @@ the rows of `selection_pad.tsv` (every job as on the padded ROM before the last 
 was closed, except the job that showed that gap, now identical).
 
 **The coverage the padded builds use.** Each worker ORs the original ROM's code/data log over
-its jobs into `OUT/cdl_base_<port2>_<i>.bin`; `python tools/emu/jobcmp.py cdl OUT FILE` ORs those
+its jobs into `OUT/cdl_base_<i>.bin`; `python tools/emu/jobcmp.py cdl OUT FILE` ORs those
 into one file. For the whole selection that log gives exactly the fill-run decisions tracked in
 `db/unread_fill.txt` (`python tools/dis/unreadfill.py --check --cdl FILE`; relocation.md, "How to
 run the proof").
@@ -593,8 +650,8 @@ with the state before the instruction runs:
 ```
 
 10,000-13,000 rows per frame. The "file" it writes to is a Windows named pipe
-(`tools/emu/tracer.py`): a worker process reads the stream, cuts it into blocks of one
-million rows, reduces each block with numpy (`tools/emu/traceagg.py`, about 3.6 million
+(`tools/snesdis/emu/tracer.py`): a worker process reads the stream, cuts it into blocks of one
+million rows, reduces each block with numpy (`tools/snesdis/emu/traceagg.py`, about 3.6 million
 rows per second) and merges the result. Nothing is written to disk until the end. A
 per-instruction Lua callback was not used: it cannot see D, DB or P, and it is much
 slower than native trace rows.
@@ -659,7 +716,7 @@ kept in the text form: `count` is per address.
 
 `python tools/emu/coverage.py report [--findings FILE --reach FRAGMENT]` (`dbreport.py`)
 compares both sets with the **current database code map** (`db/modules/*/code.txt` read
-through `tools/dis/db.py`: ranges, tiers, M/X; instruction starts are decoded from each
+through `tools/snesdis/db.py`: ranges, tiers, M/X; instruction starts are decoded from each
 range's entry state, following `REP`/`SEP`) and writes to `build/emu/coverage/`:
 `dbreport.txt` (per module: static bytes by tier, executed in the legit set and in legit +
 forced, executed bytes that are not code, and summaries), `dbfindings.tsv` (`kind  address
@@ -669,8 +726,6 @@ set  detail`; kinds `confirm` = tier 2/3 range with executed bytes, `notcode`, `
 targets, database routine labels). With `--findings FILE` it also writes a findings document
 in markdown (per module and per finding; `build/emu/coverage/findings.md` is a good place);
 `--reach` inserts the batch summary that `reach.py` writes.
-The old comparison with the survey's `tools/survey/trace.pkl` is `report --survey`
-(`covreport.py`, `report.txt`, `findings.tsv`).
 
 ### Numbers
 
@@ -725,7 +780,7 @@ Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
 
 - `mkcover2.py bosses|spells|monsters|weapons|flight|list-bosses NAME` writes these job
   lists (door records and map entities are read at generation time; see its docstring).
-- `profiles2.py`: profiles `cast2` (ring menu caster that polls `ringRunning` / `ringAnimState`
+- `tools/game/play2.py`: profiles `cast2` (ring menu caster that polls `ringRunning` / `ringAnimState`
   / `ringModeFlags` every frame; `profile_opt` `chars`, `spirits`, `spells`, `combos`,
   `rounds`), `fight` (walk to the nearest live monster actor, attack, charge to a gauge level,
   occasional casts), `weapons`, `items`, `fly` (`land` = share of long B holds), `drum`
@@ -734,7 +789,7 @@ Aegagropilon's swallow, Mantis's homing shot), `WorldMap_ProjectPoint` and
   frames), `idle` (no input, usable as a phase of `seq`), `chest` (`fight`, but first walk to the
   nearest chest actor and press A facing it), `castall` (as `cast2`, with the target "all" when
   the spell offers it, then `fight`), `seq` (other profiles one after another, each for a number
-  of frames) and `press` (a fixed list of presses, repeated). `jobs.py` registers them.
+  of frames) and `press` (a fixed list of presses, repeated). `tools/game/emu.py` registers them.
 - `hooks` (`jobs.py` `parse_hooks`): each hook runs from frame `at` to `until` after the action
   (every `every`-th frame), when all its `if` tests (`[addr, mask, value]` on live bytes) hold,
   and ends for good when its `stop` tests hold or after one run with `once`. It writes bytes
@@ -788,7 +843,7 @@ east of it, 143 cells). In them: walking, wading, the sword scene, cutting bushe
 with the first enemies (taking and dealing damage), a treasure chest, the ring menu down to
 the weapon-skill, status, controller-setup and button-assignment screens, text boxes.
 
-Static code bytes (`tools/survey/trace.pkl`) executed, per bank:
+Static code bytes (of the first survey's tracer) executed, per bank:
 
 | Bank | Static code bytes | Executed | % | of tier 1 | of tier 2 | of tier 3 |
 |---|---|---|---|---|---|---|
@@ -902,7 +957,7 @@ return addresses on the stack and stored code pointers change. `tools/emu/wram_e
 lists the bytes left out of `wram_safe`. The first entry is one page, `$7E:0100-01FF`: the CPU
 stack of the field engine (S stays in `$01B6-$01FF`) and the NMI/IRQ trampolines at
 `$0100-$0107`; `--learn FILE` (a checksum per WRAM page per frame for both ROMs, every page that
-ever differed) found exactly this page for the moved-code test ROM below. A shifted build
+ever differed) found exactly this page for a test ROM with eight pairs of routines swapped. A shifted build
 (docs/relocation.md) moves data as well, and its ROM addresses sit in many more cells: the rest
 of the list is every byte that `tools/emu/wramptr.py classify` explained on the rotate and pad
 builds with `play_sword.inp`, `attract.inp`, `play_blind.inp` and the menu inputs (`--explained-out`):
@@ -920,8 +975,8 @@ address is checked by `wramptr.py classify`. If a build or input reaches other c
 Test ROM makers (fixtures under `build/emu/roms/`, never committed):
 
 - `mkpatch.py baserom.sfc OUT ADDR=HEX...` pokes bytes.
-- `mkmoved.py baserom.sfc OUT ADDR...` swaps adjacent routines and re-points their
-  callers: same behaviour, different addresses.
+- `python tools/build.py --shift rotate` and the other shifted builds (docs/relocation.md): the same
+  program at other addresses.
 
 ### Proof
 
@@ -933,7 +988,7 @@ blind play). Each comparison ran two emulators at once and took 162-169 seconds.
 |---|---|---|
 | `baserom.sfc` against itself, `--strict` | video, apu, spc, wram, wram_safe identical for 25,592 frames | 0 |
 | `baserom.sfc` against `poke_c1befc.sfc` (one byte: `C1:BEFC` `0F` -> `0E`, the operand of the `LDA #$0F` at `C1:BEFA` in the map collision test, which runs as `$01:BEFA`) | first difference: wram_safe frame 7,815, video 7,816, spc 7,818, apu 7,991 | 1 |
-| `baserom.sfc` against `moved1.sfc` (8 pairs of adjacent routines swapped and their callers re-pointed: 579 bytes of code at new addresses, 586 ROM bytes differ), `--strict` | video, apu, spc and wram_safe identical for 25,592 frames; full `wram` differs from frame 1,092 (return addresses on the stack). With the default channels the verdict is "no difference", exit 0 | 1 (because of `--strict`) |
+| `baserom.sfc` against a test ROM (8 pairs of adjacent routines swapped and their callers re-pointed: 579 bytes of code at new addresses, 586 ROM bytes differ), `--strict` | video, apu, spc and wram_safe identical for 25,592 frames; full `wram` differs from frame 1,092 (return addresses on the stack). With the default channels the verdict is "no difference", exit 0 | 1 (because of `--strict`) |
 
 The same three were run earlier on `play_blind.inp` (19,649 frames) with the same
 outcome: self identical; the poke caught at frame 10,423 (wram_safe), 10,424 (video),
@@ -960,11 +1015,19 @@ console itself runs at 60.1 frames per second.
 | `run.py` default: all five hashes every frame (`sword.inp`, 13,592 frames) | 215 fps |
 | `run.py --trace` (`newgame.inp`; `sword.inp` with three other emulators running) | 100 fps; 82 fps |
 | `compare.py`, two emulators at once | 150-245 fps each; `play_sword.inp` (25,592 frames) in 162-169 s |
+| `jobcmp.py`, 47 jobs of `unexecuted.jsonl` on three ROMs, 608,780 frames, 14 workers | 1,943 fps in total (313 s); at commit 3609ce3 1,338 fps (455 s), with the same records |
+| `jobcmp.py`, all 141 jobs of `unexecuted.jsonl` on three ROMs, 1,847,480 frames, 22 workers | 2,355 fps in total (784 s) |
+| `make sample` (40 jobs, two moved ROMs, 14 workers, the original stored) | 238 s, with building the ROMs |
+| `make milestone` (200 jobs, the same) | 769 s |
 | `goexplore.py`, 3 traced workers, including savestate loads | 210-240 fps in total |
 | trace reduction (numpy) | 3.6 million rows per second; a frame is 10,000-13,000 rows |
 | `flood.py` | 30 moves per second (`--step 6`), 50 (`--step 2`) |
-| `selftest.py` | 5.5 minutes |
+| `selftest.py` | 5 minutes |
 | `setup.py` (archive already downloaded) | 1.3 s |
+
+What a job run gains its speed from: Windows slows a busy process without a window after a few seconds (322 to 217 fps
+for one emulator), and `mesen.py` turns that off for its own process; the longest jobs come first and a worker takes the
+next one when it is free; the original's results are stored.
 
 A traced run is therefore about 1.4-1.7 times real time and an untraced one 3.5-6.5
 times. The trace stream is about 0.5 MB of text per frame; it goes through the pipe and is

@@ -21,7 +21,7 @@
 > | About 230 KB of dense data in formats not yet determined | every data range is decoded by a codec except 2,464 raw bytes ([formats/README.md](formats/README.md#what-is-still-raw)) |
 > | 39,586 bytes of `$FF`/`$00` padding | most of it lies in fixed areas or is not usable; usable free space is a few hundred bytes ([modding.md](modding.md#what-can-grow-and-what-cannot)) |
 
-Results of the static survey made with the early tracer in `tools/survey/`. Numbers are measured by
+Results of the static survey made with an early tracer that is no longer in the repository. Numbers are measured by
 that tracer unless marked "estimate" or "inferred". Treat roles as hypotheses to verify.
 
 ## Boot and interrupts
@@ -107,7 +107,7 @@ Cluster E routines open with a frame prologue
 ## Compression
 
 - LZ format of `C1:4C30`: header `[type 0-5][00][size, big-endian]`, then literal runs and
-  back-references. `tools/survey/somlz.py` decodes it. Strict scan confirms 22 blobs
+  back-references. `tools/formats/lz/somlz.py` decodes it. Strict scan confirms 22 blobs
   (61,234 -> 86,011 bytes) in `$C7` (3), `$D8` (1), `$DA` (6), `$DB` (10), `$DC` (2). Following the callers confirms this is the complete set (see `docs/formats/lz.md`).
 - About 230 KB of other dense data (`$CB`, `$CC`, `$CD`, `$CF`, `$CE`, `$D2`, `$DA`...) in
   formats not yet determined (maps, graphics).

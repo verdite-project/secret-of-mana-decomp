@@ -230,7 +230,8 @@ baserom.sfc     your ROM (not in git)
 db/             the database: everything known about the ROM, as text (docs/database.md)
 src/            ca65 source generated from db/ + the ROM; src/sound/spc/ (SPC700 driver) is maintained by hand
 tools/          build.py, show.py, lint.py, setup.py, modbuild.py, assettree.py, unrefcheck.py;
-                dis/ (generator, tracer), formats/ (codecs), emu/ (emulator harness), spc700/ (SPC700 assembler and disassembler)
+                dis/, emu/, spc700/: commands of the package snesdis/ (generator, tracer, checks, emulator harness, SPC700
+                assembler), which knows nothing about this game; formats/ (codecs) and game/ (emulator plug-in) do
 assets/         data extracted from your ROM by the codecs (not in git)
 build/          build output (not in git)
 docs/           documentation (docs/README.md)
@@ -289,8 +290,12 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | `make trace-check` | `python tools/dis/trace.py --check`: retraces from the seeds and prints `code map unchanged` when `db/` agrees |
 | `make fill-check` | `python tools/dis/unreadfill.py --check`: `db/unread_fill.txt` lists exactly the fill runs the padded builds need the emulator's evidence for |
 | `make shift-selftest` | `python tools/dis/shiftcheck.py selftest`: the check of the moved ROMs refuses each of 24 made-up faults (needs no ROM) |
-| `make check` | `trace-check`, `lint`, `fill-check`, `shift-selftest`, `build` |
+| `make check` | `trace-check`, `lint`, `fill-check`, `shift-selftest`, `unit-tests`, `build` |
 | `make moved` | the three moved test ROMs (rotate, pad, data-pad) into `$(BUILD)-rot`, `-pad`, `-datapad`, and the count of fields each one changed |
+| `make sample` | builds the rotate and pad ROM and plays a fixed sample of the emulator jobs on them, compared with the original (about 4 minutes; `tools/emu/setup.py` once) |
+| `make milestone` | the same with 200 jobs, which run nearly all the code that all jobs run (about 13 minutes) |
+| `make jobs` | the same with every job of both lists (about 40 minutes) |
+| `make kit-verify` | `python tools/kit.py verify`: the copy of the toolkit in `tools/snesdis/` is unmodified |
 | `make clean` | delete the build directory |
 
 `trace.py --check` exits with status 1 when the code map would change or the trace runs into

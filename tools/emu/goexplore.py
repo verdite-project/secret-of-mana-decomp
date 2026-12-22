@@ -44,7 +44,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, HERE)
+sys.path.append(os.path.dirname(HERE))
 
 POS_X, POS_Y = 0xE002, 0xE004
 CELL = 32
@@ -66,13 +66,13 @@ def load_room_addrs():
 
 def worker_main(wid, rom, name, trace, task_q, res_q, room_addrs, dump_teleports=0, cov_name=None):
     import numpy as np
-    import explore
-    import inputs as inp
-    import mesen
+    from snesdis.emu import explore
+    from snesdis.emu import inputs as inp
+    from snesdis.emu import mesen
     tracer = None
     try:
         if trace:
-            import tracer as tracer_mod
+            from snesdis.emu import tracer as tracer_mod
             tracer = tracer_mod.Tracer(rom)
         base = os.path.join(ROOT, "build", "emu", "explore", name)
         m = mesen.Mesen(os.path.join(base, "home_w%d" % wid))
@@ -172,7 +172,7 @@ def worker_main(wid, rom, name, trace, task_q, res_q, room_addrs, dump_teleports
         acc = tracer.finish() if tracer else None
         m.close()
         if acc is not None:
-            import coverage
+            from snesdis.emu import coverage
             cbase = os.path.join(coverage.COV_DIR, "%s_w%d" % (cov_name or name, wid))
             os.makedirs(coverage.COV_DIR, exist_ok=True)
             recs = acc.write_tsv(cbase + ".cov.tsv", header=["goexplore %s worker %d" % (name, wid), "rom %s" % os.path.basename(rom),

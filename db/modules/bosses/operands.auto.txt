@@ -1,4 +1,4 @@
-# Operand expressions derived by tools/dis/reloc.py (tools/dis/ptrs.py) -- do not edit.
+# Operand expressions derived by tools/dis/reloc.py (tools/snesdis/model/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C2:3D78 .loword(Mantis_IdleList06)  # retptr returned address of a labelled codec object
 C2:3D7C .loword(Mantis_IdleList01)  # retptr returned address of a labelled codec object

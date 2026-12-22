@@ -1,0 +1,42 @@
+# Sample for everyday changes: `jobcmp.py run --sample`. Lines: LIST ID  # what the job was chosen for.
+# Chosen by `jobcmp.py sample` (docs/emulator-harness.md, "The sample"). 40 jobs, 158900 frames per ROM.
+selection.jsonl events1_ev_6DB_s1  # action event, coverage set legit, group events1 of selection.jsonl, input blind, pad: differs in ppu, requires event, rot: differs in ppu, state party3w
+selection.jsonl events1_ev_69F_s1  # pad: differs in video+ppu, rot: differs in video+ppu
+selection.jsonl events1_ev_5F2_s1  # rot: differs in apu+spc+ppu+spcio
+selection.jsonl events1_ev_421_s1  # rot: differs in apu+spc+spcio
+unexecuted.jsonl mr3_wall_buffs_r_low  # action warp, coverage set forced, field hooks, field pokes, field repoke, input none, pad: identical, port 2 none, requires actor, requires door, requires exec, rot: identical, state partyF
+unexecuted.jsonl trig_m14F_nextlist  # input press, option keys of press, option rounds of press, requires map
+unexecuted.jsonl status_flags  # action none, field inputs
+unexecuted.jsonl evop_d  # rot: differs in video+apu+spc+ppu+spcio
+selection.jsonl doors1_door_3FE_s1  # group doors1 of selection.jsonl, rot: differs in spc, state bushes_cut
+unexecuted.jsonl bg3_shift_direct  # requires ram
+unexecuted.jsonl roam_far  # action script, input fly, requires not_exec, rot: differs in video+apu+spc
+selection.jsonl misc2_save_over  # state party3w_saved
+unexecuted.jsonl analyzer_ea  # input castall, option all of castall, option combos of castall, option rounds of castall, requires cast, rot: differs in spc+ppu
+unexecuted.jsonl herb_0008  # input items, option max_items of items
+selection.jsonl flight2_spotD1C  # action trigger, group flight2 of selection.jsonl, trigger $D00
+selection.jsonl spells1_door_060_s1  # group spells1 of selection.jsonl, input magic
+unexecuted.jsonl pad3_mtap  # field pad2, input fight, port 2 multitap, requires input2
+unexecuted.jsonl monst4000_m171  # field late_pokes
+unexecuted.jsonl sell_full  # input menu, option keys of menu
+unexecuted.jsonl roamv_sv  # rot: differs in video+apu+spc+ppu
+unexecuted.jsonl roamv_n  # input idle
+unexecuted.jsonl fly_auto_1F04  # rot: differs in video+apu+spc+spcio
+unexecuted.jsonl chest3_k1_m0D3  # field monster_hp, input chest, option charge_rate of chest, option fight_cast of chest
+selection.jsonl monsters2_m0FA_s2  # group monsters2 of selection.jsonl, option fight_cast of fight, pad: differs in video+spc, rot: differs in video+spc
+unexecuted.jsonl wskillup_m0D3  # option charge_rate of fight
+unexecuted.jsonl pad2_3  # port 2 pad
+selection.jsonl spells2_door_04A  # group spells2 of selection.jsonl, input cast, pad: differs in spc
+selection.jsonl flight3_land_s5  # input drum, option entry of drum, option land of drum, rot: differs in video+spc+ppu
+unexecuted.jsonl manasword  # input weapons, option per of weapons
+unexecuted.jsonl tileanim2_m1F0_long  # rot: differs in video+spc+map+spcio+length
+unexecuted.jsonl trap_k3_7714  # group trap of unexecuted.jsonl, input seq, option phases of seq, rot: differs in spc+spcio
+selection.jsonl bosses2_t78_m0F4_f1_s2  # group bosses2 of selection.jsonl, pad: differs in video+spc+ppu, rot: differs in video+spc+ppu+spcio
+unexecuted.jsonl drop_t3D  # group drop of unexecuted.jsonl
+unexecuted.jsonl boss_t62  # group boss of unexecuted.jsonl
+selection.jsonl bosses2r_t7B_m0CC_f0_s1  # group bosses2r of selection.jsonl
+selection.jsonl bosses2_t69_m145_f4_s2  # rot: differs in video+apu+spc+map+ppu+spcio+length
+unexecuted.jsonl lunar_s1  # input cast2, option combos of cast2, option rounds of cast2
+selection.jsonl bosses3_t7D_m0E2_f0_s3  # group bosses3 of selection.jsonl, pad: differs in video+map+ppu, rot: differs in video+spc+map+ppu+spcio+length
+selection.jsonl bosses3b_t65_m13D_f0_s3  # group bosses3b of selection.jsonl, rot: differs in video+apu+spc+map+ppu+spcio
+unexecuted.jsonl cast_lv8_all10  # option fight_cast of castall

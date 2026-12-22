@@ -57,7 +57,7 @@ every traced run, `coverage.py merge`); the OR of the per-worker logs of a full 
 the same file:
 
 ```
-python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl OUT --states DIR --b rot=... --workers 3
+python tools/emu/jobcmp.py run tools/emu/joblists/selection.jsonl OUT --states DIR --b rot=...
 python tools/emu/jobcmp.py cdl OUT build/x/sel.cdl
 python tools/dis/unreadfill.py --check --cdl build/x/sel.cdl      # 0 problem(s): the same decisions
 ```
@@ -404,7 +404,7 @@ bank C8, by keeping the area `fixed`.
   identical. `RingMenu_BuildPalettes` reads past `RingMenu_IconColours` for an empty ring entry
   (D2:E180-E1A9, original-bugs.md); `unit D2:C900-D2:E536` should have kept the table and those
   bytes together, but the pad build moved D2:C900-DAB0 by +$B0 and D2:DB80-E536 by -$20. The
-  insertions respected the unit; the room for them did not: `plan_layout` (tools/dis/gen.py) took
+  insertions respected the unit; the room for them did not: `plan_layout` (tools/snesdis/source/gen.py) took
   fill bytes from a run inside the unit (D2:DAB0-DB80). Fill runs that overlap a `unit` are now
   never shrunk (also in the alignment step). Of the 15 units this was the only one split, in the
   pad build and in the data-pad build of the previous tree; none is split in the current rotate,
@@ -551,7 +551,7 @@ bank C8, by keeping the area `fixed`.
 ### Jobs run on both ROMs
 
 The recorded inputs execute under a third of the code. To compare code they do not reach, jobs
-of `tools/emu/jobs.py` (a door, an event, a spell cast, a weapon, a landing from the flight, or
+of `tools/snesdis/emu/jobs.py` (a door, an event, a spell cast, a weapon, a landing from the flight, or
 a boss fight with poked state, each started from a save state) were run on the original and on
 a moved ROM, with per-frame hashes of the video, the writes to the sound CPU, the sound chip
 state, the map number, the picture memory (`ppu`: VRAM, CGRAM and OAM at each frame end) and a
@@ -1096,7 +1096,7 @@ three ROMs; their rows in the result files are the new ones.
 | `lumina_girl`, `manamagic` | the girl's spells asked for were not cast: the bytes of known spells left out one of her three, and `lumina_girl` picked the ring entry of Undine | repaired (all known, right entry, seed) |
 | `rare2_lumina`, `spells2_door_08E` | the third Lumina spell, any spell at all: not cast | repaired (seed) |
 | `flight3_land_s4` | Flammie had not landed when the job ended | repaired (7,000 frames) |
-| `weapons2_w_m028` | the ring entry was picked once, which only marks it: no weapon was ever equipped | repaired (`profiles2.py` presses twice) |
+| `weapons2_w_m028` | the ring entry was picked once, which only marks it: no weapon was ever equipped | repaired (`tools/game/play2.py` presses twice) |
 | `ai_group_monsters` | the group spell was not cast (below) | kept as the negative control of `ai_group_monsters_slot4` |
 | `trap_k8_7719`, `trap_orb_b`, `trap_orb_c`, `trap_orb_hpFF` | trap kind 8 does not give the weapon orb: the chest script ends without a trap | relabelled; `orb_drop_safe` runs `Treasure_GiveWeaponOrb` |
 | `orb_drop_incomplete` | the chest is armed, nothing drops | relabelled; `orb_drop_safe` does it |

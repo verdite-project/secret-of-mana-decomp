@@ -26,5 +26,10 @@ ffff_is_end = true              # a $FFFF word in a pointer table is an end mark
 bank_without_base = true        # some tables store the bank byte without the $C0 bits (the code ORs them in)
 
 [plugins]
-codecs = "tools/formats/plugin.py"          # the codecs of assets/ (tools/dis/codecreg.py)
-overlays = "tools/formats/lz/overlay.py"    # how the boot program is packed (tools/dis/overlays.py)
+codecs = "tools/formats/plugin.py"          # the codecs of assets/ (tools/snesdis/codec/registry.py)
+overlays = "tools/formats/lz/overlay.py"    # how the boot program is packed (tools/snesdis/build/overlays.py)
+emulator = "tools/game/emu.py"              # how the game is made to do things in the emulator (tools/snesdis/emu/game.py)
+
+[emulator]
+wram_exclude = "tools/emu/wram_exclude.txt"     # WRAM a moved ROM may leave different (channel wram_safe)
+sample = "tools/emu/joblists/sample.txt"        # the jobs of jobcmp.py run --sample

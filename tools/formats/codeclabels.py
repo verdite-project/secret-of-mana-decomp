@@ -41,7 +41,7 @@ names (and the same codec text label, which tools/modbuild.py matches) for old a
   gfx     none: the ranges are pictures and palettes; frame records carry no text labels.
   lz      none (one blob per range).
 
-The database loader (tools/dis/db.py `_load_codec_labels`) reads db/assets/labels/*/labels.txt
+The database loader (tools/snesdis/db.py `_load_codec_labels`) reads db/assets/labels/*/labels.txt
 as labels with a lower precedence than db/modules/*/labels.txt (Label.codec set); tools/lint.py
 checks that the files are up to date; a --mod build (tools/modbuild.py `codec_label_corr`) runs
 the providers on the edited texts to place the labels of an edited layout.
@@ -53,8 +53,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.append(os.path.join(os.path.dirname(HERE), "dis"))
-import gameprofile                              # noqa: E402
+sys.path.append(os.path.dirname(HERE))
+from snesdis import profile as gameprofile                              # noqa: E402
 
 ROOT = gameprofile.current().root
 
@@ -320,7 +320,7 @@ PROVIDERS = {"misc": with_codec_packages(misc_labels), "setup": with_codec_packa
 
 # ---------------------------------------------------------------- checks and output
 def _db():
-    import db as dbmod
+    from snesdis import db as dbmod
     return dbmod.DB(load_code=False)
 
 

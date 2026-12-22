@@ -1,0 +1,202 @@
+# For a milestone: `movedcheck.py DIR --list` this file. Lines: LIST ID  # what the job was chosen for.
+# Chosen by `jobcmp.py sample` (docs/emulator-harness.md, "The sample"). 200 jobs, 695600 frames per ROM.
+selection.jsonl events1_ev_6DB_s1  # action event, coverage set legit, group events1 of selection.jsonl, input blind, pad: differs in ppu, requires event, rot: differs in ppu, state party3w
+selection.jsonl events1_ev_69F_s1  # pad: differs in video+ppu, rot: differs in video+ppu
+selection.jsonl events1_ev_5F2_s1  # rot: differs in apu+spc+ppu+spcio
+selection.jsonl events1_ev_421_s1  # rot: differs in apu+spc+spcio
+selection.jsonl events1_ev_424_s1  # 3003 code bytes no job above runs
+selection.jsonl events1_ev_307_s1  # 880 code bytes no job above runs
+selection.jsonl events1_ev_23E_s1  # 274 code bytes no job above runs
+selection.jsonl events1_ev_5E9_s1  # 196 code bytes no job above runs
+unexecuted.jsonl reequip  # 195 code bytes no job above runs
+selection.jsonl events1_ev_5DA_s1  # 173 code bytes no job above runs
+selection.jsonl events1_ev_6D7_s1  # 161 code bytes no job above runs
+unexecuted.jsonl evop_a  # 124 code bytes no job above runs
+selection.jsonl events1_ev_5A5_s1  # 109 code bytes no job above runs
+selection.jsonl events1_ev_20F_s1  # 97 code bytes no job above runs
+selection.jsonl events1_ev_313_s1  # 96 code bytes no job above runs
+unexecuted.jsonl evop_b  # 89 code bytes no job above runs
+selection.jsonl events1_ev_66F_s1  # 74 code bytes no job above runs
+selection.jsonl events1_ev_5AB_s1  # 41 code bytes no job above runs
+selection.jsonl events1_ev_669_s1  # 40 code bytes no job above runs
+unexecuted.jsonl evop_c  # 36 code bytes no job above runs
+selection.jsonl events1_ev_047_s1  # 36 code bytes no job above runs
+selection.jsonl events1_ev_13A_s1  # 30 code bytes no job above runs
+selection.jsonl events1_ev_486_s1  # 21 code bytes no job above runs
+selection.jsonl events1_ev_41C_s1  # 20 code bytes no job above runs
+selection.jsonl events1_ev_244_s1  # 20 code bytes no job above runs
+selection.jsonl events1_ev_240_s1  # 20 code bytes no job above runs
+selection.jsonl events1_ev_253_s1  # 18 code bytes no job above runs
+selection.jsonl events1_ev_457_s1  # 10 code bytes no job above runs
+selection.jsonl events1_ev_3DF_s1  # 10 code bytes no job above runs
+selection.jsonl events1_ev_1C3_s1  # 10 code bytes no job above runs
+selection.jsonl events1_ev_1D1_s1  # 9 code bytes no job above runs
+selection.jsonl events1_ev_1BD_s1  # 7 code bytes no job above runs
+selection.jsonl t1_door_011_s1  # 6 code bytes no job above runs
+selection.jsonl events1_ev_6FB_s1  # 5 code bytes no job above runs
+selection.jsonl events1_ev_5B2_s1  # 5 code bytes no job above runs
+unexecuted.jsonl mr3_wall_buffs_r_low  # action warp, coverage set forced, field hooks, field pokes, field repoke, input none, pad: identical, port 2 none, requires actor, requires door, requires exec, rot: identical, state partyF
+unexecuted.jsonl trig_m14F_nextlist  # input press, option keys of press, option rounds of press, requires map
+unexecuted.jsonl mr1_buffs_r  # 368 code bytes no job above runs
+unexecuted.jsonl mr2_buffs_l  # 62 code bytes no job above runs
+unexecuted.jsonl mr3_wall_buffs_l_low  # 14 code bytes no job above runs
+unexecuted.jsonl mr2_buffs_l_low  # 14 code bytes no job above runs
+unexecuted.jsonl mr3_wall_buffs_r  # 6 code bytes no job above runs
+unexecuted.jsonl mr3_wall_buffs_l  # 6 code bytes no job above runs
+unexecuted.jsonl mr1_buffs_l  # 6 code bytes no job above runs
+unexecuted.jsonl mr3_wall  # 5 code bytes no job above runs
+unexecuted.jsonl status_flags  # action none, field inputs
+unexecuted.jsonl evop_d  # rot: differs in video+apu+spc+ppu+spcio
+unexecuted.jsonl tileanim2_m1F0_modes  # 189 code bytes no job above runs
+unexecuted.jsonl debug_combo  # 179 code bytes no job above runs
+unexecuted.jsonl hud_remove_boy  # 90 code bytes no job above runs
+unexecuted.jsonl mosaic  # 29 code bytes no job above runs
+selection.jsonl doors1_door_3FE_s1  # group doors1 of selection.jsonl, rot: differs in spc, state bushes_cut
+unexecuted.jsonl bg3_shift_direct  # requires ram
+selection.jsonl doors1_door_150_s1  # 1915 code bytes no job above runs
+selection.jsonl doors1_door_31A_s1  # 1655 code bytes no job above runs
+selection.jsonl doors1_door_09C_s1  # 1504 code bytes no job above runs
+selection.jsonl doors1_door_1E2_s1  # 1106 code bytes no job above runs
+selection.jsonl doors1_door_124_s1  # 225 code bytes no job above runs
+selection.jsonl doors1_door_3F6_s1  # 205 code bytes no job above runs
+selection.jsonl doors1_door_14C_s1  # 169 code bytes no job above runs
+selection.jsonl doors1_door_0AA_s1  # 135 code bytes no job above runs
+selection.jsonl doors1_door_2E8_s1  # 126 code bytes no job above runs
+selection.jsonl doors1_door_25C_s1  # 121 code bytes no job above runs
+selection.jsonl doors1_door_156_s1  # 108 code bytes no job above runs
+selection.jsonl doors1_door_080_s1  # 105 code bytes no job above runs
+selection.jsonl doors1_door_18B_s1  # 89 code bytes no job above runs
+selection.jsonl doors1_door_300_s1  # 79 code bytes no job above runs
+selection.jsonl doors1_door_118_s1  # 74 code bytes no job above runs
+selection.jsonl doors1_door_071_s1  # 72 code bytes no job above runs
+selection.jsonl doors1_door_3FC_s1  # 70 code bytes no job above runs
+selection.jsonl doors1_door_023_s1  # 60 code bytes no job above runs
+selection.jsonl doors1_door_302_s1  # 52 code bytes no job above runs
+selection.jsonl doors1_door_12C_s1  # 46 code bytes no job above runs
+selection.jsonl doors1_door_3BD_s1  # 39 code bytes no job above runs
+selection.jsonl doors1_door_189_s1  # 32 code bytes no job above runs
+unexecuted.jsonl pad3mask  # 28 code bytes no job above runs
+selection.jsonl doors1_door_109_s1  # 28 code bytes no job above runs
+selection.jsonl doors1_door_398_s1  # 26 code bytes no job above runs
+selection.jsonl doors1_door_304_s1  # 22 code bytes no job above runs
+selection.jsonl doors1_door_0F5_s1  # 21 code bytes no job above runs
+selection.jsonl doors1_door_065_s1  # 14 code bytes no job above runs
+selection.jsonl doors1_door_314_s1  # 12 code bytes no job above runs
+selection.jsonl doors1_door_026_s1  # 11 code bytes no job above runs
+selection.jsonl doors1_door_262_s1  # 10 code bytes no job above runs
+selection.jsonl doors1_door_19F_s1  # 10 code bytes no job above runs
+selection.jsonl doors1_door_3ED_s1  # 7 code bytes no job above runs
+selection.jsonl doors1_door_0CD_s1  # 7 code bytes no job above runs
+selection.jsonl doors1_door_1D5_s1  # 6 code bytes no job above runs
+unexecuted.jsonl roam_far  # action script, input fly, requires not_exec, rot: differs in video+apu+spc
+selection.jsonl misc2_save_over  # state party3w_saved
+unexecuted.jsonl debug_pos  # 227 code bytes no job above runs
+unexecuted.jsonl reset_soft  # 185 code bytes no job above runs
+unexecuted.jsonl remap  # 125 code bytes no job above runs
+unexecuted.jsonl ai_group_monsters_slot4  # 138 code bytes no job above runs
+unexecuted.jsonl ai_group_monsters  # 22 code bytes no job above runs
+unexecuted.jsonl roam_side  # 62 code bytes no job above runs
+unexecuted.jsonl analyzer_ea  # input castall, option all of castall, option combos of castall, option rounds of castall, requires cast, rot: differs in spc+ppu
+unexecuted.jsonl herb_0008  # input items, option max_items of items
+unexecuted.jsonl hexas_mode4  # 455 code bytes no job above runs
+selection.jsonl flight2_spotD1C  # action trigger, group flight2 of selection.jsonl, trigger $D00
+selection.jsonl spells1_door_060_s1  # group spells1 of selection.jsonl, input magic
+selection.jsonl spells1_door_000_s1  # 1085 code bytes no job above runs
+unexecuted.jsonl ai_force  # 156 code bytes no job above runs
+selection.jsonl spells1_door_020_s1  # 74 code bytes no job above runs
+selection.jsonl flight2_spotD06  # 66 code bytes no job above runs
+unexecuted.jsonl pad3_mtap  # field pad2, input fight, port 2 multitap, requires input2
+unexecuted.jsonl monst4000_m171  # field late_pokes
+unexecuted.jsonl mantis_metal_far  # 521 code bytes no job above runs
+unexecuted.jsonl orb_target  # 139 code bytes no job above runs
+unexecuted.jsonl fly_duo2  # 104 code bytes no job above runs
+unexecuted.jsonl mantis_ant_far  # 18 code bytes no job above runs
+unexecuted.jsonl sell_full  # input menu, option keys of menu
+unexecuted.jsonl roamv_sv  # rot: differs in video+apu+spc+ppu
+unexecuted.jsonl roamv_n  # input idle
+unexecuted.jsonl fly_auto_1F04  # rot: differs in video+apu+spc+spcio
+selection.jsonl misc2_name_040_s2  # 864 code bytes no job above runs
+unexecuted.jsonl forge_ok_s1  # 220 code bytes no job above runs
+unexecuted.jsonl defeat_lv48  # 74 code bytes no job above runs
+unexecuted.jsonl buy_00_gold  # 57 code bytes no job above runs
+unexecuted.jsonl fly_auto_1F03  # 36 code bytes no job above runs
+unexecuted.jsonl gold_sell  # 33 code bytes no job above runs
+unexecuted.jsonl moon_absorb_b  # 27 code bytes no job above runs
+unexecuted.jsonl roam_contact  # 46 code bytes no job above runs
+unexecuted.jsonl menu_select_revert  # 2486 code bytes no job above runs
+unexecuted.jsonl hexas_proj_all  # 162 code bytes no job above runs
+unexecuted.jsonl chest3_k1_m0D3  # field monster_hp, input chest, option charge_rate of chest, option fight_cast of chest
+selection.jsonl monsters2_m0FA_s2  # group monsters2 of selection.jsonl, option fight_cast of fight, pad: differs in video+spc, rot: differs in video+spc
+unexecuted.jsonl wskillup_m0D3  # option charge_rate of fight
+unexecuted.jsonl pad2_3  # port 2 pad
+selection.jsonl monsters2_m023_s1  # 321 code bytes no job above runs
+unexecuted.jsonl dispel_wall  # 163 code bytes no job above runs
+selection.jsonl monsters2_m0A2_s2  # 90 code bytes no job above runs
+selection.jsonl monsters2_m03E_s1  # 71 code bytes no job above runs
+unexecuted.jsonl mon_m19E  # 37 code bytes no job above runs
+unexecuted.jsonl dead1_items  # 33 code bytes no job above runs
+unexecuted.jsonl absorb_rev  # 32 code bytes no job above runs
+unexecuted.jsonl lunar_rand0  # 29 code bytes no job above runs
+selection.jsonl weapons2_i_m193  # 29 code bytes no job above runs
+selection.jsonl monsters2_m02A_s1  # 26 code bytes no job above runs
+unexecuted.jsonl mon_m03A  # 23 code bytes no job above runs
+unexecuted.jsonl menu_settings  # 37 code bytes no job above runs
+selection.jsonl spells2_door_04A  # group spells2 of selection.jsonl, input cast, pad: differs in spc
+selection.jsonl spells2_door_17E  # 40 code bytes no job above runs
+selection.jsonl flight3_land_s5  # input drum, option entry of drum, option land of drum, rot: differs in video+spc+ppu
+unexecuted.jsonl manasword  # input weapons, option per of weapons
+selection.jsonl misc1_pad2_s2  # 386 code bytes no job above runs
+unexecuted.jsonl ai_charge  # 191 code bytes no job above runs
+unexecuted.jsonl javelin_m028  # 175 code bytes no job above runs
+unexecuted.jsonl skillup_m03A  # 161 code bytes no job above runs
+unexecuted.jsonl manamagic_sword  # 40 code bytes no job above runs
+unexecuted.jsonl chestopen_k7  # 38 code bytes no job above runs
+selection.jsonl misc1_pad2_s1  # 24 code bytes no job above runs
+unexecuted.jsonl tileanim2_m1F0_long  # rot: differs in video+spc+map+spcio+length
+unexecuted.jsonl trap_k3_7714  # group trap of unexecuted.jsonl, input seq, option phases of seq, rot: differs in spc+spcio
+selection.jsonl bosses2_t78_m0F4_f1_s2  # group bosses2 of selection.jsonl, pad: differs in video+spc+ppu, rot: differs in video+spc+ppu+spcio
+unexecuted.jsonl drop_t3D  # group drop of unexecuted.jsonl
+unexecuted.jsonl boss_t62  # group boss of unexecuted.jsonl
+selection.jsonl bosses2r_t7B_m0CC_f0_s1  # group bosses2r of selection.jsonl
+selection.jsonl bosses2_t69_m145_f4_s2  # rot: differs in video+apu+spc+map+ppu+spcio+length
+selection.jsonl bosses2r_t68_m04F_f0_s1  # 4266 code bytes no job above runs
+selection.jsonl bosses2_t71_m115_f0_s2  # 1051 code bytes no job above runs
+selection.jsonl bosses2_t5C_m08F_f3_s1  # 971 code bytes no job above runs
+selection.jsonl bosses2_t79_m0F5_f6_s2  # 866 code bytes no job above runs
+selection.jsonl bosses2_t7F_m0FD_f8_s1  # 777 code bytes no job above runs
+selection.jsonl bosses2_t6E_m0EE_f1_s2  # 680 code bytes no job above runs
+selection.jsonl bosses2_t57_m104_f0_s1  # 597 code bytes no job above runs
+selection.jsonl bosses2_t6A_m1E9_f0_s2  # 587 code bytes no job above runs
+selection.jsonl bosses2_t5A_m15B_f0_s1  # 320 code bytes no job above runs
+selection.jsonl bosses2_t77_m0E8_f5_s2  # 304 code bytes no job above runs
+selection.jsonl bosses2_t70_m02E_f2_s2  # 300 code bytes no job above runs
+selection.jsonl bosses2_t58_m0A6_f15_s2  # 300 code bytes no job above runs
+selection.jsonl bosses2_t6B_m06F_f1_s2  # 278 code bytes no job above runs
+selection.jsonl bosses2_t76_m0D5_f0_s1  # 261 code bytes no job above runs
+selection.jsonl bosses2_t5C_m08F_f1_s2  # 216 code bytes no job above runs
+selection.jsonl bosses2_t6D_m1B2_f0_s1  # 153 code bytes no job above runs
+selection.jsonl bosses2r_t5D_m03C_f0_s1  # 128 code bytes no job above runs
+unexecuted.jsonl trap_k1_7702  # 124 code bytes no job above runs
+unexecuted.jsonl drop_t02_b  # 83 code bytes no job above runs
+unexecuted.jsonl roam_drift  # 74 code bytes no job above runs
+selection.jsonl bosses2_t64_m064_f5_s2  # 72 code bytes no job above runs
+selection.jsonl bosses2_t68_m04F_f15_s2  # 65 code bytes no job above runs
+unexecuted.jsonl trap_doom_a  # 42 code bytes no job above runs
+selection.jsonl bosses2_t79_m0F6_f6_s2  # 41 code bytes no job above runs
+selection.jsonl bosses2r_t75_m0E7_f3_s2  # 31 code bytes no job above runs
+selection.jsonl bosses2_t66_m077_f0_s1  # 31 code bytes no job above runs
+unexecuted.jsonl trap_k5_7706  # 29 code bytes no job above runs
+unexecuted.jsonl gold_drop_t05  # 29 code bytes no job above runs
+unexecuted.jsonl boss_aegagropilon_wall  # 42 code bytes no job above runs
+unexecuted.jsonl lunar_s1  # input cast2, option combos of cast2, option rounds of cast2
+unexecuted.jsonl boss_doomswall_eyes  # 801 code bytes no job above runs
+unexecuted.jsonl boss_wallface_eyes  # 288 code bytes no job above runs
+unexecuted.jsonl boss_greatviper_kill  # 253 code bytes no job above runs
+selection.jsonl bosses3_t7D_m0E2_f0_s3  # group bosses3 of selection.jsonl, pad: differs in video+map+ppu, rot: differs in video+spc+map+ppu+spcio+length
+selection.jsonl bosses3b_t65_m13D_f0_s3  # group bosses3b of selection.jsonl, rot: differs in video+apu+spc+map+ppu+spcio
+unexecuted.jsonl manabeast_dead  # 4666 code bytes no job above runs
+selection.jsonl bosses3b_t60_m154_f0_s3  # 164 code bytes no job above runs
+selection.jsonl bosses3b_t5B_m136_f5_s3  # 139 code bytes no job above runs
+selection.jsonl bosses3b_t7C_m1E8_f0_s3  # 51 code bytes no job above runs
+unexecuted.jsonl cast_lv8_all10  # option fight_cast of castall
+selection.jsonl rare2_evilgate  # 689 code bytes no job above runs

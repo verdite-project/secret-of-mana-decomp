@@ -28,13 +28,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, HERE)
+sys.path.append(os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(HERE, "..", "lz"))
 
-import tiles      # noqa: E402
-import palette    # noqa: E402
+from snesdis.codec import tiles      # noqa: E402
+from snesdis.codec import palette    # noqa: E402
 import maskhist   # noqa: E402
 import frames     # noqa: E402
-import bitmap     # noqa: E402
+from snesdis.codec import bitmap     # noqa: E402
 import somlz      # noqa: E402
 
 ROM = os.path.join(ROOT, "baserom.sfc")

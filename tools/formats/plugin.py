@@ -1,4 +1,4 @@
-"""The codecs of this game for the generic tools (tools/dis/codecreg.py, game.toml [plugins] codecs)."""
+"""The codecs of this game for the generic tools (tools/snesdis/codec/registry.py, game.toml [plugins] codecs)."""
 import os
 import sys
 
@@ -6,14 +6,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.append(HERE)
 
-import codecreg                 # noqa: E402
+from snesdis.codec import registry                 # noqa: E402
 import codeclabels              # noqa: E402
-from c816 import to_off         # noqa: E402
+from snesdis.c816 import to_off         # noqa: E402
 
 
-class GameCodecs(codecreg.Codecs):
+class GameCodecs(registry.Codecs):
     names = ("anim", "event", "gfx", "lz", "maps", "misc", "setup", "sound", "tables", "vm")
-    sources = ("tools/formats", "tools/spc700")       # the sound codec writes its driver through spc700
+    sources = ("tools/formats", "tools/snesdis/codec", "tools/snesdis/spc700")    # shared code the codecs use
     whole = ("lz", "gfx")                             # a picture or a stream per range
     labels_command = "python tools/formats/codeclabels.py write"
 
