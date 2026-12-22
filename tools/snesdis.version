@@ -1,6 +1,6 @@
 # The copy of the toolkit in tools/snesdis/ (`python tools/kit.py verify`). Do not edit either.
-commit 0ae31d459e0aac8e9dd5905a49dab6f652b9a1a8
-tree 744d509218e4594c302dd56fc908ec691be93b6b
+commit 5b03687664b39480bca7d395ae775024ff72e2e7
+tree 719834161c53e686874b2f78fdd72010d92252cc
 file ace0a2f1deb77c55c79d65692cbf0abe79bd1405 __init__.py
 file af6380379faf1341dd959f638b72d42745b6e7ff __main__.py
 file da39a3ee5e6b4b0d3255bfef95601890afd80709 build/__init__.py
@@ -51,7 +51,7 @@ file e36a935d48ed82c30310b10a3749eb21b027150e expr.py
 file 3a5869263432b02cc4812f66e832165ddf17cd30 hardware.py
 file 9033e9177d04121f895237deb2749e64442f8e11 kit/__init__.py
 file f893561e1263c21b1b302e2caf1dba7562f026e2 kit/new.py
-file 809399b5dd58dd9404a6cf96ed4632f3f82120f9 kit/template/Makefile
+file f6d99363b6d6fbb15e79989be4af7fbbcb24ef0e kit/template/Makefile
 file 961fac504cbcb13a41e901bbd58873765beb7a93 kit/template/README.md
 file f4fec4630a11d9d3ba965f2afff687fe43e3c426 kit/template/emu.py
 file bf6666330a19a4fa27822a0e42ad24047861a9cd kit/template/gitattributes
