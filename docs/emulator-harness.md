@@ -483,7 +483,7 @@ Two choices of jobs are played on the rotate and the pad ROM instead of all jobs
 | | Jobs | Frames per ROM | Time, 12 workers | File |
 |---|---:|---:|---|---|
 | `make sample`, for every day | 114 | 83,652 | 2 to 3 minutes (131 and 178 s) | `tools/emu/joblists/sample.txt` |
-| `make milestone` | 286 | 513,954 | 13 minutes (783 s) | `tools/emu/joblists/milestone.txt` |
+| `make milestone` | 286 | 513,954 | 13 to 14 minutes (783 and 829 s) | `tools/emu/joblists/milestone.txt` |
 
 Each command builds both ROMs, makes the start states, plays the jobs and compares them with the recorded results
 (`tools/emu/movedcheck.py`; the times include all of that). The original's results and its start states are kept from one call to the next. It prints
@@ -1079,7 +1079,7 @@ console itself runs at 60.1 frames per second.
 | `jobcmp.py`, 47 jobs of `unexecuted.jsonl` on three ROMs, 608,780 frames, 14 workers | 1,943 fps in total (313 s); at commit 3609ce3 1,338 fps (455 s), with the same records |
 | `jobcmp.py`, all 141 jobs of `unexecuted.jsonl` on three ROMs, 1,847,480 frames, 22 workers | 2,355 fps in total (784 s) |
 | `make sample` (114 jobs, 167,304 frames on two moved ROMs, 12 workers, the original stored) | 131 s; 178 s while other work ran on the machine: 13 s for the ROMs, then the jobs, with the start states of the moved ROMs made beside them; the first time in a new build directory 45 s more; 10 s when nothing changed |
-| `make milestone` (286 jobs, 1,027,832 frames, the same) | 783 s |
+| `make milestone` (286 jobs, 1,027,832 frames, the same) | 783 s; 829 s with the start states made anew |
 | `goexplore.py`, 3 traced workers, including savestate loads | 210-240 fps in total |
 | trace reduction (numpy) | 3.6 million rows per second; a frame is 10,000-13,000 rows |
 | `flood.py` | 30 moves per second (`--step 6`), 50 (`--step 2`) |
