@@ -4,7 +4,7 @@
 PYTHON ?= python
 BUILD  ?= build/default
 
-.PHONY: all setup build strict lint check trace-check fill-check shift-selftest unit-tests kit-verify moved sample milestone jobs clean
+.PHONY: all setup build strict lint check trace-check fill-check shift-selftest unit-tests kit-verify edit-fields moved sample milestone jobs clean
 
 all: build
 
@@ -41,7 +41,11 @@ unit-tests:
 kit-verify:
 	$(PYTHON) tools/kit.py verify
 
-check: kit-verify trace-check lint fill-check shift-selftest unit-tests build
+# the codecs know every pointer in the ranges they write (tools/formats/edited.py, used by --mod)
+edit-fields:
+	$(PYTHON) tools/formats/edited.py
+
+check: kit-verify trace-check lint fill-check shift-selftest unit-tests edit-fields build
 
 # the three moved test ROMs of docs/relocation.md (SHA-1 ba5fd971..., 3b16c2be..., c09ccb0d...);
 # the padded builds take their fill-run decisions from db/unread_fill.txt. Each build fails on any

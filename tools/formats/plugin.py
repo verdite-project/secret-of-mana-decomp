@@ -8,6 +8,7 @@ if HERE not in sys.path:
 
 from snesdis.codec import registry                 # noqa: E402
 import codeclabels              # noqa: E402
+import edited                   # noqa: E402
 from snesdis.c816 import to_off         # noqa: E402
 
 
@@ -36,6 +37,9 @@ class GameCodecs(registry.Codecs):
             return {}
         src = os.path.join(tree, codec) if tree else None
         return {text: addr for (addr, _k, _n, text) in codeclabels.PROVIDERS[codec](rom, src)}
+
+    def edited_fields(self, codec, address, data, tree):
+        return codeclabels.with_codec_packages(EDITED)(codec, address, data, tree)
 
     def pointer_fields(self, rom):
         return codeclabels.with_codec_packages(pointer_fields)(rom)
@@ -100,4 +104,6 @@ def pointer_fields(rom):
             fields.append((a, t, "misc codec label words"))
     return fields
 
+
+EDITED = edited.Edited()
 CODECS = GameCodecs()
