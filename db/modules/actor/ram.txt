@@ -78,7 +78,7 @@
 # Actor_DmaFrameTiles DMAs each frame's tiles and Actor_CopyFramePieces stores its piece words in a buffer
 7E:0000 2 frameTileVramAddr      in=Actor_DmaFrameTiles,Dma_TileRowsTo8Channels note=VRAM word address of the frame's tiles ($6000 + frameTile * 16); +$100 (inc of the high byte) for the second tile row
 7E:0000 2 framePiecesLeft        in=Actor_CopyFramePieces note=piece words still to copy (of 8)
-7E:E700 $C0 worldPartyFramePieces note=4 frames x 3 characters, 16 bytes each: the 8 piece words of each world-map character frame (Actor_CopyFramePieces; unused pieces have their first word $7F7F). Read by WorldMap_DrawPartyMembers through partyFramePtr ($E700 + frame * $30 + character * $10). Inside actor slot 3's record, which the world map does not use
+7E:E700 $C0 worldPartyFramePieces part note=4 frames x 3 characters, 16 bytes each: the 8 piece words of each world-map character frame (Actor_CopyFramePieces; unused pieces have their first word $7F7F). Read by WorldMap_DrawPartyMembers through partyFramePtr ($E700 + frame * $30 + character * $10). Inside actor slot 3's record, which the world map does not use
 7E:C700 $70 animSpeedTable    note=28 x 4 bytes x/y/z speeds for animation-script commands $8F-$AA (AnimScript_LoadSpeedTable copies AnimScript_SpeedTableRom)
 # Piece morph (Sprite_StartPieceMorph / Sprite_SetupPieceMorph / Sprite_ComputePieceStep /
 # Sprite_StepPieceMorph, C2:A407-A699): spriteActor / spriteFramePtr come from Actor_BuildWeaponPieces

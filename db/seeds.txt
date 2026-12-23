@@ -501,6 +501,15 @@ unit DB:E617-DB:E909
 # codec ranges only because a range may not cross a bank; the file of bank C4 is fixed, that of bank C5
 # is not, so nothing may be inserted at C5:0000.
 unit C4:FDE4-C5:06BA
+# DMA parameters of the world-map sprite tiles: World_LoadSpriteTiles (C1:F8CC `lda f:World_SpriteDmaParams,x`,
+# X = 0-6) copies 7 bytes from one base into the registers of channel 7. Typed as 2 bytes, a pointer and a word.
+unit C1:F8DE-C1:F8E5
+# Pal_WorldAlt and the word behind it: World_LoadPalette (C1:F90A) copies 15 rows of 15 colours, 450 bytes, and
+# the palette has 448. The last colour (row 14, colour 15) is the first word of WorldMap_Sky2Columns (C6:4A00).
+unit C6:4840-C6:5400
+# Rest offsets of the two heads: JabberHead_Return and JabberHead_PickSwayTarget (`lda f:JabberHead_RestOffsetX,x`,
+# X = headIndex * 4) read x of head 1 from C2:5A3D, inside the range that starts with JabberHead_RestOffsetY.
+unit C2:5A39-C2:5A41
 
 # Alignment. A sprite script of the set-up object engine tells a frame entry from a command
 # by bit 0 of its first byte (SetupObj_StepAnimScript C2:13FF-1406: `lda [spriteScriptPtr],y / bit #$01

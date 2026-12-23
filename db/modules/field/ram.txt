@@ -131,7 +131,7 @@
 7E:0017 1 stampPlaceCountHi in=Map_LoadFrame note=cleared next to stampPlaceCount at the start of each frame record (and as its high byte by the 16-bit clear in Map_RefreshLayers); no reader found
 7E:00BD 1 entityScanIndex     note=first entity of the latest scroll scan: Entity_SpawnScrolledIn moves it on by entityCount / 8 + 1 (wrapping) and scans that many from it; cleared by Entity_CopyList
 7E:0A80 $40 layerScrollState  note=four 16-byte blocks: auto-scroll / camera-follow mode and speed per layer axis (Map_ApplyScrollPreset, Layer_AutoScroll)
-7E:E800 2 entityListCount     note=entities in the map's list (Map_LoadHeader)
+7E:E800 2 entityListCount     part note=entities in the map's list (Map_LoadHeader)
 # --- entity spawn window: Entity_SetScrollWindow / Entity_SetSpawnWindow pick a window of cells
 # around the camera (per layer, wrapped to the layer size); Entity_IsInWindow tests an entity against it.
 7E:0000 1 spawnOffsetX         in=Entity_SetScrollWindow,Entity_SetSpawnWindow note=signed column offset of the window from the camera
