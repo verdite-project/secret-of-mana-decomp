@@ -1,0 +1,30 @@
+# rom b83339ea7cd84e108ae3df0e88bb08a032f8a857
+# id	frames	video	apu	spc	map	ppu	spcio
+weapons2_i_m193	4000	=	=	=	=	=	=
+events1_ev_310_s1	600	=	=	=	=	=	=
+misc1_pad2_s2	5000	=	1@4295	42@122	=	=	269@530
+bosses2r_t76_m0D5_f2_s2	7000	=	=	=	=	=	=
+doors1_door_14C_s1	1200	=	=	=	=	1139@62	=
+doors1_door_080_s1	1200	2@880	=	78@815	=	=	=
+doors1_door_084_s1	1200	=	=	=	=	=	=
+bosses2_t71_m169_f4_s2	7000	=	=	=	=	=	=
+monsters2_m193_s1	4000	1@3752	=	=	=	1@3752	=
+doors1_door_302_s1	1200	=	=	=	=	=	=
+events1_ev_424_s1	600	=	5@136	46@130	=	=	60@118
+events1_ev_244_s1	600	=	=	=	=	=	=
+events1_ev_26B_s1	600	=	=	=	=	=	=
+events1_ev_486_s1	600	=	=	=	=	=	=
+events1_ev_5E9_s1	600	=	=	79@81	=	7@73	=
+doors1_door_1C6_s1	1200	=	=	=	=	1056@145	=
+bosses3_t6B_m06F_f0_s3	10500	=	=	=	=	=	=
+bosses2_t66_m077_f0_s1	7000	=	=	=	=	=	=
+monsters2_m0D3_s2	4000	=	=	=	=	=	=
+events1_ev_5D8_s1	600	=	=	=	=	=	=
+bosses2_t62_m198_f7_s2	7000	=	=	=	=	=	=
+spells2_door_092	4500	=	=	=	=	=	=
+events1_ev_2FB_s1	600	=	=	=	=	=	=
+events1_ev_322_s1	600	=	=	=	=	=	=
+events1_ev_332_s1	600	=	=	=	=	=	=
+doors1_door_237_s1	1200	=	=	=	=	=	=
+events1_ev_1DF_s1	600	=	=	=	=	=	=
+monsters2_m048_s1	4000	=	=	=	=	=	=

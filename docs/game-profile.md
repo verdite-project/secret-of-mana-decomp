@@ -78,6 +78,7 @@ compare ROMs, trace them, and play jobs made of RAM writes and inputs
 | `padding(codec)` | byte that may follow a shorter built file in a modified build, or `None` |
 | `renames()` | renamed text labels, per codec |
 | `pointer_fields(rom)` | 16-bit words in codec ranges that the codec writes from labels |
+| `edited_fields(codec, address, data, tree)` | for `--mod`: every pointer in the new bytes of an edited range, as `(offset, target)`, or `None`; the target is an address of the original or `(start of a codec range, offset in its new bytes)` |
 | `label_files(database)`, `text_labels(codec, rom, tree)` | labels the codec provides |
 
 **`overlays`**: a module with `PACKINGS = {"lz": packing}`. The name is the second word of an `overlay`

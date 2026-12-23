@@ -389,12 +389,14 @@ ptrimm C0:EAEF bank=D1
 # entry of AttackTable_TypeE0, for a character with the $F7 record; a rotated build read the old
 # address). The words +$B / +$D are Anim_CharFrameLists - 13 * $200 (D1:0640, inside
 # AttackAnim_ByMonsterType): the frame list column that Actor_LoadAttackRecord reads for actors past
-# the three characters. Neither value is a label of the animation codec, so its feed leaves them;
-# the tables from AttackAnim_ByMonsterType to the end of AttackTable_TypeE0 keep their distance: one piece.
+# the three characters. Neither value is a label of the animation codec, so its feed leaves them.
+# The same weapon kind 13 takes AttackAnim_Choose (C1:E4C5 `lda f:AttackAnim_ByWeaponType,x`, X = kind * 40 + choice) past
+# the 8 weapon types to D1:0688-06AF, inside AttackAnim_ByMonsterType. The tables from AttackAnim_ByWeaponType to the end of
+# AttackTable_TypeE0 keep their distance: one piece.
 ptrfield D0:0F67 ptr16 bank=D1 stride=16 count=3
 ptrfield D0:0F6B ptr16 bank=D1 stride=16 count=3
 ptrfield D0:0F6D ptr16 bank=D1 stride=16 count=3
-unit D1:05C0-D1:37CC
+unit D1:0480-D1:37CC
 # Map_LoadBgPalettes (C1:F657 `lda f:$CC8000,x`, X = (mapHeaderByte1 & $7F) * 210): the 210-byte map
 # palette sets; the lowest index read is 24 (Pal_Maps CC:93B0 = CC:8000 + 24 * 210, written as
 # Pal_Maps-24*210 in db/modules/field/operands.txt), index $7F runs into Map_TileGraphicsLists

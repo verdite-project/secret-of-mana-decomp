@@ -28,7 +28,7 @@ python tools/emu/setup.py                 # once: fetch Mesen 2.1.1 into tools/e
 python tools/emu/selftest.py              # 13 checks, about 5 minutes (--quick: 3)
 
 # everyday check of the moved ROMs: build them, make their start states, run the sample of jobs
-python tools/emu/movedcheck.py build/x    # or: make sample BUILD=build/x
+make sample BUILD=build/x                 # `python tools/emu/movedcheck.py build/x` leaves out the shuffled ROM
 
 # a run: power-on to the hero under control, with screenshots
 python tools/emu/run.py --rom baserom.sfc --inputs tools/emu/inputs/newgame.inp --shot-every 600
@@ -478,14 +478,14 @@ says `PARTIAL`.
 
 ### The sample
 
-Two choices of jobs are played on the rotate and the pad ROM instead of all jobs:
+Two choices of jobs are played on the rotate, the pad and the shuffle ROM (`shuffle=1`) instead of all jobs:
 
-| | Jobs | Frames per ROM | Time, 12 workers | File |
+| | Jobs | Frames per ROM | Time | File |
 |---|---:|---:|---|---|
-| `make sample`, for every day | 114 | 83,652 | 2 to 3 minutes (131 and 178 s) | `tools/emu/joblists/sample.txt` |
-| `make milestone` | 286 | 513,954 | 13 to 14 minutes (783 and 829 s) | `tools/emu/joblists/milestone.txt` |
+| `make sample`, for every day | 117 | 86,602 | 320 s with 6 workers in a new build directory; about half with 12 | `tools/emu/joblists/sample.txt` |
+| `make milestone` | 287 | 515,104 | about 20 minutes with 12 workers, from 783 and 829 s on two ROMs | `tools/emu/joblists/milestone.txt` |
 
-Each command builds both ROMs, makes the start states, plays the jobs and compares them with the recorded results
+Each command builds the three ROMs, makes the start states, plays the jobs and compares them with the recorded results
 (`tools/emu/movedcheck.py`; the times include all of that). The original's results and its start states are kept from one call to the next. It prints
 `SAMPLE`: it says nothing about the other jobs. `WORKERS=N` sets the number of emulators, which is the number of processors less two
 without it.
@@ -504,16 +504,16 @@ result, every file of `tools/snesdis/`, the plug-in, the profile, Python, the em
   `rare2_evilgate` needs 13,500. Five are identical on every moved ROM. `power_sword` differs on the rotate ROM in `ppu` in the 2,743 frames from
   1,896 (VRAM `$CD00-$CDFF` and `$CF00-$CFFF`, picture identical): slot 6 streamed from `00:CB00`, code, in the opening
   ([original-bugs.md](original-bugs.md)); and in 17 sound snapshots.
-- `cut.jsonl` (316 jobs): the first part of a job of the other lists, named `ID_cFRAMES`. Its results are from runs of their own (rotate and pad ROM), and
+- `cut.jsonl` (318 jobs): the first part of a job of the other lists, named `ID_cFRAMES`. Its results are from runs of their own (rotate, pad and shuffle ROM), and
   each is what the whole job's result says about those frames. The whole job stays in its list.
 
 #### How the jobs were chosen: faults put back
 
 A list that runs much code need not notice a wrong pointer in it. So the lists were chosen by what they catch.
-`tools/emu/joblists/faults.tsv` holds 71 relocation faults:
+`tools/emu/joblists/faults.tsv` holds 75 relocation faults:
 
-- 14 **known** ones: the gaps of [relocation.md](relocation.md) that had passed the static check of their time, each
-  put back alone on the current tree. The shifted builds still accept the 13 that a change of `db/`
+- 18 **known** ones: the gaps of [relocation.md](relocation.md) that had passed the static check of their time, each
+  put back alone on the current tree. The shifted builds still accept the 17 that a change of `db/`
   brings back (`held_frame` would need one in a codec, so it is only patched into the ROM); `make check` notices four: `tile_anim_moved` (`unreadfill.py --check`), and
   `unit_split`, `ring_window_texts` and `ring_frame_tiles` (a lint warning, a label nothing refers to);
 - 57 **made-up** ones of the same kinds (an address left at its old value in a register, a table, a long operand or a script; a wrong bank; a
@@ -525,13 +525,17 @@ a fault cannot catch it, so only the others are played. How often a job that rea
 Most are seen at once: 85 % within 30 frames of the first read. That is why a job can be cut soon after it has read
 something new, and why the rest of each list was filled with the starts of jobs that read the most address fields nothing before them reads.
 
-| Caught by | known (14) | made up, to choose by (29) | made up, to measure with (28) |
+| Caught by | known (18) | made up, to choose by (29) | made up, to measure with (28) |
 |---|---:|---:|---:|
-| the sample | 14 | 22 | 17 |
-| the milestone list | 14 | 22 | 22 |
-| any job of the four lists | 14 | 22 | 23 |
+| the sample | 18 | 22 | 17 |
+| the milestone list | 18 | 22 | 22 |
+| any job of the four lists | 18 | 22 | 23 |
 | no job | 0 | 7 | 5 |
 | for comparison: the 40 jobs chosen before by features and code, 158,900 frames | 9 | 17 | 12 |
+
+Four of the known ones, `world_dma_params`, `world_palette_tail`, `jabber_rest_offsets` and `attack_choice_kind_13`, exist on the shuffled ROM only; `fly_auto_1F04_c1150`,
+`bosses2_t5C_m08F_f1_s1_c570` and `bosses3b_t69_m145_f0_s3_c1230` are in the sample for them. The made-up ones were made for the rotate and the pad ROM and not
+measured on the shuffled one. The last row is from before the four.
 
 The last column is the honest one: of the 23 faults that any job catches and that played no part in the choice, the sample catches 17
 and the milestone list 22. The sample misses `rot_imm_fx_DCF994`, `rot_word_data_C8418C`, `pad_code_fx_C136CE`, `pad_imm_field_C2CED1`,
@@ -542,14 +546,14 @@ and the milestone list 22. The sample misses `rot_imm_fx_DCF994`, `rot_word_data
 the hardware never uses (C0:FFEC). Two are read without effect (C2:D8E6, C7:FA7C). In all, the address fields that change in a moved ROM and that a person or a rule had to
 find are 21,680; the sample reads 6,993 of them, the milestone list 11,095, all jobs 12,710 (`faults.py fields`). The
 other 8,970 rest on the static check alone. No layout moves anything into another bank, so a wrong bank byte cannot show in any of these ROMs;
-the made-up bank faults are words taken for an address in the wrong bank. The data-padded ROM is not played by either command
+the made-up bank faults are words taken for an address in the wrong bank. The counts are those of the rotate and the pad ROM. The data-padded ROM is not played by either command
 (`selection`, `unexecuted` and `extra` have results for it).
 
 The commands (`build/x/rot`, `build/x/pad` and `build/x/states` as for the 141 jobs above):
 
 ```
-python tools/emu/faults.py build tools/emu/joblists/faults.tsv build/x/f --rom rot=build/x/rot --rom pad=build/x/pad \
-       --shift rot=rotate --shift pad=pad=16,data=16                      # 71 ROMs with their start states: a quarter of an hour
+python tools/emu/faults.py build tools/emu/joblists/faults.tsv build/x/f --rom rot=build/x/rot --rom pad=build/x/pad --rom shuffle=build/x/shuffle \
+       --shift rot=rotate --shift pad=pad=16,data=16 --shift shuffle=shuffle=1    # 75 ROMs with their start states: a quarter of an hour
 python tools/emu/faults.py record tools/emu/joblists/{extra,selection,unexecuted,cut}.jsonl --states build/x/states      # what each job reads: 36 minutes
 python tools/emu/faults.py play tools/emu/joblists/faults.tsv tools/emu/joblists/sample.txt \
        --dir build/x/play --roms build/x/f --states build/x/states --first # one catch for each fault
@@ -561,7 +565,7 @@ and `--frames 550000 --code 0.02` for the milestone; the toolkit's docs/emulator
 belongs in `faults.tsv`, with a job that catches it in the sample.
 
 `rotate=256` was measured with the same faults: it catches fewer ([relocation.md](relocation.md#rotation-by-whole-pages)), so it is not
-part of the two commands. Its rows are in `cut_r256.tsv`, `selection_r256.tsv` and `unexecuted_r256.tsv`, for the jobs of the sample and the milestone list only:
+part of the two commands, and neither is `shuffle=1,keep=256` ([relocation.md](relocation.md#another-order-shuffle); rows of the sample in `*_k256.tsv`). Its rows are in `cut_r256.tsv`, `selection_r256.tsv` and `unexecuted_r256.tsv`, for the jobs of the sample and the milestone list only:
 `python tools/emu/movedcheck.py build/x --layout r256=rotate=256 --list tools/emu/joblists/milestone.txt`.
 
 The rows of the three standard layouts were recorded on ROMs that still had the original's checksum in the header; the `# rom` lines name today's ROMs, which differ
@@ -1086,7 +1090,8 @@ console itself runs at 60.1 frames per second.
 | `jobcmp.py`, 47 jobs of `unexecuted.jsonl` on three ROMs, 608,780 frames, 14 workers | 1,943 fps in total (313 s); at commit 3609ce3 1,338 fps (455 s), with the same records |
 | `jobcmp.py`, all 141 jobs of `unexecuted.jsonl` on three ROMs, 1,847,480 frames, 22 workers | 2,355 fps in total (784 s) |
 | `make sample` (114 jobs, 167,304 frames on two moved ROMs, 12 workers, the original stored) | 131 s; 178 s while other work ran on the machine: 13 s for the ROMs, then the jobs, with the start states of the moved ROMs made beside them; the first time in a new build directory 45 s more; 10 s when nothing changed |
-| `make milestone` (286 jobs, 1,027,832 frames, the same) | 783 s; 829 s with the start states made anew |
+| `make sample` (117 jobs on three moved ROMs, 259,806 frames, 6 workers, new build directory) | 320 s, of them 60 s for the ROMs and the start states of the original |
+| `make milestone` (286 jobs, 1,027,832 frames on two moved ROMs, 12 workers) | 783 s; 829 s with the start states made anew |
 | `goexplore.py`, 3 traced workers, including savestate loads | 210-240 fps in total |
 | trace reduction (numpy) | 3.6 million rows per second; a frame is 10,000-13,000 rows |
 | `flood.py` | 30 moves per second (`--step 6`), 50 (`--step 2`) |

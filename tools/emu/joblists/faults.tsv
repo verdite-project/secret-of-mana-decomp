@@ -16,6 +16,10 @@ ring_window_texts	known	rot	old D0:D595 2; old D0:D59C 2; old D0:D5B0 2	text add
 ring_frame_tiles	known	rot	old D0:CE09 2	base of a DMA source, left as a number
 controller_widget	known	rot	old C7:6E20 2	widget record address in a register, left as a number
 tile_anim_moved	known	rot	db modules.txt ~ data/tile_anim.s                   fixed => data/tile_anim.s	pointer words read as tile pages, not kept at their address
+world_dma_params	known	shuffle	db seeds.txt - unit C1:F8DE-C1:F8E5	seven register bytes read through one base, typed as a pointer and a word, moved apart
+world_palette_tail	known	shuffle	db seeds.txt - unit C6:4840-C6:5400	a palette copied one colour past its end, moved apart from what follows
+jabber_rest_offsets	known	shuffle	db seeds.txt - unit C2:5A39-C2:5A41	two named halves of one table, moved apart
+attack_choice_kind_13	known	shuffle	db seeds.txt ~ unit D1:0480-D1:37CC => unit D1:05C0-D1:37CC	a table read past its 8 weapon types by a type record with weapon kind 13, moved apart from the next
 rot_bank_worldmap_C0A0C5	choose	rot	bank C0:A0C5 C8	codec16
 rot_bank_menu_C033D6	measure	rot	bank C0:33D6 C2	ptr16
 rot_bank_data_D36BDC	choose	rot	bank D3:6BDC CA	codec16

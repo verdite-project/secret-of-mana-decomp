@@ -49,15 +49,16 @@ MATCH: build/default/som.sfc is byte-identical to baserom.sfc, SHA-1 8133041a363
 `--strict-assets` makes it an error when a codec range cannot be rebuilt from `assets/`
 (without it such a range falls back to the ROM slice). The build never overwrites an asset
 file you have edited. `python tools/lint.py` checks the database and should end with
-`0 error(s), 0 warning(s)`.
+`0 error(s), 1 warning(s)`; the one about `data/tilesets_c8.s` is known and no fault.
 
 The moved test ROMs of the relocation proof ([docs/relocation.md](docs/relocation.md)) build
-from the same tree with nothing else needed (`make moved` runs all three):
+from the same tree with nothing else needed (`make moved` runs all four):
 
 ```
 python tools/build.py --build-dir build/rot --shift rotate             # SHA-1 ba5fd97167d2ad1370f3d18bd86c509dc3120555
 python tools/build.py --build-dir build/pad --shift pad=16,data=16     # SHA-1 3b16c2be088da41b71896fd62a9dbee978cdb3da
 python tools/build.py --build-dir build/datapad --shift data=16        # SHA-1 c09ccb0d40e4ca109b1ef21c19d16c5a0b2e4f77
+python tools/build.py --build-dir build/shuffle --shift shuffle=1      # SHA-1 b83339ea7cd84e108ae3df0e88bb08a032f8a857
 ```
 
 ## Edit data and rebuild
@@ -100,7 +101,7 @@ Start at [docs/README.md](docs/README.md). The main pages:
 | Source files | 280 generated files in 20 subsystem directories (231 with code, 49 data only), plus 10 hand-maintained SPC700 driver files in `src/sound/spc/` (8 source, 2 include) |
 | Labels | 14,018, all named |
 | Comments | every one of the 3,648 routines has a header comment |
-| Symbols | 2,103 RAM symbols, 92 structs, 423 constants; `lint.py` reports 0 errors and 0 warnings |
+| Symbols | 2,103 RAM symbols, 92 structs, 423 constants; `lint.py` reports 0 errors and 1 warning, which is no fault ([docs/relocation.md](docs/relocation.md#what-is-proven)) |
 | Data | 377 codec ranges in ten codecs (1,888,113 bytes; the build's "from codecs" figure, 1,840,154, leaves out the 47,959 bytes of pointer fields inside them, which are written as lines of their own); 2,464 bytes in 26 small pieces are still raw `.incbin` from the ROM, each listed with what was checked in [docs/formats/README.md](docs/formats/README.md#what-is-still-raw) |
 | Relocation | shifted builds pass the static check; run-time behaviour compared in an emulator, see below |
 | Modding | `--mod` builds from edited assets; size changes need free space, see below |
@@ -114,11 +115,12 @@ Start at [docs/README.md](docs/README.md). The main pages:
 - **Shifted builds.** `--shift rotate` moves the first file of every movable area to its end
   (845,847 bytes moved); `--shift pad=16,data=16` inserts 16-byte gaps in the 7 areas that
   have room (46 insertions, 258,412 bytes moved). For both, every byte that differs from the
-  original, mapped through the layout map, lies in a symbolic field, every one of the 43,436
+  original, mapped through the layout map, lies in a symbolic field, every one of the 43,438
   symbolic fields that name a ROM address holds the address its target moved to, the
   re-compressed boot program decodes to the linked one, and the 6 address-alignment rules hold. Tables that the code indexes as one block,
   such as the two Wall Face eye tables whose words point into two banks, are `unit` ranges:
-  no insertion lands inside them.
+  no insertion lands inside them. `--shift shuffle=1` puts the routines and tables of each bank in another
+  order (514,383 bytes moved in 3,299 pieces, nearly every one next to another neighbour than before) and passes the same check.
 - **Emulator comparison.** The original and the rotated ROM were run with the same recorded
   input, 25,592 frames of play (title, new game, the opening, the sword, then 12,000 frames of
   seeded random play), and compared frame by frame. The picture and the stream of writes to the
@@ -289,11 +291,12 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | `make lint` | `python tools/lint.py`: database problems |
 | `make trace-check` | `python tools/dis/trace.py --check`: retraces from the seeds and prints `code map unchanged` when `db/` agrees |
 | `make fill-check` | `python tools/dis/unreadfill.py --check`: `db/unread_fill.txt` lists exactly the fill runs the padded builds need the emulator's evidence for |
-| `make shift-selftest` | `python tools/dis/shiftcheck.py selftest`: the check of the moved ROMs refuses each of 24 made-up faults (needs no ROM) |
-| `make check` | `trace-check`, `lint`, `fill-check`, `shift-selftest`, `unit-tests`, `build` |
-| `make moved` | the three moved test ROMs (rotate, pad, data-pad) into `$(BUILD)-rot`, `-pad`, `-datapad`, and the count of fields each one changed |
-| `make sample` | builds the rotate and pad ROM and plays a sample of the emulator jobs on them, compared with the original: 114 jobs chosen by the relocation faults they catch (about 3 minutes, a few seconds when the ROMs passed before; `tools/emu/setup.py` once) |
-| `make milestone` | the same with 286 jobs, which run nearly all the code that all jobs run (about 13 minutes) |
+| `make shift-selftest` | `python tools/dis/shiftcheck.py selftest`: the check of the moved ROMs refuses each made-up fault (25 cases, needs no ROM) |
+| `make edit-fields` | `python tools/formats/edited.py`: the codecs name every pointer of the ranges they write, as `db/` has them |
+| `make check` | `kit-verify`, `trace-check`, `lint`, `fill-check`, `shift-selftest`, `unit-tests`, `edit-fields`, `build` |
+| `make moved` | the four moved test ROMs (rotate, pad, data-pad, shuffle) into `$(BUILD)-rot`, `-pad`, `-datapad`, `-shuffle`, and the count of fields each one changed |
+| `make sample` | builds the rotate, pad and shuffle ROM and plays a sample of the emulator jobs on them, compared with the original: 117 jobs chosen by the relocation faults they catch (3 to 5 minutes, a few seconds when the ROMs passed before; `tools/emu/setup.py` once) |
+| `make milestone` | the same with 287 jobs, which run nearly all the code that all jobs run (about 20 minutes) |
 | `make jobs` | the same with every whole job (about 40 minutes) |
 | `make kit-verify` | `python tools/kit.py verify`: the copy of the toolkit in `tools/snesdis/` is unmodified |
 | `make clean` | delete the build directory |
@@ -407,11 +410,11 @@ Details, tested edits and limits: [docs/modding.md](docs/modding.md).
   - Five tileset runs read their last tiles from the start of bank C0 (code bytes), so a build
     that moves that code changes those tiles ([docs/formats/maps.md](docs/formats/maps.md)).
 - **Modding gaps.**
-  - The 45 graphics entries of the `D0:BC52` table are not pointer fields. A packed set-up
-    graphic that moves leaves them pointing at the old address; the build warns.
+  - The 45 graphics entries of the `D0:BC52` table keep the bank of a graphic in a byte of its own, a
+    number. The address word follows a packed graphic that moves; a graphic must not change its bank.
   - The `vm`, `misc`, `sound` and `tables` codecs, and graphics tiles and palettes, keep their
     sizes.
-  - `--mod` does not combine with `--shift`.
+  - `--mod` combines with `--shift rotate`, `pad` and `shuffle`, not with a fixed step (`rotate=256`, `keep=`).
 - **Raw bytes.** 2,464 bytes are still raw. Most are leftovers with no reader, padding, or an
   older copy of code; one is a 514-byte sine table typed in place.
 - **Not checked.**
