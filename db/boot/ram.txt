@@ -88,7 +88,7 @@
 7F:0052 2 crawlWindowTable scope=boot note=heap copy of the WH1 HDMA table 7E:5C53
 7F:0054 2 crawlSubScreenTable scope=boot note=heap copy of the TS HDMA table 7E:5C64
 7F:0056 13 crawlScrollTable scope=boot note=BG2VOFS HDMA table: 4 entries of line count + word, then 0
-7F:005D 2 crawlScrollFine scope=boot note=scroll word of the third band of crawlScrollTable: -8..0 while a line scrolls in
+7F:005D 2 crawlScrollFine part scope=boot note=scroll word of the third band of crawlScrollTable: -8..0 while a line scrolls in
 7F:0063 1 crawlLineCount scope=boot note=lines scrolled so far (Crawl_ScrollLine; $26-$2B end the crawl)
 7E:1D00 $41 picQuantTable scope=boot note=64 quantiser steps copied from 7E:5FCA, ended by a 0 at +$40 (Pic_Dequantise stops there)
 7E:0110 2 picDcLuma scope=boot note=DC value of the last luminance block (the next block's base)

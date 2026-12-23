@@ -1,4 +1,4 @@
-# Operand expressions derived by tools/dis/reloc.py (tools/snesdis/model/ptrs.py) -- do not edit.
+# Operand expressions derived by tools/dis/reloc.py (toolkit/snesdis/model/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C1:8621 .loword(Gfx_CasterTiles)  # ptrarg Y of the call at C1:862D
 C1:862A ^Gfx_CasterTiles  # ptrarg bank of the call at C1:862D

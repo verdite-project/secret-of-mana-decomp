@@ -163,8 +163,8 @@
 # --- world map row unpacker in RAM: WorldMap_InstallUnpacker copies WorldMap_RowUnpacker (49 bytes of code,
 # 64 copied) to $0B00; WorldMap_UnpackRowAt patches its two source operands and runs it with D = $0B00
 7E:0B00 $31 rowUnpackerRam       note=RAM copy of WorldMap_RowUnpacker (jsr $0B00 from WorldMap_UnpackRowAt); WorldMap_InstallUnpacker copies $40 bytes, so the ROM bytes after the routine also land on 7E:0B31-0B3F (the unpacker's work cells, set before each use)
-7E:0B01 2 unpackLiteralSrc       note=operand of the unpacker's first lda abs,y (each packed byte: a literal or a run header): the row's source pointer & $FF00 (Y = low byte)
-7E:0B17 2 unpackRunSrc           note=operand of the unpacker's second lda abs,y (byte of a run): the same page
+7E:0B01 2 unpackLiteralSrc       part note=operand of the unpacker's first lda abs,y (each packed byte: a literal or a run header): the row's source pointer & $FF00 (Y = low byte)
+7E:0B17 2 unpackRunSrc           part note=operand of the unpacker's second lda abs,y (byte of a run): the same page
 7E:0B3A 2 unpackRowStart         in=WorldMap_UnpackRowAt note=low byte of the row's source pointer (high byte cleared): Y for the unpacker
 7E:0B3A 2 unpackRunLength        in=WorldMap_RowUnpacker note=run byte & $3F: bytes after the first in the run (also subtracted from the byte count in X); stored as a byte, read as a word (ldy, sbc) whose high byte WorldMap_UnpackRowAt clears
 7E:0B3C 1 unpackRowBankBits      in=WorldMap_UnpackRowAt note=WorldMap_RowBanks byte for row / 8: bit (row & 7) selects bank $C7 over $C6

@@ -89,7 +89,7 @@ JOY_A                       $0080 Joypad
 JOY_X                       $0040 Joypad
 JOY_L                       $0020 Joypad
 JOY_R                       $0010 Joypad
-# Standard SNES register bits (the register names themselves are built in: tools/snesdis/hardware.py).
+# Standard SNES register bits (the register names themselves are built in: toolkit/snesdis/hardware.py).
 INIDISP_FORCE_BLANK         $80 Inidisp
 INIDISP_BRIGHTNESS_MAX      $0F Inidisp
 NMITIMEN_NMI                $80 Interrupts

@@ -1,6 +1,6 @@
 # For a milestone: `make milestone`.
 # Chosen by `faults.py choose` (docs/emulator.md, "Faults put back"). Lines: LIST ID  # what for: the faults it was
-# taken for, how many address fields it reads and how much code it runs that no job taken before does. 286 jobs, about 507194 frames per ROM.
+# taken for, how many address fields it reads and how much code it runs that no job taken before does. 287 jobs, about 515104 frames per ROM.
 cut.jsonl events1_ev_001_s1_c120  # 13 address fields first here; 575 bytes of code first here
 cut.jsonl evop_d_c120  # 111 address fields first here; 209 bytes of code first here
 cut.jsonl doors1_door_3FA_s1_c120  # 26 address fields first here; 12 bytes of code first here
@@ -287,3 +287,4 @@ cut.jsonl misc1_ev_4FD_credits_c11640  # 108 address fields first here; 1781 byt
 cut.jsonl power_sword_c11760  # rot_base_sound_C300F2; 107 address fields first here; 3372 bytes of code first here
 unexecuted.jsonl cast_lv2_all5  # 111 address fields first here; 128 bytes of code first here
 unexecuted.jsonl cast_lv8_all10  # 31 address fields first here; 18 bytes of code first here
+cut.jsonl fly_auto_1F04_c1150  # world_palette_tail

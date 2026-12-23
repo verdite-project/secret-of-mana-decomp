@@ -16,6 +16,7 @@ python tools/build.py --build-dir build/reloc --strict-assets          # MATCH
 python tools/build.py --build-dir build/reloc-rot --shift rotate       # first file of every non-fixed area moved to its end
 python tools/build.py --build-dir build/reloc-pad --shift pad=16,data=16   # 16-byte insertions where a bank has room
 python tools/build.py --build-dir build/reloc-datapad --shift data=16      # the same, only in front of data
+python tools/build.py --build-dir build/reloc-shuffle --shift shuffle=1    # routines and tables of each bank in another order
 
 # 3. run both ROMs with the same input and compare frame by frame (video, apu, spc, wram_safe)
 python tools/emu/compare.py --a baserom.sfc --b build/reloc-rot/som.sfc \
@@ -36,10 +37,10 @@ placed or is filler that was left out, and a byte that differs, after mapping th
 map, lies in a symbolic field, in codec ranges too. It checks the value of every symbolic field,
 changed or not: the original value is resolved to the byte it addresses, that byte is looked up in
 the map, and the field must hold the address found there. The re-compressed boot program must
-decode to the linked image, which is held to the same rules. `make moved` builds all three and
-prints which fields each build changed. The three builds need nothing beyond the tracked tree and give SHA-1 `ba5fd97167d2ad1370f3d18bd86c509dc3120555`
-(rotate), `3b16c2be088da41b71896fd62a9dbee978cdb3da` (pad) and
-`c09ccb0d40e4ca109b1ef21c19d16c5a0b2e4f77` (data-pad).
+decode to the linked image, which is held to the same rules. `make moved` builds all four and
+prints which fields each build changed. The builds need nothing beyond the tracked tree and give SHA-1 `ba5fd97167d2ad1370f3d18bd86c509dc3120555`
+(rotate), `3b16c2be088da41b71896fd62a9dbee978cdb3da` (pad), `c09ccb0d40e4ca109b1ef21c19d16c5a0b2e4f77` (data-pad) and
+`b83339ea7cd84e108ae3df0e88bb08a032f8a857` (shuffle).
 
 **The checksum in the header.** These builds once kept the original's checksum words; now they get their own. The ROMs
 were `291838f1df9fc882114a128f3a72ff64c601623b`, `cd9d5e329090868f26a8b98389a61569de97d579` and
@@ -173,7 +174,10 @@ All seeds were traced in the emulator. Their store sites are in the comments in
 
 On the current tree:
 - the default build gives MATCH (`--strict-assets`: 377 codec ranges, 0 from the ROM);
-- lint ends `lint: 0 error(s), 0 warning(s)`;
+- lint ends `lint: 0 error(s), 1 warning(s)`. The warning asks for `run=08` for `data/tilesets_c8.s`, because three pointers
+  (CB:405A on) hold bank `$08`, which shows only the upper half of a bank. They are read through bank `$C8`:
+  `Tileset_UnpackMetatiles` sets the bits of `$C0` in the bank byte before it stores it (C2:A07E-A085; `bank_without_base` in
+  `game.toml`), so the file may lie in the lower half. It does in the rotated ROM (C8:1740) and in the one rotated by whole pages (C8:6DF0);
 - `--mod` without changes gives the base SHA-1 (`MOD BUILD OK ... (identical to baserom.sfc)`).
 
 **Rotate build** (`--shift rotate`): 845,847 bytes moved, static check OK, 0 unexpected bytes,
@@ -249,12 +253,12 @@ ranges, 39 insertions in the same 7 areas, 261,424 bytes moved, static check OK;
 `c09ccb0d...`). All 892 jobs of the selection and the 141 later jobs ran on it: 879 identical, 154
 differ, all of known kinds, no relocation gap ([The data-padded ROM](#the-data-padded-rom)).
 
-**Fields the builds test.** 43,436 symbolic fields hold a ROM address or a part of one. Rotate
-changes the value of 27,386, pad of 7,797, data-pad of 7,950, together 27,387; every one is
-checked against its moved target. No build changes the other 16,049
-(`python tools/dis/shiftcheck.py coverage DIR DIR DIR --list FILE` lists them): 9,349 are relative
-branches that move together with their target, 61 are bank bytes (nothing changes bank), and the
-targets of 6,639 never move: they lie in fixed files, in the boot program and in a few files that
+**Fields the builds test.** 43,438 symbolic fields hold a ROM address or a part of one. Rotate
+changes the value of 27,386, pad of 7,797, data-pad of 7,950, shuffle of 14,438, together 27,452; every one is
+checked against its moved target. No build changes the other 15,986
+(`python tools/dis/shiftcheck.py coverage DIR DIR DIR DIR --list FILE` lists them): of 9,454 the target does move, but they are
+relative branches that move together with it (9,391) or bank bytes (63; nothing changes bank), and the
+targets of 6,532 never move: they lie in fixed files, in the boot program and in a few files that
 no build shifts. For those the check shows only that they still hold the original value.
 
 **Modified builds** (`--mod`, docs/modding.md):
@@ -339,7 +343,7 @@ bank C8, by keeping the area `fixed`.
   +$D. The codec feed types a column only where the value is an animation label, so these nine
   words stayed numbers. Fix: `ptrfield D0:0F67 / D0:0F6B / D0:0F6D ptr16 bank=D1 stride=16
   count=3`, and the `unit` that held `AttackAnim_ByMonsterType` and `Anim_WeaponOffsets`
-  (D1:05C0-2040) now runs to the end of `AttackTable_TypeE0` (D1:05C0-37CC), so the biased
+  (D1:05C0-2040) now runs to the end of `AttackTable_TypeE0` (D1:05C0-37CC; today from D1:0480, below), so the biased
   addresses and their tables keep their distance. The rotated ROM changed in exactly those 18
   bytes; the job is then identical in video and apu for 7,000 frames (spc differs in 5 frames,
   78-117, sound snapshot frames: kind 1 of "Differences that are not gaps"). The +$B / +$D words were typed from the code that reads the column
@@ -413,7 +417,7 @@ bank C8, by keeping the area `fixed`.
   identical. `RingMenu_BuildPalettes` reads past `RingMenu_IconColours` for an empty ring entry
   (D2:E180-E1A9, original-bugs.md); `unit D2:C900-D2:E536` should have kept the table and those
   bytes together, but the pad build moved D2:C900-DAB0 by +$B0 and D2:DB80-E536 by -$20. The
-  insertions respected the unit; the room for them did not: `plan_layout` (tools/snesdis/source/gen.py) took
+  insertions respected the unit; the room for them did not: `plan_layout` (toolkit/snesdis/source/gen.py) took
   fill bytes from a run inside the unit (D2:DAB0-DB80). Fill runs that overlap a `unit` are now
   never shrunk (also in the alignment step). Of the 15 units this was the only one split, in the
   pad build and in the data-pad build of the previous tree; none is split in the current rotate,
@@ -557,10 +561,34 @@ bank C8, by keeping the area `fixed`.
     identical before stay identical (47 of them boss fights whose code coverage reaches bank
     DB).
 
+- **Four ranges read past their own name.** Rotation and padding never parted them, so nothing showed; `shuffle=1` does.
+  - `World_LoadSpriteTiles` copies the 7 bytes of `World_SpriteDmaParams` (C1:F8DE-F8E4) through one base into the registers of DMA
+    channel 7. They are typed as 2 bytes, a pointer and a word.
+  - `World_LoadPalette` copies 15 rows of 15 colours, 450 bytes; `Pal_WorldAlt` (C6:4840) has 448. The last colour is
+    the first word of `WorldMap_Sky2Columns` (C6:4A00).
+  - `JabberHead_Return` and `JabberHead_PickSwayTarget` read `JabberHead_RestOffsetX` with index headIndex * 4: x of the second
+    head is at C2:5A3D, inside the range named `JabberHead_RestOffsetY`.
+  - `AttackAnim_Choose` (C1:E4C5) reads `AttackAnim_ByWeaponType` at weapon kind * 40 + choice. The table has 8 weapon types; a character
+    with one of the type records `$F6`-`$F8` has kind 13 and reads D1:0688-06AF, inside `AttackAnim_ByMonsterType`.
+  - Fix: `unit C1:F8DE-C1:F8E5`, `unit C6:4840-C6:5400`, `unit C2:5A39-C2:5A41`, and the unit from D1:05C0 now begins at D1:0480. The rotated,
+    padded and data-padded ROM are the same with and without the lines.
+  - Seen with each line taken out again (`world_dma_params`, `world_palette_tail`, `jabber_rest_offsets` and `attack_choice_kind_13` in
+    `tools/emu/joblists/faults.tsv`), one at a time, on the shuffled ROM:
+
+    | Fault | Job | What differs, apart from the recorded result |
+    |---|---|---|
+    | `world_dma_params` | `flight2_drum_s1_c960` | wrong sprite tiles on the world map: picture in 162 frames from 753 instead of 30 single ones |
+    | `world_palette_tail` | `fly_auto_1F04_c1150` | one wrong colour of the sky, CGRAM from frame 1,113 |
+    | `jabber_rest_offsets` | `bosses2_t5C_m08F_f1_s1_c570` | a head in the wrong place, picture in 299 frames from 160 |
+    | `attack_choice_kind_13` | `bosses3b_t69_m145_f0_s3_c1230` | another attack animation: sound from frame 1,165, picture from 1,166 |
+
+    The last one also changed `boss_greatviper_kill` (from 5,622) and `t2D_idle_c3240` (from 3,179). With the lines all of these give
+    picture and sound like the original, less the recorded single frames.
+
 ### Jobs run on both ROMs
 
 The recorded inputs execute under a third of the code. To compare code they do not reach, jobs
-of `tools/snesdis/emu/jobs.py` (a door, an event, a spell cast, a weapon, a landing from the flight, or
+of `toolkit/snesdis/emu/jobs.py` (a door, an event, a spell cast, a weapon, a landing from the flight, or
 a boss fight with poked state, each started from a save state) were run on the original and on
 a moved ROM, with per-frame hashes of the video, the writes to the sound CPU, the sound chip
 state, the map number, the picture memory (`ppu`: VRAM, CGRAM and OAM at each frame end) and a
@@ -1137,6 +1165,42 @@ with both lists:
 
 What it is good for: a difference on it is hardly ever timing, so each one can be read as "other bytes" at once. It suits a first run
 after a large change of `db/`, and as a third layout when a job differs on `rotate` and the question is "fault or timing?".
+
+### Another order: shuffle
+
+Rotation and padding leave nearly every piece next to its old neighbours, so a table read past its end still finds the right
+bytes. `--shift shuffle=1` puts the pieces of each bank in another order: `b83339ea7cd84e108ae3df0e88bb08a032f8a857`, 514,383 bytes
+moved in 3,299 pieces, 3,249 of which no longer have the same piece behind them (44 of 287 on the rotated ROM); static check OK. `shuffle=1,keep=256` does the same with pieces
+that move by whole pages, so the timing stays: `51cab335807a90e468450c6a6a62dbf97b296b35`, 311,296 bytes in 161 pieces.
+
+This is what found "Four ranges read past their own name" above. With them closed, the sample and the milestone list
+were played on it (`cut_shuffle.tsv`, `selection_shuffle.tsv`, `unexecuted_shuffle.tsv`): 85 of 117 and 202 of 287 jobs are identical in every
+channel, and every job met its requirement. The two lists together are 355 jobs; 106 differ, in ways known from the other layouts:
+
+| Kind | Jobs | How it was told |
+|---|---:|---|
+| a write or a picture on the other side of a line or a frame end (kinds 2, 3, 5, 6) | 40 | the picture differs in single frames, mostly by 1 to 6 pixels, or one VRAM or CGRAM write shows a frame earlier or later. Nine jobs without a like row on another layout were looked at write by write: the same registers get the same values, some clocks apart |
+| tileset past DF | 27 | each differing VRAM byte is that ROM's own byte at 000001-000ABF; up to 15 bytes a job were not placed by this search |
+| sound CPU alone, or one poll of the handshake (kinds 1, 7) | 20 | picture and picture memory identical |
+| tile page `$3F` | 6 | the same search: DC:FE7B, FE7F; for boss `$65` also DC:F980-F99F |
+| whole-frame lag | 3 | `bosses2_t58_m0A6_f15_s2` and `manabeast_dead` leave the original at the frame recorded on the data-padded ROM (390, 480), `roam_drift` at that of the rotated one (2,037) |
+| window colour triple | 3 | CGRAM `$3A`, `$3B`, `$3E`, `$3F` only |
+| guard box read | 2 | `bosses2_t70_m02E`, `bosses3b_t65_m13D` |
+| slot 6 from `00:CB00`; event opcode `$41` with piece 0; empty tile animation set of map `$1F0`; the original's crash | 1 each | the rows of the other layouts |
+| second Brambler spot | 1 | below |
+
+- **The second Brambler spot** (`bosses2_t68_m04F_f15_s2`, picture from frame 711) shows on no other layout. `Tropicallo_SpawnBramblers` looks the
+  second spot up with the pad's buttons as index ([original-bugs.md](original-bugs.md)); in this job the word is `$xx80` and the read goes to C2:4A47,
+  code of another routine. There the shuffled ROM has other code, so the Brambler comes up elsewhere. Nothing to enter in `db/`: any address in reach may be read.
+- **`shuffle=1,keep=256`** played the sample: 102 of 117 identical. The 15 others show stray reads of the kinds above and the event opcode `$41`. Of the four
+  gaps it shows only `world_palette_tail`, because it parts far fewer neighbours.
+- **The recorded inputs** ran on it too: `attract` (12,000 frames) is identical in every channel, sound CPU state and sound port reads included; `play_sword` (25,592) and
+  `status_screens` (15,156) are identical but for `ppu` in the frames recorded for the rotated ROM (slot 6, from 1,895). `shuffle=1,keep=256` and
+  `rotate=256` ran these and `play_blind` with the same result.
+
+**Which layouts are played every day.** `make sample` and `make milestone` play `rotate`, `pad` and `shuffle=1`. The first two catch the
+pointers that are missing, the third the neighbours that belong together. The two layouts with whole pages catch less and are kept for the question
+"fault or timing?"; their rows are there (`*_r256.tsv`, `*_k256.tsv`, the latter for the sample).
 
 ### What the jobs did, checked
 

@@ -260,7 +260,8 @@ screen there.
   a shifted build ([relocation.md](relocation.md)). The report warns about moved ranges that
   nothing in the database refers to; that is where such a pointer is most likely. Same-size edits
   are never affected. The static check of the shifted builds (every symbolic field against its moved
-  target) is not run on a `--mod` build, whose ranges also change in content.
+  target) runs on `--mod --shift rotate`, which builds the edited tree and moves it besides. Play that ROM and the one of `--mod`
+  alone with the same inputs: a pointer that nobody told the build about shows as a difference (below).
 - **A bank byte of its own does not follow.** Where the game keeps the bank of a pointer in a byte
   apart from the address word, the word follows the link and the bank byte is what the codec's text
   says: the 45 graphics entries at `D0:BC52` (bank at +0, address at +2; `setup/palettes.txt`) are such
@@ -275,7 +276,7 @@ screen there.
 - The ROM can be made larger and whole source files moved to the new banks with `--expand` and `--move`
   ([database.md](database.md#a-larger-rom)); the files whose bank the game holds in a number or a
   16-bit table are refused or listed.
-- `--mod` does not go with `--shift`, `--write-src` or `--no-assets`.
+- `--mod` does not go with `--write-src` or `--no-assets`, nor with `--shift rotate=256` or `keep=`: what follows a changed size moves by another distance.
 
 ## Proof: edits in the emulator
 
@@ -295,3 +296,14 @@ for the whole input.
 | **e.** map: piece `$007` (map `$080`, where the hero first gets control), row 31 cells 22-23 `$AC` -> `$18` | the maps codec lays the piece stream out anew: `MapPieces_*` CD:0000, CE:0000, CF:0000 same size, most bytes differ; nothing moves | newgame frame 7640: the two cells show the other metatile | newgame: video from 6972 (map `$080` on screen); SPC 13 single frames during that map load (timing); WRAM at 2376-2378 and 3408-3413 one byte, `7E:001D` (`$7C` -> `$7E`, the low byte of the piece read pointer: the piece moved 2 bytes), and from 6948 on. attract identical |
 | **f.** animation script: `sound $8B $0F` added to `anim_t20.00.up` (D1:5C02), the unreferenced script `unref_5DF9` (5 bytes) removed to make room | `Anim_Scripts` 38,145 -> 38,143 (-2), `BANK_D1` free 0 -> 2; the anim codec rewrote its tables (`Anim_CharAttackTables`, `Anim_MonsterTables`), the tables codec its script columns (`Stats_Spells`, `Stats_Items`); the graphics ranges after it (`D1:F118`, `D1:F5B0`, `D1:F600` in the layout of that build) moved -2. Without the removal (+3): **refused**, `BANK_D1` has no room | newgame: 5 more APU writes (the sound command) each time the animation plays: frames 1896, 2403, 2937, 3447 (story scenes) and every 20 frames from 6617 (bridge scene) | video identical over all 7,649 frames; WRAM 1395-1886 = animation pointers in actor records (relocated); the cumulative APU hash and count differ from 1896 by the added commands only. attract identical. Static: the anim and tables files re-extracted from the built ROM equal the edited ones (names derived from addresses aside); all 851 named anim pointers of the vm type table `D0:0000` point at the moved scripts |
 | **g.** sub-tables addressed by immediates: two shop messages, one made 7 bytes longer and one 7 bytes shorter (`misc/ring_messages_v2.txt`); a run added to `Menu_FileSelectTiles` and a block of `Menu_SliderTrackBlock` cut from 9 to 7 words (`misc/menus_v2.txt`) | `RingMenu_SettingStatusMasks` D9:FE12 and `Menu_Layouts` the same size, bytes inside moved; the immediates follow: C0:7B0D `#$FE2D` -> `#$FE34`, C0:2673 `#$76AF` -> `#$76B3`, C0:2648 `#$7703` -> `#$7707`, C0:26AB `#$77D1` -> `#$77D5`, C0:2630 `#$77C7` -> `#$77CB`, C7:6E1F `#$75D2` -> `#$75D6` | the shop (event jobs started from a party state) shows both edited messages | shop jobs: video differs only while the text box is open, APU identical; newgame (name entry): video and APU identical for 7,649 frames. The same ROM with C0:2674 patched back to the old `$76AF` (as if the reference had not followed): video differs from 1,105 |
+
+**Several edits of one tree, moved as well (2026-12-23).** One tree held an edit of each kind that brings pointers along: a line of event `$400`
+11 bytes longer (b), the two animation scripts (f), the menus and shop messages (g), two set-up sprite scripts 2 bytes longer each and map piece `$007` (e). 13 codec
+ranges change.
+
+- `--mod`: built. Without the set-up scripts and the map piece (8 changed ranges) the ROM is, byte for byte, the one an older version of the build made that found the pointers by
+  comparing old and new bytes.
+- `--mod --shift rotate` and, for the 8 ranges, also `pad=16,data=16` and `shuffle=1`: built, each byte and each pointer the build knows checked.
+- newgame (7,649 frames), the edited ROM against the edited and rotated one: picture, sound writes (131,344) and all 3,147,465 port reads
+  identical; sound snapshots differ in 16 frames and picture memory in 2,743, the two kinds that the unedited rotated ROM shows there too
+  ([relocation.md](relocation.md#differences-that-are-not-gaps)).

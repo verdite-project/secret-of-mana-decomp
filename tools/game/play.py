@@ -1,6 +1,6 @@
 """play.py -- seeded pseudo-random play of Secret of Mana, for `random` lines and jobs.
 
-Generators of pad masks, one per frame (tools/snesdis/emu/explore.py); tools/game/emu.py registers them.
+Generators of pad masks, one per frame (toolkit/snesdis/emu/explore.py); tools/game/emu.py registers them.
 """
 from snesdis.emu.inputs import BIT, DIRS8, _hold, _press, parse_buttons
 

@@ -1,4 +1,4 @@
-# Operand expressions derived by tools/dis/reloc.py (tools/snesdis/model/ptrs.py) -- do not edit.
+# Operand expressions derived by tools/dis/reloc.py (toolkit/snesdis/model/ptrs.py) -- do not edit.
 # A hand-written operands.txt line for the same address always wins. After `#`: the evidence.
 C1:E7A2 EventScripts_Low  # banktable runtime reads C9:0000-C9:07A8, inside the object at C9:0000
 C1:E7AE EventScripts_High  # banktable runtime reads CA:0000-CA:07FE, inside the object at CA:0000

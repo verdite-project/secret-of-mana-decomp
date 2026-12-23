@@ -37,7 +37,7 @@ database, `_ROMREAD` another record of ROM reads, `_COV_MERGED_DIR` another plac
 
 ## Addresses
 
-`tools/snesdis/mapping.py` is the only place that turns a CPU address into a file offset or back. The
+`toolkit/snesdis/mapping.py` is the only place that turns a CPU address into a file offset or back. The
 database writes every ROM address in its canonical bank:
 
 | map | ROM the CPU sees | canonical |
@@ -55,7 +55,7 @@ database writes every ROM address in its canonical bank:
   coprocessor (DSP, SuperFX, SA-1, S-DD1, SPC7110, ...), a header that names another map than the
   profile, and a size that is not a whole number of 32 KB.
 
-`python -m unittest discover -s tools/snesdis/tests -t tools` (part of `make check`) tests the conversion at the
+`python -m unittest discover -s toolkit/snesdis/tests -t toolkit` (part of `make check`) tests the conversion at the
 boundaries of every map with made-up ROMs.
 
 ## Plug-ins
@@ -66,7 +66,7 @@ compare ROMs, trace them, and play jobs made of RAM writes and inputs
 ([emulator-harness.md](emulator-harness.md#what-belongs-to-the-game)).
 
 **`codecs`**: a module with `CODECS`, an instance of a subclass of `snesdis.codec.registry.Codecs`
-(`tools/snesdis/codec/registry.py`):
+(`toolkit/snesdis/codec/registry.py`):
 
 | member | meaning |
 |---|---|
@@ -78,6 +78,7 @@ compare ROMs, trace them, and play jobs made of RAM writes and inputs
 | `padding(codec)` | byte that may follow a shorter built file in a modified build, or `None` |
 | `renames()` | renamed text labels, per codec |
 | `pointer_fields(rom)` | 16-bit words in codec ranges that the codec writes from labels |
+| `edited_fields(codec, address, data, tree)` | for `--mod`: every pointer in the new bytes of an edited range, as `(offset, target)`, or `None`; the target is an address of the original or `(start of a codec range, offset in its new bytes)` |
 | `label_files(database)`, `text_labels(codec, rom, tree)` | labels the codec provides |
 
 **`overlays`**: a module with `PACKINGS = {"lz": packing}`. The name is the second word of an `overlay`
@@ -88,7 +89,7 @@ and put into its slot, and the link is repeated until it is stable. The slot is 
 with `image=NAME`.
 
 **`emulator`**: a module with `GAME`, an instance of a subclass of `snesdis.emu.game.EmuGame`
-(`tools/snesdis/emu/game.py`, which describes every member): how to reach a playable state, the named start
+(`toolkit/snesdis/emu/game.py`, which describes every member): how to reach a playable state, the named start
 states, extra job actions, job fields and requirement kinds, input profiles that read the game's RAM,
 and which number says where the player is. `sources` names further files whose change can alter a
 result: the stored results of the original ROM are keyed by them.
@@ -106,4 +107,4 @@ python tools/build.py --build-dir build/first   # must print MATCH
 python tools/build.py --build-dir build/moved --shift rotate
 ```
 
-`tools/snesdis/tests/toyrom.py` holds a complete small example, with LoROM banks, save RAM, a RAM hook and traps.
+`toolkit/snesdis/tests/toyrom.py` holds a complete small example, with LoROM banks, save RAM, a RAM hook and traps.

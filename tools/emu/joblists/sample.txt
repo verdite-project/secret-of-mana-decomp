@@ -1,6 +1,6 @@
 # Sample for everyday changes: `make sample`.
 # Chosen by `faults.py choose` (docs/emulator.md, "Faults put back"). Lines: LIST ID  # what for: the faults it was
-# taken for, how many address fields it reads and how much code it runs that no job taken before does. 114 jobs, about 83032 frames per ROM.
+# taken for, how many address fields it reads and how much code it runs that no job taken before does. 117 jobs, about 86602 frames per ROM.
 cut.jsonl doors1_door_3FA_s1_c120  # 26 address fields first here
 cut.jsonl doors1_door_096_s1_c120  # 24 address fields first here
 cut.jsonl evop_d_c120  # 113 address fields first here
@@ -115,3 +115,6 @@ unexecuted.jsonl menu_select_revert  # controller_widget
 cut.jsonl bosses2_t62_m198_f7_s2_c4238  # packed_stream_end
 cut.jsonl bosses2_t71_m115_f0_s2_c5130  # 161 address fields first here
 selection.jsonl bosses2_t66_m077_f0_s1  # held_frame; 21 address fields first here
+cut.jsonl fly_auto_1F04_c1150  # world_palette_tail
+cut.jsonl bosses2_t5C_m08F_f1_s1_c570  # jabber_rest_offsets
+cut.jsonl bosses3b_t69_m145_f0_s3_c1230  # attack_choice_kind_13

@@ -171,7 +171,7 @@
 7E:00BA 2 leaderActor         note=actor offset of the character the others follow (Party_FollowLeader)
 7E:00BC 1 entityCount         note=entries in entityTable (Entity_LoadList; hangs above 48)
 7E:C800 $300 entityTable      of=EntityRecord note=16 bytes x 48 map entities: +0 state (1 listed, $81 spawned), +2 object offset, +7 flags, +8..+F the map record
-7E:E802 3 entityListPointer   note=long address of the map's entity list; Map_LoadHeader stores the bank with a 16-bit store (C0:C512), which also writes 7E:E805 (no other use)
+7E:E802 3 entityListPointer   part note=long address of the map's entity list; Map_LoadHeader stores the bank with a 16-bit store (C0:C512), which also writes 7E:E805 (no other use)
 # --- entity list copy
 7E:000D 3 entityRecordPtr        in=Entity_LoadList,Object_ClearAll,Entity_CopyList,Entity_CopyRecord note=long pointer to the next 8-byte record of the map's entity list (entityListPointer; bank stored by Entity_LoadList), +8 per record
 # --- Entity_SavePosition / Entity_StorePosition

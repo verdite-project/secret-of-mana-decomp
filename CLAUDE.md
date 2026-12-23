@@ -131,11 +131,12 @@ Before naming a RAM address, search the whole database for an existing name for 
 (`python tools/show.py --refs <address>` and grep `db/`) and reuse it. The direct page
 and data bank are repointed constantly, so a RAM name needs its context.
 
-The tools that know nothing about this game are the package `tools/snesdis/`, a copy of a toolkit
-that has its own repository; the files at `tools/*.py`, `tools/dis/`, `tools/spc700/` and most of
-`tools/emu/` only call it (`python -m snesdis` with `tools/` as the current directory lists the
-commands). Do not edit the copy: `python tools/kit.py verify`, part of `make check`, fails when a file
-of it differs. Change the toolkit, then `python tools/kit.py sync DIR`. Pages that the
-package's messages name are the toolkit's: its `docs/profile.md` is `docs/game-profile.md` here, its
-`docs/emulator.md` is `docs/emulator-harness.md`. What belongs to this game is
+The tools that know nothing about this game are the package `toolkit/snesdis/`, in the git submodule
+`toolkit/` (github.com/verdite-project/snesdis, a fixed commit); the files at `tools/*.py`,
+`tools/dis/`, `tools/spc700/` and most of `tools/emu/` only call it (`python tools/snesdis.py` lists the
+commands). Do not edit it here: `python tools/kit.py verify`, part of `make check`, fails when it
+differs from the pinned commit. Change the toolkit in its own repository, then `python tools/kit.py
+sync`. In a new worktree run `git submodule update --init`. The toolkit's manuals are in
+`toolkit/docs/`; for this game read `docs/game-profile.md` (its `profile.md`) and
+`docs/emulator-harness.md` (its `emulator.md`). What belongs to this game is
 in `tools/formats/`, `tools/game/`, `tools/emu/{joblists,inputs}/` and the scripts beside them.

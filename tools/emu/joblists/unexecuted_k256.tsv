@@ -1,0 +1,4 @@
+# rom 51cab335807a90e468450c6a6a62dbf97b296b35
+# id	frames	video	apu	spc	map	ppu	spcio
+menu_select_revert	3700	=	=	=	=	431@2288	=
+roam_side	1700	=	=	=	=	=	=

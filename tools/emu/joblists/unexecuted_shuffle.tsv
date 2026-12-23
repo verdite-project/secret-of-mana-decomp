@@ -1,0 +1,11 @@
+# rom b83339ea7cd84e108ae3df0e88bb08a032f8a857
+# id	frames	video	apu	spc	map	ppu	spcio
+manabeast_dead	10500	9374@480	8033@2215	8416@482	530@5204	8275@2212	859@1722
+boss_greatviper_kill	10000	=	=	=	=	9936@65	=
+monst0100_m045	2500	=	=	=	=	2437@64	=
+cast_lv2_all5	14000	=	=	=	=	=	=
+cast_lv8_all10	14000	=	=	=	=	=	=
+menu_select_revert	3700	=	=	=	=	431@2288	=
+defeat_lv48	3000	=	=	1@577	=	=	=
+roam_side	1700	18@457	2@1089	86@452	=	=	=
+hexas_proj_all	3800	=	=	=	=	=	=

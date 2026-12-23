@@ -45,7 +45,7 @@
 7E:1880 32 ringEntryWords         note=entry word per entry (low byte icon, high byte icon palette), $FFFF ends; Debug_ShowLeaderPosition keeps its four hex digits in the first bytes
 7E:18C0 $C0 ringEntrySprites      note=12 RingEntrySprite records; also icon ids from callers of Icons_UploadList
 7E:18C0 $40 iconTileBuffer        scope=ringIcons note=one 3bpp tile being converted
-7E:1900 $80 iconBuffer            note=one 16x16 icon in 4bpp: top two tiles, then bottom two
+7E:1900 $80 iconBuffer            part note=one 16x16 icon in 4bpp: top two tiles, then bottom two
 7E:19CE 2 ringSavedStack          note=stack pointer at RingMenu_Run, restored to leave from a full-screen menu
 7E:186A 2 equipListEntry          note=X of RingMenu_GetInventoryList kept by RingMenu_SelectEquipment: offset of the selected inventory list (polarX inside RingMenu_PolarToScreen)
 7E:186C 2 equipListSlot           note=Y of RingMenu_GetInventoryList: equipment slot pointer, copied into equipSlotPtr while RingMenu_RefreshOwners runs (polarY inside RingMenu_PolarToScreen)

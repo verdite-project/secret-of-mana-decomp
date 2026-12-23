@@ -284,7 +284,7 @@ address is inside an instruction, or in the middle of a data row).
 ## RAM symbols: `ram.txt`
 
 ```
-# <address> <size in bytes> <name> [scope=NAME[,NAME...] | in=WHERE[,WHERE...]] [of=Struct] [note=free text]
+# <address> <size in bytes> <name> [part] [scope=NAME[,NAME...] | in=WHERE[,WHERE...]] [of=Struct] [note=free text]
 7E:1D01 3 textStreamPtr
 7E:A162 1 dialogueState
 7E:0006 2 tileCount        scope=mapLoader
@@ -301,6 +301,8 @@ address is inside an instruction, or in the middle of a data row).
 - Names are `lowerCamelCase` and unique in the whole database. The same address with the
   same name in two files is fine; the same address with two names is an error: use the
   name that is already there.
+- `part` after the name says that it lies inside a larger symbol of the same scope on purpose. The innermost name
+  wins; without the word `lint.py` warns and names both.
 - `scope=NAME` restricts a symbol to code ranges that declare `scope=NAME` in
   `context.txt`. Use it for scratch locations that mean different things in different
   routines (most of the low direct page). A scoped symbol wins over an unscoped one at the
@@ -324,7 +326,7 @@ address is inside an instruction, or in the middle of a data row).
   - Direct-page operands (`lda z:$12`): only where the range has a `D=` context. The game
     moves D constantly (object records, stack frames), so nothing is assumed.
 - Hardware registers have their standard names built in (`INIDISP`, `NMITIMEN`, `A1T0L`,
-  ...; `tools/snesdis/hardware.py`). Do not define them.
+  ...; `toolkit/snesdis/hardware.py`). Do not define them.
 - `python tools/show.py 7E:1D01` (or the name) lists every instruction that reads or writes
   the address under those rules; `python tools/show.py --dp 12 --module <module>` lists
   direct-page uses of `$12` regardless of context, to help find the context.
@@ -539,7 +541,7 @@ with the name: `sta z:@fillByte`, `lda z:@address+1` (the high byte of the word 
   position k + nn; every such operand in the line's code whose byte lies in the position range
   is written with the name (`sbc @price,s`, `(@name,s),y` for a pointer, `@price+1,s` for the high
   byte). S is tracked from the routine's start along its flow by the register analysis
-  (`tools/snesdis/model/regs.py`: pushes, pulls, `TSC/SBC #n/TCS`, `PLD`; a call keeps S), so one line
+  (`toolkit/snesdis/model/regs.py`: pushes, pulls, `TSC/SBC #n/TCS`, `PLD`; a call keeps S), so one line
   covers the routine although the same cell is `$01,s` after one push and `$03,s` after two.
   An instruction whose S is not known (reached with two depths, after a `TCS` of an unknown
   value, or not reached from the routine's start) is never named; the line reports it.
@@ -654,9 +656,9 @@ hand-written line always wins over a generated one.
 
 | Generated file | Hand-written counterpart | Written by |
 |---|---|---|
-| `context.auto.txt` | `context.txt` | `tools/snesdis/model/regs.py`: static propagation of D and DB |
-| `operands.auto.txt` | `operands.txt` | `tools/snesdis/model/ptrs.py`: pointer immediates, with the evidence after `#` |
-| `data.auto.txt` | `data.txt` | `tools/snesdis/model/ptrs.py`: pointer tables inside data / codec ranges |
+| `context.auto.txt` | `context.txt` | `toolkit/snesdis/model/regs.py`: static propagation of D and DB |
+| `operands.auto.txt` | `operands.txt` | `toolkit/snesdis/model/ptrs.py`: pointer immediates, with the evidence after `#` |
+| `data.auto.txt` | `data.txt` | `toolkit/snesdis/model/ptrs.py`: pointer tables inside data / codec ranges |
 
 ```
 python tools/dis/reloc.py            # regenerate the three files in every module
@@ -764,7 +766,8 @@ field (`why` = "misc codec label words").
 |---|---|
 | `ptrarg <routine> X\|Y\|A\|$cell bank=A.lo\|A.hi\|BB\|$addr` | the routine takes a ROM pointer in that register (or RAM cell: the last `ld? #imm / st? $cell` before the call); the immediate loaded into it before each call (or jump into it) is a pointer, the bank comes from A's low/high byte, a constant bank or the last store to `$addr` (with `$cell` and `bank=A.lo`, the `lda #BB` before the call is written `#^Label` too); the walk back stops where the register is changed otherwise |
 | `ptrimm <site> bank=BB` | the 16-bit operand of the instruction at `site` (immediate or absolute) is an address in bank `BB`; write the data flow that proves the bank in the comment; `BB` = `7E`/`7F` names an address inside the boot program (overlay) |
-| `ptrfield <addr> ptr16\|ptr24 [bank=BB\|bankat=+N\|bankat=-N] [stride=N count=K]` | pointer fields found by hand (written to `data.auto.txt`); `bankat=-2` takes each entry's bank from the ROM byte 2 before the word (records that keep bank and address apart, e.g. `SetupGfx_Entries` D0:BC52) |
+| `ptrfield <addr> ptr16\|ptr24 [bank=BB\|bankat=+N\|bankat=-N] [base=BB\|lin=BB] [flags=MASK] [stride=N count=K]` | pointer fields found by hand (written to `data.auto.txt`); `bankat=-2` takes each entry's bank from the ROM byte 2 before the word (records that keep bank and address apart, e.g. `SetupGfx_Entries` D0:BC52). For a `ptr24` that does not hold the address itself: `base=BB`, its third byte is the bank minus `BB`; `lin=BB`, it counts banks of 32 KB from `BB`; `flags=$800000`, these bits are no part of the address. This game has none |
+| `notptr <range>` | nothing in the range is a pointer: `reloc.py` guesses no table there |
 | `wramptr <ram> ptr16\|ptr24\|ptrlo bank=BB [stride=N count=K]` | a WRAM cell that holds a ROM address in bank `BB` (`ptr24`: bank from the cell, write `bank=00`; `ptrlo`: only the low byte is left). Not used by the build: input of `tools/emu/wramptr.py decl` for copies its data-flow rules cannot follow; evidence (store sites, trace) in the comment |
 | `wramstack <ram>-<ram> [banks=BB,..]` | stack memory for `tools/emu/wramptr.py`: return addresses, long pointers, pushed addresses in the listed banks and saved flags are accepted there |
 | `entry <addr> [D=..] [DB=..]` | documented entry convention (interrupts, VM handlers) |
@@ -790,6 +793,9 @@ python tools/build.py --build-dir build/<name>-shift --shift pad=16,data=16    #
 python tools/build.py ... --shift pad=16,areas=BANK_C1+BANK_C2      # only these areas (names from shift-report.txt)
 python tools/build.py ... --shift pad=16,at=C6:4000                 # only before these addresses
 python tools/build.py ... --shift rotate                            # move the first file of each area to its end
+python tools/build.py ... --shift rotate=256                        # the same, every distance a multiple of 256
+python tools/build.py ... --shift shuffle=1                         # the routines and tables of each bank in another order (the number picks the order)
+python tools/build.py ... --shift shuffle=1,keep=256                # the same, every distance a multiple of 256
 python tools/build.py ... --shift pad=16,cdl=FILE                  # fill-run evidence from this CDL, see below
 ```
 
@@ -801,7 +807,11 @@ docs/relocation.md, "How to run the proof"). `cdl=FILE` (a Mesen code/data log o
 ROM) decides from that log instead, `cdl=none` takes no such run. Most banks are
 full, so `pad` reaches only some areas (the report says `no room` for those without a free byte;
 an area with room for only some insertions takes the ones that fit, in address order); `rotate`
-needs no room and moves something in every area that is not `fixed`.
+needs no room and moves something in every area that is not `fixed`. `shuffle` needs none either, and it is
+the one that parts neighbours: a table read past its end, or from the address of the one before it, needs a `unit` line to stay whole there.
+
+A ROM of a shifted or modified build is called `som.unchecked.sfc`, its map `shift-map.unchecked.tsv`, until the build has passed,
+and they keep these names when it has not. `--moved [NAME=SPEC ...]` builds several in one call, in `<build-dir>-NAME`.
 
 A shifted build is checked statically (`tools/dis/shiftcheck.py`, report in
 `<build>/shift-report.txt`) and prints `SHIFTED BUILD OK` only when:
@@ -1031,7 +1041,10 @@ in a `fixed` file or inside a `unit`, or growth beyond the free space of the are
 at its end, then `$00`/`$FF` padding runs inside it), stops the build with a message naming
 the range, the area and the byte counts; no ROM is written then. A normal build (no `--mod`)
 never sees `SOM_MOD`, sees `SOM_ASSETS` only when `--assets` is given, and behaves as
-described above. The manual for modders,
+described above. Where the pointers of an edited range are, the codecs say themselves
+(`edited_fields` in `tools/formats/plugin.py`, `tools/formats/edited.py`): the text form names them. `make edit-fields`, a part of
+`make check`, compares what they say about the unedited data with the database. For the other codecs the build compares old and new bytes, and
+stops when a pointer lies between two edits of one range. The manual for modders,
 with what can grow and what cannot: [modding.md](modding.md).
 
 ### The extraction record: `<tree>/.extracted/`
@@ -1102,7 +1115,8 @@ file and nearest label. Exit status is 0 only on `MATCH`.
 | `-q` | print only the result line |
 | `--write-src` | also write the source tree to top-level `src/`, the committed copy of the generated source (refresh it with a change to the database); a normal build never touches `src/`. |
 | `--mod` | modified build from the asset tree as it is, not compared with `baserom.sfc` ([Modified builds](#modified-builds---mod), [modding.md](modding.md)) |
-| `--shift SPEC` | a build with moved code and data, checked against the original ([relocation.md](relocation.md)); `none` moves nothing (for `--move`) |
+| `--shift SPEC` | a build with moved code and data, checked against the original ([relocation.md](relocation.md)); `none` moves nothing (for `--move`). With `--mod` the edited game is moved too |
+| `--moved [NAME=SPEC ...]` | several shifted builds in one call, in `<build-dir>-NAME`; the last line and the exit status speak for all |
 | `--expand SIZE` | with `--shift` or `--mod`: an output ROM of this size, a larger one the mapping allows (`0x400000`). The size byte and the checksum of the header are set |
 | `--move FILE=BANK` | put a source file into one of the added banks (`data/maps.s=E0`; repeatable). Without `--expand` the size is `[output] expand` of `game.toml` ([below](#a-larger-rom)) |
 | `--assets DIR` | the asset tree to build from (default `assets/`); with `--mod` the tree to build the changed game from |
@@ -1116,7 +1130,7 @@ python tools/build.py --build-dir build/<name> --mod --expand 0x400000 --move da
 `--move` takes a whole source file out of its bank; the space it leaves goes to the files that stay.
 Everything the database knows to be an address in the file follows it. The build refuses:
 
-- a `fixed` file, a file that runs in a mirror bank, and a bank the larger size does not add;
+- a `fixed` file, and a bank the larger size does not add (a file with `run=` runs in the same mirror of its new bank);
 - a move after which a 16-bit pointer or operand would need two banks: a table with `bank=` of a file
   that stays, code that reads the file with its own data bank.
 
@@ -1143,7 +1157,7 @@ no merge elsewhere.
 
 A build takes about 2 s (incremental; only files whose source changed are reassembled) and
 about 3-4 s from clean. If the assembler or linker reports an error the build prints it
-with the file and line of the generated source: that is a generator bug in `tools/snesdis/source/gen.py`
+with the file and line of the generated source: that is a generator bug in `toolkit/snesdis/source/gen.py`
 (the generator is supposed to reject anything in the database that cannot assemble).
 
 To try database changes without touching the shared `db/`, copy it and point `SOM_DB` at

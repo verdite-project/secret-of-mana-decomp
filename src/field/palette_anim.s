@@ -408,7 +408,7 @@ PaletteAnim_SetupEntry:
     .a16
     lda #.loword(PaletteAnim_Kind3StrayTarget)
     sta z:blendTargetPtr
-    lda #$0001
+    lda #^PaletteAnim_Kind3StrayTarget
     sta z:blendTargetPtr+2
     bra @buildSteps
 @kind4Target:

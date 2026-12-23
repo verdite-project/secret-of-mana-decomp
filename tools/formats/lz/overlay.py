@@ -1,4 +1,4 @@
-"""The packings of the programs that run from RAM (tools/snesdis/build/overlays.py): the boot program is an LZ
+"""The packings of the programs that run from RAM (toolkit/snesdis/build/overlays.py): the boot program is an LZ
 stream of the game's format (docs/formats/lz.md)."""
 import os
 import sys

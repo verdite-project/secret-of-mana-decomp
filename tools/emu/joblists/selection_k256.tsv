@@ -1,0 +1,7 @@
+# rom 51cab335807a90e468450c6a6a62dbf97b296b35
+# id	frames	video	apu	spc	map	ppu	spcio
+doors1_door_14C_s1	1200	=	=	=	=	1139@62	=
+events1_ev_424_s1	600	=	=	=	=	=	=
+doors1_door_1C6_s1	1200	=	=	=	=	1056@145	=
+bosses2_t66_m077_f0_s1	7000	=	=	=	=	=	=
+events1_ev_2FB_s1	600	=	=	=	=	=	=
