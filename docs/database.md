@@ -326,7 +326,7 @@ address is inside an instruction, or in the middle of a data row).
   - Direct-page operands (`lda z:$12`): only where the range has a `D=` context. The game
     moves D constantly (object records, stack frames), so nothing is assumed.
 - Hardware registers have their standard names built in (`INIDISP`, `NMITIMEN`, `A1T0L`,
-  ...; `tools/snesdis/hardware.py`). Do not define them.
+  ...; `toolkit/snesdis/hardware.py`). Do not define them.
 - `python tools/show.py 7E:1D01` (or the name) lists every instruction that reads or writes
   the address under those rules; `python tools/show.py --dp 12 --module <module>` lists
   direct-page uses of `$12` regardless of context, to help find the context.
@@ -541,7 +541,7 @@ with the name: `sta z:@fillByte`, `lda z:@address+1` (the high byte of the word 
   position k + nn; every such operand in the line's code whose byte lies in the position range
   is written with the name (`sbc @price,s`, `(@name,s),y` for a pointer, `@price+1,s` for the high
   byte). S is tracked from the routine's start along its flow by the register analysis
-  (`tools/snesdis/model/regs.py`: pushes, pulls, `TSC/SBC #n/TCS`, `PLD`; a call keeps S), so one line
+  (`toolkit/snesdis/model/regs.py`: pushes, pulls, `TSC/SBC #n/TCS`, `PLD`; a call keeps S), so one line
   covers the routine although the same cell is `$01,s` after one push and `$03,s` after two.
   An instruction whose S is not known (reached with two depths, after a `TCS` of an unknown
   value, or not reached from the routine's start) is never named; the line reports it.
@@ -656,9 +656,9 @@ hand-written line always wins over a generated one.
 
 | Generated file | Hand-written counterpart | Written by |
 |---|---|---|
-| `context.auto.txt` | `context.txt` | `tools/snesdis/model/regs.py`: static propagation of D and DB |
-| `operands.auto.txt` | `operands.txt` | `tools/snesdis/model/ptrs.py`: pointer immediates, with the evidence after `#` |
-| `data.auto.txt` | `data.txt` | `tools/snesdis/model/ptrs.py`: pointer tables inside data / codec ranges |
+| `context.auto.txt` | `context.txt` | `toolkit/snesdis/model/regs.py`: static propagation of D and DB |
+| `operands.auto.txt` | `operands.txt` | `toolkit/snesdis/model/ptrs.py`: pointer immediates, with the evidence after `#` |
+| `data.auto.txt` | `data.txt` | `toolkit/snesdis/model/ptrs.py`: pointer tables inside data / codec ranges |
 
 ```
 python tools/dis/reloc.py            # regenerate the three files in every module
@@ -1157,7 +1157,7 @@ no merge elsewhere.
 
 A build takes about 2 s (incremental; only files whose source changed are reassembled) and
 about 3-4 s from clean. If the assembler or linker reports an error the build prints it
-with the file and line of the generated source: that is a generator bug in `tools/snesdis/source/gen.py`
+with the file and line of the generated source: that is a generator bug in `toolkit/snesdis/source/gen.py`
 (the generator is supposed to reject anything in the database that cannot assemble).
 
 To try database changes without touching the shared `db/`, copy it and point `SOM_DB` at

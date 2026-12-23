@@ -1,5 +1,5 @@
 """Where the pointers of an edited codec range are: `edited_fields` for `build.py --mod` (plugin.py; the hook is described in
-tools/snesdis/codec/registry.py).
+toolkit/snesdis/codec/registry.py).
 
 Without it the build compares the old bytes of a range with the new ones, and a pointer between two edits stops it. The codecs
 here know better, because a pointer is a name in their text:

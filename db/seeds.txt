@@ -96,7 +96,7 @@ seed C2:8F20 m16 x16 t1          # run at C1:6500 (called through JMP ($0233), r
 seed C2:D3F9 m16 x16 t1          # spawn at C1:6237; JMP ($D401,X) over 3 words; entered from bank C2
                                  # code through JMP ($0276) and calls bank C2 code ($D411-: JSR into $5xxx)
 
-# Data pointers passed in registers (tools/snesdis/model/ptrs.py writes the operand expressions):
+# Data pointers passed in registers (toolkit/snesdis/model/ptrs.py writes the operand expressions):
 # LZ decompressor, docs/formats/lz.md: X = source address, A low byte = source bank.
 ptrarg C1:0014 X bank=A.lo
 ptrarg C1:4C30 X bank=A.lo

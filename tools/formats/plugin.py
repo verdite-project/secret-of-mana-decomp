@@ -1,4 +1,4 @@
-"""The codecs of this game for the generic tools (tools/snesdis/codec/registry.py, game.toml [plugins] codecs)."""
+"""The codecs of this game for the generic tools (toolkit/snesdis/codec/registry.py, game.toml [plugins] codecs)."""
 import os
 import sys
 
@@ -14,7 +14,7 @@ from snesdis.c816 import to_off         # noqa: E402
 
 class GameCodecs(registry.Codecs):
     names = ("anim", "event", "gfx", "lz", "maps", "misc", "setup", "sound", "tables", "vm")
-    sources = ("tools/formats", "tools/snesdis/codec", "tools/snesdis/spc700")    # shared code the codecs use
+    sources = ("tools/formats", "toolkit/snesdis/codec", "toolkit/snesdis/spc700")    # shared code the codecs use
     whole = ("lz", "gfx")                             # a picture or a stream per range
     labels_command = "python tools/formats/codeclabels.py write"
 

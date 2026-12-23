@@ -417,7 +417,7 @@ bank C8, by keeping the area `fixed`.
   identical. `RingMenu_BuildPalettes` reads past `RingMenu_IconColours` for an empty ring entry
   (D2:E180-E1A9, original-bugs.md); `unit D2:C900-D2:E536` should have kept the table and those
   bytes together, but the pad build moved D2:C900-DAB0 by +$B0 and D2:DB80-E536 by -$20. The
-  insertions respected the unit; the room for them did not: `plan_layout` (tools/snesdis/source/gen.py) took
+  insertions respected the unit; the room for them did not: `plan_layout` (toolkit/snesdis/source/gen.py) took
   fill bytes from a run inside the unit (D2:DAB0-DB80). Fill runs that overlap a `unit` are now
   never shrunk (also in the alignment step). Of the 15 units this was the only one split, in the
   pad build and in the data-pad build of the previous tree; none is split in the current rotate,
@@ -588,7 +588,7 @@ bank C8, by keeping the area `fixed`.
 ### Jobs run on both ROMs
 
 The recorded inputs execute under a third of the code. To compare code they do not reach, jobs
-of `tools/snesdis/emu/jobs.py` (a door, an event, a spell cast, a weapon, a landing from the flight, or
+of `toolkit/snesdis/emu/jobs.py` (a door, an event, a spell cast, a weapon, a landing from the flight, or
 a boss fight with poked state, each started from a save state) were run on the original and on
 a moved ROM, with per-frame hashes of the video, the writes to the sound CPU, the sound chip
 state, the map number, the picture memory (`ppu`: VRAM, CGRAM and OAM at each frame end) and a

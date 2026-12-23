@@ -1,4 +1,4 @@
-"""Secret of Mana for the emulator tools (tools/snesdis/emu/game.py, game.toml [plugins] emulator).
+"""Secret of Mana for the emulator tools (toolkit/snesdis/emu/game.py, game.toml [plugins] emulator).
 
 **How an action is started** -- by the event VM itself, so the game's own code does the work:
 a short VM script is written to WRAM `$7E:0140` (below the field engine's stack, which stays in

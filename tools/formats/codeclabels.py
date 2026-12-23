@@ -41,7 +41,7 @@ names (and the same codec text label, which tools/modbuild.py matches) for old a
   gfx     none: the ranges are pictures and palettes; frame records carry no text labels.
   lz      none (one blob per range).
 
-The database loader (tools/snesdis/db.py `_load_codec_labels`) reads db/assets/labels/*/labels.txt
+The database loader (toolkit/snesdis/db.py `_load_codec_labels`) reads db/assets/labels/*/labels.txt
 as labels with a lower precedence than db/modules/*/labels.txt (Label.codec set); tools/lint.py
 checks that the files are up to date; a --mod build (tools/modbuild.py `codec_label_corr`) runs
 the providers on the edited texts to place the labels of an edited layout.

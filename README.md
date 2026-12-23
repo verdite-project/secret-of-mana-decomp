@@ -31,11 +31,18 @@ WAV files, and a modified game can be built from them.
 
 ## Build and verify
 
+The tools that know nothing about this game are the toolkit [snesdis](https://github.com/verdite-project/snesdis), a git submodule at a
+fixed commit. Clone with `--recursive`; GitHub's "Download ZIP" leaves `toolkit/` empty and does not build.
+
 ```
+git clone --recursive https://github.com/verdite-project/secret-of-mana-disasm
+cd secret-of-mana-disasm
 python tools/setup.py                        # once: fetch cc65 V2.19 source (pinned SHA-256), build ca65 and ld65 into tools/ext/cc65
 cp /path/to/your/rom.sfc baserom.sfc         # your ROM, at the top of the tree
 python tools/build.py --build-dir build/default --strict-assets
 ```
+
+When `toolkit/` is empty (a clone without `--recursive`, a new worktree), and after a pull that changed it: `git submodule update --init`.
 
 The build loads `db/`, generates the source under `build/default/src`, extracts `assets/` from
 the ROM if it is missing, runs each codec's build step, assembles, links
@@ -298,7 +305,7 @@ The Makefile has the same commands (`BUILD ?= build/default`):
 | `make sample` | builds the rotate, pad and shuffle ROM and plays a sample of the emulator jobs on them, compared with the original: 117 jobs chosen by the relocation faults they catch (3 to 5 minutes, a few seconds when the ROMs passed before; `tools/emu/setup.py` once) |
 | `make milestone` | the same with 287 jobs, which run nearly all the code that all jobs run (about 20 minutes) |
 | `make jobs` | the same with every whole job (about 40 minutes) |
-| `make kit-verify` | `python tools/kit.py verify`: the copy of the toolkit in `tools/snesdis/` is unmodified |
+| `make kit-verify` | `python tools/kit.py verify`: the toolkit in `toolkit/` is the pinned commit, unmodified |
 | `make clean` | delete the build directory |
 
 `trace.py --check` exits with status 1 when the code map would change or the trace runs into

@@ -35,9 +35,9 @@ shift-selftest:
 
 # address conversion of every cartridge mapping, and the other tests that need no ROM
 unit-tests:
-	$(PYTHON) -m unittest discover -s tools/snesdis/tests -t tools
+	$(PYTHON) -m unittest discover -s toolkit/snesdis/tests -t toolkit
 
-# tools/snesdis/ is the toolkit's package, unmodified (tools/snesdis.version)
+# toolkit/ is the toolkit (a git submodule) at the pinned commit, unmodified
 kit-verify:
 	$(PYTHON) tools/kit.py verify
 

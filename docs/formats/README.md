@@ -61,7 +61,7 @@ derived from the code that reads them (the rules are in the docstrings of those 
 that still carries an address (an item a later edit adds) would be published without a name
 (the label exists, the generator gives it the automatic name). Texts written before those names
 (`Menu_MagicLevelsBlock`, `obj0_list_D09A`) are translated through the same tables. The generator
-reads these files (`tools/snesdis/db.py` `_load_codec_labels`). Labels named after the lowest
+reads these files (`toolkit/snesdis/db.py` `_load_codec_labels`). Labels named after the lowest
 object type that uses a table or tile pool use the monster's name when the type is a monster
 with a unique name in the game's string table (`AnimTable_BuzzBee`, `Gfx_ObjTiles_ShadowX1`;
 `tables/names.py` `type_label_names`); other types keep the number (`AnimTable_Type90`).

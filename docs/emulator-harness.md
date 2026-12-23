@@ -97,7 +97,7 @@ emulation core `MesenCore.dll` is packed inside it, so `setup.py` runs
 user interface is created. Needs the .NET 8 desktop runtime. `setup.py --dest DIR` unpacks
 somewhere else (that is how the script itself was tested).
 
-The harness does **not** drive `Mesen.exe`. `tools/snesdis/emu/mesen.py` loads `MesenCore.dll`
+The harness does **not** drive `Mesen.exe`. `toolkit/snesdis/emu/mesen.py` loads `MesenCore.dll`
 into the Python process with ctypes and calls the same flat C interface the Mesen front
 end uses. Reasons:
 
@@ -214,7 +214,7 @@ Buttons: `A B X Y L R Up Down Left Right Select Start`, joined with `+`. A pad l
 `python tools/emu/inputs.py compact A.inlog B.inlog -o route.inp` turns logs into
 `hold`/`wait` lines; `python tools/emu/inputs.py frames SCRIPT` prints a script's length.
 
-`random` plays seeded pseudo-random input (`tools/game/play.py`; `buttons`, for any game, in `tools/snesdis/emu/explore.py`): `blind` walks,
+`random` plays seeded pseudo-random input (`tools/game/play.py`; `buttons`, for any game, in `toolkit/snesdis/emu/explore.py`): `blind` walks,
 attacks, opens ring menus, confirms and cancels without looking at the game; `explore`
 also reads the hero's position to notice that it is blocked and prefers ground it has not
 stood on. A script with an `explore` segment depends on emulated RAM; `compare.py`
@@ -492,7 +492,7 @@ without it.
 
 **What passed is not played again.** A change of names, comments or documents leaves the moved ROMs as they were. The command always builds
 them; when they and everything else the verdict depends on (shift maps, the lists with every job, input script and recorded
-result, every file of `tools/snesdis/`, the plug-in, the profile, Python, the emulator core) are those of a run that passed, it says
+result, every file of `toolkit/snesdis/`, the plug-in, the profile, Python, the emulator core) are those of a run that passed, it says
 `PASSED BEFORE, NOTHING PLAYED` and ends after about 10 seconds. `FORCE=1` plays all the same. The notes are in `build/emu/passed/`.
 
 **The lists.** The jobs come from four files, each with its results on the moved ROMs beside it:
@@ -722,8 +722,8 @@ with the state before the instruction runs:
 ```
 
 10,000-13,000 rows per frame. The "file" it writes to is a Windows named pipe
-(`tools/snesdis/emu/tracer.py`): a worker process reads the stream, cuts it into blocks of one
-million rows, reduces each block with numpy (`tools/snesdis/emu/traceagg.py`, about 3.6 million
+(`toolkit/snesdis/emu/tracer.py`): a worker process reads the stream, cuts it into blocks of one
+million rows, reduces each block with numpy (`toolkit/snesdis/emu/traceagg.py`, about 3.6 million
 rows per second) and merges the result. Nothing is written to disk until the end. A
 per-instruction Lua callback was not used: it cannot see D, DB or P, and it is much
 slower than native trace rows.
@@ -788,7 +788,7 @@ kept in the text form: `count` is per address.
 
 `python tools/emu/coverage.py report [--findings FILE --reach FRAGMENT]` (`dbreport.py`)
 compares both sets with the **current database code map** (`db/modules/*/code.txt` read
-through `tools/snesdis/db.py`: ranges, tiers, M/X; instruction starts are decoded from each
+through `toolkit/snesdis/db.py`: ranges, tiers, M/X; instruction starts are decoded from each
 range's entry state, following `REP`/`SEP`) and writes to `build/emu/coverage/`:
 `dbreport.txt` (per module: static bytes by tier, executed in the legit set and in legit +
 forced, executed bytes that are not code, and summaries), `dbfindings.tsv` (`kind  address
