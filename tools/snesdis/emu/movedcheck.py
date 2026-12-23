@@ -1,10 +1,11 @@
 """movedcheck.py -- do the moved ROMs still behave like the original? One command from the tree to the verdict.
 
     python tools/emu/movedcheck.py DIR [--sample | --list LIST] [--layout NAME=SPEC ...] [--workers N]
-                                   [--force] [--fresh-base] [--keep-roms]
+                                   [--force] [--fresh-base] [--keep-roms] [--wram]
 
 Default: the profile's sample ([emulator] sample) on two moved ROMs, `rot=rotate` and
-`pad=pad=16,data=16`. In DIR:
+`pad=pad=16,data=16`; in a ROM without free space, where padding moves no code, `shuffle=shuffle=1` in place of the second.
+In DIR:
 
     <name>/         the ROM of each layout, `tools/build.py --shift SPEC` (built anew each time,
                     unless --keep-roms)
@@ -38,6 +39,7 @@ import sys
 import time
 
 from snesdis import cli
+from snesdis.build.build import MOVED, instead
 from snesdis.cli import command
 from snesdis.emu.env import P, ROM, ROOT
 
@@ -62,6 +64,13 @@ def finish(ps, what, logs):
         with open(bad[0], encoding="utf-8", errors="replace") as f:
             print("".join(f.readlines()[-25:]))
         raise SystemExit("%s failed: %s" % (what, bad[0]))
+
+
+def said(log):
+    if not os.path.exists(log):                 # --keep-roms, and the ROM came without its log
+        return ""
+    with open(log, encoding="utf-8", errors="replace") as f:
+        return f.read()
 
 
 def expected_files(lst, name):
@@ -118,23 +127,37 @@ def main(argv=None):
     ap.add_argument("--force", action="store_true", help="play although these very ROMs passed before, and results that are there")
     ap.add_argument("--fresh-base", action="store_true", help="play the original too, and compare with its stored results (implies --force)")
     ap.add_argument("--keep-roms", action="store_true", help="do not build a ROM that is there")
+    ap.add_argument("--wram", action="store_true", help="work RAM has to be the same too, without the ranges of [emulator] wram_exclude (jobcmp.py)")
     a = ap.parse_args(argv)
     lists = [os.path.abspath(l) for l in a.list]
     if not lists:
         if not P.sample:
             raise SystemExit("the profile names no sample ([emulator] sample): give --list")
         lists = [P.at(*P.sample.split("/"))]
-    layouts = dict(x.split("=", 1) for x in a.layout) or {"rot": "rotate", "pad": "pad=16,data=16"}
+    layouts = dict(x.split("=", 1) for x in a.layout) or dict(MOVED)
     d = os.path.abspath(a.dir)
     os.makedirs(os.path.join(d, "states"), exist_ok=True)
     t0 = time.time()
     roms = {n: os.path.join(d, n, P.output("sfc")) for n in layouts}
+    log = lambda n: os.path.join(d, "build_%s.log" % n)
     new = [n for n in layouts if not (a.keep_roms and os.path.exists(roms[n]))]
-    together([command("build", "--build-dir", os.path.join(d, n), "--shift", layouts[n], "-q") for n in new], "building the moved ROMs",
-             [os.path.join(d, "build_%s.log" % n) for n in new])
+    building = {n: start(command("build", "--build-dir", os.path.join(d, n), "--shift", layouts[n], "-q"), log(n)) for n in new}
+    for n in list(layouts):
+        if n in building:
+            building[n].wait()
+        other = None if a.layout else instead(n, said(log(n)))
+        if other:
+            m, spec, why = other
+            print("%s %s: %s (%s) in its place" % (n, why, m, spec))
+            del layouts[n], roms[n]
+            layouts[m], roms[m] = spec, os.path.join(d, m, P.output("sfc"))
+            if not (a.keep_roms and os.path.exists(roms[m])):
+                together([command("build", "--build-dir", os.path.join(d, m), "--shift", spec, "-q")], "building the moved ROMs", [log(m)])
+        elif n in building:
+            finish([building[n]], "building the moved ROMs", [log(n)])
     for n in layouts:
         print("%-4s %s  %s" % (n, jobcmp._sha(roms[n]), layouts[n]), flush=True)
-    inputs = inputs_of(lists, layouts, roms)
+    inputs = dict(inputs_of(lists, layouts, roms), wram=a.wram)
     force = a.force or a.fresh_base
     before = None if force else passed(inputs)
     if before:
@@ -170,7 +193,7 @@ def main(argv=None):
         cmd = command("emu jobcmp", "run", lst, out, "--states", os.path.join(d, "states"))
         for n, r in roms.items():
             cmd += ["--b", "%s=%s" % (n, r)]
-        cmd += (["--workers", str(a.workers)] if a.workers else []) + (["--fresh-base"] if a.fresh_base else []) + (["--wait-states"] if making else [])
+        cmd += (["--workers", str(a.workers)] if a.workers else []) + (["--fresh-base"] if a.fresh_base else []) + (["--wait-states"] if making else []) + (["--wram"] if a.wram else [])
         run = start(cmd, os.path.join(out, "run.txt"))
         while run.poll() is None:
             if any(p.poll() for p in making):       # a state that is never made would be waited for without end
@@ -189,7 +212,7 @@ def main(argv=None):
             known = all(os.path.exists(f) for f in files)
             same = known and all(jobcmp.load_expect(f)[1] == jobcmp._sha(roms[n]) for f in files)
             r = subprocess.run(command("emu jobcmp", "summary", out, "--list", lst, "--b", n) + (["--expect", "auto"] if known else []) +
-                               (["--other-rom"] if known and not same else []),
+                               (["--other-rom"] if known and not same else []) + (["--wram"] if a.wram else []),
                                cwd=ROOT, stdout=subprocess.PIPE, text=True)
             lines = r.stdout.splitlines()
             show = [l for l in lines if "[EXPECTED" in l or "FAILED" in l or "ERROR" in l]
@@ -203,7 +226,7 @@ def main(argv=None):
             rc = rc or r.returncode
         print("results: %s" % out)
     if rc == 0:
-        if inputs_of(lists, layouts, roms) == inputs:       # nothing was edited while it ran
+        if dict(inputs_of(lists, layouts, roms), wram=a.wram) == inputs:       # nothing was edited while it ran
             note_passed(inputs, time.time() - t0)
         else:
             print("a file changed while this ran: the result is not kept for the next time")

@@ -122,12 +122,32 @@ class LoRom(unittest.TestCase):
             self.assertRegex(f.read(), r"(?m)^82:8000\t83:0000\t828000$")
         self.assertNotIn("nothing moved", out)
 
+    def test_start_and_length_of_a_unit(self):
+        """`unit <start> +<n>` is a range as in every other line, not its first byte; more words behind it are an error."""
+        g = self.prepare(seeds=["unit 82:FF00 +$100"])
+        self.build("pad", "SHIFTED BUILD OK", "--shift", "pad=16,data=16")
+        with open(os.path.join(g.root, "build", "pad", "shift-report.txt"), encoding="utf-8") as f:
+            self.assertRegex(f.read(), r"BANK_82 +no room")
+        for line in ("unit 82:FF00 $100", "filler 82:FF00 +$80 +$80", "unit"):
+            g.write("db/seeds.txt", "\n".join([*SEEDS, line, ""]))
+            code, out = g.run("lint")
+            self.assertNotEqual(code, 0)
+            self.assertIn("want: %s <range>" % line.split()[0], out)
+
     def test_a_pointer_line_without_effect_is_said(self):
-        """A pointer inside bytes typed as numbers stays a number: lint names both lines."""
+        """A pointer inside bytes typed as numbers stays a number, right in its place and wrong when it moves: lint names both
+        lines, and no build passes."""
         g = self.prepare(seeds=["ptrfield 82:8004 ptr16 bank=82"])
         self.assertNotIn("has no effect", g.run("lint")[1])
-        g.write("db/modules/data/data.txt", "82:8000-82:8010 bytes\n")
-        self.assertIn("ptrfield 82:8004 has no effect: data.txt:1 types", g.run("lint")[1])
+        for typed in ("82:8000-82:8010 bytes", "82:8004 +2 words cols=1"):
+            g.write("db/modules/data/data.txt", typed + "\n")
+            code, out = g.run("lint")
+            self.assertEqual(code, 1, out)
+            self.assertRegex(out, r"db/seeds\.txt:\d+: error: ptrfield 82:8004 has no effect: data\.txt:1 types")
+            for args in ((), ("--shift", "rotate")):
+                code, out = g.run("build", "--build-dir", "build/dead", *args)
+                self.assertEqual(code, 1, out)
+                self.assertIn("NOT OK", out)
 
     def test_nothing_moved_is_said(self):
         self.prepare()
@@ -162,6 +182,16 @@ class LoRom(unittest.TestCase):
                 self.assertEqual(program[0], 0xAF)
                 self.assertEqual(rom[(target >> 16 & 0x7F) * 0x8000 + (target & 0x7FFF):][:4], b"\x34\x12\x78\x56")
                 self.assertNotEqual(program[1:4], g.rom[0x18002:0x18005])
+        # packed again it takes two bytes more: too much for its slot, but not with --mod
+        g.write("packing.py", PACKING.replace("for b in data)\n\n", "for b in data) + bytes(0 if data[1:4] == %r else 2)\n\n" % bytes(
+            b ^ 0xFF for b in g.rom[0x18002:0x18005])))
+        g.write("tree/none.txt", "")
+        code, out = g.run("build", "--build-dir", "build/no", "--shift", "rotate")
+        self.assertEqual(code, 2, out)
+        self.assertIn("packs to 10 bytes; its slot holds 8", out)
+        rom, _labels, out = self.build("grown", "SHIFTED BUILD OK", "--shift", "rotate", "--mod", "--assets", "tree", "--map")
+        self.assertIn("(8 of 10 bytes) decodes to the linked image", out)
+        self.assertIn(bytes([7, 0xAF ^ 0xFF]), rom)
 
     def test_lost_code_is_reported(self):
         g = self.prepare()

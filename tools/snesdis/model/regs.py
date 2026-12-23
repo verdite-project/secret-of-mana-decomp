@@ -1,6 +1,6 @@
 """Static propagation of the direct-page register D and the data bank register DB.
 
-    rc = RegContexts(prog, asserts)
+    rc = RegContexts(prog, asserts, entries)
     rc.run()
     rc.d[off], rc.db[off]      final value per instruction offset (see below)
 
@@ -27,15 +27,20 @@ D and DB are small sets of possible values ({D0, $0000} where paths differ). Aft
 state is the callee's summary: the set of its D/DB at every return, with "P" for "the value it
 was called with". The entry value of a context is the join of the values at all its call
 sites; contexts with no static caller take theirs from an assertion (`entry` lines in
-db/seeds.txt, hand-written context.txt at the entry address), otherwise unknown. The value at
+db/seeds.txt, hand-written context.txt at the entry address), otherwise unknown. A context line inside
+a routine that gives only one of D and DB leaves the other to the flow (`_silent`). The value at
 an instruction is the join, over the contexts that reach it, of its symbolic value evaluated
 with that context's entry values.
+
+The contexts are analysed callees first (`_ranks`), so each one once; again only where routines
+call each other in a circle.
 
 An RTS/RTL with S not back at its entry value jumps to a pushed address and is not a return.
 Paths after `TCS`/`TXS` from an unknown value (a long jump into another activation) are kept
 apart, and their returns do not count as returns of the routine.
 """
 import collections
+import heapq
 
 from snesdis.c816 import OPS, to_off, canon
 
@@ -53,6 +58,9 @@ A_WRITERS = frozenset(op for op in range(256) if OPS[op][0] in (
     (OPS[op][0] in ("ASL", "LSR", "ROL", "ROR", "INC", "DEC") and OPS[op][1] == "acc"))
 X_WRITERS = frozenset(op for op in range(256) if OPS[op][0] in ("LDX", "TAX", "TSX", "TYX", "PLX", "INX", "DEX"))
 Y_WRITERS = frozenset(op for op in range(256) if OPS[op][0] in ("LDY", "TAY", "TXY", "PLY", "INY", "DEY"))
+# instructions that leave everything the analysis follows as it is
+NEUTRAL = frozenset(op for op in range(256) if OPS[op][0] in ("STA", "STX", "STY", "STZ", "TSB", "TRB", "BIT", "NOP", "SEI", "CLI", "SED", "CLD", "CLV") or
+                    (OPS[op][0] in ("INC", "DEC") and OPS[op][1] != "acc"))
 D0 = frozenset(("D0",))
 B0 = frozenset(("B0",))
 A0 = ("A0",)                    # what A held at the entry: `pha : plb : rtl` sets DB to an argument
@@ -226,10 +234,12 @@ def adjust_s(st, new_s):
 
 # ---------------------------------------------------------------- analysis
 class RegContexts:
-    def __init__(self, prog, asserts=None):
-        """asserts: {entry offset: {"D": int, "DB": int}} entry states taken as given."""
+    def __init__(self, prog, asserts=None, entries=()):
+        """asserts: {entry offset: {"D": int, "DB": int}} entry states taken as given; entries: those of them
+        that an `entry` line names, so the code is entered there whatever flows into it."""
         self.p = prog
         self.asserts = asserts or {}
+        self.entries = set(entries)
         self.d = {}
         self.db = {}
 
@@ -255,7 +265,7 @@ class RegContexts:
                 slot_targets[p.immptr_slot[site]].add(tgt)
             j = site + p.insn[site].ln
             while j in p.insn and OPS[p.insn[j].op][0] in ("STA", "STX", "STY") and \
-                    OPS[p.insn[j].op][1] in ("a", "ax", "ay"):
+                    OPS[p.insn[j].op][1] in ("a", "ax", "ay", "al", "alx"):
                 slot_targets[p.insn[j].val].add(tgt)
                 j += p.insn[j].ln
         self.ijump_sites = {}
@@ -288,7 +298,7 @@ class RegContexts:
             if o is not None and o < p.n and p.kind[o] == 1:
                 roots.add(o)
                 (strong if tier <= 1 else self.heuristic).add(o)
-        for t in p.table_targets:                  # handler immediates, pointer tables typed to=code
+        for t in p.table_targets | p.table_places:      # handler immediates, pointer tables typed to=code
             if p.kind[t] == 1:
                 roots.add(t)
         roots -= jt
@@ -338,6 +348,9 @@ class RegContexts:
         op = ins.op
         m, x = ins.m, ins.x
         nxt = off + ins.ln
+        if op in NEUTRAL:
+            succ.append((nxt, st))
+            return
         if op == 0x20 or op == 0x22:
             tg = [ins.tgt] if ins.tgt is not None and p.kind[ins.tgt] == 1 else []
             succ.append((nxt, self._call_state(st, tg, off, calls)))
@@ -373,7 +386,7 @@ class RegContexts:
             size, bank, code = p.db.copargs.get(canon(off), (0, 0, []))
             after = self._call_state(st, (), off, calls)
             to = [] if size is None else [nxt + size]
-            for (a, n) in code:
+            for (a, n, bank) in code:
                 o = to_off(a)
                 v = int.from_bytes(p.img[o:o + n], "little")
                 to.append(to_off(v if n == 3 else bank << 16 | v))
@@ -554,6 +567,8 @@ class RegContexts:
                 old = states.get(k)
                 if old is None:
                     states[k] = s2
+                elif old is s2:
+                    continue
                 else:
                     j = join_state(old, s2)
                     if j.key() == old.key():
@@ -619,6 +634,63 @@ class RegContexts:
                     out.append((off, why, st.s, st.stk))
         return sorted(set(out), key=lambda t: t[0])
 
+    # ------------------------------------------------------------ order of the contexts
+    def _leads_to(self, off):
+        """Instructions the one at `off` leads to, by flow or by a call, whatever the registers hold."""
+        p, ins = self.p, self.p.insn[off]
+        op = ins.op
+        out = list(self.site_table.get(off, ((), False))[0])
+        if op in (0x20, 0x22, 0x4C, 0x5C, 0x80, 0x82) or op in COND:
+            if ins.tgt is not None:
+                out.append(ins.tgt)
+            if op in (0x4C, 0x5C, 0x80, 0x82):
+                return out
+        elif op in (0x00, 0x02):
+            succ = []
+            self._step(off, ins, State(D0, B0, 0, (), U, U, U, U), succ, [], [])
+            return out + [t for (t, _s) in succ]
+        elif op in END_OPS or op in (0x60, 0x6B, 0x7C):
+            return out
+        out.append(off + ins.ln)
+        return out
+
+    def _ranks(self, contexts):
+        """{context: rank}: what a context calls has a lower rank, except in a recursion. The components of
+        the graph of all instructions (flow and calls) in the order Tarjan's algorithm finds them."""
+        insn = self.p.insn
+        index, low, comp, stack = {}, {}, {}, []
+        ncomp = 0
+        for root in contexts:
+            if root in index:
+                continue
+            index[root] = low[root] = len(index)
+            stack.append(root)
+            walk = [(root, iter(self._leads_to(root)))]
+            while walk:
+                node, it = walk[-1]
+                for t in it:
+                    if t not in insn:
+                        continue
+                    if t not in index:
+                        index[t] = low[t] = len(index)
+                        stack.append(t)
+                        walk.append((t, iter(self._leads_to(t))))
+                        break
+                    if t not in comp:
+                        low[node] = min(low[node], index[t])
+                else:
+                    walk.pop()
+                    if walk:
+                        low[walk[-1][0]] = min(low[walk[-1][0]], low[node])
+                    if low[node] == index[node]:
+                        while True:
+                            t = stack.pop()
+                            comp[t] = ncomp
+                            if t == node:
+                                break
+                        ncomp += 1
+        return {c: (comp[c], c) for c in contexts}
+
     # ------------------------------------------------------------ driver
     def run(self):
         p = self.p
@@ -628,12 +700,16 @@ class RegContexts:
         self.calls = {}                # context -> [(site, target, d set, db set)]
         callers = collections.defaultdict(set)
         contexts = sorted(self.call_entries | self.roots)
-        work = list(reversed(contexts))
-        inwork = set(work)
+        # called contexts first: a context is analysed again only when it takes part in a recursion
+        # (or calls through an address its own code pushed, which the ranks do not know)
+        rank = self._ranks(contexts)
+        work = [(rank[c], c) for c in contexts]
+        heapq.heapify(work)
+        inwork = set(contexts)
         rounds = 0
         limit = 30 * len(contexts) + 1000
         while work:
-            c = work.pop()
+            c = heapq.heappop(work)[1]
             inwork.discard(c)
             rounds += 1
             sym, calls, summ = self._analyse(c)
@@ -647,8 +723,11 @@ class RegContexts:
                 for cc in callers[c]:
                     if cc not in inwork:
                         inwork.add(cc)
-                        work.append(cc)
+                        heapq.heappush(work, (rank[cc], cc))
         self.rounds = rounds
+        # the joins below tell a conflict from an unknown value by what they meet first: address order
+        self.sym = {c: self.sym[c] for c in contexts}
+        self.calls = {c: self.calls[c] for c in contexts}
         # a root with no caller and no assertion whose entry is also reached by flow from another
         # context is a continuation (a seed inside a routine), not an entry point of its own
         called = self.called = set(t for calls in self.calls.values() for (_s, t, _d, _b) in calls)
@@ -679,8 +758,23 @@ class RegContexts:
                 self.summary.setdefault(off, summ)
                 seen.update(sym)
                 self.orphan_roots.append(off)
+        self._silent()
         self._solve_entries()
         self._final()
+
+    def _silent(self):
+        """An asserted root without a caller that gives only one register, and that the flow of another context
+        reaches: the flow says what the other register holds, and this root says nothing about it. Counted as
+        above, so that of two roots that reach each other one still speaks."""
+        self.silent = set()                        # (root, 0 for D or 1 for DB)
+        # what a heuristic root passes on does not count (`weak`), so it cannot speak for another
+        speak = [c for c in self.sym if c not in self.orphan_roots and (c not in self.heuristic or c in self.called)]
+        for i, key in ((0, "D"), (1, "DB")):
+            reached = collections.Counter(o for c in speak for o in self.sym[c])
+            for r in sorted(self.roots & set(self.asserts)):
+                if key not in self.asserts[r] and r not in self.called | self.entries and r in self.sym and reached[r] > 1:
+                    reached.subtract(list(self.sym[r]))
+                    self.silent.add((r, i))
 
     @staticmethod
     def _join(a, b):
@@ -742,7 +836,7 @@ class RegContexts:
                     if key in a:
                         continue
                     if not lst:
-                        v = U
+                        v = BOT if (c, i) in self.silent else U
                     else:
                         v = BOT
                         for (cc, d, db) in lst:

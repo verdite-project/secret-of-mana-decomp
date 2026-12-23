@@ -86,14 +86,14 @@ def program():
            mem_address=lambda i: ((0xC10000 | i.val, False) if i.op == 0xBD else (i.val, True)),
            db=NS(operands=ops, consts={}),
            datadefs=[NS(args={"_off": B, "_end": B + 4, "_size": 2, "_ents": [C, A], "bank": "C1"})],
-           ptr_fields={o: (n, to_off(v if n == 3 else 0xC10000 | v), v if n == 3 else 0xC10000 | v)
+           packed={}, ptr_fields={o: (n, to_off(v if n == 3 else 0xC10000 | v), v if n == 3 else 0xC10000 | v)
                        for (o, n, k, v, _new) in WORDS if k == "codec"})
     for i in insn.values():
         c = shiftcheck.cpu_target(p, i)
         i.tgt = to_off(c[0]) if c else None
     pieces = [(0, A, 0xC00000), (A, B, NEW[A]), (B, C, NEW[B]), (C, C + 0x100, NEW[C]),
               (C + 0x100, M.size, canon(C + 0x100)), (OV, OV + 5, 0x7E8000)]
-    g = NS(pieces=pieces, sym_sites=set(o for o in insn if insn[o].ln > 1), sym_data=set(w[0] for w in WORDS),
+    g = NS(pieces=pieces, sym_sites=set(o for o in insn if insn[o].ln > 1), sym_data=set(w[0] for w in WORDS), bank_at={},
            areas=[["BANK_%02X" % (0xC0 + b), 0xC00000 + (b << 16), 0x10000, "rom", 0xFF, []] for b in range(32)])
     return p, g
 

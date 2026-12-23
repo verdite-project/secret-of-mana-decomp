@@ -11,12 +11,14 @@ used is recorded in `prog.problems` and the raw form is emitted instead.
 """
 import bisect
 import collections
+import os
 import re
 
 WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 import re
 
 from snesdis import c816
+from snesdis.model import packed, services
 from snesdis import profile as gameprofile
 from snesdis.c816 import OPS, OPLEN, TERMINATORS, COND_BRANCH, to_off, canon, fa
 from snesdis.mapping import M
@@ -68,6 +70,7 @@ class Program:
         self._find_routines()
         self._local_scopes()
         self._assign_labels()
+        self.service_calls = services.find_calls(self)       # offset of a COP or BRK that calls a declared service -> services.Call
         self._frames()
         self._symbols()
 
@@ -402,6 +405,7 @@ class Program:
     def _override_labels(self):
         """Automatic names used in operand overrides (`.loword(sub_C25775)`) ask for a label there."""
         self.override_labels = {}
+        self.override_sites = {}                     # offset -> where the lines are that name it
         for a, (text, file, line) in self.db.operands.items():
             for m in AUTO_TOKEN_RE.finditer(text):
                 if m.group(1) == "ram":
@@ -409,6 +413,9 @@ class Program:
                 o = to_off(int(m.group(2), 16))
                 if o is not None and o < self.n and self.region_of(o) is not None and self.kind[o] != 2:
                     self.override_labels.setdefault(o, m.group(1))
+                    site = to_off(a)
+                    if site is not None and site < self.n:
+                        self.override_sites.setdefault(o, []).append(site)
 
     # ------------------------------------------------------------------ references
     def run_bank(self, off):
@@ -545,11 +552,12 @@ class Program:
                 self.jumps.append((off, t, False))
         # jump tables found by the tracer; tables that share a tail are merged into one run
         self.table_targets = set()
+        self.table_places = set()                    # targets that are no routines (`codetable ... entry`)
         self.table_starts = set()
         merged = []
         for tb in sorted(self.db.tables, key=lambda t: (to_off(t.start) or 0, -t.end)):
             o = to_off(tb.start)
-            if o is None or (tb.end - tb.start) % 2:
+            if o is None or (tb.end - tb.start) % tb.size:
                 self.problem("error", "bad jump table %s" % fa(tb.start))
                 continue
             e = o + (tb.end - tb.start)
@@ -558,7 +566,7 @@ class Program:
                 continue
             if merged and o < merged[-1][1]:
                 m = merged[-1]
-                if (o - m[0]) % 2 or tb.bank != m[2].bank or tb.minus1 != m[2].minus1:
+                if (o - m[0]) % tb.size or (tb.size, tb.bank, tb.minus1) != (m[2].size, m[2].bank, m[2].minus1):
                     self.problem("error", "jump table %s overlaps the one at %s out of step" % (fa(tb.start), fa(m[2].start)))
                     continue
                 m[1] = max(m[1], e)
@@ -569,17 +577,18 @@ class Program:
             self.table_starts.add(o)
         for (o, e, tb, call) in merged:
             ents = []
-            for i in range(o, e, 2):
+            for i in range(o, e, tb.size):
                 w = img[i] | (img[i + 1] << 8)
+                bank = tb.bank if tb.size == 2 else img[i + 2]
                 # a zero word is an empty entry, not a pointer to the routine at bank offset 0; so is $FFFF
-                t = to_off((tb.bank << 16) | (w + tb.minus1) & 0xFFFF) if w not in (0, 0xFFFF) else None
+                t = to_off((bank << 16) | (w + tb.minus1) & 0xFFFF) if w not in (0, 0xFFFF) else None
                 if t is not None and (t >= n or self.region_of(t) is None):
                     t = None
                 ents.append(t)
                 if t is not None:
                     self._add_ref(t, i, "table")
                     if self.kind[t] == 1:
-                        self.table_targets.add(t)
+                        (self.table_targets if tb.func else self.table_places).add(t)
                         if call:
                             self.calls.add(t)
             tb.entries = ents
@@ -686,7 +695,7 @@ class Program:
             e = o + (a.end - a.start)
             reg = self.region_of(o)
             if reg is None or e > reg.offend:
-                self.problem("warning", "asset %s-%s crosses a source-file boundary of db/modules.txt; ignored" % (
+                self.problem("error", "asset %s-%s crosses a source-file boundary of db/modules.txt; ignored" % (
                     fa(a.start), fa(a.end)), a.file, a.line)
                 continue
             if any(kind[i] for i in range(o, e)):
@@ -701,18 +710,26 @@ class Program:
         self.assets.sort(key=lambda t: t[0])
         # pointer fields (data.auto.txt): inside untyped data or codec ranges, not in code/typed data
         profile = gameprofile.current()
-        self.ptr_fields = {}          # off -> (size, target off, run bank of the value)
+        self.ptr_fields = {}          # off -> (size, target off, address the value names)
+        self.packed = {}              # off -> form of one among them that does not hold the address itself (packed.Form)
         covered = {}                  # byte -> start of the field that holds it
-        for (s0, e0, size, bank, file, line) in self.db.ptrfields:
+        typed = sorted((d.args["_off"], d.args["_end"]) for d in self.datadefs)      # no two overlap
+        typed_at = [o for o, _e in typed]
+        for (s0, e0, size, bank, file, line, lin) in self.db.ptrfields + services.other_banks(self):
             o0 = to_off(s0)
             if o0 is None or o0 >= M.size or (e0 - s0) % size:
                 self.problem("error", "pointer field %s: bad range" % fa(s0), file, line)
                 continue
             reg = self.region_of(o0)
-            odd = 0
+            odd, nowhere = 0, []
+            for (a, e, nfile, nline) in self.db.notptrs:
+                if a < e0 and s0 < e:
+                    self.problem("error", "pointer field %s-%s lies in the range of `notptr %s-%s` (%s:%d): run tools/dis/reloc.py, and if it "
+                                 "stays, a `ptrfield` line or a codec says that it is a pointer" % (
+                                     fa(s0), fa(e0), fa(a), fa(e), os.path.basename(nfile), nline), file, line)
             for o in range(o0, o0 + (e0 - s0), size):
                 if reg is None or o + size > reg.offend or any(kind[i] for i in range(o, o + size)) or \
-                        any(d.args["_off"] <= o < d.args["_end"] for d in self.datadefs) or o in self.table_at:
+                        (typed and typed_at[0] <= o < typed[bisect.bisect_right(typed_at, o) - 1][1]) or o in self.table_at:
                     continue
                 if any(covered.get(i, o) != o for i in range(o, o + size)):
                     odd += 1                        # out of step with a table that was read before
@@ -722,15 +739,27 @@ class Program:
                 if size == 2 and v == 0xFFFF and profile.ffff_is_end:
                     continue                        # end marker / "none" ([pointers] ffff_is_end)
                 a24 = v if size == 3 else (((bank if bank is not None else self.run_bank(o)) << 16) | v)
-                t = to_off(a24)
-                if t is None and size == 3 and profile.bank_without_base:
+                if lin is not None:
+                    a24 = packed.address(v, lin)
+                t = None if a24 is None else to_off(a24)
+                if t is None and size == 3 and profile.bank_without_base and lin is None:
                     t = to_off(M.with_base(a24))    # a bank byte without the $C0 bits (the code ORs them in)
                 if t is None or t >= self.n or self.region_of(t) is None:
+                    if lin is not None:
+                        nowhere.append(o)
                     continue
+                if self.ptr_fields.get(o) == (size, t, a24) and self.packed.get(o) == lin:
+                    continue                        # the same said by a second line
                 self.ptr_fields[o] = (size, t, a24)
+                self.packed.pop(o, None)
+                if lin is not None:
+                    self.packed[o] = lin
                 for i in range(o, o + size):
                     covered[i] = o
                 self._add_ref(t, o, "data")
+            if nowhere:
+                self.problem("warning", "pointer fields %s-%s, %s: %d of them, the first at %s, name nothing in the ROM and "
+                             "stay numbers" % (fa(s0), fa(e0), packed.describe(lin), len(nowhere), fa(canon(nowhere[0]))), file, line)
             if odd:
                 self.problem("warning", "pointer fields %s-%s: %d of them begin inside a field of another line; left "
                              "out" % (fa(s0), fa(e0), odd), file, line)
@@ -742,7 +771,10 @@ class Program:
 
     # ------------------------------------------------------------------ routines
     def falls_into(self, off):
-        """True when execution can reach `off` from the instruction before it."""
+        """True when execution can reach `off` from the instruction before it, or from the COP or BRK whose
+        parameters end there (`cop` and `brk` lines)."""
+        if off in self.resumed:
+            return True
         p = self.prev_insn(off)
         return p is not None and p.op not in TERMINATORS
 
@@ -764,12 +796,14 @@ class Program:
                     R.add(o)
             elif lb.kind in ("entry", "local"):
                 forced_not.add(o)
-        # every block of code that nothing falls into and nothing references starts a routine
+        # every block of code that nothing falls into and nothing references starts a routine; what goes on behind the
+        # parameters of a COP or BRK is no such block
+        self.resumed = {to_off(a) + 2 + size for a, (size, _bank, _code) in self.db.copargs.items() if size is not None and to_off(a) is not None}
         prev = None
         for off in self.insn_offs:
             ins = self.insn[off]
             fall = prev is not None and prev.off + prev.ln == off and prev.op not in TERMINATORS
-            if not fall and off not in self.refs:
+            if not fall and off not in self.refs and off not in self.resumed:
                 R.add(off)
             prev = ins
         for o, pfx in self.override_labels.items():
@@ -910,8 +944,10 @@ class Program:
                 want[o] = "table" if o in self.table_starts else "data"
         for o in rset:
             want[o] = "routine"
+        within = services.inside(self)
         for o in self.table_starts:
-            want.setdefault(o, "table")
+            if o not in within:
+                want.setdefault(o, "table")
         for o, pfx in self.override_labels.items():
             if o not in want or want[o] == "local":
                 # named from an operand expression: must be visible from anywhere
@@ -919,6 +955,10 @@ class Program:
         for (o, e, a) in self.assets:
             want.setdefault(o, "data")
         for o, lb in dbl.items():
+            if o in within and o not in want:
+                self.problem("warning", "label %s (%s): it is a parameter of %s and nothing refers to it, so the source does not have it" % (
+                    lb.name, fa(canon(o)), within[o]), lb.file, lb.line)
+                continue
             want[o] = lb.kind
         # which labels can be cheap locals: every reference must come from the same scope,
         # a scope being the code between two consecutive global labels of one file
@@ -932,6 +972,9 @@ class Program:
                 if o in glob:
                     continue
                 sc = bisect.bisect_right(bs, o)
+                if any(bisect.bisect_right(bs, site) != sc for site in self.override_sites.get(o, ())):
+                    promote.append(o)                # `label local`, and an operand line elsewhere names it
+                    continue
                 for t in (o, o + 1, o + 2, o + 3):
                     hit = False
                     for (site, _k) in self.refs.get(t, ()):
@@ -956,6 +999,8 @@ class Program:
             used.setdefault(name, None)
         for name in self.db.structs:
             used.setdefault(name, None)
+        for fs in self.db.forms.values():
+            used.setdefault(fs[0].name, None)        # a macro
         cheap_used = {}
         self.cheap_names = cheap_used        # (scope, name) -> offset of a cheap local
         asset_names = {o: a for (o, e, a) in self.assets if a.args.get("label")}
@@ -1034,6 +1079,29 @@ class Program:
                     continue
                 if not (sreg.off <= lab.off < sreg.offend):
                     lab.exported = True
+
+    def param_target(self, off):
+        """What the pointer at this offset of the parameters of a call names, by a pointer field, a jump table or a typed table:
+        (size, target, 24-bit address, 1 when it is the byte before the target, its packed.Form or None), or None."""
+        f = self.ptr_fields.get(off)
+        if f is not None:
+            return f[0], f[1], f[2], 0, self.packed.get(off)
+        tab = getattr(self, "_table_entries", None)
+        if tab is None:
+            tab = self._table_entries = {}
+            for o, tb in self.table_at.items():
+                for i, t in enumerate(tb.entries):
+                    tab[o + i * tb.size] = (tb.size, t, tb.bank, tb.minus1)
+            for d in self.datadefs:
+                if d.args["_ents"] is not None:
+                    bank = int(d.args["bank"], 16) if "bank" in d.args else self.run_bank(d.args["_off"])
+                    for i, t in enumerate(d.args["_ents"]):
+                        tab[d.args["_off"] + i * d.args["_size"]] = (d.args["_size"], t, bank, 0)
+        e = tab.get(off)
+        if e is None or e[1] is None:
+            return None
+        v = int.from_bytes(self.img[off:off + e[0]], "little")
+        return e[0], e[1], v if e[0] == 3 else e[2] << 16 | v, e[3], None
 
     def scope_of(self, off):
         return bisect.bisect_right(self.scope_bounds, off)

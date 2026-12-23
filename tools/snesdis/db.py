@@ -11,6 +11,8 @@ import re
 
 from snesdis import profile as gameprofile
 from snesdis.c816 import SOFT_INTERRUPTS, TRAPS, parse_addr, parse_end, parse_num, parse_range, fa, to_off
+from snesdis.model import packed, services
+from snesdis.model.services import Service
 
 ROOT = gameprofile.current().root
 DBDIR = gameprofile.current().db_dir            # <NAME>_DB in the environment: try changes on a copy
@@ -105,7 +107,7 @@ class CodeRange:
 
 
 class Table:
-    __slots__ = ("start", "end", "site", "call", "module", "bank", "m", "x", "entries", "minus1")
+    __slots__ = ("start", "end", "site", "call", "module", "bank", "m", "x", "entries", "minus1", "size", "func")
 
 
 class ImmPtr:
@@ -189,12 +191,15 @@ class DB:
         self.tablelen = {}          # site addr -> count
         self.notcode = []           # (start, end)
         self.anybank = []           # (start, end): code that runs in more than one bank
-        self.services = {}          # (opcode of COP or BRK, its second byte or None for any) -> (parameter bytes,
-                                    # code addresses, data addresses, returns?, mask of a list): `cop` and `brk` lines
+        self.services = {}          # (opcode of COP or BRK, its second byte or None for any) -> [Service]: `cop` and `brk` lines
+        self.service_lines = {}     # (such a key, condition) -> (file, line)
+        self.forms = {}             # (opcode of COP or BRK, its second byte) -> [services.Form]: db/services.txt
         self.copargs = {}           # address of a COP or BRK -> (parameter bytes, None when it does not come back behind them;
-                                    # program bank; [(address, size)] of the code addresses among them): code.txt
+                                    # program bank; [(address, size, bank of a word)] of the code addresses among them): code.txt
+        self.param_ranges = []      # [(start, end)] of the parameter bytes behind them
         self.immslots = []          # (start, end, operand, m, x, minus1): stores of code addresses
-        self.ptrfield_seeds = []    # (addr, size, bank, file, line) from `ptrfield`
+        self.ptrfield_seeds = []    # (addr, size, bank, file, line, base bank of a packed pointer (model/packed.py) or None) from `ptrfield`
+        self.notptrs = []           # (start, end, file, line): no table of pointers is guessed there
         self.fillers = []           # (start, end, file, line): unused space, whatever its bytes look like
         self.units = []             # (start, end, file, line): ranges that move only as one piece
         self.aligns = []            # (start, end, n, file, line): ranges that move only by multiples of n
@@ -205,7 +210,7 @@ class DB:
         self.wramstack_seeds = []   # (first RAM address, last RAM address, (banks), file, line): stack memory
         self.hooks = []             # (RAM cell, m, x, minus1): 24-bit cells that hold the address of code
         self.immargs = []           # (routine, register, slot, m, x, bank register): routines that store a register into a code slot
-        self.codetables = []        # (start, end, bank, m, x, minus1, site, file, line): tables of code addresses by hand
+        self.codetables = []        # (start, end, bank, m, x, minus1, site, file, line, bytes of an entry, targets are routines?): tables of code addresses by hand
         self.ijumps = []            # (site, slot or None, [targets], file, line): indirect jump targets
         self.entries = []           # (addr, {"D": v, "DB": v}, file, line): asserted entry states
         self.copfields = []         # pointer fields among those parameters
@@ -224,6 +229,7 @@ class DB:
         self.assets = []
         self.asset_cmds = []        # (codec, command, file, line)
         self._load_modules()
+        self._load_services(os.path.join(dbdir, "services.txt"))
         self._load_trace_file(os.path.join(dbdir, "seeds.txt"), None)
         loaders = {"trace.txt": self._load_trace_file, "labels.txt": self._load_labels,
                    "comments.txt": self._load_comments, "data.txt": self._load_data,
@@ -247,13 +253,14 @@ class DB:
                         xpath, self.dir).replace("\\", "/"))
                     continue
                 loaders[os.path.basename(xpath)](xpath, mod)
+        services.merge(self)
         for mod in self.extra:
             if mod not in self.module_names():
                 self.problem("error", self.extra[mod][0][1], self.extra[mod][0][2], "extra: no module %r" % mod)
         # database-wide symbol files (shared by every module)
         # generated pointer fields (tools/dis/reloc.py): words/longs inside data -- also inside codec
         # ranges -- that the generator writes as label references
-        self.ptrfields = []         # (start, end, size 2|3, bank or None, file, line)
+        self.ptrfields = []         # (start, end, size 2|3, bank or None, file, line, packed.Form or None)
         if load_code:
             for mod in self.module_names():
                 path = os.path.join(dbdir, "modules", mod, "data.auto.txt")
@@ -264,11 +271,14 @@ class DB:
                     if rg is None:
                         continue
                     pos, kv = _kv(t[2:] if nxt else t[1:])
-                    if not pos or pos[0] not in ("ptr16", "ptr24"):
-                        self.problem("error", path, n, "want: <range> ptr16|ptr24 [bank=BB]")
+                    try:
+                        form = packed.options(kv)
+                        if pos not in (["ptr16"], ["ptr24"]) or form is not None and (pos == ["ptr16"] or "bank" in kv):
+                            raise ValueError
+                    except ValueError:
+                        self.problem("error", path, n, "want: <range> ptr16|ptr24 [bank=BB], or ptr24 [lin=BB|base=BB] [flags=MASK]")
                         continue
-                    bank = int(kv["bank"], 16) if "bank" in kv else None
-                    self.ptrfields.append((rg[0], rg[1], 2 if pos[0] == "ptr16" else 3, bank, path, n))
+                    self.ptrfields.append((rg[0], rg[1], 2 if pos[0] == "ptr16" else 3, int(kv["bank"], 16) if "bank" in kv else None, path, n, form))
         self.ptrfields = self.copfields + self.ptrfields
         # generated operand expressions (tools/dis/reloc.py): used where no hand-written override is
         self.operands_auto = set()
@@ -287,6 +297,10 @@ class DB:
         self._load_ram(os.path.join(g, "ram.txt"), None)
         self._load_structs(os.path.join(g, "structs.txt"), None)
         self._load_consts(os.path.join(g, "consts.txt"), None)
+        for f in (f for fs in self.forms.values() for f in fs[:1] if f.name in self.consts):
+            c = self.consts[f.name]
+            if c.value != f.n:
+                self.problem("error", c.file, c.line, "constant %s: services.txt:%d gives this name to number $%02X" % (f.name, f.line, f.n))
         for st in self.structs.values():         # resolve include=Struct
             if isinstance(st.include, str):
                 inc = self.structs.get(st.include)
@@ -465,32 +479,47 @@ class DB:
                 if a is not None:
                     self.skipcall.add(a)
             elif cmd in SOFT_INTERRUPTS:
-                # cop|brk <n>|any <parameter bytes> [code16=..] [code24=..] [ptr16=..] [ptr24=..] [list=MASK] [end]: COP #n (BRK #n) is a
+                # cop|brk <n>|any <parameter bytes> [code16=..] [code24=..] [ptr16=..] [ptr24=..] [list=MASK] [table=KIND]
+                # [when8=V|when16=V] [end]: COP #n (BRK #n) is a
                 # service of the game with parameters behind it; the lists hold the offsets of addresses among them.
-                # list=: words come first, up to and with the first one that has no bit of the mask
+                # list=: words come first, up to and with the first one that has no bit of the mask.
+                # table=: behind the parameter bytes comes an address for each number from the first byte to the second.
+                # when8=, when16=: only where the first byte (word) is V; a line without it is for all the others
                 pos, kv = _kv(t[1:])
                 try:
                     sig, size = (None if v == "any" else parse_num(v) for v in pos[:2])
                     key = SOFT_INTERRUPTS[cmd], sig
                     lists = {k: [int(v) for v in kv.get(k, "").split(",") if v] for k in ("code16", "code24", "ptr16", "ptr24")}
                     mask = parse_num(kv.pop("list", "0"))
-                    ok = pos[2:] in ([], ["end"]) and not set(kv) - set(lists) and 0 <= mask <= 0xFFFF and (sig is None or 0 <= sig <= 0xFF) and size is not None and 0 <= size <= 0xFF and all(
+                    table = kv.pop("table", None)
+                    when = []
+                    for k in [k for k in kv if k.startswith("when")]:
+                        m_ = re.match(r"^when(8|16)(?:@(\d+))?$", k)
+                        when.append((int(m_[1]) // 8, parse_num(kv.pop(k)), int(m_[2] or 0)) if m_ else (0, 0, 0))
+                    partial = "partial" in pos
+                    pos = [w for w in pos if w != "partial"]
+                    ok = pos[2:] in ([], ["end"]) and not set(kv) - set(lists) and table in (None, *lists) and len(when) <= 1 and size is not None and size >= (
+                        2 if table else 0) and all(n_ and 0 <= v < 1 << 8 * n_ and (o_ or size >= n_) for n_, v, o_ in when) and 0 <= mask <= 0xFFFF and (sig is None or 0 <= sig <= 0xFF) and size is not None and 0 <= size <= 0xFF and all(
                         0 <= at <= size - (3 if "24" in k else 2) for k, v in lists.items() for at in v)
                 except ValueError:
                     ok = False
-                if not ok or key in self.services or key[0] in TRAPS:
-                    self.problem("error", path, n, "want, once for each number, and not for a [trace] trap: cop|brk <n>|any <parameter bytes> "
-                                                   "[code16=<offsets>] [code24=..] [ptr16=..] [ptr24=..] [list=<mask>] [end]")
+                when = when[0] if ok and when else None
+                if not ok or key[0] in TRAPS or any(s.when == when for s in self.services.get(key, ())):
+                    self.problem("error", path, n, "want, once for each number and condition, and not for a [trace] trap: cop|brk <n>|any <parameter bytes> "
+                                                   "[code16=<offsets>] [code24=..] [ptr16=..] [ptr24=..] [list=<mask>] [table=code16|code24|ptr16|ptr24] "
+                                                   "[when8=<first byte>|when16=<first word>] [end] [partial]")
                     continue
-                self.services[key] = (size, [(at, 2) for at in lists["code16"]] + [(at, 3) for at in lists["code24"]],
-                                  [(at, 2) for at in lists["ptr16"]] + [(at, 3) for at in lists["ptr24"]], "end" not in pos, mask)
+                self.services.setdefault(key, []).append(Service(
+                    size, [(at, 2) for at in lists["code16"]] + [(at, 3) for at in lists["code24"]],
+                    [(at, 2) for at in lists["ptr16"]] + [(at, 3) for at in lists["ptr24"]], "end" not in pos, mask, when, table, partial=partial))
+                self.service_lines[key, when] = path, n
             elif cmd == "anybank" and len(t) >= 2:
                 # anybank <range>: this code runs in more than one bank that shows it
                 rg = self._range(t[1], path, n, t[2] if len(t) > 2 else None)
                 if rg is not None:
                     self.anybank.append(rg)
             elif cmd == "ptrfield" and len(t) >= 3:
-                # ptrfield <addr> ptr16|ptr24 [bank=BB] [stride=N count=K]: pointer words inside data
+                # ptrfield <addr> ptr16|ptr24 [bank=BB|lin=BB|base=BB] [flags=MASK] [stride=N count=K]: pointer words inside data
                 # (also inside codec ranges), proved from the code that reads them; tools/dis/reloc.py
                 # copies them into data.auto.txt
                 a = self._addr(t[1], path, n)
@@ -498,7 +527,9 @@ class DB:
                 try:
                     stride = parse_num(kv.get("stride", "0"))
                     count = parse_num(kv.get("count", "1"))
-                    bank = int(kv["bank"], 16) if "bank" in kv else None
+                    bank, form = int(kv["bank"], 16) if "bank" in kv else None, packed.options(kv)
+                    if form is not None and (pos != ["ptr24"] or "bank" in kv or "bankat" in kv):
+                        raise ValueError
                     if "bankat" in kv:
                         # bankat=+N / -N: the bank is the byte at field + N (an entry's own bank byte);
                         # tools/dis/reloc.py reads it from the ROM when it writes data.auto.txt
@@ -508,25 +539,32 @@ class DB:
                 except ValueError:
                     a = None
                 if a is None or pos not in (["ptr16"], ["ptr24"]):
-                    self.problem("error", path, n, "want: ptrfield <addr> ptr16|ptr24 [bank=BB|bankat=+N] [stride=N count=K]")
+                    self.problem("error", path, n, "want: ptrfield <addr> ptr16|ptr24 [bank=BB|bankat=+N] [stride=N count=K], or ptr24 [lin=BB|base=BB] [flags=$800000] [stride=N count=K]")
                     continue
                 size = 2 if pos[0] == "ptr16" else 3
                 for i in range(count):
-                    self.ptrfield_seeds.append((a + i * (stride or size), size, bank, path, n))
-            elif cmd == "unit" and len(t) >= 2:
+                    self.ptrfield_seeds.append((a + i * (stride or size), size, bank, path, n, form))
+            elif cmd in ("unit", "filler", "notptr") and (len(t) == 1 or len(t) > 2 + (len(t) > 2 and t[2].startswith("+"))):
+                self.problem("error", path, n, "want: %s <range>" % cmd)
+            elif cmd == "unit":
                 # unit <range>: data addressed as its start + a computed offset (a tile pool): it must
                 # stay in one piece -- the generator never inserts anything inside it
-                rg = self._range(t[1], path, n)
+                rg = self._range(t[1], path, n, *t[2:])
                 if rg is not None:
                     # across a bank edge: the two ends of the banks lie side by side in the ROM, not in the addresses
                     a, b = to_off(rg[0]), to_off(rg[1] - 1)
                     self.units.append((rg[0], rg[0] + b + 1 - a if None not in (a, b) and b >= a else rg[1], path, n))
-            elif cmd == "filler" and len(t) >= 2:
+            elif cmd == "filler":
                 # filler <range>: unused space nothing reads, also when it is not one run of one byte
                 # (stripes of $00 and $FF with stray bits): a padded shifted build may take room there
-                rg = self._range(t[1], path, n)
+                rg = self._range(t[1], path, n, *t[2:])
                 if rg is not None:
                     self.fillers.append((rg[0], rg[1], path, n))
+            elif cmd == "notptr":
+                # notptr <range>: tools/dis/reloc.py takes nothing in it for a pointer because of the code that reads it
+                rg = self._range(t[1], path, n, *t[2:])
+                if rg is not None:
+                    self.notptrs.append((rg[0], rg[1], path, n))
             elif cmd == "align":
                 # align <range> <n>: the range keeps its address modulo n (a reader takes meaning from
                 # the low bits of addresses inside it): a shifted or modified build moves it only by a
@@ -582,12 +620,13 @@ class DB:
                     a = parse_num(t[1]) if t[1].startswith("$") else parse_addr(t[1])
                 except ValueError:
                     a = None
-                wid = [parse_mx(tok) for tok in t[2:] if tok != "minus1"]
+                # ptr16: only the low word is there (`jmp (cell)`); the next cell is something else
+                wid = [parse_mx(tok) for tok in t[2:] if tok not in ("minus1", "ptr16")]
                 if a is None or None in wid:
-                    self.problem("error", path, n, "want: hook <cell> [m8|m16] [x8|x16] [minus1]")
+                    self.problem("error", path, n, "want: hook <cell> [ptr16] [m8|m16] [x8|x16] [minus1]")
                     continue
                 wid = dict(wid)
-                self.hooks.append((a, wid.get("m", 0), wid.get("x", 0), int("minus1" in t[2:])))
+                self.hooks.append((a, wid.get("m", 0), wid.get("x", 0), int("minus1" in t[2:]), "ptr16" not in t[2:]))
             elif cmd == "ptrarg" and len(t) >= 4:
                 # ptrarg <routine> X|Y|A bank=A.lo|A.hi|BB: at a call of <routine> the register holds a
                 # data address whose bank is the low/high byte of A (or BB, or DB: the data bank at the call). `$cell` instead of a
@@ -596,9 +635,9 @@ class DB:
                 reg = t[2].upper()
                 pos, kv = _kv(t[3:])
                 bank = kv.get("bank", "")
-                if a is None or not (reg in ("A", "X", "Y") or re.match(r"^\$[0-9A-F]{4}$", reg)) or pos or not (bank in ("A.lo", "A.hi", "DB") or
+                if a is None or not (reg in ("A", "X", "Y") or re.match(r"^\$([0-9A-F]{2}){1,2}$", reg)) or pos or not (bank in ("A.lo", "A.hi", "DB") or
                                                                           re.match(r"^[0-9A-Fa-f]{2}$", bank) or
-                                                                          re.match(r"^\$[0-9A-Fa-f]{4}$", bank)):
+                                                                          re.match(r"^\$([0-9A-Fa-f]{2}){1,2}$", bank)):
                     self.problem("error", path, n, "want: ptrarg <routine> X|Y|A|$cell bank=A.lo|A.hi|DB|BB|$addr")
                     continue
                 self.ptrargs.append((a, reg, bank, path, n))
@@ -609,10 +648,12 @@ class DB:
                 # minus1: a return address, the byte before the code (pushed for an RTS or RTL)
                 pos, kv = _kv(t[2:])
                 bank = kv.get("bank", "")
-                if a is None or pos not in ([], ["minus1"]) or not re.match(r"^[0-9A-Fa-f]{2}$", bank):
-                    self.problem("error", path, n, "want: ptrimm <site> bank=BB [minus1]")
+                # bank=@<address>: the bank is the immediate of the instruction there
+                at = self._addr(bank[1:], path, n) if bank.startswith("@") else None
+                if a is None or pos not in ([], ["minus1"]) or at is None and not re.match(r"^[0-9A-Fa-f]{2}$", bank):
+                    self.problem("error", path, n, "want: ptrimm <site> bank=BB|@<address> [minus1]")
                     continue
-                self.ptrimms.append((a, int(bank, 16), bool(pos), path, n))
+                self.ptrimms.append((a, int(bank, 16) if at is None else ("at", at), bool(pos), path, n))
             elif cmd == "wramptr" and len(t) >= 3:
                 # wramptr <RAM addr> ptr16|ptr24|ptrlo bank=BB [stride=N count=K]: a WRAM cell that holds a ROM
                 # address in bank BB (ptrlo: only its low byte is left, the high byte was overwritten) (for the
@@ -674,7 +715,8 @@ class DB:
             elif cmd == "codetable" and len(t) >= 2:
                 # codetable <range> m16 x16 [bank=BB] [minus1] [site=<jump>]: every word is the address of code in the bank
                 # (default: the table's own), or with minus1 the address before it, as RTS takes it.
-                # site: the RTS, RTL or JMP that goes to the entries
+                # site: the RTS, RTL or JMP that goes to the entries. ptr24: three bytes each, with the bank. stride: from
+                # one entry to the next, where other bytes lie between them. entry: a place inside a routine, not one of its own
                 plus = len(t) > 2 and t[2].startswith("+")
                 rg = self._range(t[1], path, n, t[2] if plus else None)
                 pos, kv = _kv(t[3 if plus else 2:])
@@ -682,13 +724,21 @@ class DB:
                 bank = kv.get("bank")
                 if rg is None:
                     continue
-                if (rg[1] - rg[0]) % 2 or len(mx) != 2 or [w for w in pos if parse_mx(w) is None and w != "minus1"] or \
-                        set(kv) - {"bank", "site"} or (bank and not re.match(r"^[0-9A-Fa-f]{2}$", bank)):
-                    self.problem("error", path, n, "want: codetable <range> m8|m16 x8|x16 [bank=BB] [minus1] [site=<jump>]")
+                size = 3 if "ptr24" in pos else 2
+                try:
+                    step = parse_num(kv["stride"]) if "stride" in kv else size
+                except ValueError:
+                    step = 0
+                if step < size or (rg[1] - rg[0]) % step not in (0, size) or len(mx) != 2 or \
+                        [w for w in pos if parse_mx(w) is None and w not in ("minus1", "ptr24", "entry")] or \
+                        set(kv) - {"bank", "site", "stride"} or (bank and (size == 3 or not re.match(r"^[0-9A-Fa-f]{2}$", bank))):
+                    self.problem("error", path, n, "want: codetable <range> m8|m16 x8|x16 [bank=BB|ptr24] [stride=N] [minus1] [entry] [site=<jump>]; "
+                                 "the range is a whole number of entries")
                     continue
                 site = self._addr(kv["site"], path, n) if "site" in kv else None
-                self.codetables.append((rg[0], rg[1], int(bank, 16) if bank else rg[0] >> 16, mx["m"], mx["x"],
-                                        int("minus1" in pos), site, path, n))
+                for s, e in [rg] if step == size else [(s, s + size) for s in range(rg[0], rg[1], step)]:
+                    self.codetables.append((s, e, int(bank, 16) if bank else rg[0] >> 16, mx["m"], mx["x"], int("minus1" in pos), site, path, n,
+                                            size, "entry" not in pos))
             elif cmd == "ijump" and len(t) >= 3:
                 # ijump <site> slot=<operand> | <target> ...: targets of the JMP (abs) at <site>
                 a = self._addr(t[1], path, n)
@@ -753,6 +803,8 @@ class DB:
                 tb.module = mod
                 tb.call = "call" in pos
                 tb.minus1 = int("minus1" in pos)
+                tb.size = 3 if "ptr24" in pos else 2
+                tb.func = "entry" not in pos        # its targets are routines
                 try:
                     tb.site = parse_addr(kv["site"]) if "site" in kv else None
                     tb.bank = int(kv["bank"], 16) if "bank" in kv else (tb.start >> 16)
@@ -775,16 +827,41 @@ class DB:
                 pos, kv = _kv(t[2:])
                 try:
                     size, bank = int(pos[0]), int(kv.pop("bank"), 16)
-                    fields = [(a + 2 + int(v), 3 if k.endswith("24") else 2, k) for k, vs in kv.items() for v in vs.split(",")]
+                    fields = [(a + 2 + int(v), 3 if k.partition("@")[0].endswith("24") else 2, k, int(k.partition("@")[2] or "%X" % bank, 16))
+                              for k, vs in kv.items() for v in vs.split(",")]
                 except (ValueError, KeyError):
                     self.problem("error", path, n, "bad copargs line")
                     continue
                 # the parameters stay behind their COP or BRK, and the code that is resumed behind them
                 self.units.append((a, a + 2 + size + ("end" not in pos), path, n))
-                self.copargs[a] = (None if "end" in pos else size, bank, [f[:2] for f in fields if f[2].startswith("code")])
-                self.copfields += [(o, o + s_, s_, bank if s_ == 2 else None, path, n) for (o, s_, _k) in fields]
+                self.param_ranges.append((a + 2, a + 2 + size))
+                self.copargs[a] = (None if "end" in pos else size, bank, [(o, s_, b_) for (o, s_, k, b_) in fields if k.startswith("code")])
+                self.copfields += [(o, o + s_, s_, b_ if s_ == 2 else None, path, n, None) for (o, s_, _k, b_) in fields]
             else:
                 self.problem("error", path, n, "unknown code line %r" % s)
+
+    def _load_services(self, path):
+        """db/services.txt: the numbers of COP and BRK that call a service of the game, with names and parameters
+        (docs/database.md, "Service calls"; model/services.py)."""
+        named = {}
+        for n, s in _lines(path):
+            t = s.split()
+            try:
+                f = services.Form(t, path, n)
+                if len(t) < 3 or f.op in TRAPS:
+                    raise ValueError("a [trace] trap is no service")
+            except (ValueError, KeyError, IndexError) as e:
+                self.problem("error", path, n, "%s; %s" % (e, services.WANT))
+                continue
+            key = f.op, f.n
+            old = self.forms.setdefault(key, [])
+            if old and old[0].name != f.name or named.setdefault(f.name, key) != key:
+                self.problem("error", path, n, "%s: a number has one name, and a name one number" % f.name)
+            elif any(o.when == f.when for o in old):
+                self.problem("error", path, n, "%s: a second line for the same number and condition" % f.name)
+            else:
+                old.append(f)
+        self.forms = {k: v for k, v in self.forms.items() if v}
 
     def _load_labels(self, path, mod):
         for n, s in _lines(path):
@@ -880,6 +957,10 @@ class DB:
                     rest[0] if rest else "", ", ".join(DATA_TYPES)))
                 continue
             pos, kv = _kv(rest[1:])
+            wrong = [k for k in packed.OPTIONS if k in kv]
+            if wrong:
+                self.problem("error", path, n, "%s= belongs to a `ptrfield` line in seeds.txt; leave the range without a type" % wrong[0])
+                continue
             d = DataDef()
             d.start, d.end = rg
             d.type = rest[0]
@@ -943,7 +1024,7 @@ class DB:
             pos, kv = _kv_note(t[3:])
             r = RamSym()
             r.addr, r.size, r.name = a, size, t[2]
-            r.args = kv
+            r.args = dict(kv, part=True) if "part" in pos else kv
             r.scope = kv.get("scope")
             r.module, r.file, r.line = mod, path, n
             self.ram.append(r)

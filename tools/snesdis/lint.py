@@ -24,10 +24,11 @@ from snesdis import profile as gameprofile
 
 from snesdis import c816
 from snesdis.c816 import fa, canon, to_off
+from snesdis.mapping import M
 from snesdis import db as dbmod
 from snesdis.db import Problem, ROOT
 from snesdis.trace import run as tracemod
-from snesdis.model import analysis
+from snesdis.model import analysis, services
 from snesdis.source import gen
 
 ROUTINE_RE = re.compile(r"^[A-Z][A-Za-z0-9]*(_[A-Za-z0-9]+)+$")
@@ -36,7 +37,6 @@ LOCAL_RE = re.compile(r"^[a-z][A-Za-z0-9_]*$")
 CAMEL_RE = re.compile(r"^[a-z][A-Za-z0-9]*$")
 PASCAL_RE = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 CONST_RE = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$")
-PLAIN_TYPES = ("bytes", "words", "longs", "text", "fill")      # data types that print numbers
 
 
 def style_checks(database, prog, out):
@@ -77,6 +77,9 @@ def style_checks(database, prog, out):
     for c in database.consts.values():
         if not CONST_RE.match(c.name):
             warn(c, "constant %s: want UPPER_SNAKE" % c.name)
+    for fs in database.forms.values():
+        if not CONST_RE.match(fs[0].name):
+            warn(fs[0], "service %s: want UPPER_SNAKE" % fs[0].name)
 
 
 def misfiled(database, out):
@@ -101,14 +104,28 @@ def misfiled(database, out):
 
 
 def ram_overlaps(prog, out):
+    """Names of one scope that share bytes. An operand gets the innermost name, so a name inside a larger one takes
+    its bytes from it, and what lies between such names is still called after the larger one."""
     for scope, lst in prog.ram_by_scope.items():
         prev = None
+        inside = {}                                 # the larger symbol -> names inside it
         for (s, e, sym) in lst:
+            part = (sym.args or {}).get("part")
             if prev is not None and s < prev[1] and e > prev[1]:
                 out.append(Problem("warning", sym.file, sym.line, "RAM %s (%s, %d bytes) partly overlaps %s" % (
                     sym.name, fa(s), e - s, prev[2].name)))
+            elif prev is not None and s < prev[1]:
+                if not part:
+                    inside.setdefault(prev, []).append(sym)
+            elif part:
+                out.append(Problem("warning", sym.file, sym.line, "RAM %s (%s) is marked `part`, and no larger name is "
+                                   "around it" % (sym.name, fa(s))))
             if prev is None or e > prev[1]:
                 prev = (s, e, sym)
+        for (s, e, big), syms in inside.items():
+            out.append(Problem("warning", big.file, big.line, "RAM %s (%s, %d bytes) covers %s%s: is it that long? If so, give each "
+                               "name inside it the word `part`, or a scope" % (big.name, fa(s), e - s, ", ".join("%s (%s)" % (
+                                   x.name, fa(x.addr)) for x in syms[:4]), " and %d more" % (len(syms) - 4) if len(syms) > 4 else "")))
 
 
 def context_checks(database, prog, g, out):
@@ -173,21 +190,27 @@ def align_checks(database, prog, g, out):
             out.append(Problem("warning", f, l, "align %s-%s: the file is `fixed` and never moves" % (fa(s), fa(e))))
 
 
-def dead_ptrfields(database, prog, out):
-    """`ptrfield` lines on bytes that data.txt types as plain numbers: the type wins and the field stays a number,
-    so the address in it does not follow a move."""
-    said = set()
-    for (a, _size, _bank, file, line) in database.ptrfield_seeds:
-        o = to_off(a)
-        if o is None or o in prog.ptr_fields or (file, line) in said:
+def half_banks(prog, g, out):
+    """Data in the upper half of a bank that is reached through a mirror which shows only that half ($00-$3F, $80-$BF),
+    in a file that a moved or modified build may put into the lower half: one warning for each file and mirror."""
+    from snesdis.build import shiftcheck
+    room = {r.off: a for a in g.areas for r in a[5]}
+    found = {}
+    for f in shiftcheck.symbolic_fields(prog, g)[0]:
+        t = f.target
+        if t is None or t >= M.size or prog.kind[t] or M.whole_bank(f.addr >> 16) or to_off(f.addr) != t:
             continue
-        for d in prog.datadefs:
-            if d.args["_off"] <= o < d.args["_end"] and d.type in PLAIN_TYPES:
-                said.add((file, line))
-                out.append(Problem("warning", file, line, "ptrfield %s has no effect: %s:%d types %s-%s as %s; split "
-                                   "that range around the pointer" % (fa(a), os.path.basename(d.file), d.line,
-                                                                      fa(d.start), fa(d.end), d.type)))
-                break
+        reg = prog.region_of(t)
+        if room[reg.off][1] & 0xFFFF < 0x8000 and not getattr(reg, "fixed", False):
+            found.setdefault((reg.off, f.addr >> 16), []).append((t, f.site))
+    for (off, bank), sites in sorted(found.items()):
+        reg = prog.region_of(off)
+        t, site = min(sites)
+        half = reg.start & 0xFF0000 | 0x8000
+        cut = "cut the file at %s and give the upper part run=%02X" % (fa(half), bank) if reg.start < half else "give it run=%02X" % bank
+        out.append(Problem("warning", os.path.join(prog.db.dir, "modules.txt"), reg.line, "%s has no run=, and %d address(es) reach its data "
+                           "through bank $%02X, which shows only the upper half (first: %s, from %s): a moved build may put it into the lower half; %s" % (
+                               reg.path, len(sites), bank, fa(canon(t)), fa(canon(site)), cut)))
 
 
 def code_overlaps(database, out):
@@ -220,8 +243,9 @@ def main(argv=None):
         context_checks(database, prog, g, style)
     code_overlaps(database, extra)
     align_checks(database, prog, g, extra)
-    dead_ptrfields(database, prog, extra)
+    half_banks(prog, g, extra)
     codec_labels_fresh(database, extra)
+    extra += [Problem(*x) for x in services.lint(prog)]
     from snesdis import unrefcheck
     unref_notes = unrefcheck.check(prog, extra, Problem)
     problems = database.problems + prog.problems + extra + style

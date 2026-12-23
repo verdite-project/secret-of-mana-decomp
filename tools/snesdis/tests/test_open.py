@@ -117,7 +117,7 @@ class Builds(unittest.TestCase):
         """The same run of filler: behind code, behind data, with a name, with evidence, with a `filler` line."""
         from snesdis.source import gen
         img = b"\x60" + bytes(40) + b"\x01" + b"\xFF" * 40 + b"\x02" + bytes(40)
-        prog = mock.Mock(labels={}, kind=bytearray(len(img)), img=img, n=len(img))
+        prog = mock.Mock(labels={}, service_calls={}, kind=bytearray(len(img)), img=img, n=len(img))
         prog.kind[0] = 1
         g = gen.Generator.__new__(gen.Generator)
         g.p, g.shift, g.fill_seen, g._special, g._special_offs = prog, {}, {}, {}, []
@@ -150,7 +150,9 @@ class Builds(unittest.TestCase):
         code, out, moved, _f = self.build("--shift", "pad=16,data=16,areas=BANK_81")
         self.assertRegex(out, r"note: BANK_81: the 32 bytes of \$00 at 81:FFE0-82:0000 are NOT taken as room")
         self.assertIn("`filler 81:FFE0-82:0000`", out)
-        self.assertEqual(moved[0xFFE0:0x10000], bytes(32))
+        self.assertEqual((code, moved), (1, b""))                       # nothing moved, so no ROM to compare
+        with open(os.path.join(_f, "toy.unchecked.sfc"), "rb") as f:
+            self.assertEqual(f.read()[0xFFE0:0x10000], bytes(32))
         self.seeds("filler 81:FFE0-82:0000")
         code, out, moved, _f = self.build("--shift", "pad=16,data=16,areas=BANK_81")
         self.assertEqual(code, 0, out)

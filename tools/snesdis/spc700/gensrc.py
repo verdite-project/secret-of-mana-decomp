@@ -23,9 +23,11 @@ Map file: one statement per line, '#' starts a comment line.  Addresses are hex.
     rcmt  TEXT                    comment line in ram.inc at this point (empty = blank)
     const NAME VALUE              named constant (VALUE is copied verbatim)
     imm   ADDR TEXT               text of the immediate operand of the instruction at ADDR
-    opnd  ADDR N TEXT             text of operand N (0-based) of the instruction at ADDR
+    opnd  ADDR N TEXT             text of operand N (0-based) of the instruction at ADDR; the address in
+                                  the operand then gets no label of its own
     bytes ADDR COUNT [NAME [PER_LINE]]    data bytes
-    words ADDR COUNT [NAME [PER_LINE]]    data words (shown as labels when they hit one)
+    words ADDR COUNT [NAME [PER_LINE]]    data words (shown as labels when they hit a global one)
+    nums  ADDR COUNT [NAME [PER_LINE]]    data words that are numbers, whatever address they equal
     ptrs  ADDR COUNT [NAME [PER_LINE]]    words that are code addresses (traced)
     bit   ADDR N NAME             show bit N of the variable at ADDR as NAME (a const)
     row   ADDR TEXT               replacement text for the data row that starts at ADDR
@@ -36,11 +38,15 @@ Map file: one statement per line, '#' starts a comment line.  Addresses are hex.
 
 Labels that are not named get automatic names: sub_XXXX for call targets and table
 entries, loc_XXXX / @loc_XXXX for branch targets, data_XXXX for data.  A cheap local is
-used only when every reference is inside the same global-label scope.
+used only when every reference is inside the same global-label scope.  An operand that
+names a byte inside an instruction (code that changes itself) is shown as the label of
+that instruction + N.
 """
 import os
+import re
 import sys
 
+from snesdis import cli
 from snesdis.spc700 import asm
 from snesdis.spc700.disasm import trace
 from snesdis.spc700.opcodes import OPCODES, RET_OPS, STOP_OPS, JMP_ABS, JMP_IND_X, BRA, placeholders
@@ -118,7 +124,7 @@ class Map:
             self.opnd[(int(parts[1], 16), "i")] = rest(2)
         elif kind == "opnd":
             self.opnd[(int(parts[1], 16), int(parts[2]))] = rest(3)
-        elif kind in ("bytes", "words", "ptrs"):
+        elif kind in ("bytes", "words", "nums", "ptrs"):
             a = int(parts[1], 16)
             name = parts[3] if len(parts) > 3 and parts[3] != "-" else None
             per = int(parts[4]) if len(parts) > 4 else (16 if kind == "bytes" else 8)
@@ -193,6 +199,11 @@ def generate(image, mp):
     for a in list(labels) + list(locs):
         if not org <= a < end:
             raise MapError("label %04X outside the image" % a)
+    inside = {i: pc for pc, ins in code.items() for i in range(pc + 1, pc + ins.size)}
+    for a, name in list(labels.items()) + list(locs.items()):
+        if a in inside:
+            raise MapError("label %s at %04X is inside the instruction at %04X: give that one a name, and an operand that names "
+                           "this byte is shown as NAME+%d" % (name, a, inside[a], a - inside[a]))
 
     # data words that point into the image are references too
     word_refs = {}
@@ -200,12 +211,16 @@ def generate(image, mp):
         if k in ("words", "ptrs"):
             for i in range(n):
                 v = image[a - org + 2 * i] | (image[a - org + 2 * i + 1] << 8)
-                if k == "ptrs" or v in labels or v in locs:
+                if k == "ptrs" or v in labels:
                     word_refs.setdefault(v, []).append(a + 2 * i)
 
     refs = {}                        # target -> list of referencing addresses
     for pc, ins in code.items():
-        for k, v in ins.operands:
+        for n, (k, v) in enumerate(ins.operands):
+            if (pc, n) in mp.opnd:           # the text of the map stands there: only automatic names in it count
+                for t in re.findall(r"(?:sub|loc|data)_([0-9A-F]{4})\b", mp.opnd[(pc, n)]):
+                    refs.setdefault(int(t, 16), []).append(pc)
+                continue
             if k == "r" or (k == "a" and ins.op in (0x3F, 0x5F)):
                 refs.setdefault(v, []).append(pc)
             elif k == "a" and org <= v < end:
@@ -214,6 +229,8 @@ def generate(image, mp):
                 refs.setdefault(v & 0x1FFF, []).append(pc)
     for v, lst in word_refs.items():
         refs.setdefault(v, []).extend(lst)
+    for v in [v for v in refs if v in inside]:            # shown as the start of the instruction + N
+        refs.setdefault(inside[v], []).extend(refs.pop(v))
 
     auto_local = {}
     for t in sorted(refs):
@@ -231,10 +248,8 @@ def generate(image, mp):
             a = data_at[t][0]                 # referenced inside a table: label its start
             if a not in labels and a not in locs:
                 labels[a] = "data_%04X" % a
-        elif all(t not in range(pc + 1, pc + ins.size) for pc, ins in code.items()):
-            labels[t] = "data_%04X" % t
         else:
-            raise MapError("reference into the middle of an instruction at %04X" % t)
+            labels[t] = "data_%04X" % t
     # undeclared data gets a label at its start
     pc = org
     while pc < end:
@@ -284,6 +299,8 @@ def generate(image, mp):
             return labels[addr]
         if addr in locs:
             return "@" + locs[addr]
+        if addr in inside:
+            return "%s+%d" % (label_text(inside[addr]), addr - inside[addr])
         if addr in data_at:                   # inside a table: nearest label before it
             a = addr
             while a >= data_at[addr][0]:
@@ -427,7 +444,7 @@ def generate(image, mp):
                     row.append("$%02X" % image[q - org])
                 else:
                     v = image[q - org] | (image[q - org + 1] << 8)
-                    t = label_text(v) if (k == "ptrs" or v in labels) and org <= v < end else None
+                    t = label_text(v) if (k == "ptrs" or k == "words" and v in labels) and org <= v < end else None
                     row.append(t or "$%04X" % v)
                 q += unit
             if pc in mp.rows:
@@ -438,7 +455,10 @@ def generate(image, mp):
             first = False
         flow_break = True
 
-    # annotations that did not land on a line are mistakes in the map
+    # labels and annotations that did not land on a line are mistakes in the map
+    for a, name in sorted(list(labels.items()) + list(locs.items())):
+        if a not in line_addrs:
+            raise MapError("label %s at %04X is inside a data word" % (name, a))
     for what, addrs in (("eol", mp.eol), ("cmt", mp.cmt), ("row", mp.rows),
                         ("imm/opnd", {a for a, _n in mp.opnd})):
         for a in sorted(addrs):
@@ -503,13 +523,15 @@ def write(image, mp, outdir, header=None):
 
 
 def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 3:
-        sys.exit(__doc__)
-    image = open(argv[0], "rb").read()
+    ap = cli.parser(__doc__)
+    ap.add_argument("image", metavar="IMAGE")
+    ap.add_argument("map", metavar="MAP")
+    ap.add_argument("outdir", metavar="OUTDIR")
+    args = ap.parse_args(argv)
+    image = open(args.image, "rb").read()
     try:
-        mp = Map(argv[1])
-        labels, locs = write(image, mp, argv[2])
+        mp = Map(args.map)
+        labels, locs = write(image, mp, args.outdir)
     except (MapError, asm.AsmError) as e:
         sys.exit("gensrc: " + str(e))
     auto = [n for n in list(labels.values()) + list(locs.values())

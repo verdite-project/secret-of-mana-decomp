@@ -5,6 +5,8 @@
     python tools/dis/reloc.py --check         report what would change, write nothing
     python tools/dis/reloc.py --stats         also print known/unknown/conflict counts per module
     python tools/dis/reloc.py --why ADDR      where D and DB stop being known for the routine at ADDR
+    python tools/dis/reloc.py --romread FILE  also tables at a bank start, from the emulator's ROM read log
+    python tools/dis/reloc.py --cov           also the banks the merged coverage saw pointers read from
 
 Inputs : the code map (db/modules/*/code.txt), db/seeds.txt (`entry`, `ijump` lines), hand-written
          context.txt ranges that start at a routine entry (taken as that routine's entry state).
@@ -16,10 +18,11 @@ entry at a routine start). The propagation crosses modules, so it always rewrite
 See tools/snesdis/model/regs.py for the method.
 """
 import os
-import sys
+import re
 import time
 import collections
 
+from snesdis import cli
 from snesdis import c816
 from snesdis.codec import registry as codecreg
 from snesdis import profile as gameprofile
@@ -28,6 +31,7 @@ from snesdis.mapping import M
 from snesdis import db as dbmod
 from snesdis.trace import run as tracemod
 from snesdis.model import analysis
+from snesdis.model import packed
 from snesdis.model import regs
 from snesdis.model import ptrs
 
@@ -74,7 +78,7 @@ def compute(database=None):
     database = database or dbmod.DB()
     img = tracemod.load_image(database)
     prog = analysis.Program(img, database)
-    rc = regs.RegContexts(prog, entry_asserts(database, prog))
+    rc = regs.RegContexts(prog, entry_asserts(database, prog), [to_off(e[0]) for e in database.entries])
     rc.run()
     return database, prog, rc
 
@@ -148,19 +152,30 @@ def render_operands(database, prog, found):
 
 
 def codec_pointer_fields(prog):
-    """Pointer words inside codec ranges that the codec itself writes from labels (its text form
-    rebuilds them), so they must follow the link: [(image offset, n words, bank, why)]."""
-    fields = codecreg.current().pointer_fields(gameprofile.current().read_rom())
+    """Pointers inside codec ranges that the codec itself writes from labels (its text form
+    rebuilds them), so they must follow the link: [(image offset, n fields, size, type as in data.auto.txt, why)]."""
+    rom = gameprofile.current().read_rom()
     runs = []
-    for (a, t, why) in sorted(fields):
+    for (a, t, why, *form) in sorted(codecreg.current().pointer_fields(rom)):
+        form = form[0] if form else "ptr16"
+        try:
+            size, own = packed.read(form)
+        except ValueError:
+            raise SystemExit("codec pointer field %s (%s): unknown form %r (want %s)" % (fa(a), why, form, packed.WANT))
         o = to_off(a)
         if o is None:
             continue
-        bank = t >> 16
-        if runs and runs[-1][0] + 2 * runs[-1][1] == o and runs[-1][2] == bank and runs[-1][3] == why:
+        if size == 2:
+            form = "ptr16 bank=%02X" % (t >> 16)
+        else:
+            v = int.from_bytes(rom[o:o + 3], "little")
+            is_ = packed.address(v, own) if own else M.with_base(v) if to_off(v) is None and gameprofile.current().bank_without_base else v
+            if is_ is None or to_off(is_) != to_off(t):
+                raise SystemExit("codec pointer field %s (%s): the ROM holds $%06X there, which as %s is not %s" % (fa(a), why, v, form, fa(t)))
+        if runs and runs[-1][0] + size * runs[-1][1] == o and runs[-1][2:] == [size, form, why]:
             runs[-1][1] += 1
         else:
-            runs.append([o, 1, bank, why])
+            runs.append([o, 1, size, form, why])
     return runs
 
 
@@ -191,25 +206,49 @@ def trim_tables(tables, first_target={}):
     return out
 
 
+def without(database, tables, size):
+    """The tables found from the code, {offset: (entries, ..)}, without the entries in a `notptr` range; the rest
+    of such a table stays, before and behind it. -> (tables, the lines that kept something out)"""
+    out, used = {}, set()
+    for to, (n, *more) in tables.items():
+        bars = [(o, o + e - a, (f, l)) for (a, e, f, l) in database.notptrs for o in (to_off(a),) if o is not None and o < to + n * size and to < o + e - a]
+        used.update(line for (_o, _z, line) in bars)
+        start = None
+        for i in range(n + 1):
+            o = to + i * size
+            free = i < n and not any(a < o + size and o < z for (a, z, _line) in bars)
+            if free and start is None:
+                start = o
+            elif not free and start is not None:
+                k = (o - start) // size
+                if start not in out or out[start][0] < k:
+                    out[start] = (k, *more)
+                start = None
+    return out, used
+
+
 def render_tables(database, prog, tables, tables24, extra=()):
     per = collections.defaultdict(list)
     rows = [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for to, (n, bank, why) in tables.items()]
-    rows += [(to, "%s +$%X ptr16 bank=%02X  # %s\n" % (fa(canon(to)), 2 * n, bank, why)) for (to, n, bank, why) in extra]
+    rows += [(to, "%s +$%X %s  # %s\n" % (fa(canon(to)), size * n, form, why)) for (to, n, size, form, why) in extra]
     rows += [(to, "%s +$%X ptr24  # %s\n" % (fa(canon(to)), 3 * n, why)) for to, (n, why) in tables24.items()]
     # a data-flow table that lies inside a codec feed run of the same bank says nothing new
-    feed = [(to, to + 2 * n, bank) for (to, n, bank, _w) in extra]
+    feed = [(to, to + 2 * n, int(form[-2:], 16)) for (to, n, size, form, _w) in extra if size == 2]
     rows = [r for r in rows[:len(tables)] if not any(
         a <= r[0] and r[0] + 2 * tables[r[0]][0] <= e and tables[r[0]][1] == b for (a, e, b) in feed)] + rows[len(tables):]
     runs = []                    # consecutive fields of one seed line become one row
     rom = None
-    for (a, size, bank, file, line) in database.ptrfield_seeds:
+    left = {}
+    for (a, size, bank, file, line, lin) in database.ptrfield_seeds:
         to = to_off(a)
         if isinstance(bank, tuple):                 # bankat=+N: the entry's own bank byte
             if rom is None:
                 rom = gameprofile.current().read_rom()
             bo = to_off(a + bank[1])
             bank = rom[bo] if bo is not None else None
-            if bank is None or not M.whole_bank(bank):
+            t = None if bank is None or to is None else to_off(bank << 16 | rom[to] | rom[to + 1] << 8)
+            if t is None or t >= M.size or prog.region_of(t) is None:
+                left.setdefault((file, line), []).append(a)     # an entry without an address
                 continue
         if to is None or prog.region_of(to) is None:
             continue
@@ -217,10 +256,12 @@ def render_tables(database, prog, tables, tables24, extra=()):
                 prog.region_of(runs[-1][0]) is prog.region_of(to):
             runs[-1][5] += size
             continue
-        runs.append([to, size, bank, file, line, size])
-    for (to, size, bank, file, line, n) in runs:
+        runs.append([to, size, bank, file, line, size, lin])
+    for (file, line), lst in left.items():
+        prog.problem("warning", "%d field(s) of the bankat= line are no ROM address and stay numbers (first: %s)" % (len(lst), fa(lst[0])), file, line)
+    for (to, size, bank, file, line, n, lin) in runs:
         rows.append((to, "%s +$%X %s%s  # ptrfield, %s:%d\n" % (
-            fa(canon(to)), n, "ptr16" if size == 2 else "ptr24", " bank=%02X" % bank if bank is not None else "",
+            fa(canon(to)), n, "ptr16" if size == 2 else "ptr24", " bank=%02X" % bank if bank is not None else "" if lin is None else " " + packed.describe(lin),
             os.path.basename(file), line)))
     for to, line in sorted(rows):
         per[prog.region_of(to).module].append(line)
@@ -242,12 +283,19 @@ def counts(prog, rc, by_module=False):
 
 
 def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
-    check = "--check" in argv
+    ap = cli.parser(__doc__)
+    ap.add_argument("--check", action="store_true", help="report what would change, write nothing")
+    ap.add_argument("--stats", action="store_true", help="also print known/unknown/conflict counts per module")
+    ap.add_argument("--why", metavar="ADDR", help="where D and DB stop being known for the routine at ADDR")
+    ap.add_argument("--romread", metavar="FILE", help="ROM read log of the emulator: tables at a bank start")
+    ap.add_argument("--cov", action="store_true", help="use the banks the merged coverage saw pointers read from")
+    args = ap.parse_args(argv)
+    check = args.check
     t0 = time.time()
     database, prog, rc = compute()
-    if "--why" in argv:
-        a = to_off(parse_addr(argv[argv.index("--why") + 1]))
+    known = len(prog.problems)                      # what lint reports as well
+    if args.why:
+        a = to_off(parse_addr(args.why))
         r = prog.routine_of(a) if a not in rc.sym else a
         for i, name in ((0, "D"), (1, "DB")):
             print("%s: entry value %s" % (name, rc.entry.get(r, ["?", "?"])[i]))
@@ -255,8 +303,8 @@ def main(argv=None):
                 print("  %s %s" % (fa(canon(o)), why))
         return 0
     per = render(database, prog, rc)
-    rr_path = argv[argv.index("--romread") + 1] if "--romread" in argv else gameprofile.current().env("ROMREAD")
-    fnd = ptrs.Finder(prog, rc, ptrs.load_coverage(ROOT) if "--cov" in argv else None,
+    rr_path = args.romread or gameprofile.current().env("ROMREAD")
+    fnd = ptrs.Finder(prog, rc, ptrs.load_coverage(ROOT) if args.cov else None,
                       ptrs.load_romread(rr_path) if rr_path else None)
     found = fnd.run()
     if not rr_path:
@@ -266,7 +314,12 @@ def main(argv=None):
                 found[site] = (expr, why)
                 fnd.why[why.split()[0]] += 1
     opers = render_operands(database, prog, found)
-    tabs = render_tables(database, prog, trim_tables(fnd.tables, fnd.first_target), fnd.tables24, codec_pointer_fields(prog))
+    tables, used = without(database, trim_tables(fnd.tables, fnd.first_target), 2)
+    tables24, used24 = without(database, fnd.tables24, 3)
+    for (a, e, path, n) in database.notptrs:
+        if (path, n) not in used | used24:
+            prog.problem("warning", "notptr %s-%s: nothing is taken for a table of pointers there" % (fa(a), fa(e)), path, n)
+    tabs = render_tables(database, prog, tables, tables24, codec_pointer_fields(prog))
     changed = []
     todo = [(mod, AUTO_CTX, text) for mod, text in per.items()] + [(mod, AUTO_OPS, text) for mod, text in opers.items()] + \
         [(mod, AUTO_DATA, text) for mod, text in tabs.items()]
@@ -292,13 +345,15 @@ def main(argv=None):
         nb, c["DB const"], c["DB conflict"], c["DB unknown"]))
     print("contexts %d (%d dropped continuation seeds, %d weak), %d analyses" % (
         len(rc.sym), len(rc.dropped), len(rc.weak), rc.rounds))
-    if "--stats" in argv:
+    if args.stats:
         for mod, c in sorted(counts(prog, rc, True).items()):
             print("  %-12s D %5d known %5d frame %4d unknown %4d conflict | DB %5d known %4d unknown %4d conflict" % (
                 mod, c["D const"], c["D frame"], c["D unknown"], c["D conflict"],
                 c["DB const"], c["DB unknown"], c["DB conflict"]))
     print("pointer immediates: %d (%s)" % (len(found), ", ".join("%s %d" % kv for kv in sorted(fnd.why.items()))))
     print("pointer tables: %d (%d entries)" % (len(fnd.tables), sum(t[0] for t in fnd.tables.values())))
+    for p in prog.problems[known:]:
+        print(p)
     print("%s %s" % ("would change:" if check else "changed:", ", ".join(changed) if changed else "nothing"))
     print("time %.1fs" % (time.time() - t0))
     return 0

@@ -9,6 +9,7 @@
                                               all runs in one bank that is not the one the file says
                                               (a whole-bank file is cut at $8000 when that bank shows
                                               only the upper half)
+    python tools/dis/trace.py --accept-drop   write a map with much less code than the recorded one
 
 Inputs : db/seeds.txt, db/modules/*/trace.txt, db/modules.txt (see docs/database.md)
 Outputs: db/modules/<module>/code.txt   (code ranges with entry M/X state and tier,
@@ -29,9 +30,9 @@ The last lines say how much of the ROM looks like code and is not traced, and ho
 database does not know; dispatch.py lists them.
 """
 import os
-import sys
 import time
 
+from snesdis import cli
 from snesdis import c816
 from snesdis import profile as gameprofile
 from snesdis.c816 import OPS, oplen, to_off, canon, fa
@@ -41,7 +42,6 @@ from snesdis.build import overlays
 from snesdis import db as dbmod
 
 ROUNDS = 4
-HEAD_LINES = 8          # comment lines at the top of every code.txt
 DAMAGE_KEYS = ("overlap", "flag_conflict", "forbidden", "io_call", "bank_conflict")
 
 
@@ -102,9 +102,9 @@ def run_trace(img, database, verbose=False, immslots=True):
     later = sorted((s for s in database.seeds if s[3] > 1),
                    key=lambda s: (1, s[8], 0) if s[8] else (0, s[3], s[0]))
     tables = [(s, e, bank, m, x, less, site, [
-        None if w in (0, 0xFFFF) else bank << 16 | (w + less) & 0xFFFF for w in (
-            img[o] | img[o + 1] << 8 for o in range(to_off(s), to_off(s) + (e - s), 2))])
-        for (s, e, bank, m, x, less, site, _f, _l) in database.codetables if to_off(s) is not None]
+        None if w & 0xFFFF in (0, 0xFFFF) else (w & 0xFF0000 if size == 3 else bank << 16) | (w + less) & 0xFFFF for w in (
+            int.from_bytes(img[o:o + size], "little") for o in range(to_off(s), to_off(s) + (e - s), size))], size, func)
+        for (s, e, bank, m, x, less, site, _f, _l, size, func) in database.codetables if to_off(s) is not None]
     prev_summary = None
     bases = set()
     go_on = set()
@@ -120,12 +120,12 @@ def run_trace(img, database, verbose=False, immslots=True):
         t.go_on = go_on
         for (a, m, x, tier, func, *_rest) in tier1:
             t.seed(a, m, x, as_func=func)
-        for (s, e, _bank, m, x, _less, _site, targets) in tables:
+        for (s, e, _bank, m, x, _less, _site, targets, _size, func) in tables:
             t.table_bases.add(to_off(s))
             t.tabledata.update(range(to_off(s), to_off(s) + (e - s)))
             for a in targets:
                 if a is not None:
-                    t.seed(a, m, x)
+                    t.seed(a, m, x, as_func=func)
         t.run()
         t.codetables = tables
         prev_summary = {k: set(v) for k, v in t.summary.items() if v}
@@ -186,7 +186,7 @@ def immslot_scan(t, img, database):
             while t.kind[j] == 1 and img[j] in STORE_OPS:
                 ln = c816.OPLEN[img[j]][0]
                 operand = int.from_bytes(img[j + 1:j + ln], "little")
-                if operand == slot and STORE_OPS[img[j]] == "a":
+                if operand == slot and STORE_OPS[img[j]] in ("a", "l"):
                     hit = True
                 j += ln
             if hit:
@@ -270,12 +270,13 @@ def hook_scan(t, img, database):
     if not database.hooks:
         return out
     want, minus1 = {}, {}
-    for (cell, m, x, less) in database.hooks:
+    for (cell, m, x, less, far) in database.hooks:
         c = cell & 0xFFFF if (cell >> 16) & 0x7F < 0x40 or cell < 0x7E2000 else cell
         minus1[cell] = less
         want[c] = (cell, 0, m, x)
-        want[c + 2] = (cell, 2, m, x)
-        want[c + 1] = (cell, 1, m, x)          # a 16-bit store of the middle and the bank byte
+        if far:
+            want.setdefault(c + 2, (cell, 2, m, x))
+            want.setdefault(c + 1, (cell, 1, m, x))    # a 16-bit store of the middle and the bank byte
 
     def flush(cells):
         for cell, c in cells.items():
@@ -450,16 +451,16 @@ def render(t, img, database):
             fa(cs), fa(cs + 2 * len(ents)), fa(canon(site)), tab >> 16, 8 if sm else 16, 8 if sx else 16,
             " call" if is_call else "")))
     rets = set(e[0] for e in t.diag["push_ret_trick"])
-    for (s, e, bank, m, x, less, site, _targets) in getattr(t, "codetables", ()):
+    for (s, e, bank, m, x, less, site, _targets, size, func) in getattr(t, "codetables", ()):
         cs = canon(to_off(s))
         reg = database.region_at(cs)
         if reg is None:
             warns.append("code table at %s is outside every range of db/modules.txt" % fa(cs))
             continue
         call = site is not None and to_off(site) in set(map(to_off, rets))
-        lines.setdefault(reg.module, []).append((cs, "jumptable %s-%s%s bank=%02X m%d x%d%s%s" % (
-            fa(cs), fa(cs + (e - s)), "" if site is None else " site=" + fa(canon(to_off(site))), bank,
-            8 if m else 16, 8 if x else 16, " minus1" if less else "", " call" if call else "")))
+        lines.setdefault(reg.module, []).append((cs, "jumptable %s-%s%s%s m%d x%d%s%s%s" % (
+            fa(cs), fa(cs + (e - s)), "" if site is None else " site=" + fa(canon(to_off(site))), " ptr24" if size == 3 else " bank=%02X" % bank,
+            8 if m else 16, 8 if x else 16, " minus1" if less else "", " call" if call else "", "" if func else " entry")))
     for (site, target, slot) in getattr(t, "immptrs", ()):
         cs = canon(site)
         reg = database.region_at(cs)
@@ -467,12 +468,17 @@ def render(t, img, database):
             lines.setdefault(reg.module, []).append((cs, "immptr %s %s%s%s" % (
                 fa(cs), fa(canon(to_off(target))), "" if slot is None else " slot=$%04X" % slot,
                 "" if img[site + 1] | img[site + 2] << 8 == target & 0xFFFF else " minus1")))
-    for off, (size, code, data, returns) in sorted(t.copargs.items()):
+    for off, (size, code, data, returns, banks) in sorted(t.copargs.items()):
         cs = canon(off)
         reg = database.region_at(cs)
         if (size or not returns) and reg is not None:
-            fields = "".join(" %s%d=%s" % (kind, 8 * w, ",".join(str(at) for (at, n) in fs if n == w))
-                             for kind, fs in (("code", code), ("ptr", data)) for w in (2, 3) if any(n == w for (_at, n) in fs))
+            kinds = {}                          # those of another bank than that of the program: code16@C1=
+            for kind, fs in (("code", code), ("ptr", data)):
+                for w in (2, 3):
+                    for (at, n) in fs:
+                        if n == w:
+                            kinds.setdefault("%s%d%s" % (kind, 8 * w, "@%02X" % banks[at] if at in banks else ""), []).append(str(at))
+            fields = "".join(" %s=%s" % (k, ",".join(v)) for k, v in kinds.items())
             lines.setdefault(reg.module, []).append((cs, "copargs %s +%d bank=%02X%s%s" % (
                 fa(cs), size, t.ibank.get(off, cs >> 16), fields, "" if returns else " end")))
     for mod in database.module_names():
@@ -543,12 +549,15 @@ def recorded_bytes(database):
 
 
 def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
-    accept = "--accept-drop" in argv
-    check = "--check" in argv
-    verbose = "-v" in argv
-    only = argv[argv.index("--module") + 1] if "--module" in argv else None
-    outdir = argv[argv.index("--out") + 1] if "--out" in argv else None
+    ap = cli.parser(__doc__)
+    ap.add_argument("--check", action="store_true", help="report differences, write nothing")
+    ap.add_argument("--module", metavar="NAME", help="rewrite only this module's code.txt")
+    ap.add_argument("--out", metavar="DIR", help="write the code maps under DIR instead")
+    ap.add_argument("--set-run", action="store_true", help="also write run=BB in db/modules.txt")
+    ap.add_argument("--accept-drop", action="store_true", help="write a map that has much less code than the recorded one")
+    ap.add_argument("-v", action="store_true", help="list every seed")
+    args = ap.parse_args(argv)
+    accept, check, verbose, only, outdir = args.accept_drop, args.check, args.v, args.module, args.out
     t0 = time.time()
     database = dbmod.DB(load_code=False)
     errors = [p for p in database.problems if p.sev == "error"]
@@ -556,7 +565,7 @@ def main(argv=None):
         print(p)
     img = load_image(database)
     t, bad_seeds = run_trace(img, database, verbose)
-    if "--set-run" in argv and not check and set_run_banks(t, database):
+    if args.set_run and not check and set_run_banks(t, database):
         database = dbmod.DB(load_code=False)
     per, warns = render(t, img, database)
     print(summary(t, img))
@@ -564,7 +573,10 @@ def main(argv=None):
         for e in t.diag[k][:20]:
             print("  %s: %s" % (k, diag_text(k, e)))
     for (pc, m, x, ctx) in t.badlog[:20]:
-        print("  bad opcode at %s (m%d x%d): %s" % (fa(pc), 8 if m else 16, 8 if x else 16, OPS[img[to_off(pc)]][0]))
+        o = to_off(pc)
+        known = t.services.get((img[o], img[o + 1])) or t.services.get((img[o], None))
+        print("  bad opcode at %s (m%d x%d): %s%s" % (fa(pc), 8 if m else 16, 8 if x else 16, OPS[img[o]][0],
+              " $%02X, and no line for it in db/seeds.txt fits what follows it" % img[o + 1] if known else ""))
     # code behind a call that does not decode is left out without damage: say where, it is often the best pointer
     # to what is missing (parameters behind the call, a routine that does not return, a wrong width)
     stuck = {}
@@ -610,6 +622,8 @@ def main(argv=None):
             return 1
     changed = []
     mapped = set(r.module for r in database.regions)
+    # a directory without a range in db/modules.txt (it may hold RAM names or structs) has no code map
+    leftover = lambda mod, text: mod not in mapped and not map_lines(text)
     for mod, text in per.items():
         base = outdir if outdir else os.path.join(database.dir, "modules")
         path = os.path.join(base, mod, "code.txt")
@@ -619,13 +633,13 @@ def main(argv=None):
                 old = f.read()
         except OSError:
             old = None
-        # with --check a comment does not count: a newer kit may word the header differently
-        if (map_lines(old) != map_lines(text)) if check else old != text:
+        # with --check a comment does not count: a newer kit may word the header differently. No file is as good as one
+        # without a line
+        if ((map_lines(old) or []) != map_lines(text)) if check else old != text and not (old is None and leftover(mod, text)):
             changed.append(mod)
         if check or (only and mod != only):
             continue
-        if mod not in mapped and text.count("\n") <= HEAD_LINES:
-            # a directory left over from an earlier module map: remove the generated file
+        if leftover(mod, text):
             if not outdir and old is not None:
                 os.remove(ref)
                 try:

@@ -4,6 +4,7 @@ A command is a module with `main(argv)`. A game repository has a small file for 
 with `tools/` below (`kit sync` writes them), so `python tools/build.py` and `python -m snesdis build`
 are the same.
 """
+import argparse
 import importlib
 import os
 import sys
@@ -42,6 +43,7 @@ COMMANDS = {
     "emu inputs": ("emu.inputs", "emu/inputs.py", "input scripts: compact, frames"),
     "emu compare": ("emu.compare", "emu/compare.py", "two ROMs with the same input, frame by frame"),
     "emu diverge": ("emu.diverge", "emu/diverge.py", "the first instruction at which a moved ROM leaves the original's path"),
+    "emu firstdiff": ("emu.firstdiff", "emu/firstdiff.py", "the first instruction at which each differing job leaves the original's path, in groups"),
     "emu audit": ("emu.audit", "emu/audit.py", "play the original: code and pointers it uses that the database does not know"),
     "emu mkstate": ("emu.mkstate", "emu/mkstate.py", "start states, by the same steps on any ROM"),
     "emu jobcmp": ("emu.jobcmp", "emu/jobcmp.py", "job lists on the original and on moved ROMs"),
@@ -89,6 +91,11 @@ def wrappers():
 def command(name, *args):
     """Command line that runs a command of this package in a process of its own."""
     return [sys.executable, PACKAGE] + name.split() + list(args)
+
+
+def parser(doc):
+    """Command line of a tool: its own text as the help, and nothing it does not know is accepted."""
+    return argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
 
 
 def run(name, argv):
